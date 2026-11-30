@@ -1,0 +1,1037 @@
+# 03 — Engines
+
+The algorithms. Each engine is pure logic over the tables of [02-data-model.md](02-data-model.md): given the same
+rows and the same "today", it returns the same result. None of them calls the network at computation time and none
+uses a floating-point number for money.
+
+All engines take `today` as an input (a calendar date in the device's time zone) so tests can fix it.
+
+Numbers in the test vectors are synthetic. They show the arithmetic and are not quotes from any bank or provider.
+
+## 1. Money
+
+### ENG-001 — Balances
+- **Phase:** MVP-1
+- **Basis:** account currency
+- **Data:** `Account.opening_balance_minor`, `Account.is_on_budget`, `Account.convertibility`, `Transaction.amount_minor`
+- **Inputs:** `Account`, `Transaction` rows that are not soft-deleted; a date `d`.
+- **Outputs:** the balance of one account on `d`; the spendable balance of one pocket on `d`.
+- **Rules:**
+  1. Account balance on `d` = `opening_balance_minor` + the sum of `amount_minor` of its transactions with
+     `date` ≤ `d`, whatever their status.
+  2. A pocket is one currency. Its spendable balance = the sum of the balances of accounts in that currency with
+     `is_on_budget = 1`, not archived, of type other than `loan`, and with convertibility other than `blocked`.
+  3. Pockets are never added together. A combined figure exists only for display (`ENG-002`, rule 7).
+  4. An account with convertibility `local_only` counts in its own pocket and is labelled "local only" wherever its
+     pocket is shown.
+- **Test vectors:**
+  1. Opening 100,00 EUR on 1 March; −14,50 on 2 March; −5,00 on 4 March. Balance on 3 March = 8550; on 4 March = 8050.
+  2. EUR current account 8050 (on budget) + EUR savings 500000 (off budget) + TND cash 120000 (on budget): EUR
+     pocket = 8050; TND pocket = 120000.
+  3. A soft-deleted transaction changes no balance.
+- **Source:** research 04 §6.3, 07 §5.3
+
+### ENG-002 — Conversion and rounding
+- **Phase:** Foundations
+- **Basis:** none
+- **Data:** `Currency.storage_exponent`, `FxRate`
+- **Inputs:** an amount in minor units and its currency; a target currency; a rate with its direction; the two
+  `Currency.storage_exponent` values.
+- **Outputs:** the amount in the target currency's minor units, or the state `unconverted`.
+- **Rules:**
+  1. With a rate `r` meaning "units of target per one unit of source":
+     `target_minor = round_half_even(source_minor × r × 10^(e_target − e_source))`.
+  2. When only the opposite direction is stored (units of source per one unit of target), **divide** by it:
+     `target_minor = round_half_even(source_minor × 10^(e_target − e_source) ÷ r)`. Never multiply by a rounded
+     inverse.
+  3. All arithmetic is exact decimal arithmetic on integers. Rounding happens once, at the end, half to even.
+  4. Rate choice for showing an amount of date `d` in another currency: the pinned provider's rate for `d`; failing
+     that, its latest earlier published rate, flagged as carried forward and shown with its age; failing that, a
+     rate derived through EUR or TND, labelled "derived"; failing that, `unconverted`.
+  5. Pinned providers: any pair that includes TND uses the Tunisian central bank's interbank average; pairs among
+     the currencies the European Central Bank publishes use it; anything else uses the blended rate, always labelled
+     "indicative".
+  6. An `unconverted` amount is left out of converted totals and carries a visible badge. It is never treated as
+     converted at 1.
+  7. A converted figure is a display value. It is labelled with its basis and is never written to a transaction.
+  8. Splitting an amount between parts uses the largest-remainder method in the amount's own currency, so the
+     parts always add up exactly. Conversion happens after splitting.
+  9. A booked amount taken from a statement is a fact and is stored as given, never recomputed.
+- **Test vectors:**
+  1. 12,50 EUR at 3.3565 TND per EUR → 41.95625 → **41956** millimes.
+  2. 41956 millimes back to EUR by dividing by 3.3565 → 12.49992… → **1250** cents.
+  3. Half to even: 2,50 EUR at 1.01 → 2.525 → **252**, not 253.
+  4. 5000 JPY (exponent 0) at 0.0189938 TND per JPY → **94969** millimes.
+  5. 10000 millimes split in three → 3334 + 3333 + 3333.
+  6. No rate on or before the date, and no derivable rate → `unconverted`; a test asserts the result is never
+     equal to the source number.
+  7. An amount in IQD keeps three stored decimals while its display shows none.
+  8. A CLF amount (exponent 4) and an XOF amount (exponent 0) each survive a save and reload unchanged.
+- **Source:** research 07 §3.e, §4; 07a §7
+
+### ENG-003 — Conversion cost
+- **Phase:** MVP-1
+- **Basis:** account currency (of the receiving leg, or of the paying account for a card payment)
+- **Data:** `Conversion`, `Transaction.original_amount_minor`, `Transaction.fee_of_id`, `FxRate`
+- **Inputs:** a `Conversion` with its two legs, or a transaction with `original_currency`; the reference `FxRate`;
+  fee transactions linked through `Transaction.fee_of_id`.
+- **Outputs:** the cost as an amount and in basis points, the reference rate used with its source and date, or
+  "unknown".
+- **Rules:**
+  1. Transfer between own accounts: `reference = convert(sent, reference rate)`; `cost = reference − received`,
+     in the receiving currency. A negative cost is shown as a gain, not hidden.
+  2. Card payment in a foreign currency: `reference = convert(original amount, reference rate)` into the account's
+     currency; `cost = amount paid − reference`.
+  3. `cost_bp = cost × 10000 ÷ reference`, rounded half to even.
+  4. Linked fee rows are listed beside the cost and added to the total in the account's currency when they share
+     it; a fee in another currency is shown separately.
+  5. With no reference rate the cost is "unknown". It is never zero.
+  6. The cost is computed on demand and never stored. It appears in the "FX and fees" view; it is not a budget
+     line unless the user books it as a split.
+  7. The screen names the reference: provider, kind and date. It never suggests where or how to convert.
+- **Test vectors:**
+  1. 500,00 EUR sent, 1 650,000 TND received, reference 3.3565: reference amount 1678250, cost **28250** millimes,
+     **168** basis points.
+  2. Card payment of 100,000 TND, 30,55 EUR left the account, reference 3.3565: reference 2979, cost **76** cents,
+     **255** basis points.
+  3. Same payment with no stored rate: cost "unknown".
+- **Source:** research 07 §3.d, §8
+
+### ENG-004 — Amount parsing
+- **Phase:** Foundations
+- **Basis:** none
+- **Data:** `Currency.storage_exponent`, `CaptureTemplate.currency`, `Member.current_country`
+- **Inputs:** a text; a context: the account (if known), the capture template's fixed currency (if any), the
+  user's current country, the interface locale.
+- **Outputs:** `(amount_minor, currency, confidence_bp, is_ambiguous)`, or "no amount". Never a float.
+- **Rules:**
+  1. Split the text into tokens. A digit inside a word made of letters is a letter: in `9ahwa 2.500` only `2.500`
+     is a number.
+  2. Decide the currency **first**, in this order: a currency word or symbol in the text (`DT`, `TND`, `د.ت`,
+     `€`, `EUR`, …); the template's fixed currency; the account's currency; the main currency of the user's current
+     country. Never from the phone's locale alone.
+  3. A minor-unit word wins: `500 millimes` or `مليم` gives 500 minor units of TND; `50 centimes` gives 50 of EUR.
+     Nothing is multiplied again afterwards.
+  4. The form "major, currency word, minor" is read as two parts: `15 DT 500` → 15500; `15 € 50` → 1550. A minor
+     part longer than the currency's exponent is rejected.
+  5. Two different separator characters in one number: the last one is the decimal separator, the others group
+     thousands.
+  6. One separator character used several times groups thousands.
+  7. One separator used once, followed by `k` digits, for a currency of exponent `e`: if `k` = 3 and `e` = 3 it is
+     the **decimal** separator; if `k` = 3 and `e` is 0 or 2 it groups thousands; if `k` ≤ `e` and `k` ≠ 3 it is
+     the decimal separator and the number is padded; any other case is rejected.
+  8. A space or a narrow no-break space between digits always groups thousands.
+  9. The result is ambiguous when rule 7 decided on `k` = 3, unless the text came from the app's own keypad. An
+     ambiguous parse is echoed in words before saving: "14,500 DT = 14 dinars 500 millimes".
+  10. Arabic-Indic digits are accepted and mapped to Latin digits before parsing.
+- **Test vectors:**
+  1. `14,500` with TND, `fr-TN` → 14500, ambiguous.
+  2. `14,500` with USD, `en-US` → 1450000, ambiguous.
+  3. `1.500` with TND → 1500. `1,500 DT` → 1500. `1 500,000` with TND → 1500000.
+  4. `15 DT 500` → 15500. `د.ت 12,350` → 12350 TND. `500 millimes` → 500 TND.
+  5. `9ahwa 2.500` with TND → 2500; the word `9ahwa` is left for the payee.
+  6. `14,50` with EUR → 1450. `14.5` with EUR → 1450. `1 234,56 €` → 123456. `1,234.56` with EUR → 123456.
+  7. `12,3456` with EUR → rejected.
+  8. `1 000` with JPY → 1000. `10.5` with JPY → rejected.
+- **Source:** research 07 §3.c, 07b §5.2
+
+## 2. Capture
+
+### ENG-005 — Categorisation
+- **Phase:** MVP-1
+- **Basis:** none
+- **Data:** `PayeeAlias`, `Rule`, `Payee.default_category_id`, `TransactionSplit.category_source`, `TransactionSplit.confidence_bp`, `CategoryWord`, `StarterWord`
+- **Inputs:** a new or changed transaction, with the lines of its receipt when it has one; `PayeeAlias`, `Rule`,
+  `Payee`, and the user's confirmed splits of the last 12 months.
+- **Outputs:** a payee, a category with its `category_source` and `confidence_bp`, tags; optionally a proposal to
+  create a rule.
+- **Rules:**
+  1. Clean the raw text: upper case, remove card prefixes, dates, runs of four or more digits and repeated spaces.
+  2. Find the payee through `PayeeAlias`: an `exact` match beats `prefix`, which beats `contains`; among equals
+     the longest pattern wins.
+  3. Run enabled rules in `priority` order. The first rule to set a field wins that field. A rule with
+     `stops_processing = 1` ends the run. A category set by a rule has source `rule`.
+  4. Still no category: use `Payee.default_category_id`, source `payee_default`.
+  5. Still none: look at confirmed splits for this payee in the last 12 months. If there are at least 2 and one
+     category holds at least 70 % of them, use it, source `learned`, confidence = that share.
+  6. Still none: ask `ENG-026` about the words of the cleaned label, and of the receipt when there is one. If
+     its best category reaches the floor, use it: source `words` when the evidence is the user's own history,
+     `starter` when it is the shipped word list, with the confidence it returns.
+  7. Still none: leave it uncategorised, source `none`. Whatever `ENG-026` ranked below its floor is offered as
+     up to three choices marked "suggested". None of them is applied.
+  8. Sources `learned`, `words` and `starter` show an "auto" marker until the user confirms. Sources `user`,
+     `rule`, `payee_default` and `imported` need no confirmation.
+  9. When the user sets the same category for the same payee a second time by hand, propose once: "Always put
+     this payee in this category?" Accepting sets the payee's default; "More options" opens a rule draft.
+  10. The engine never changes a category the user set by hand.
+- **Test vectors:**
+  1. `CB CARREFOUR 1234 PARIS 12/03` with alias `CARREFOUR` (contains) → payee Carrefour.
+  2. Rule A (priority 1: payee contains "SNCF" → Transport) and rule B (priority 2: amount under 20,00 → Coffee):
+     a 12,00 SNCF payment → Transport.
+  3. Payee with 5 confirmed splits, 4 in Groceries → Groceries, source `learned`, confidence 8000.
+  4. Payee with 2 confirmed splits in 2 different categories, and no word of its label known to `ENG-026` →
+     uncategorised.
+  5. Second manual correction to the same category → one proposal; a third correction does not ask again if the
+     proposal was declined.
+  6. Unknown payee `BOULANGERIE DU PORT`; 6 confirmed labels hold `BOULANGERIE`, 5 of them in Bakery → Bakery,
+     source `words`, confidence 8333, "auto" marker.
+  7. Unknown payee `PHARMACIE CENTRALE`, no history at all; the starter list maps `PHARMACIE` to Health → Health,
+     source `starter`, "auto" marker.
+  8. Unknown payee `ZXQ 4471`, no word known anywhere → uncategorised, no choice offered.
+  9. A payee with a default category whose label also holds a word that points elsewhere → the payee's default
+     wins: rule 4 runs before rule 6.
+- **Source:** research 03 §6.4, 04 §2.2
+
+### ENG-006 — Duplicate guard and matching
+- **Phase:** MVP-1
+- **Basis:** account currency
+- **Data:** `Transaction.import_hash`, `Transaction.external_ref`, `Transaction.fx_status`, `Transaction.transfer_peer_id`
+- **Inputs:** an incoming row (import line, confirmed capture, manual entry) and the existing transactions of the
+  same account within 10 days of it.
+- **Outputs:** one of: "new"; "same as an existing transaction" (merge); "possible duplicate" (ask).
+- **Rules:**
+  1. Same account and same non-empty `external_ref` → same transaction.
+  2. Each import line gets `import_hash` = hash of account, date, amount, cleaned label and its **ordinal among
+     identical lines in the file**. Two identical coffees on one day in one file are both kept; importing the same
+     period again creates nothing.
+  3. Otherwise score each candidate with the same sign: amount equal in the account's currency, or the candidate
+     is `estimated` and its original amount equals the incoming original amount (required); date between 1 day
+     before and 3 days after the candidate's date (required); same payee or overlapping cleaned label (raises the
+     score).
+  4. Exactly one candidate with a matching payee → merge without asking. Several candidates, or none with a
+     matching payee → ask.
+  5. A merge keeps what the user wrote (category, splits, note, tags, attachments) and takes what the bank knows
+     (amount, `booked_on`, `external_ref`, `description_raw`, `balance_after_minor`). Status becomes `cleared`.
+  6. Merging into an `estimated` foreign-currency transaction sets the realised amount and
+     `fx_status = realised`. The splits are rescaled to the new amount with the largest-remainder method. The gap
+     between the realised amount and the reference stays visible through `ENG-003`.
+  7. A manual entry that scores against an existing transaction shows "Looks like a duplicate" and lets the user
+     keep both.
+  8. Two rows in two of the user's own accounts with opposite amounts in the same currency within 3 days are
+     proposed as one transfer. An ATM withdrawal is proposed as a transfer to a cash account, never as an expense.
+- **Test vectors:**
+  1. Manual −14,50 "Boulangerie" on 3 March; import line −14,50 `CB BOULANGERIE` booked 4 March → merge; the
+     category is kept; `booked_on` = 4 March.
+  2. A file with two identical lines (−1,20, same day, same label) → 2 transactions; re-import → 0 new, 2 duplicates.
+  3. Estimated −30,00 EUR for 100,000 TND; statement line −30,55 EUR with original 100,000 TND → amount −3055,
+     `fx_status` realised; a 60/40 split becomes 1833 + 1222.
+  4. Two manual −5,00 entries on the same day; one import line −5,00 → ask.
+  5. −200,00 in the current account and +200,00 in savings one day apart → proposed transfer.
+- **Source:** research 02 §4.1, 04 §2.1, 07 §3.d, §6
+
+### ENG-007 — Feed coverage and reconciliation
+- **Phase:** MVP-1
+- **Basis:** account currency
+- **Data:** `ImportBatch`, `Account.last_reconciled_on`, `Account.last_reconciled_balance_minor`, `CashCount`
+- **Inputs:** an `ImportBatch` with its period, or a statement closing balance typed by the user.
+- **Outputs:** coverage in basis points; a balance difference.
+- **Rules:**
+  1. Coverage of a batch = the sum of absolute amounts of its lines that matched a transaction already present,
+     divided by the sum of absolute amounts of all its lines.
+  2. An account's coverage is that of its latest batch, shown beside the account with the batch date.
+  3. Reconciling compares the computed balance on the closing date with the stated closing balance. A difference
+     is shown with the unmatched lines of the period. Nothing is adjusted without the user's action.
+  4. On agreement, transactions up to the closing date become `reconciled` and the account stores
+     `last_reconciled_on` and `last_reconciled_balance_minor`.
+  5. For a cash account the same idea is a count: the user types what they hold; a difference creates one
+     transaction in "Untracked cash" and a `CashCount` row.
+- **Test vectors:**
+  1. A statement of 10 lines totalling 500,00 in absolute value, of which lines worth 350,00 were already present
+     → coverage 7000.
+  2. Computed 812,40, stated 800,00 → difference −12,40, shown; no transaction created until the user chooses.
+  3. Cash expected 43,500 DT, counted 40,000 DT → "Untracked cash" −3500 and a `CashCount` row.
+- **Source:** research 01 §6.7, 07 §6
+
+### ENG-015 — Import parsing
+- **Phase:** MVP-1
+- **Basis:** account currency
+- **Data:** `ImportProfile`, `ImportBatch`, `Transaction.import_batch_id`
+- **Inputs:** a CSV or Excel (`.xlsx`) file of one account's movements and an `ImportProfile`, or none on first
+  use. OFX and QIF join the same pipeline in v1.
+- **Outputs:** a preview of parsed lines with date, amount, label, reference and balance, each marked new, merge or
+  duplicate by `ENG-006`; then an `ImportBatch`.
+- **Rules:**
+  1. Detect the format from content, not from the file extension. The first build accepts CSV and Excel
+     `.xlsx`. A file in another format, the old Excel `.xls` included, is refused with a message naming the
+     formats that work.
+  2. For CSV without a profile: detect the encoding (UTF-8, then Windows-1252), the delimiter (`;`, `,`, tab), the
+     header row and the date format; show a mapping screen with the first 10 lines; save the result as a profile.
+  3. Amounts go through `ENG-004` with the account's currency and the profile's decimal separator.
+  4. Nothing is written until the user confirms the preview. The whole import is one database transaction.
+  5. Undoing a batch soft-deletes exactly the transactions it created and reverts the ones it merged into.
+  6. The same file (same `file_sha256`) is refused with the date it was first imported.
+  7. A line that cannot be parsed is listed with its line number; the rest of the file is still importable.
+  8. An Excel file is read from its first sheet that has a header row. A date cell becomes a calendar date,
+     in the 1900 date system or the 1904 one when the file says so. A number cell is read from its stored text
+     as an exact decimal, never through a floating-point type. Excel stores some amounts with noise
+     (`12.499999999999998` for 12,50), so the decimal is first rounded to 6 places; after that it must have no
+     more decimals than the account's currency allows, or the line is listed as unreadable.
+  9. A file whose rows name more than one account is not a statement. It is handed to `ENG-027`.
+- **Test vectors:**
+  1. A semicolon-delimited Windows-1252 file with `dd/MM/yyyy` dates and decimal commas parses with no profile and
+     shows accents correctly.
+  2. A file with separate debit and credit columns gives negative and positive amounts.
+  3. A CSV column mapped to `ref` becomes `external_ref`.
+  4. A file with one broken line out of 50 imports 49 and reports line numbers.
+  5. Undo after an import that created 40 and merged 9 → 40 soft-deleted, 9 restored to their state before.
+  6. An `.xlsx` number cell storing `12.499999999999998`, EUR account → 1250. A cell storing `14.5`, TND
+     account → 14500. A cell storing `12.345`, EUR account → unreadable line.
+  7. An `.xlsx` date cell storing `46093` in the 1900 system → 2026-03-12.
+  8. A file ending in `.xlsx` that is really the old `.xls` format → refused, by content.
+- **Source:** research 02 §4.1; DCN-023
+
+## 3. Obligations
+
+### ENG-008 — Series schedule and matching
+- **Phase:** MVP-1
+- **Basis:** charge currency
+- **Data:** `Series`, `Occurrence`
+- **Inputs:** `Series`, `Occurrence`, new or changed transactions, `today`.
+- **Outputs:** materialised occurrences with their state; price-change and exchange-rate-effect figures; the
+  cancel-by date of a series.
+- **Rules:**
+  1. Supported recurrence: weekly, monthly and yearly, with an interval, a day of month (including "last day") or
+     days of the week. A day that does not exist in a month falls on that month's last day. A series may also
+     be one-off: a single dated occurrence.
+  2. Occurrences are materialised from the anchor date up to `today` + 90 days. Existing rows are never recreated.
+  3. State: `upcoming` while `due_on` is after `today`; `due` from `due_on` for 5 days if unmatched; `missed`
+     after that; `paid` once matched; `skipped` by the user's choice.
+  4. A transaction matches an occurrence when it is on the series' account, its date lies from 5 days before to
+     10 days after `due_on`, the payee matches the series' payee, and the amount is within `amount_tolerance_bp`
+     of the expected amount. The amount test uses the charge currency when the transaction carries an original
+     amount in that currency, and is skipped when the series is flagged `is_amount_variable`.
+  5. When several occurrences could match, the nearest `due_on` wins. One transaction matches one occurrence.
+  6. On a match the occurrence stores both pairs: the charged amount and currency, and the account amount and
+     currency.
+  7. `price_change_bp` = (charged − baseline) ÷ baseline, **in the charge currency**. It is not computed when the
+     charge currency is unknown or the amount is variable.
+  8. `fx_effect_bp` = the change of the implied rate (account amount ÷ charged amount) against the previous paid
+     occurrence. It is shown as "exchange-rate effect" and never as a price rise.
+  9. A price change is raised to the user when it is at least 200 basis points or at least one major unit of the
+     charge currency. "Keep" sets the baseline to the new price.
+  10. Cancel-by date = the next renewal or `commitment_ends_on`, minus `notice_period_days`. Null when the notice
+      period is unknown.
+  11. A series in status `trial` has one more date: `trial_ends_on`, after which the expected amount becomes
+      `price_after_trial_minor`.
+- **Test vectors:**
+  1. Monthly on the 31st, anchored 31 January → 28 or 29 February, 31 March, 30 April.
+  2. Subscription 13,49 EUR baseline; charged 15,99 → `price_change_bp` = 1853; raised.
+  3. USD subscription 10,00 paid from a EUR account: 9,20 EUR one month, 9,45 EUR the next, charged amount
+     unchanged → `price_change_bp` = 0, `fx_effect_bp` = 272; no price alert.
+  4. Bill due on the 5th, unmatched on the 11th → `missed`.
+  5. Yearly renewal on 1 September with 30 days' notice → cancel-by date 2 August.
+  6. Variable energy bill expected 80,00, charged 96,40 → matched, no price alert.
+- **Source:** research 04 §2.4, 07 §3.b
+
+### ENG-012 — Reminder scheduler
+- **Phase:** MVP-1
+- **Basis:** none
+- **Data:** `Occurrence`, `Series.reminder_lead_days`, `Series.planned_end_on`, `Snooze`, `ScheduledNotification`, `Setting`
+- **Inputs:** occurrences, series dates, `Snooze`, reminder settings, `ScheduledNotification`, `today` and the
+  current time zone.
+- **Outputs:** the set of notifications scheduled with the operating system, and the audit rows.
+- **Rules:**
+  1. Reminders are **derived**, not stored: the wanted set is recomputed from the database every time.
+  2. Recompute on: app start, any change to a series, occurrence, snooze or reminder setting, device restart,
+     time-zone change, and once a day from a background task.
+  3. Wanted set for the next 60 days: a bill the user must pay, `reminder_lead_days` before and on the due date;
+     an automatic charge, the day before, only when the user asked for it; a trial ending, 3 days and 1 day
+     before; a cancel-by date, 7 days and 1 day before; a planned cancellation (`Series.planned_end_on`), 3 days
+     before; a missed occurrence, once; an expected shortfall, once per pocket and low point, when `ENG-010`
+     reports `shortfall expected` with the low point within 10 days.
+  4. Reminders fire at the user's reminder time (default 09:00 local). One falling in quiet hours moves to their end.
+  5. Compare the wanted set with `ScheduledNotification`: cancel what is no longer wanted, add what is new, leave
+     the rest.
+  6. Only the nearest 48 are handed to the system at once; the rest follow at the next recompute
+     [VERIFY: VER-006].
+  7. On app open, any row whose time has passed and that the system does not report as delivered or opened is
+     marked `missed` and shown in an in-app "You may have missed" card.
+  8. Amounts are left out of the notification text unless the user turned them on.
+  9. On Android the scheduler uses exact alarms where the system allows them and tells the user when it does not
+     [VERIFY: VER-006].
+- **Test vectors:**
+  1. A manual bill due on the 10th with a lead of 3 days → notifications on the 7th and the 10th at 09:00.
+  2. Marking it paid on the 8th cancels the one on the 10th.
+  3. Changing the time zone by +7 hours keeps both at 09:00 local.
+  4. 70 wanted reminders → 48 scheduled; after 10 have fired and the app recomputes → the next 10 are scheduled.
+  5. A row with a passed time and no delivery record → `missed`, shown once in the card.
+- **Source:** research 03 §4.2, 06 R7
+
+## 4. Foresight
+
+### ENG-009 — Safe-to-spend per pocket
+- **Phase:** MVP-1
+- **Basis:** pocket
+- **Data:** `Account`, `Occurrence`, `Series.is_income_guaranteed`, `PocketSetting.buffer_minor`
+- **Inputs:** `ENG-001` pocket balance; upcoming and missed occurrences; the pocket's buffer; `today`.
+- **Outputs:** for each pocket: the safe-to-spend amount, the amount per day, what is left for today, the end of
+  the window, a state, and the list of items subtracted.
+- **Rules:**
+  1. The window runs from `today` to the day before the next occurrence of a **guaranteed** income series paid into
+     an on-budget account of this pocket. With no such income, the window is 30 days and the figure is labelled
+     "no income planned".
+  2. `safe = balance − committed − owed − buffer`, where `committed` is the sum of occurrences that take money out
+     of the pocket (bills, subscriptions, transfers out, savings) due inside the window and not yet paid, and
+     `owed` is the sum of missed occurrences not skipped.
+  3. An occurrence charged in another currency is counted at the account amount of its last paid occurrence, or,
+     with none, at the reference conversion marked as an estimate.
+  4. `per_day = floor(safe ÷ days in the window)`, with at least 1 day.
+  5. `left_today = per_day at the start of today − variable spending recorded today`. Variable spending is every
+     outflow that is neither matched to an occurrence nor a transfer.
+  6. State: `short` when `safe` is negative; `careful` when `per_day` is under half the user's typical daily
+     variable spending (`ENG-016`), once that is known; otherwise `calm`. Never colour alone: state always has a
+     word and an icon.
+  7. A pocket is computed alone. A shortfall in one pocket is shown even when another pocket has plenty.
+  8. The combined figure is the sum of pockets converted at the planning rate, labelled "combined, at" plus the
+     rate basis. Money in a `local_only` account is never shown as available to another pocket. Covering a
+     shortfall from another pocket is described only as "needs a conversion".
+  9. Income not marked guaranteed is never added.
+- **Test vectors:**
+  1. EUR pocket 1 240,00; rent 650,00 due in 4 days; phone 19,99 due in 9 days; buffer 100,00; salary in 12 days →
+     window 12 days; safe 470,01 → 47001; per day 3916.
+  2. Same day after spending 12,50 on lunch → left today 3916 − 1250 = 2666.
+  3. TND pocket 80,000 with a 120,000 bill due tomorrow, EUR pocket as above → TND `short` by 40000 millimes;
+     the EUR pocket is unchanged; the combined view shows the TND shortfall line.
+  4. No income series → window 30 days, label "no income planned".
+  5. A missed 35,00 bill from last week is still subtracted.
+- **Source:** research 04 §2.5, 07 §5.3
+
+### ENG-010 — Horizon and low point
+- **Phase:** MVP-1
+- **Basis:** pocket
+- **Data:** `Occurrence`, `PocketSetting.buffer_minor`, `HorizonCache`
+- **Inputs:** `ENG-001` pocket balance; occurrences of the next 45 days; the variable-spending model from
+  `ENG-016`; optional hypothetical entries (date, amount) for "what if".
+- **Outputs:** for each pocket and each of the next 45 days: the expected balance and the low and high edge of its typical range; the low
+  point (amount and date); a state; and, with hypothetical entries, the change they cause. Written to
+  `HorizonCache`.
+- **Rules:**
+  1. `expected(d) = balance today + scheduled inflows up to d − scheduled outflows up to d − variable(d)`.
+  2. Scheduled flows are unpaid occurrences. Guaranteed income is in the expected line. Other income is drawn as a
+     separate dashed marker and is not in the line.
+  3. `variable(d)` = typical weekly variable spending ÷ 7 × days from today to `d`. The low edge uses the high
+     weekly figure and the high edge the low weekly figure from `ENG-016`.
+  4. Until the model has enough data the horizon shows scheduled flows only, labelled "bills only, still learning
+     your spending" with the progress (days of data so far out of 28).
+  5. The low point is the day with the smallest expected balance. Ties take the earliest day.
+  6. State: `shortfall expected` when the expected line goes below zero; `at risk` when only the low edge does, or
+     the expected line goes below the buffer; otherwise `clear`.
+  7. Hypothetical entries are added to the scheduled flows of a copy; nothing is saved. The result reports the new
+     safe-to-spend, the new low point and how both moved.
+  8. The horizon is recomputed on any ledger change and once a day; the cache only serves fast drawing.
+  9. The band is called a "typical range" everywhere. It is never called a probability or a confidence level.
+- **Test vectors:**
+  1. Balance 1 240,00; rent 650,00 on day 4; salary 2 100,00 guaranteed on day 12; typical week 210,00 (30,00 a
+     day) → expected on day 4 = 1 240 − 650 − 120 = 470,00; day 11 = 260,00 (low point, day 11); day 12 = 2 330,00.
+  2. Same with a hypothetical −600,00 on day 2 → low point −340,00 on day 11; state `shortfall expected`.
+  3. Fewer than 28 days of history → the line has no variable part and carries the "still learning" label.
+  4. High weekly figure 280,00 → low edge on day 11 = 590 − 440 = 150,00.
+- **Source:** research 04 §2.5, §3 item 7
+
+### ENG-011 — Budget period and pace
+- **Phase:** MVP-1
+- **Basis:** line currency
+- **Data:** `Budget`, `BudgetLine`, `TransactionSplit`
+- **Inputs:** `Budget`, the `BudgetLine` in force, splits of the period, the same category's last three periods.
+- **Outputs:** for each line: period bounds, spent, remaining, a pace state, the projected total and, when it
+  applies, the date the line runs out.
+- **Rules:**
+  1. The line in force for a period is the row with the latest `effective_from` not after the period's first day.
+  2. `spent` = the sum of expense splits in the line's category (and its children when the line is on a group)
+     whose transaction date is in the period, counted in the line's currency only: by the account amount when
+     `count_basis = account_amount` and the account is in that currency, or by the original amount when
+     `count_basis = original_amount` and the purchase was in that currency. Refunds reduce `spent`.
+  3. Transfers and conversion costs are never in `spent`.
+  4. `remaining = limit + carried − spent`, where `carried` follows `rollover_policy`.
+  5. Daily rate: with at least 3 earlier complete periods of history, `rate = f × (spent ÷ days elapsed) + (1 − f) ×
+     typical daily spend of earlier periods`, where `f` is the elapsed share of the period. With less history,
+     `rate = spent ÷ days elapsed`.
+  6. `projected = spent + rate × days left`. Run-out date = today + floor(remaining ÷ rate) when that falls
+     before the period ends.
+  7. State: `over` when spent exceeds the limit; `runs out` when a run-out date exists at least 3 days before
+     the period ends; otherwise `on track`.
+  8. No pace state other than `over` is reported before a quarter of the period has passed.
+  9. A change of state is shown inside the app, once per line, per period, per change. Going back to
+     `on track` is silent. A push notification for pace exists only as an opt-in setting (`DCN-012`).
+  10. A line in TND is never marked `over` because the exchange rate moved: nothing in rules 2 to 7 converts.
+- **Test vectors:**
+  1. Limit 400,00, 30-day period, day 10, spent 200,00, no history → rate 20,00 a day; projected 600,00; runs out
+     in 10 days (day 20); state `runs out`.
+  2. Same on day 5 with spent 100,00 → no state (under a quarter of the period).
+  3. Limit 300,000 TND; a 100,000 TND purchase on a EUR card with `count_basis = account_amount` is **not**
+     counted in this TND line; with `original_amount` it counts 100000.
+  4. A 20,00 refund in the category lowers `spent` by 2000.
+  5. Day 15 of 30, spent 150,00 of 400,00, earlier periods typical 10,00 a day → rate 10,00; projected 300,00;
+     `on track`.
+- **Source:** research 04 §2.3, 07 §5.2
+
+## 5. Shared machinery
+
+### ENG-013 — Rate fetch and cache
+- **Phase:** MVP-1
+- **Basis:** none
+- **Data:** `FxRate`
+- **Inputs:** the currencies in use; the pinned provider per pair; the dates of transactions lacking a rate.
+- **Outputs:** `FxRate` rows.
+- **Rules:**
+  1. Conversions read `FxRate` only. The network fills the table and is never consulted while converting.
+  2. One fetch per provider per day, after its publication time, when the device is online. A failed fetch is
+     retried at the next app start, not in a loop.
+  3. Each row keeps the source's own table date as `published_date`. A request for a day with no publication
+     stores the previous table under the requested `rate_date` with `is_carried_forward = 1`.
+  4. The published figure and unit are stored as given; `rate` is the figure divided by the unit
+     [VERIFY: VER-005].
+  5. Dates of imported transactions with no rate are back-filled in one range request per provider and currency.
+  6. With no network on first use the user may type a rate, or amounts stay `unconverted`.
+  7. Each provider is an adapter behind one interface; a provider can be replaced without touching `ENG-002`.
+  8. The rates screen names the sources. Rates are fetched by the device for the user's own budgeting and are
+     never uploaded or shared.
+  9. When a rate arrives for a date that had `unconverted` amounts, their display values refresh by themselves.
+- **Test vectors:**
+  1. A provider response of "1000 JPY = 18,9938" → `published_value` 18.9938, `published_unit` 1000, `rate`
+     0.0189938. A test that removes the division must fail.
+  2. A request for a Saturday answered with Thursday's table → `published_date` Thursday,
+     `is_carried_forward` = 1.
+  3. Offline for 5 days → conversions use the last stored rate and show "rate of" its date.
+  4. A pair with no provider → no row; amounts stay `unconverted`.
+- **Source:** research 07 §2, §4
+
+### ENG-014 — Integrity check
+- **Phase:** MVP-1
+- **Basis:** none
+- **Data:** `Transaction`, `TransactionSplit`, `Conversion`, `Account`
+- **Inputs:** the whole database.
+- **Outputs:** a list of breaches of the invariants in [02-data-model.md](02-data-model.md) §1.3, each with the
+  rows involved.
+- **Rules:**
+  1. Runs once a day in the background and on demand from Settings.
+  2. Checks invariants 1 to 7.
+  3. A breach is never repaired silently. It is shown in Settings under "Data health" with the affected
+     transaction, and logged.
+  4. A backup is refused while a breach of invariant 1, 2 or 3 is open, with the reason shown, so a damaged ledger
+     is not what gets restored later.
+- **Test vectors:**
+  1. A transaction of −30,00 with splits −20,00 and −9,00 → breach of invariant 1.
+  2. A transfer leg whose peer is soft-deleted → breach of invariant 3.
+  3. A clean database → empty list.
+- **Source:** research 06 §5 (data-loss risk)
+
+### ENG-016 — Typical values
+- **Phase:** MVP-1
+- **Basis:** pocket
+- **Data:** `Transaction`, `TransactionSplit`, `Member.week_start`
+- **Inputs:** variable spending of the trailing weeks or periods; a category's amounts; a payee's amounts.
+- **Outputs:** a typical value, a low and a high value, a spread, and whether there is enough data.
+- **Rules:**
+  1. "Typical" is always the **median**, never the mean: one large purchase must not move it.
+  2. Spread is the median absolute deviation (MAD). A value is "unusual" when it is more than 3.5 scaled
+     deviations from the median: `|x − median| × 0.6745 ÷ MAD > 3.5`. When the MAD is zero, a value is unusual
+     only if it differs from the median by more than 50 %. The median and the MAD come from the earlier
+     values, not from the value being tested.
+  3. Weekly variable spending of a pocket: the last 8 complete weeks. Typical = median; low = the 2nd smallest;
+     high = the 2nd largest. With 4 to 7 weeks: typical = median, low = smallest, high = largest.
+  4. Enough data: at least 4 complete weeks **and** at least 20 variable transactions for a pocket's weekly
+     figure; at least 3 complete periods for a category; at least 6 earlier occurrences for a payee.
+  5. Every output carries the count it was computed from, so the interface can say "based on 8 weeks".
+  6. Without enough data the engine returns "not enough data" and the count so far. It never returns a guess.
+  7. Weeks follow the user's `week_start`. The current, incomplete week is never used.
+- **Test vectors:**
+  1. Weekly totals 180, 195, 200, 205, 210, 215, 240, 620 → typical 207,50; low 195; high 240. The 620 week does
+     not move the typical value.
+  2. Earlier amounts 12, 13, 12, 14, 13, 13 for one payee, then 58 → median 13, MAD 0,5 → 58 is unusual.
+  3. Three complete weeks → "not enough data, 3 of 4 weeks".
+  4. Earlier amounts 10, 10, 10, 10, 10, 10, then 12 → MAD 0; 12 differs by 20 % → not unusual; 16 would be.
+- **Source:** research 08 §B.2 and §B.5. The floors are defaults, listed in [07-delivery.md](07-delivery.md)
+
+### ENG-017 — Fact registry
+- **Phase:** MVP-1
+- **Basis:** none
+- **Data:** none (it wraps the results of the other engines)
+- **Inputs:** the result of any engine.
+- **Outputs:** **facts**: a key, a value with its unit and currency, the basis, the period, the count it rests on,
+  and a drill-down that returns the exact rows behind it.
+- **Rules:**
+  1. Every figure shown in an insight, a suggestion, an answer or a notification is a fact from this registry.
+     Text is assembled from facts; no sentence contains a number typed in or produced by a language model.
+  2. A fact's drill-down is a stored query (table, filters, period), not a list of identifiers, so it stays
+     right when data changes.
+  3. A fact knows its basis. Facts of different pockets are never added by the registry.
+  4. A fact computed from too little data does not exist: the engine returned "not enough data", and whatever
+     wanted the fact shows its cold-start state.
+  5. Text templates name the facts they use. A template that refers to a fact that is missing is not shown.
+  6. No model takes part in building text, in any planned phase (`DCN-021`). Templates are the only source of
+     wording.
+- **Test vectors:**
+  1. The template "Groceries: {spent} of {limit}, runs out on {run_out}" with no `run_out` fact → not shown.
+  2. A template holding a digit outside a placeholder, such as "You spent 40 % more" → refused at build time
+     (`GRD-001`).
+  3. Opening the drill-down of "spent on groceries this month" after adding a grocery transaction lists it.
+- **Source:** decision DCN-006
+
+## 6. Coach
+
+### ENG-018 — Suggestion lifecycle
+- **Phase:** MVP-1
+- **Basis:** pocket
+- **Data:** `Suggestion`, `SuggestionPreference`, `Snooze`, `Transaction.is_history`
+- **Inputs:** candidates produced by the suggestion items of [04-intelligence.md](04-intelligence.md) (type,
+  target, facts, estimated impact, urgency date); the stored suggestions; the user's preferences; `today`.
+- **Outputs:** the ordered list of suggestions to show, and their state changes.
+- **Rules:**
+  1. A candidate exists only when every fact its text needs exists in `ENG-017` and its minimum data holds.
+  2. The dedupe key is the type plus the target. A candidate whose key matches an open suggestion (`candidate`,
+     `shown` or `snoozed`) updates that row. A key the user dismissed stays quiet for 90 days, unless its
+     estimated impact has since changed by at least 20 %.
+  3. Order: suggestions with an urgency date within 7 days come first, nearest date first. The others are ordered
+     by estimated yearly impact inside their own pocket, and the pockets are interleaved one by one. Impacts in
+     different currencies are never compared by amount.
+  4. Weekly cap: at most 3 suggestions without an urgency date move from `candidate` to `shown` per week (the
+     user's `week_start`). Suggestions with an urgency date within 7 days are not counted, with at most one per
+     target.
+  5. A type switched off in `SuggestionPreference` produces nothing. A type dismissed 3 times in a row is muted
+     for 90 days; the app says so once and offers to undo it.
+  6. States: `candidate` → `shown` → `accepted`, `dismissed`, `snoozed` or `expired`. Accepting runs exactly the
+     one action in `action_kind` and can be undone for 10 seconds.
+  7. A suggestion whose condition no longer holds becomes `expired` silently.
+  8. No action moves money, sends a message or contacts anyone. Every action is a change inside the app's own
+     data, or opens the cancel link the user saved for that payee.
+  9. A suggestion keeps the facts it was shown with, so "why did I get this?" can always be answered.
+  10. A candidate whose subject is a transaction with `is_history = 1` is dropped before rule 2. History still
+      counts in every fact a candidate reads (`GRD-016`).
+- **Test vectors:**
+  1. Five candidates with no urgency date in one week → 3 shown, 2 remain candidates for the next week.
+  2. A trial ending in 2 days plus the same five → 4 shown.
+  3. "Price rose" dismissed on a series; the same price next month → nothing; the price rises again by 25 % → a
+     new suggestion.
+  4. One type dismissed three times in a row → muted for 90 days; no candidate of that type is shown.
+  5. A shown cancel-by suggestion whose series the user then ends by hand → `expired`.
+  6. Two EUR candidates (120,00 and 40,00 a year) and one TND candidate (90,000 a year) → EUR 120, TND 90, EUR 40.
+  7. A charge that appears twice among rows imported today and dated last year → no candidate. The same pair
+     dated yesterday → a candidate.
+- **Source:** research 04 §2.12, 08 §2
+
+### ENG-019 — Proof verification
+- **Phase:** MVP-1
+- **Basis:** charge currency
+- **Data:** `ProofEntry`, `Series`, `Occurrence`, `Transaction`
+- **Inputs:** proof entries; their series; transactions dated after `started_on`; `today`.
+- **Outputs:** each entry's state and its realised amount to date; per currency, the verified total and,
+  separately, the list of observed changes.
+- **Rules:**
+  1. A proof entry is created when a series is ended, by a suggestion or by hand (`series_ended`, baseline = the
+     series' baseline amount); when the price of a series goes down (`price_reduced`, baseline = old price minus
+     new price); or when a charge marked as a duplicate is refunded (`refund_received`, once).
+  2. `series_ended` stays `pending` until `check_after_on`: the first due date the series would have had after it
+     ended, plus 10 days. If no transaction matching the series (payee and amount tests of `ENG-008` rule 4, on
+     any account) appeared by then, it becomes `verified`. If one appeared, it becomes `not_confirmed`.
+  3. Restart check: a verified entry is checked again at every recompute for 12 months. A matching charge from the
+     same payee, including under a new alias of that payee, makes it `reversed` from that charge's date. The user
+     is told once.
+  4. Realised amount of `series_ended` = baseline × the number of due dates of the series' own rule between
+     `started_on` and the earliest of today, `reversed_on` and `started_on` plus 12 months. Counting stops after
+     12 months: a saving is not counted for ever.
+  5. `price_reduced` is verified by the next paid occurrence at the lower price. Realised = the difference × the
+     paid occurrences since, for at most 12 months.
+  6. `refund_received` is verified when a credit from the same payee for the same absolute amount is matched.
+     Realised = that amount, once.
+  7. A category that costs less than before is never proof. It is reported as an "observed change", never as a
+     saving, and is never added to a verified total.
+  8. For a series with a variable amount, the baseline is the median of its last 6 paid occurrences (`ENG-016`)
+     and is labelled "about".
+  9. Totals are per currency and are never added across currencies.
+  10. The estimate made when the user acted and the realised amount are shown side by side. The realised amount
+      is the one counted.
+  11. Money the user gets back as a reimbursement is their own money returning. It is never a saving.
+- **Test vectors:**
+  1. A monthly 13,49 subscription ended on 10 March, next due 5 April; no charge by 15 April → `verified`. On
+     20 June realised = 3 × 1349 = 4047 (due dates of April, May and June).
+  2. The same, but a 13,49 charge from that payee on 6 April → `not_confirmed`; realised 0.
+  3. Verified, then the payee charges again on 5 August → `reversed` on 5 August; realised stays at 4 × 1349 = 5396.
+  4. A price lowered from 15,99 to 12,99 with two paid occurrences since → realised 600.
+  5. Groceries cost 80,00 less than last month → no proof entry; listed as an observed change.
+  6. A EUR entry worth 4047 and a TND entry worth 30000 → two totals.
+- **Source:** research 08 §2 (attribution, restart, double counting)
+
+## 7. Step 2 engines
+
+### ENG-020 — Recurring-charge detection
+- **Phase:** MVP-2
+- **Basis:** charge currency
+- **Data:** `Transaction`, `Payee`, `Series`, `Occurrence.matched_transaction_id`
+- **Inputs:** transactions of the last 14 months that are neither transfers nor already matched to an
+  occurrence, grouped by payee and by currency (the original currency when the transaction carries one).
+- **Outputs:** proposed series with a period, an expected amount, whether the amount is variable, and a
+  confidence.
+- **Rules:**
+  1. A group needs at least 3 transactions, or exactly 2 that are 360 to 370 days apart.
+  2. Take the gaps in days between consecutive transactions. The period is accepted when the median gap falls in
+     one window: weekly 6 to 8, fortnightly 13 to 15, monthly 28 to 32, quarterly 89 to 93, yearly 360 to 370;
+     and no gap differs from the median by more than 4 days (2 for weekly).
+  3. Amount: fixed when every amount is within 2 % of the median; variable when every amount is within 35 %;
+     otherwise the group is not recurring. A relative test is used because identical amounts make the MAD zero.
+  4. Confidence: 6000 for 3 transactions, 7500 for 4, 9000 for 5 or more; minus 1500 when the amount is variable.
+     Two yearly transactions give 5000 and the wording "possibly yearly".
+  5. A proposal is never turned into a series silently. The user accepts, edits or declines it. A declined
+     proposal for a payee and period is not made again.
+  6. Positive amounts are detected the same way and proposed as income. `is_income_guaranteed` is left off for
+     the user to set.
+  7. On acceptance the series is created with `origin = detected`, its past transactions are matched to
+     occurrences, and the baseline is the latest amount.
+  8. Detection runs after each import and once a week, never on every keystroke.
+- **Test vectors:**
+  1. Charges of 13,49 on 5 January, 5 February and 6 March from one payee → monthly, fixed, confidence 6000.
+  2. Charges of 62,10, 71,40, 58,90 and 80,20 at 30-day gaps → monthly, variable, confidence 6000.
+  3. Charges 31, 45 and 12 days apart → not recurring.
+  4. 89,00 on 2 November 2025 and 89,00 on 3 November 2026 → "possibly yearly", confidence 5000.
+  5. Three identical amounts 30 days apart already matched to a series → no proposal.
+- **Source:** research 08 §B.1; windows and tolerances are defaults [VERIFY: VER-009]
+
+### ENG-021 — Budget proposal
+- **Phase:** MVP-2
+- **Basis:** line currency
+- **Data:** `BudgetLine`, `TransactionSplit`, `Category.nature`
+- **Inputs:** spending per category and currency in the last 6 complete periods; the lines in force.
+- **Outputs:** proposed limits for categories without a line, and proposed changes for lines that never fit.
+- **Rules:**
+  1. A proposal needs at least 3 complete periods with spending in that category and currency.
+  2. Proposed limit = the median of those periods, rounded up to the next 5 major units (to the next 10 above
+     200 major units).
+  3. An existing line gets a proposal only when it was exceeded in at least 3 of the last 4 periods, or stayed
+     under 70 % of its limit in at least 3 of the last 4.
+  4. The text says what is typical ("typically 320 a month, limit 250"). It never says what the user should spend.
+  5. Accepting writes a new `BudgetLine` row with `origin = proposed`, effective from the next period. The
+     current period is never changed.
+  6. At most one proposal per line every 3 periods. A declined proposal is not repeated for 3 periods.
+  7. A proposal never converts: a TND line is proposed from TND spending only.
+- **Test vectors:**
+  1. Groceries 310, 322, 298, 341 over four months, no line → proposal 320 (median 316, rounded up to 320).
+  2. Restaurants limit 100; spent 130, 145, 95, 150 → exceeded 3 of 4 → proposal 140 (median 137,50 → 140).
+  3. Transport limit 120; spent 70, 75, 110, 60 → under 70 % in 3 of 4 → proposal 75 (median 72,50 → 75).
+  4. A category with 2 complete periods → no proposal.
+- **Source:** research 08 §2, §B.5; floors and rounding are defaults [VERIFY: VER-009]
+
+### ENG-022 — Question patterns and query plans
+- **Phase:** MVP-2
+- **Basis:** none
+- **Data:** `AskHistory`, `Category`, `Payee`, `Tag`, `Account`
+- **Inputs:** a question typed in French or English; the user's own category, payee, tag and account names.
+- **Outputs:** a **query plan**, or "no pattern"; then the answer assembled from facts.
+- **Rules:**
+  1. A plan is a small structure with a closed vocabulary: a metric (`sum`, `count`, `median`, `largest`, `last`,
+     `remaining`, `due`, `conversion_cost`), a subject (`category`, `payee`, `tag`, `account`, `budget_line`,
+     `series`, `pocket`) with its identifier, a period, an optional comparison period, an optional grouping and
+     a currency. Nothing outside this vocabulary can be expressed, so nothing outside it can be run.
+  2. Parsing is done on the device: lower-case, remove accents, find a period phrase ("ce mois", "last month",
+     "en mars", "2026", "les 7 derniers jours"), find the subject by the longest match among the user's own
+     names and the built-in synonyms of seeded categories, then pick the pattern whose keywords match.
+  3. With no period, the current budget period is used and the answer says so.
+  4. When two subjects match equally, the app asks which one, offering at most 3. It never picks silently.
+  5. The plan is checked against the vocabulary and run through the fact registry with fixed, parameterised
+     queries. No text from the question reaches the database.
+  6. The answer shows the plan in plain words as editable chips ("Sum · Groceries · last month · EUR") above the
+     figure, and the figure opens its transactions.
+  7. An answer is per currency. When the subject has spending in two currencies the answer has two lines; a
+     combined line appears only on request and carries its rate basis.
+  8. A question that fits no pattern gets "I cannot answer that yet" with example questions. It never gets a
+     guess.
+  9. The plan vocabulary is closed and versioned. Recognising a question and running a plan are two separate
+     steps, so another way of recognising questions would have to produce the same plans.
+- **Test vectors:**
+  1. "combien j'ai dépensé en courses le mois dernier" → sum, category Courses, last month.
+  2. "how much did I spend at Carrefour in March" → sum, payee Carrefour, March of the current year.
+  3. "restaurants ce mois vs le mois dernier" → sum, category Restaurants, this period, compared with the last.
+  4. "what is due before the 15th" → due, pocket, from today to the 15th.
+  5. "should I buy bitcoin" → no pattern.
+  6. A category and a payee both named "Free" → the app asks which.
+  7. Groceries bought in EUR and in TND last month → two lines, no sum.
+- **Source:** research 08 §D
+
+### ENG-023 — Own price index
+- **Phase:** MVP-2
+- **Basis:** charge currency
+- **Data:** `Series`, `Occurrence.charged_amount_minor`, `Occurrence.charged_currency`
+- **Inputs:** paid occurrences of active series whose amount is not variable.
+- **Outputs:** per charge currency: the change in the cost of the same basket of recurring charges over 12
+  months, in basis points, with each series' contribution.
+- **Rules:**
+  1. The basket is every series with a paid occurrence in the last 35 days and another one 11 to 13 months
+     earlier, in the same charge currency.
+  2. Change = (sum of the recent amounts − sum of the earlier amounts) ÷ sum of the earlier amounts.
+  3. At least 3 series are needed. With fewer, the result is "not enough recurring charges yet".
+  4. When no series is 11 months old, a 6-month window is used and labelled "over 6 months".
+  5. Series with a variable amount are left out and listed as left out.
+  6. The figure is described as "what your own recurring charges did". It is not compared with any official
+     inflation figure.
+  7. One currency per figure. A subscription billed in USD is measured in USD.
+- **Test vectors:**
+  1. Three series at 13,49, 19,99 and 9,99 a year ago, now 15,99, 19,99 and 10,99 → 4347 before, 4697 now →
+     +805 basis points; the first series contributes 250 of the 350 increase.
+  2. Two eligible series → "not enough recurring charges yet".
+  3. Series only 7 months old → the 6-month figure, labelled.
+- **Source:** research 08 §4
+
+### ENG-024 — Goal projection
+- **Phase:** MVP-2
+- **Basis:** pocket
+- **Data:** `Goal`, `Series`, `Occurrence`
+- **Inputs:** a goal; the paid and upcoming occurrences of its `saving` series; `today`.
+- **Outputs:** saved so far, remaining, the projected date, the amount per period needed for the target date,
+  and a state.
+- **Rules:**
+  1. Saved = `starting_minor` + the paid occurrences of the linked series.
+  2. Projected date = the due date of the upcoming occurrence at which the running total reaches the target.
+     With no linked series the goal shows "no plan yet".
+  3. Needed per period for a target date = remaining ÷ periods left, rounded up.
+  4. State: `reached`; `on track` when the projected date is on or before the target date, or when there is no
+     target date; otherwise `behind`.
+  5. A goal's saving series is already subtracted from safe-to-spend by `ENG-009`. A goal subtracts nothing more.
+  6. Skipping a saving occurrence moves the projected date and says by how much.
+- **Test vectors:**
+  1. Target 1 200,00, starting 200,00, 100,00 a month, 4 paid → saved 600,00, remaining 600,00, reached at the
+     6th upcoming occurrence.
+  2. The same with a target date 4 months away → `behind`; needed 150,00 a month.
+  3. A goal with no series → "no plan yet".
+- **Source:** research 04 §2.6
+
+## 8. Capture intelligence and migration
+
+These four engines carry the three capture features of [00-product.md](00-product.md) §4 and the export. None of
+them uses a model, a network request or a paid service.
+
+### ENG-025 — Receipt reading
+- **Phase:** MVP-1
+- **Basis:** charge currency
+- **Data:** `Receipt`, `ReceiptLine`, `Attachment`
+- **Inputs:** the lines of text a reader returned for one photo, from top to bottom; the chosen account and its
+  currency; the payee aliases; `today`. The reader itself, which turns a photo into lines, is a replaceable part
+  outside this engine [VERIFY: VER-010].
+- **Outputs:** a draft `Receipt`: shop, date, total, currency, VAT lines and stamp duty; the lines that could be
+  read; the count of lines that could not.
+- **Rules:**
+  1. The engine works on text lines only and never sees the image, so every rule below is tested from text.
+     Before reading, the photo is turned upright, cropped to the paper, turned to grey and sharpened.
+  2. Each line is cleaned: runs of spaces become one. The usual reading mistakes inside an amount are repaired,
+     the letter O read for a zero, the letters l or I read for a one, a space inside the decimals, only when the
+     result is a well-formed amount.
+  3. Currency: a code or symbol printed on the receipt (`EUR`, `€`, `TND`, `DT`, `د.ت`) decides. With none, the
+     account's currency is used. Every amount is parsed by `ENG-004` with that currency, so on a dinar receipt
+     `12,500` is twelve dinars and five hundred millimes.
+  4. Total: among the lines whose label starts with a total word (`TOTAL TTC`, `TOTAL A PAYER`, `NET A PAYER`,
+     `MONTANT TTC`, `TOTAL`, `A PAYER`, `MONTANT`), the lowest one on the receipt wins. A line whose label
+     holds `SOUS`, `HT`, `TVA`, `REMISE`, `RENDU`, `MONNAIE`, `ESPECES`, `CARTE`, `CB`, `CHEQUE` or `POINTS` is
+     never the total. Both word lists are data, one per language.
+  5. With no total line: if exactly one amount value on the receipt equals the item lines plus the stamp duty,
+     it is the total. Otherwise there is no total and the field stays empty.
+  6. Confidence of the total: 9500 when a total line was found and the item lines plus the stamp duty add up to
+     it; 7000 when a total line was found and they do not; 6000 when the total came from rule 5; 0 when there is
+     none. Below 6000 the field is shown empty.
+  7. A payment line (`ESPECES 20,00`, `RENDU 5,50`, `CB 15,40`) is never the total and never an item line.
+  8. Date: the first text that reads as a real day in `dd/MM/yyyy`, `dd/MM/yy`, `dd-MM-yyyy`, `dd.MM.yyyy` or
+     `yyyy-MM-dd`. The day comes before the month. A date after `today`, or more than two years before it, is
+     dropped and the field stays empty.
+  9. Shop: the longest payee alias found in the first 6 lines. With none, the first line that has at least 3
+     letters and is not an address, a telephone number or a tax number.
+  10. Stamp duty: a line holding `TIMBRE` gives `stamp_duty_minor`. It is part of the total and never an item
+      line.
+  11. VAT: each line holding `TVA` with a rate and an amount gives one entry of `vat_lines`. Rates are recorded
+      as printed and are not checked against any list.
+  12. Item lines: every remaining line that ends with an amount and has at least 2 letters before it. A line
+      holding `SOUS`, `HT` or `TVA`, a total line, a payment line and the stamp-duty line are not item lines.
+      A quantity written as `2 x 1,50` or `0,350 kg x 12,90`, in the line or in the line just above, is kept. A negative
+      amount, or a label holding `REMISE` or `REDUCTION`, makes the line a discount.
+  13. A line that has digits where its amount should be and cannot be parsed adds one to the unread count.
+  14. The engine writes no transaction. The draft goes to the review screen, and saving passes through
+      `ENG-006`.
+- **Test vectors:** (a `/` separates two lines of the receipt)
+  1. `CARREFOUR CITY / 12/03/2026 14:02 / PAIN 1,20 / LAIT 0,95 / TOTAL TTC 2,15 / CB 2,15`, alias `CARREFOUR`,
+     EUR account → shop Carrefour, date 2026-03-12, total 215, confidence 9500, 2 item lines.
+  2. `MONOPRIX / 05/11/26 / YAOURT 2,300 / EAU 0,900 / TIMBRE FISCAL 0,100 / TOTAL 3,300 / ESPECES 5,000 /
+     RENDU 1,700`, TND account → total 3300, stamp duty 100, 2 item lines, confidence 9500.
+  3. `ARTICLE 18,40 / SOUS-TOTAL 18,40 / REMISE -2,00 / TOTAL 16,40` → total 1640, one item line of 1840, one
+     discount line of −200, confidence 9500. The sub-total is neither the total nor a line.
+  4. `TOTAL 1O,5O` → total 1050: the letter O is repaired because the result is a well-formed amount.
+  5. No total word; item lines 3,00 and 4,50; one other amount 7,50 → total 750, confidence 6000.
+  6. No total word; item lines 3,00 and 4,50; no amount equal to 7,50 → no total; the field is empty.
+  7. `31/02/2026` → no date. `12/03/2031` with `today` in 2026 → no date.
+  8. `TVA 20,00% 0,36 / TVA 5,50% 0,11` → two VAT entries: rate 2000 with 36, and rate 550 with 11.
+  9. `2 x 1,50 / CROISSANT 3,00` → one item line, quantity 2000, amount 300.
+  10. `TOTAL 12,500` on a receipt for a TND account → 12500. The same line for a EUR account → 1250000, marked
+      ambiguous by `ENG-004` and echoed in words before it can be saved.
+  11. Lines with no Latin letter and no amount that parses → every field empty; the review screen opens quick
+      add with the photo attached.
+- **Source:** DCN-022, DCN-024; research 02 §5.3, 03 §4.3, 07b §5. The word lists and the confidence figures are
+  defaults, listed in [07-delivery.md](07-delivery.md), and are checked on real receipts [VERIFY: VER-010]
+
+### ENG-026 — Category words
+- **Phase:** MVP-1
+- **Basis:** none
+- **Data:** `CategoryWord`, `StarterWord`, `TransactionSplit.category_source`, `TransactionSplit.confirmed_at`
+- **Inputs:** the cleaned label of a transaction (`ENG-005` rule 1), and the labels of its receipt lines when it
+  has a receipt; `CategoryWord`; `StarterWord`.
+- **Outputs:** up to three categories, the most likely first, each with a share in basis points and the words
+  behind it; and whether the first one reaches the floor.
+- **Rules:**
+  1. Words: the cleaned text is cut at spaces and punctuation, put in upper case and stripped of accents. A word
+     is kept when it has at least 3 letters, is not a number and is not on the stop list (`CARTE`, `PAIEMENT`,
+     `ACHAT`, `FACTURE`, `SARL`, and the like). The stop list is data.
+  2. Learning: when a split becomes confirmed, because the user chose or confirmed its category or because it
+     arrived as `imported`, each word of its label adds one hit to (`label`, word, category). A receipt line the
+     user moved adds one hit to (`line`, word, category). When the user later changes a confirmed category, the
+     hits move with it.
+  3. Scoring: only words with at least 2 hits in all categories together count. A category's score is the sum,
+     over the words of the new label, of that word's hits in the category divided by its hits in all
+     categories. A category's share is its score divided by the sum of all scores.
+  4. A word that has hits in more than 5 categories says nothing and is ignored.
+  5. Floor: the first category is applied only when its share is at least 6000 and the words behind it have at
+     least 3 hits in that category between them. Otherwise nothing is applied and the ranking is only offered.
+  6. The user's own history comes first. `StarterWord` is read only when rule 3 found no word that counts. A
+     starter match reaches the floor when every matching starter word points to the same category; its share
+     is reported as 5000, and its source is `starter`.
+  7. A starter word finds its category through `category_key`. If the user merged that seeded category into
+     another, the match follows the merge. If the user archived it, the match is dropped.
+  8. Receipt lines are scored the same way in scope `line`. A word with no `line` hits falls back to its
+     `label` hits.
+  9. The table is derived. Emptying it and rebuilding it from the confirmed splits and the moved receipt lines
+     gives the same rows.
+  10. A history row teaches like any other confirmed row.
+  11. Deleting a category removes its rows. Merging two categories adds their hits together.
+- **Test vectors:**
+  1. 6 confirmed labels hold `BOULANGERIE`: 5 in Bakery, 1 in Restaurants. New label `BOULANGERIE DU PORT`, where
+     `PORT` is unknown and `DU` is too short → Bakery with share 8333, Restaurants with 1667; the floor is
+     reached.
+  2. `PRESSING` seen twice, both times in Services → share 10000 but 2 hits → not applied; Services is offered.
+  3. `MARKET` has hits in 6 categories → ignored.
+  4. No word known from the user; the starter list has `PHARMACIE` → Health → applied, source `starter`.
+  5. `STATION SERVICE`, no history; starter words `STATION` → Fuel and `SERVICE` → Services → nothing applied;
+     both are offered.
+  6. The user has `PHARMACIE` 4 times in Pets; the starter list says Health → Pets, source `words`.
+  7. Rebuilding from the splits gives the same rows as the hits counted one by one.
+  8. An import brings 400 confirmed rows holding `MONOPRIX`, 380 of them in Groceries. The same day a new label
+     `MONOPRIX GAMBETTA` → Groceries, share 9500.
+  9. The user moves 3 receipt lines holding `COUCHES` to Baby. On the next receipt a line `COUCHES T4` arrives
+     ticked for Baby.
+- **Source:** DCN-025. The floors are defaults, listed in [07-delivery.md](07-delivery.md), and are measured on the
+  user's own history [VERIFY: VER-012]
+
+### ENG-027 — Migration import
+- **Phase:** MVP-1
+- **Basis:** account currency
+- **Data:** `ImportProfile.kind`, `ImportProfile.type_values`, `ImportPreset`, `ImportAlias`, `ImportBatch.kind`, `ImportBatch.left_out_count`, `Transaction.is_history`, `Transaction.source`
+- **Inputs:** a CSV or `.xlsx` file read as in `ENG-015` rules 2 and 8; an `ImportPreset` or an `ImportProfile` of
+  kind `migration`, or neither; the existing accounts and categories; `today`.
+- **Outputs:** a mapping for the user to confirm, a preview, then one `ImportBatch` of kind `migration`.
+- **Rules:**
+  1. Recognition: the header row is compared with every `ImportPreset.header_signatures`. A match prefills the
+     column map by header name. With no match the column mapper opens with nothing prefilled. A column is never
+     mapped by its position.
+  2. Needed columns: a date, an account, an amount, and either a type or a signed amount. Used when present:
+     category, sub-category, currency, payee, note, tags, the amount in the account's currency, the other
+     account and the other amount of a transfer, a transaction identifier.
+  3. Accounts first. Every distinct account name is mapped to an account before any amount is parsed. A new
+     account needs a currency: it is proposed from the file's currency column when every row of that account
+     agrees, and chosen by the user otherwise. The engine refuses to parse an amount for an account that has
+     no currency. Mappings are saved as `ImportAlias`.
+  4. Amounts are parsed by `ENG-004` with the currency of the mapped account. When a row carries a currency
+     other than its account's, its amount is the original amount, and the amount in the account's currency must
+     come from the file. If the file does not give it, the row is "to complete".
+  5. Type: the type column is read through `type_values`. An expense is negative, an income positive. With no
+     type column the sign of the amount decides. A row of type opening sets its account's opening balance and
+     opening date.
+  6. Categories: each distinct pair of category and sub-category is mapped to a category, to a new one, or to
+     none. A name equal to an existing or seeded name in any interface language, ignoring case and accents, is
+     prefilled. A new category takes its kind from the row type and the nature `essential`. The split gets the
+     source `imported` and counts as confirmed.
+  7. Transfers: a transfer row names two accounts and becomes one transfer of two linked legs. When the file
+     writes a transfer as two rows, one out and one in, the two are paired by date, by the two account names
+     and by amount, and become one transfer.
+  8. A transfer between accounts of different currencies needs both amounts. When the file gives both, one
+     `Conversion` row is written. When it gives one, the row is "to complete": the user types the amount
+     received or leaves the row out. The second amount is never computed from a rate.
+  9. Rows that share a transaction identifier become one transaction with one split each. A row whose
+     identifier already exists in the app is that same transaction and creates nothing.
+  10. Every other row passes `ENG-006` against its mapped account. Its `import_hash` is built from the mapped
+      account, the date, the amount, the cleaned label and its ordinal among identical rows of the file, so a
+      second import of the same file or of a later, overlapping export creates nothing.
+  11. Rows are written with source `migration` and status `cleared`. `is_history` follows the 14-day rule: a
+      row dated within the last 14 days before `today` is not history.
+  12. Opening balances: after parsing, each account's balance is computed from zero. The user may type the real
+      balance today; the difference becomes the opening balance, dated the day before the account's first row.
+      Nothing is adjusted without that answer.
+  13. The whole import is one database transaction. Undo soft-deletes the batch's transactions, and the
+      accounts and categories it created unless something outside the batch now uses them.
+  14. After the write, `ENG-026` learns from every imported split and the typical values of `ENG-016` are
+      recomputed. No reminder is scheduled and no candidate is produced for a history row.
+  15. Recurring bills are not imported, because the file does not carry them. The user records them
+      (`OBL-001`).
+  16. A row that cannot be read, for lack of a date or an amount or because its account was left unmapped, is
+      left out and listed with its line number and the reason.
+- **Test vectors:**
+  1. Header `Period, Accounts, Category, Subcategory, Note, Income/Expense, Description, Amount` → the preset
+     `money_manager_realbyte` is recognised. The same names in another order → recognised.
+     `Date, Compte, Catégorie, Montant` → not recognised; the mapper opens empty.
+  2. Account name `Cash TN` mapped to a new TND account; amount cell `14.5` → 14500. Asking for that amount
+     before the account has a currency → refused.
+  3. Type `Exp.`, amount `12.3`, account Courant in EUR, category Food, sub-category Groceries → −1230, one split
+     in "Food > Groceries", source `imported`, confirmed.
+  4. One transfer row, 200.00 from Courant to Livret, both EUR → two legs, −20000 and +20000, linked.
+  5. The same transfer written as two rows on one day → one transfer, not two.
+  6. A transfer of 100.00 from Courant (EUR) to Cash TN (TND) with one amount → "to complete". The user types
+     335,000 → legs of −10000 EUR and +335000 TND and one `Conversion`. Left out instead → no transaction, and
+     `left_out_count` is 1.
+  7. The same file imported twice → the second run creates 0.
+  8. 3,000 rows dated from 2023 to today, 12 of them within the last 14 days → 2,988 history rows, for which
+     no prompt, insight, suggestion or notification is produced.
+  9. Courant computed at 1 840,00; the user types 2 000,00 → opening balance 16000, dated the day before the
+     first row.
+  10. Undo → every transaction of the batch is soft-deleted; a category the batch created and a later manual
+      entry uses is kept.
+  11. A category `Loisirs` created by the import → nature `essential`.
+  12. A row in USD on a EUR account, with the EUR amount given → `original_amount_minor` and
+      `original_currency` set, `fx_status` realised. Without the EUR amount → "to complete".
+- **Source:** DCN-023, DCN-027. The Money Manager layout is not confirmed [VERIFY: VER-011]
+
+### ENG-028 — Export and round trip
+- **Phase:** MVP-1
+- **Basis:** account currency
+- **Data:** `Transaction`, `TransactionSplit`, `Account`, `Category`, `Attachment`
+- **Inputs:** a filter: everything, or a period, some accounts, some categories; a format: CSV, `.xlsx` or JSON.
+- **Outputs:** one file. For CSV and Excel: one row per split in the app's own layout, which `ENG-027` recognises.
+- **Rules:**
+  1. Columns, in this order: `date`, `account`, `account_currency`, `type`, `amount`, `currency`,
+     `original_amount`, `original_currency`, `payee`, `category`, `subcategory`, `note`, `tags`,
+     `transfer_account`, `transfer_amount`, `transfer_currency`, `status`, `transaction_id`, `split_index`. The
+     header names are the same in every interface language.
+  2. `type` is `expense`, `income`, `transfer` or `opening`. A transfer is one row: `account` is where the money
+     left, `transfer_account` where it arrived, `amount` what left, `transfer_amount` and `transfer_currency`
+     what arrived. An account's opening balance is one row of type `opening` on its opening date.
+  3. Amounts are unsigned, in major units, with a dot as decimal separator, no thousands separator and exactly
+     the currency's number of decimals. The direction is in `type`. A refund is an `income` row in an expense
+     category.
+  4. CSV: UTF-8 with a byte-order mark, comma-delimited, quoted where needed, dates as `YYYY-MM-DD`. Excel:
+     dates as date cells, amounts as number cells with the currency's decimals, everything else as text cells.
+  5. A transaction with several splits gives one row per split with the same `transaction_id`; `amount` is the
+     split's amount.
+  6. A text that starts with `=`, `+`, `-` or `@` is written so that a spreadsheet cannot run it as a formula:
+     with a leading apostrophe in CSV, as a text cell in Excel. The import removes that apostrophe only in front
+     of one of those four characters.
+  7. The app's own layout ships as an `ImportPreset` with the key `expense_manager`, already verified, so an
+     export is recognised when it comes back.
+  8. Soft-deleted rows are not exported. Archived accounts are.
+  9. CSV and Excel carry the ledger. They do not carry fee links, rules, budgets, series, ratings or settings.
+     JSON carries every synced table, one array per table, with the schema version and the app version at the
+     top. Caches are left out.
+  10. When photos are asked for, the export is a zip file holding the data file and a `receipts` folder with
+      the photos, decrypted, named by `transaction_id`.
+  11. The file is written where the user picks. The app keeps no copy.
+- **Test vectors:**
+  1. An expense of 14,500 DT → `14.500` with `TND`. An expense of 12,30 € → `12.30` with `EUR`.
+  2. A split of 30,00 € into 18,00 and 12,00 → two rows with the same `transaction_id` and `split_index` 0 and
+     1. Imported into an empty install → one transaction of −3000 with two splits.
+  3. A transfer of 100,00 € received as 335,000 DT → one row of type `transfer` with `100.00`, `EUR`, `335.000`,
+     `TND`. Imported into an empty install → two legs and one `Conversion`.
+  4. Everything exported, then imported into an empty install → every account has the same balance.
+  5. Everything exported, then imported into the same install → 0 created.
+  6. A note holding a comma, a double quote and a line break comes back unchanged from CSV.
+  7. A payee named `=SUM(A1)` → written as `'=SUM(A1)` in CSV, read back as `=SUM(A1)`.
+  8. A filter on March and one account → only rows of that account dated in March, and no `opening` row.
+- **Source:** DCN-023; research 05 §3

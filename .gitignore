@@ -29,3 +29,9 @@ node_modules/
 .gradle/
 *.iml
 .idea/
+
+# Python bytecode (tools/spec_lint.py)
+__pycache__/
+
+# Real exports and receipts used for testing: private, never public
+samples/

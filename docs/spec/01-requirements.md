@@ -1,0 +1,1186 @@
+# 01 — Requirements
+
+Every requirement of the first build has acceptance criteria that a test or a person can check. Items of v1 and
+later are at feature level: a title, a phase and a short description.
+
+"Same" in the `iOS` field means the behaviour is identical on iPhone.
+
+## 1. Foundations
+
+### FND-001 — The project builds and runs on Android and iPhone
+- **Phase:** Foundations
+- **Data:** none
+- **Android:** A debug and a release build are produced by one command and by the build server.
+- **iOS:** The same code builds and runs on an iPhone and in the simulator, signed with a development profile.
+- **Acceptance:**
+  1. Given a clean checkout, when the documented setup command is run, then the tests pass and an Android
+     package is produced without manual steps.
+  2. Given a Mac with the pinned toolchain, when the iOS build command is run, then the app starts on an iPhone.
+  3. The Flutter version and every package version are pinned as listed in [06-architecture.md](06-architecture.md);
+     a build with another version fails with a clear message.
+- **Source:** DCN-001; research 06 §2.2
+
+### FND-002 — Money is whole minor units with a currency
+- **Phase:** Foundations
+- **Data:** `Currency.storage_exponent`
+- **Android:** One `Money` type holds an integer and a currency code. Conversion and rounding follow `ENG-002`.
+- **iOS:** Same
+- **Acceptance:**
+  1. Every test vector of `ENG-002` passes.
+  2. A static check fails the build when a floating-point type is used for an amount or a rate, or when a literal
+     division or multiplication by 100 or 1000 appears in money code.
+  3. Adding or comparing two amounts of different currencies is a compile-time or run-time error, never a result.
+- **Source:** research 07 §3.e
+
+### FND-003 — Encrypted database with tested migrations
+- **Phase:** Foundations
+- **Data:** `Household`, `Member`, `Setting`
+- **Android:** The database file is encrypted. Its key is random, created on first start and kept in the
+  Android Keystore.
+- **iOS:** Same, with the key in the Keychain, not included in device backups.
+- **Acceptance:**
+  1. Opening the database file with a plain SQLite tool fails.
+  2. Every schema version has a migration test that starts from the previous version's exported schema.
+  3. Changing a column in a copy of the schema makes the migration tests fail.
+  4. Every synced table has the five sync columns of [02-data-model.md](02-data-model.md) §1.2.
+- **Source:** research 05 §2, 03 §3
+
+### FND-004 — Currency table generated from the standards
+- **Phase:** Foundations
+- **Data:** `Currency`, `CurrencyFormat`
+- **Android:** The currency seed is generated at build time from the pinned ISO 4217 list and CLDR version.
+- **iOS:** Same
+- **Acceptance:**
+  1. TND has exponent 3, EUR 2, JPY 0, CLF 4; IQD stores 3 decimals and displays 0.
+  2. A test fails when the generated seed differs from the committed one.
+  3. The 13 codes without a minor unit have `is_accountable = 0` and cannot be chosen for an account.
+- **Source:** research 07 §3.a
+
+### FND-005 — Amounts are displayed correctly in each locale
+- **Phase:** Foundations
+- **Data:** `CurrencyFormat`, `Member.locale`, `Member.digits_style`
+- **Android:** Amounts are formatted from `CurrencyFormat`, never from the device's default formatter alone.
+- **iOS:** Same
+- **Acceptance:**
+  1. 14500 millimes shows as "14,500 DT" in `fr-TN`; 1450 cents shows as "14,50 €" in `fr-FR`.
+  2. The dinar is never shown with the symbol "din".
+  3. In a right-to-left locale the direction marks of the pattern are kept, checked by a golden-image test.
+- **Source:** research 07 §2
+
+### FND-006 — Amounts are parsed by currency, not by device locale
+- **Phase:** Foundations
+- **Data:** `Currency.storage_exponent`, `Member.current_country`
+- **Android:** Every place that reads an amount from text uses `ENG-004`.
+- **iOS:** Same
+- **Acceptance:**
+  1. Every test vector of `ENG-004` passes, as a table-driven test over a corpus file.
+  2. An ambiguous parse is echoed in words before it can be saved.
+- **Source:** research 07 §3.c
+
+### FND-007 — The stack is proven before features are built
+- **Phase:** Foundations
+- **Data:** none
+- **Android:** A throwaway app proves the encrypted database, a migration, a background task and a local
+  notification work together [VERIFY: VER-001].
+- **iOS:** The same proof on an iPhone [VERIFY: VER-001].
+- **Acceptance:**
+  1. The proof's result is written down as go or no-go with the versions used.
+  2. On no-go, the fallback named in [06-architecture.md](06-architecture.md) is taken before any feature work.
+- **Source:** research 03 §10, 06 decision D1
+
+### FND-008 — App shell, navigation and two languages
+- **Phase:** Foundations
+- **Data:** `Member.locale`
+- **Android:** The four tabs and the add button of [05-ux.md](05-ux.md) exist with empty states. The interface
+  is in French and English and follows the system setting, with a choice in Settings.
+- **iOS:** Same, with the platform's own back gesture and safe areas.
+- **Acceptance:**
+  1. Every visible string comes from a translation file; a test fails on a hard-coded string in a widget.
+  2. Light and dark themes both meet a contrast of 4.5 to 1 for text and controls.
+  3. Layouts do not assume left-to-right: a test renders each screen in a right-to-left test locale without
+     overflow.
+- **Source:** DCN-019; research 04 §2.15
+
+## 2. Ledger
+
+### LED-001 — Accounts
+- **Phase:** MVP-1
+- **Data:** `Account`, `PocketSetting`
+- **Android:** Create, edit, reorder and archive accounts of type cash, current, savings, card, wallet or loan,
+  each with one currency, a country, an opening balance and an on-budget switch.
+- **iOS:** Same
+- **Acceptance:**
+  1. The currency of an account cannot be changed once it has a transaction; the field explains why.
+  2. Creating the first account in a new currency creates that currency's pocket.
+  3. An archived account disappears from pickers and pockets and keeps its history.
+  4. Balances follow `ENG-001`, checked with its test vectors.
+- **Source:** research 04 §2.1, 07 §3
+
+### LED-002 — Transactions
+- **Phase:** MVP-1
+- **Data:** `Transaction`, `TransactionSplit`
+- **Android:** Add, edit, duplicate and delete an expense, an income or a refund, with date, amount, account,
+  payee, category, note and tags.
+- **iOS:** Same
+- **Acceptance:**
+  1. Deleting shows an undo for 10 seconds and is a soft delete.
+  2. A refund is a positive amount in an expense category and lowers that category's spending.
+  3. Every saved transaction that is not a transfer leg has splits that add up to its amount (invariant 1).
+  4. Editing an amount re-runs matching (`ENG-006`, `ENG-008`) and refreshes every figure that depends on it.
+- **Source:** research 04 §2.1
+
+### LED-003 — Categories in two levels
+- **Phase:** MVP-1
+- **Data:** `Category`
+- **Android:** A seeded two-level list the user can rename, reorder, add to, merge and archive. Each category has
+  a nature: fixed, essential or discretionary.
+- **iOS:** Same
+- **Acceptance:**
+  1. Seeded names appear in the interface language; a renamed category keeps the user's text in every language.
+  2. Merging moves all splits and budget lines to the kept category in one database transaction.
+  3. The four system categories cannot be deleted.
+- **Source:** research 04 §2.2
+
+### LED-004 — Splits
+- **Phase:** MVP-1
+- **Data:** `TransactionSplit`
+- **Android:** One purchase can be divided between several categories.
+- **iOS:** Same
+- **Acceptance:**
+  1. The form shows what is left to assign and cannot be saved while it is not zero.
+  2. "Split equally" uses the largest-remainder method, so the parts always add up exactly.
+- **Source:** research 04 §2.1
+
+### LED-005 — Transfers between own accounts
+- **Phase:** MVP-1
+- **Data:** `Transaction.transfer_peer_id`
+- **Android:** A transfer creates two linked transactions and is never counted as spending or income.
+- **iOS:** Same
+- **Acceptance:**
+  1. Editing or deleting one leg changes the other.
+  2. A cash withdrawal is offered as a transfer to a cash account.
+  3. Two matching rows in two own accounts are proposed as one transfer (`ENG-006` rule 8).
+- **Source:** research 04 §2.1, 07 §6
+
+### LED-006 — Transfers between currencies
+- **Phase:** MVP-1
+- **Depends:** LED-005, CUR-002
+- **Data:** `Conversion`, `Transaction.fee_of_id`
+- **Android:** The user types what left one account and what arrived in the other. The rate is derived from the
+  two amounts. A fee is its own row.
+- **iOS:** Same
+- **Acceptance:**
+  1. The form never asks for a rate first; typing a rate is an optional helper that fills the second amount.
+  2. The cost against the reference rate is shown with the reference's source and date (`ENG-003`).
+  3. With no reference rate the cost reads "unknown", never zero.
+  4. The optional "how I converted" field is free text; the app offers no list of services.
+- **Source:** research 07 §3.d
+
+### LED-007 — Payees and their aliases
+- **Phase:** MVP-1
+- **Data:** `Payee`, `PayeeAlias`
+- **Android:** Raw bank text is mapped to a clean payee name. The user can rename, merge and set a default
+  category.
+- **iOS:** Same
+- **Acceptance:**
+  1. Renaming a payee offers to apply the name to every transaction with the same raw text and saves an alias.
+  2. Merging two payees keeps both sets of aliases.
+- **Source:** research 04 §2.2
+
+### LED-008 — Tags
+- **Phase:** MVP-1
+- **Data:** `Tag`, `TransactionTag`
+- **Android:** Free tags on transactions, with autocomplete.
+- **iOS:** Same
+- **Acceptance:**
+  1. Tag names are unique without regard to case or accents.
+  2. A tag can be used as a filter everywhere a category can.
+- **Source:** research 04 §2.1
+
+### LED-009 — Search and filters
+- **Phase:** MVP-1
+- **Data:** `Transaction`, `TransactionSplit`, `Payee`
+- **Android:** Search by text, amount, date range, account, category, tag, status and currency.
+- **iOS:** Same
+- **Acceptance:**
+  1. Search ignores case and accents and finds text in the payee, the note and the raw description.
+  2. With 20,000 transactions, results appear within the limit of `NFR-001`.
+  3. The list shows totals per currency for the current filter, never one mixed total.
+- **Source:** research 04 §2.1
+
+### LED-010 — Reconciliation and cash counts
+- **Phase:** MVP-1
+- **Data:** `Account.last_reconciled_on`, `CashCount`
+- **Android:** The user types a statement's closing balance, or counts a cash account. The app shows the
+  difference and what could explain it.
+- **iOS:** Same
+- **Acceptance:**
+  1. Nothing is adjusted without the user's action.
+  2. A cash difference creates one transaction in "Untracked cash" (`ENG-007` rule 5).
+  3. Reconciled transactions ask for confirmation before they can be edited.
+- **Source:** research 07 §6
+
+### LED-011 — Money expected back
+- **Phase:** MVP-1
+- **Data:** `Transaction.is_reimbursable`, `Transaction.reimbursed_transaction_id`
+- **Android:** A purchase can be marked "I expect this back". The app lists what is still outstanding and links
+  the repayment when it arrives.
+- **iOS:** Same
+- **Acceptance:**
+  1. An incoming amount equal to an outstanding one is proposed as its repayment.
+  2. A repaid purchase and its repayment are both left out of category spending.
+- **Source:** research 04 §2.1
+
+### LED-012 — Attachments
+- **Phase:** v1
+- Any photo or file attached to any transaction, kept in the app's private storage. Step 1 already keeps the photo of a receipt (`CAP-007`); this adds every other kind of document.
+
+## 3. Capture
+
+### CAP-001 — Quick add
+- **Phase:** MVP-1
+- **Depends:** FND-006
+- **Data:** `Transaction`, `Payee.default_category_id`
+- **Android:** From the add button: amount keypad first, then one tap on a suggested category, then save. The
+  account and currency default to the last used.
+- **iOS:** Same
+- **Acceptance:**
+  1. A typical purchase is saved in three taps after the amount.
+  2. The keypad shows the currency's own decimals: three for TND, two for EUR, none for JPY.
+  3. Typing a payee already known fills its usual category.
+  4. Quick add works with no network and survives the app being killed mid-entry (the draft is restored).
+  5. A foreign-currency purchase on a card account asks for the charged amount and stores it as estimated
+     (`CUR-003`).
+- **Source:** research 04 §2.1, 07 §3.c
+
+### CAP-002 — Import a bank file (CSV or Excel)
+- **Phase:** MVP-1
+- **Data:** `ImportProfile`, `ImportBatch`
+- **Android:** Pick a CSV or Excel file of one account's movements, or share one to the app. A mapping screen
+  appears the first time; later files from the same bank reuse the saved profile.
+- **iOS:** Same, through the Files picker and the share sheet.
+- **Acceptance:**
+  1. Every test vector of `ENG-015` passes.
+  2. Nothing is written before the user confirms the preview, which marks each line new, merge or duplicate.
+  3. An import can be undone as a whole.
+  4. The same file cannot be imported twice.
+  5. An Excel file in the old `.xls` format is refused with a sentence that says how to save it again as
+     `.xlsx` or CSV.
+  6. A file whose rows name several accounts is handed to `CAP-012` instead of being forced into one account.
+- **Source:** research 02 §4.1
+
+### CAP-003 — No duplicate, whatever the entry path
+- **Phase:** MVP-1
+- **Data:** `Transaction.import_hash`, `Transaction.external_ref`
+- **Android:** Manual entries, captures and imports all pass through `ENG-006`.
+- **iOS:** Same
+- **Acceptance:**
+  1. Every test vector of `ENG-006` passes.
+  2. A merge never loses a category, split, note or tag the user entered.
+  3. When the app cannot decide, it asks; it never drops a line silently.
+- **Source:** research 02 §4.1, 04 §2.1
+
+### CAP-004 — Capture payments from notifications
+- **Phase:** MVP-1
+- **Depends:** CAP-003, CAP-005
+- **Data:** `PendingCapture`, `CaptureTemplate`
+- **Android:** With the user's permission, a listener reads notifications of the apps the user selected, parses
+  them with the templates and offers each payment for one-tap confirmation [VERIFY: VER-002]
+  [VERIFY: VER-003].
+- **iOS:** Not available: iPhone does not let an app read other apps' notifications. The capture settings screen
+  says so and points to quick add and CSV import (`DCN-013`).
+- **Acceptance:**
+  1. Nothing captured is saved as a transaction without the user's confirmation.
+  2. Only the apps the user ticked are read; every other notification is ignored without being stored.
+  3. The raw text is erased when the capture is confirmed or dismissed.
+  4. A notification that matches no template is kept as "unparsed" for the user to map or dismiss, and never
+     guessed.
+  5. Switching capture off stops the listener and deletes pending captures.
+- **Source:** research 02 §5.1, 07 §6
+
+### CAP-005 — Capture templates
+- **Phase:** MVP-1
+- **Data:** `CaptureTemplate`, `Account.capture_sender_key`
+- **Android:** Templates ship as data. The user can build one from a real message by marking the amount, the
+  payee and the reference [VERIFY: VER-004].
+- **iOS:** Templates are stored and editable, for use by Shortcuts capture later; nothing reads them in the
+  first build.
+- **Acceptance:**
+  1. A template made by the user parses its source message back to the marked values.
+  2. A template with a fixed currency never takes the currency from the device locale.
+  3. Each bundled template has at least 5 real, anonymised sample messages as tests.
+- **Source:** research 07 §6
+
+### CAP-006 — Feed coverage per account
+- **Phase:** MVP-1
+- **Data:** `ImportBatch`
+- **Android:** After an import, each account shows what share of the statement the app already knew.
+- **iOS:** Same
+- **Acceptance:**
+  1. Coverage follows `ENG-007` rule 1.
+  2. An account with no import shows "not measured yet", never 100 %.
+- **Source:** research 01 §6.7
+
+### CAP-007 — Read a shop receipt
+- **Phase:** MVP-1
+- **Depends:** CAP-001, CAP-003, RUL-001
+- **Data:** `Receipt`, `Attachment`, `Transaction.source`
+- **Android:** From the add button: take a photo, pick one from the gallery, or share an image to the app. A
+  reader that runs on the phone finds the shop, the date, the total, its currency, the VAT lines and the stamp
+  duty. A review screen shows them with a proposed category, ready to confirm [VERIFY: VER-010].
+- **iOS:** Same. Which reader runs on iPhone is settled by the same test [VERIFY: VER-010].
+- **Acceptance:**
+  1. Every test vector of `ENG-025` passes.
+  2. When the reader found the total, the expense is saved in two taps after the photo: confirm the category,
+     save.
+  3. Nothing is saved before the user confirms. Every field can be corrected. A field the reader was not sure of
+     is left empty and marked; it is never filled with a guess.
+  4. The currency is the one printed on the receipt, or else the chosen account's. It never comes from the
+     phone's region. A dinar receipt keeps three decimals.
+  5. Reading works with no network and makes no network request. The language data ships inside the app.
+  6. A receipt for a payment that is already in the ledger, whether typed, captured or imported, is attached
+     to that transaction through `ENG-006` and does not create a second one.
+  7. A receipt that cannot be read, for instance faded print or a script the reader handles badly, opens quick
+     add with the photo attached and says the receipt could not be read.
+  8. The kept photo is a reduced copy, encrypted on the phone. With "keep receipt photos" off, the photo is
+     deleted as soon as the expense is saved or the draft is discarded (`DCN-026`).
+  9. A draft survives the app being killed.
+  10. The proposed category follows `ENG-005`, using the shop name and the words of the receipt.
+- **Source:** DCN-022, DCN-024; research 02 §5.3, 07b §5
+
+### CAP-008 — OFX, QIF and PDF statement import
+- **Phase:** v1
+- More file formats through the same preview, duplicate guard and undo.
+
+### CAP-009 — Capture on iPhone through Shortcuts
+- **Phase:** v1
+- The Shortcuts "Transaction" automation hands a payment to the app, which treats it like a captured notification.
+
+### CAP-010 — Share a text or a price to the app
+- **Phase:** v1
+- Text shared from another app is parsed for an amount and offered as a new transaction or a question.
+
+### CAP-011 — Receipt lines
+- **Phase:** MVP-1
+- **Depends:** CAP-007, LED-004
+- **Data:** `ReceiptLine`, `TransactionSplit`, `CategoryWord`
+- **Android:** Under the total, the review screen lists the printed lines the reader could make out. Ticking
+  some lines and choosing a category moves them out of the main category.
+- **iOS:** Same
+- **Acceptance:**
+  1. The app never splits a receipt by itself. A split exists only for lines the user moved.
+  2. The parts always equal the total. The main category keeps the total minus the moved lines, so the stamp
+     duty, the VAT, the discounts and the lines that were not read stay with it.
+  3. Moving lines worth more than the total is refused, and the two figures are shown.
+  4. The list says how many printed lines could not be read. It is never presented as complete.
+  5. A line the user moved teaches `ENG-026`: on the next receipt the same words arrive already ticked for
+     that category, and one tap unticks them.
+  6. A line without a readable amount is not listed.
+- **Source:** DCN-022
+
+### CAP-012 — Import from another money manager
+- **Phase:** MVP-1
+- **Depends:** CAP-002, CAP-003, LED-005, LED-006, RUL-001
+- **Data:** `ImportProfile.kind`, `ImportPreset`, `ImportAlias`, `ImportBatch.kind`, `Transaction.is_history`
+- **Android:** Pick or share a CSV or Excel file in which each row names its own account, category and currency.
+  Three steps follow: the columns, prefilled by a preset or a saved profile; the file's accounts and categories
+  against the app's; the preview.
+- **iOS:** Same, through the Files picker and the share sheet.
+- **Acceptance:**
+  1. Every test vector of `ENG-027` passes.
+  2. Each account named in the file is mapped to an existing account or a new one, and has a currency, before
+     any amount is read.
+  3. Each category named in the file is mapped to an existing category, a new one, or "leave uncategorised".
+     A name equal to an existing or seeded category, ignoring case and accents, is prefilled. A new category
+     starts as essential.
+  4. A transfer in the file becomes one transfer between two accounts, never two expenses. When the two
+     accounts have different currencies and the file gives only one amount, the row is shown for the user to
+     complete or to leave out. The app never invents the missing amount.
+  5. After the preview each account shows its computed balance and asks for the real balance today. The answer
+     sets the opening balance. With no answer the opening balance is zero and the account says so.
+  6. Nothing is written before the user confirms. The import is one database transaction and can be undone as a
+     whole, including the accounts and categories it created and nothing else uses.
+  7. Importing the same file again, or a later export that overlaps it, creates nothing twice.
+  8. Rows left out or unreadable are listed with their line number and the reason.
+  9. On the day of the import a payee or a word seen in the file already gets its usual category (`ENG-026`),
+     and no imported row raises a prompt, an insight or a notification (`GRD-016`).
+  10. A file of 20,000 rows is imported in under 60 seconds on the reference phone of `NFR-001`, with visible
+      progress.
+- **Source:** DCN-023
+
+### CAP-013 — Ready-made preset for Money Manager (Realbyte)
+- **Phase:** MVP-1
+- **Depends:** CAP-012
+- **Data:** `ImportPreset.header_signatures`, `ImportPreset.is_verified`
+- **Android:** An Excel export from Money Manager (Realbyte) is recognised by its header row, and its columns are
+  mapped without the user's help [VERIFY: VER-011].
+- **iOS:** Same
+- **Acceptance:**
+  1. A file whose header row holds Period, Accounts, Category, Subcategory, Note, Income/Expense, Description
+     and Amount, in any order, is recognised [VERIFY: VER-011].
+  2. A file that is not recognised, because of another language or another version, goes to the column mapper
+     with nothing prefilled. No column is ever mapped by its position.
+  3. While the preset is unverified the mapping screen says the layout has not been confirmed and shows the
+     first 10 rows as the app understands them.
+  4. The preset is data. Correcting it needs no change to the code.
+  5. The app's backup file from that source is not read in the first build.
+- **Source:** DCN-023. Layout: [Unverified: one third-party page, https://scripts-coral-six.vercel.app/tools/money-manager;
+  the publisher's help site refused automated reading on 2026-11-29]
+
+## 4. Currencies
+
+### CUR-001 — Money is counted per pocket
+- **Phase:** MVP-1
+- **Data:** `PocketSetting`, `Account.currency`, `Account.convertibility`
+- **Android:** Every total, balance and figure is shown per currency. A combined figure appears only where the
+  user asks for it and always carries its basis.
+- **iOS:** Same
+- **Acceptance:**
+  1. No screen shows a single number that mixes two currencies without the label "combined, at" and a rate basis.
+  2. Money in an account marked "local only" is never shown as available to another pocket.
+  3. A static check fails when code adds amounts of two currencies outside the conversion engine.
+- **Source:** research 07 §5.3
+
+### CUR-002 — Reference rates, fetched by the device
+- **Phase:** MVP-1
+- **Data:** `FxRate`
+- **Android:** Rates are fetched once a day when online, kept on the device and used as a yardstick
+  [VERIFY: VER-005].
+- **iOS:** Same
+- **Acceptance:**
+  1. Every test vector of `ENG-013` passes.
+  2. Conversion works offline from stored rates and shows the date of the rate used.
+  3. The rates screen names each source and says rates are for the user's own budgeting.
+  4. The user can type a rate; it is stored with provider "user".
+- **Source:** research 07 §4
+
+### CUR-003 — Foreign-currency purchases: estimated, then realised
+- **Phase:** MVP-1
+- **Depends:** CUR-002, CAP-003
+- **Data:** `Transaction.original_amount_minor`, `Transaction.fx_status`, `Transaction.fx_rate`
+- **Android:** A purchase in another currency is stored with what the merchant charged and an estimated account
+  amount. When the bank's amount arrives it replaces the estimate.
+- **iOS:** Same
+- **Acceptance:**
+  1. An estimated amount carries a visible "estimated" mark everywhere it is shown.
+  2. Matching the bank's line sets the realised amount and rescales the splits (`ENG-006` rule 6).
+  3. A realised amount is never recomputed when rates change.
+- **Source:** research 07 §3.d
+
+### CUR-004 — See amounts in another currency
+- **Phase:** MVP-1
+- **Data:** `Member.reporting_currency`, `FxRate`
+- **Android:** A view can show its amounts converted to the reporting currency. Nothing is written.
+- **iOS:** Same
+- **Acceptance:**
+  1. An amount with no rate keeps its own currency and an "unconverted" badge, and is left out of the converted
+     total, which says how many amounts it leaves out.
+  2. A carried-forward rate shows its age.
+- **Source:** research 07 §3.e
+
+### CUR-005 — What conversions cost
+- **Phase:** MVP-1
+- **Depends:** LED-006, CUR-003
+- **Data:** `Conversion`, `Transaction.fee_of_id`
+- **Android:** A view lists every conversion and foreign-currency purchase with its cost against the reference
+  rate, and the fees.
+- **iOS:** Same
+- **Acceptance:**
+  1. Costs follow `ENG-003` and its test vectors.
+  2. The view never ranks or names ways to convert and gives no hint about timing.
+- **Source:** research 07 §3.d, §8
+
+### CUR-006 — Country rules apply only where they belong
+- **Phase:** MVP-1
+- **Data:** `Account.jurisdiction`, `Transaction.jurisdiction_override`, `RulePack`, `ParameterValue`
+- **Android:** Each account and purchase has a country. A feature tied to a country's rules only applies to
+  spending in that country.
+- **iOS:** Same
+- **Acceptance:**
+  1. A purchase made in Tunisia is never offered a France-only feature.
+  2. Every country-specific figure shown comes from `ParameterValue` with its source and date.
+  3. The Tunisia pack is empty and the app says nothing about Tunisian rules.
+- **Source:** research 07 §5.4
+
+### CUR-007 — Reporting-currency switch per view, revaluation, reference notes
+- **Phase:** v1
+- A per-view currency switch, unrealised revaluation as a display, and dated reference notes with their source.
+
+## 5. Categorisation
+
+### RUL-001 — Automatic category and payee
+- **Phase:** MVP-1
+- **Data:** `PayeeAlias`, `Rule`, `TransactionSplit.category_source`, `TransactionSplit.confidence_bp`
+- **Android:** Every new transaction gets a payee and a category through `ENG-005`.
+- **iOS:** Same
+- **Acceptance:**
+  1. Every test vector of `ENG-005` passes.
+  2. A category chosen by learning, by words or from the starter list carries an "auto" mark until confirmed.
+  3. A category the user set by hand is never changed automatically.
+- **Source:** research 04 §2.2
+
+### RUL-002 — Learning from corrections
+- **Phase:** MVP-1
+- **Depends:** RUL-001
+- **Data:** `Payee.default_category_id`, `Rule.origin`
+- **Android:** After the second identical correction, the app asks once whether to always use that category for
+  that payee.
+- **iOS:** Same
+- **Acceptance:**
+  1. Accepting applies the category to past uncategorised transactions of that payee, with an undo.
+  2. Declining is remembered; the app does not ask again for that pair.
+- **Source:** research 04 §2.2
+
+### RUL-003 — Rule editor
+- **Phase:** v1
+- A screen to write, order and test rules with conditions and actions. The engine and the table exist already.
+
+### RUL-004 — A category for a payee never seen
+- **Phase:** MVP-1
+- **Depends:** RUL-001
+- **Data:** `CategoryWord`, `StarterWord`, `TransactionSplit.category_source`, `TransactionSplit.confidence_bp`
+- **Android:** A new expense at an unknown payee still gets a proposed category, from the words of its label or
+  of its receipt: first against the user's own confirmed expenses, then against a starter list shipped with the
+  app. Quick add shows up to three category chips, the most likely first.
+- **iOS:** Same
+- **Acceptance:**
+  1. Every test vector of `ENG-026` passes.
+  2. A category is applied only at or above the floor of `ENG-026` rule 5. Below it the chips are marked
+     "suggested" and nothing is applied.
+  3. "Why this category?" names the evidence: the words that matched, and whether they came from the user's own
+     history or from the starter list.
+  4. The user's own history always outranks the starter list.
+  5. A "to confirm" list gathers every automatic category. All the transactions of one payee can be confirmed
+     or corrected in one action.
+  6. Settings shows how many of the last 100 proposals the user kept. It is a measurement, not a promise.
+  7. It works offline and uses no model.
+- **Source:** DCN-025
+
+## 6. Budgets
+
+### BUD-001 — Budgets with one limit per category and currency
+- **Phase:** MVP-1
+- **Data:** `Budget`, `BudgetLine`
+- **Android:** A budget holds lines. Each line is a limit for one category in one currency, valid until a newer
+  one replaces it.
+- **iOS:** Same
+- **Acceptance:**
+  1. Changing a limit applies from the chosen period and leaves earlier periods as they were.
+  2. A line in TND counts TND spending only; nothing is converted to fill it.
+  3. Spent and remaining follow `ENG-011` and its test vectors.
+- **Source:** research 04 §2.3, 07 §5.2
+
+### BUD-002 — Budget periods
+- **Phase:** MVP-1
+- **Data:** `Budget.period`, `Budget.start_day`
+- **Android:** Monthly from any day 1 to 28, weekly, or from payday to payday.
+- **iOS:** Same
+- **Acceptance:**
+  1. A pay-cycle budget starts on the day the guaranteed income series is due.
+  2. Changing the period type keeps past periods readable.
+- **Source:** research 04 §2.3
+
+### BUD-003 — Pace instead of percentages
+- **Phase:** MVP-1
+- **Depends:** BUD-001
+- **Data:** `BudgetLine`, `TransactionSplit`
+- **Android:** Each line shows whether it is on track, and the date it runs out when it is not. This is shown in
+  the app; no push notification is sent unless the user opts in.
+- **iOS:** Same
+- **Acceptance:**
+  1. No pace state other than "over" appears before a quarter of the period has passed.
+  2. A line never changes state because an exchange rate moved.
+  3. The wording says how the date was computed ("at this month's pace").
+- **Source:** DCN-012; research 08 §1, §B.4
+
+### BUD-004 — Carry-over
+- **Phase:** MVP-1
+- **Data:** `BudgetLine.rollover_policy`
+- **Android:** A line can carry its unspent amount, or both unspent and overspent amounts, into the next period.
+- **iOS:** Same
+- **Acceptance:**
+  1. The carried amount is shown separately from the limit.
+  2. Changing the policy applies from the next period.
+- **Source:** research 04 §2.3
+
+### BUD-005 — Combined view at a planning rate
+- **Phase:** MVP-1
+- **Depends:** BUD-001, CUR-002
+- **Data:** `Budget.planning_rate`, `Budget.planning_rate_quote`
+- **Android:** Budgets of two currencies can be viewed together at a rate the user declares.
+- **iOS:** Same
+- **Acceptance:**
+  1. The combined view is labelled with the rate and its origin and changes no line.
+  2. With no declared rate, the period's average reference rate is used and named.
+- **Source:** research 07 §5.2
+
+### BUD-006 — Budget proposals from the user's own history
+- **Phase:** MVP-2
+- **Depends:** BUD-001
+- **Data:** `BudgetLine.origin`
+- **Android:** The app proposes a limit for a category that has none, and a new limit for a line that never
+  fits, from the user's own typical spending.
+- **iOS:** Same
+- **Acceptance:**
+  1. Every test vector of `ENG-021` passes.
+  2. A proposal states the typical amount and how many periods it rests on, and never says what to spend.
+  3. An accepted proposal starts with the next period.
+- **Source:** research 08 §2
+
+### BUD-007 — Envelope budgeting
+- **Phase:** v1
+- Assign every unit of income to an envelope, with moves between envelopes, on the same tables.
+
+## 7. Obligations
+
+### OBL-001 — Bills, subscriptions and regular income
+- **Phase:** MVP-1
+- **Data:** `Series`
+- **Android:** The user records anything that repeats: a bill, a subscription, a salary, a regular transfer or a
+  savings contribution, with its amount, currency, schedule and account.
+- **iOS:** Same
+- **Acceptance:**
+  1. The schedule picker covers weekly, monthly, quarterly and yearly, "last day of the month" and one-off.
+  2. A subscription billed in another currency keeps its charge currency separate from the account's.
+  3. Ending a series keeps its history and creates a proof entry (`COA-002`).
+- **Source:** research 04 §2.4, 07 §3.b
+
+### OBL-002 — Expected payments are matched to real ones
+- **Phase:** MVP-1
+- **Depends:** OBL-001
+- **Data:** `Occurrence`
+- **Android:** Each expected payment is matched to the transaction that paid it and becomes "paid".
+- **iOS:** Same
+- **Acceptance:**
+  1. Every test vector of `ENG-008` passes.
+  2. The user can match or unmatch by hand; a manual match is never undone automatically.
+  3. An unpaid expected payment becomes "missed" after 5 days and stays in safe-to-spend until paid or skipped.
+- **Source:** research 04 §2.4
+
+### OBL-003 — Reminders that survive restarts and travel
+- **Phase:** MVP-1
+- **Depends:** OBL-002
+- **Data:** `ScheduledNotification`, `Snooze`, `Series.reminder_lead_days`
+- **Android:** Reminders for bills to pay, trials, cancel-by dates and missed payments, at the user's chosen
+  time [VERIFY: VER-006].
+- **iOS:** Same reminders. At most 48 are handed to the system at once; the app tops them up when opened and
+  from its daily background refresh [VERIFY: VER-006].
+- **Acceptance:**
+  1. Every test vector of `ENG-012` passes.
+  2. After a restart or a time-zone change, the scheduled set equals the wanted set.
+  3. A reminder that should have fired and has no delivery record appears in "You may have missed".
+  4. Amounts are hidden in reminder text unless the user turned them on.
+  5. Without notification permission the app shows the same items in an in-app list and says reminders are off.
+- **Source:** research 03 §4.2, 06 risk R7
+
+### OBL-004 — Price changes, without false alarms from exchange rates
+- **Phase:** MVP-1
+- **Depends:** OBL-002
+- **Data:** `Occurrence.price_change_bp`, `Occurrence.fx_effect_bp`, `Series.baseline_amount_minor`
+- **Android:** When a recurring charge costs more than the accepted price, the app says so, in the currency the
+  merchant bills in.
+- **iOS:** Same
+- **Acceptance:**
+  1. A foreign subscription whose price is unchanged never raises a price alert, whatever the rate did.
+  2. The exchange-rate effect is shown under its own name.
+  3. "Keep" accepts the new price as the baseline.
+  4. A series whose charge currency is unknown shows why detection is off and how to turn it on.
+- **Source:** research 07 §3.b
+
+### OBL-005 — Trials, notice periods and cancel-by dates
+- **Phase:** MVP-1
+- **Depends:** OBL-001
+- **Data:** `Series.trial_ends_on`, `Series.notice_period_days`, `Series.commitment_ends_on`, `Series.planned_end_on`, `Payee.cancel_url`
+- **Android:** A subscription can have a trial end, a notice period and a commitment end. The app computes the
+  last day to cancel and keeps the user's own cancel link and notes.
+- **iOS:** Same
+- **Acceptance:**
+  1. The cancel-by date follows `ENG-008` rule 10 and is blank when the notice period is unknown.
+  2. The cancel link is one the user typed; the app ships none.
+  3. "I plan to cancel" sets a reminder and changes no forecast until the series is ended.
+- **Source:** research 04 §2.4
+
+### OBL-006 — Upcoming list
+- **Phase:** MVP-1
+- **Depends:** OBL-002
+- **Data:** `Occurrence`
+- **Android:** A list of what is due, grouped by week, with totals per currency.
+- **iOS:** Same
+- **Acceptance:**
+  1. Each row can be marked paid, skipped or snoozed in one swipe.
+  2. Totals are per currency.
+- **Source:** research 04 §2.4
+
+### OBL-007 — Detection of recurring charges
+- **Phase:** MVP-2
+- **Depends:** OBL-001
+- **Data:** `Series.origin`, `Series.detection_confidence_bp`
+- **Android:** The app proposes series it found in the transaction history.
+- **iOS:** Same
+- **Acceptance:**
+  1. Every test vector of `ENG-020` passes.
+  2. A proposal shows the transactions it rests on and is never applied without the user's action.
+  3. A declined proposal is not made again.
+- **Source:** research 08 §B.1
+
+### OBL-008 — Proof vault with legal clocks
+- **Phase:** v1
+- Warranties and return windows from attached receipts, with dated French parameters, for France only.
+
+## 8. Foresight
+
+### FOR-001 — Safe-to-spend per pocket
+- **Phase:** MVP-1
+- **Depends:** OBL-002, CUR-001
+- **Data:** `PocketSetting.buffer_minor`, `Occurrence`, `Series.is_income_guaranteed`
+- **Android:** The home screen shows, for each pocket, what can be spent until the next income, per day and for
+  today.
+- **iOS:** Same
+- **Acceptance:**
+  1. Every test vector of `ENG-009` passes.
+  2. Tapping the figure lists every amount subtracted, each opening its source.
+  3. A shortfall in one pocket is shown even when another pocket has plenty; covering it reads "needs a
+     conversion".
+  4. With no income recorded the figure says "no income planned" and uses a 30-day window.
+  5. State is shown with a word and an icon, never by colour alone.
+- **Source:** research 04 §2.5, 07 §5.3
+
+### FOR-002 — The horizon: the next 45 days with the low point marked
+- **Phase:** MVP-1
+- **Depends:** FOR-001
+- **Data:** `HorizonCache`, `Occurrence`
+- **Android:** Under safe-to-spend, a chart of the pocket's expected balance for 45 days, with the lowest point
+  and its date marked, and the bills and income that shape it.
+- **iOS:** Same
+- **Acceptance:**
+  1. Every test vector of `ENG-010` passes.
+  2. Touching a day lists what is due that day.
+  3. The chart has a text alternative: "Lowest point: 260 € on 11 March, after rent and before salary."
+  4. The chart draws from the cache at once and refreshes after any change to the ledger.
+- **Source:** research 04 §3, 08 §1
+
+### FOR-003 — Typical range, and honesty while learning
+- **Phase:** MVP-1
+- **Depends:** FOR-002
+- **Data:** `HorizonCache.low_minor`, `HorizonCache.high_minor`
+- **Android:** Once there is enough history, the horizon shows a band for the user's typical spending. Before
+  that it shows bills only and says so.
+- **iOS:** Same
+- **Acceptance:**
+  1. The band appears only when `ENG-016` reports enough data; before that the screen shows progress ("12 of 28
+     days").
+  2. The band is called a "typical range" and never a probability.
+  3. Tapping the band explains it in one sentence, with the number of weeks it rests on.
+- **Source:** research 08 §B.3, finding 9
+
+### FOR-004 — Shortfall warning
+- **Phase:** MVP-1
+- **Depends:** FOR-002, OBL-003
+- **Data:** `HorizonCache`, `ScheduledNotification`
+- **Android:** When a pocket is expected to go below zero within 10 days, the app sends one notification and
+  shows what causes it and what can be done.
+- **iOS:** Same
+- **Acceptance:**
+  1. One notification per pocket and low point; it is not repeated daily.
+  2. The screen lists the payments before the low point and offers the actions that exist: skip or lower a
+     savings transfer, mark a bill as already paid, or note that money must be converted.
+  3. The warning disappears, without a notification, when the forecast is clear again.
+- **Source:** DCN-012; research 08 §E (just-in-time alerts)
+
+### FOR-005 — Home-screen widgets
+- **Phase:** v1
+- Safe-to-spend and quick add on the home screen, on Android and iPhone.
+
+## 9. Coach with proof
+
+### COA-001 — Suggestions: a fact, an impact, one action
+- **Phase:** MVP-1
+- **Depends:** OBL-004, OBL-005
+- **Data:** `Suggestion`
+- **Android:** A suggestion states what the app noticed, what it would change in money terms, the evidence, and
+  one action the user can take in one tap, with "not now" and "do not show this kind".
+- **iOS:** Same
+- **Acceptance:**
+  1. Every test vector of `ENG-018` passes.
+  2. Every figure in a suggestion opens the transactions behind it.
+  3. Accepting runs one action from the closed list and can be undone.
+  4. No suggestion names a provider or a financial product, and none uses the words "you should".
+  5. Step 1 ships the eight suggestion types marked MVP-1 in [04-intelligence.md](04-intelligence.md).
+- **Source:** research 04 §2.12, 08 §2, §F
+
+### COA-002 — The proof ledger
+- **Phase:** MVP-1
+- **Depends:** COA-001
+- **Data:** `ProofEntry`
+- **Android:** A screen lists what the user acted on and whether the ledger confirmed it: pending, verified, not
+  confirmed, or reversed, with the realised amount per currency.
+- **iOS:** Same
+- **Acceptance:**
+  1. Every test vector of `ENG-019` passes.
+  2. The word "saved" appears only on verified entries. Anything else reads "observed change" or "estimate".
+  3. Counting stops 12 months after the action.
+  4. A charge that comes back reverses the entry and tells the user once.
+- **Source:** research 08 §2
+
+### COA-003 — A weekly limit and the user's switches
+- **Phase:** MVP-1
+- **Depends:** COA-001
+- **Data:** `SuggestionPreference`
+- **Android:** At most three new suggestions a week, apart from those with a date in the next 7 days. Each type
+  can be switched off.
+- **iOS:** Same
+- **Acceptance:**
+  1. A type dismissed three times in a row goes quiet for 90 days and says so once.
+  2. Suggestions never send a push notification.
+  3. Suggestions to spend less only ever concern categories of nature "discretionary".
+- **Source:** research 08 §2, §E
+
+### COA-004 — Insight feed
+- **Phase:** MVP-1
+- **Depends:** COA-001
+- **Data:** `Suggestion`, `Occurrence`
+- **Android:** One screen gathers suggestions, then facts worth knowing (a price change, an unusual charge, what
+  is due this week).
+- **iOS:** Same
+- **Acceptance:**
+  1. Each insight states its basis and opens its transactions.
+  2. An insight without enough data is absent; its place explains what is still being learned.
+- **Source:** research 04 §2.11
+
+### COA-005 — Month in review
+- **Phase:** MVP-2
+- **Depends:** COA-004
+- **Data:** `TransactionSplit`, `ProofEntry`
+- **Android:** At the end of each budget period: where the money went, what changed against the user's typical
+  month, what was verified in the proof ledger.
+- **iOS:** Same
+- **Acceptance:**
+  1. A change in a category is called an observed change.
+  2. Comparisons use the median of earlier periods and say how many periods.
+  3. One page per currency; a combined page only on request.
+- **Source:** research 04 §2.11
+
+### COA-006 — Goals
+- **Phase:** MVP-2
+- **Depends:** OBL-001
+- **Data:** `Goal`
+- **Android:** Save for something with a target and an optional date, fed by a savings series.
+- **iOS:** Same
+- **Acceptance:**
+  1. Every test vector of `ENG-024` passes.
+  2. After a proof entry is verified, the app may propose putting that amount toward a goal.
+  3. A goal never counts money twice against safe-to-spend.
+- **Source:** research 04 §2.6
+
+### COA-007 — Wording refined by a model
+- **Phase:** Later
+- Not planned. Suggestion text rewritten by a model. It could return only through a model that runs on the phone at no cost (`DCN-021`).
+
+## 10. Ask and Decide
+
+### ASK-001 — Can I afford it?
+- **Phase:** MVP-1
+- **Depends:** FOR-002
+- **Data:** `HorizonCache`, `Series`
+- **Android:** The user types an amount, a currency and a date. The app shows the consequences: the new
+  safe-to-spend, the new low point, and whether any pocket goes short.
+- **iOS:** Same
+- **Acceptance:**
+  1. The answer is the horizon with and without the purchase (`ENG-010` rule 7), never a bare yes or no.
+  2. Nothing is saved unless the user chooses "plan this purchase", which creates a one-off series.
+  3. A purchase in a currency other than the pocket's is converted as an estimate and labelled.
+  4. The result states the range it rests on while the model is still learning.
+- **Source:** research 08 §3
+
+### ASK-002 — Questions in plain words
+- **Phase:** MVP-2
+- **Depends:** ASK-001
+- **Data:** `AskHistory`
+- **Android:** The user types a question in French or English. The app recognises a fixed set of patterns on the
+  device and answers from the ledger.
+- **iOS:** Same
+- **Acceptance:**
+  1. Every test vector of `ENG-022` passes.
+  2. The interpreted question is shown as editable chips above the answer.
+  3. A question that fits no pattern gets "I cannot answer that yet" and examples.
+  4. No network request is made.
+- **Source:** DCN-008; research 08 §D
+
+### ASK-003 — Free-form questions through a model on the phone
+- **Phase:** Later
+- Not planned. A question in free words turned into a plan in the closed vocabulary of the question patterns. It could return only through a model that runs on the phone at no cost (`DCN-021`).
+
+## 11. Worth-it
+
+### WTH-001 — Was it worth it?
+- **Phase:** MVP-1
+- **Data:** `Rating`
+- **Android:** A week after a discretionary purchase above a threshold, the app asks once: worth it, okay, or
+  regret. Questions are gathered into one weekly review.
+- **iOS:** Same
+- **Acceptance:**
+  1. At most 5 purchases are asked about per week, the largest first.
+  2. The question is asked inside the app, never by push notification.
+  3. Skipping is always possible and is never counted against the user.
+  4. Only purchases in categories of nature "discretionary" are asked about.
+  5. A purchase recorded more than 14 days after its date is never asked about (`GRD-016`).
+- **Source:** research 08 §4
+
+### WTH-002 — Is this subscription used?
+- **Phase:** MVP-1
+- **Depends:** OBL-001
+- **Data:** `Rating.use_level`, `Rating.use_count`
+- **Android:** Once a month, for each subscription, one tap: used often, sometimes, never; or a number of uses.
+  The app shows the cost per use.
+- **iOS:** Same
+- **Acceptance:**
+  1. Cost per use = the month's charge ÷ the number of uses, shown only when a number was given.
+  2. Two months of "never" in a row produce a suggestion.
+  3. The check can be switched off per subscription.
+- **Source:** research 08 §4
+
+### WTH-003 — Value by category
+- **Phase:** MVP-2
+- **Depends:** WTH-001
+- **Data:** `Rating`, `TransactionSplit`
+- **Android:** For each category and payee with enough ratings: how much went to purchases rated worth it, okay
+  and regret.
+- **iOS:** Same
+- **Acceptance:**
+  1. A category needs at least 8 rated purchases to appear.
+  2. The view states counts and amounts and draws no conclusion.
+- **Source:** research 08 §4
+
+### WTH-004 — Own price index
+- **Phase:** MVP-2
+- **Depends:** OBL-004
+- **Data:** `Occurrence.charged_amount_minor`
+- **Android:** What the user's own recurring charges did over 12 months, per currency.
+- **iOS:** Same
+- **Acceptance:**
+  1. Every test vector of `ENG-023` passes.
+  2. The figure is never compared with an official inflation rate.
+- **Source:** research 08 §4
+
+## 12. Trust
+
+### TRU-001 — App lock
+- **Phase:** MVP-1
+- **Data:** `Setting`
+- **Android:** Fingerprint or face unlock, with a PIN as a fallback, and a lock delay the user chooses.
+- **iOS:** Same, with Face ID or Touch ID.
+- **Acceptance:**
+  1. The app shows no amount in the task switcher.
+  2. After 5 wrong PINs the app waits, with a growing delay.
+  3. The lock protects the screen; the database key stays in the system keystore.
+- **Source:** research 05 §2.2
+
+### TRU-002 — Encrypted backup and restore
+- **Phase:** MVP-1
+- **Data:** `Setting`, `Attachment`
+- **Android:** One file, encrypted with a passphrase the user chooses, saved where the user picks.
+- **iOS:** Same, through the Files picker.
+- **Acceptance:**
+  1. A backup restores on the other platform.
+  2. A wrong passphrase fails cleanly and changes nothing.
+  3. Restore asks before replacing data and keeps the replaced database until the next start.
+  4. A backup is refused while the ledger has an open integrity breach (`ENG-014` rule 4).
+  5. The app reminds the user when the last backup is older than 14 days.
+  6. The backup holds the kept receipt photos. The app shows its size before saving and offers a backup
+     without photos.
+- **Source:** DCN-016; research 05 §2.3
+
+### TRU-003 — Export everything
+- **Phase:** MVP-1
+- **Depends:** CAP-012
+- **Data:** `Transaction`, `TransactionSplit`, `Attachment`
+- **Android:** Export transactions as CSV or Excel: all of them, or a period, some accounts or some categories.
+  Export the whole database as documented JSON. Kept receipt photos can be added, as a folder inside a zip file.
+- **iOS:** Same, through the share sheet and the Files picker.
+- **Acceptance:**
+  1. Every test vector of `ENG-028` passes.
+  2. An export imported into an empty install through `CAP-012` gives the same accounts, categories, transfers,
+     splits, currencies and balances.
+  3. An export imported back into the install it came from creates nothing.
+  4. Amounts are in major units with a dot as decimal separator, and the currency code in its own column. In
+     Excel, dates are date cells and amounts are number cells.
+  5. The JSON export states its schema version.
+  6. The app says once that an exported file is not encrypted.
+- **Source:** DCN-023; research 05 §3
+
+### TRU-004 — Privacy on screen
+- **Phase:** MVP-1
+- **Data:** `Setting`
+- **Android:** A "hide amounts" switch, amounts left out of notifications by default, and screenshots blocked
+  while the option is on.
+- **iOS:** Same, except that screenshots cannot be blocked; the app blurs in the task switcher instead.
+- **Acceptance:**
+  1. With "hide amounts" on, no figure is readable until tapped.
+  2. Notification text contains no amount unless the user turned it on.
+- **Source:** research 05 §2
+
+### TRU-005 — Nothing leaves the phone
+- **Phase:** MVP-1
+- **Data:** `FxRate`
+- **Android:** The only network requests are for public exchange rates. There is no analytics, no crash upload
+  and no account.
+- **iOS:** Same
+- **Acceptance:**
+  1. A test runs the app with a recording network layer and fails on any request to a host outside the allow-list.
+  2. A rate request carries no identifier and no amount.
+  3. Settings lists every host the app can contact.
+  4. The build holds no package and no host from the deny-list of `GRD-015`.
+- **Source:** DCN-003; research 05 §1
+
+### TRU-006 — Delete everything
+- **Phase:** MVP-1
+- **Data:** `Setting`
+- **Android:** One action erases the database, the keys, receipt photos, learned words, pending captures and
+  scheduled reminders.
+- **iOS:** Same
+- **Acceptance:**
+  1. After deletion the app starts as on first install.
+  2. The action asks for confirmation and offers a backup first.
+- **Source:** research 05 §3
+
+### TRU-007 — Data health
+- **Phase:** MVP-1
+- **Data:** `Transaction`, `TransactionSplit`
+- **Android:** A daily check of the ledger's invariants, with any breach shown in Settings.
+- **iOS:** Same
+- **Acceptance:**
+  1. Every test vector of `ENG-014` passes.
+  2. A breach is never repaired silently.
+- **Source:** research 06 §5
+
+## 13. Onboarding and settings
+
+### SET-001 — First run
+- **Phase:** MVP-1
+- **Data:** `Member`, `Account`, `Series`
+- **Android:** Language, home currency, a first account with its balance, the next income and up to three bills.
+  Each step can be skipped.
+- **iOS:** Same
+- **Acceptance:**
+  1. A first safe-to-spend figure appears in under two minutes.
+  2. Skipping every step still leads to a usable app with clear empty states.
+  3. A second currency can be added during onboarding or later.
+  4. The first screen offers "I am coming from another app", which opens `CAP-012`. After it, onboarding skips
+     the steps the import already answered.
+- **Source:** research 04 §2.14
+
+### SET-002 — Settings
+- **Phase:** MVP-1
+- **Data:** `Setting`, `Member`, `PocketSetting`
+- **Android:** Language, currencies and buffers, week start, reminder time and quiet hours, capture, receipt
+  photos, learned words, import profiles, privacy, backup, export, data health, and the switch for each
+  suggestion type.
+- **iOS:** Same, without the capture listener.
+- **Acceptance:**
+  1. Every default listed in [07-delivery.md](07-delivery.md) can be changed here or is named as fixed.
+  2. Changing a setting takes effect without restarting.
+- **Source:** research 04 §2.15
+
+### SET-003 — Empty and learning states
+- **Phase:** MVP-1
+- **Data:** none
+- **Android:** Every screen has a designed state for no data, and every intelligence item has one for "still
+  learning".
+- **iOS:** Same
+- **Acceptance:**
+  1. No screen shows a zero, a blank chart or a spinner where data is simply missing.
+  2. A learning state says what is missing and how far along it is.
+- **Source:** research 08 §B.5
+
+### SET-004 — Accessibility
+- **Phase:** MVP-1
+- **Data:** none
+- **Android:** Text scales with the system, every control has a label, amounts are read as money by the screen
+  reader, and nothing depends on colour alone.
+- **iOS:** Same, with VoiceOver and Dynamic Type.
+- **Acceptance:**
+  1. Text and controls meet a contrast of 4.5 to 1 in both themes.
+  2. Every screen works at the largest system text size without clipped amounts.
+  3. Touch targets are at least 48 by 48 density-independent pixels.
+  4. Charts have a text alternative.
+- **Source:** research 04 §2.15
+
+### SET-005 — Arabic and right-to-left
+- **Phase:** v1
+- Arabic translations, right-to-left layout and the digit choice in the interface.
+
+## 14. Non-functional requirements
+
+### NFR-001 — Speed
+- **Phase:** MVP-1
+- **Data:** none
+- **Android:** Measured on a mid-range phone with a database of 20,000 transactions.
+- **iOS:** Same
+- **Acceptance:**
+  1. Cold start to a drawn home screen in under 2 seconds.
+  2. The add button opens the keypad in under 300 milliseconds.
+  3. A search returns in under 500 milliseconds.
+  4. The transaction list scrolls without dropped frames.
+  5. Recomputing safe-to-spend and the horizon after a change takes under 200 milliseconds.
+- **Source:** research 04 §2.1
+
+### NFR-002 — Works offline
+- **Phase:** MVP-1
+- **Data:** none
+- **Android:** Every feature of the first build works with no network, apart from fetching new rates.
+- **iOS:** Same
+- **Acceptance:**
+  1. The whole test suite passes with the network disabled.
+- **Source:** DCN-003
+
+### NFR-003 — The engines are tested from this spec
+- **Phase:** MVP-1
+- **Data:** none
+- **Android:** Every test vector in [03-engines.md](03-engines.md) is an automated test named after its engine
+  and vector number.
+- **iOS:** Same tests; they are pure logic and run once.
+- **Acceptance:**
+  1. A script lists the vectors of the spec and fails when one has no test.
+  2. Engine code has no dependency on the interface or on the database driver.
+- **Source:** research 06 §5
+
+### NFR-004 — No lost data
+- **Phase:** MVP-1
+- **Data:** none
+- **Android:** Every multi-row change is one database transaction. The app survives being killed at any moment.
+- **iOS:** Same
+- **Acceptance:**
+  1. A test kills the app during an import and finds either the whole import or none of it.
+  2. The integrity check passes after every test scenario.
+- **Source:** research 06 §5
+
+### NFR-005 — Supported systems
+- **Phase:** MVP-1
+- **Data:** none
+- **Android:** The minimum Android version is the highest minimum required by the pinned toolchain and packages
+  [VERIFY: VER-007].
+- **iOS:** The minimum iOS version follows the same rule [VERIFY: VER-007].
+- **Acceptance:**
+  1. The two minimum versions are written in [06-architecture.md](06-architecture.md) and enforced by the build.
+- **Source:** research 03 §2
+
+### NFR-006 — Battery and size
+- **Phase:** MVP-1
+- **Data:** none
+- **Android:** Background work is one daily task plus the notification listener when enabled.
+- **iOS:** One daily background refresh, when the system grants it [VERIFY: VER-008].
+- **Acceptance:**
+  1. The daily task finishes in under 10 seconds on the test database.
+  2. The app works correctly when the system never runs the background task: everything is recomputed on open.
+  3. The receipt reader's language data ships inside the app. Nothing is downloaded at first use.
+- **Source:** research 03 §4
+
+## 15. Later phases in outline
+
+### NFR-007 — Sync, household and bank connections
+- **Phase:** v2
+- Multi-device sync, shared budgets with settle-up, and bank connections through an aggregator.
+
+### NFR-008 — Store launch
+- **Phase:** Later
+- Store listings, billing, privacy documents and the review work, outside this spec's build phases.

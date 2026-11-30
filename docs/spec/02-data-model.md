@@ -1,0 +1,856 @@
+# 02 — Data model
+
+One consolidated schema. It replaces the model in research `04` §6 and its patches in `07` §3, `07a` §6, `07b` §8
+and `07c` §5. The database is SQLite on the device, accessed through Drift and encrypted (see
+[06-architecture.md](06-architecture.md)).
+
+## 1. Rules that apply to every table
+
+### 1.1 Types
+
+| Kind of value | Storage | Rule |
+|---|---|---|
+| Identifier | `TEXT`, UUIDv7, lowercase with hyphens | Generated on the device. Sortable by creation time. Never an auto-increment integer |
+| Money | `INTEGER` (64-bit) of **minor units** + a `TEXT` ISO 4217 currency code | Never a float. The number of decimals comes only from `Currency.storage_exponent`. There is no `/100` anywhere in the code |
+| Exchange rate | `TEXT` holding a decimal number, up to 10 fractional digits | Parsed with a decimal type. Never a float |
+| Calendar date | `TEXT` `YYYY-MM-DD` | A civil date with no time zone: the date the user sees on the receipt or statement |
+| Instant | `INTEGER`, milliseconds since the Unix epoch, UTC | Column names end in `_at` |
+| Boolean | `INTEGER` 0 or 1 | Column names start with `is_` or `has_`, or read as a state |
+| Enumeration | `TEXT` with a `CHECK` constraint listing the allowed values | Values are lowercase snake case |
+| Percentage | `INTEGER` basis points (1 % = 100) | Avoids floats; column names end in `_bp` |
+| Structured value | `TEXT` holding JSON, with its shape given in the column notes | Only where the shape is open-ended (rule conditions, column maps) |
+
+### 1.2 Sync columns
+
+Every table marked **Synced: yes** carries these five columns. They are not repeated in the tables below.
+
+| Column | Type | Meaning |
+|---|---|---|
+| `id` | TEXT, primary key | UUIDv7 |
+| `household_id` | TEXT, not null | The owning household. A single user has a household of one, so sharing in v2 needs no migration |
+| `created_at` | INTEGER, not null | Instant of creation |
+| `updated_at` | INTEGER, not null | Instant of the last change |
+| `deleted_at` | INTEGER, null | Soft delete. A row with a value here is invisible to every query and kept as a tombstone for sync |
+
+Tables marked **Synced: no** are either seeded reference data or device-local state that can be rebuilt. They have
+their own primary key, shown in their table.
+
+### 1.3 Invariants
+
+These hold after every write. Each has a test, and the nightly integrity check (see `ENG-014`) reports any breach.
+
+1. For every transaction that is not a transfer leg, the sum of its `TransactionSplit.amount_minor` equals
+   `Transaction.amount_minor`.
+2. `Transaction.currency` equals the currency of its account.
+3. A transfer is exactly two transactions that point at each other through `transfer_peer_id`, with opposite signs.
+   When their currencies differ there is exactly one `Conversion` row for the pair.
+4. An account's currency never changes once it has a transaction.
+5. A stored realised amount is never recomputed from a rate. The rate is derived from the two amounts.
+6. No amount is ever converted at a rate of 1 because a rate is missing. A missing rate leaves the amount
+   `unconverted`.
+7. A `Currency` row with `is_accountable = 0` is never used by an account, a transaction or a budget line.
+8. Account balance, envelope balance, safe-to-spend, the horizon and every insight figure are computed, never
+   stored as truth. Cached copies are marked as caches and can be dropped at any time.
+9. Country-specific figures live in `ParameterValue` with their source and date, never in code.
+
+## 2. Reference tables (seeded, read-only on the device)
+
+### Entity: Currency
+
+*Phase: Foundations · Synced: no · Generated at build time from the ISO 4217 list (SIX `list-one.xml`) and CLDR
+49.0.0. A test fails when the generated exponents differ from the committed seed.* Source: research 07 §3.a.
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `code` | TEXT(3) | no | Primary key. ISO 4217 alphabetic code |
+| `numeric_code` | TEXT(3) | no | ISO numeric code, e.g. `788` for TND |
+| `storage_exponent` | INTEGER | no | ISO minor units: 0, 2, 3 or 4. **Drives storage.** TND is 3, EUR is 2, JPY is 0 |
+| `display_digits` | INTEGER | no | CLDR display digits. May differ from storage (IQD stores 3, shows 0) |
+| `cash_digits` | INTEGER | no | CLDR cash digits |
+| `cash_rounding` | INTEGER | no | CLDR cash rounding step in minor units; 0 means none |
+| `default_symbol` | TEXT | no | CLDR root symbol |
+| `name_en` | TEXT | no | English name |
+| `name_fr` | TEXT | no | French name |
+| `name_ar` | TEXT | no | Arabic name |
+| `is_accountable` | INTEGER | no | 0 for the 13 codes with no minor unit (metals, test codes) |
+| `iso_list_version` | TEXT | no | Publication date of the ISO list used, e.g. `2026-09-17` |
+| `cldr_version` | TEXT | no | e.g. `49.0.0` |
+
+### Entity: CurrencyFormat
+
+*Phase: Foundations · Synced: no · Generated from CLDR for every supported interface locale and every currency,
+plus hand-checked rows for TND in `fr-TN` and `ar-TN`.* Source: research 07 §2, §3.a.
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `locale` | TEXT | no | BCP 47 tag, e.g. `fr-TN`. Primary key with `currency` |
+| `currency` | TEXT(3) | no | References `Currency.code` |
+| `symbol` | TEXT | no | e.g. `DT` for TND in `fr-TN`, never the `din` of the `intl` package |
+| `symbol_position` | TEXT | no | `before` or `after` |
+| `pattern` | TEXT | no | CLDR number pattern |
+| `decimal_sep` | TEXT | no | |
+| `group_sep` | TEXT | no | May be a narrow no-break space |
+| `bidi_marks` | TEXT | yes | Direction marks CLDR places around the symbol in right-to-left locales. Must be kept |
+
+### Entity: ParameterValue
+
+*Phase: Foundations (table) · Synced: no · Dated, sourced figures that rules read. Ships with the rows a build-phase
+feature needs and nothing else.* Source: research 04 §6, 07 §3.
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `key` | TEXT | no | e.g. `fr.warranty.legal_months`. Primary key with `valid_from` |
+| `country` | TEXT(2) | no | ISO 3166-1 alpha-2, or `EU`, or `ZZ` for none |
+| `valid_from` | TEXT | no | Calendar date |
+| `valid_to` | TEXT | yes | Null means still valid |
+| `value` | TEXT | no | The figure, as text |
+| `unit` | TEXT | no | e.g. `months`, `minor_units`, `bp`, `days` |
+| `source_url` | TEXT | no | Where the figure was read |
+| `source_date` | TEXT | yes | Date printed on the source; null when the source is undated |
+| `last_checked` | TEXT | no | Date someone last opened the source |
+
+### Entity: RulePack
+
+*Phase: Foundations (table) · Synced: no · Binds country-specific features to one jurisdiction. The France pack
+ships with the MVP's needs; the Tunisia pack ships empty by design.* Source: research 07 §5.4.
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `country` | TEXT(2) | no | Primary key with `version` |
+| `version` | INTEGER | no | |
+| `valid_from` | TEXT | no | |
+| `source_url` | TEXT | yes | |
+| `is_enabled` | INTEGER | no | |
+
+### Entity: CaptureTemplate
+
+*Phase: MVP-1 · Synced: no · One parsing template per sender. Shipped as data, updatable without an app release, and
+the user can add their own.* Source: research 07 §6.
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `id` | TEXT | no | Primary key |
+| `country` | TEXT(2) | no | |
+| `source_kind` | TEXT | no | `notification` or `sms_notification` (an SMS shown by the default messaging app) |
+| `sender_key` | TEXT | no | Android package name, or the SMS sender name |
+| `version` | INTEGER | no | |
+| `pattern` | TEXT | no | Regular expression with named groups `amount`, `currency`, `payee`, `ref`, `balance`, `fee` |
+| `currency` | TEXT(3) | yes | Fixed currency of this sender when the text carries none |
+| `direction` | TEXT | no | `debit`, `credit` or `from_text` |
+| `origin` | TEXT | no | `bundled`, `downloaded` or `user` |
+| `is_enabled` | INTEGER | no | |
+
+## 3. Identity
+
+### Entity: Household
+
+*Phase: Foundations · Synced: yes (without `household_id`; its `id` is the household).*
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `name` | TEXT | no | |
+
+### Entity: Member
+
+*Phase: Foundations · Synced: yes · One row in the MVP: the user.*
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `display_name` | TEXT | no | |
+| `role` | TEXT | no | `owner`, `member`, `viewer`. Always `owner` in the MVP |
+| `locale` | TEXT | no | Interface locale, e.g. `fr-FR`, `en-GB`, `fr-TN` |
+| `home_currency` | TEXT(3) | no | References `Currency.code` |
+| `reporting_currency` | TEXT(3) | no | Default for combined views; switchable per view without writing anything |
+| `digits_style` | TEXT | no | `latin` or `arabic_indic` |
+| `week_start` | INTEGER | no | 1 = Monday … 7 = Sunday |
+| `current_country` | TEXT(2) | no | Chosen by the user or taken from the last transaction's jurisdiction. Never from location tracking |
+
+## 4. Ledger
+
+### Entity: Account
+
+*Phase: MVP-1 · Synced: yes.* Source: research 04 §6, 07 §3.
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `name` | TEXT | no | |
+| `type` | TEXT | no | `cash`, `current`, `savings`, `card`, `wallet`, `loan` |
+| `currency` | TEXT(3) | no | References `Currency.code`. Fixed once the account has a transaction |
+| `jurisdiction` | TEXT(2) | no | Country of the institution; for cash, the country where it is spent |
+| `convertibility` | TEXT | no | `convertible`, `local_only`, `blocked`, `unknown`. Set by the user. `local_only` money never feeds another pocket |
+| `opening_balance_minor` | INTEGER | no | |
+| `opening_date` | TEXT | no | |
+| `is_on_budget` | INTEGER | no | 1 = counts in its pocket's safe-to-spend |
+| `institution_name` | TEXT | yes | |
+| `capture_sender_key` | TEXT | yes | Links the account to `CaptureTemplate.sender_key` |
+| `icon` | TEXT | yes | |
+| `colour` | TEXT | yes | |
+| `sort_order` | INTEGER | no | |
+| `last_reconciled_on` | TEXT | yes | |
+| `last_reconciled_balance_minor` | INTEGER | yes | |
+| `archived_at` | INTEGER | yes | |
+
+Index: `(household_id, archived_at, sort_order)`.
+
+### Entity: Category
+
+*Phase: MVP-1 · Synced: yes · Two levels. Seeded with defaults in French, English and Arabic; fully editable.*
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `parent_id` | TEXT | yes | Null for a group. A child's parent must itself have no parent |
+| `name` | TEXT | no | The user's own text once edited |
+| `name_key` | TEXT | yes | Translation key of a seeded category; cleared when the user renames it |
+| `kind` | TEXT | no | `expense`, `income`, `transfer` |
+| `nature` | TEXT | no | `fixed`, `essential`, `discretionary`. Suggestions to spend less only ever target `discretionary`. A category created by an import starts as `essential`, so nothing questions it until the user says it is discretionary |
+| `icon` | TEXT | no | |
+| `colour` | TEXT | no | |
+| `sort_order` | INTEGER | no | |
+| `is_system` | INTEGER | no | 1 for the built-in rows that cannot be deleted: Transfer, FX and fees, Untracked cash, Uncategorised |
+| `archived_at` | INTEGER | yes | |
+
+### Entity: Payee
+
+*Phase: MVP-1 · Synced: yes · The cleaned-up merchant or person.*
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `display_name` | TEXT | no | e.g. "Carrefour" |
+| `default_category_id` | TEXT | yes | |
+| `cancel_url` | TEXT | yes | Link to the merchant's own cancellation page, entered by the user |
+| `cancel_notes` | TEXT | yes | |
+
+### Entity: PayeeAlias
+
+*Phase: MVP-1 · Synced: yes · Maps raw bank text to a payee.*
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `payee_id` | TEXT | no | |
+| `pattern` | TEXT | no | e.g. `CB CARREFOUR` |
+| `match_kind` | TEXT | no | `exact`, `prefix`, `contains` |
+| `origin` | TEXT | no | `user` or `learned` |
+
+Index: `(household_id, pattern)`.
+
+### Entity: Transaction
+
+*Phase: MVP-1 · Synced: yes.* Source: research 04 §6, 07 §3.d.
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `account_id` | TEXT | no | |
+| `date` | TEXT | no | The date of the purchase or movement |
+| `occurred_at` | INTEGER | yes | Instant, when known (quick add, notification) |
+| `booked_on` | TEXT | yes | The date the bank posted it, from a statement or import |
+| `amount_minor` | INTEGER | no | Signed, in the account's currency. Negative = money out |
+| `currency` | TEXT(3) | no | Always the account's currency |
+| `original_amount_minor` | INTEGER | yes | What the merchant charged, when in another currency. Unsigned |
+| `original_currency` | TEXT(3) | yes | |
+| `fx_rate` | TEXT | yes | Realised or implied rate, derived from the two amounts |
+| `fx_source` | TEXT | yes | `statement`, `network`, `reference`, `derived`, `user` |
+| `fx_status` | TEXT | no | `none`, `estimated`, `realised`, `unconverted` |
+| `fx_rate_date` | TEXT | yes | The date of the rate used; can differ from `date` |
+| `reference_rate_id` | TEXT | yes | The yardstick `FxRate` row the realised rate is compared against |
+| `fee_of_id` | TEXT | yes | When set, this transaction is a fee belonging to that transaction. Fees are their own rows so balances and the "FX and fees" category stay exact |
+| `payee_id` | TEXT | yes | |
+| `description_raw` | TEXT | yes | Text exactly as received from an import or a notification |
+| `note` | TEXT | yes | |
+| `status` | TEXT | no | `pending` (recorded, not yet seen on a statement), `cleared` (seen or confirmed), `reconciled` (inside a reconciled statement). All three count in the balance |
+| `source` | TEXT | no | `manual`, `import`, `migration`, `notification`, `sms_notification`, `receipt`, `voice`, `share`, `pdf_statement`, `bank`. `migration` = a row brought in from another money manager (`ENG-027`) |
+| `is_history` | INTEGER | no | 1 when the row was recorded more than 14 days after its `date`. Set once at creation and never changed. A history row counts in every figure and is never the subject of a prompt, insight, suggestion or notification (`GRD-016`) |
+| `import_batch_id` | TEXT | yes | |
+| `import_hash` | TEXT | yes | Hash used by the duplicate guard |
+| `external_ref` | TEXT | yes | Reference given by the bank or the message |
+| `balance_after_minor` | INTEGER | yes | Account balance stated by the message, when present |
+| `transfer_peer_id` | TEXT | yes | The other leg of a transfer |
+| `jurisdiction_override` | TEXT(2) | yes | Place of spending when it differs from the account's country |
+| `is_reimbursable` | INTEGER | no | The user expects this money back |
+| `reimbursed_transaction_id` | TEXT | yes | The incoming transaction that repaid it |
+
+Constraints: `fx_status = 'none'` exactly when `original_currency` is null; a row has `transfer_peer_id` or
+`fee_of_id` or neither, never both.
+Indexes: `(account_id, date)`, `(household_id, date)`, `(payee_id, date)`, `(import_hash)`,
+`(account_id, external_ref)`, `(transfer_peer_id)`, `(status)`, `(is_history, date)`.
+
+### Entity: TransactionSplit
+
+*Phase: MVP-1 · Synced: yes · Every transaction that is not a transfer leg has at least one split. A simple purchase
+has exactly one. Budgets and reports read splits, never transactions.*
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `transaction_id` | TEXT | no | |
+| `category_id` | TEXT | yes | Null = uncategorised |
+| `amount_minor` | INTEGER | no | Same sign and currency as the transaction |
+| `memo` | TEXT | yes | |
+| `category_source` | TEXT | no | `user`, `rule`, `payee_default`, `learned`, `words`, `starter`, `imported`, `none`. `words` and `starter` come from `ENG-026`; `imported` is a category the user had already chosen in the app they came from |
+| `confidence_bp` | INTEGER | yes | 0 to 10000 when the category was set automatically |
+| `confirmed_at` | INTEGER | yes | When the user confirmed an automatic category. Set at import for `imported`, which counts as confirmed |
+| `sort_order` | INTEGER | no | |
+
+Indexes: `(transaction_id)`, `(category_id)`.
+
+### Entity: Tag
+
+*Phase: MVP-1 · Synced: yes.*
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `name` | TEXT | no | Unique per household, case-insensitive |
+
+### Entity: TransactionTag
+
+*Phase: MVP-1 · Synced: yes.*
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `transaction_id` | TEXT | no | |
+| `tag_id` | TEXT | no | Unique with `transaction_id` |
+
+### Entity: Conversion
+
+*Phase: MVP-1 · Synced: yes · One row per transfer between accounts of different currencies. The cost of the
+conversion is computed from it, never stored.* Source: research 07 §3.d.
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `leg_out_id` | TEXT | no | The transaction that left the source account |
+| `leg_in_id` | TEXT | no | The transaction that arrived, with the amount actually received |
+| `realised_rate` | TEXT | no | Derived: received amount divided by sent amount, in major units |
+| `reference_rate_id` | TEXT | yes | The yardstick. Null leaves the cost unknown, never zero |
+| `method_label` | TEXT | yes | The user's own free text for how they converted. The app ships no preset labels |
+
+### Entity: Attachment
+
+*Phase: MVP-1 · Synced: yes (the row; the file itself stays on the device until v2). Step 1 stores receipt photos
+only (`CAP-007`, `DCN-026`); every other kind arrives in v1 (`LED-012`). The file is encrypted on the phone with
+a key held like the database key, and is unreadable when copied off the phone.*
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `transaction_id` | TEXT | yes | |
+| `file_path` | TEXT | no | Relative to the app's private attachments folder. The file is stored encrypted |
+| `mime` | TEXT | no | |
+| `sha256` | TEXT | no | |
+| `byte_size` | INTEGER | no | Size of the stored, reduced file |
+| `kind` | TEXT | no | `receipt`, `invoice`, `exchange_slip`, `statement`, `other`. A plain document type; no meaning is attached to it. Only `receipt` is written in step 1 |
+
+### Entity: FxRate
+
+*Phase: MVP-1 · Synced: no · Fetched by the device, kept on the device. Never bundled with the app and never served
+from a project server, because the Tunisian central bank's terms allow personal use only.* Source: research 07 §4.
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `id` | TEXT | no | Primary key |
+| `rate_date` | TEXT | no | The date this rate applies to |
+| `published_date` | TEXT | no | The date printed on the source's own table |
+| `base` | TEXT(3) | no | |
+| `quote` | TEXT(3) | no | |
+| `rate` | TEXT | no | Units of `quote` for **one** unit of `base`, already divided by the published unit |
+| `published_value` | TEXT | no | The figure exactly as published, kept for audit |
+| `published_unit` | INTEGER | no | 1, 10, 100 or 1000 as published |
+| `provider` | TEXT | no | `bct`, `ecb`, `blend`, `user` |
+| `rate_kind` | TEXT | no | `reference_interbank`, `reference_cash`, `indicative`, `derived`, `user` |
+| `fetched_at` | INTEGER | no | |
+| `is_carried_forward` | INTEGER | no | 1 when `rate_date` had no publication and the previous one was used |
+
+Unique: `(rate_date, base, quote, provider, rate_kind)`.
+
+### Entity: CashCount
+
+*Phase: MVP-1 · Synced: yes · The user counts a cash account; the difference is booked to "Untracked cash".*
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `account_id` | TEXT | no | A `cash` account |
+| `counted_on` | TEXT | no | |
+| `counted_minor` | INTEGER | no | |
+| `expected_minor` | INTEGER | no | The computed balance at that moment |
+| `adjustment_transaction_id` | TEXT | yes | Null when the two matched |
+
+## 5. Capture and import
+
+### Entity: ImportProfile
+
+*Phase: MVP-1 · Synced: yes · A saved mapping for one source of files: a bank's export, or another money
+manager's export.*
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `name` | TEXT | no | |
+| `kind` | TEXT | no | `statement` = one account's movements from a bank (`ENG-015`). `migration` = many accounts in one file, each row naming its own (`ENG-027`) |
+| `preset_key` | TEXT | yes | The `ImportPreset.key` this profile was started from, when any |
+| `account_id` | TEXT | yes | Default target. Always null for a `migration` profile |
+| `format` | TEXT | no | `csv` or `xlsx` in the first build; `ofx` and `qif` are added in v1 |
+| `encoding` | TEXT | yes | e.g. `windows-1252`. Null = detect |
+| `delimiter` | TEXT | yes | |
+| `decimal_sep` | TEXT | yes | |
+| `date_format` | TEXT | yes | e.g. `dd/MM/yyyy` |
+| `skip_rows` | INTEGER | no | |
+| `sign_convention` | TEXT | no | `signed`, `debit_credit_columns`, `inverted` |
+| `column_map` | TEXT | no | JSON: column index or header per field. For a statement: `date`, `amount`, `debit`, `credit`, `label`, `ref`, `balance`. For a migration, also: `account`, `type`, `category`, `subcategory`, `currency`, `amount_in_account_currency`, `payee`, `transfer_account`, `transfer_amount`, `transfer_currency`, `note`, `tags`, `transaction_id`, `split_index` |
+| `type_values` | TEXT | yes | JSON, migration only: the texts that mean expense, income, transfer out and transfer in in this source, e.g. `{"expense": ["Exp.", "Dépense"]}`. Keys: `expense`, `income`, `transfer`, `transfer_out`, `transfer_in`, `opening` |
+
+### Entity: ImportPreset
+
+*Phase: MVP-1 · Synced: no · A ready-made starting point for a known source, shipped as data and updatable without
+an app release. A file is recognised by its header row, never by its name.*
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `key` | TEXT | no | Primary key with `version`, e.g. `money_manager_realbyte` |
+| `version` | INTEGER | no | |
+| `display_name` | TEXT | no | |
+| `kind` | TEXT | no | `statement` or `migration` |
+| `format` | TEXT | no | `csv` or `xlsx` |
+| `header_signatures` | TEXT | no | JSON list of header sets. A file matches when its header row contains every name of one set, in any order, ignoring case and accents. One set per language the source exports in |
+| `column_map` | TEXT | no | Same shape as `ImportProfile.column_map`, by header name |
+| `type_values` | TEXT | yes | Same shape as `ImportProfile.type_values` |
+| `date_format` | TEXT | yes | Null when the source writes real date cells |
+| `is_verified` | INTEGER | no | 0 until the layout has been confirmed on a real file from that source. An unverified preset says so on the mapping screen |
+
+### Entity: ImportAlias
+
+*Phase: MVP-1 · Synced: yes · What a name in a source file stands for here, so the same source imports the same way
+next time.*
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `profile_id` | TEXT | no | |
+| `kind` | TEXT | no | `account` or `category` |
+| `source_text` | TEXT | no | The name exactly as the file writes it. For a sub-category: parent and child joined by ` > ` |
+| `target_id` | TEXT | yes | The `Account` or `Category` it maps to. Null = leave out (account) or leave uncategorised (category) |
+
+Unique: `(profile_id, kind, source_text)`.
+
+### Entity: ImportBatch
+
+*Phase: MVP-1 · Synced: yes · One imported file. Undoing an import deletes exactly its transactions, and the
+accounts and categories it created when nothing else uses them.*
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `profile_id` | TEXT | yes | |
+| `kind` | TEXT | no | `statement` or `migration` |
+| `account_id` | TEXT | yes | The one account of a `statement` batch. Null for a `migration`, whose rows carry their own account |
+| `file_name` | TEXT | no | |
+| `file_sha256` | TEXT | no | Importing the same file twice is refused |
+| `imported_at` | INTEGER | no | |
+| `period_start` | TEXT | yes | |
+| `period_end` | TEXT | yes | |
+| `row_count` | INTEGER | no | |
+| `created_count` | INTEGER | no | |
+| `duplicate_count` | INTEGER | no | |
+| `matched_count` | INTEGER | no | Rows that completed an existing pending or estimated transaction |
+| `left_out_count` | INTEGER | no | Rows the user left out or that could not be completed, each listed in the batch report |
+| `created_account_count` | INTEGER | no | Migration only |
+| `created_category_count` | INTEGER | no | Migration only |
+
+### Entity: PendingCapture
+
+*Phase: MVP-1 · Synced: no · A captured message waiting for one-tap confirmation. Nothing captured automatically is
+ever committed silently.*
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `id` | TEXT | no | Primary key |
+| `template_id` | TEXT | yes | Null when the text matched no template |
+| `account_id` | TEXT | yes | |
+| `received_at` | INTEGER | no | |
+| `raw_text` | TEXT | no | Kept only until the capture is confirmed or dismissed, then erased |
+| `amount_minor` | INTEGER | yes | |
+| `currency` | TEXT(3) | yes | |
+| `payee_text` | TEXT | yes | |
+| `external_ref` | TEXT | yes | |
+| `balance_after_minor` | INTEGER | yes | |
+| `confidence_bp` | INTEGER | no | |
+| `state` | TEXT | no | `pending`, `confirmed`, `dismissed`, `duplicate`, `unparsed` |
+| `transaction_id` | TEXT | yes | Set on confirmation |
+
+### Entity: Receipt
+
+*Phase: MVP-1 · Synced: yes · What was read from one receipt photo. Every field is what the reader found and the user
+confirmed; a field the reader was not sure of stays null.* Source: research 02 §5.3, 07b §5.
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `transaction_id` | TEXT | yes | Null while the receipt is a draft |
+| `attachment_id` | TEXT | yes | The kept photo. Null when the user keeps no photos (`DCN-026`) |
+| `state` | TEXT | no | `draft`, `saved`, `discarded` |
+| `reader` | TEXT | no | `tesseract`, `system` (the reader built into iPhone) or `none` (typed by hand from the photo) |
+| `reader_languages` | TEXT | no | The language data used, e.g. `fra+ara` |
+| `text_raw` | TEXT | yes | The lines exactly as read, kept so the receipt can be searched and read again by a newer parser |
+| `payee_text` | TEXT | yes | The shop name as read |
+| `receipt_date` | TEXT | yes | |
+| `total_minor` | INTEGER | yes | Unsigned, in `currency`. Includes the stamp duty |
+| `currency` | TEXT(3) | yes | Read from the receipt, else the chosen account's currency |
+| `stamp_duty_minor` | INTEGER | yes | The Tunisian fiscal stamp, when printed. Part of the total, never a line |
+| `vat_lines` | TEXT | yes | JSON list of `{rate_bp, amount_minor}` as printed. Recorded, never recomputed |
+| `total_confidence_bp` | INTEGER | no | 0 when no total was found |
+| `unread_line_count` | INTEGER | no | Printed lines that carried an amount the parser could not use |
+
+Index: `(transaction_id)`.
+
+### Entity: ReceiptLine
+
+*Phase: MVP-1 · Synced: yes · One printed line of a receipt that the parser could read. A help for splitting, never a
+promise that the list is complete.*
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `receipt_id` | TEXT | no | |
+| `sort_order` | INTEGER | no | Order on the receipt |
+| `label_raw` | TEXT | no | The line's text without its amount |
+| `quantity_milli` | INTEGER | yes | Quantity times 1000, when printed (`2 x` = 2000; `0,350 kg` = 350) |
+| `amount_minor` | INTEGER | no | Signed: a discount is negative |
+| `kind` | TEXT | no | `item` or `discount` |
+| `category_id` | TEXT | yes | Set when the user moved the line to a category |
+| `split_id` | TEXT | yes | The `TransactionSplit` this line was moved into |
+
+Index: `(receipt_id, sort_order)`.
+
+### Entity: CategoryWord
+
+*Phase: MVP-1 · Synced: no · How often a word went with a category in the user's own confirmed expenses. Derived: it
+can be dropped and rebuilt from the splits at any time (`ENG-026`).*
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `scope` | TEXT | no | `label` (words of a payee or bank label) or `line` (words of a receipt line). Primary key with `token` and `category_id` |
+| `token` | TEXT | no | A cleaned word: upper case, no accents, at least 3 letters |
+| `category_id` | TEXT | no | |
+| `hits` | INTEGER | no | Confirmed splits in which the word went with this category |
+| `last_seen_on` | TEXT | no | |
+
+### Entity: StarterWord
+
+*Phase: MVP-1 · Synced: no · A word list shipped with the app, used only to sort a new expense when the user's own
+history says nothing. It is data, never shown as a list, and never used to recommend anything.*
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `token` | TEXT | no | Cleaned like `CategoryWord.token`. Primary key with `pack` |
+| `pack` | TEXT | no | `generic`, `fr` or `tn` |
+| `category_key` | TEXT | no | The `Category.name_key` of a seeded category |
+| `version` | INTEGER | no | |
+
+## 6. Rules
+
+### Entity: Rule
+
+*Phase: MVP-1 · Synced: yes.* Source: research 04 §2.2.
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `name` | TEXT | no | |
+| `priority` | INTEGER | no | Lower runs first |
+| `conditions` | TEXT | no | JSON list of `{field, op, value}`; all must hold. Fields: `payee`, `description`, `amount_minor`, `currency`, `account_id`, `source`, `weekday`. Operators: `eq`, `contains`, `starts_with`, `lt`, `gt`, `between` |
+| `actions` | TEXT | no | JSON list of `{set, value}`. Settable: `category_id`, `payee_id`, `tag`, `note`, `is_reimbursable` |
+| `origin` | TEXT | no | `user` or `learned` (proposed from the user's corrections and accepted) |
+| `is_enabled` | INTEGER | no | |
+| `stops_processing` | INTEGER | no | 1 = no later rule runs after this one matches |
+| `hit_count` | INTEGER | no | |
+| `last_hit_at` | INTEGER | yes | |
+
+## 7. Budgets
+
+### Entity: Budget
+
+*Phase: MVP-1 · Synced: yes.* Source: research 04 §2.3, 07 §5.2.
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `name` | TEXT | no | e.g. "France", "Tunisia" |
+| `mode` | TEXT | no | `limits` in the MVP. `envelope` arrives in v1 on the same tables |
+| `period` | TEXT | no | `monthly`, `weekly`, `pay_cycle`, `custom` |
+| `start_day` | INTEGER | no | Day of month (1 to 28) or of week the period starts |
+| `scope_jurisdiction` | TEXT(2) | yes | Limits the budget to spending in one country |
+| `planning_rate` | TEXT | yes | The declared rate used only to show a combined view. Null = period-average reference rate |
+| `planning_rate_quote` | TEXT(3) | yes | The currency the planning rate converts into |
+| `is_active` | INTEGER | no | |
+
+### Entity: BudgetLine
+
+*Phase: MVP-1 · Synced: yes · One limit for one category in one currency, valid from a period until a newer row for
+the same category replaces it. A budget is never copied month by month.*
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `budget_id` | TEXT | no | |
+| `category_id` | TEXT | no | A group or a child category |
+| `currency` | TEXT(3) | no | The line's own currency. Spending is compared in this currency only |
+| `effective_from` | TEXT | no | First day of the first period this limit applies to |
+| `limit_minor` | INTEGER | no | |
+| `count_basis` | TEXT | no | `account_amount` (what left the account, the default) or `original_amount` (what the merchant charged) |
+| `rollover_policy` | TEXT | no | `none`, `carry_surplus`, `carry_both` |
+| `origin` | TEXT | no | `user`, or `proposed` when it came from an accepted budget proposal |
+
+Unique: `(budget_id, category_id, currency, effective_from)`.
+
+## 8. Obligations
+
+### Entity: Series
+
+*Phase: MVP-1 · Synced: yes · One table for bills, subscriptions, recurring income, recurring transfers and savings
+contributions.* Source: research 04 §6, 07 §3.b.
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `kind` | TEXT | no | `bill`, `subscription`, `income`, `transfer`, `saving` |
+| `name` | TEXT | no | |
+| `payee_id` | TEXT | yes | |
+| `account_id` | TEXT | no | The account it is paid from or into |
+| `to_account_id` | TEXT | yes | For `transfer` and `saving` |
+| `category_id` | TEXT | yes | |
+| `charge_currency` | TEXT(3) | no | The currency the merchant bills in. May differ from the account's |
+| `is_charge_currency_unknown` | INTEGER | no | 1 = only the account amount is known; price-change detection is switched off, with a visible reason |
+| `expected_amount_minor` | INTEGER | no | In `charge_currency`. Unsigned |
+| `baseline_amount_minor` | INTEGER | no | The price the user last accepted, in `charge_currency` |
+| `is_amount_variable` | INTEGER | no | 1 for bills that differ each time (energy, water) |
+| `amount_tolerance_bp` | INTEGER | no | How far an occurrence may differ and still match |
+| `rrule` | TEXT | no | Recurrence rule in RFC 5545 form, e.g. `FREQ=MONTHLY;BYMONTHDAY=5` |
+| `anchor_date` | TEXT | no | First known occurrence |
+| `status` | TEXT | no | `active`, `trial`, `paused`, `ended` |
+| `trial_ends_on` | TEXT | yes | |
+| `price_after_trial_minor` | INTEGER | yes | |
+| `notice_period_days` | INTEGER | yes | |
+| `commitment_ends_on` | TEXT | yes | |
+| `is_autopay` | INTEGER | no | 1 = charged automatically; 0 = the user must pay it |
+| `is_income_guaranteed` | INTEGER | no | Only guaranteed income counts in safe-to-spend |
+| `reminder_lead_days` | INTEGER | no | |
+| `origin` | TEXT | no | `user` or `detected` |
+| `detection_confidence_bp` | INTEGER | yes | |
+| `ended_on` | TEXT | yes | |
+| `planned_end_on` | TEXT | yes | The user intends to cancel by this date. Drives a reminder; changes no forecast until the series is ended |
+
+### Entity: Occurrence
+
+*Phase: MVP-1 · Synced: yes · One expected instance of a series. Materialised for the past and for the next 90 days.*
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `series_id` | TEXT | no | |
+| `due_on` | TEXT | no | Unique with `series_id` |
+| `expected_minor` | INTEGER | no | In the series' charge currency |
+| `charged_amount_minor` | INTEGER | yes | What the merchant charged, in `charged_currency` |
+| `charged_currency` | TEXT(3) | yes | |
+| `account_amount_minor` | INTEGER | yes | What moved on the account, in `account_currency` |
+| `account_currency` | TEXT(3) | yes | |
+| `matched_transaction_id` | TEXT | yes | |
+| `state` | TEXT | no | `upcoming`, `due`, `paid`, `missed`, `skipped` |
+| `paid_on` | TEXT | yes | |
+| `price_change_bp` | INTEGER | yes | Against the baseline, **in the charge currency only** |
+| `fx_effect_bp` | INTEGER | yes | Change of the account amount caused by the exchange rate alone. Never shown as a price rise |
+
+Index: `(due_on, state)`.
+
+### Entity: Snooze
+
+*Phase: MVP-1 · Synced: yes · The user's "remind me later" on anything that reminds.*
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `target_type` | TEXT | no | `occurrence`, `series`, `suggestion`, `rating`, `cash_count` |
+| `target_id` | TEXT | no | |
+| `until_at` | INTEGER | no | |
+
+### Entity: ScheduledNotification
+
+*Phase: MVP-1 · Synced: no · What is scheduled with the operating system on this device, and what happened to it.
+It is both the schedule and the audit log behind "was any reminder missed?".* Source: research 06 R7.
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `id` | TEXT | no | Primary key |
+| `platform_id` | INTEGER | no | The integer the operating system knows the notification by |
+| `notification_kind` | TEXT | no | The notification item's identifier in [05-ux.md](05-ux.md) |
+| `target_type` | TEXT | no | |
+| `target_id` | TEXT | no | |
+| `fire_at` | INTEGER | no | |
+| `state` | TEXT | no | `scheduled`, `delivered`, `opened`, `cancelled`, `missed` |
+| `checked_at` | INTEGER | yes | When the app last compared this row with what the system actually delivered |
+
+## 9. Intelligence
+
+### Entity: PocketSetting
+
+*Phase: MVP-1 · Synced: yes · One row per currency the user holds.*
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `currency` | TEXT(3) | no | Unique per household |
+| `buffer_minor` | INTEGER | no | Money the user never wants safe-to-spend to count. 0 by default |
+| `sort_order` | INTEGER | no | Order of pockets on the home screen |
+| `is_hidden` | INTEGER | no | 1 hides the pocket from the home screen; its accounts stay in the ledger |
+
+### Entity: Suggestion
+
+*Phase: MVP-1 · Synced: yes · One proposed action. The lifecycle is `ENG-018`.*
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `suggestion_type` | TEXT | no | The identifier of the suggestion item in [04-intelligence.md](04-intelligence.md) |
+| `dedupe_key` | TEXT | no | Type plus target. At most one open suggestion per key |
+| `target_type` | TEXT | no | `series`, `occurrence`, `transaction`, `budget_line`, `category`, `pocket`, `goal`, `payee` |
+| `target_id` | TEXT | no | |
+| `currency` | TEXT(3) | yes | Currency of the estimated impact |
+| `estimated_impact_minor` | INTEGER | yes | Null when the suggestion has no money impact |
+| `impact_period` | TEXT | yes | `once`, `month`, `year` |
+| `facts` | TEXT | no | JSON: the fact keys and values the suggestion was shown with, frozen for later audit |
+| `urgency_date` | TEXT | yes | The date that makes it urgent (a trial end, a cancel-by date, a low point) |
+| `state` | TEXT | no | `candidate`, `shown`, `accepted`, `dismissed`, `snoozed`, `expired` |
+| `action_kind` | TEXT | no | The one action accepting runs: `end_series`, `plan_cancel`, `accept_price`, `skip_occurrence`, `create_series`, `mark_duplicate`, `mark_reimbursed`, `set_budget_line`, `assign_goal`, `open_target`. A closed list: none of them moves money or contacts anyone |
+| `shown_at` | INTEGER | yes | |
+| `decided_at` | INTEGER | yes | |
+
+Index: `(state, urgency_date)`, `(dedupe_key)`.
+
+### Entity: SuggestionPreference
+
+*Phase: MVP-1 · Synced: yes · The user's switch for each suggestion type.*
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `suggestion_type` | TEXT | no | Unique per household |
+| `is_enabled` | INTEGER | no | 0 = this type never produces a suggestion |
+| `dismiss_streak` | INTEGER | no | Consecutive dismissals; reset by an acceptance |
+| `muted_until_at` | INTEGER | yes | Set when the streak reaches the limit |
+
+### Entity: ProofEntry
+
+*Phase: MVP-1 · Synced: yes · One claimed saving and whether the ledger confirmed it. The realised amount is
+computed by `ENG-019`, never stored.*
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `suggestion_id` | TEXT | yes | Null when the user acted without a suggestion |
+| `series_id` | TEXT | yes | |
+| `transaction_id` | TEXT | yes | For a refunded duplicate |
+| `kind` | TEXT | no | `series_ended`, `price_reduced`, `refund_received` |
+| `currency` | TEXT(3) | no | The charge currency |
+| `baseline_minor` | INTEGER | no | What one period used to cost, or the difference for a price reduction |
+| `impact_period` | TEXT | no | `once`, `week`, `month`, `quarter`, `year` |
+| `started_on` | TEXT | no | The date the saving starts to count from |
+| `check_after_on` | TEXT | no | The first date on which the ledger can confirm it |
+| `state` | TEXT | no | `pending`, `verified`, `not_confirmed`, `reversed` |
+| `verified_on` | TEXT | yes | |
+| `reversed_on` | TEXT | yes | The date a charge came back |
+
+### Entity: Rating
+
+*Phase: MVP-1 · Synced: yes · The user's own judgement of a purchase, or how much a subscription was used.*
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `target_type` | TEXT | no | `transaction` or `series` |
+| `target_id` | TEXT | no | |
+| `period_start` | TEXT | yes | For a series: the first day of the month the answer is about. Unique with the target |
+| `value` | TEXT | yes | `worth_it`, `okay`, `regret`. Null until answered |
+| `use_level` | TEXT | yes | For a series: `often`, `sometimes`, `never` |
+| `use_count` | INTEGER | yes | For a series: uses in the period, when the user gives a number |
+| `prompt_on` | TEXT | no | The date the question becomes due |
+| `rated_at` | INTEGER | yes | |
+
+Index: `(prompt_on, rated_at)`.
+
+### Entity: Goal
+
+*Phase: MVP-2 · Synced: yes · Something to save for. Progress is computed by `ENG-024`.*
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `name` | TEXT | no | |
+| `currency` | TEXT(3) | no | |
+| `target_minor` | INTEGER | no | |
+| `target_date` | TEXT | yes | |
+| `starting_minor` | INTEGER | no | What was already saved when the goal was created |
+| `series_id` | TEXT | yes | The `saving` series that feeds it |
+| `account_id` | TEXT | yes | Where the money is kept |
+| `status` | TEXT | no | `active`, `reached`, `paused`, `archived` |
+| `icon` | TEXT | yes | |
+
+### Entity: AskHistory
+
+*Phase: MVP-2 · Synced: no · The questions asked on this device, so they can be asked again in one tap.*
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `id` | TEXT | no | Primary key |
+| `asked_at` | INTEGER | no | |
+| `question_text` | TEXT | no | |
+| `pattern` | TEXT | yes | The identifier of the matched question pattern; null when none matched |
+| `plan` | TEXT | yes | JSON: the query plan that was run |
+| `was_answered` | INTEGER | no | |
+
+## 10. Device-local state
+
+### Entity: Setting
+
+*Phase: Foundations · Synced: no · Key and value for preferences that belong to one device.*
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `key` | TEXT | no | Primary key, e.g. `lock.timeout_seconds`, `privacy.hide_amounts`, `capture.keep_receipt_photo` |
+| `value` | TEXT | no | |
+| `updated_at` | INTEGER | no | |
+
+### Entity: HorizonCache
+
+*Phase: MVP-1 · Synced: no · The last computed horizon per pocket, so the home screen draws instantly (and the widget, when it arrives in v1).
+A cache: dropped and rebuilt at will.*
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `currency` | TEXT(3) | no | The pocket. Primary key with `day` |
+| `day` | TEXT | no | |
+| `projected_minor` | INTEGER | no | Expected balance at the end of that day |
+| `low_minor` | INTEGER | no | Lower edge of the band |
+| `high_minor` | INTEGER | no | Upper edge of the band |
+| `computed_at` | INTEGER | no | |
+
+## 11. Derived values
+
+| Value | Computed from | Engine |
+|---|---|---|
+| Account balance | Opening balance plus transactions | `ENG-001` |
+| Converted amount for display | Stored amount, `FxRate`, the two currencies' exponents | `ENG-002` |
+| Conversion cost | `Conversion` legs against the reference rate, plus linked fee rows | `ENG-003` |
+| Budget line spent, remaining, pace | Splits in the line's category and currency within the period | `ENG-011` |
+| Occurrence state and next due date | `Series.rrule`, matched transactions, today | `ENG-008` |
+| Safe-to-spend per pocket | Balances, upcoming occurrences, saving series, buffer | `ENG-009` |
+| Horizon and low point | The same plus the variable-spending model | `ENG-010` |
+| Feed coverage per account | Share of a statement's total that capture had already caught | `ENG-007` |
+| Proposed category of a new expense | Rules, payee history, `CategoryWord`, `StarterWord` | `ENG-005`, `ENG-026` |
+| Receipt fields and lines | The lines read from the photo | `ENG-025` |
+| Suggestions to show this week | Candidates, preferences, the weekly cap | `ENG-018` |
+| Proof state and realised saving | `ProofEntry`, the series' schedule, later transactions | `ENG-019` |
+| Own price index | Paid occurrences of the same series a year apart | `ENG-023` |
+| Goal progress and projected date | `Goal`, paid and upcoming occurrences of its series | `ENG-024` |
+
+## 12. Schema changes and seeds
+
+1. The schema has a version number. Every change is a numbered migration with a test that migrates a database
+   built from the previous version's exported schema and checks the data survives.
+2. A "kill switch" test changes a column in a copy of the schema and must make the migration tests fail. This
+   proves the tests notice a change.
+3. `Currency` and `CurrencyFormat` are regenerated by a build script from the pinned ISO list and CLDR version.
+   The generated file is committed; a changed list shows up as a reviewed diff.
+4. If ISO ever changes a currency's exponent, existing amounts migrate under the pair
+   (`code`, `iso_list_version`).
+5. `StarterWord` and `ImportPreset` ship as data files with a version. A newer file replaces the rows of an
+   older version; it never touches `CategoryWord`, `ImportProfile` or `ImportAlias`, which are the user's.
+6. Soft-deleted rows are kept for 90 days on a single device, then purged. Once sync exists (v2) the purge waits
+   for the server's confirmation.
+
+## 13. Tables that arrive later (outline)
+
+| Phase | Tables | Purpose |
+|---|---|---|
+| v1 | `EnvelopeAssignment`, `EnvelopeMove` | Envelope budgeting, including moves between a EUR and a TND envelope at a stated rate |
+| v1 | `Warranty`, keep-until dates, attachments of every kind | Proof vault with legal clocks. It builds on the `Attachment` and `Receipt` tables of step 1 |
+| v1 | `TaxProfile`, `TaxTag`, `TripLog`, `ExpenseReport` | French frais réels and expense reports, FR-scoped only |
+| v1 | `ReferenceNote` | Dated cross-border reference notes, shown with source and date, never as rules |
+| v2 | `SharedExpense`, `ShareAllocation`, `Settlement`, member invitations | Household sharing and settle-up |
+| v2 | Institution links and consent records | Bank sync through an aggregator |

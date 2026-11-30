@@ -9,6 +9,23 @@
 - [2026-11-01 22:25] AGREED: Certification tier: advisor() only for this task's gates.
 - [2026-11-01 22:51] ASSUMED (review): Sync and household features placed in v2 (roadmap) rather than v1 (product research) because they are the largest cost and depend on the sync decision D3. Alternatives: v1 as in 04-product.md.
 - [2026-11-01 23:10] AGREED: Primary use is France + Tunisia (EUR and TND), possibly more countries/currencies later; multi-currency is core, not optional. Extend research and report with a France-Tunisia cross-border section.
+- [2026-11-29 15:20] AGREED: Spec depth: Foundations + daily-driver MVP build-ready (requirement IDs, acceptance criteria, schema, screens); v1 at feature level; v2+ as outline. Sync and household stay in v2 - this ratifies the 2026-11-01 22:51 ASSUMED entry.
+- [2026-11-29 15:20] AGREED: Platform: Flutter, Android first; iPhone must be supported too (iOS is a committed target, not optional - parity in v1, every MVP requirement states its iOS behaviour).
+- [2026-11-29 15:20] AGREED: AI posture: local-first; every number computed on device; cloud model is opt-in and only writes wording or query plans from a redacted fact sheet or the question.
+- [2026-11-29 15:20] AGREED: Intelligence in the first build: all four pillars - Foresight, Coach with proof, Ask & Decide, Worth-it (user chose all four over the recommended two).
+- [2026-11-29 15:25] AGREED: Cloud-dependent intelligence (free-form questions, AI-written wording) waits for v1; the MVP ships the on-device half of all four pillars. Approved with the Pass 2 plan.
+- [2026-11-29 15:25] AGREED: Working method for Pass 2: small product defaults (thresholds, tab order, wording) are picked by Claude and listed in 07-delivery under 'Defaults to ratify'; scope-changing choices stop for a ruling. Research agent runs on sonnet; 3C tier advisor only.
+- [2026-11-29 15:44] AGREED: MVP scope: two steps, both build-ready in the spec. Step 1 (MVP-1) = daily-driver base + iPhone + Foresight + Coach core (framework, proof ledger, first detectors) + 'Can I afford it?' + Worth-it core; estimate 412/710/1217 h. Step 2 (MVP-2), built after about a month of real data = recurring auto-detection, budget proposals, month in review, goals, fixed question patterns, value insights, personal inflation; estimate 94/170/285 h. Hours are Speculative.
+- [2026-11-29 16:03] ASSUMED (review): Spec chapters written so far: docs/spec README, 00-product, 01-requirements, 02-data-model, 03-engines, 04-intelligence (191 items, 38 tables). Author picks are the DCN items marked Default in 00-product (DCN-006, 010-014, 016, 018-020) — because each follows a recorded ruling or the research; alternatives are listed in each item. OPEN for the user: DCN-015 (step 1 rebuilt bottom-up is 465/792/1351 h against the ruled 412/710/1217) and DCN-017 (licence). STILL TO WRITE: 05-ux, 06-architecture, 07-delivery (WPK, VER-001..009, phase budget table), README phase table (MVP-1/MVP-2), checker self-test with one mutation per rule, repoint of root README and research banners, 6C. Checker is red until 05-07 exist.
+- [2026-11-29 20:49] AGREED: Intelligence must cost nothing to run: the four pillars stay as specified (on-device, no fees); every item that needs a paid cloud model (COA-007, ASK-003, QRY-009) is removed from the planned phases. Receipts, category suggestion and money-manager import join step 1 (MVP-1).
+- [2026-11-29 20:49] AGREED: Import from an existing money manager: a generic column mapper plus a ready-made preset for Money Manager (Realbyte), the app the user uses today.
+- [2026-11-29 20:49] AGREED: Receipt reading depth: total + optional lines - shop, date, total, currency, VAT and timbre fiscal give one expense with a suggested category; recognised lines are listed and can be moved to another category by hand.
+- [2026-11-29 20:49] AGREED: Certification tier for this run (3C and 6C): advisor only.
+- [2026-11-29 21:00] AGREED: Receipt reader: private readers only - Tesseract on Android; on iPhone Tesseract or Apple's built-in reader, whichever a 20-receipt test favours. Google ML Kit is excluded because it sends usage metrics and identifiers to Google with no off switch (ML Kit terms, opened 2026-11-29).
+- [2026-11-29 21:00] AGREED: Go for Pass 2b. Foundations + step 1 accepted at about 562/958/1641 hours (Speculative), superseding the 710 of 15:44 and closing DCN-015; built in three milestones: A capture and import core (ledger, quick add, Money Manager import, receipts, categories, export, backup), B budgets, bills and foresight, C coach, ask and worth-it.
+- [2026-11-29 21:00] AGREED: Money Manager (Realbyte) preset is provisional: written as seeded data matched by header name, and checked later against the owner's real export and .mmbak backup as a verification task. No sample file is committed (public repository).
+- [2026-11-29 21:00] ASSUMED (review): Receipt photo is kept by default as a compressed copy attached to the expense, with a setting to switch it off - because the review screen and later proof need it and the Attachment table already exists; listed under Defaults to ratify. Alternatives: discard after reading; ask each time.
+- [2026-11-29 21:00] ASSUMED (review): Paid-cloud items COA-007, ASK-003, QRY-009 move to phase Later and may return only through a model that runs on the phone at no cost - because the ruling is 'free', not 'no model'. Alternatives: delete the items outright.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -17,6 +34,70 @@
 4. HTML report `docs/report.html`, also published as a private claude.ai artifact.
 5. Signed initial commit; public GitHub repo; push.
 6. 6C certification (advisor), present the report, stop.
+
+### Pass 2 — implementation-ready spec (approved 2026-11-29)
+
+Goal: one modular spec in `docs/spec/` for a Flutter mobile app (Android first, iPhone supported). Foundations + MVP at
+build-ready detail with the four intelligence pillars; v1 at feature level; v2+ as outline. No app code, no commits.
+
+1. Evidence refresh: re-pin the SDK and every package against the current Flutter stable (pub.dev API); one adversarial
+   research agent (sonnet) writes `docs/research/08-intelligence.md`; read `00-factcheck` in full, `07a` §6-7, `07b` §5 and
+   §7-8, `05` §1-5, `02` §4-5 before the chapter that consolidates each.
+2. `tools/spec_lint.py` first, seen failing. Checks: unique requirement IDs; phase, Android and iOS behaviour, acceptance
+   criteria; `depends:` (an MVP requirement may not depend on a later phase); cross-references and table names resolve;
+   `VERIFY` markers tied to a Foundations task with an exit criterion; no "TBD" in MVP scope; every intelligence item
+   states its currency basis, minimum data and cold-start state.
+3. `docs/spec/README.md` + `00-product.md`, then a SCOPE STOP: the MVP dependency closure of the four pillars with O/L/P
+   hours and the new MVP total, ruled by the user before `01-requirements`.
+4. Chapters in dependency order: `02-data-model` → `01-requirements` → `03-engines` → `04-intelligence` → second pass on
+   `02-data-model` → `05-ux` → `06-architecture` → `07-delivery`.
+5. Sabotage check on the checker (break one reference, see red, restore).
+6. Repoint: `README.md` (the spec rules; `report.html` is the dated research report), banners in research `04`, `06`,
+   `07`, this status block.
+7. 6C certification and verification guide.
+
+Hard limits the spec must carry as checked rules: no naming or ranking of providers or channels and no FX timing
+signals; no tax or legal advice; French rule packs apply to FR-scoped spending only; "expense organiser" positioning;
+every figure drills down to its transactions; numbers by code, words by model.
+
+Rollback (nothing committed): `git checkout -- . && git clean -fd docs/spec tools docs/research/08-intelligence.md`.
+
+### Pass 2b — amendment after the cut-off (rulings of 2026-11-29 20:49)
+
+Resumed in a new session. The first session stopped on a usage limit with `05-ux`, `06-architecture` and
+`07-delivery` unwritten; the checker's 188 findings were grouped on resume and are only TRACE (155), REF to the
+undefined `VER` prefix (16), LINK to the three missing files (14) and FILES (3).
+
+What the rulings change, in the order it is written:
+
+1. `00-product`: `DCN-021` no paid service and no cloud model in any planned phase; `DCN-022` receipts in step 1
+   (total plus optional lines); `DCN-023` migration import with a Money Manager (Realbyte) preset; `DCN-024` category
+   suggestion without a model; amend `DCN-003`, `006`, `008`, `013`, `014`, `015`, P3, the pillar table, §5 and §5.1.
+2. `01-requirements`: `CAP-007` rewritten for MVP-1; new `CAP-011` receipt lines, `CAP-012` import from another
+   money manager, `CAP-013` Realbyte preset, `RUL-004` suggestion for an unknown payee; `CAP-002` and `TRU-003` gain
+   Excel; `COA-007` and `ASK-003` move to Later.
+3. `02-data-model`: `Receipt`, `ReceiptLine`, `CategoryWord`, `StarterWord`, `ImportAlias`; `Attachment` to MVP-1 for
+   receipt photos; new enum values for `Transaction.source` and `TransactionSplit.category_source`;
+   `ImportBatch.account_id` nullable for a migration; `Category.nature` default for imported categories.
+4. `03-engines`: `ENG-005` gains the word and starter steps; `ENG-015` reads Excel; new `ENG-025` receipt reading,
+   `ENG-026` category words, `ENG-027` migration import, `ENG-028` export and round trip. One cross-cutting rule:
+   migrated history feeds baselines and learning only and never fires a live trigger.
+5. `04-intelligence`: `GRD-015` becomes a real test (no cloud-AI dependency, no host outside the allow-list);
+   `QRY-009` to Later.
+6. Then the original steps: `05-ux`, `06-architecture`, `07-delivery`, checker to green, checker self-test,
+   repoint, 6C.
+
+Facts the amendment rests on and their grade:
+- Realbyte export layout: one third-party page only, Realbyte's help returns HTTP 403. Treated as unverified; the
+  preset is seeded data matched by header name, behind a verification task whose exit is "the owner's own file
+  imports".
+- ML Kit Text Recognition sends usage metrics and identifiers to Google with no off switch, and has no Arabic
+  script (ML Kit terms and data-disclosure pages, opened 2026-11-29). The reader choice is therefore a ruling.
+- `excel` and `spreadsheet_decoder` were last published in 2024; `.xlsx` is read with `archive` and `xml`.
+
+Safety copy of the uncommitted work as it stood at resume: scratchpad `pre-resume-snapshot.tgz` (session
+52ccc120), lost at the reboot of 2026-11-30 and replaced by the snapshot named in the Handoff section. The
+repository is public: a real export or receipt sample must never be committed.
 
 ## Status
 Repo: https://github.com/tmessaoudi-official/expense-manager (public, signed commits verified by GitHub)
@@ -32,10 +113,219 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 | 5 | Signed commit + public remote | S | done | 8541d98 | - |
 | 6 | 6C certification + present | S | done | 5c222f6 | docs/report.html |
 | 7 | France-Tunisia multi-currency research + report section | M | done | 64c683c | docs/research/07*, docs/report.html |
+| 8 | Evidence refresh: versions, 08-intelligence, unread research | M | doing | written, uncommitted; the version pins are saved in the Handoff section below and go into 06 | docs/research/08-intelligence.md |
+| 9 | Spec checker, red first | S | doing | written, uncommitted; red with 207 findings, re-measured 2026-11-30 (TRACE 165, REF 26, LINK 14, FILES 2) | tools/** |
+| 10 | Spec README + 00-product + MVP scope ruling | M | doing | written, uncommitted; one placeholder left at 00-product.md:205 (`HOURS_F_MVP1`) | docs/spec/** |
+| 11 | Spec chapters 01 to 07 | L | doing | 01 to 05 written, uncommitted; 06 and 07 missing | docs/spec/** |
+| 12 | Sabotage check + repoint old files | S | todo | - | README.md, docs/research/** |
+| 13 | 6C certification + verification guide | S | todo | - | - |
+| 14 | Pass 2b: amend 00 to 04 for the 2026-11-29 20:49 rulings (no paid AI, receipts, migration import) | M | doing | all 22 amendment items found on disk 2026-11-30, uncommitted; not yet certified | docs/spec/** |
 <!-- /progress-block -->
 ### Blocked
 ### Needs input
+- `DCN-015`, hours of Foundations plus step 1: the work packages add up to 662 / 1125 / 1916, against about
+  562 / 958 / 1641 accepted on 2026-11-29 21:00. That log entry says it closes `DCN-015`; the bottom-up total
+  reopened it and the spec marks it Open. The user rules which figure to plan against, or what moves to step 2.
+- `DCN-017`, licence and legal form. It does not block the build.
+- Three `ASSUMED (review)` entries to ratify or reject: 2026-11-29 16:03 (author picks), 21:00 (receipt photo
+  kept by default), 21:00 (paid-cloud items moved to Later instead of deleted).
+- Thirteen `DCN` items with status Default: 006, 010 to 014, 016, 018 to 020, 025 to 027.
+- From the user's phone, never committed: a real Money Manager `.xlsx` export and `.mmbak` backup (`VER-011`),
+  and about 20 real receipts including Arabic ones from Tunisia (`VER-010`).
+- When to commit: nothing is committed since `a4bc8a5`. Commits happen only on the user's request.
 ### Needs research
 - Commercial aggregator quotes; Play stance on notification-listener access; Drift+PowerSync+SQLite3MC triple (Phase 0 spike).
+- Money Manager (Realbyte) export: column layout, how transfers and currencies are written, and the header names
+  when the phone is in French. One third-party page only; Realbyte's help returns HTTP 403.
+- Whether Apple's built-in text reader reads Arabic (its documentation gave no language list), and how accurate
+  Tesseract is on real receipts. Both are `VER-010`.
+- The version pins in the Handoff section were read on 2026-11-29. Re-read them before 06 is written.
 ### Fragile
+- Usage limits cut both spec sessions on 2026-11-29. Figures computed in a session (hours, pins) must be written
+  into this file as soon as they exist: the breakdown behind the 792 figure was lost that way.
+- The session banner can say autonomous while the ask-human gate is armed (seen 2026-11-29). The gate also re-arms
+  on every new user message. Treat the project as spec mode.
+- The repository is public. A real export, receipt or statement must never be committed.
 ### Known issues
+- The scratchpad of session 52ccc120 was cleared by the reboot of 2026-11-30 09:32. Its patch scripts and
+  `pre-resume-snapshot.tgz` are gone; the patches had all been applied. The snapshot named in the Handoff
+  section replaces it.
+- `tools/__pycache__/` is untracked and not ignored. Add `__pycache__/` and `samples/` to `.gitignore`.
+- The project expertise index is stale (it says "stack: generic" and predates the spec) and the project has no
+  `CLAUDE.md`. Run `/discover-expertise` once the spec is committed.
+
+### Pass 2b — state when the session stopped (2026-11-29, usage limit)
+
+- Done, uncommitted: `docs/spec/00` to `04` and `README.md` amended for the rulings; `docs/spec/05-ux.md` written
+  and clean under the checker.
+- Checker: 207 findings, exit 1 — TRACE 165, REF 26 (the `VER` prefix is undefined), LINK 14, FILES 2. All of
+  them wait on `06-architecture.md` and `07-delivery.md`, which do not exist yet.
+- Left: write 06 (pinned versions, fallback, minimum OS versions) and 07 (work packages, `VER-001` to `VER-012`,
+  budget table naming `DCN-015`, milestones A/B/C, defaults to ratify); replace the placeholder `HOURS_F_MVP1`
+  in `DCN-015` (bottom-up total: 662 / 1125 / 1916 hours, against about 958 accepted); checker to green and its
+  self-test; repoint the root `README.md` and research banners; add `samples/` to `.gitignore`; final check.
+- Rollback copy of the pre-session state: scratchpad `pre-resume-snapshot.tgz`. It was cleared by the reboot of
+  2026-11-30; see the Handoff section for the snapshot that replaces it.
+
+### Handoff — resume here (written 2026-11-30, session 1381fb0c)
+
+This session changed no spec file. It reconciled the cut-off session 52ccc120 against the files and its
+transcript, and wrote into this plan the working data that existed only in that transcript. Nothing here was
+reviewed by a second reader: re-measure a figure before leaning on it.
+
+**The brief, in the user's words.** 2026-11-29: the best, complete, clean and clear expense manager, with real
+insight, intelligence and suggestions, as a mobile app, with "real imagination and innovation". 2026-11-30:
+pick up "with the same energy/imagination/innovation/expertise everywhere". In practice:
+
+- Write as the best practitioner of each field the chapter touches: personal-finance product design, Flutter on
+  Android and iPhone, ledger and multi-currency accounting, on-device text reading, behavioural evidence, privacy.
+- Every chapter sets one unconventional idea beside the conventional one. The spec already does it, and 06 and 07
+  must keep that level: a first screen that looks 45 days ahead; a proof ledger that calls a saving a saving only
+  when the ledger shows it; the migration used as the training set for category suggestions; "history is not
+  news" (`DCN-027`, `GRD-016`); every promise turned into a named guard test (`guard_…`).
+- Free to run and private are rulings, not preferences (`DCN-021`, `DCN-024`): no paid service, no cloud model,
+  nothing leaves the phone except the exchange-rate request.
+- Plain words, short items, every figure with its grade. Hours are always estimates.
+
+**State, re-measured 2026-11-30**
+
+- `master` at `a4bc8a5`. Uncommitted: this plan (modified); untracked `docs/spec/` (README, 00 to 05),
+  `tools/spec_lint.py`, `docs/research/08-intelligence.md`.
+- Spec: 244 items, 44 tables. `05-ux.md` holds 29 screens and 7 notifications and is clean under the checker.
+- All 22 items of the Pass 2b amendment are on disk: `DCN-021` to `DCN-028`; `CAP-007`, `CAP-011` to `CAP-013`,
+  `RUL-004`; `COA-007`, `ASK-003`, `QRY-009` in phase Later; `ENG-025` to `ENG-028`; `GRD-015`, `GRD-016`.
+- `python3 tools/spec_lint.py`: 207 findings, exit 1. TRACE 165 (no work package exists), REF 26 (all are the
+  undefined `VER` prefix), LINK 14 (5 to `06-architecture.md`, 9 to `07-delivery.md`), FILES 2. Every one waits
+  on the two missing chapters.
+- One placeholder: `HOURS_F_MVP1` at `docs/spec/00-product.md:205`, inside `DCN-015`.
+- Every `AGREED` entry from 15:25 onward was traced to an answer in the transcripts. The four entries stamped
+  15:20 match the session's own note "Recording the four rulings" but their answer text was not re-read.
+
+**Next steps, in order**
+
+1. Read `docs/spec/README.md`, `00-product.md` and `tools/spec_lint.py` (365 lines) in full before writing.
+2. Write `docs/spec/06-architecture.md`: the pinned stack below, re-read against pub.dev first; module layout;
+   the encrypted database; the reader adapter for receipts; the fallback for each risky package; minimum Android
+   and iOS versions (`VER-007`); the allow-list of hosts that `guard_no_paid_service` tests.
+3. Write `docs/spec/07-delivery.md`: the work packages below (`WPK`: Phase, Requirements, Hours as `O / L / P`),
+   the twelve verification tasks (`VER`: a build Phase and an Exit), the budget table, milestones A, B, C with
+   checkpoint A1, risks, and "Defaults to ratify". Checker rules to satisfy: every build-phase item of 01, 03, 04
+   and every `GRD` appears in one work package; each budget row gives two triples (ruled, planned), the planned
+   one equal to the sum of its packages, and names a `DCN` when planned exceeds ruled.
+4. Replace `HOURS_F_MVP1` with the final total (expected 662 / 1125 / 1916 hours).
+5. Checker to zero findings. Then its self-test: one deliberate break per rule, each seen to fail, then restored.
+6. Repoint the root `README.md` and the banners of research 04, 06 and 07 to the spec (none does today); add
+   `samples/` and `__pycache__/` to `.gitignore`.
+7. Final independent check, the four-row evidence table and the verification guide. Update the status rows.
+8. Bring the items under "Needs input" to the user. Commit only when the user asks.
+
+**Work packages for 07** (hours optimistic / likely / pessimistic; all Speculative; sums verified by script
+2026-11-30)
+
+| Package | Content | O | L | P |
+|---|---|---|---|---|
+| WPK-001 | Toolchain, CI, iPhone build | 18 | 32 | 54 |
+| WPK-002 | Stack proof and ramp-up | 44 | 72 | 118 |
+| WPK-003 | Money type, currency table, amount parsing | 16 | 26 | 44 |
+| WPK-004 | Encrypted database | 16 | 24 | 40 |
+| WPK-005 | App shell, French and English | 12 | 20 | 32 |
+| WPK-006 | Reader comparison and Realbyte files check | 6 | 10 | 18 |
+| | **Foundations** | **112** | **184** | **306** |
+| WPK-010 | Ledger | 40 | 60 | 90 |
+| WPK-011 | Currencies | 22 | 36 | 60 |
+| WPK-012 | Quick add | 12 | 20 | 32 |
+| WPK-013 | Search, reconciliation, cash, expected-back, coverage | 12 | 22 | 36 |
+| WPK-014 | File import, CSV and Excel | 22 | 34 | 56 |
+| WPK-015 | Migration import and Realbyte preset | 20 | 34 | 58 |
+| WPK-016 | Categorisation, words, starter list | 24 | 40 | 66 |
+| WPK-017 | Receipts | 46 | 74 | 122 |
+| WPK-018 | Trust core and export | 26 | 44 | 70 |
+| WPK-019 | Onboarding, settings, empty states, accessibility | 20 | 34 | 56 |
+| | **Milestone A, capture and import core** | **244** | **398** | **646** |
+| WPK-020 | Budgets | 24 | 38 | 64 |
+| WPK-021 | Obligations (bills, subscriptions) | 24 | 38 | 62 |
+| WPK-022 | Reminders | 14 | 22 | 36 |
+| WPK-023 | Foresight | 44 | 74 | 120 |
+| WPK-024 | Notification capture | 26 | 44 | 80 |
+| | **Milestone B, budgets, bills and foresight** | **132** | **216** | **362** |
+| WPK-030 | Fact registry and guardrail tests | 20 | 32 | 52 |
+| WPK-031 | Insights | 20 | 34 | 56 |
+| WPK-032 | Suggestions and proof | 28 | 46 | 76 |
+| WPK-033 | "Can I afford it?" | 8 | 14 | 24 |
+| WPK-034 | Worth-it | 12 | 20 | 32 |
+| | **Milestone C, coach, ask and worth-it** | **88** | **146** | **240** |
+| WPK-040 | Non-functional requirements | 14 | 24 | 40 |
+| (no ID yet) | Hardening of step 1: 15 / 20 / 25 % of its 478 / 784 / 1288 feature hours, iPhone parity included | 72 | 157 | 322 |
+| | **MVP-1** | **550** | **941** | **1610** |
+| | **Foundations + MVP-1** | **662** | **1125** | **1916** |
+| WPK-050 | Detection of recurring charges | 14 | 22 | 36 |
+| WPK-051 | Budget proposals | 10 | 16 | 28 |
+| WPK-052 | Month in review | 12 | 20 | 32 |
+| WPK-053 | Goals | 12 | 20 | 32 |
+| WPK-054 | Question patterns | 18 | 30 | 50 |
+| WPK-055 | Value by category and own price index | 10 | 18 | 30 |
+| WPK-056 | Hardening of step 2 | 11 | 25 | 52 |
+| | **MVP-2** (ruled 94 / 170 / 285) | **87** | **151** | **260** |
+
+Checkpoint A1, the first usable app: Foundations plus ledger, currencies, quick add, file import, migration,
+categorisation and trust core is about 452 likely hours without hardening; with receipts about 526.
+
+**Verification tasks for 07** (each is already cited by a `[VERIFY: …]` marker in the spec)
+
+| Task | Fact to confirm | Cited in |
+|---|---|---|
+| VER-001 | Encrypted database, a migration, a background task and a local notification work together, on Android and iPhone | 01:84 |
+| VER-002, VER-003 | Android notification capture; two facts, read the item to split them | 01:288 |
+| VER-004 | A capture template built by the user from a real message | 01:305 |
+| VER-005 | The daily rate fetch and the published figure and unit of the rate source | 01:448, 03:483 |
+| VER-006 | Reminders: 48 pending at most on iPhone, exact alarms on Android | 01:665, 03:346 |
+| VER-007 | Minimum Android and iOS versions that the pinned toolchain requires | 01:1161 |
+| VER-008 | The daily background refresh on iPhone | 01:1171 |
+| VER-009 | Detection windows and budget-proposal floors, which are defaults | 03:687, 03:711 |
+| VER-010 | The 20-receipt reader test, Arabic included; it picks the iPhone reader | 00:266, 01:330, 03:807 |
+| VER-011 | The owner's real Money Manager export and backup import correctly | 00:259, 01:416, 03:991 |
+| VER-012 | The category-word floors, measured on the user's own history | 03:914 |
+
+**Pins for 06** [Verified by session 52ccc120 against the pub.dev API and Flutter's release list on 2026-11-29;
+not re-read on 2026-11-30]
+
+- Flutter stable 3.50.1, Dart 3.14.0 (released 2026-11-20).
+- Data: drift 2.35.4, drift_dev 2.35.3, drift_flutter 0.3.1, sqlite3 3.9.2. Encryption through the `sqlite3`
+  build hook with `source: sqlite3mc` and `PRAGMA key` at open. `sqlcipher_flutter_libs` and
+  `sqlite3_flutter_libs` are end of life: do not use them.
+- State and navigation: flutter_riverpod 3.5.0, riverpod_annotation 4.0.8, riverpod_generator 4.0.10,
+  go_router 18.1.4.
+- Notifications and background: flutter_local_notifications 23.0.4, workmanager 0.10.10,
+  notification_listener_service 1.0.0, timezone 0.11.2.
+- Capture and files: tesseract_ocr 0.6.0, image_picker 1.2.4, image 4.13.1, file_picker 13.4.1,
+  share_plus 13.3.1, receive_sharing_intent 1.9.0, csv 8.0.0, archive 4.7.1, xml 7.1.0, path_provider 2.1.6.
+- Security: local_auth 3.0.2, flutter_secure_storage 11.2.0, cryptography 2.9.0, crypto 3.0.8.
+- Values and display: decimal 3.2.7, intl 0.20.3, uuid 4.6.0, rrule 0.2.18, fl_chart 1.3.2, http 1.6.0.
+- Build and test: freezed 4.0.3, json_serializable 6.15.2, build_runner 2.17.1, mocktail 1.0.5,
+  flutter_lints 6.0.0, very_good_analysis 11.0.0.
+- For v1 and v2 only: home_widget 0.10.0, powersync 2.6.2, drift_sqlite_async 0.3.1.
+
+**Facts behind the reader and import choices** (same session, same date)
+
+- `tesseract_ocr` 0.6.0 (published 2026-11-14, BSD-3) wraps Tesseract 4 on both platforms and can also call
+  Apple's reader on iPhone. It returns plain text with no positions, so `ENG-025` parses a list of text lines.
+  Language files are bundled in the app; `tessdata_fast` has French and Arabic under Apache-2.0.
+- `flutter_tesseract_ocr` is discontinued. `apple_vision_recognize_text` 0.1.0 has an unverified publisher.
+- Google ML Kit text recognition sends usage metrics and identifiers to Google with no off switch and has no
+  Arabic script (ML Kit terms and data-disclosure pages, opened 2026-11-29). It is excluded by `DCN-024`.
+- `excel` 4.0.6 and `spreadsheet_decoder` 2.3.0 were last published in 2024, so `.xlsx` is read with `archive`
+  and `xml`.
+- Money Manager (Realbyte): an `.xlsx` with the headers Period, Accounts, Category, Subcategory, Note,
+  Income/Expense, Description, Amount; its `.mmbak` backup is an SQLite file. One third-party page each:
+  unverified until `VER-011` passes.
+
+**Safety copies and sources**
+
+- Snapshot of the uncommitted work as found on 2026-11-30, in `var/claude/recovery/` (ignored by git):
+  `wip-20261130T095520.patch` (this plan) and `wip-untracked-20261130T095520.tgz` (the spec, the checker, research
+  08). The same state is held by the git ref `refs/recovery/wip-20261130T095520`. Delete the ref only after the
+  work is committed and pushed.
+- Extracts of both transcripts are beside it: `s1-*.txt` (session 7a651d11) and `s2-*.txt` (session 52ccc120).
+  `s2-user.txt` lines 514 to 626 hold the long summary this section was built from.
+- To undo this session's edit to the plan and return to the state of 2026-11-29:
+  `git checkout -- docs/plans/expense-manager.plan.md && git apply var/claude/recovery/wip-20261130T095520.patch`.
