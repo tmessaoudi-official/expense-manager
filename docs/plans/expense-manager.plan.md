@@ -26,6 +26,8 @@
 - [2026-11-29 21:00] AGREED: Money Manager (Realbyte) preset is provisional: written as seeded data matched by header name, and checked later against the owner's real export and .mmbak backup as a verification task. No sample file is committed (public repository).
 - [2026-11-29 21:00] ASSUMED (review): Receipt photo is kept by default as a compressed copy attached to the expense, with a setting to switch it off - because the review screen and later proof need it and the Attachment table already exists; listed under Defaults to ratify. Alternatives: discard after reading; ask each time.
 - [2026-11-29 21:00] ASSUMED (review): Paid-cloud items COA-007, ASK-003, QRY-009 move to phase Later and may return only through a model that runs on the phone at no cost - because the ruling is 'free', not 'no model'. Alternatives: delete the items outright.
+- [2026-11-30 12:29] AGREED: Commit the WIP spec (00 to 05, checker, research 08) to master and push it so a cloud session can resume (0cf9c8d); one labelled WIP commit, not a wip/ branch.
+- [2026-11-30 12:29] AGREED: Add a project CLAUDE.md (resume pointer, project rules, cloud-session paragraph per the kit's machine-notes Git section) via /cloud-ready --apply for CR1/CR7 (ad742cb).
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -152,8 +154,9 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
   `pre-resume-snapshot.tgz` are gone; the patches had all been applied. The snapshot named in the Handoff
   section replaces it.
 - Fixed 2026-11-30 in `0cf9c8d`: `__pycache__/` and `samples/` are in `.gitignore`.
-- The project expertise index is stale (it says "stack: generic" and predates the spec) and the project has no
-  `CLAUDE.md`. Run `/discover-expertise` once the spec is committed.
+- The project expertise index is stale (it says "stack: generic" and predates the spec) and a project
+  `CLAUDE.md` now exists (`ad742cb`: resume pointer and cloud paragraph). Run `/discover-expertise` now
+  that the spec is committed; it may extend that file.
 
 ### Pass 2b — state when the session stopped (2026-11-29, usage limit)
 
