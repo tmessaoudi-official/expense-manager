@@ -26,7 +26,8 @@ Detected by `CLAUDE_CODE_REMOTE=true` with `HOME` resolving to `/root`. The kit'
 
 - Work on the branch the harness gave (`claude/...` or `ccr-...`); never push `master`. Commit and push that
   branch after each verified step without waiting to be asked, as two separate commands: work left unpushed
-  when the session ends never reaches the PC.
+  when the session ends never reaches the PC. This is the user's standing request (ruling 2026-11-30, plan
+  Decisions Log), not a breach of commit-on-request.
 - Before the first commit, check `git config user.name` and `git config user.email` are the developer's.
   Commits are unsigned, with no `Co-Authored-By` or `Claude-Session` trailer. The developer lands the branch on
   the PC with `land.sh`, which signs it.

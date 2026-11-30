@@ -29,6 +29,7 @@
 - [2026-11-30 12:29] AGREED: Commit the WIP spec (00 to 05, checker, research 08) to master and push it so a cloud session can resume (0cf9c8d); one labelled WIP commit, not a wip/ branch.
 - [2026-11-30 12:29] AGREED: Add a project CLAUDE.md (resume pointer, project rules, cloud-session paragraph per the kit's machine-notes Git section) via /cloud-ready --apply for CR1/CR7 (ad742cb).
 - [2026-11-30 12:35] AGREED: Cloud sessions commit and push their own claude/... branch after each verified step without being asked (work unpushed at session end never lands); on the PC, commits stay on request.
+- [2026-11-30 12:42] AGREED: Project push batch is 1 (.claude/push-batch, 72a087b): the repo has no CI, so the push-batch guard lets every push through, on the PC and in the cloud; revisit if CI is added.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
