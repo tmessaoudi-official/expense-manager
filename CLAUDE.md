@@ -17,6 +17,7 @@ Tunisia; EUR and TND). No app code yet.
   the phone except the exchange-rate request.
 - Product decisions belong to the user: they go to the plan's "Needs input", never decided alone.
 - On the developer's machine, commits happen only when the user asks. A cloud session: see below.
+- `.claude/push-batch` is `1`: the repo has no CI, so the push-batch guard lets every push through unmarked.
 
 ## A cloud session
 
