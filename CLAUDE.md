@@ -1,0 +1,37 @@
+# expense-manager
+
+An implementation-ready spec for a Flutter expense manager (Android first, iPhone committed; France and
+Tunisia; EUR and TND). No app code yet.
+
+## Resume here
+
+- Read `docs/plans/expense-manager.plan.md`, section "Handoff — resume here", then "Needs input": the next
+  steps are listed there in order.
+- The spec is `docs/spec/` (its README first). Checker: `python3 tools/spec_lint.py`; it exits 1 while findings
+  remain (the plan records the current count).
+
+## Rules for every session
+
+- The repository is public. Never commit a real export, receipt or statement; keep them in `samples/` (ignored).
+- Free to run and private are rulings (`DCN-021`, `DCN-024`): no paid service, no cloud model, nothing leaves
+  the phone except the exchange-rate request.
+- Product decisions belong to the user: they go to the plan's "Needs input", never decided alone.
+- Commits happen only when the user asks.
+
+## A cloud session
+
+Detected by `CLAUDE_CODE_REMOTE=true` with `HOME` resolving to `/root`. The kit's `cloud/machine-notes.md`
+§ Git governs git there and wins over this file.
+
+- Work on the branch the harness gave (`claude/...` or `ccr-...`); never push `master`. When the user asks for a
+  commit, commit and push that branch, as two separate commands.
+- Before the first commit, check `git config user.name` and `git config user.email` are the developer's.
+  Commits are unsigned, with no `Co-Authored-By` or `Claude-Session` trailer. The developer lands the branch on
+  the PC with `land.sh`, which signs it.
+- A new numbered item (`DCN-`, `VER-`, a plan row): take the next free number at write time (`git fetch origin`,
+  then read the file at `origin/master`), so the two sides never pick the same one.
+- `var/` and `refs/recovery/*` exist only on the PC. The checker needs only `python3` 3.9+ (standard library).
+
+## On the developer's machine
+
+- Commits are signed, made by pathspec, and pushed to `master` (the remote's default branch).
