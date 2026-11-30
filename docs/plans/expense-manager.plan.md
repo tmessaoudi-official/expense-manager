@@ -113,13 +113,13 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 | 5 | Signed commit + public remote | S | done | 8541d98 | - |
 | 6 | 6C certification + present | S | done | 5c222f6 | docs/report.html |
 | 7 | France-Tunisia multi-currency research + report section | M | done | 64c683c | docs/research/07*, docs/report.html |
-| 8 | Evidence refresh: versions, 08-intelligence, unread research | M | doing | written, uncommitted; the version pins are saved in the Handoff section below and go into 06 | docs/research/08-intelligence.md |
-| 9 | Spec checker, red first | S | doing | written, uncommitted; red with 207 findings, re-measured 2026-11-30 (TRACE 165, REF 26, LINK 14, FILES 2) | tools/** |
-| 10 | Spec README + 00-product + MVP scope ruling | M | doing | written, uncommitted; one placeholder left at 00-product.md:205 (`HOURS_F_MVP1`) | docs/spec/** |
-| 11 | Spec chapters 01 to 07 | L | doing | 01 to 05 written, uncommitted; 06 and 07 missing | docs/spec/** |
+| 8 | Evidence refresh: versions, 08-intelligence, unread research | M | doing | written, committed WIP in 0cf9c8d; the version pins are saved in the Handoff section below and go into 06 | docs/research/08-intelligence.md |
+| 9 | Spec checker, red first | S | doing | written, committed WIP in 0cf9c8d; red with 207 findings, re-measured 2026-11-30 (TRACE 165, REF 26, LINK 14, FILES 2) | tools/** |
+| 10 | Spec README + 00-product + MVP scope ruling | M | doing | written, committed WIP in 0cf9c8d; one placeholder left at 00-product.md:205 (`HOURS_F_MVP1`) | docs/spec/** |
+| 11 | Spec chapters 01 to 07 | L | doing | 01 to 05 written, committed WIP in 0cf9c8d; 06 and 07 missing | docs/spec/** |
 | 12 | Sabotage check + repoint old files | S | todo | - | README.md, docs/research/** |
 | 13 | 6C certification + verification guide | S | todo | - | - |
-| 14 | Pass 2b: amend 00 to 04 for the 2026-11-29 20:49 rulings (no paid AI, receipts, migration import) | M | doing | all 22 amendment items found on disk 2026-11-30, uncommitted; not yet certified | docs/spec/** |
+| 14 | Pass 2b: amend 00 to 04 for the 2026-11-29 20:49 rulings (no paid AI, receipts, migration import) | M | doing | all 22 amendment items found on disk 2026-11-30, committed WIP in 0cf9c8d; not yet certified | docs/spec/** |
 <!-- /progress-block -->
 ### Blocked
 ### Needs input
@@ -132,7 +132,8 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 - Thirteen `DCN` items with status Default: 006, 010 to 014, 016, 018 to 020, 025 to 027.
 - From the user's phone, never committed: a real Money Manager `.xlsx` export and `.mmbak` backup (`VER-011`),
   and about 20 real receipts including Arabic ones from Tunisia (`VER-010`).
-- When to commit: nothing is committed since `a4bc8a5`. Commits happen only on the user's request.
+- When to commit: the WIP (spec 00 to 05, checker, research 08) was committed and pushed as `0cf9c8d` on
+  2026-11-30 at the user's request. Further commits happen only on the user's request.
 ### Needs research
 - Commercial aggregator quotes; Play stance on notification-listener access; Drift+PowerSync+SQLite3MC triple (Phase 0 spike).
 - Money Manager (Realbyte) export: column layout, how transfers and currencies are written, and the header names
@@ -150,7 +151,7 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 - The scratchpad of session 52ccc120 was cleared by the reboot of 2026-11-30 09:32. Its patch scripts and
   `pre-resume-snapshot.tgz` are gone; the patches had all been applied. The snapshot named in the Handoff
   section replaces it.
-- `tools/__pycache__/` is untracked and not ignored. Add `__pycache__/` and `samples/` to `.gitignore`.
+- Fixed 2026-11-30 in `0cf9c8d`: `__pycache__/` and `samples/` are in `.gitignore`.
 - The project expertise index is stale (it says "stack: generic" and predates the spec) and the project has no
   `CLAUDE.md`. Run `/discover-expertise` once the spec is committed.
 
@@ -189,8 +190,8 @@ pick up "with the same energy/imagination/innovation/expertise everywhere". In p
 
 **State, re-measured 2026-11-30**
 
-- `master` at `a4bc8a5`. Uncommitted: this plan (modified); untracked `docs/spec/` (README, 00 to 05),
-  `tools/spec_lint.py`, `docs/research/08-intelligence.md`.
+- `master` at `0cf9c8d` (pushed 2026-11-30): this plan, `docs/spec/` (README, 00 to 05), `tools/spec_lint.py`,
+  `docs/research/08-intelligence.md` are committed as WIP. The working tree was clean after the push.
 - Spec: 244 items, 44 tables. `05-ux.md` holds 29 screens and 7 notifications and is clean under the checker.
 - All 22 items of the Pass 2b amendment are on disk: `DCN-021` to `DCN-028`; `CAP-007`, `CAP-011` to `CAP-013`,
   `RUL-004`; `COA-007`, `ASK-003`, `QRY-009` in phase Later; `ENG-025` to `ENG-028`; `GRD-015`, `GRD-016`.
@@ -320,6 +321,10 @@ not re-read on 2026-11-30]
   unverified until `VER-011` passes.
 
 **Safety copies and sources**
+
+Local machine only: `var/` is ignored by git and the `refs/recovery/*` ref was never pushed, so a cloud
+clone has none of the items below. In a cloud session, skip this list; the committed work in `0cf9c8d` is the
+source of truth.
 
 - Snapshot of the uncommitted work as found on 2026-11-30, in `var/claude/recovery/` (ignored by git):
   `wip-20261130T095520.patch` (this plan) and `wip-untracked-20261130T095520.tgz` (the spec, the checker, research
