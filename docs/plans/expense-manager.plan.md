@@ -136,7 +136,8 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 - From the user's phone, never committed: a real Money Manager `.xlsx` export and `.mmbak` backup (`VER-011`),
   and about 20 real receipts including Arabic ones from Tunisia (`VER-010`).
 - When to commit: the WIP (spec 00 to 05, checker, research 08) was committed and pushed as `0cf9c8d` on
-  2026-11-30 at the user's request. Further commits happen only on the user's request.
+  2026-11-30 at the user's request. On the PC, further commits happen only on the user's request; a cloud session commits and
+  pushes its own branch after each verified step (`CLAUDE.md`).
 ### Needs research
 - Commercial aggregator quotes; Play stance on notification-listener access; Drift+PowerSync+SQLite3MC triple (Phase 0 spike).
 - Money Manager (Realbyte) export: column layout, how transfers and currencies are written, and the header names
@@ -222,7 +223,7 @@ pick up "with the same energy/imagination/innovation/expertise everywhere". In p
 6. Repoint the root `README.md` and the banners of research 04, 06 and 07 to the spec (none does today). The
    `.gitignore` part (`samples/`, `__pycache__/`) was done in `0cf9c8d`.
 7. Final independent check, the four-row evidence table and the verification guide. Update the status rows.
-8. Bring the items under "Needs input" to the user. Commit only when the user asks.
+8. Bring the items under "Needs input" to the user. On the PC, commit only when the user asks; a cloud session commits and pushes its branch after each verified step.
 
 **Work packages for 07** (hours optimistic / likely / pessimistic; all Speculative; sums verified by script
 2026-11-30)
