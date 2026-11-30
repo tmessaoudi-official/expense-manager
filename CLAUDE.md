@@ -16,15 +16,16 @@ Tunisia; EUR and TND). No app code yet.
 - Free to run and private are rulings (`DCN-021`, `DCN-024`): no paid service, no cloud model, nothing leaves
   the phone except the exchange-rate request.
 - Product decisions belong to the user: they go to the plan's "Needs input", never decided alone.
-- Commits happen only when the user asks.
+- On the developer's machine, commits happen only when the user asks. A cloud session: see below.
 
 ## A cloud session
 
 Detected by `CLAUDE_CODE_REMOTE=true` with `HOME` resolving to `/root`. The kit's `cloud/machine-notes.md`
 § Git governs git there and wins over this file.
 
-- Work on the branch the harness gave (`claude/...` or `ccr-...`); never push `master`. When the user asks for a
-  commit, commit and push that branch, as two separate commands.
+- Work on the branch the harness gave (`claude/...` or `ccr-...`); never push `master`. Commit and push that
+  branch after each verified step without waiting to be asked, as two separate commands: work left unpushed
+  when the session ends never reaches the PC.
 - Before the first commit, check `git config user.name` and `git config user.email` are the developer's.
   Commits are unsigned, with no `Co-Authored-By` or `Claude-Session` trailer. The developer lands the branch on
   the PC with `land.sh`, which signs it.
