@@ -215,8 +215,8 @@ pick up "with the same energy/imagination/innovation/expertise everywhere". In p
    one equal to the sum of its packages, and names a `DCN` when planned exceeds ruled.
 4. Replace `HOURS_F_MVP1` with the final total (expected 662 / 1125 / 1916 hours).
 5. Checker to zero findings. Then its self-test: one deliberate break per rule, each seen to fail, then restored.
-6. Repoint the root `README.md` and the banners of research 04, 06 and 07 to the spec (none does today); add
-   `samples/` and `__pycache__/` to `.gitignore`.
+6. Repoint the root `README.md` and the banners of research 04, 06 and 07 to the spec (none does today). The
+   `.gitignore` part (`samples/`, `__pycache__/`) was done in `0cf9c8d`.
 7. Final independent check, the four-row evidence table and the verification guide. Update the status rows.
 8. Bring the items under "Needs input" to the user. Commit only when the user asks.
 
