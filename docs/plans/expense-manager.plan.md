@@ -198,6 +198,9 @@ The spec is complete: `docs/spec/` 00 to 07, 296 items, checker at 0 findings. T
 - Four independent readers then reviewed the whole spec against itself and against the source of the pinned packages:
   47 findings, some of them the same defect seen twice, corrected in `caf8631` and `30535c2`. A final independent check then asked for three more corrections, made in
   `30535c2`, and for two missing grades, added right after it.
+- On 2026-12-22 the user answered every open choice. All 29 `DCN` items are ruled. The one that changed the plan is
+  `DCN-029`: nothing is installed on an iPhone during step 1, and what needs a real one waits in `WPK-056`, whose
+  hours do not cover it yet.
 
 **What was run, and what was not**
 

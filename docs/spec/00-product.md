@@ -143,6 +143,7 @@ it) or **Open** (needs a ruling; the spec says what it assumes meanwhile).
   and Worth-it core, estimated then at 412 / 710 / 1217 hours. Step 2 (MVP-2), built after about a month of real
   data, is detection, budget proposals, month in review, goals, question patterns, value insights and the own
   price index, estimated at 94 / 170 / 285 hours. Nothing in step 1 may rely on step 2; the checker enforces it.
+  Narrowed by `DCN-029`: in step 1 the iPhone app is built, and a real iPhone comes after it.
 
 ### DCN-006 — Numbers by code, words by template
 - **Status:** Ruled
@@ -225,8 +226,9 @@ it) or **Open** (needs a ruling; the spec says what it assumes meanwhile).
 
 ### DCN-018 — Bank sync provider
 - **Status:** Ruled
-- **Ruling:** Accepted 2026-12-22. Research 06 decision D4: bank sync arrives in v2, through a personal aggregator
-  account for the user's own use first. The `source` column and the duplicate guard are already shaped for it.
+- **Ruling:** Accepted 2026-12-22: no bank sync before v2. The provider is still open: research 06 decision D4 leans
+  to a personal aggregator account for the user's own use first. The `source` column and the duplicate guard are
+  already shaped for it.
 
 ### DCN-019 — Languages
 - **Status:** Ruled

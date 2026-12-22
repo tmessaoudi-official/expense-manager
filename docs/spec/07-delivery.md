@@ -30,7 +30,8 @@ known date. This costs a few minutes and tests the ledger better than any invent
 ### 1.2 Seams between milestones
 
 Some items of an early milestone need something built later. Each is split like this, so that no milestone waits for
-the next. An item counts as done only when its last part is.
+the next. An item counts as done only when its last part is. The one exception is the iPhone row: step 1 and its
+milestones are judged on Android, and that row closes in step 2 (`DCN-029`).
 
 | Item | Part that arrives later | Until then | Closed by |
 |---|---|---|---|
@@ -67,9 +68,9 @@ Of the planned total, Foundations is 112 / 184 / 306 and step 1 is 550 / 941 / 1
 
 Two warnings on these figures. The research estimated notification capture and receipts with ready-made packages.
 Reading their source showed that capture needs a service of our own and that the iPhone reader may too
-([06-architecture.md](06-architecture.md) §6). The hours of WPK-024, and of WPK-056 where the iPhone reader is built
-(`DCN-029`), have not been raised for it, so read their pessimistic figure first. And at ten hours a week, step 1
-takes about two years: the milestones matter more than the total.
+([06-architecture.md](06-architecture.md) §6). The hours of WPK-024 have not been raised for it, so read their
+pessimistic figure first. The iPhone reader is built in WPK-056 (`DCN-029`) and is not estimated. And at ten hours a
+week, step 1 takes about two years: the milestones matter more than the total.
 
 ## 2. Work packages
 
@@ -460,7 +461,8 @@ Builds: the same reserve as `WPK-041`, for step 2, and the iPhone receipt reader
 [06-architecture.md](06-architecture.md) §6.2, which the iPhone build lacks until then.
 
 It starts with the first install on a real iPhone, `VER-014` and `VER-008`. That work was planned inside `WPK-001` and
-step 1; `DCN-029` moved it here and no hours were moved with it, so read the pessimistic figure of this package.
+step 1; `DCN-029` moved it here and no hours were moved with it. The hours above do not cover the iPhone work: it is
+not estimated (§5).
 
 Done when: thirty days of daily use with step 2 switched on, and `VER-008` and `VER-014` are closed.
 
@@ -619,7 +621,7 @@ Ordered by what would hurt most. The research registers (06 §5 and 07 §9.4) ho
 | Question | Why it matters | State |
 |---|---|---|
 | Real files for `VER-010` and `VER-011` | WPK-006 cannot start without them | **Waiting.** One export, one backup and 20 receipt photos, kept in `samples/`, never committed |
-| How a real iPhone is reached after step 1 | A free Apple account means a new install from a Mac every 7 days. A paid one is a yearly cost, against `DCN-021` as written | Asked when step 1 is done (`DCN-029`) |
+| How a real iPhone is reached after step 1 | A free Apple account means a new install from a Mac every 7 days. A paid one is a yearly cost, against `DCN-021` as written | Asked when step 1 is done (`DCN-029`), together with the hours of the iPhone work in `WPK-056`, which are not estimated |
 | Milestones B and C | Committed only up to milestone A (`DCN-015`) | Ruled on at the exit of milestone A |
 
 ## 6. Defaults to ratify

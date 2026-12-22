@@ -11,7 +11,7 @@ later are at feature level: a title, a phase and a short description.
 - **Phase:** Foundations
 - **Data:** none
 - **Android:** A debug and a release build are produced by one command and by the build server.
-- **iOS:** The same code builds for iPhone on the build server. Installing it waits until step 1 is done
+- **iOS:** The same code builds for iPhone on the build server, unsigned. Installing it waits until step 1 is done
   (`DCN-029`).
 - **Acceptance:**
   1. Given a clean checkout, when the documented setup command is run, then the tests pass and an Android
