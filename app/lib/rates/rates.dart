@@ -1,0 +1,96 @@
+import 'package:engines/engines.dart';
+import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/platform/rate_client.dart';
+import 'package:expense_manager/start/start.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:store/store.dart';
+
+/// The rates that apply on a day, as they are on the phone.
+// The type of a family is not exported.
+// ignore: specify_nonobvious_property_types
+final ratesProvider = StreamProvider.autoDispose.family<List<FxRate>, Day>(
+  (ref, day) => ref.watch(storeProvider).rates.watchOn(day),
+  retry: (_, _) => null,
+);
+
+/// The transfers between two currencies and the purchases abroad.
+// The type of a provider that goes away is not exported.
+// ignore: specify_nonobvious_property_types
+final conversionsProvider = StreamProvider.autoDispose<List<Entry>>(
+  (ref) => ref.watch(storeProvider).entries.watchConversions(),
+  retry: (_, _) => null,
+);
+
+/// The codes of the currencies of the accounts, such as "EUR,TND".
+final currenciesProvider = Provider<String>((ref) {
+  final accounts = ref.watch(accountsProvider).value ?? const [];
+  final codes = {for (final held in accounts) held.balance.currency.code};
+  return (codes.toList()..sort()).join(',');
+});
+
+final rateRefresherProvider = Provider<RateRefresher>(
+  (ref) => RateRefresher(
+    store: ref.watch(storeProvider),
+    client: RateClient(ref.watch(networkProvider)),
+    clock: ref.watch(clockProvider),
+    change: ref.watch(changeProvider),
+  ),
+);
+
+/// Asks for the rates that are missing (`ENG-013`): when the app comes to the
+/// front, and when a currency comes into use. Nothing waits for it, and it
+/// never complains: without a connection the stored rates go on working.
+final class RateRefresher {
+  new({
+    required this._store,
+    required this._client,
+    required this._clock,
+    required this._change,
+  });
+
+  final Store _store;
+  final RateClient _client;
+  final DateTime Function() _clock;
+  final Change Function() _change;
+
+  /// What was answered since the app started. It is not asked twice.
+  final Set<String> _answered = {};
+  Future<void> _last = Future.value();
+
+  /// [also] is a currency of an entry that is still being typed, for [day].
+  Future<void> refresh({Currency? also, Day? day}) =>
+      // One at a time: two would ask the same questions.
+      _last = _last.then((_) => _refresh(also, day)).onError((_, _) {
+        // The ledger was closed while it ran, or it refuses to write: what the
+        // user does next says so better than this can.
+      });
+
+  Future<void> _refresh(Currency? also, Day? day) async {
+    final now = _clock();
+    final today = dayOf(now);
+    final (:currencies, :since) = await _store.rates.needed(today);
+    final asked = ratesToAsk(
+      inUse: {...currencies, ?also},
+      held: await _store.rates.held(),
+      since: day != null && day < since ? day : since,
+      now: now.toUtc(),
+      today: today,
+    );
+    var isNew = false;
+    for (final request in asked) {
+      if (_answered.contains('$request')) continue;
+      switch (await _client.ask(request)) {
+        case Rates(:final rates):
+          await _store.rates.keep(rates, _change());
+          _answered.add('$request');
+          isNew = true;
+        case NoProvider():
+          _answered.add('$request');
+        case NoAnswer():
+          // No connection for one is no connection for the others.
+          break;
+      }
+    }
+    if (isNew) await _store.entries.settle(_change());
+  }
+}

@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:expense_manager/l10n/app_localizations.dart';
 import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/rates/rates.dart';
 import 'package:expense_manager/start/language.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/settings_screen.dart';
@@ -75,6 +78,7 @@ class _ExpenseManagerAppState extends ConsumerState<ExpenseManagerApp> {
             // The day may have changed, and the background task written.
             ref.invalidate(todayProvider);
             ref.read(storeProvider).refresh();
+            unawaited(ref.read(rateRefresherProvider).refresh());
           case _:
         }
       },
@@ -95,6 +99,13 @@ class _ExpenseManagerAppState extends ConsumerState<ExpenseManagerApp> {
     final language = (choice?.hasError ?? false)
         ? Language.system
         : choice?.value;
+    if (isReady) {
+      // Once the ledger is open, then when an account has another currency.
+      ref.listen(
+        currenciesProvider,
+        (_, _) => unawaited(ref.read(rateRefresherProvider).refresh()),
+      );
+    }
     final delegates = ref.watch(translationsProvider);
     final locales = ref.watch(supportedLocalesProvider);
     String title(BuildContext context) => AppLocalizations.of(context).appName;

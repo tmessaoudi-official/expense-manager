@@ -2,8 +2,10 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:engines/engines.dart' show Day;
 import 'package:expense_manager/l10n/app_localizations.dart';
 import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/platform/rate_client.dart';
 import 'package:expense_manager/start/language.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/app.dart';
@@ -15,6 +17,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:store/store.dart';
 import 'package:store/testing.dart';
+
+import 'rates/network.dart';
 
 /// The smallest phone the layouts must hold on, and an ordinary one.
 const smallPhone = Size(320, 568);
@@ -29,6 +33,7 @@ enum TestLanguage { french, english, rightToLeft }
 
 /// The day of every test: a Tuesday.
 final testNow = DateTime(2026, 12, 22, 9, 30);
+final testDay = Day(2026, 12, 22);
 
 int _identifiers = 0;
 
@@ -52,6 +57,7 @@ Future<Store> showApp(
   double textScale = 1,
   Future<void> Function(Store)? ledger,
   Store? store,
+  RecordingNetwork? network,
   List<Override> overrides = const [],
 }) async {
   tester.view
@@ -89,6 +95,7 @@ Future<Store> showApp(
         startViewProvider.overrideWithValue(view),
         storeProvider.overrideWithValue(opened),
         clockProvider.overrideWithValue(() => testNow),
+        networkProvider.overrideWithValue(network ?? RecordingNetwork()),
         languageProvider.overrideWith((ref) async* {
           yield Language.system;
           yield* chosen.stream;
