@@ -30,6 +30,7 @@
 - [2026-11-30 12:29] AGREED: Add a project CLAUDE.md (resume pointer, project rules, cloud-session paragraph per the kit's machine-notes Git section) via /cloud-ready --apply for CR1/CR7 (ad742cb).
 - [2026-11-30 12:35] AGREED: Cloud sessions commit and push their own claude/... branch after each verified step without being asked (work unpushed at session end never lands); on the PC, commits stay on request.
 - [2026-11-30 12:42] AGREED: Project push batch is 1 (.claude/push-batch, 72a087b): the repo has no CI, so the push-batch guard lets every push through, on the PC and in the cloud; revisit if CI is added.
+- [2026-12-21 23:08] ASSUMED (review): Certification of this cloud run follows the recorded Pass 2b ruling (advisor only); a review workflow is used to find defects, not to certify - because the ruling of 2026-11-29 20:49 covers this work. Alternatives: three-lens panel.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -292,6 +293,14 @@ categorisation and trust core is about 452 likely hours without hardening; with 
 | VER-010 | The 20-receipt reader test, Arabic included; it picks the iPhone reader | 00:266, 01:330, 03:807 |
 | VER-011 | The owner's real Money Manager export and backup import correctly | 00:259, 01:416, 03:991 |
 | VER-012 | The category-word floors, measured on the user's own history | 03:914 |
+
+**Pins re-read on 2026-12-21** [Verified: pub.dev API and Flutter's Linux release list, all 41 packages, none
+discontinued]. These replace the figures of 2026-11-29 below; a package not named here has not moved.
+
+- Flutter stable 3.50.3, Dart 3.14.3 (released 2026-12-10).
+- Moved (16): drift 2.36.0, drift_dev 2.36.0, sqlite3 3.9.3, go_router 18.2.1, flutter_local_notifications 23.2.0,
+  file_picker 13.6.3, csv 8.1.0, xml 7.2.0, path_provider 2.1.7, local_auth 3.0.4, uuid 4.7.0, http 1.7.0,
+  build_runner 2.17.2, very_good_analysis 11.1.0; for v1 and v2 only: home_widget 0.11.0, powersync 2.6.5.
 
 **Pins for 06** [Verified by session 52ccc120 against the pub.dev API and Flutter's release list on 2026-11-29;
 not re-read on 2026-11-30]
