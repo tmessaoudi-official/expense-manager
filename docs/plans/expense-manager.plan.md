@@ -122,35 +122,39 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 | 5 | Signed commit + public remote | S | done | 8541d98 | - |
 | 6 | 6C certification + present | S | done | 5c222f6 | docs/report.html |
 | 7 | France-Tunisia multi-currency research + report section | M | done | 64c683c | docs/research/07*, docs/report.html |
-| 8 | Evidence refresh: versions, 08-intelligence, unread research | M | doing | written, committed WIP in 0cf9c8d; the version pins are saved in the Handoff section below and go into 06 | docs/research/08-intelligence.md |
-| 9 | Spec checker, red first | S | doing | written, committed WIP in 0cf9c8d; red with 207 findings, re-measured 2026-11-30 (TRACE 165, REF 26, LINK 14, FILES 2) | tools/** |
-| 10 | Spec README + 00-product + MVP scope ruling | M | doing | written, committed WIP in 0cf9c8d; one placeholder left at 00-product.md:205 (`HOURS_F_MVP1`) | docs/spec/** |
-| 11 | Spec chapters 01 to 07 | L | doing | 01 to 05 written, committed WIP in 0cf9c8d; 06 and 07 missing | docs/spec/** |
-| 12 | Sabotage check + repoint old files | S | todo | - | README.md, docs/research/** |
-| 13 | 6C certification + verification guide | S | todo | - | - |
-| 14 | Pass 2b: amend 00 to 04 for the 2026-11-29 20:49 rulings (no paid AI, receipts, migration import) | M | doing | all 22 amendment items found on disk 2026-11-30, committed WIP in 0cf9c8d; not yet certified | docs/spec/** |
+| 8 | Evidence refresh: versions, 08-intelligence, unread research | M | done | c593867 | docs/research/08-intelligence.md |
+| 9 | Spec checker, red first | S | done | adb3be5 | tools/** |
+| 10 | Spec README + 00-product + MVP scope ruling | M | done | c593867 | docs/spec/** |
+| 11 | Spec chapters 01 to 07 | L | done | caf8631 | docs/spec/** |
+| 12 | Sabotage check + repoint old files | S | done | 23afb31 | README.md, docs/research/** |
+| 13 | 6C certification + verification guide | S | doing | advisor round pending | - |
+| 14 | Pass 2b: amend 00 to 04 for the 2026-11-29 20:49 rulings (no paid AI, receipts, migration import) | M | done | caf8631 | docs/spec/** |
 <!-- /progress-block -->
 ### Blocked
 ### Needs input
-- `DCN-015`, hours of Foundations plus step 1: the work packages add up to 662 / 1125 / 1916, against about
-  562 / 958 / 1641 accepted on 2026-11-29 21:00. That log entry says it closes `DCN-015`; the bottom-up total
-  reopened it and the spec marks it Open. The user rules which figure to plan against, or what moves to step 2.
+Everything below belongs to the user. Nothing in it was decided for them.
+
+- **`DCN-015`: which hours to plan against.** Ground plus step 1 is 662 / 1125 / 1916 hours, against about
+  562 / 958 / 1641 accepted on 2026-11-29. Recommendation: commit to Ground and milestone A only, about 582 likely
+  hours plus about 90 of reserve, then rule on B and C with the app in hand. The assumption most likely to break:
+  capture and receipts both need native code the estimate did not count (07 §1.3).
+- **Files from the user's phone**, kept in `samples/`, never committed: a Money Manager `.xlsx` export and
+  `.mmbak` backup (`VER-011`), and 20 real receipts, Arabic ones included (`VER-010`). `WPK-006` waits for them.
+- **How the iPhone app is installed.** A free Apple account means a new install from a Mac every 7 days; a paid one
+  is a yearly cost, against `DCN-021` as written. Recommendation in 07 §5: the free account until the end of
+  milestone A, with Android as the daily phone.
+- **Defaults to ratify**: the table in `docs/spec/07-delivery.md` §6, read once. The `DCN` items with status
+  Default: 006, 010 to 014, 016, 018 to 020, 025 to 027.
+- **`ASSUMED (review)` entries** of the Decisions Log, to rewrite as AGREED or REJECTED.
 - `DCN-017`, licence and legal form. It does not block the build.
-- Three `ASSUMED (review)` entries to ratify or reject: 2026-11-29 16:03 (author picks), 21:00 (receipt photo
-  kept by default), 21:00 (paid-cloud items moved to Later instead of deleted).
-- Thirteen `DCN` items with status Default: 006, 010 to 014, 016, 018 to 020, 025 to 027.
-- From the user's phone, never committed: a real Money Manager `.xlsx` export and `.mmbak` backup (`VER-011`),
-  and about 20 real receipts including Arabic ones from Tunisia (`VER-010`).
-- When to commit: the WIP (spec 00 to 05, checker, research 08) was committed and pushed as `0cf9c8d` on
-  2026-11-30 at the user's request. On the PC, further commits happen only on the user's request; a cloud session commits and
-  pushes its own branch after each verified step (`CLAUDE.md`).
+
 ### Needs research
 - Commercial aggregator quotes; Play stance on notification-listener access; Drift+PowerSync+SQLite3MC triple (Phase 0 spike).
 - Money Manager (Realbyte) export: column layout, how transfers and currencies are written, and the header names
   when the phone is in French. One third-party page only; Realbyte's help returns HTTP 403.
 - Whether Apple's built-in text reader reads Arabic (its documentation gave no language list), and how accurate
   Tesseract is on real receipts. Both are `VER-010`.
-- The version pins in the Handoff section were read on 2026-11-29. Re-read them before 06 is written.
+- Why the rate service has no row for 17 December 2026 for the Tunisian central bank (`VER-005`).
 ### Fragile
 - Usage limits cut both spec sessions on 2026-11-29. Figures computed in a session (hours, pins) must be written
   into this file as soon as they exist: the breakdown behind the 792 figure was lost that way.
@@ -162,9 +166,40 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
   `pre-resume-snapshot.tgz` are gone; the patches had all been applied. The snapshot named in the Handoff
   section replaces it.
 - Fixed 2026-11-30 in `0cf9c8d`: `__pycache__/` and `samples/` are in `.gitignore`.
+- `docs/research/` keeps the figures of its own date. Where it differs from `docs/spec/`, the spec wins; its banners
+  say so.
 - The project expertise index is stale (it says "stack: generic" and predates the spec) and a project
   `CLAUDE.md` now exists (`ad742cb`: resume pointer and cloud paragraph). Run `/discover-expertise` now
   that the spec is committed; it may extend that file.
+
+### Handoff — resume here (written 2026-12-21, cloud session)
+
+The spec is complete: `docs/spec/` 00 to 07, 293 items, checker at 0 findings. There is still no app code.
+
+**What this session did**
+
+- Wrote `06-architecture.md` and `07-delivery.md`, and corrected 00 to 05 where writing them exposed a gap.
+- Gave the checker a self-test (`tools/test_spec_lint.py`): one deliberate break per rule, 33 tests. It exposed two
+  rules the checker lacked: an item in two packages, and a package in another phase than its items.
+- Four independent readers then reviewed the whole spec against itself and against the source of the pinned packages:
+  47 findings, some of them the same defect seen twice, all corrected in `caf8631`.
+
+**What was run, and what was not**
+
+- Run on Linux: the pinned packages install together; the encrypted database opens with its key and refuses a wrong
+  one; the exact Flutter and Dart pin refuses any other version; the rate service answers for the dinar and the yen.
+- Never run: any Android or iPhone build, anything on a phone or a Mac. The 13 `VER` tasks of 07 §3 list what that
+  leaves unproven. `VER-001` comes first because everything stands on it.
+
+**Next steps, in order**
+
+1. The user answers "Needs input" above: the hours, the files and the iPhone account first.
+2. `WPK-001` and `WPK-002` (07 §2): the toolchain and the stack proof, on a real Android phone. `WPK-002` ends with a
+   written "go" or "no". Its code is thrown away.
+3. `WPK-006` as soon as the user's files are in `samples/`.
+
+07 was first produced by a script from the tables below; from now on it is edited by hand. Those tables are history.
+Where they differ from 07, 07 wins.
 
 ### Pass 2b — state when the session stopped (2026-11-29, usage limit)
 
@@ -179,7 +214,7 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 - Rollback copy of the pre-session state: scratchpad `pre-resume-snapshot.tgz`. It was cleared by the reboot of
   2026-11-30; see the Handoff section for the snapshot that replaces it.
 
-### Handoff — resume here (written 2026-11-30, session 1381fb0c)
+### Handoff of 2026-11-30, session 1381fb0c (history: every step in it is done)
 
 This session changed no spec file. It reconciled the cut-off session 52ccc120 against the files and its
 transcript, and wrote into this plan the working data that existed only in that transcript. Nothing here was
