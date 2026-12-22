@@ -469,7 +469,6 @@ ever committed silently.*
 | `payee_text` | TEXT | yes | |
 | `external_ref` | TEXT | yes | |
 | `balance_after_minor` | INTEGER | yes | |
-| `confidence_bp` | INTEGER | no | |
 | `state` | TEXT | no | `pending`, `confirmed`, `dismissed`, `duplicate`, `unparsed` |
 | `transaction_id` | TEXT | yes | Set on confirmation |
 

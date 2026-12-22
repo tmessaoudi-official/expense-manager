@@ -1,0 +1,172 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:drift/isolate.dart';
+import 'package:store/src/database.dart';
+import 'package:store/src/opening/cipher.dart';
+import 'package:store/src/opening/key_vault.dart';
+import 'package:store/src/store.dart';
+
+/// The names of everything the ledger puts in its folder.
+abstract final class LedgerFiles {
+  static const database = 'ledger.db';
+
+  /// A restore in progress: the marker, the new file, and the replaced one that
+  /// is kept until the next start (docs/spec/06-architecture.md §9, rule 3).
+  static const restoreMarker = 'ledger.restore';
+  static const incoming = 'ledger.incoming.db';
+  static const replaced = 'ledger.replaced.db';
+}
+
+/// Who opens. The background task never creates, migrates or repairs: it leaves
+/// that to the app and tries again another day.
+enum Opener { app, background }
+
+/// How an opening ended (docs/spec/06-architecture.md §5.2, "Start-up states").
+sealed class StoreOpening {
+  const new();
+}
+
+final class StoreOpened extends StoreOpening {
+  const new(this.store, {required this.isFirstRun});
+
+  final Store store;
+  final bool isFirstRun;
+}
+
+/// The recovery screen: try again, restore a backup, or start over.
+final class StoreNeedsRecovery extends StoreOpening {
+  const new(this.reason);
+
+  final RecoveryReason reason;
+}
+
+enum RecoveryReason {
+  /// There is a database and no key for it.
+  keyAbsent,
+
+  /// There is a database, and the phone cannot read its key.
+  keyUnreadable,
+
+  /// The key and the database do not fit, or the database is damaged.
+  doesNotOpen,
+
+  /// The database is missing and a restore left files behind.
+  halfRestored,
+
+  /// First run, and the phone did not keep the key it was given.
+  keyNotKept,
+}
+
+/// The database was written by a newer version of the app. Only an update of
+/// the app helps, so starting over is not offered.
+final class StoreIsNewer extends StoreOpening {
+  const new();
+}
+
+/// Nothing to do now and nothing to show: the phone is still locked, or this is
+/// the background task and the app has work to do first.
+final class StoreNotReady extends StoreOpening {
+  const new();
+}
+
+/// Opens the ledger in [folder], or says why not. A new key is made in one case
+/// only: no file of the ledger exists.
+Future<StoreOpening> openStore({
+  required Directory folder,
+  required KeyVault vault,
+  required Uint8List Function() newKey,
+  Opener opener = Opener.app,
+}) async {
+  final reading = await vault.read();
+  if (reading is KeyLocked) return const StoreNotReady();
+
+  final file = File('${folder.path}/${LedgerFiles.database}');
+  final isFirstRun = !file.existsSync();
+  Uint8List key;
+  if (isFirstRun) {
+    if (opener == Opener.background) return const StoreNotReady();
+    if (_ledgerFiles(folder).isNotEmpty) {
+      return const StoreNeedsRecovery(RecoveryReason.halfRestored);
+    }
+    key = newKey();
+    // Key first, database second. Killed in between, the next start finds a key
+    // without a database, which is a first run again.
+    if (!await _keeps(vault, key)) {
+      return const StoreNeedsRecovery(RecoveryReason.keyNotKept);
+    }
+  } else {
+    switch (reading) {
+      case KeyFound(key: final found) when found.length == keyLength:
+        key = found;
+      case KeyAbsent():
+        return const StoreNeedsRecovery(RecoveryReason.keyAbsent);
+      case KeyFound() || KeyUnreadable() || KeyLocked():
+        return const StoreNeedsRecovery(RecoveryReason.keyUnreadable);
+    }
+  }
+  return await _open(file, key, opener, isFirstRun: isFirstRun);
+}
+
+/// Deletes the ledger, for the user who confirmed "start over". The next
+/// opening is a first run with a new key.
+Future<void> deleteLedger(Directory folder) async {
+  // The database last: killed in between, the next start still asks.
+  final files = _ledgerFiles(folder)
+    ..sort((a, b) => _isDatabase(a) ? 1 : (_isDatabase(b) ? -1 : 0));
+  for (final file in files) {
+    await file.delete();
+  }
+}
+
+List<File> _ledgerFiles(Directory folder) => folder.existsSync()
+    ? [
+        for (final file in folder.listSync().whereType<File>())
+          if (file.uri.pathSegments.last.startsWith('ledger.')) file,
+      ]
+    : [];
+
+bool _isDatabase(File file) =>
+    file.uri.pathSegments.last == LedgerFiles.database;
+
+Future<bool> _keeps(KeyVault vault, Uint8List key) async {
+  await vault.write(key);
+  final back = await vault.read();
+  return back is KeyFound &&
+      back.key.length == keyLength &&
+      Iterable<int>.generate(keyLength).every((i) => back.key[i] == key[i]);
+}
+
+Future<StoreOpening> _open(
+  File file,
+  Uint8List key,
+  Opener opener, {
+  required bool isFirstRun,
+}) async {
+  await file.parent.create(recursive: true);
+  final db = StoreDatabase(
+    openEncrypted(
+      file,
+      key,
+      newestVersion: StoreDatabase.newestVersion,
+      mayMigrate: opener == Opener.app,
+    ),
+  );
+  try {
+    // Opens the file, migrates it and refreshes the shipped tables.
+    await db.customSelect('SELECT 1').get();
+    return StoreOpened(Store(db), isFirstRun: isFirstRun);
+  } on Object catch (error) {
+    await db.close();
+    switch (error is DriftRemoteException ? error.remoteCause : error) {
+      case FileDoesNotOpen():
+        return const StoreNeedsRecovery(RecoveryReason.doesNotOpen);
+      case OtherVersion(:final found):
+        return found > StoreDatabase.newestVersion
+            ? const StoreIsNewer()
+            : const StoreNotReady();
+      default:
+        rethrow;
+    }
+  }
+}

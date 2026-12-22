@@ -498,7 +498,7 @@ const Map<String, String> countryCurrency = {
   'LI': 'CHF',
   'LK': 'LKR',
   'LR': 'LRD',
-  'LS': 'ZAR',
+  'LS': 'LSL',
   'LT': 'EUR',
   'LU': 'EUR',
   'LV': 'EUR',

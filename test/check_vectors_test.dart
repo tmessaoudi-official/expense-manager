@@ -18,32 +18,59 @@ const _spec = '''
 - **Source:** y
 ''';
 
+List<String> _check(String body, {Set<String> built = const {'ENG-002'}}) =>
+    checkVectors(
+      spec: _spec,
+      built: built,
+      tests: {'a_test.dart': 'void main() {\n$body\n}'},
+    );
+
+const _complete = "test('eng_002_v_1', f); test('eng_002_v_2', f);";
+
 void main() {
   test('reads the vectors of each engine, and only those', () {
     expect(readVectors(_spec), {'ENG-002': 2, 'ENG-004': 1});
+    expect(readBuilt('# a\nENG-002 # b\n\n'), {'ENG-002'});
   });
 
-  test('accepts an engine with all of its vectors, and one not started', () {
-    expect(checkVectors(_spec, "test('eng_002_v_1'); 'eng_002_v_2'"), isEmpty);
-    expect(checkVectors(_spec, ''), isEmpty);
+  test('accepts a built engine with all of its vectors', () {
+    expect(_check(_complete), isEmpty);
   });
 
-  test('refuses an engine that is only partly tested', () {
+  test('refuses a built engine that lost one vector, or all of them', () {
+    expect(_check("test('eng_002_v_1', f);"), [
+      'ENG-002: vector 2 has no test',
+    ]);
+    expect(_check(''), hasLength(2));
+  });
+
+  test('a vector in a comment or in another text has no test', () {
     expect(
-      checkVectors(_spec, "'eng_002_v_1'"),
-      contains('ENG-002: vector 2 has no test'),
+      _check("test('eng_002_v_1', f); // test('eng_002_v_2', f);"),
+      hasLength(1),
     );
+    expect(_check("test('eng_002_v_1', f); f('eng_002_v_2');"), hasLength(1));
   });
 
-  test('refuses a test of a vector or an engine that does not exist', () {
-    expect(
-      checkVectors(_spec, "'eng_004_v_1' 'eng_004_v_2'"),
-      contains('eng_004_v_2 tests no vector of the specification'),
-    );
-    expect(checkVectors(_spec, "'eng_099_v_1'"), isNotEmpty);
+  test('refuses a skipped test', () {
+    expect(_check("$_complete test('b', f, skip: 'later');"), hasLength(1));
+    expect(_check("$_complete group('b', f, skip: true);"), hasLength(1));
+  });
+
+  test('refuses a name that is put together', () {
+    expect(_check("$_complete test('eng_002_v_\$n', f);"), hasLength(1));
+  });
+
+  test('refuses a test of an engine that is not built or not known', () {
+    expect(_check("$_complete test('eng_004_v_1', f);"), hasLength(1));
+    expect(_check("$_complete test('eng_002_v_3', f);"), hasLength(1));
+    expect(_check(_complete, built: {'ENG-002', 'ENG-099'}), hasLength(1));
   });
 
   test('fails when the chapter holds no vector at all', () {
-    expect(() => checkVectors('nothing', ''), throwsFormatException);
+    expect(
+      () => checkVectors(spec: 'nothing', built: {}, tests: {}),
+      throwsFormatException,
+    );
   });
 }

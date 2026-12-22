@@ -126,7 +126,8 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   6. One separator character used several times groups thousands.
   7. One separator used once, followed by `k` digits, for a currency of exponent `e`: if `k` = 3 and `e` = 3 it is
      the **decimal** separator; if `k` = 3 and `e` is 0 or 2 it groups thousands; if `k` ≤ `e` and `k` ≠ 3 it is
-     the decimal separator and the number is padded; any other case is rejected.
+     the decimal separator and the number is padded; any other case is rejected. Nothing before the separator means
+     zero: `.50` is 0,50.
   8. A space or a narrow no-break space between digits always groups thousands. Every group holds three digits,
      whatever the separator: `1.23.456` is rejected, and in `2 12,50` the 2 is another number.
   9. The result is ambiguous when rule 7 decided on `k` = 3, unless the text came from the app's own keypad. An

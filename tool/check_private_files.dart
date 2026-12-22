@@ -31,6 +31,31 @@ const _signatures = {
   'a GIF image': [0x47, 0x49, 0x46, 0x38],
 };
 
+/// Every kind of file the repository holds. A new kind is added on purpose: a
+/// list of what is refused would always miss one, and the repository is public.
+final _known = [
+  RegExp(r'^[\w./-]+\.(dart|md|yaml|py|kts|kt|gradle|swift|h|sh)$'),
+  RegExp(
+    r'^(pubspec\.lock|\.gitignore|app/\.metadata|'
+    r'app/(ios|android)/\.gitignore)$',
+  ),
+  RegExp(r'^\.claude/[\w.-]+$'),
+  RegExp(r'^\.github/workflows/\w+\.yml$'),
+  RegExp(r'^docs/[\w./-]+\.html$'),
+  RegExp(r'^tool/\w+(\.txt)?$'),
+  RegExp(r'^app/lib/l10n/\w+\.arb$'),
+  RegExp(
+    r'^app/android/([\w./-]+\.(xml|properties)|gradlew(\.bat)?|\.gitignore)$',
+  ),
+  RegExp(
+    r'^app/ios/[\w./ -]+(\.(plist|pbxproj|xcconfig|xcscheme|storyboard|json|'
+    r'xcworkspacedata|xcsettings|entitlements)|/\.gitignore)$',
+  ),
+  RegExp(r'^packages/engines/data/(currencies\.(json|sha256)|LICENSE-CLDR)$'),
+  RegExp(r'^packages/store/drift_schemas/drift_schema_v\d+\.json$'),
+  RegExp(r'^packages/store/test/samples/v\d+\.sql$'),
+];
+
 /// Why [path] may not be committed, or null when it may. [bytes] is the start
 /// of the file: a statement renamed to `notes.txt` is still a statement.
 String? checkFile(String path, List<int> bytes) {
@@ -50,6 +75,10 @@ String? checkFile(String path, List<int> bytes) {
             .every((i) => bytes[i] == start[i])) {
       return '$path: this is $what under another name';
     }
+  }
+  if (!_known.any((kind) => kind.hasMatch(path))) {
+    return '$path: a new kind of file. If it is meant to be public, add it to '
+        'tool/check_private_files.dart';
   }
   return null;
 }

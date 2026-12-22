@@ -90,4 +90,79 @@ void main() {
       contains(contains('allowBackup')),
     );
   });
+
+  test('refuses a second minimum in another spelling', () {
+    for (final line in ['minSdkVersion(26)', 'minSdk= 26', 'minSdk=26']) {
+      expect(
+        withChange(appGradle, 'minSdk = 24', 'minSdk = 24\n        $line'),
+        contains(contains('minSdk')),
+        reason: line,
+      );
+    }
+  });
+
+  test('a setting in a comment is no setting', () {
+    expect(
+      withChange(
+        appGradle,
+        'minSdk = 24',
+        '/* minSdk = 24 */ minSdkVersion(flutter.minSdkVersion)',
+      ),
+      contains(contains('minSdk')),
+    );
+    expect(
+      withChange(
+        manifest,
+        'android:allowBackup="false"',
+        '<!-- android:allowBackup="false" -->',
+      ),
+      contains(contains('allowBackup')),
+    );
+    expect(
+      withChange(appGradle, 'minSdk = 24', 'minSdk = 24 // Android 7.0'),
+      isEmpty,
+    );
+  });
+
+  test('refuses a copy of the data from phone to phone', () {
+    expect(
+      withChange(manifest, 'android:dataExtractionRules=', 'android:other='),
+      contains(contains('transfer')),
+    );
+    expect(
+      withChange(backupRules, '<exclude domain="database" />', ''),
+      hasLength(2),
+    );
+    expect(
+      withChange(backupRules, 'device-transfer>', 'other>'),
+      contains(contains('device-transfer')),
+    );
+  });
+
+  test('refuses a native library that the specification does not name', () {
+    for (final library in [
+      'com.google.mlkit:text-recognition:16.0.1',
+      'com.android.tools:desugar_jdk_libs:+',
+    ]) {
+      expect(
+        withChange(
+          appGradle,
+          'dependencies {',
+          'dependencies {\n    implementation("$library")',
+        ),
+        contains(contains(library)),
+        reason: library,
+      );
+    }
+  });
+
+  test('refuses a build type that would replace the real app', () {
+    for (final suffix in ['.debug', '.profile', '.nokey']) {
+      expect(
+        withChange(appGradle, 'applicationIdSuffix = "$suffix"', ''),
+        contains(contains('would replace the real app')),
+        reason: suffix,
+      );
+    }
+  });
 }

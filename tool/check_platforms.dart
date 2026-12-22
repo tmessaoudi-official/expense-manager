@@ -9,6 +9,8 @@ const appGradle = 'app/android/app/build.gradle.kts';
 const gradleSettings = 'app/android/settings.gradle.kts';
 const gradleWrapper = 'app/android/gradle/wrapper/gradle-wrapper.properties';
 const manifest = 'app/android/app/src/main/AndroidManifest.xml';
+const backupRules =
+    'app/android/app/src/main/res/xml/data_extraction_rules.xml';
 const xcodeProject = 'app/ios/Runner.xcodeproj/project.pbxproj';
 const List<String> platformFiles = [
   spec,
@@ -16,6 +18,7 @@ const List<String> platformFiles = [
   gradleSettings,
   gradleWrapper,
   manifest,
+  backupRules,
   xcodeProject,
 ];
 
@@ -31,7 +34,24 @@ String readMinSdk(String chapter) => _read(
   'The minimum Android version',
 );
 
-List<String> checkPlatforms(Map<String, String> files) {
+/// A setting inside a comment is no setting, and one after it is still one.
+String _withoutComments(String path, String text) => switch (path) {
+  spec => text,
+  _ when path.endsWith('.xml') => text.replaceAll(
+    RegExp(r'<!--[\s\S]*?-->'),
+    '',
+  ),
+  _ when path.endsWith('.kts') => text.replaceAll(
+    RegExp(r'/\*[\s\S]*?\*/|(?<!:)//[^\n]*'),
+    '',
+  ),
+  _ => text,
+};
+
+List<String> checkPlatforms(Map<String, String> sources) {
+  final files = sources.map(
+    (path, text) => MapEntry(path, _withoutComments(path, text)),
+  );
   final chapter = files[spec]!;
   final minSdk = readMinSdk(chapter);
   final compileSdk = _read(
@@ -57,16 +77,21 @@ List<String> checkPlatforms(Map<String, String> files) {
     final found = RegExp(
       pattern,
       multiLine: true,
-    ).allMatches(files[path]!).map((m) => m[1]!).toList();
+    ).allMatches(files[path]!).map((m) => m[1]!.trim()).toList();
     if (found.isEmpty || found.any((v) => v != value)) {
       problems.add('$path: $message, found $found');
     }
   }
 
-  expectOnly(appGradle, r'^\s*minSdk = (.+)$', minSdk, 'minSdk is $minSdk');
   expectOnly(
     appGradle,
-    r'^\s*compileSdk = (.+)$',
+    r'\bminSdk(?:Version)?\s*(?:=|\()\s*([^\n)]+)',
+    minSdk,
+    'minSdk is $minSdk',
+  );
+  expectOnly(
+    appGradle,
+    r'\bcompileSdk(?:Version)?\s*(?:=|\()\s*([^\n)]+)',
     compileSdk,
     'compileSdk is $compileSdk',
   );
@@ -106,6 +131,39 @@ List<String> checkPlatforms(Map<String, String> files) {
     'false',
     'allowBackup must be false',
   );
+  expectOnly(
+    manifest,
+    'android:dataExtractionRules="(.+?)"',
+    '@xml/data_extraction_rules',
+    'the transfer to a new phone must be ruled out too',
+  );
+  for (final way in ['cloud-backup', 'device-transfer']) {
+    final rules = RegExp('<$way>([\\s\\S]*?)</$way>')
+        .firstMatch(files[backupRules]!)?[1];
+    for (final domain in ['root', 'file', 'database', 'sharedpref']) {
+      if (rules == null || !rules.contains('<exclude domain="$domain"')) {
+        problems.add('$backupRules: $way must leave out $domain');
+      }
+    }
+  }
+  for (final match in RegExp(
+    r'''["']([\w.-]+:[\w.-]+):([^"']+)["']''',
+  ).allMatches(files[appGradle]!)) {
+    if (!chapter.contains('${match[1]}:${match[2]}')) {
+      problems.add(
+        '$appGradle: ${match[0]} is not in $spec §2, native libraries',
+      );
+    }
+  }
+  for (final type in ['debug', 'profile', 'release']) {
+    final block = RegExp(
+      '^        (?:$type|getByName\\("$type"\\)) \\{([\\s\\S]*?)^        }',
+      multiLine: true,
+    ).firstMatch(files[appGradle]!)?[1];
+    if (!(block ?? '').contains('applicationIdSuffix = ".')) {
+      problems.add('$appGradle: a $type build would replace the real app');
+    }
+  }
   if (!RegExp(
     r'^distributionSha256Sum=[0-9a-f]{64}$',
     multiLine: true,

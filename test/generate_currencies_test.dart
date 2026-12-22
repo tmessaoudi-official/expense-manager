@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:test/test.dart';
 
 import '../tool/generate_currencies.dart';
@@ -10,6 +11,14 @@ void main() {
       File(target).readAsStringSync(),
       generate(File(source).readAsStringSync()),
       reason: 'run: dart run tool/generate_currencies.dart',
+    );
+  });
+
+  test('nobody edited the data taken from the standards', () {
+    expect(
+      '${sha256.convert(File(source).readAsBytesSync())}\n',
+      File('packages/engines/data/currencies.sha256').readAsStringSync(),
+      reason: 'only tools/extract_currencies.py writes $source',
     );
   });
 

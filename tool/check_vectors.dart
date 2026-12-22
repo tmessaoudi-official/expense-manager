@@ -1,11 +1,19 @@
-/// Every test vector of 03-engines.md has a test named after it
-/// (06-architecture.md §10.3). An engine is either not started or complete.
+/// Every test vector of 03-engines.md has a test named after it that really
+/// runs (06-architecture.md §10.3). `tool/built_engines.txt` lists the engines
+/// that are built; each of them is complete, and no other has a test yet.
 library;
 
 import 'dart:io';
 
+import 'package:analyzer/dart/analysis/utilities.dart';
+import 'package:analyzer/dart/ast/ast.dart';
+import 'package:analyzer/dart/ast/visitor.dart';
+
 const chapter = 'docs/spec/03-engines.md';
-const testFolders = ['packages/engines/test', 'packages/store/test'];
+const builtList = 'tool/built_engines.txt';
+const testFolders = [
+  'app/test', 'packages/engines/test', 'packages/store/test', //
+];
 
 /// The number of vectors of each engine.
 Map<String, int> readVectors(String spec) {
@@ -20,49 +28,98 @@ Map<String, int> readVectors(String spec) {
   return vectors;
 }
 
-Set<String> _tested(String tests) => {
-  for (final match in RegExp(r"'(eng_\d{3}_v_\d+)'").allMatches(tests))
-    match[1]!,
+Set<String> readBuilt(String list) => {
+  for (final line in list.split('\n'))
+    if (line.split('#').first.trim() case final id when id.isNotEmpty) id,
 };
 
-List<String> checkVectors(String spec, String tests) {
-  final vectors = readVectors(spec);
-  if (vectors.isEmpty) throw const FormatException('No vector in $chapter');
-  final tested = _tested(tests);
-  final known = <String>{};
-  final problems = <String>[];
-  vectors.forEach((id, count) {
-    final names = [
-      for (var n = 1; n <= count; n++)
-        '${id.toLowerCase().replaceAll('-', '_')}_v_$n',
-    ];
-    known.addAll(names);
-    if (!names.any(tested.contains)) return;
-    for (var n = 1; n <= count; n++) {
-      if (!tested.contains(names[n - 1])) {
-        problems.add('$id: vector $n has no test');
+final class _Tests extends RecursiveAstVisitor<void> {
+  final Set<String> names = {};
+  final List<String> problems = [];
+
+  @override
+  void visitMethodInvocation(MethodInvocation node) {
+    final arguments = node.argumentList.arguments;
+    if (node.methodName.name == 'test' && arguments.isNotEmpty) {
+      final name = arguments.first;
+      if (name is StringInterpolation && '$name'.contains('eng_')) {
+        problems.add('$name: write the name of a vector in full');
+      }
+      if (name is SimpleStringLiteral &&
+          RegExp(r'^eng_\d{3}_v_\d+$').hasMatch(name.value)) {
+        names.add(name.value);
       }
     }
+    super.visitMethodInvocation(node);
+  }
+
+  @override
+  void visitNamedArgument(NamedArgument node) {
+    if (node.name.lexeme == 'skip') {
+      problems.add('a test is skipped: repair it or remove it');
+    }
+    super.visitNamedArgument(node);
+  }
+
+  @override
+  void visitAnnotation(Annotation node) {
+    if (node.name.name == 'Skip') problems.add('a test file is skipped');
+    super.visitAnnotation(node);
+  }
+}
+
+List<String> checkVectors({
+  required String spec,
+  required Set<String> built,
+  required Map<String, String> tests,
+}) {
+  final vectors = readVectors(spec);
+  if (vectors.isEmpty) throw const FormatException('No vector in $chapter');
+  final problems = <String>[];
+  final tested = <String>{};
+  tests.forEach((path, source) {
+    final visitor = _Tests();
+    parseString(content: source, path: path).unit.accept(visitor);
+    tested.addAll(visitor.names);
+    problems.addAll(visitor.problems.map((problem) => '$path: $problem'));
   });
-  for (final name in tested.difference(known)) {
-    problems.add('$name tests no vector of the specification');
+  final wanted = <String>{};
+  for (final id in built) {
+    final count = vectors[id];
+    if (count == null) {
+      problems.add('$id is in $builtList and has no vector in $chapter');
+      continue;
+    }
+    for (var n = 1; n <= count; n++) {
+      final name = '${id.toLowerCase().replaceAll('-', '_')}_v_$n';
+      wanted.add(name);
+      if (!tested.contains(name)) problems.add('$id: vector $n has no test');
+    }
+  }
+  for (final name in tested.difference(wanted)) {
+    problems.add(
+      '$name tests no vector of a built engine: see $chapter and $builtList',
+    );
   }
   return problems;
 }
 
 void main() {
-  final tests = [
-    for (final folder in testFolders)
-      for (final entry in Directory(folder).listSync(recursive: true))
-        if (entry is File && entry.path.endsWith('_test.dart'))
-          entry.readAsStringSync(),
-  ].join('\n');
   final spec = File(chapter).readAsStringSync();
-  final problems = checkVectors(spec, tests)..forEach(stderr.writeln);
-  final started = {for (final name in _tested(tests)) name.substring(0, 7)};
+  final built = readBuilt(File(builtList).readAsStringSync());
+  final problems = checkVectors(
+    spec: spec,
+    built: built,
+    tests: {
+      for (final folder in testFolders)
+        for (final entry in Directory(folder).listSync(recursive: true))
+          if (entry is File && entry.path.endsWith('.dart'))
+            entry.path: entry.readAsStringSync(),
+    },
+  )..forEach(stderr.writeln);
   stdout.writeln(
-    'check_vectors: ${problems.length} problem(s), ${started.length} of '
-    '${readVectors(spec).length} engines tested',
+    'check_vectors: ${problems.length} problem(s), ${built.length} of '
+    '${readVectors(spec).length} engines built',
   );
   if (problems.isNotEmpty) exitCode = 1;
 }

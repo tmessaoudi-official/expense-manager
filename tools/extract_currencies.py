@@ -120,7 +120,9 @@ def main(list_one, numbers_full, core):
             if "_to" not in dates and dates.get("_tender") != "false" and code in currencies
         ]
         if current:
-            countries[region] = current[0]
+            # Some countries list a neighbour's currency first: Lesotho uses the rand beside its own loti.
+            own = [code for code in current if code.startswith(region)]
+            countries[region] = (own or current)[0]
 
     out = pathlib.Path(__file__).resolve().parent.parent / "packages/engines/data/currencies.json"
     result = {
@@ -131,7 +133,11 @@ def main(list_one, numbers_full, core):
         "locales": locales,
         "countries": dict(sorted(countries.items())),
     }
-    out.write_text(json.dumps(result, ensure_ascii=True, indent=1) + "\n", encoding="ascii")
+    text = json.dumps(result, ensure_ascii=True, indent=1) + "\n"
+    out.write_text(text, encoding="ascii")
+    # A decimal count changed by hand in the file would otherwise look like the standard.
+    fingerprint = hashlib.sha256(text.encode("ascii")).hexdigest()
+    (out.parent / "currencies.sha256").write_text(fingerprint + "\n", encoding="ascii")
     print(f"{len(currencies)} currencies, {len(countries)} countries, {len(locales)} locales")
 
 

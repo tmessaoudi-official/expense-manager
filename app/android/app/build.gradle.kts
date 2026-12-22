@@ -46,6 +46,10 @@ android {
             // Installs beside the real app, never over it.
             applicationIdSuffix = ".debug"
         }
+        // Flutter makes this type from `debug` before the suffix above exists.
+        getByName("profile") {
+            applicationIdSuffix = ".profile"
+        }
         release {
             if (keyFile.exists()) {
                 signingConfig = signingConfigs.getByName("release")

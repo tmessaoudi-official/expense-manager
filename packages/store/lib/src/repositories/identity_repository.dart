@@ -1,0 +1,94 @@
+import 'package:drift/drift.dart';
+import 'package:engines/engines.dart';
+import 'package:store/src/database.dart';
+import 'package:store/src/tables/identity.dart';
+
+/// The person who uses the app.
+final class Person {
+  const new({
+    required this.id,
+    required this.householdId,
+    required this.name,
+    required this.locale,
+    required this.homeCurrency,
+    required this.reportingCurrency,
+    required this.digits,
+    required this.weekStart,
+    required this.country,
+  });
+
+  final String id;
+  final String householdId;
+  final String name;
+  final String locale;
+  final Currency homeCurrency;
+  final Currency reportingCurrency;
+  final DigitsStyle digits;
+
+  /// 1 for Monday to 7 for Sunday.
+  final int weekStart;
+  final String country;
+}
+
+final class IdentityRepository {
+  const new(this._db);
+
+  final StoreDatabase _db;
+
+  /// Null until the first run is finished.
+  Stream<Person?> watchOwner() {
+    final query = _db.select(_db.memberTable)
+      ..where(
+        (row) =>
+            row.role.equalsValue(MemberRole.owner) & row.deletedAt.isNull(),
+      );
+    return query.watchSingleOrNull().map(
+      (row) => row == null ? null : _of(row),
+    );
+  }
+
+  /// Saves the owner and their household, together or not at all.
+  Future<void> createOwner(Person person, {required DateTime now}) =>
+      _db.transaction(() async {
+        await _db
+            .into(_db.householdTable)
+            .insert(
+              HouseholdRow(
+                id: person.householdId,
+                name: person.name,
+                createdAt: now,
+                updatedAt: now,
+              ),
+            );
+        await _db
+            .into(_db.memberTable)
+            .insert(
+              MemberRow(
+                id: person.id,
+                householdId: person.householdId,
+                createdAt: now,
+                updatedAt: now,
+                displayName: person.name,
+                role: MemberRole.owner,
+                locale: person.locale,
+                homeCurrency: person.homeCurrency.code,
+                reportingCurrency: person.reportingCurrency.code,
+                digitsStyle: person.digits,
+                weekStart: person.weekStart,
+                currentCountry: person.country,
+              ),
+            );
+      });
+
+  Person _of(MemberRow row) => Person(
+    id: row.id,
+    householdId: row.householdId,
+    name: row.displayName,
+    locale: row.locale,
+    homeCurrency: Currency.of(row.homeCurrency),
+    reportingCurrency: Currency.of(row.reportingCurrency),
+    digits: row.digitsStyle,
+    weekStart: row.weekStart,
+    country: row.currentCountry,
+  );
+}

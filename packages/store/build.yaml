@@ -1,0 +1,7 @@
+targets:
+  $default:
+    builders:
+      drift_dev:
+        options:
+          # Repositories write their queries; the generated query builder would never be used.
+          generate_manager: false

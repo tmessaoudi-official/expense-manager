@@ -34,14 +34,17 @@ dependencies:
   tesseract_ocr: 0.6.0
 ''';
 
-List<String> _check({String app = _app, String engines = _engines}) =>
-    checkDeps(
-      pins: readPins(_table),
-      pubspecs: {
-        'app/pubspec.yaml': app,
-        'packages/engines/pubspec.yaml': engines,
-      },
-    );
+List<String> _check({
+  String app = _app,
+  String engines = _engines,
+  Map<String, String> locked = const {},
+  List<String> overrideFiles = const [],
+}) => checkDeps(
+  pins: readPins(_table),
+  locked: locked,
+  overrideFiles: overrideFiles,
+  pubspecs: {'app/pubspec.yaml': app, 'packages/engines/pubspec.yaml': engines},
+);
 
 void main() {
   test('reads the packages of the table, and leaves the toolchain apart', () {
@@ -117,7 +120,11 @@ void main() {
   });
 
   test('keeps Flutter, the database and the network out of engines', () {
-    for (final banned in ['drift: 2.36.0', 'flutter:\n    sdk: flutter']) {
+    for (final banned in [
+      'drift: 2.36.0',
+      'image: 4.13.1',
+      'flutter:\n    sdk: flutter',
+    ]) {
       for (final section in ['dependencies', 'dev_dependencies']) {
         expect(
           _check(engines: '$_engines$section:\n  $banned\n'),
@@ -128,10 +135,50 @@ void main() {
     }
   });
 
+  test('refuses a file of overrides beside a pubspec', () {
+    expect(
+      _check(overrideFiles: ['pubspec_overrides.yaml']),
+      contains(contains('pubspec_overrides.yaml hides')),
+    );
+  });
+
+  test('refuses an installed version that is not the pinned one', () {
+    String lock(String kind, String version) =>
+        '''
+packages:
+  drift:
+    dependency: $kind
+    description:
+      name: drift
+      url: "https://pub.dev"
+    source: hosted
+    version: "$version"
+''';
+    expect(_check(locked: readLock(lock('"direct main"', '2.36.0'))), isEmpty);
+    for (final (kind, version) in [
+      ('"direct main"', '2.35.0'),
+      ('"direct overridden"', '2.36.0'),
+    ]) {
+      expect(
+        _check(locked: readLock(lock(kind, version))),
+        contains(contains('pubspec.lock: drift is')),
+        reason: '$kind $version',
+      );
+    }
+  });
+
+  test('reads every pinned package from the real lock file', () {
+    final pins = readPins(File(architecture).readAsStringSync());
+    final locked = readLock(File('pubspec.lock').readAsStringSync());
+    // rrule is pinned for a package that no pubspec names before ENG-008.
+    expect(pins.packages.keys.toSet().difference(locked.keys.toSet()), isEmpty);
+  });
+
   test('keeps the app out of store', () {
     expect(
       checkDeps(
         pins: readPins(_table),
+        locked: const {},
         pubspecs: {
           'app/pubspec.yaml': _app,
           'packages/store/pubspec.yaml':

@@ -25,6 +25,8 @@ code() {
   step dart run tool/check_private_files.dart
   step dart run tool/check_engine_code.dart
   step dart run tool/check_vectors.dart
+  step dart run tool/check_tables.dart
+  step dart run tool/check_store.dart
   step python3 tools/spec_lint.py
   step python3 tools/test_spec_lint.py
   step dart test

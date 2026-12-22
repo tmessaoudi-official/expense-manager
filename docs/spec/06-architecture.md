@@ -41,10 +41,13 @@ not that they work together on a phone: that is `VER-001`.
 | Network | http 1.7.0 | Rates only (§7) | ✓ |
 | Generated code | drift_dev 2.36.0, riverpod_generator 4.0.10, freezed 4.0.3, json_serializable 6.15.2, build_runner 2.17.2 | Build time only | ✓ |
 | Used by generated code | freezed_annotation 3.1.0, json_annotation 4.12.0 | | ✓ |
-| Tests and lint | test 1.32.0, mocktail 1.0.5, very_good_analysis 11.1.0 | Build time only. `test` is an older version on purpose: the newest one does not install beside this Flutter's own test package | ✓ |
+| Tests and lint | test 1.32.0, mocktail 1.0.5, very_good_analysis 11.1.0, analyzer 14.8.0 | Build time only. `test` is an older version on purpose: the newest one does not install beside this Flutter's own test package | ✓ |
 
 Not installed yet: home_widget 0.11.0 for v1; powersync 2.6.5 and drift_sqlite_async 0.3.1 for v2; and the Android
 receipt reader, tesseract_ocr 0.6.0, for the reason given in §6.2.
+
+**Native libraries named by the app itself:** `com.android.tools:desugar_jdk_libs:2.1.5` (§3). The others come with
+the packages above. `tool/check_platforms.dart` fails on one that is not written here.
 
 **Not used, and why**
 
@@ -126,8 +129,9 @@ hooks:
       source: sqlite3mc
 ```
 
-At every opening the first statement is the raw 256-bit key; then a check that a cipher is active; then write-ahead
-logging, a busy timeout and foreign keys. The check is a real error in release builds, not an assertion, because an
+At every opening, in this order: a check that a cipher is available, the cipher by name, the raw 256-bit key, a first
+read that tells a wrong key at once, a busy timeout, write-ahead logging, temporary data in memory only, and foreign
+keys. The app and its background task use the same function. The check is a real error in release builds, not an assertion, because an
 SQLite without encryption would open silently.
 
 [Verified on Linux, 2026-12-21, with the pinned versions: the file does not start with SQLite's own header, a known
@@ -141,7 +145,7 @@ or with none.] The same proof on an Android phone is [VERIFY: VER-001], on an iP
 | Where does it come from? | 32 random bytes from the system's secure generator, made once, on first start |
 | Where is it kept? | Android: encrypted under a key held by the Android Keystore. iPhone: in the Keychain, as "after first unlock, this device only", so the daily refresh can open the database and no backup carries the key |
 | Is it tied to the fingerprint? | No. The app lock is a screen gate: the unlock call answers yes or no and gives no key. Settings describe it that way and never as encryption |
-| What if the storage package cannot read it? | Its default is to **erase** the key and answer "none" [Verified: read in its source]. The app sets `resetOnError: false` at every use, in background code too. A test fails if the option is missing |
+| What if the storage package cannot read it? | Its default is to **erase** the key and answer with the sentence "Data has been reset" in the key's place [Verified: read in its source]. The app sets `resetOnError: false` at every use, in background code too. A test fails if the option is missing |
 
 **Start-up states.** The two halves, key and file, can go out of step, and only one combination is a first run:
 
@@ -150,8 +154,15 @@ or with none.] The same proof on an Android phone is [VERIFY: VER-001], on an iP
 | absent | absent | First run: make a key, create the database |
 | present | present | Open it |
 | present | absent, and no kept or half-restored file beside it | First run with a new key. Seen after a reinstall on iPhone, where the Keychain may outlive the app [Unverified: not tested] |
-| absent or unreadable | present | **Never** makes a new key. A recovery screen offers: try again, restore a backup, or start over after a typed confirmation. The file is kept until then |
+| absent or unreadable, or the file does not open with it | present | **Never** makes a new key. A recovery screen offers: try again, restore a backup, or start over after a typed confirmation. The file is kept until then |
 | present, phone not yet unlocked since restart | present | Background work stops quietly. Nothing is shown and nothing is reset |
+| unreadable | absent | First run: there is nothing to lose. The new key replaces the unreadable one |
+| any | written by a newer version of the app | "Update the app". Starting over is not offered |
+
+The new key is written, read back, and only then is the file created. Killed in between, the next start finds a key
+without a file: a first run again. The files are `ledger.db`, and for a restore (§9) `ledger.restore`,
+`ledger.incoming.db` and `ledger.replaced.db`. While any file named `ledger.…` is there without the database, no new
+key is made.
 
 **The app's own PIN.** `TRU-001` counts wrong PINs, so the PIN belongs to the app and not to the phone. Only a salted
 Argon2id hash of it is kept, in secure storage, beside the number of failures and the time until which to wait:
@@ -163,21 +174,26 @@ fallback.
 picker's temporary copy is deleted once the sealed file is written. A test reads the stored file and fails when it
 finds an image header.
 
-System backups are switched off for the app's data on Android, for cloud backup and for phone-to-phone transfer. On
+System backups are switched off for the app's data on Android, for cloud backup and for phone-to-phone transfer. The
+second needs a rules file of its own: on some makes `allowBackup="false"` does not stop it. On
 iPhone the database sits in the application support folder and is excluded from backup. Moving to a new phone
 therefore goes through the encrypted backup file (`TRU-002`), and first run says so.
 
 ### 5.3 Migrations
 
-Each schema version is exported to a file that is committed. A test builds every earlier version, fills it, migrates
-it and compares both the shape and the rows. A build whose tables changed without a new version number fails. One more
-test alters a column in a copy and requires the migration tests to notice (`FND-003`).
+Each step and its version number are saved in one transaction, so an app killed in the middle starts again from a
+whole database. Each schema version is exported to a file that is committed. A test builds every earlier version, fills it, migrates
+it and compares both the shape and the rows. A build whose tables changed without a new version number fails. One more test alters a column in a copy and requires the migration tests to notice (`FND-003`). Until the first
+install on the user's phone, version 1 is changed in place. `tool/check_store.dart` holds the export,
+`tool/check_tables.dart` compares it with [02-data-model.md](02-data-model.md), and the migration tests read the
+sample rows of each version.
 
 ### 5.4 More than one opener
 
 The daily task and the short job of §6.1 run in a Flutter engine of their own, so each opens a second connection.
-Write-ahead logging and the busy timeout make that safe. Background writes are short, and every engine result can be
-recomputed, so a killed task loses nothing.
+Write-ahead logging and the busy timeout make that safe. Background writes are short, and every engine result can be recomputed, so a killed task loses nothing. The
+background task never creates, migrates or repairs a database. After an update of the app it waits until the app was
+opened once; reminders already handed to the system keep firing meanwhile.
 
 ## 6. Native pieces
 

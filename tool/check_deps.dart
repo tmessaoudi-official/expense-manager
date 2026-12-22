@@ -18,19 +18,13 @@ const _own = {'engines', 'store', 'expense_manager'};
 /// The packages that come with Flutter, let through where Flutter is allowed.
 const _flutterSdk = {'flutter', 'flutter_localizations', 'flutter_test'};
 
-/// What a package may not name, neither to run nor to test.
-const Map<String, Set<String>> _banned = {
-  'engines': {
-    ..._flutterSdk,
-    'drift',
-    'drift_dev',
-    'drift_flutter',
-    'sqlite3',
-    'http',
-    'store',
-    'expense_manager',
+/// All a package may name, to run or to test. `app` may name anything.
+const Map<String, Set<String>> _allowed = {
+  'engines': {'decimal', 'intl', 'rrule', 'timezone', 'crypto', 'test'},
+  'store': {
+    'engines', 'drift', 'sqlite3', 'crypto', //
+    'build_runner', 'drift_dev', 'test',
   },
-  'store': {'http', 'expense_manager'},
 };
 
 class Pins {
@@ -102,11 +96,32 @@ Map<String, Map<String, String>> _sections(String pubspec) {
   return sections;
 }
 
+/// What was really installed, from `pubspec.lock`. It calls a package that only
+/// `app` names "transitive", so every package is read.
+Map<String, String> readLock(String lock) => {
+  for (final match in RegExp(
+    r'^  (\w+):\n    dependency: "?([\w ]+)"?\n(?:      .*\n|    (?!version).*\n)*'
+    '    version: "(.+?)"',
+    multiLine: true,
+  ).allMatches(lock))
+    match[1]!: match[2] == 'direct overridden' ? 'overridden' : match[3]!,
+};
+
 List<String> checkDeps({
   required Pins pins,
   required Map<String, String> pubspecs,
+  required Map<String, String> locked,
+  List<String> overrideFiles = const [],
 }) {
-  final problems = <String>[];
+  final problems = [
+    for (final path in overrideFiles) '$path hides the real versions',
+  ];
+  locked.forEach((name, version) {
+    final pinned = pins.packages[name];
+    if (pinned != null && version != pinned) {
+      problems.add('pubspec.lock: $name is $version, the table says $pinned');
+    }
+  });
   final used = <String>{};
   pubspecs.forEach((path, content) {
     final sections = _sections(content);
@@ -135,7 +150,7 @@ List<String> checkDeps({
           }
           return;
         }
-        if (_banned[self]?.contains(name) ?? false) {
+        if (!(_allowed[self]?.contains(name) ?? true)) {
           problems.add('$path: $self may not depend on $name');
         } else if (_own.contains(name)) {
           if (value != 'any') problems.add('$path: $name must be "any"');
@@ -168,6 +183,13 @@ List<String> checkProject(String root) => checkDeps(
     for (final path in pubspecPaths)
       path: File('$root/$path').readAsStringSync(),
   },
+  locked: readLock(File('$root/pubspec.lock').readAsStringSync()),
+  overrideFiles: [
+    for (final path in pubspecPaths)
+      if (path.replaceFirst('pubspec.yaml', 'pubspec_overrides.yaml')
+          case final file when File('$root/$file').existsSync())
+        file,
+  ],
 );
 
 void main() {

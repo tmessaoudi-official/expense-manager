@@ -62,11 +62,21 @@ void main() {
     expect(checkFile('app/lib/main.dart', _text('void main() {}')), isNull);
     expect(checkFile('docs/report.html', _text('<!doctype html>')), isNull);
     expect(checkFile(gradleWrapperJar, _zip), isNull);
-    expect(checkFile('empty', const []), isNull);
+    expect(checkFile('docs/a.md', const []), isNull);
   });
 
   test('refuses a signing key', () {
     for (final name in ['a.jks', 'b.keystore', 'app/android/key.properties']) {
+      expect(checkFile(name, _text('x')), isNotNull, reason: name);
+    }
+  });
+
+  test('refuses every kind of file it does not know', () {
+    for (final name in [
+      'ledger.db-wal', 'export.csv.gz', 'releve.csv.bak', 'releve.qfx', //
+      'releve.xml', 'releve_bnp.txt', 'photo.avif', 'IMG_0001', 'scan.dat',
+      'export.json', 'packages/engines/data/export.json', 'docs/releve.txt',
+    ]) {
       expect(checkFile(name, _text('x')), isNotNull, reason: name);
     }
   });
