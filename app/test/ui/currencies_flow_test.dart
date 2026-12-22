@@ -227,9 +227,7 @@ void main() {
     expect(says('Ensemble'), findsNothing);
   });
 
-  testWidgets('a typed rate fills a gap, and converts what waited', (
-    tester,
-  ) async {
+  testWidgets('a typed rate fills a gap, from its own day on', (tester) async {
     final store = await showApp(tester, ledger: fillTravels);
     await tapAndSettle(tester, find.byIcon(Icons.account_circle_outlined));
     await tapAndSettle(tester, find.byIcon(Icons.currency_exchange));

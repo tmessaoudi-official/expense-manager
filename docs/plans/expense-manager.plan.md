@@ -103,6 +103,11 @@
 - [2026-12-22 04:08] ASSUMED (review): An expense that becomes an income keeps its category; an income that becomes an expense drops it - because a refund goes to the category of the purchase (LED-002). Alternatives: drop it in both directions.
 - [2026-12-22 04:08] ASSUMED (review): A phone held sideways shows the form beside the keypad - because the form was hidden there. Alternatives: lock the phone upright.
 - [2026-12-22 04:08] ASSUMED (review): A purchase abroad signs its original amount like the entry, is one part and 0 in the account until a rate is known; a rate typed by the user only fills a gap; a yardstick made of two rates is stored as a derived row - because no rule of ENG-002 or ENG-003 would hold otherwise. Alternatives: unsigned amount, a typed rate that wins over the published one.
+- [2026-12-22 05:58] ASSUMED (review): A new entry starts in the currency of the last one, abroad included - because CAP-001 says the account and currency default to the last used. Alternatives: always the currency of the account.
+- [2026-12-22 05:58] ASSUMED (review): Typing the amount of the bank statement on a purchase abroad makes it final (realised, said by the user) - because CUR-003 lets the bank amount replace the estimate and there is no import yet. Alternatives: wait for the import.
+- [2026-12-22 05:58] ASSUMED (review): The switch that shows all accounts in one currency is off, on the accounts screen only, and stays as it was left; the rates, their age and what is left out stand beside the total - because CUR-001 asks for off by default and for the label. Alternatives: a total on the home screen.
+- [2026-12-22 05:58] ASSUMED (review): A rate can be typed on a transfer to fill the amount that arrives, never on a purchase - because what a purchase cost is read on the statement. Alternatives: a rate on both.
+- [2026-12-22 05:58] ASSUMED (review): Rates are asked when the app comes to the front and when a currency comes into use, not while it is closed; a new table is looked for after 16:00 UTC - because both banks have published by then in winter and in summer, and it needs no background task yet. Alternatives: a daily task.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -202,12 +207,13 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 | 17 | WPK-003 Money, currencies, amount reader | L | doing | a356874 | packages/engines/** |
 | 18 | WPK-004 Encrypted database | L | doing | b9decc7 | packages/store/** |
 | 19 | WPK-005 App shell, French and English | L | doing | fc88f0b | app/** |
-| 20 | WPK-010 Ledger | L | doing | a1804cb | packages/store/**, app/lib/ui/** |
-| 21 | WPK-012 Quick add | M | doing | a1804cb | app/lib/ledger/**, app/lib/ui/entry/** |
-| 22 | WPK-011 Currencies | L | todo | - | - |
+| 20 | WPK-010 Ledger | L | doing | b1f5a0b | packages/store/**, app/lib/ui/** |
+| 21 | WPK-012 Quick add | M | doing | b1f5a0b | app/lib/ledger/**, app/lib/ui/entry/** |
+| 22 | WPK-011 Currencies | L | doing | 8072e01 | packages/engines/lib/src/fx/**, app/lib/rates/**, app/lib/ui/rates/** |
 <!-- /progress-block -->
 
-Rows 15 to 21 are built and their acceptance tests pass on the build server. They stay "doing" because 07 §2 calls a
+Rows 15 to 21 are built and their acceptance tests pass on the build server. Row 22 is built in part: what it
+still lacks is in the Handoff. They stay "doing" because 07 §2 calls a
 package done only when the user has used it on a real phone, and because of what "Needs input" lists.
 
 ### Blocked
@@ -218,7 +224,7 @@ Only the user can do these. None of them stops the next package.
   must not hold real data. The two places where it is kept are the user's choice (06 §11.4).
 - **The application id**, today `io.github.tmessaoudiofficial.expense_manager`. It can change freely until the first
   install that holds real data, and never after.
-- **A first install on the user's Android phone**: closes rows 15 to 21, and `VER-001` once a reminder has fired there. The emulators of the build
+- **A first install on the user's Android phone**: closes rows 15 to 22, and `VER-001` once a reminder has fired there. The emulators of the build
   server prove less than a real phone does.
 - **Files from the user's phone**, kept in `samples/`, never committed: a Money Manager `.xlsx` export and
   `.mmbak` backup (`VER-011`), and 20 real receipts, at least 8 Tunisian and 4 with Arabic text (`VER-010`).
@@ -230,6 +236,9 @@ Only the user can do these. None of them stops the next package.
   app shows 90 €. The rule is the one of `ENG-001`; the words promise something else. Three ways out: leave it and
   explain it in one line, correct the starting balance when an entry is older than it, or ask at that moment. The
   second is recommended: the balance the user typed was true on its day, and stays true.
+- **What a rate typed by hand applies to.** Today it only fills a gap, and only from its own day on. A purchase of
+  yesterday that waits for a rate still waits after one is typed today, and the app does not say why. Two ways out: the
+  form proposes the day of the oldest purchase that waits (recommended), or the rate also serves the days before it.
 - **The picture of the app** on the home screen of the phone is still Flutter's own: a drawing, or a go to make one.
 
 Known gap, no code yet: on iPhone the database must be excluded from backups (06 §5.2). Nothing is installed on an
@@ -264,11 +273,19 @@ iPhone before step 1 ends (`DCN-029`).
 
 **What exists.** The three packages of 06 §4. `packages/engines`: money, the currency table generated from CLDR,
 display (`FND-005`), the amount reader (`ENG-004`), conversion (`ENG-002`), balances (`ENG-001`), what an entry is and
-why it is refused, the starting categories. `packages/store`: 16 of the 44 tables, opening with its start-up states,
+why it is refused, the starting categories. `packages/store`: 18 of the 44 tables, opening with its start-up states,
 migrations and their harness, and one repository for each thing the user keeps: accounts, entries, categories, payees,
-tags, settings, the owner. `app`: home with one card for each currency, the list of entries, one page to add, change,
-repeat, delete and divide an entry, accounts, categories, payees, the language, the start-up and recovery screens.
-`tool/check code` runs everything a Linux machine can: 1,004 tests on 2026-12-22.
+tags, settings, the owner, the rates. `app`: home with one card for each currency, the list of entries, one page to add, change,
+repeat, delete and divide an entry, accounts, categories, payees, the language, the start-up and recovery screens;
+transfers between two currencies, purchases in another one, the rates, what conversions cost, and the list of what the
+app contacts. `tool/check code` runs everything a Linux machine can: 1,264 tests on 2026-12-22.
+
+**What `WPK-011` still lacks.** The bank's line replacing an estimate (`CUR-003` acceptance 2, with `WPK-014`); a check
+that refuses sums of two currencies in the code (`CUR-001` acceptance 3: today such a sum is an error when it runs);
+the daily fetch while the app is closed (the pattern is in `8dee90f`; today rates are asked when the app comes to the
+front); `CUR-006`; and the typed rate of "Needs input". Its screens were checked by their own tests and by eye. Nobody
+has yet tried to break them, nor broken their code on purpose to see the tests fail, as was done for `WPK-010` and
+`WPK-012` (35 findings, all but two fixed in `b1f5a0b`).
 
 **What the build server proves at every change.** Formats, lint, the project's own checks, every test; a release for
 Android that starts on an Android 7.0 and an Android 16 emulator, whose database is unreadable without its key, opens
@@ -287,11 +304,15 @@ status on a transfer (`LED-005` acceptances 2 and 3); offering "always call it s
 that has a bank text (`LED-007` acceptance 1); the bank's amount replacing an estimate (`CUR-003` acceptance 2).
 
 **Working in the tests of the app.** The clock of a widget test stands still and the ledger waits for real time: use
-`letLedgerWork` and `readLedger` of `app/test/phone.dart`. An unexplained hang means one is missing. Pictures of every
-screen: `cd app && env PICTURES=<folder> flutter test test/ui/pictures.dart`.
+`letLedgerWork` and `readLedger` of `app/test/phone.dart`. An unexplained hang means one is missing, or follows a test
+that failed: `layout_test.dart` stopped for good after its failures on 22 December, and ran through once they were
+fixed. Run it in parts: `--total-shards 3 --shard-index 0`. Pictures of every screen: `cd app && env PICTURES=<folder> flutter test test/ui/pictures.dart`.
 
-**Next steps, in order.** `WPK-011` Currencies, in slices: engines, store, network, screens. Then `WPK-013` and the
-rest of milestone A in the order of 07 §2, one tested slice per commit.
+**After a table changes** (allowed in place until the first install on a phone): `dart run tool/check_store.dart --write`,
+then the rows of `packages/store/test/ledgers/v1.sql` by hand: its tests name the table or column that is missing.
+
+**Next steps, in order.** A review of the currency screens that tries to break them, then what `WPK-011` still lacks.
+Then `WPK-013` and the rest of milestone A in the order of 07 §2, one tested slice per commit.
 
 ### Handoff of 2026-12-21 (history: its steps are done)
 
