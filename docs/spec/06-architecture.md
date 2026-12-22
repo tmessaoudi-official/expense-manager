@@ -26,7 +26,7 @@ not that they work together on a phone: that is `VER-001`.
 | Part | Package and version | Use | Resolved |
 |---|---|---|---|
 | Toolchain | Flutter 3.50.3, Dart 3.14.3 | | ✓ |
-| Android build | Gradle 9.5.0, Android Gradle plugin 9.3.1, Kotlin 2.4.20, Java 17 | The versions `flutter create` writes for this Flutter | - |
+| Android build | Gradle 9.5.0, Android Gradle plugin 9.3.1, Kotlin 2.4.20. Built with Java 21, for Java 17 | The versions `flutter create` writes for this Flutter. The plugin's own checker stops on Java 17 [Verified: first release build, 2026-12-22] | - |
 | Database | drift 2.36.0, drift_flutter 0.3.1, sqlite3 3.9.3 | Tables, queries, migrations, encryption (§5) | ✓ |
 | State and navigation | flutter_riverpod 3.5.0, riverpod_annotation 4.0.8, go_router 18.2.1 | | ✓ |
 | Interface | material_ui 1.14.0 | The Material widgets. Flutter 3.50.3 marks its built-in copy as deprecated and names this package instead [Verified: read in its source, 2026-12-22] | ✓ |
@@ -284,7 +284,7 @@ One class, `RateClient`, creates the only network client. It takes the list of a
    of the built package with a committed list and fails on any other. It grows as features arrive. When they are all
    there, the list holds: internet, network state, notifications, exact alarms, start after restart, vibration,
    fingerprint or face, the wake lock and foreground service of the background package, and the private permission
-   Android's own library declares for the app itself. `WPK-001` writes the exact names from the first real build. The
+   Android's own library declares for the app itself. The exact names are in `tool/android_permissions.txt`. The
    camera and gallery are reached through the system's own screens.
 
 **What was checked.** On 2026-12-21 the service gave the central bank's rate of 18 December as 3.3353 dinars for one

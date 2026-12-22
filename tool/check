@@ -35,7 +35,10 @@ code() {
 
 android() {
   [ -n "${ANDROID_HOME:-}" ] || die "ANDROID_HOME is not set: the Android build needs the Android SDK."
-  local aapt2
+  local aapt2 java
+  java=$("${JAVA_HOME:+$JAVA_HOME/bin/}java" -XshowSettings:properties -version 2>&1 |
+    sed -n 's/^ *java\.specification\.version = //p')
+  [ "${java%%.*}" -ge 21 ] || die "Java $java is too old: the Android build needs Java 21 or newer (JAVA_HOME)."
   aapt2=$(find "$ANDROID_HOME/build-tools" -name aapt2 | sort -V | tail -n 1)
   [ -n "$aapt2" ] || die "No build-tools in $ANDROID_HOME."
   within app flutter build apk --debug

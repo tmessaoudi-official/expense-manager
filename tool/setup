@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs everything the project pins. Safe to run again.
-# It needs git, curl, unzip, Java 17 or newer and, for the Android build, the Android SDK (ANDROID_HOME).
+# It needs git, curl, unzip, Java 21 or newer and, for the Android build, the Android SDK (ANDROID_HOME).
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
 
