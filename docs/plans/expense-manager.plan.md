@@ -220,6 +220,7 @@ Only the user can do these. None of them stops the next package.
   `WPK-006` waits for them.
 - **The `ASSUMED (review)` entries of 2026-12-22** in the Decisions Log: rewrite each to `AGREED` or `REJECTED`.
 - **`.claude/push-batch`** is still 1; the repository now has a build server.
+- **The picture of the app** on the home screen of the phone is still Flutter's own: a drawing, or a go to make one.
 
 Known gap, no code yet: on iPhone the database must be excluded from backups (06 §5.2). Nothing is installed on an
 iPhone before step 1 ends (`DCN-029`).
@@ -252,23 +253,35 @@ iPhone before step 1 ends (`DCN-029`).
 ### Handoff — resume here (written 2026-12-22, cloud session)
 
 **What exists.** The three packages of 06 §4. `packages/engines`: money, the currency table generated from CLDR,
-display (`FND-005`), the amount reader (`ENG-004`), conversion (`ENG-002`). `packages/store`: seven tables, opening
-with its start-up states, migrations and their harness. `app`: four empty tabs, settings with the language, the
-start-up and recovery screens. `tool/check code` runs everything a Linux machine can.
+display (`FND-005`), the amount reader (`ENG-004`), conversion (`ENG-002`), balances (`ENG-001`), what an entry is and
+why it is refused, the starting categories. `packages/store`: 16 of the 44 tables, opening with its start-up states,
+migrations and their harness, and one repository for each thing the user keeps: accounts, entries, categories, payees,
+tags, settings, the owner. `app`: home with one card for each currency, the list of entries, one page to add, change,
+repeat, delete and divide an entry, accounts, categories, payees, the language, the start-up and recovery screens.
+`tool/check code` runs everything a Linux machine can: 1,004 tests on 2026-12-22.
 
 **What the build server proves at every change.** Formats, lint, the project's own checks, every test; a release for
 Android that starts on an Android 7.0 and an Android 16 emulator, whose database is unreadable without its key, opens
 again after a restart, and leads to the recovery screen when the key is lost; and a build for iPhone.
 
-**What nobody has proven.** Anything on a real phone. A migration between two versions that really shipped: the tests
-use invented next versions (`FND-003` acceptance 2). Anything on an iPhone.
+**What nobody has proven.** Anything on a real phone: the stack proof holds on emulators only (`VER-001`). A migration
+between two versions that really shipped: the tests use invented next versions (`FND-003` acceptance 2). Anything on
+an iPhone.
 
 **How the amount reader was checked.** Three rounds of texts written to break it. Its 414 examples are in
 `packages/engines/test/fixtures/amounts.txt`; the last 150 were recorded from its own answers after reading them one
 by one, so they guard against change and prove nothing by themselves.
 
-**Next steps, in order.** The verdict of the stack proof (`FND-007`, row 16), then `WPK-010` and the rest of milestone
-A in the order of 07 §2, one tested slice per commit.
+**Left on purpose for WPK-014 (import).** Linking two rows that exist as one transfer, and keeping the bank's text and
+status on a transfer (`LED-005` acceptances 2 and 3); offering "always call it so" after a payee is renamed on an entry
+that has a bank text (`LED-007` acceptance 1); the bank's amount replacing an estimate (`CUR-003` acceptance 2).
+
+**Working in the tests of the app.** The clock of a widget test stands still and the ledger waits for real time: use
+`letLedgerWork` and `readLedger` of `app/test/phone.dart`. An unexplained hang means one is missing. Pictures of every
+screen: `cd app && env PICTURES=<folder> flutter test test/ui/pictures.dart`.
+
+**Next steps, in order.** `WPK-011` Currencies, in slices: engines, store, network, screens. Then `WPK-013` and the
+rest of milestone A in the order of 07 §2, one tested slice per commit.
 
 ### Handoff of 2026-12-21 (history: its steps are done)
 
