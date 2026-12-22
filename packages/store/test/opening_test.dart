@@ -23,7 +23,7 @@ void main() {
 
   Future<void> firstRun() async {
     final opened = await open(folder, vault) as StoreOpened;
-    await opened.store.identity.createOwner(owner, now: now);
+    await opened.store.identity.createOwner(owner, changeAt(0));
     await opened.store.close();
   }
 
@@ -211,7 +211,7 @@ void main() {
 
     test('without its pending writes goes to recovery', () async {
       final opened = await open(folder, vault) as StoreOpened;
-      await opened.store.identity.createOwner(owner, now: now);
+      await opened.store.identity.createOwner(owner, changeAt(0));
       final alone = newFolder();
       file(database).copySync('${alone.path}/$database');
       expect(await open(alone, vault), recovery(RecoveryReason.doesNotOpen));
@@ -294,9 +294,9 @@ void main() {
 
   test('an error holds no value of the user and no key', () async {
     final opened = await open(folder, vault) as StoreOpened;
-    await opened.store.identity.createOwner(owner, now: now);
+    await opened.store.identity.createOwner(owner, changeAt(0));
     await expectLater(
-      opened.store.identity.createOwner(owner, now: now),
+      opened.store.identity.createOwner(owner, changeAt(0)),
       throwsA(
         isA<StoreFailure>()
             .having((error) => error.code, 'code', 1555)
@@ -358,7 +358,7 @@ void main() {
       'no file holds a readable name, the pending writes included',
       () async {
         final opened = await open(folder, vault) as StoreOpened;
-        await opened.store.identity.createOwner(owner, now: now);
+        await opened.store.identity.createOwner(owner, changeAt(0));
         final names = folder.listSync().map((e) => e.uri.pathSegments.last);
         expect(names, contains('$database-wal'));
         expect(filesHolding(folder, owner.name), isEmpty);

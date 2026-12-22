@@ -37,6 +37,10 @@ rebuilt. The few that hold something the user made (`Setting`, `CaptureTemplate`
 all the same: [06-architecture.md](06-architecture.md) §9 lists its content table by table. They have
 their own primary key, shown in their table.
 
+**What a soft delete covers.** Deleting a transaction marks its own row, the other leg of a transfer and its fees, all
+with the same instant, so that "undo" finds exactly them. Its splits, tags and attachments keep their rows as they are
+and are read through their transaction only, never alone.
+
 ### 1.3 Invariants
 
 These hold after every write. Each has a test, and the nightly integrity check (see `ENG-014`) reports any breach.
@@ -185,8 +189,8 @@ newer version of the app; the user can add their own.* Source: research 07 §6.
 | `is_on_budget` | INTEGER | no | 1 = counts in its pocket's safe-to-spend |
 | `institution_name` | TEXT | yes | |
 | `capture_sender_key` | TEXT | yes | Links the account to `CaptureTemplate.sender_key` |
-| `icon` | TEXT | yes | |
-| `colour` | TEXT | yes | |
+| `icon` | TEXT | yes | The name of a picture of the app |
+| `colour` | TEXT | yes | The name of a colour of the app, e.g. `teal`, drawn for the light and the dark theme |
 | `sort_order` | INTEGER | no | |
 | `last_reconciled_on` | TEXT | yes | |
 | `last_reconciled_balance_minor` | INTEGER | yes | |
@@ -200,13 +204,13 @@ Index: `(household_id, archived_at, sort_order)`.
 
 | Column | Type | Null | Notes |
 |---|---|---|---|
-| `parent_id` | TEXT | yes | Null for a group. A child's parent must itself have no parent |
+| `parent_id` | TEXT | yes | References `Category.id`. Null for a group. A child's parent must itself have no parent |
 | `name` | TEXT | no | The user's own text once edited |
 | `name_key` | TEXT | yes | Translation key of a seeded category; cleared when the user renames it |
 | `kind` | TEXT | no | `expense`, `income`, `transfer` |
 | `nature` | TEXT | no | `fixed`, `essential`, `discretionary`. Suggestions to spend less only ever target `discretionary`. A category created by an import starts as `essential`, so nothing questions it until the user says it is discretionary |
-| `icon` | TEXT | no | |
-| `colour` | TEXT | no | |
+| `icon` | TEXT | no | The name of a picture of the app, e.g. `home` |
+| `colour` | TEXT | no | The name of a colour of the app |
 | `sort_order` | INTEGER | no | |
 | `is_system` | INTEGER | no | 1 for the built-in rows that cannot be deleted: Transfer, FX and fees, Untracked cash, Uncategorised |
 | `archived_at` | INTEGER | yes | |
@@ -217,8 +221,8 @@ Index: `(household_id, archived_at, sort_order)`.
 
 | Column | Type | Null | Notes |
 |---|---|---|---|
-| `display_name` | TEXT | no | e.g. "Carrefour" |
-| `default_category_id` | TEXT | yes | |
+| `display_name` | TEXT | no | e.g. "Carrefour". Unique per household, without regard to case or accents |
+| `default_category_id` | TEXT | yes | References `Category.id` |
 | `cancel_url` | TEXT | yes | Link to the merchant's own cancellation page, entered by the user |
 | `cancel_notes` | TEXT | yes | |
 
@@ -228,7 +232,7 @@ Index: `(household_id, archived_at, sort_order)`.
 
 | Column | Type | Null | Notes |
 |---|---|---|---|
-| `payee_id` | TEXT | no | |
+| `payee_id` | TEXT | no | References `Payee.id` |
 | `pattern` | TEXT | no | e.g. `CB CARREFOUR` |
 | `match_kind` | TEXT | no | `exact`, `prefix`, `contains` |
 | `origin` | TEXT | no | `user` or `learned` |
@@ -241,21 +245,21 @@ Index: `(household_id, pattern)`.
 
 | Column | Type | Null | Notes |
 |---|---|---|---|
-| `account_id` | TEXT | no | |
+| `account_id` | TEXT | no | References `Account.id` |
 | `date` | TEXT | no | The date of the purchase or movement |
 | `occurred_at` | INTEGER | yes | Instant, when known (quick add, notification) |
 | `booked_on` | TEXT | yes | The date the bank posted it, from a statement or import |
 | `amount_minor` | INTEGER | no | Signed, in the account's currency. Negative = money out |
-| `currency` | TEXT(3) | no | Always the account's currency |
+| `currency` | TEXT(3) | no | References `Currency.code`. Always the account's currency |
 | `original_amount_minor` | INTEGER | yes | What the merchant charged, when in another currency. Unsigned |
-| `original_currency` | TEXT(3) | yes | |
+| `original_currency` | TEXT(3) | yes | References `Currency.code` |
 | `fx_rate` | TEXT | yes | Realised or implied rate, derived from the two amounts |
 | `fx_source` | TEXT | yes | `statement`, `network`, `reference`, `derived`, `user` |
 | `fx_status` | TEXT | no | `none`, `estimated`, `realised`, `unconverted` |
 | `fx_rate_date` | TEXT | yes | The date of the rate used; can differ from `date` |
 | `reference_rate_id` | TEXT | yes | The yardstick `FxRate` row the realised rate is compared against |
-| `fee_of_id` | TEXT | yes | When set, this transaction is a fee belonging to that transaction. Fees are their own rows so balances and the "FX and fees" category stay exact |
-| `payee_id` | TEXT | yes | |
+| `fee_of_id` | TEXT | yes | References `Transaction.id`. When set, this transaction is a fee belonging to that transaction. Fees are their own rows so balances and the "FX and fees" category stay exact |
+| `payee_id` | TEXT | yes | References `Payee.id` |
 | `description_raw` | TEXT | yes | Text exactly as received from an import or a notification |
 | `note` | TEXT | yes | |
 | `status` | TEXT | no | `pending` (recorded, not yet seen on a statement), `cleared` (seen or confirmed), `reconciled` (inside a reconciled statement). All three count in the balance |
@@ -265,10 +269,10 @@ Index: `(household_id, pattern)`.
 | `import_hash` | TEXT | yes | Hash used by the duplicate guard |
 | `external_ref` | TEXT | yes | Reference given by the bank or the message |
 | `balance_after_minor` | INTEGER | yes | Account balance stated by the message, when present |
-| `transfer_peer_id` | TEXT | yes | The other leg of a transfer |
+| `transfer_peer_id` | TEXT | yes | References `Transaction.id`. The other leg of a transfer |
 | `jurisdiction_override` | TEXT(2) | yes | Place of spending when it differs from the account's country |
 | `is_reimbursable` | INTEGER | no | The user expects this money back |
-| `reimbursed_transaction_id` | TEXT | yes | The incoming transaction that repaid it |
+| `reimbursed_transaction_id` | TEXT | yes | References `Transaction.id`. The incoming transaction that repaid it |
 
 Constraints: `fx_status = 'none'` exactly when `original_currency` is null; a row has `transfer_peer_id` or
 `fee_of_id` or neither, never both.
@@ -282,8 +286,8 @@ has exactly one. Budgets and reports read splits, never transactions.*
 
 | Column | Type | Null | Notes |
 |---|---|---|---|
-| `transaction_id` | TEXT | no | |
-| `category_id` | TEXT | yes | Null = uncategorised |
+| `transaction_id` | TEXT | no | References `Transaction.id` |
+| `category_id` | TEXT | yes | References `Category.id`. Null = uncategorised |
 | `amount_minor` | INTEGER | no | Same sign and currency as the transaction |
 | `memo` | TEXT | yes | |
 | `category_source` | TEXT | no | `user`, `rule`, `payee_default`, `learned`, `words`, `starter`, `imported`, `none`. `words` and `starter` come from `ENG-026`; `imported` is a category the user had already chosen in the app they came from |
@@ -299,7 +303,7 @@ Indexes: `(transaction_id)`, `(category_id)`.
 
 | Column | Type | Null | Notes |
 |---|---|---|---|
-| `name` | TEXT | no | Unique per household, case-insensitive |
+| `name` | TEXT | no | Unique per household, without regard to case or accents. `store` compares the names when it writes one, as SQLite cannot |
 
 ### Entity: TransactionTag
 
@@ -307,8 +311,8 @@ Indexes: `(transaction_id)`, `(category_id)`.
 
 | Column | Type | Null | Notes |
 |---|---|---|---|
-| `transaction_id` | TEXT | no | |
-| `tag_id` | TEXT | no | Unique with `transaction_id` |
+| `transaction_id` | TEXT | no | References `Transaction.id` |
+| `tag_id` | TEXT | no | References `Tag.id`. Unique with `transaction_id` |
 
 ### Entity: Conversion
 
@@ -687,7 +691,7 @@ It is both the schedule and the audit log behind "was any reminder missed?".* So
 
 | Column | Type | Null | Notes |
 |---|---|---|---|
-| `currency` | TEXT(3) | no | Unique per household |
+| `currency` | TEXT(3) | no | References `Currency.code`. Unique per household |
 | `buffer_minor` | INTEGER | no | Money the user never wants safe-to-spend to count. 0 by default |
 | `sort_order` | INTEGER | no | Order of pockets on the home screen |
 | `is_hidden` | INTEGER | no | 1 hides the pocket from the home screen; its accounts stay in the ledger |

@@ -1,0 +1,256 @@
+// Drift reads these getters as descriptions and never runs them.
+// ignore_for_file: recursive_getters
+
+import 'package:drift/drift.dart';
+import 'package:engines/engines.dart';
+import 'package:store/src/tables/columns.dart';
+import 'package:store/src/tables/identity.dart';
+import 'package:store/src/tables/reference.dart';
+
+@DataClassName('PocketSettingRow')
+class PocketSettingTable extends SyncedTable {
+  @override
+  String get tableName => 'pocket_setting';
+
+  TextColumn get currency => text().references(CurrencyTable, #code)();
+  IntColumn get bufferMinor => integer()();
+  IntColumn get sortOrder => integer()();
+  BoolColumn get isHidden => boolean()();
+
+  @override
+  List<Set<Column<Object>>> get uniqueKeys => [
+    {householdId, currency},
+  ];
+}
+
+@DataClassName('AccountRow')
+@TableIndex(
+  name: 'account_order',
+  columns: {#householdId, #archivedAt, #sortOrder},
+)
+class AccountTable extends SyncedTable {
+  @override
+  String get tableName => 'account';
+
+  TextColumn get name => text()();
+  TextColumn get type => text()
+      .check(
+        type.isIn(const [
+          'cash', 'current', 'savings', 'card', 'wallet', 'loan', //
+        ]),
+      )
+      .map(const EnumConverter(AccountType.values))();
+  TextColumn get currency => text().references(CurrencyTable, #code)();
+  TextColumn get jurisdiction => text().check(isCountryCode(jurisdiction))();
+  TextColumn get convertibility => text()
+      .check(
+        convertibility.isIn(const [
+          'convertible', 'local_only', 'blocked', 'unknown', //
+        ]),
+      )
+      .map(const EnumConverter(Convertibility.values))();
+  IntColumn get openingBalanceMinor => integer()();
+  TextColumn get openingDate =>
+      text().check(isDay(openingDate)).map(const DayConverter())();
+  BoolColumn get isOnBudget => boolean()();
+  TextColumn get institutionName => text().nullable()();
+  TextColumn get captureSenderKey => text().nullable()();
+  TextColumn get icon => text().nullable()();
+  TextColumn get colour => text().nullable()();
+  IntColumn get sortOrder => integer()();
+  TextColumn get lastReconciledOn => text()
+      .check(isDay(lastReconciledOn))
+      .map(const DayConverter())
+      .nullable()();
+  IntColumn get lastReconciledBalanceMinor => integer().nullable()();
+  IntColumn get archivedAt =>
+      integer().map(const InstantConverter()).nullable()();
+}
+
+@DataClassName('CategoryRow')
+class CategoryTable extends SyncedTable {
+  @override
+  String get tableName => 'category';
+
+  TextColumn get parentId => text().nullable().references(CategoryTable, #id)();
+  TextColumn get name => text()();
+  TextColumn get nameKey => text().nullable()();
+  TextColumn get kind => text()
+      .check(kind.isIn(const ['expense', 'income', 'transfer']))
+      .map(const EnumConverter(CategoryKind.values))();
+  TextColumn get nature => text()
+      .check(nature.isIn(const ['fixed', 'essential', 'discretionary']))
+      .map(const EnumConverter(CategoryNature.values))();
+  TextColumn get icon => text()();
+  TextColumn get colour => text()();
+  IntColumn get sortOrder => integer()();
+  BoolColumn get isSystem => boolean()();
+  IntColumn get archivedAt =>
+      integer().map(const InstantConverter()).nullable()();
+}
+
+@DataClassName('PayeeRow')
+class PayeeTable extends SyncedTable {
+  @override
+  String get tableName => 'payee';
+
+  TextColumn get displayName => text()();
+  TextColumn get defaultCategoryId =>
+      text().nullable().references(CategoryTable, #id)();
+  TextColumn get cancelUrl => text().nullable()();
+  TextColumn get cancelNotes => text().nullable()();
+}
+
+@DataClassName('PayeeAliasRow')
+@TableIndex(name: 'payee_alias_pattern', columns: {#householdId, #pattern})
+class PayeeAliasTable extends SyncedTable {
+  @override
+  String get tableName => 'payee_alias';
+
+  TextColumn get payeeId => text().references(PayeeTable, #id)();
+  TextColumn get pattern => text()();
+  TextColumn get matchKind => text()
+      .check(matchKind.isIn(const ['exact', 'prefix', 'contains']))
+      .map(const EnumConverter(AliasMatch.values))();
+  TextColumn get origin => text()
+      .check(origin.isIn(const ['user', 'learned']))
+      .map(const EnumConverter(AliasOrigin.values))();
+}
+
+@DataClassName('TransactionRow')
+@TableIndex(name: 'transaction_account_date', columns: {#accountId, #date})
+@TableIndex(name: 'transaction_household_date', columns: {#householdId, #date})
+@TableIndex(name: 'transaction_payee_date', columns: {#payeeId, #date})
+@TableIndex(name: 'transaction_import_hash', columns: {#importHash})
+@TableIndex(
+  name: 'transaction_external_ref',
+  columns: {#accountId, #externalRef},
+)
+@TableIndex(name: 'transaction_peer', columns: {#transferPeerId})
+@TableIndex(name: 'transaction_status', columns: {#status})
+@TableIndex(name: 'transaction_history', columns: {#isHistory, #date})
+class TransactionTable extends SyncedTable {
+  @override
+  String get tableName => 'transaction';
+
+  TextColumn get accountId => text().references(AccountTable, #id)();
+  TextColumn get date => text().check(isDay(date)).map(const DayConverter())();
+  IntColumn get occurredAt =>
+      integer().map(const InstantConverter()).nullable()();
+  TextColumn get bookedOn =>
+      text().check(isDay(bookedOn)).map(const DayConverter()).nullable()();
+  IntColumn get amountMinor => integer()();
+  TextColumn get currency => text().references(CurrencyTable, #code)();
+  IntColumn get originalAmountMinor => integer().nullable()();
+  TextColumn get originalCurrency =>
+      text().nullable().references(CurrencyTable, #code)();
+  TextColumn get fxRate => text().nullable()();
+  TextColumn get fxSource => text()
+      .check(
+        fxSource.isIn(const [
+          'statement', 'network', 'reference', 'derived', 'user', //
+        ]),
+      )
+      .map(const EnumConverter(FxSource.values))
+      .nullable()();
+  TextColumn get fxStatus => text()
+      .check(
+        fxStatus.isIn(const [
+          'none', 'estimated', 'realised', 'unconverted', //
+        ]),
+      )
+      .map(const EnumConverter(FxStatus.values))();
+  TextColumn get fxRateDate =>
+      text().check(isDay(fxRateDate)).map(const DayConverter()).nullable()();
+  TextColumn get referenceRateId => text().nullable()();
+  TextColumn get feeOfId =>
+      text().nullable().references(TransactionTable, #id)();
+  TextColumn get payeeId => text().nullable().references(PayeeTable, #id)();
+  TextColumn get descriptionRaw => text().nullable()();
+  TextColumn get note => text().nullable()();
+  TextColumn get status => text()
+      .check(status.isIn(const ['pending', 'cleared', 'reconciled']))
+      .map(const EnumConverter(EntryStatus.values))();
+  TextColumn get source => text()
+      .check(
+        source.isIn(const [
+          'manual', 'import', 'migration', 'notification', //
+          'sms_notification', 'receipt', 'voice', 'share', 'pdf_statement', //
+          'bank',
+        ]),
+      )
+      .map(const EnumConverter(EntrySource.values))();
+  BoolColumn get isHistory => boolean()();
+  TextColumn get importBatchId => text().nullable()();
+  TextColumn get importHash => text().nullable()();
+  TextColumn get externalRef => text().nullable()();
+  IntColumn get balanceAfterMinor => integer().nullable()();
+
+  /// The two legs point at each other, so the link is checked once both are
+  /// written.
+  TextColumn get transferPeerId => text().nullable().references(
+    TransactionTable,
+    #id,
+    initiallyDeferred: true,
+  )();
+  TextColumn get jurisdictionOverride =>
+      text().check(isCountryCode(jurisdictionOverride)).nullable()();
+  BoolColumn get isReimbursable => boolean()();
+  TextColumn get reimbursedTransactionId =>
+      text().nullable().references(TransactionTable, #id)();
+
+  @override
+  List<String> get customConstraints => const [
+    "CHECK ((fx_status = 'none') = (original_currency IS NULL))",
+    'CHECK (transfer_peer_id IS NULL OR fee_of_id IS NULL)',
+  ];
+}
+
+@DataClassName('TransactionSplitRow')
+@TableIndex(name: 'split_transaction', columns: {#transactionId})
+@TableIndex(name: 'split_category', columns: {#categoryId})
+class TransactionSplitTable extends SyncedTable {
+  @override
+  String get tableName => 'transaction_split';
+
+  TextColumn get transactionId => text().references(TransactionTable, #id)();
+  TextColumn get categoryId =>
+      text().nullable().references(CategoryTable, #id)();
+  IntColumn get amountMinor => integer()();
+  TextColumn get memo => text().nullable()();
+  TextColumn get categorySource => text()
+      .check(
+        categorySource.isIn(const [
+          'user', 'rule', 'payee_default', 'learned', 'words', 'starter', //
+          'imported', 'none',
+        ]),
+      )
+      .map(const EnumConverter(CategorySource.values))();
+  IntColumn get confidenceBp =>
+      integer().check(confidenceBp.isBetweenValues(0, 10000)).nullable()();
+  IntColumn get confirmedAt =>
+      integer().map(const InstantConverter()).nullable()();
+  IntColumn get sortOrder => integer()();
+}
+
+@DataClassName('TagRow')
+class TagTable extends SyncedTable {
+  @override
+  String get tableName => 'tag';
+
+  TextColumn get name => text()();
+}
+
+@DataClassName('TransactionTagRow')
+class TransactionTagTable extends SyncedTable {
+  @override
+  String get tableName => 'transaction_tag';
+
+  TextColumn get transactionId => text().references(TransactionTable, #id)();
+  TextColumn get tagId => text().references(TagTable, #id)();
+
+  @override
+  List<Set<Column<Object>>> get uniqueKeys => [
+    {transactionId, tagId},
+  ];
+}

@@ -1,8 +1,8 @@
 /// Compares the exported tables with the ones docs/spec/02-data-model.md
 /// describes: the same columns, kinds, empty values, lists of values, primary
 /// keys and links, all strict, and the sync columns of §1.2 on every table
-/// marked "Synced: yes" (`FND-003`, acceptance 4). A table the code does not
-/// have yet is not a problem.
+/// marked "Synced: yes" (`FND-003`, acceptance 4). The indexes too. A table
+/// the code does not have yet is not a problem.
 library;
 
 import 'dart:convert';
@@ -105,15 +105,60 @@ Set<String> _listedValues(String notes) {
 }
 
 Map<String, Map<String, Column>> exportedTables(String schema) {
-  final fixed =
-      (jsonDecode(schema) as Map<String, Object?>)['fixed_sql']! as List;
   return {
-    for (final entity in fixed.cast<Map<String, Object?>>())
-      entity['name']! as String: _columns(
-        ((entity['sql']! as List).single as Map)['sql'] as String,
-      ),
+    for (final MapEntry(key: name, value: sql) in _statements(schema).entries)
+      if (sql.startsWith('CREATE TABLE')) name: _columns(sql),
   };
 }
+
+/// What creates each table and each index, by its name.
+Map<String, String> _statements(String schema) => {
+  for (final entity
+      in ((jsonDecode(schema) as Map<String, Object?>)['fixed_sql']! as List)
+          .cast<Map<String, Object?>>())
+    entity['name']! as String:
+        ((entity['sql']! as List).single as Map)['sql'] as String,
+};
+
+/// "Indexes: `(account_id, date)`, `(status)`." gives `account_id, date` and
+/// `status`.
+Map<String, Set<String>> describedIndexes(String markdown) => {
+  for (final section in markdown.split('### Entity: ').skip(1))
+    tableNameOf(section.split('\n').first.trim()): {
+      for (final list in RegExp(
+        r'^Index(?:es)?: ((?:`\([^)]+\)`[,.]?\s+)+)',
+        multiLine: true,
+      ).allMatches(section))
+        for (final one in RegExp(r'`\(([^)]+)\)`').allMatches(list[1]!))
+          one[1]!,
+    },
+};
+
+Map<String, Set<String>> exportedIndexes(String schema) {
+  final indexes = <String, Set<String>>{};
+  for (final sql in _statements(schema).values) {
+    final index = RegExp(r'^CREATE INDEX \w+ ON "?(\w+)"? \(([^)]*)\)')
+        .firstMatch(sql);
+    if (index == null) continue;
+    indexes.putIfAbsent(index[1]!, () => {}).add(index[2]!.replaceAll('"', ''));
+  }
+  return indexes;
+}
+
+List<String> compareIndexes({
+  required Map<String, Set<String>> described,
+  required Map<String, Set<String>> exported,
+  required Iterable<String> tables,
+}) => [
+  for (final table in tables) ...[
+    for (final columns
+        in described[table]?.difference(exported[table] ?? {}) ?? <String>{})
+      '$table has no index on ($columns)',
+    for (final columns
+        in exported[table]?.difference(described[table] ?? {}) ?? <String>{})
+      '$table has an index on ($columns) that is not in $spec',
+  ],
+];
 
 Map<String, Column> _columns(String createTable) {
   final key = RegExp(r'PRIMARY KEY \(([^)]*)\)').firstMatch(createTable);
@@ -141,12 +186,10 @@ Map<String, Column> _columns(String createTable) {
 
 /// The tables that SQLite would let take a fraction for an amount.
 List<String> looseTables(String schema) => [
-  for (final entity
-      in ((jsonDecode(schema) as Map<String, Object?>)['fixed_sql']! as List)
-          .cast<Map<String, Object?>>())
-    if (!RegExp(r'\) STRICT;?$')
-        .hasMatch(((entity['sql']! as List).single as Map)['sql'] as String))
-      '${entity['name']} is not strict',
+  for (final MapEntry(key: name, value: sql) in _statements(schema).entries)
+    if (sql.startsWith('CREATE TABLE') &&
+        !RegExp(r'\) STRICT;?$').hasMatch(sql))
+      '$name is not strict',
 ];
 
 List<String> compareTables({
@@ -190,9 +233,15 @@ void main() {
   final versions = readSchemas(Directory(schemas));
   final newest = (versions.keys.toList()..sort()).last;
   final exported = exportedTables(versions[newest]!);
-  final described = describedTables(File(spec).readAsStringSync());
+  final chapter = File(spec).readAsStringSync();
+  final described = describedTables(chapter);
   final problems = [
     ...compareTables(described: described, exported: exported),
+    ...compareIndexes(
+      described: describedIndexes(chapter),
+      exported: exportedIndexes(versions[newest]!),
+      tables: exported.keys,
+    ),
     ...looseTables(versions[newest]!),
   ]..forEach(stderr.writeln);
   stdout.writeln(

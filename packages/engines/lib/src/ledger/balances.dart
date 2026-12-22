@@ -1,0 +1,91 @@
+import 'package:engines/src/ledger/kinds.dart';
+import 'package:engines/src/money/currency.dart';
+import 'package:engines/src/money/money.dart';
+import 'package:engines/src/time/day.dart';
+
+/// What moved on an account on one day, all its transactions together.
+final class DayTotal {
+  const new(this.day, this.amount);
+
+  final Day day;
+  final Money amount;
+}
+
+/// The balance at the end of [day] (`ENG-001` rule 1).
+Money balanceOn(
+  Day day, {
+  required Money opening,
+  required Iterable<DayTotal> movements,
+}) => movements
+    .where((movement) => movement.day <= day)
+    .fold(opening, (total, movement) => total + movement.amount);
+
+/// An account with its balance on the day asked for.
+final class AccountState {
+  const new({
+    required this.balance,
+    required this.type,
+    required this.convertibility,
+    required this.isOnBudget,
+    required this.isArchived,
+  });
+
+  final Money balance;
+  final AccountType type;
+  final Convertibility convertibility;
+  final bool isOnBudget;
+  final bool isArchived;
+
+  bool get _isSpendable =>
+      isOnBudget &&
+      type != AccountType.loan &&
+      convertibility != Convertibility.blocked;
+}
+
+/// All the money held in one currency. Pockets are never added together
+/// (`ENG-001` rule 3).
+final class Pocket {
+  const new _({
+    required this.total,
+    required this.spendable,
+    required this.hasLocalOnly,
+  });
+
+  /// Every account that is not archived, savings and loans included.
+  final Money total;
+  final Money spendable;
+
+  /// Part of it stays in the country: the screen says "local only".
+  final bool hasLocalOnly;
+
+  Currency get currency => total.currency;
+}
+
+/// One pocket for each currency, in the order the accounts name them.
+List<Pocket> pocketsOf(Iterable<AccountState> accounts) {
+  final byCurrency = <String, List<AccountState>>{};
+  for (final account in accounts) {
+    if (account.isArchived) continue;
+    byCurrency
+        .putIfAbsent(account.balance.currency.code, () => [])
+        .add(account);
+  }
+  return [
+    for (final held in byCurrency.values)
+      Pocket._(
+        total: _sum(held),
+        spendable: _sum(
+          held.where((account) => account._isSpendable),
+          held.first.balance.currency,
+        ),
+        hasLocalOnly: held.any(
+          (account) => account.convertibility == Convertibility.localOnly,
+        ),
+      ),
+  ];
+}
+
+Money _sum(Iterable<AccountState> accounts, [Currency? currency]) => Money.sum(
+  accounts.map((account) => account.balance),
+  currency ?? accounts.first.balance.currency,
+);

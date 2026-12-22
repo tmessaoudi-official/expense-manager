@@ -1,0 +1,88 @@
+# An invented month, in the order it is typed. Amounts in minor units. The balances at the end were worked out by a
+# separate program, one row at a time. "gone" is typed, then deleted.
+account | courant | EUR | 152340
+account | livret | EUR | 500000
+account | especes | EUR | 4000
+account | dinars | TND | 350500
+pay | 2026-03-16 | courant | -783 | Boulangerie du Coin | food.bakery
+pay | 2026-03-29 | courant | -1537 | Pharmacie | health.pharmacy=-461 personal.household_goods=-1076
+pay | 2026-03-11 | dinars | -9090 | Pharmacie | health.pharmacy
+pay | 2026-03-31 | courant | -1022 | Pharmacie | health.pharmacy
+gone | 2026-03-18 | courant | -471 | Boulangerie du Coin | food.bakery
+gone | 2026-03-11 | courant | -2671 | Pharmacie | health.pharmacy
+move | 2026-03-27 | courant | especes | 6000 | 2026-03-28
+pay | 2026-03-31 | courant | -4999 | Opérateur | phone_and_internet.phone
+pay | 2026-03-21 | courant | -3674 | Pharmacie | health.pharmacy
+move | 2026-03-03 | courant | livret | 30000 | 2026-03-03
+pay | 2026-03-29 | dinars | -41380 | Marché | food.groceries=-19034 personal.household_goods=-22346
+pay | 2026-03-15 | courant | -7831 | Marché | food.groceries
+pay | 2026-03-11 | courant | -3157 | Marché | food.groceries
+pay | 2026-03-02 | dinars | -75470 | Marché | food.groceries
+pay | 2026-03-12 | courant | -666 | Boulangerie du Coin | food.bakery=-526 personal.household_goods=-140
+pay | 2026-03-20 | courant | -450 | Café de la Gare | food.coffee
+pay | 2026-03-26 | courant | -6610 | Station | transport.fuel
+pay | 2026-03-15 | courant | -915 | Boulangerie du Coin | food.bakery
+move | 2026-03-13 | livret | courant | 12050 | 2026-03-16
+pay | 2026-03-02 | courant | 245017 | Employeur | income.salary
+pay | 2026-03-06 | courant | -6007 | Station | transport.fuel
+pay | 2026-03-25 | courant | -581 | Boulangerie du Coin | food.bakery
+pay | 2026-03-09 | courant | 2990 | Boutique Azur | personal.clothes
+pay | 2026-03-07 | dinars | -11020 | Café de la Gare | food.coffee
+pay | 2026-03-15 | especes | -989 | Pharmacie | health.pharmacy
+pay | 2026-03-23 | especes | -829 | Pharmacie | health.pharmacy
+pay | 2026-03-01 | courant | -85000 | Agence du Port | housing.rent_or_mortgage
+pay | 2026-03-05 | courant | -568 | Café de la Gare | food.coffee=-369 personal.household_goods=-199
+pay | 2026-03-02 | courant | -322 | Boulangerie du Coin | food.bakery
+pay | 2026-03-04 | courant | -1168 | Pharmacie | health.pharmacy
+pay | 2026-03-07 | courant | -580 | Café de la Gare | food.coffee=-464 personal.household_goods=-116
+pay | 2026-03-10 | courant | -7373 | Marché | food.groceries
+pay | 2026-03-13 | especes | -1500 | Station | transport.fuel
+pay | 2026-03-17 | especes | -448 | Boulangerie du Coin | food.bakery
+pay | 2026-03-05 | especes | -1500 | Pharmacie | health.pharmacy
+pay | 2026-03-21 | courant | -778 | Boulangerie du Coin | food.bakery
+move | 2026-03-06 | courant | especes | 8000 | 2026-03-06
+pay | 2026-03-07 | courant | -5046 | Marché | food.groceries
+pay | 2026-03-25 | courant | -3867 | Marché | food.groceries
+pay | 2026-03-20 | dinars | -46550 | Station | transport.fuel
+pay | 2026-03-17 | especes | -1500 | Pharmacie | health.pharmacy
+pay | 2026-03-05 | courant | -1695 | Pharmacie | health.pharmacy
+pay | 2026-03-29 | especes | -1500 | Marché | food.groceries
+pay | 2026-03-21 | dinars | -35530 | Pharmacie | health.pharmacy
+pay | 2026-03-08 | courant | -767 | Café de la Gare | food.coffee
+pay | 2026-03-27 | dinars | -4470 | Boulangerie du Coin | food.bakery
+pay | 2026-03-06 | courant | -3889 | Station | transport.fuel
+pay | 2026-03-01 | courant | -5094 | Marché | food.groceries
+gone | 2026-03-26 | courant | -806 | Marché | food.groceries
+# day | courant | livret | especes | dinars
+balance | 2026-02-28 | 152340 | 500000 | 4000 | 350500
+balance | 2026-03-01 | 62246 | 500000 | 4000 | 350500
+balance | 2026-03-02 | 306941 | 500000 | 4000 | 275030
+balance | 2026-03-03 | 276941 | 530000 | 4000 | 275030
+balance | 2026-03-04 | 275773 | 530000 | 4000 | 275030
+balance | 2026-03-05 | 273510 | 530000 | 2500 | 275030
+balance | 2026-03-06 | 255614 | 530000 | 10500 | 275030
+balance | 2026-03-07 | 249988 | 530000 | 10500 | 264010
+balance | 2026-03-08 | 249221 | 530000 | 10500 | 264010
+balance | 2026-03-09 | 252211 | 530000 | 10500 | 264010
+balance | 2026-03-10 | 244838 | 530000 | 10500 | 264010
+balance | 2026-03-11 | 241681 | 530000 | 10500 | 254920
+balance | 2026-03-12 | 241015 | 530000 | 10500 | 254920
+balance | 2026-03-13 | 241015 | 517950 | 9000 | 254920
+balance | 2026-03-14 | 241015 | 517950 | 9000 | 254920
+balance | 2026-03-15 | 232269 | 517950 | 8011 | 254920
+balance | 2026-03-16 | 243536 | 517950 | 8011 | 254920
+balance | 2026-03-17 | 243536 | 517950 | 6063 | 254920
+balance | 2026-03-18 | 243536 | 517950 | 6063 | 254920
+balance | 2026-03-19 | 243536 | 517950 | 6063 | 254920
+balance | 2026-03-20 | 243086 | 517950 | 6063 | 208370
+balance | 2026-03-21 | 238634 | 517950 | 6063 | 172840
+balance | 2026-03-22 | 238634 | 517950 | 6063 | 172840
+balance | 2026-03-23 | 238634 | 517950 | 5234 | 172840
+balance | 2026-03-24 | 238634 | 517950 | 5234 | 172840
+balance | 2026-03-25 | 234186 | 517950 | 5234 | 172840
+balance | 2026-03-26 | 227576 | 517950 | 5234 | 172840
+balance | 2026-03-27 | 221576 | 517950 | 5234 | 168370
+balance | 2026-03-28 | 221576 | 517950 | 11234 | 168370
+balance | 2026-03-29 | 220039 | 517950 | 9734 | 126990
+balance | 2026-03-30 | 220039 | 517950 | 9734 | 126990
+balance | 2026-03-31 | 214018 | 517950 | 9734 | 126990

@@ -2,10 +2,17 @@
 /// (docs/spec/06-architecture.md §5). The tables themselves stay inside.
 library;
 
+export 'src/change.dart' show Change;
 export 'src/opening/cipher.dart'
     show CipherMissing, FileDoesNotOpen, StoreFailure, keyLength;
 export 'src/opening/key_vault.dart';
 export 'src/opening/open_store.dart';
+export 'src/repositories/account_repository.dart';
+export 'src/repositories/category_repository.dart'
+    hide insertStartingCategories;
+export 'src/repositories/entry_repository.dart';
 export 'src/repositories/identity_repository.dart';
+export 'src/repositories/payee_repository.dart';
 export 'src/repositories/setting_repository.dart';
+export 'src/repositories/tag_repository.dart';
 export 'src/store.dart' show Store;

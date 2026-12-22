@@ -17,11 +17,11 @@ is_running() {
 }
 is_running || die "The running app was not found, so its end could not be either."
 "$adb" shell input keyevent KEYCODE_HOME
-for _ in $(seq 15); do
-  "$adb" shell am kill "$name"
-  is_running || break
-  sleep 1
-done
+sleep 2
+# As the system does when memory runs out. "am kill" leaves the app alone on Android 7, and a forced stop would cancel
+# the task and the reminder.
+"$adb" shell kill -9 "$(awk -v name="$name" '$NF == name { print $2 }' processes.txt)"
+sleep 2
 if is_running; then die "The app is still running."; fi
 "$adb" shell ls "$data/files" >files.txt
 if grep -q proof_task files.txt; then die "The task ran before the app was closed."; fi

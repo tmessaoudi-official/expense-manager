@@ -55,10 +55,10 @@ void main() {
   });
 
   test('refuses another kind, another null and another list', () {
-    expect(
-      withChange(r'\"display_name\" TEXT', r'\"display_name\" INTEGER'),
-      hasLength(1),
-    );
+    expect(withChange(r'\"display_name\" TEXT', r'\"display_name\" INTEGER'), [
+      startsWith('member.display_name is'),
+      startsWith('payee.display_name is'),
+    ]);
     expect(
       withChange(r'\"bidi_marks\" TEXT NULL', r'\"bidi_marks\" TEXT NOT NULL'),
       hasLength(1),
@@ -67,7 +67,7 @@ void main() {
   });
 
   test('refuses another key, a lost link and a table that is not strict', () {
-    expect(withChange(') STRICT', ')'), hasLength(7));
+    expect(withChange(') STRICT', ')'), hasLength(16));
     expect(
       withChange(
         r'PRIMARY KEY (\"key\", \"valid_from\")',
@@ -75,9 +75,32 @@ void main() {
       ),
       [startsWith('parameter_value.valid_from is not in the primary key')],
     );
-    expect(withChange('REFERENCES household (id)', ''), [
-      'member.household_id points to null, not household.id',
+    expect(
+      withChange('REFERENCES household (id)', ''),
+      allOf(
+        hasLength(10),
+        contains('member.household_id points to null, not household.id'),
+      ),
+    );
+  });
+
+  test('refuses an index that is missing, or that nobody asked for', () {
+    List<String> compare(String table, Set<String> columns) => compareIndexes(
+      described: describedIndexes(chapter),
+      exported: {table: columns},
+      tables: [table],
+    );
+    expect(compare('payee_alias', {'household_id, pattern'}), isEmpty);
+    expect(compare('payee_alias', {'pattern'}), [
+      'payee_alias has no index on (household_id, pattern)',
+      'payee_alias has an index on (pattern) that is not in $spec',
     ]);
+    expect(compare('tag', {}), isEmpty);
+    expect(
+      describedIndexes(chapter)['transaction'],
+      hasLength(8),
+      reason: 'the list goes over two lines',
+    );
   });
 
   test('reads a list whose values are explained', () {

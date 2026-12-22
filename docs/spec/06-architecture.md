@@ -122,6 +122,9 @@ spaces.
 and pass through the duplicate guard (`ENG-006`) into one `saveTransactions` operation. A new way in is an adapter,
 never a second way to write.
 
+An entry that breaks an invariant is refused with everything that came with it. The database never sees the clock or
+makes an identifier: each write is given a `Change`, the instant, the user's day and a source of UUIDv7.
+
 **What the screens watch.** A screen listens to queries, and a saved change refreshes what depends on it.
 Safe-to-spend and the horizon are recomputed off the main thread, with `HorizonCache` drawn at once on the next start
 (`NFR-001`).

@@ -8,6 +8,20 @@ import 'package:store/store.dart';
 import 'package:test/test.dart';
 
 final now = DateTime.utc(2026, 12, 22, 9, 30);
+final today = Day(2026, 12, 22);
+
+int _identifiers = 0;
+
+/// The [minute]th minute after [now]. Identifiers grow in the order they are
+/// asked for, as real ones do.
+Change changeAt(int minute) => Change(
+  at: now.add(Duration(minutes: minute)),
+  today: today,
+  newId: () {
+    final number = (++_identifiers).toRadixString(16).padLeft(12, '0');
+    return '0198c0de-0000-7000-9000-$number';
+  },
+);
 
 /// Stands in for the phone's key storage. What a real Keystore or Keychain does
 /// is VER-001 and VER-014, not this.

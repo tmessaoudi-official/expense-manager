@@ -1,0 +1,201 @@
+import 'package:drift/drift.dart';
+import 'package:engines/engines.dart';
+import 'package:store/src/change.dart';
+import 'package:store/src/database.dart';
+
+/// A shop or a person (`LED-007`).
+final class Payee {
+  const new({
+    required this.id,
+    required this.name,
+    this.usualCategoryId,
+    this.aliases = const [],
+  });
+
+  final String id;
+  final String name;
+  final String? usualCategoryId;
+
+  /// How the bank writes it.
+  final List<String> aliases;
+}
+
+/// The new name of a payee is the one of another: they can only be merged.
+final class NameTaken implements Exception {
+  const new(this.by);
+
+  /// The one that has it.
+  final String by;
+
+  @override
+  String toString() => 'NameTaken';
+}
+
+final class PayeeRepository {
+  const new(this._db);
+
+  final StoreDatabase _db;
+
+  $PayeeTableTable get _payees => _db.payeeTable;
+  $PayeeAliasTableTable get _aliases => _db.payeeAliasTable;
+
+  /// Every payee, by name.
+  Stream<List<Payee>> watch() => _db.watching({_payees, _aliases}, () async {
+    final aliases = <String, List<String>>{};
+    final query = _db.select(_aliases)
+      ..where((row) => row.deletedAt.isNull())
+      ..orderBy([(row) => OrderingTerm(expression: row.id)]);
+    for (final row in await query.get()) {
+      aliases.putIfAbsent(row.payeeId, () => []).add(row.pattern);
+    }
+    return [
+      for (final row in await _rows())
+        Payee(
+          id: row.id,
+          name: row.displayName,
+          usualCategoryId: row.defaultCategoryId,
+          aliases: aliases[row.id] ?? const [],
+        ),
+    ]..sort((a, b) => foldName(a.name).compareTo(foldName(b.name)));
+  });
+
+  Future<void> setUsualCategory(String id, String? categoryId, Change change) =>
+      _change(
+        id,
+        PayeeTableCompanion(
+          defaultCategoryId: Value(categoryId),
+          updatedAt: Value(change.at),
+        ),
+      );
+
+  /// Gives the payee the name [name].
+  Future<void> rename(String id, String name, Change change) =>
+      _db.transaction(() async {
+        final clean = name.trim();
+        if (clean.isEmpty) throw ArgumentError.value(name, 'name');
+        for (final row in await _rows()) {
+          if (row.id != id && foldName(row.displayName) == foldName(clean)) {
+            throw NameTaken(row.id);
+          }
+        }
+        await _change(
+          id,
+          PayeeTableCompanion(
+            displayName: Value(clean),
+            updatedAt: Value(change.at),
+          ),
+        );
+      });
+
+  /// Gives every transaction whose bank text is [rawText] to the payee, and
+  /// remembers the text for the next ones. Returns how many there are.
+  Future<int> claim(String id, String rawText, Change change) =>
+      _db.transaction(() async {
+        final transactions = _db.transactionTable;
+        final changed =
+            await (_db.update(
+              transactions,
+            )..where((row) => row.descriptionRaw.equals(rawText))).write(
+              TransactionTableCompanion(
+                payeeId: Value(id),
+                updatedAt: Value(change.at),
+              ),
+            );
+        await (_db.update(_aliases)..where(
+              (row) =>
+                  row.pattern.equals(rawText) &
+                  row.matchKind.equalsValue(AliasMatch.exact) &
+                  row.payeeId.equals(id).not() &
+                  row.deletedAt.isNull(),
+            ))
+            .write(
+              PayeeAliasTableCompanion(
+                payeeId: Value(id),
+                origin: const Value(AliasOrigin.user),
+                updatedAt: Value(change.at),
+              ),
+            );
+        final known = _db.select(_aliases)
+          ..where(
+            (row) =>
+                row.pattern.equals(rawText) &
+                row.payeeId.equals(id) &
+                row.deletedAt.isNull(),
+          );
+        if ((await known.get()).isEmpty) {
+          await _db
+              .into(_aliases)
+              .insert(
+                PayeeAliasRow(
+                  id: change.newId(),
+                  householdId: await _db.household(),
+                  createdAt: change.at,
+                  updatedAt: change.at,
+                  payeeId: id,
+                  pattern: rawText,
+                  matchKind: AliasMatch.exact,
+                  origin: AliasOrigin.user,
+                ),
+              );
+        }
+        return changed;
+      });
+
+  /// Moves the transactions and the aliases of [from] to [into] and deletes it.
+  Future<void> merge({
+    required String from,
+    required String into,
+    required Change change,
+  }) => _db.transaction(() async {
+    if (from == into) throw ArgumentError.value(into, 'into', 'the same payee');
+    final (old, kept) = (await _row(from), await _row(into));
+    final transactions = _db.transactionTable;
+    await (_db.update(
+      transactions,
+    )..where((row) => row.payeeId.equals(from))).write(
+      TransactionTableCompanion(
+        payeeId: Value(into),
+        updatedAt: Value(change.at),
+      ),
+    );
+    await (_db.update(
+      _aliases,
+    )..where((row) => row.payeeId.equals(from))).write(
+      PayeeAliasTableCompanion(
+        payeeId: Value(into),
+        updatedAt: Value(change.at),
+      ),
+    );
+    await _change(
+      into,
+      PayeeTableCompanion(
+        defaultCategoryId: Value(
+          kept.defaultCategoryId ?? old.defaultCategoryId,
+        ),
+        updatedAt: Value(change.at),
+      ),
+    );
+    await _change(
+      from,
+      PayeeTableCompanion(
+        deletedAt: Value(change.at),
+        updatedAt: Value(change.at),
+      ),
+    );
+  });
+
+  Future<List<PayeeRow>> _rows() =>
+      (_db.select(_payees)..where((row) => row.deletedAt.isNull())).get();
+
+  Future<PayeeRow> _row(String id) => (_db.select(
+    _payees,
+  )..where((row) => row.id.equals(id) & row.deletedAt.isNull())).getSingle();
+
+  Future<void> _change(String id, PayeeTableCompanion values) async {
+    final query = _db.update(_payees)
+      ..where((row) => row.id.equals(id) & row.deletedAt.isNull());
+    if (await query.write(values) != 1) {
+      throw ArgumentError.value(id, 'id', 'no such payee');
+    }
+  }
+}

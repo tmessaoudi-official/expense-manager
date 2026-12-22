@@ -3,6 +3,11 @@
 library;
 
 export 'src/fx/conversion.dart';
+export 'src/ledger/balances.dart';
+export 'src/ledger/entry.dart';
+export 'src/ledger/kinds.dart';
+export 'src/ledger/names.dart';
+export 'src/ledger/starting_categories.dart';
 export 'src/money/amount_parser.dart';
 export 'src/money/amount_words.dart';
 export 'src/money/currency.dart';

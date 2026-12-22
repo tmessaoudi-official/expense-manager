@@ -1,6 +1,11 @@
 import 'package:store/src/database.dart';
+import 'package:store/src/repositories/account_repository.dart';
+import 'package:store/src/repositories/category_repository.dart';
+import 'package:store/src/repositories/entry_repository.dart';
 import 'package:store/src/repositories/identity_repository.dart';
+import 'package:store/src/repositories/payee_repository.dart';
 import 'package:store/src/repositories/setting_repository.dart';
+import 'package:store/src/repositories/tag_repository.dart';
 
 /// The open ledger. Everything the app reads or writes goes through one of
 /// these; nothing else of the database leaves this package.
@@ -11,6 +16,11 @@ final class Store {
 
   late final SettingRepository settings = SettingRepository(_db);
   late final IdentityRepository identity = IdentityRepository(_db);
+  late final AccountRepository accounts = AccountRepository(_db);
+  late final CategoryRepository categories = CategoryRepository(_db);
+  late final PayeeRepository payees = PayeeRepository(_db);
+  late final TagRepository tags = TagRepository(_db);
+  late final EntryRepository entries = EntryRepository(_db);
 
   /// Closes the file with its pending writes folded in.
   Future<void> close() => _db.close();

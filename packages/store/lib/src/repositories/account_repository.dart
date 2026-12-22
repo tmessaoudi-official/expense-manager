@@ -1,0 +1,252 @@
+import 'package:drift/drift.dart';
+import 'package:engines/engines.dart';
+import 'package:store/src/change.dart';
+import 'package:store/src/database.dart';
+
+/// Where money is held: a bank account, a card, a drawer (`LED-001`).
+final class Account {
+  const new({
+    required this.name,
+    required this.type,
+    required this.country,
+    required this.opening,
+    required this.openingDay,
+    this.id,
+    this.convertibility = Convertibility.unknown,
+    this.isOnBudget = true,
+    this.institution,
+    this.isArchived = false,
+  });
+
+  /// Null until it is saved.
+  final String? id;
+  final String name;
+  final AccountType type;
+
+  /// Of the institution, or where the cash is spent.
+  final String country;
+
+  /// What was on it at the end of the day before anything was recorded.
+  final Money opening;
+  final Day openingDay;
+  final Convertibility convertibility;
+  final bool isOnBudget;
+  final String? institution;
+  final bool isArchived;
+
+  Currency get currency => opening.currency;
+}
+
+typedef AccountBalance = ({Account account, Money balance});
+
+/// The currency of an account that has a transaction cannot change.
+final class CurrencyIsFixed implements Exception {
+  const new();
+
+  @override
+  String toString() => 'CurrencyIsFixed';
+}
+
+final class AccountRepository {
+  const new(this._db);
+
+  final StoreDatabase _db;
+
+  $AccountTableTable get _accounts => _db.accountTable;
+
+  /// Every account in the user's order, the archived ones last.
+  Stream<List<Account>> watch() =>
+      _db.watching({_accounts}, () async => (await _rows()).map(_of).toList());
+
+  /// Every account with its balance at the end of [day] (`ENG-001`).
+  Stream<List<AccountBalance>> watchBalances(Day day) =>
+      _db.watching({_accounts, _db.transactionTable}, () async {
+        final moved = await _dayTotals(day);
+        return [
+          for (final row in await _rows())
+            (
+              account: _of(row),
+              balance: balanceOn(
+                day,
+                opening: _of(row).opening,
+                movements: moved[row.id] ?? const [],
+              ),
+            ),
+        ];
+      });
+
+  /// Once it has a transaction, deleted ones included: an undo brings them back
+  /// in the currency they had.
+  Future<bool> isCurrencyFixed(String id) async {
+    final query = _db.select(_db.transactionTable)
+      ..where((row) => row.accountId.equals(id))
+      ..limit(1);
+    return (await query.get()).isNotEmpty;
+  }
+
+  /// Creates the account, or changes it when it has an identifier. The first
+  /// account in a currency opens its pocket.
+  Future<String> save(Account account, Change change) =>
+      _db.transaction(() async {
+        if (!account.currency.isAccountable) {
+          throw ArgumentError.value(account.currency, 'currency');
+        }
+        final household = await _db.household();
+        final id = account.id ?? change.newId();
+        final values = AccountTableCompanion(
+          name: Value(account.name),
+          type: Value(account.type),
+          currency: Value(account.currency.code),
+          jurisdiction: Value(account.country),
+          convertibility: Value(account.convertibility),
+          openingBalanceMinor: Value(account.opening.minor),
+          openingDate: Value(account.openingDay),
+          isOnBudget: Value(account.isOnBudget),
+          institutionName: Value(account.institution),
+          updatedAt: Value(change.at),
+        );
+        if (account.id == null) {
+          await _db
+              .into(_accounts)
+              .insert(
+                values.copyWith(
+                  id: Value(id),
+                  householdId: Value(household),
+                  createdAt: Value(change.at),
+                  sortOrder: Value(await _next(_accounts, _accounts.sortOrder)),
+                ),
+              );
+        } else {
+          final before = await _row(id);
+          if (before.currency != account.currency.code &&
+              await isCurrencyFixed(id)) {
+            throw const CurrencyIsFixed();
+          }
+          await _change(id, values);
+        }
+        await _openPocket(account.currency, household, change);
+        return id;
+      });
+
+  /// Hides the account from every list it could be picked from, and keeps its
+  /// history.
+  Future<void> archive(String id, Change change) => _change(
+    id,
+    AccountTableCompanion(
+      archivedAt: Value(change.at),
+      updatedAt: Value(change.at),
+    ),
+  );
+
+  Future<void> bringBack(String id, Change change) => _change(
+    id,
+    AccountTableCompanion(
+      archivedAt: const Value(null),
+      updatedAt: Value(change.at),
+    ),
+  );
+
+  /// Puts the accounts in the order of [ids].
+  Future<void> reorder(List<String> ids, Change change) =>
+      _db.transaction(() async {
+        for (final (index, id) in ids.indexed) {
+          await _change(
+            id,
+            AccountTableCompanion(
+              sortOrder: Value(index),
+              updatedAt: Value(change.at),
+            ),
+          );
+        }
+      });
+
+  Future<List<AccountRow>> _rows() {
+    final query = _db.select(_accounts)
+      ..where((row) => row.deletedAt.isNull())
+      ..orderBy([
+        (row) => OrderingTerm(expression: row.archivedAt.isNotNull()),
+        (row) => OrderingTerm(expression: row.sortOrder),
+        (row) => OrderingTerm(expression: row.id),
+      ]);
+    return query.get();
+  }
+
+  Future<AccountRow> _row(String id) =>
+      (_db.select(_accounts)..where((row) => row.id.equals(id))).getSingle();
+
+  Future<void> _change(String id, AccountTableCompanion values) async {
+    final query = _db.update(_accounts)..where((row) => row.id.equals(id));
+    if (await query.write(values) != 1) {
+      throw ArgumentError.value(id, 'id', 'no such account');
+    }
+  }
+
+  /// The movements of each account up to [day], one total per day.
+  Future<Map<String, List<DayTotal>>> _dayTotals(Day day) async {
+    final table = _db.transactionTable;
+    final sum = table.amountMinor.sum();
+    final query = _db.selectOnly(table)
+      ..addColumns([table.accountId, table.date, table.currency, sum])
+      ..where(
+        table.deletedAt.isNull() & table.date.isSmallerOrEqualValue('$day'),
+      )
+      ..groupBy([table.accountId, table.date, table.currency]);
+    final totals = <String, List<DayTotal>>{};
+    for (final row in await query.get()) {
+      totals
+          .putIfAbsent(row.read(table.accountId)!, () => [])
+          .add(
+            DayTotal(
+              row.readWithConverter(table.date)!,
+              Money(row.read(sum)!, Currency.of(row.read(table.currency)!)),
+            ),
+          );
+    }
+    return totals;
+  }
+
+  Future<void> _openPocket(
+    Currency currency,
+    String household,
+    Change change,
+  ) async {
+    final table = _db.pocketSettingTable;
+    await _db
+        .into(table)
+        .insert(
+          PocketSettingRow(
+            id: change.newId(),
+            householdId: household,
+            createdAt: change.at,
+            updatedAt: change.at,
+            currency: currency.code,
+            bufferMinor: 0,
+            sortOrder: await _next(table, table.sortOrder),
+            isHidden: false,
+          ),
+          mode: InsertMode.insertOrIgnore,
+        );
+  }
+
+  Future<int> _next(
+    TableInfo<Table, Object?> table,
+    GeneratedColumn<int> order,
+  ) async {
+    final last = order.max();
+    final row = await (_db.selectOnly(table)..addColumns([last])).getSingle();
+    return (row.read(last) ?? -1) + 1;
+  }
+
+  Account _of(AccountRow row) => Account(
+    id: row.id,
+    name: row.name,
+    type: row.type,
+    country: row.jurisdiction,
+    opening: Money(row.openingBalanceMinor, Currency.of(row.currency)),
+    openingDay: row.openingDate,
+    convertibility: row.convertibility,
+    isOnBudget: row.isOnBudget,
+    institution: row.institutionName,
+    isArchived: row.archivedAt != null,
+  );
+}

@@ -1,6 +1,8 @@
 import 'package:drift/drift.dart';
 import 'package:engines/engines.dart';
+import 'package:store/src/change.dart';
 import 'package:store/src/database.dart';
+import 'package:store/src/repositories/category_repository.dart';
 import 'package:store/src/tables/identity.dart';
 
 /// The person who uses the app.
@@ -47,9 +49,11 @@ final class IdentityRepository {
     );
   }
 
-  /// Saves the owner and their household, together or not at all.
-  Future<void> createOwner(Person person, {required DateTime now}) =>
+  /// Saves the owner, their household and the categories it starts with,
+  /// together or not at all.
+  Future<void> createOwner(Person person, Change change) =>
       _db.transaction(() async {
+        final now = change.at;
         await _db
             .into(_db.householdTable)
             .insert(
@@ -78,6 +82,12 @@ final class IdentityRepository {
                 currentCountry: person.country,
               ),
             );
+        await insertStartingCategories(
+          _db,
+          household: person.householdId,
+          language: person.locale.split('-').first,
+          change: change,
+        );
       });
 
   Person _of(MemberRow row) => Person(

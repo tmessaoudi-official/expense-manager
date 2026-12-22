@@ -147,11 +147,11 @@ void main() {
       country: owner.country,
     );
     await expectLater(
-      identity.createOwner(wrong, now: now),
+      identity.createOwner(wrong, changeAt(0)),
       throwsA(isA<SqliteException>()),
     );
     expect(await column('SELECT count(*) FROM household'), [0]);
-    await identity.createOwner(owner, now: now);
+    await identity.createOwner(owner, changeAt(0));
     expect(await column('SELECT count(*) FROM household'), [1]);
     expect(await column('SELECT created_at FROM member'), [
       now.millisecondsSinceEpoch,

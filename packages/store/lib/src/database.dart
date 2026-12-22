@@ -4,6 +4,7 @@ import 'package:store/src/reference_rows.dart';
 import 'package:store/src/tables/columns.dart';
 import 'package:store/src/tables/device.dart';
 import 'package:store/src/tables/identity.dart';
+import 'package:store/src/tables/ledger.dart';
 import 'package:store/src/tables/reference.dart';
 
 part 'database.g.dart';
@@ -17,6 +18,15 @@ part 'database.g.dart';
     HouseholdTable,
     MemberTable,
     SettingTable,
+    PocketSettingTable,
+    AccountTable,
+    CategoryTable,
+    PayeeTable,
+    PayeeAliasTable,
+    TransactionTable,
+    TransactionSplitTable,
+    TagTable,
+    TransactionTagTable,
   ],
 )
 class StoreDatabase extends _$StoreDatabase {
