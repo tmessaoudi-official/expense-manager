@@ -195,21 +195,21 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 | 5 | Signed commit + public remote | S | done | 8541d98 | - |
 | 6 | 6C certification + present | S | done | 5c222f6 | docs/report.html |
 | 7 | France-Tunisia multi-currency research + report section | M | done | 64c683c | docs/research/07*, docs/report.html |
-| 8 | Evidence refresh: versions, 08-intelligence, unread research | M | done | c593867 | docs/research/08-intelligence.md |
-| 9 | Spec checker, red first | S | done | adb3be5 | tools/** |
-| 10 | Spec README + 00-product + MVP scope ruling | M | done | c593867 | docs/spec/** |
-| 11 | Spec chapters 01 to 07 | L | done | caf8631 | docs/spec/** |
-| 12 | Sabotage check + repoint old files | S | done | 23afb31 | README.md, docs/research/** |
-| 13 | 6C certification + verification guide | S | done | 30535c2 | - |
-| 14 | Pass 2b: amend 00 to 04 for the 2026-11-29 20:49 rulings (no paid AI, receipts, migration import) | M | done | caf8631 | docs/spec/** |
-| 15 | WPK-001 Toolchain and builds | M | doing | f51ceed | tool/**, .github/** |
-| 16 | WPK-002 Stack proof on emulators | M | doing | 8dee90f | docs/spec/07-delivery.md |
-| 17 | WPK-003 Money, currencies, amount reader | L | doing | a356874 | packages/engines/** |
-| 18 | WPK-004 Encrypted database | L | doing | b9decc7 | packages/store/** |
-| 19 | WPK-005 App shell, French and English | L | doing | fc88f0b | app/** |
-| 20 | WPK-010 Ledger | L | doing | b1f5a0b | packages/store/**, app/lib/ui/** |
-| 21 | WPK-012 Quick add | M | doing | b1f5a0b | app/lib/ledger/**, app/lib/ui/entry/** |
-| 22 | WPK-011 Currencies | L | doing | 8072e01 | packages/engines/lib/src/fx/**, app/lib/rates/**, app/lib/ui/rates/** |
+| 8 | Evidence refresh: versions, 08-intelligence, unread research | M | done | b1fccab | docs/research/08-intelligence.md |
+| 9 | Spec checker, red first | S | done | dbdb7e5 | tools/** |
+| 10 | Spec README + 00-product + MVP scope ruling | M | done | b1fccab | docs/spec/** |
+| 11 | Spec chapters 01 to 07 | L | done | 25fdbef | docs/spec/** |
+| 12 | Sabotage check + repoint old files | S | done | a8be30f | README.md, docs/research/** |
+| 13 | 6C certification + verification guide | S | done | ce501c1 | - |
+| 14 | Pass 2b: amend 00 to 04 for the 2026-11-29 20:49 rulings (no paid AI, receipts, migration import) | M | done | 25fdbef | docs/spec/** |
+| 15 | WPK-001 Toolchain and builds | M | doing | 8de6a7d | tool/**, .github/** |
+| 16 | WPK-002 Stack proof on emulators | M | doing | 3c2cf86 | docs/spec/07-delivery.md |
+| 17 | WPK-003 Money, currencies, amount reader | L | doing | c034cf2 | packages/engines/** |
+| 18 | WPK-004 Encrypted database | L | doing | 7e8903b | packages/store/** |
+| 19 | WPK-005 App shell, French and English | L | doing | 03e7c10 | app/** |
+| 20 | WPK-010 Ledger | L | doing | a18067f | packages/store/**, app/lib/ui/** |
+| 21 | WPK-012 Quick add | M | doing | a18067f | app/lib/ledger/**, app/lib/ui/entry/** |
+| 22 | WPK-011 Currencies | L | doing | be9112f | packages/engines/lib/src/fx/**, app/lib/rates/**, app/lib/ui/rates/** |
 <!-- /progress-block -->
 
 Rows 15 to 21 are built and their acceptance tests pass on the build server. Row 22 is built in part: what it
@@ -282,10 +282,10 @@ app contacts. `tool/check code` runs everything a Linux machine can: 1,264 tests
 
 **What `WPK-011` still lacks.** The bank's line replacing an estimate (`CUR-003` acceptance 2, with `WPK-014`); a check
 that refuses sums of two currencies in the code (`CUR-001` acceptance 3: today such a sum is an error when it runs);
-the daily fetch while the app is closed (the pattern is in `8dee90f`; today rates are asked when the app comes to the
+the daily fetch while the app is closed (the pattern is in `3c2cf86`; today rates are asked when the app comes to the
 front); `CUR-006`; and the typed rate of "Needs input". Its screens were checked by their own tests and by eye. Nobody
 has yet tried to break them, nor broken their code on purpose to see the tests fail, as was done for `WPK-010` and
-`WPK-012` (35 findings, all but two fixed in `b1f5a0b`).
+`WPK-012` (35 findings, all but two fixed in `a18067f`).
 
 **What the build server proves at every change.** Formats, lint, the project's own checks, every test; a release for
 Android that starts on an Android 7.0 and an Android 16 emulator, whose database is unreadable without its key, opens
@@ -324,8 +324,8 @@ The spec is complete: `docs/spec/` 00 to 07, 296 items, checker at 0 findings. T
 - Gave the checker a self-test (`tools/test_spec_lint.py`): one deliberate break per rule, 33 tests. It exposed two
   rules the checker lacked: an item in two packages, and a package in another phase than its items.
 - Four independent readers then reviewed the whole spec against itself and against the source of the pinned packages:
-  47 findings, some of them the same defect seen twice, corrected in `caf8631` and `30535c2`. A final independent check then asked for three more corrections, made in
-  `30535c2`, and for two missing grades, added right after it.
+  47 findings, some of them the same defect seen twice, corrected in `25fdbef` and `ce501c1`. A final independent check then asked for three more corrections, made in
+  `ce501c1`, and for two missing grades, added right after it.
 - On 2026-12-22 the user answered every open choice. All 29 `DCN` items are ruled. The one that changed the plan is
   `DCN-029`: nothing is installed on an iPhone during step 1, and what needs a real one waits in `WPK-056`, whose
   hours do not cover it yet.
