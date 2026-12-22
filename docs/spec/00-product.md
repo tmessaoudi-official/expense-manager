@@ -187,10 +187,10 @@ it) or **Open** (needs a ruling; the spec says what it assumes meanwhile).
   setting.
 
 ### DCN-013 — Capture on iPhone in the first build
-- **Status:** Default
-- **Ruling:** Reading other apps' notifications is impossible on iPhone. In the first build an iPhone user
-  captures by quick add, receipt photo and file import. Capture through the Shortcuts "Transaction" automation
-  arrives in v1.
+- **Status:** Ruled
+- **Ruling:** Accepted 2026-12-22. Reading other apps' notifications is impossible on iPhone. In the first build an
+  iPhone user captures by quick add, receipt photo and file import. Capture through the Shortcuts "Transaction"
+  automation arrives in v1.
 
 ### DCN-014 — Step 1 trims
 - **Status:** Ruled
@@ -274,11 +274,11 @@ it) or **Open** (needs a ruling; the spec says what it assumes meanwhile).
   https://developers.google.com/ml-kit/android-data-disclosure, opened 2026-11-29]
 
 ### DCN-025 — A category is proposed without a model
-- **Status:** Default
-- **Ruling:** The category of a new expense comes from a fixed chain (`ENG-005`): the user's rules, the payee's
-  usual category, the payee's history, then the words of the label or of the receipt counted against the user's
-  own confirmed expenses (`ENG-026`), then a starter word list shipped with the app. A category is applied
-  only above a floor of evidence; below it the app offers choices and applies nothing. To be ratified.
+- **Status:** Ruled
+- **Ruling:** Accepted 2026-12-22. The category of a new expense comes from a fixed chain (`ENG-005`): the user's
+  rules, the payee's usual category, the payee's history, then the words of the label or of the receipt counted
+  against the user's own confirmed expenses (`ENG-026`), then a starter word list shipped with the app. A category
+  is applied only above a floor of evidence; below it the app offers choices and applies nothing.
 
 ### DCN-026 — The receipt photo is kept
 - **Status:** Ruled
@@ -306,5 +306,6 @@ it) or **Open** (needs a ruling; the spec says what it assumes meanwhile).
 - **Ruling:** 2026-12-22. Android only for now. No install on an iPhone and no paid Apple account until step 1 is
   done; only the automatic iPhone build is kept passing. This narrows `DCN-001`: until then the iPhone app is built
   and not run by anyone. Its automatic tests may run in Apple's simulator where that is free, but nothing waits for
-  them. Everything a real iPhone must show is gathered in one task after step 1 [VERIFY: VER-014]. The accepted
+  them. What a real iPhone must show is gathered in two tasks of one package after step 1
+  [VERIFY: VER-008] [VERIFY: VER-014]. The accepted
   cost: a problem on iPhone may surface late.

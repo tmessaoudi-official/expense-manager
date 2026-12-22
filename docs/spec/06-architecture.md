@@ -392,7 +392,7 @@ twice, a trip across time zones, a month with three paydays. So next to them run
 | Household | §10.2: 400 days with a fixed seed on every change, 50 random seeds every night | Both |
 | Screens | Golden images in French, English and a right-to-left test locale, light and dark, largest text size | Every change |
 | On an Android phone | Encryption, reminders with the app closed, capture after a restart, restore of a backup | Before each milestone |
-| On an iPhone | `VER-014` | After step 1 (`DCN-029`) |
+| On an iPhone | `VER-008` and `VER-014` | After step 1 (`DCN-029`) |
 
 Each guardrail has one named test. The work package that writes it is in [07-delivery.md](07-delivery.md) §2.
 

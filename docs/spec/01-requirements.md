@@ -678,7 +678,7 @@ later are at feature level: a title, a phase and a short description.
 - **Android:** Reminders for bills to pay, trials, cancel-by dates and missed payments, at the user's chosen
   time [VERIFY: VER-006].
 - **iOS:** Same reminders. At most 48 are handed to the system at once; the app tops them up when opened and
-  from its daily background refresh [VERIFY: VER-006].
+  from its daily background refresh. A real iPhone shows it after step 1 (`DCN-029`).
 - **Acceptance:**
   1. Every test vector of `ENG-012` passes.
   2. After a restart or a time-zone change, the scheduled set equals the wanted set: at once on Android, at the

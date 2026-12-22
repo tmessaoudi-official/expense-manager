@@ -335,8 +335,9 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
 - **Rules:**
   1. Reminders are **derived**, not stored: the wanted set is recomputed from the database every time.
   2. Recompute on: app start, any change to a series, occurrence, snooze or reminder setting, and once a day from a
-     background task. On Android also on a device restart and on a time-zone change. iPhone tells a closed app of
-     neither, so there the correction comes at the next opening or refresh.
+     background task. On Android also on a device restart and on a time-zone change. iPhone is assumed to tell a
+     closed app of neither (not tested; observed after step 1, `DCN-029`), so there the correction comes at the next
+     opening or refresh.
   3. Wanted set for the next 60 days: a bill the user must pay, `reminder_lead_days` before
      and on the due date; an automatic charge, the day before; both only when `Series.is_reminder_on` is set; a
      trial ending, 3 days and 1 day before; a cancel-by date, 7 days and 1 day before; a planned cancellation

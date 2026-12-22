@@ -45,7 +45,7 @@ the next. An item counts as done only when its last part is.
 | `SET-002`: every section of Settings | Its feature | Only the sections whose feature exists are shown | Each package adds its own |
 | `TRU-004` acceptance 2: no amount in a notification | Notifications | The setting exists and is tested | WPK-022 |
 | `TRU-006`: erases reminders and pending captures | Reminders, capture | Everything that exists is erased. A test lists the tables and keys, so a new one cannot be forgotten | WPK-022, WPK-024 |
-| Everything stated in an `iOS` field, and `TRU-002` acceptance 1: a backup restores on the other platform | A real iPhone (`DCN-029`) | It is written, its shared part is tested, and the iPhone build passes. Nothing is claimed about a real iPhone | WPK-056, by `VER-008` and `VER-014` |
+| Everything stated in an `iOS` field, the iPhone half of `OBL-003` acceptance 2, and `TRU-002` acceptance 1: a backup restores on the other platform | A real iPhone (`DCN-029`) | It is written, except the iPhone receipt reader (06 §6.2), its shared part is tested, and the iPhone build passes. Nothing is claimed about a real iPhone | WPK-056, by `VER-008` and `VER-014` |
 | `ENG-017` rule 1: a figure in a notification comes from the registry | The fact registry | Reminder, shortfall and capture texts use templates filled by the engines | WPK-030, which moves them onto the registry |
 
 The guards written by WPK-030 run again at the end of each package that adds something they watch. A guard that passed
@@ -67,9 +67,9 @@ Of the planned total, Foundations is 112 / 184 / 306 and step 1 is 550 / 941 / 1
 
 Two warnings on these figures. The research estimated notification capture and receipts with ready-made packages.
 Reading their source showed that capture needs a service of our own and that the iPhone reader may too
-([06-architecture.md](06-architecture.md) §6). The hours of WPK-017 and WPK-024 have not been raised for it, so read
-their pessimistic figure first. And at ten hours a week, step 1 takes about two years: the milestones matter more than
-the total.
+([06-architecture.md](06-architecture.md) §6). The hours of WPK-024, and of WPK-056 where the iPhone reader is built
+(`DCN-029`), have not been raised for it, so read their pessimistic figure first. And at ten hours a week, step 1
+takes about two years: the milestones matter more than the total.
 
 ## 2. Work packages
 
@@ -456,7 +456,8 @@ Done when: every vector of `ENG-023` passes.
 - **Hours:** 11 / 25 / 52
 - **Requirements:** none of its own
 
-Builds: the same reserve as `WPK-041`, for step 2.
+Builds: the same reserve as `WPK-041`, for step 2, and the iPhone receipt reader of
+[06-architecture.md](06-architecture.md) §6.2, which the iPhone build lacks until then.
 
 It starts with the first install on a real iPhone, `VER-014` and `VER-008`. That work was planned inside `WPK-001` and
 step 1; `DCN-029` moved it here and no hours were moved with it, so read the pessimistic figure of this package.
@@ -581,12 +582,19 @@ If no: a total below 9500 is shown empty as well.
 - **Phase:** MVP-2
 - **Exit:** On one iPhone, installed after step 1: the encrypted database opens from the interface and from the daily
   refresh, and migrates once with its rows intact; 48 of 70 wanted reminders are waiting, and over 7 days with the app
-  closed each is seen within 15 minutes of its time; what a time-zone change does to them is written down; each iPhone
-  reader is scored on the 20 receipts of `VER-010`, on the phone itself, and one is chosen by the same rule; a backup
-  made on Android is restored. Package WPK-056.
+  closed each is seen within 15 minutes of its time; what a time-zone change and a restart do to them is written down;
+  each iPhone reader is scored on the 20 receipts of `VER-010`, on the phone itself, and one is chosen by the same
+  rule; a backup made on Android is restored, and one made on the iPhone is restored on Android. Also seen there: Face
+  ID or Touch ID opens the lock, and the app's PIN works when it fails; the task switcher shows no amount; the refresh
+  opens the database with the phone locked, and stops quietly after a restart until the first unlock; what a reinstall
+  finds in the Keychain is written down; a device backup holds neither the database nor the key; a file comes in
+  through the Files picker and goes out through the share sheet, and a photo comes in through the camera and the
+  gallery; the main screens are used with VoiceOver and at the largest text size; the targets of `NFR-001` are
+  measured. Package WPK-056.
 
-If no: the part that fails is named in the iPhone settings page, and its fallback in
-[06-architecture.md](06-architecture.md) §12 is taken.
+If no: the part that fails is named in the iPhone settings page. For the database, its key and the reader, the row of
+[06-architecture.md](06-architecture.md) §12 is taken. That table has no iPhone answer for the other parts: what
+replaces them is put to the user.
 
 ## 4. Risks
 
@@ -598,10 +606,10 @@ Ordered by what would hurt most. The research registers (06 §5 and 07 §9.4) ho
 | An amount is stored wrong, silently: three decimals for the dinar, none for the yen, a rate divided twice | A balance differs from the bank by a factor of 10 or 1000 | One currency table, one parser, one money type, vectors that break when the division is removed or doubled, weekly comparison with the old app |
 | The stack does not hold on a phone | `VER-001` fails | Proven before any feature, with a named fallback |
 | Reminders do not fire on some phones | `VER-006` fails, or the "You may have missed" card fills up | Scheduled ahead, compared at each opening, never claimed as delivered |
-| Native code costs more than planned: capture, and perhaps the iPhone reader | WPK-024 or WPK-017 passes its likely figure | Both can stop halfway: file import and quick add with a photo already work |
+| Native code costs more than planned: capture, and perhaps the iPhone reader | WPK-024 or WPK-056 passes its likely figure | Both can stop halfway: file import and quick add with a photo already work |
 | Receipts read badly, Arabic above all | `VER-010` | Total first, empty rather than wrong, the photo kept |
 | The rate service stops or its terms change | No new rate for 7 days | Stored rates, typed rates, two other sources behind the same interface |
-| Problems on a real iPhone surface late, because none is used during step 1 (`DCN-029`) | The iPhone build is red for more than a week, or `VER-014` fails | Built every night, free for a public repository. Shared code keeps the native part small. What is unproven is listed in one place, `VER-014` |
+| Problems on a real iPhone surface late, because none is used during step 1 (`DCN-029`) | The iPhone build is red for more than a week, or `VER-014` fails | Built every night, free for a public repository. Shared code keeps the native part small. What is unproven is listed in two tasks of one package, `VER-008` and `VER-014` in WPK-056 |
 | Suggestions annoy instead of help | Several types muted in the first month | At most three a week, muted after three refusals, judged on shortfalls avoided (`DCN-011`) |
 | Private data reaches the public repository | A real file in a change | An ignored folder, a check on the build server, invented test files only |
 | French rules applied to Tunisian spending | A French reference on a dinar expense | Country on every payee and rule from the first version (`GRD-014`) |
@@ -611,7 +619,6 @@ Ordered by what would hurt most. The research registers (06 §5 and 07 §9.4) ho
 | Question | Why it matters | State |
 |---|---|---|
 | Real files for `VER-010` and `VER-011` | WPK-006 cannot start without them | **Waiting.** One export, one backup and 20 receipt photos, kept in `samples/`, never committed |
-| `DCN-013` and `DCN-025`, and the "You may have missed" card of `OBL-003` | The last choices that are still the author's picks | **Waiting** for a yes or a change |
 | How a real iPhone is reached after step 1 | A free Apple account means a new install from a Mac every 7 days. A paid one is a yearly cost, against `DCN-021` as written | Asked when step 1 is done (`DCN-029`) |
 | Milestones B and C | Committed only up to milestone A (`DCN-015`) | Ruled on at the exit of milestone A |
 

@@ -7,7 +7,7 @@
 - [2026-11-01 22:25] AGREED: Deliverable: rich HTML artifact (docs/report.html, published privately) plus a standalone repo with GPG-signed commits (personal key 0C537690706EB7F5).
 - [2026-11-01 22:25] AGREED: Remote: PUBLIC GitHub repo tmessaoudi-official/expense-manager so GitHub Actions CI stays free.
 - [2026-11-01 22:25] AGREED: Certification tier: advisor() only for this task's gates.
-- [2026-11-01 22:51] ASSUMED (review): Sync and household features placed in v2 (roadmap) rather than v1 (product research) because they are the largest cost and depend on the sync decision D3. Alternatives: v1 as in 04-product.md.
+- [2026-11-01 22:51] AGREED (ratified 2026-11-29 15:20): Sync and household features placed in v2 (roadmap) rather than v1 (product research) because they are the largest cost and depend on the sync decision D3. Alternatives: v1 as in 04-product.md.
 - [2026-11-01 23:10] AGREED: Primary use is France + Tunisia (EUR and TND), possibly more countries/currencies later; multi-currency is core, not optional. Extend research and report with a France-Tunisia cross-border section.
 - [2026-11-29 15:20] AGREED: Spec depth: Foundations + daily-driver MVP build-ready (requirement IDs, acceptance criteria, schema, screens); v1 at feature level; v2+ as outline. Sync and household stay in v2 - this ratifies the 2026-11-01 22:51 ASSUMED entry.
 - [2026-11-29 15:20] AGREED: Platform: Flutter, Android first; iPhone must be supported too (iOS is a committed target, not optional - parity in v1, every MVP requirement states its iOS behaviour).
@@ -16,7 +16,7 @@
 - [2026-11-29 15:25] AGREED: Cloud-dependent intelligence (free-form questions, AI-written wording) waits for v1; the MVP ships the on-device half of all four pillars. Approved with the Pass 2 plan.
 - [2026-11-29 15:25] AGREED: Working method for Pass 2: small product defaults (thresholds, tab order, wording) are picked by Claude and listed in 07-delivery under 'Defaults to ratify'; scope-changing choices stop for a ruling. Research agent runs on sonnet; 3C tier advisor only.
 - [2026-11-29 15:44] AGREED: MVP scope: two steps, both build-ready in the spec. Step 1 (MVP-1) = daily-driver base + iPhone + Foresight + Coach core (framework, proof ledger, first detectors) + 'Can I afford it?' + Worth-it core; estimate 412/710/1217 h. Step 2 (MVP-2), built after about a month of real data = recurring auto-detection, budget proposals, month in review, goals, fixed question patterns, value insights, personal inflation; estimate 94/170/285 h. Hours are Speculative.
-- [2026-11-29 16:03] ASSUMED (review): Spec chapters written so far: docs/spec README, 00-product, 01-requirements, 02-data-model, 03-engines, 04-intelligence (191 items, 38 tables). Author picks are the DCN items marked Default in 00-product (DCN-006, 010-014, 016, 018-020) — because each follows a recorded ruling or the research; alternatives are listed in each item. OPEN for the user: DCN-015 (step 1 rebuilt bottom-up is 465/792/1351 h against the ruled 412/710/1217) and DCN-017 (licence). STILL TO WRITE: 05-ux, 06-architecture, 07-delivery (WPK, VER-001..009, phase budget table), README phase table (MVP-1/MVP-2), checker self-test with one mutation per rule, repoint of root README and research banners, 6C. Checker is red until 05-07 exist.
+- [2026-11-29 16:03] AGREED (ratified ASSUMED, 2026-12-22): Spec chapters written so far: docs/spec README, 00-product, 01-requirements, 02-data-model, 03-engines, 04-intelligence (191 items, 38 tables). Author picks are the DCN items marked Default in 00-product (DCN-006, 010-014, 016, 018-020) — because each follows a recorded ruling or the research; alternatives are listed in each item. OPEN for the user: DCN-015 (step 1 rebuilt bottom-up is 465/792/1351 h against the ruled 412/710/1217) and DCN-017 (licence). STILL TO WRITE: 05-ux, 06-architecture, 07-delivery (WPK, VER-001..009, phase budget table), README phase table (MVP-1/MVP-2), checker self-test with one mutation per rule, repoint of root README and research banners, 6C. Checker is red until 05-07 exist.
 - [2026-11-29 20:49] AGREED: Intelligence must cost nothing to run: the four pillars stay as specified (on-device, no fees); every item that needs a paid cloud model (COA-007, ASK-003, QRY-009) is removed from the planned phases. Receipts, category suggestion and money-manager import join step 1 (MVP-1).
 - [2026-11-29 20:49] AGREED: Import from an existing money manager: a generic column mapper plus a ready-made preset for Money Manager (Realbyte), the app the user uses today.
 - [2026-11-29 20:49] AGREED: Receipt reading depth: total + optional lines - shop, date, total, currency, VAT and timbre fiscal give one expense with a suggested category; recognised lines are listed and can be moved to another category by hand.
@@ -34,7 +34,7 @@
 - [2026-12-21 23:18] AGREED (ratified ASSUMED, 2026-12-22): One rate host, api.frankfurter.dev; FxRate.published_value and published_unit become nullable and are filled only by an adapter that reads the source's own table - because the live response carries only a normalised rate, and dividing the bank page's EUR and JPY figures by their unit gives exactly the same numbers; advisor agreed 2026-12-21. Alternatives: scrape www.bct.gov.tn as well; keep the columns mandatory and reconstruct them.
 - [2026-12-21 23:18] AGREED (ratified ASSUMED, 2026-12-22): Notification capture uses a small Kotlin service of the app instead of notification_listener_service - because that package reads every app's notifications, keeps nothing while the app is closed and cannot filter before Dart (read in its source); advisor agreed 2026-12-21. Alternatives: use or fork the package.
 - [2026-12-21 23:18] AGREED (ratified ASSUMED, 2026-12-22): The receipt reader sits behind an interface returning text lines; Tesseract is the Android candidate and Apple's reader the iPhone candidate, chosen by VER-010 - because tesseract_ocr ignores its page options on Android and its iPhone packaging looks broken; advisor agreed 2026-12-21. Alternatives: rely on tesseract_ocr on both; own channel on both now.
-- [2026-12-21 23:18] ASSUMED (review): A passed reminder whose item is still open is listed in 'You may have missed' unless it is still in the tray or was opened - because the system cannot tell a dismissed reminder from one that never fired; advisor agreed 2026-12-21. Alternatives: call it missed only when proven, which no API allows.
+- [2026-12-21 23:18] AGREED (ratified ASSUMED, 2026-12-22): A passed reminder whose item is still open is listed in 'You may have missed' unless it is still in the tray or was opened - because the system cannot tell a dismissed reminder from one that never fired; advisor agreed 2026-12-21. Alternatives: call it missed only when proven, which no API allows.
 - [2026-12-21 23:35] AGREED (ratified ASSUMED, 2026-12-22): Receiving a shared file or image on iPhone moves to v1 (CAP-014); Android keeps it in step 1 - because it needs a native share extension (read in the package's source), which the spec places in v1; advisor agreed 2026-12-21. Alternatives: build the extension in step 1 and add its hours.
 - [2026-12-21 23:35] AGREED (ratified ASSUMED, 2026-12-22): Screenshots are always blocked on Android 7 to 12 - because one system flag there both hides the task-switcher picture (TRU-001) and blocks screenshots; advisor agreed 2026-12-21. Alternatives: allow both on those versions and weaken TRU-001.
 - [2026-12-21 23:35] AGREED (ratified ASSUMED, 2026-12-22): Reminders are a switch per bill, off by default for automatic charges; the amount tolerance of 30 % is fixed, not a setting - because ENG-012 already said 'only when asked' and no screen offered the tolerance; advisor agreed 2026-12-21. Alternatives: remind for every bill; add the tolerance to the bill form.
@@ -55,6 +55,9 @@
 - [2026-12-22 00:08] AGREED: Coach rules accepted: DCN-006, DCN-010, DCN-011, DCN-012 and DCN-027; and (ratified ASSUMED) paid-cloud items COA-007, ASK-003, QRY-009 stay in phase Later until a free model can run on the phone.
 - [2026-12-22 00:08] AGREED: (ratified ASSUMED) Milestone A ends after four matching weekly checks in a row with the old app, then 14 days with only the new one.
 - [2026-12-22 00:08] AGREED: All starting values of docs/spec/07-delivery.md section 6 accepted, the nature of the seeded categories, the fixed 30 % tolerance and app lock off included.
+- [2026-12-22 00:21] AGREED: DCN-025 accepted: a category is filled in only above a floor of evidence; below it the app offers choices and applies nothing.
+- [2026-12-22 00:21] AGREED: (ratified ASSUMED) The card 'You may have missed' lists an open item whose reminder passed, until it is settled or the card is closed (OBL-003).
+- [2026-12-22 00:21] AGREED: DCN-013 accepted: on iPhone, automatic capture through Shortcuts waits until v1.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -152,21 +155,19 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 <!-- /progress-block -->
 ### Blocked
 ### Needs input
-Answered on 2026-12-22 and logged above: hours, iPhone, share sheet, screenshots, licence, technical choices, step 1
-limits, coach rules, end of milestone A, starting values. Still open:
+Every open choice was answered on 2026-12-22 and is logged above. One thing is left, and only the user can do it:
 
-- **Three behaviours still to accept or change.** (1) `DCN-025`: when the evidence for a category is thin, offer
-  choices and fill in nothing. (2) The card "You may have missed" for a reminder nobody can prove was seen
-  (`OBL-003`). (3) `DCN-013`: on iPhone, automatic capture through Shortcuts waits until v1.
 - **Files from the user's phone**, kept in `samples/`, never committed: a Money Manager `.xlsx` export and
-  `.mmbak` backup (`VER-011`), and 20 real receipts, Arabic ones included (`VER-010`). `WPK-006` waits for them.
+  `.mmbak` backup (`VER-011`), and 20 real receipts, at least 8 Tunisian and 4 with Arabic text (`VER-010`).
+  `WPK-006` waits for them; `WPK-001` to `WPK-005` do not.
 
 ### Needs research
 - Commercial aggregator quotes; Play stance on notification-listener access; Drift+PowerSync+SQLite3MC triple (Phase 0 spike).
 - Money Manager (Realbyte) export: column layout, how transfers and currencies are written, and the header names
   when the phone is in French. One third-party page only; Realbyte's help returns HTTP 403.
 - Whether Apple's built-in text reader reads Arabic (its documentation gave no language list), and how accurate
-  Tesseract is on real receipts. Both are `VER-010`.
+  Tesseract is on real receipts. The first is `VER-014`, after
+  step 1 (`DCN-029`); the second is `VER-010`.
 - Why the rate service has no row for 17 December 2026 for the Tunisian central bank (`VER-005`).
 ### Fragile
 - Usage limits cut both spec sessions on 2026-11-29. Figures computed in a session (hours, pins) must be written
@@ -207,10 +208,9 @@ The spec is complete: `docs/spec/` 00 to 07, 296 items, checker at 0 findings. T
 
 **Next steps, in order**
 
-1. The user answers what is left under "Needs input" above. None of it blocks `WPK-001` to `WPK-005`.
-2. `WPK-001` and `WPK-002` (07 §2): the toolchain and the stack proof, on a real Android phone. `WPK-002` ends with a
+1. `WPK-001` and `WPK-002` (07 §2): the toolchain and the stack proof, on a real Android phone. `WPK-002` ends with a
    written "go" or "no". Its code is thrown away.
-3. `WPK-006` as soon as the user's files are in `samples/`.
+2. `WPK-006` as soon as the user's files are in `samples/`.
 
 07 was first produced by a script from the tables below; from now on it is edited by hand. Those tables are history.
 Where they differ from 07, 07 wins.
