@@ -83,6 +83,8 @@
 - [2026-12-22 01:41] ASSUMED (review): The look: a blue taken from the doors of Sidi Bou Said, a saffron add button, a chalk or ink background, no dynamic colours — because the spec fixes contrast only and one file (app/lib/ui/theme.dart) changes it. Alternatives: the phone's own colours.
 - [2026-12-22 01:41] ASSUMED (review): Until quick add exists, every empty-state button opens the add sheet, which says recording is not available yet — because no dead end is allowed and this build is not for daily use. Alternatives: hide the buttons.
 - [2026-12-22 01:41] ASSUMED (review): The recovery screen offers try again and start over; restoring a backup joins it with TRU-002 — because backups are not built yet. Alternatives: wait.
+- [2026-12-22 01:50] ASSUMED (review): A database without tables is opened as new only while the file first_run is beside it; otherwise it goes to the recovery screen — because an emptied file was silently replaced by an empty ledger (review, 2026-12-22). Alternatives: treat every empty file as a first run.
+- [2026-12-22 01:50] ASSUMED (review): Errors of the database keep SQLite's code and drop its text — because the text repeats names, amounts and the key itself. Alternatives: keep the text in debug builds.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.

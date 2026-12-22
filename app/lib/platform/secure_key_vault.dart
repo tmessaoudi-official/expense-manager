@@ -45,6 +45,11 @@ final class SecureKeyVault implements KeyVault {
   }
 
   @override
-  Future<void> write(Uint8List key) =>
-      storage.write(key: _name, value: base64Encode(key));
+  Future<void> write(Uint8List key) async {
+    try {
+      await storage.write(key: _name, value: base64Encode(key));
+    } on PlatformException {
+      // The opening reads the key back, and says that it was not kept.
+    }
+  }
 }

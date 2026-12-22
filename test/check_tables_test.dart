@@ -12,10 +12,11 @@ void main() {
 
   List<String> withChange(String from, String to) {
     expect(schema, contains(from), reason: 'the break must land');
-    return compareTables(
-      described: described,
-      exported: exportedTables(schema.replaceAll(from, to)),
-    );
+    final changed = schema.replaceAll(from, to);
+    return [
+      ...compareTables(described: described, exported: exportedTables(changed)),
+      ...looseTables(changed),
+    ];
   }
 
   test('reads a table of the chapter, its sync columns included', () {
@@ -63,6 +64,29 @@ void main() {
       hasLength(1),
     );
     expect(withChange("'owner', ", ''), [contains('member.role takes')]);
+  });
+
+  test('refuses another key, a lost link and a table that is not strict', () {
+    expect(withChange(') STRICT', ')'), hasLength(7));
+    expect(
+      withChange(
+        r'PRIMARY KEY (\"key\", \"valid_from\")',
+        r'PRIMARY KEY (\"key\")',
+      ),
+      [startsWith('parameter_value.valid_from is not in the primary key')],
+    );
+    expect(withChange('REFERENCES household (id)', ''), [
+      'member.household_id points to null, not household.id',
+    ]);
+  });
+
+  test('reads a list whose values are explained', () {
+    Set<String> values(String table, String column) =>
+        described[table]![column]!.values;
+    expect(values('receipt', 'reader'), {'tesseract', 'system', 'none'});
+    expect(values('rating', 'use_level'), {'often', 'sometimes', 'never'});
+    expect(values('scheduled_notification', 'state'), hasLength(5));
+    expect(values('suggestion', 'action_kind'), hasLength(10));
   });
 
   test('refuses a table the chapter does not know', () {

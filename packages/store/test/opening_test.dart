@@ -193,6 +193,131 @@ void main() {
     });
   });
 
+  group('a ledger that lost its content', () {
+    for (final (name, length) in [('empty', 0), ('1 byte', 1), ('10', 10)]) {
+      test('$name goes to recovery and stays as it is', () async {
+        await firstRun();
+        final bytes = file(database).readAsBytesSync().sublist(0, length);
+        file(database).writeAsBytesSync(bytes);
+        for (final _ in [1, 2]) {
+          expect(
+            await open(folder, vault),
+            recovery(RecoveryReason.doesNotOpen),
+          );
+        }
+        expect(file(database).readAsBytesSync(), bytes);
+      });
+    }
+
+    test('without its pending writes goes to recovery', () async {
+      final opened = await open(folder, vault) as StoreOpened;
+      await opened.store.identity.createOwner(owner, now: now);
+      final alone = newFolder();
+      file(database).copySync('${alone.path}/$database');
+      expect(await open(alone, vault), recovery(RecoveryReason.doesNotOpen));
+    });
+
+    test('damaged in the middle goes to recovery', () async {
+      await firstRun();
+      final bytes = file(database).readAsBytesSync();
+      var refused = 0;
+      for (var page = 0; page < bytes.length ~/ 4096; page++) {
+        final broken = Uint8List.fromList(bytes);
+        broken[page * 4096 + 300] ^= 1;
+        file(database).writeAsBytesSync(broken);
+        // Never an exception, whichever page it is.
+        final opening = await open(folder, vault);
+        if (opening is StoreOpened) {
+          await opening.store.close();
+        } else {
+          expect(opening, recovery(RecoveryReason.doesNotOpen));
+          refused++;
+        }
+      }
+      expect(refused, greaterThan(5));
+    });
+
+    test('but a first run that was killed goes on', () async {
+      file(LedgerFiles.firstRun).createSync();
+      file(database).createSync();
+      vault.reading = KeyFound(keyOf(1));
+      final opening = await open(folder, vault) as StoreOpened;
+      expect(opening.isFirstRun, isTrue);
+      expect(file(LedgerFiles.firstRun).existsSync(), isFalse);
+    });
+
+    test('and the background task writes nothing in it', () async {
+      file(LedgerFiles.firstRun).createSync();
+      file(database).createSync();
+      vault.reading = KeyFound(keyOf(1));
+      expect(
+        await open(folder, vault, opener: Opener.background),
+        isA<StoreNotReady>(),
+      );
+      expect(file(database).lengthSync(), 0);
+    });
+  });
+
+  group('two openers at once', () {
+    test('make one key on the first run', () async {
+      final openings = await Future.wait([
+        for (final seed in [1, 2, 3]) open(folder, vault, newKeySeed: seed),
+      ]);
+      expect(openings, everyElement(isA<StoreOpened>()));
+      expect(vault.written, [keyOf(1)]);
+    });
+
+    test('wait for each other', () async {
+      await firstRun();
+      Future<void> openOften() async {
+        for (var i = 0; i < 40; i++) {
+          final db = StoreDatabase(
+            openEncrypted(
+              file(database),
+              keyOf(1),
+              newestVersion: StoreDatabase.newestVersion,
+              mayMigrate: true,
+              mayCreate: false,
+            ),
+          );
+          await db.customSelect('SELECT 1').get();
+          await db.close();
+        }
+      }
+
+      await expectLater(
+        Future.wait([openOften(), openOften(), openOften()]),
+        completes,
+      );
+    });
+  });
+
+  test('an error holds no value of the user and no key', () async {
+    final opened = await open(folder, vault) as StoreOpened;
+    await opened.store.identity.createOwner(owner, now: now);
+    await expectLater(
+      opened.store.identity.createOwner(owner, now: now),
+      throwsA(
+        isA<StoreFailure>()
+            .having((error) => error.code, 'code', 1555)
+            .having((error) => '$error', 'text', isNot(contains(owner.name))),
+      ),
+    );
+    await opened.store.close();
+    file(database).writeAsBytesSync(List.filled(10, 7));
+    final db = openEncrypted(
+      file(database),
+      keyOf(1),
+      newestVersion: 1,
+      mayMigrate: true,
+      mayCreate: false,
+    );
+    await expectLater(
+      StoreDatabase(db).customSelect('SELECT 1').get(),
+      throwsA(isA<FileDoesNotOpen>()),
+    );
+  });
+
   test('every connection is set up the same way', () async {
     final db = StoreDatabase(
       openEncrypted(
@@ -200,6 +325,7 @@ void main() {
         keyOf(1),
         newestVersion: StoreDatabase.newestVersion,
         mayMigrate: true,
+        mayCreate: true,
       ),
     );
     addTearDown(db.close);

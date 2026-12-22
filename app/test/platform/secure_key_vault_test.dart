@@ -71,6 +71,26 @@ void main() {
     expect(await vault.read(), isA<KeyLocked>());
   });
 
+  test('a phone that refuses the key gives a reason, not an error', () async {
+    final folder = Directory.systemTemp.createTempSync('ledger');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    answer = PlatformException(code: 'Exception encountered');
+    final opening = await openStore(
+      folder: folder,
+      vault: vault,
+      newKey: () => key,
+    );
+    expect(
+      opening,
+      isA<StoreNeedsRecovery>().having(
+        (opening) => opening.reason,
+        'reason',
+        RecoveryReason.keyNotKept,
+      ),
+    );
+    expect(folder.listSync(), isEmpty);
+  });
+
   test('a value that is not a key is unreadable, not absent', () async {
     for (final text in ['Data has been reset', '', 'AAAA']) {
       answer = text;

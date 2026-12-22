@@ -118,9 +118,48 @@ void main() {
           (db, migrator) =>
               db.customStatement('UPDATE member SET created_at = 0'),
         ),
-        [contains('member lost or changed')],
+        everyElement(contains('member lost or changed')),
       );
     });
+
+    for (final (name, step) in [
+      ('a deleted row that came back', 'UPDATE member SET deleted_at = NULL'),
+      (
+        'an optional value that was erased',
+        'UPDATE rule_pack SET source_url = NULL',
+      ),
+      (
+        'a table that takes a fraction',
+        'ALTER TABLE setting RENAME TO old; '
+            'CREATE TABLE setting ("key" TEXT NOT NULL, '
+            '"value" TEXT NOT NULL, "updated_at" INTEGER NOT NULL, '
+            'PRIMARY KEY ("key")); '
+            'INSERT INTO setting SELECT * FROM old; DROP TABLE old',
+      ),
+      (
+        'a table left behind',
+        'CREATE TABLE old_member AS SELECT * FROM member',
+      ),
+      (
+        'a trigger nobody declared',
+        'CREATE TRIGGER t AFTER INSERT ON member BEGIN '
+            'DELETE FROM setting; END',
+      ),
+      ('a row nobody wrote', "INSERT INTO setting VALUES ('a', 'b', 0)"),
+    ]) {
+      test(name, () async {
+        expect(
+          await after((db, migrator) async {
+            // The trigger holds a semicolon of its own.
+            final parts = step.contains('TRIGGER') ? [step] : step.split('; ');
+            for (final part in parts) {
+              await db.customStatement(part);
+            }
+          }),
+          isNotEmpty,
+        );
+      });
+    }
 
     test('a table the samples forgot', () async {
       final problems = await migrationProblems(
@@ -193,19 +232,55 @@ void main() {
 
   test('a migration that breaks a link is refused', () async {
     final db = raw.sqlite3.openInMemory();
+    addTearDown(db.close);
     creation(schemas[1]!).forEach(db.execute);
     db
       ..execute(samples(1))
       ..userVersion = 1;
-    final broken = _Next(
-      NativeDatabase.opened(db),
-      (store, _) => store.customStatement('DELETE FROM household'),
-    );
-    addTearDown(broken.close);
-    await expectLater(
-      broken.customSelect('SELECT 1').get(),
-      throwsA(isA<StateError>()),
-    );
+    final before = readRows(db);
+    // At every start, and nothing of it is saved.
+    for (final _ in [1, 2]) {
+      final broken = _Next(
+        NativeDatabase.opened(db, closeUnderlyingOnClose: false),
+        (store, _) => store.customStatement('DELETE FROM household'),
+      );
+      await expectLater(
+        broken.customSelect('SELECT 1').get(),
+        throwsA(isA<StateError>()),
+      );
+      await broken.close();
+      expect(db.userVersion, 1);
+      expect(readRows(db), before);
+    }
+  });
+
+  test('two openers do each step once', () async {
+    final file = File('${newFolder().path}/ledger.db');
+    final db = raw.sqlite3.open(file.path);
+    creation(schemas[1]!).forEach(db.execute);
+    db
+      ..execute(samples(1))
+      ..userVersion = 1
+      ..close();
+    Future<String> upgraded() async {
+      final store = _Next(
+        NativeDatabase.createInBackground(
+          file,
+          setup: (db) => db.execute('PRAGMA busy_timeout = 5000'),
+        ),
+        (store, _) =>
+            store.customStatement("UPDATE setting SET value = value || '+'"),
+      );
+      final row = await store.customSelect('SELECT value FROM setting').get();
+      await store.close();
+      return row.first.read<String>('value');
+    }
+
+    expect(await Future.wait([upgraded(), upgraded(), upgraded()]), [
+      '1+',
+      '1+',
+      '1+',
+    ]);
   });
 
   test('the ledger folder is made when it is missing', () async {

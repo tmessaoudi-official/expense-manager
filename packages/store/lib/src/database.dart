@@ -42,13 +42,7 @@ class StoreDatabase extends _$StoreDatabase {
         await _inOneGo(version + 1, () => step(migrator));
       }
     },
-    beforeOpen: (details) async {
-      if (details.hadUpgrade) {
-        final broken = await customSelect('PRAGMA foreign_key_check').get();
-        if (broken.isNotEmpty) {
-          throw StateError('A migration broke ${broken.length} link(s)');
-        }
-      }
+    beforeOpen: (_) async {
       await customStatement('PRAGMA foreign_keys = ON');
       await refreshReferenceRows(this);
     },
@@ -58,7 +52,14 @@ class StoreDatabase extends _$StoreDatabase {
   /// app killed in the middle starts again from a whole database.
   Future<void> _inOneGo(int version, Future<void> Function() change) =>
       transaction(() async {
+        // Another opener may have done it while this one waited for its turn.
+        final found = await customSelect('PRAGMA user_version').getSingle();
+        if (found.read<int>('user_version') >= version) return;
         await change();
+        final broken = await customSelect('PRAGMA foreign_key_check').get();
+        if (broken.isNotEmpty) {
+          throw StateError('A migration broke ${broken.length} link(s)');
+        }
         await customStatement('PRAGMA user_version = $version');
       });
 }

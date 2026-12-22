@@ -54,13 +54,27 @@ Future<List<String>> migrationProblems({
   final before = readRows(db);
   final problems = [
     for (final MapEntry(key: table, value: rows) in before.entries)
-      if (rows.isEmpty) 'the samples of version $version leave $table empty',
+      if (rows.isEmpty)
+        'the samples of version $version leave $table empty'
+      else
+        // A step that empties the column would go unseen.
+        for (final column in rows.first.keys)
+          if (rows.every((row) => row[column] == null))
+            'the samples of version $version leave $table.$column empty',
   ];
 
   final store = migrate(NativeDatabase.opened(db));
   try {
     await store.customSelect('SELECT 1').get();
-    await store.validateDatabaseSchema();
+    await store.validateDatabaseSchema(
+      options: const ValidationOptions(validateDropped: true),
+    );
+    for (final table in db.select('PRAGMA table_list')) {
+      final name = table['name'] as String;
+      if (table['strict'] == 0 && !name.startsWith('sqlite_')) {
+        problems.add('$name is not strict');
+      }
+    }
     final after = readRows(db);
     for (final MapEntry(key: table, value: rows) in before.entries) {
       if (_refreshed.contains(table)) continue;
@@ -72,6 +86,9 @@ Future<List<String>> migrationProblems({
           ),
         );
         if (!kept) problems.add('$table lost or changed $row');
+      }
+      if ((after[table]?.length ?? 0) > rows.length) {
+        problems.add('$table has rows that nobody wrote');
       }
     }
   } on SchemaMismatch catch (error) {

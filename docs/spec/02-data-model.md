@@ -162,7 +162,7 @@ newer version of the app; the user can add their own.* Source: research 07 §6.
 | `role` | TEXT | no | `owner`, `member`, `viewer`. Always `owner` in the MVP |
 | `locale` | TEXT | no | Interface locale, e.g. `fr-FR`, `en-GB`, `fr-TN` |
 | `home_currency` | TEXT(3) | no | References `Currency.code` |
-| `reporting_currency` | TEXT(3) | no | Default for combined views; switchable per view without writing anything |
+| `reporting_currency` | TEXT(3) | no | References `Currency.code`. Default for combined views; switchable per view without writing anything |
 | `digits_style` | TEXT | no | `latin` or `arabic_indic` |
 | `week_start` | INTEGER | no | 1 = Monday (the default) … 7 = Sunday |
 | `current_country` | TEXT(2) | no | Chosen by the user or taken from the last transaction's jurisdiction. Never from location tracking |

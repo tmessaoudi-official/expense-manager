@@ -1,7 +1,8 @@
 /// Compares the exported tables with the ones docs/spec/02-data-model.md
-/// describes: the same columns, kinds, empty values and lists of values, and
-/// the sync columns of §1.2 on every table marked "Synced: yes" (`FND-003`,
-/// acceptance 4). A table the code does not have yet is not a problem.
+/// describes: the same columns, kinds, empty values, lists of values, primary
+/// keys and links, all strict, and the sync columns of §1.2 on every table
+/// marked "Synced: yes" (`FND-003`, acceptance 4). A table the code does not
+/// have yet is not a problem.
 library;
 
 import 'dart:convert';
@@ -11,16 +12,42 @@ import 'check_store.dart' show readSchemas, schemas;
 
 const spec = 'docs/spec/02-data-model.md';
 
-/// One column: its kind, whether it may be empty, and its list of values.
-typedef Column = ({String type, bool nullable, Set<String> values});
+/// One column: its kind, whether it may be empty, its list of values, whether
+/// it is in the primary key, and the column it points to.
+typedef Column = ({
+  String type,
+  bool nullable,
+  Set<String> values,
+  bool isKey,
+  String? link,
+});
 
 const Map<String, Column> _syncColumns = {
-  'id': (type: 'TEXT', nullable: false, values: {}),
-  'household_id': (type: 'TEXT', nullable: false, values: {}),
-  'created_at': (type: 'INTEGER', nullable: false, values: {}),
-  'updated_at': (type: 'INTEGER', nullable: false, values: {}),
-  'deleted_at': (type: 'INTEGER', nullable: true, values: {}),
+  'id': (type: 'TEXT', nullable: false, values: {}, isKey: true, link: null),
+  'household_id': (
+    type: 'TEXT',
+    nullable: false,
+    values: {},
+    isKey: false,
+    link: 'household.id',
+  ),
+  'created_at': _instant,
+  'updated_at': _instant,
+  'deleted_at': (
+    type: 'INTEGER',
+    nullable: true,
+    values: {},
+    isKey: false,
+    link: null,
+  ),
 };
+const Column _instant = (
+  type: 'INTEGER',
+  nullable: false,
+  values: {},
+  isKey: false,
+  link: null,
+);
 
 /// `CurrencyFormat` is the table `currency_format`.
 String tableNameOf(String entity) => entity
@@ -40,11 +67,25 @@ Map<String, Map<String, Column>> describedTables(String markdown) {
       r'^\| `(\w+)` \| (TEXT|INTEGER)[^|]*\| (yes|no) \|(.*)\|$',
       multiLine: true,
     ).allMatches(section);
+    // "Primary key with `currency`": the note stands on one of the two.
+    final keys = {
+      for (final row in rows)
+        if (RegExp(r'Primary key(?: with ((?:(?:, | and )?`\w+`)+))?')
+                .firstMatch(row[4]!)
+            case final note?) ...[
+          row[1]!,
+          for (final other in RegExp(r'`(\w+)`').allMatches(note[1] ?? ''))
+            other[1]!,
+        ],
+    };
     for (final row in rows) {
+      final link = RegExp(r'References `(\w+)\.(\w+)`').firstMatch(row[4]!);
       columns[row[1]!] = (
         type: row[2]!,
         nullable: row[3] == 'yes',
         values: _listedValues(row[4]!.trim()),
+        isKey: keys.contains(row[1]),
+        link: link == null ? null : '${tableNameOf(link[1]!)}.${link[2]}',
       );
     }
     tables[tableNameOf(section.split('\n').first.trim())] = columns;
@@ -52,9 +93,12 @@ Map<String, Map<String, Column>> describedTables(String markdown) {
   return tables;
 }
 
-/// The values of notes that open with a list: "`owner`, `member`, `viewer`."
+/// The values of notes that open with a list: "`owner`, `member` (of the
+/// household) or `viewer`."
 Set<String> _listedValues(String notes) {
-  final list = RegExp('^`[a-z_]+`(?:(?:,| or) `[a-z_]+`)+').stringMatch(notes);
+  final list = RegExp(
+    r'(?<=^(?:[^`:]*: )?)`[a-z_]+`(?: \([^)]*\))?(?:(?:,| or) `[a-z_]+`(?: \([^)]*\))?)+',
+  ).stringMatch(notes)?.replaceAll(RegExp(r'\([^)]*\)'), '');
   return list == null
       ? {}
       : {for (final match in RegExp('`([a-z_]+)`').allMatches(list)) match[1]!};
@@ -71,20 +115,39 @@ Map<String, Map<String, Column>> exportedTables(String schema) {
   };
 }
 
-Map<String, Column> _columns(String createTable) => {
-  for (final match in RegExp(
-    r'"(\w+)" (TEXT|INTEGER|REAL|BLOB|ANY) (NOT NULL|NULL)'
-    r'''(?:(?! REFERENCES)[^,(]*CHECK ?\("\w+" IN \(((?:'\w+'(?:, )?)+)\)\))?''',
-  ).allMatches(createTable))
-    match[1]!: (
-      type: match[2]!,
-      nullable: match[3] == 'NULL',
-      values: {
-        for (final value in RegExp(r"'(\w+)'").allMatches(match[4] ?? ''))
-          value[1]!,
-      },
-    ),
-};
+Map<String, Column> _columns(String createTable) {
+  final key = RegExp(r'PRIMARY KEY \(([^)]*)\)').firstMatch(createTable);
+  final keys = {
+    for (final name in RegExp(r'"(\w+)"').allMatches(key?[1] ?? '')) name[1]!,
+  };
+  return {
+    for (final match in RegExp(
+      r'"(\w+)" (TEXT|INTEGER|REAL|BLOB|ANY) (NOT NULL|NULL)'
+      r'''(?:(?! REFERENCES)[^,(]*CHECK ?\("\w+" IN \(((?:'\w+'(?:, )?)+)\)\))?'''
+      r'(?:[^,(]* REFERENCES "?(\w+)"? ?\("?(\w+)"?\))?',
+    ).allMatches(createTable))
+      match[1]!: (
+        type: match[2]!,
+        nullable: match[3] == 'NULL',
+        values: {
+          for (final value in RegExp(r"'(\w+)'").allMatches(match[4] ?? ''))
+            value[1]!,
+        },
+        isKey: keys.contains(match[1]),
+        link: match[5] == null ? null : '${match[5]}.${match[6]}',
+      ),
+  };
+}
+
+/// The tables that SQLite would let take a fraction for an amount.
+List<String> looseTables(String schema) => [
+  for (final entity
+      in ((jsonDecode(schema) as Map<String, Object?>)['fixed_sql']! as List)
+          .cast<Map<String, Object?>>())
+    if (!RegExp(r'\) STRICT;?$')
+        .hasMatch(((entity['sql']! as List).single as Map)['sql'] as String))
+      '${entity['name']} is not strict',
+];
 
 List<String> compareTables({
   required Map<String, Map<String, Column>> described,
@@ -110,6 +173,13 @@ List<String> compareTables({
         problems.add(
           '$table.$name takes ${have.values}, $spec says ${want.values}',
         );
+      } else if (want.isKey != have.isKey) {
+        problems.add(
+          '$table.$name is ${have.isKey ? '' : 'not '}in the primary key, '
+          'unlike in $spec',
+        );
+      } else if (want.link != have.link) {
+        problems.add('$table.$name points to ${have.link}, not ${want.link}');
       }
     }
   }
@@ -121,8 +191,10 @@ void main() {
   final newest = (versions.keys.toList()..sort()).last;
   final exported = exportedTables(versions[newest]!);
   final described = describedTables(File(spec).readAsStringSync());
-  final problems = compareTables(described: described, exported: exported)
-    ..forEach(stderr.writeln);
+  final problems = [
+    ...compareTables(described: described, exported: exported),
+    ...looseTables(versions[newest]!),
+  ]..forEach(stderr.writeln);
   stdout.writeln(
     'check_tables: ${problems.length} problem(s), '
     '${exported.length} of ${described.length} tables built',

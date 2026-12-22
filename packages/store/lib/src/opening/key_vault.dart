@@ -5,6 +5,8 @@ import 'dart:typed_data';
 abstract interface class KeyVault {
   Future<KeyReading> read();
 
+  /// Keeps [key]. A phone that refuses is not an error here: the caller reads
+  /// the key back before it trusts it.
   Future<void> write(Uint8List key);
 }
 

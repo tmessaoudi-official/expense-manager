@@ -139,10 +139,12 @@ hooks:
       source: sqlite3mc
 ```
 
-At every opening, in this order: a check that a cipher is available, the cipher by name, the raw 256-bit key, a first
-read that tells a wrong key at once, a busy timeout, write-ahead logging, temporary data in memory only, and foreign
-keys. The app and its background task use the same function. The check is a real error in release builds, not an assertion, because an
-SQLite without encryption would open silently.
+At every opening, in this order: a check that a cipher is available, a busy timeout, the cipher by name, the raw 256-bit
+key, a first read that tells a wrong key at once, the version, and only then what writes: write-ahead logging, temporary
+data in memory only, and foreign keys. The app and its background task use the same function. The check is a real error
+in release builds, not an assertion, because an SQLite without encryption would open silently. An error that leaves the
+database carries SQLite's code and nothing else: its own text repeats the statement and its values, which are the user's
+data or the key.
 
 [Verified on Linux, 2026-12-21, with the pinned versions: the file does not start with SQLite's own header, a known
 payee name is absent from its bytes, it reopens with its key after a schema change, and it is refused with a wrong key
@@ -172,7 +174,9 @@ or with none.] The same proof on an Android phone is [VERIFY: VER-001], on an iP
 The new key is written, read back, and only then is the file created. Killed in between, the next start finds a key
 without a file: a first run again. The files are `ledger.db`, and for a restore (§9) `ledger.restore`,
 `ledger.incoming.db` and `ledger.replaced.db`. While any file named `ledger.…` is there without the database, no new
-key is made.
+key is made. A fifth file, `first_run`, stands beside the database until its empty tables are saved. A database without
+tables is a first run to finish when that file is there, and lost content, so the recovery screen, when it is not.
+Openings wait for each other, so that a double tap never makes two keys.
 
 **The app's own PIN.** `TRU-001` counts wrong PINs, so the PIN belongs to the app and not to the phone. Only a salted
 Argon2id hash of it is kept, in secure storage, beside the number of failures and the time until which to wait:
@@ -191,19 +195,20 @@ therefore goes through the encrypted backup file (`TRU-002`), and first run says
 
 ### 5.3 Migrations
 
-Each step and its version number are saved in one transaction, so an app killed in the middle starts again from a
-whole database. Each schema version is exported to a file that is committed. A test builds every earlier version, fills it, migrates
-it and compares both the shape and the rows. A build whose tables changed without a new version number fails. One more test alters a column in a copy and requires the migration tests to notice (`FND-003`). Until the first
-install on the user's phone, version 1 is changed in place. `tool/check_store.dart` holds the export,
-`tool/check_tables.dart` compares it with [02-data-model.md](02-data-model.md), and the migration tests read the
-sample rows of each version.
+Each step, the check of every link and the version number are saved in one transaction, so an app killed in the middle
+starts again from a whole database, a step that breaks a link is not saved, and two openers never run a step twice. Each
+schema version is exported to a file that is committed. A test builds every earlier version, fills it, migrates it and
+compares both the shape and the rows. A build whose tables changed without a new version number fails. One more test
+alters a column in a copy and requires the migration tests to notice (`FND-003`). Until the first install on the user's
+phone, version 1 is changed in place. `tool/check_store.dart` holds the export, `tool/check_tables.dart` compares it
+with [02-data-model.md](02-data-model.md), and the migration tests read the sample rows of each version.
 
 ### 5.4 More than one opener
 
 The daily task and the short job of §6.1 run in a Flutter engine of their own, so each opens a second connection.
-Write-ahead logging and the busy timeout make that safe. Background writes are short, and every engine result can be recomputed, so a killed task loses nothing. The
-background task never creates, migrates or repairs a database. After an update of the app it waits until the app was
-opened once; reminders already handed to the system keep firing meanwhile.
+Write-ahead logging and the busy timeout make that safe. Background writes are short, and every engine result can be
+recomputed, so a killed task loses nothing. The background task never creates, migrates or repairs a database. After an
+update of the app it waits until the app was opened once; reminders already handed to the system keep firing meanwhile.
 
 ## 6. Native pieces
 
