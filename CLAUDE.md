@@ -1,12 +1,16 @@
 # expense-manager
 
-An implementation-ready spec for a Flutter expense manager (Android first, iPhone committed; France and
-Tunisia; EUR and TND). No app code yet.
+A Flutter expense manager (Android first, iPhone committed; France and Tunisia; EUR and TND), built from its own
+spec. What is built so far: the status table of the plan.
 
 ## Resume here
 
 - Read `docs/plans/expense-manager.plan.md`, section "Handoff — resume here", then "Needs input": the next
   steps are listed there in order.
+- `tool/setup` once, then `tool/check code` before every commit: formats, lint, the project's own checks, every
+  test. A new check needs a deliberate break in `test/`. The build server does the Android and iPhone builds.
+- The code follows `docs/spec/06-architecture.md` §4: calculations in `packages/engines`, data in `packages/store`,
+  the phone and the screens in `app`. No text is written in a screen: `app/lib/l10n/app_fr.arb`, then `app_en.arb`.
 - The spec is `docs/spec/` (its README first), complete since 2026-12-21. Checker: `python3 tools/spec_lint.py`;
   it must print 0 findings before a commit that touches the spec. After changing the checker, run
   `python3 tools/test_spec_lint.py`: each rule needs a deliberate break there.
@@ -18,7 +22,8 @@ Tunisia; EUR and TND). No app code yet.
   the phone except the exchange-rate request.
 - Product decisions belong to the user: they go to the plan's "Needs input", never decided alone.
 - On the developer's machine, commits happen only when the user asks. A cloud session: see below.
-- `.claude/push-batch` is `1`: the repo has no CI, so the push-batch guard lets every push through unmarked.
+- `.claude/push-batch` is `1`: every push goes through unmarked. It was set when the repo had no CI; it has one since
+  2026-12-22 (free, the repository is public), so the value is the user's to review.
 
 ## A cloud session
 

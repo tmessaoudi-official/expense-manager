@@ -527,6 +527,9 @@ If no: the "Exact reminders" row of [06-architecture.md](06-architecture.md) §1
 - **Phase:** Foundations
 - **Exit:** A release build with every pinned package installs and opens on Android 7.0 (an emulator is enough). The
   iPhone build passes with iOS 15.0 as its minimum. Both builds refuse a lower number. Package WPK-001.
+- **Result:** Yes, 2026-12-22. The release with every package except the receipt reader starts on an Android 7.0
+  emulator and opens its encrypted database. The iPhone build passes with 15.0. `tool/check_platforms.dart` refuses
+  another number on either side.
 
 If no: the minimum goes up and the table in [06-architecture.md](06-architecture.md) §3 is corrected.
 

@@ -52,7 +52,10 @@ start_and_expect() {
 }
 
 header() {
-  "$adb" exec-out head -c 16 "$data/files/ledger/ledger.db" | od -An -tx1 | tr -d ' \n'
+  # Cut here and not on the phone: Android 7 has no "head -c".
+  "$adb" exec-out cat "$data/files/ledger/ledger.db" >ledger.copy
+  head -c 16 ledger.copy | od -An -tx1 | tr -d ' \n'
+  rm ledger.copy
 }
 
 start_and_expect "Add an account to see what you can spend."

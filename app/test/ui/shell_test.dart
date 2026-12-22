@@ -1,5 +1,6 @@
 import 'package:expense_manager/start/language.dart';
 import 'package:expense_manager/start/start.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -36,6 +37,25 @@ void main() {
       expect(find.byType(BottomSheet), findsNothing, reason: tab);
     }
   });
+
+  for (final (view, name) in [
+    (StartView.ready, 'open'),
+    (StartView.keyAbsent, 'closed'),
+  ]) {
+    for (final brightness in Brightness.values) {
+      testWidgets('the buttons of the phone stay visible: $name, $brightness', (
+        tester,
+      ) async {
+        await showApp(tester, view: view, brightness: brightness);
+        final style = SystemChrome.latestStyle!;
+        final opposite = brightness == Brightness.light
+            ? Brightness.dark
+            : Brightness.light;
+        expect(style.systemNavigationBarIconBrightness, opposite);
+        expect(style.statusBarIconBrightness, opposite);
+      });
+    }
+  }
 
   testWidgets('a screen reader hears which tab is open', (tester) async {
     final handle = tester.ensureSemantics();

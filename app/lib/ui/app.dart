@@ -48,6 +48,9 @@ final supportedLocalesProvider = Provider<List<Locale>>(
   (ref) => AppLocalizations.supportedLocales,
 );
 
+Widget _bars(BuildContext context, Widget? app) =>
+    AnnotatedRegion(value: systemBars(Theme.of(context)), child: app!);
+
 class ExpenseManagerApp extends ConsumerStatefulWidget {
   const new({super.key});
 
@@ -92,6 +95,7 @@ class _ExpenseManagerAppState extends ConsumerState<ExpenseManagerApp> {
       return MaterialApp(
         onGenerateTitle: title,
         debugShowCheckedModeBanner: false,
+        builder: _bars,
         theme: appTheme(Brightness.light),
         darkTheme: appTheme(Brightness.dark),
         localizationsDelegates: delegates,
@@ -103,6 +107,7 @@ class _ExpenseManagerAppState extends ConsumerState<ExpenseManagerApp> {
     return MaterialApp.router(
       onGenerateTitle: title,
       debugShowCheckedModeBanner: false,
+      builder: _bars,
       theme: appTheme(Brightness.light),
       darkTheme: appTheme(Brightness.dark),
       localizationsDelegates: delegates,

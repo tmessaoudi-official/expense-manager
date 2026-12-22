@@ -1,8 +1,26 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The blue of the doors of Sidi Bou Saïd, on whitewash.
 const _door = Color(0xFF1B5A94);
 const _saffron = Color(0xFFA84C06);
+
+/// The phone's own bars, above and below the app. Without this, Android 16
+/// draws its back and home buttons in white on a light screen.
+SystemUiOverlayStyle systemBars(ThemeData theme) {
+  final isLight = theme.brightness == Brightness.light;
+  final style = isLight
+      ? SystemUiOverlayStyle.dark
+      : SystemUiOverlayStyle.light;
+  return style.copyWith(
+    statusBarColor: Colors.transparent,
+    systemNavigationBarColor: theme.colorScheme.surfaceContainer,
+    systemNavigationBarIconBrightness: isLight
+        ? Brightness.dark
+        : Brightness.light,
+    systemNavigationBarContrastEnforced: false,
+  );
+}
 
 ThemeData appTheme(Brightness brightness) {
   final isLight = brightness == Brightness.light;

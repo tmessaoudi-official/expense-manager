@@ -460,7 +460,7 @@ requires the guard to reject it.
    macOS [Verified: GitHub's billing page, 2026-12-21]. Every change runs formatting, lint, tests,
    `tools/spec_lint.py` and an Android build. The iPhone build runs on a macOS machine for changes that touch native
    code, and every night. It is unsigned, so it needs no Apple account: Flutter's `--no-codesign` skips the signing
-   [Verified: read in Flutter's build command, 2026-12-22; no iPhone build was run].
+   [Verified: it passes since 2026-12-22].
 3. The first build downloads the encrypted SQLite library from its publisher's release page and checks it against a
    fingerprint inside the package [Verified: read in its source]. The build needs the network; the app does not.
 4. Android installs from a signed package (`DCN-020`). The signing key is kept off the repository, in two places the
