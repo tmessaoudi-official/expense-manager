@@ -6,6 +6,9 @@ import 'package:engines/src/time/day.dart';
 enum EntryProblem {
   /// No amount.
   nothing,
+
+  /// More than [largestAmount]: a slip, and sums must stay in 64 bits.
+  tooLarge,
   splitsDoNotAddUp,
 
   /// A part of a purchase that gives money back, or the reverse.
@@ -20,6 +23,12 @@ enum EntryProblem {
   /// Its category was merged into another meanwhile. Found when saving.
   unknownCategory,
 }
+
+/// In minor units: a thousand billion dinars.
+const largestAmount = 1000000000000000;
+
+bool _isTooLarge(Money money) =>
+    money.minor > largestAmount || money.minor < -largestAmount;
 
 /// Something the user did with money: a [Payment] or a [Transfer]. Every way
 /// in, typed or read, makes one of these (06-architecture.md §4).
@@ -97,6 +106,9 @@ final class Payment extends Entry {
 
   @override
   Set<EntryProblem> get problems {
+    if (_isTooLarge(amount) || splits.any((s) => _isTooLarge(s.amount))) {
+      return {EntryProblem.tooLarge};
+    }
     if (splits.any((s) => s.amount.currency.code != amount.currency.code)) {
       return {EntryProblem.mixedCurrencies};
     }
@@ -140,6 +152,7 @@ final class Transfer extends Entry {
 
   @override
   Set<EntryProblem> get problems => {
+    if (_isTooLarge(sent) || _isTooLarge(received)) EntryProblem.tooLarge,
     if (fromId == toId) EntryProblem.sameAccount,
     if (sent.minor <= 0 || received.minor <= 0)
       EntryProblem.nothing

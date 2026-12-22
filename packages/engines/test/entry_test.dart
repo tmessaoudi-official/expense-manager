@@ -45,6 +45,19 @@ void main() {
     });
   });
 
+  test('an amount no one can have is refused, before any sum is made', () {
+    const most = 1000000000000000;
+    expect(payment(most, [part(most)]).problems, isEmpty);
+    for (final entry in [
+      payment(most + 1, [part(most + 1)]),
+      payment(-9223372036854775807, const []),
+      payment(5, [part(9223372036854775807), part(9223372036854775807)]),
+      transfer(sent: most + 1),
+    ]) {
+      expect(entry.problems, {EntryProblem.tooLarge});
+    }
+  });
+
   test('three equal parts add up exactly', () {
     final parts = Money(-1000, eur).split(3);
     expect(parts.map((part) => part.minor), [-334, -333, -333]);
@@ -89,7 +102,7 @@ void main() {
         [
           for (final group in groups)
             for (final category in group.categories)
-              if (category.isSystem) category.key,
+              if (category.system != null) category.key,
         ],
         [
           'money.fx_and_fees',
@@ -133,5 +146,21 @@ void main() {
     expect(foldName('  Crèmerie   du PORT '), foldName('cremerie du port'));
     expect(foldName('Œuvres'), foldName('oeuvres'));
     expect(foldName('مقهى'), isNot(foldName('مطعم')));
+    for (final (one, other) in [
+      ('Škoda', 'SKODA'),
+      ('Kraków', 'krakow'),
+      ('Łódź', 'lodz'),
+      ('Sūq', 'suq'),
+      ('Ştefan', 'stefan'),
+      ('Trường', 'truong'),
+      ('مُحَمَّد', 'محمد'),
+      ('أحمد', 'احمد'),
+      ('L’Île', "l'ile"),
+      // One letter, or a letter and its accent.
+      ('S\u030Coda', '\u0160oda'),
+      ('\u0627\u0654', '\u0623'),
+    ]) {
+      expect(foldName(one), foldName(other), reason: '$one and $other');
+    }
   });
 }

@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show TableUpdate;
 import 'package:store/src/database.dart';
 import 'package:store/src/repositories/account_repository.dart';
 import 'package:store/src/repositories/category_repository.dart';
@@ -21,6 +22,12 @@ final class Store {
   late final PayeeRepository payees = PayeeRepository(_db);
   late final TagRepository tags = TagRepository(_db);
   late final EntryRepository entries = EntryRepository(_db);
+
+  /// Tells every open list to read again: another opener, the background task,
+  /// may have written. Called when the app comes back to the front.
+  void refresh() => _db.notifyUpdates({
+    for (final table in _db.allTables) TableUpdate.onTable(table),
+  });
 
   /// Closes the file with its pending writes folded in.
   Future<void> close() => _db.close();

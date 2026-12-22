@@ -50,6 +50,7 @@ class AccountTable extends SyncedTable {
       )
       .map(const EnumConverter(Convertibility.values))();
   IntColumn get openingBalanceMinor => integer()();
+  BoolColumn get isOpeningKnown => boolean()();
   TextColumn get openingDate =>
       text().check(isDay(openingDate)).map(const DayConverter())();
   BoolColumn get isOnBudget => boolean()();
@@ -84,7 +85,14 @@ class CategoryTable extends SyncedTable {
   TextColumn get icon => text()();
   TextColumn get colour => text()();
   IntColumn get sortOrder => integer()();
-  BoolColumn get isSystem => boolean()();
+  TextColumn get systemKey => text()
+      .check(
+        systemKey.isIn(const [
+          'fx_and_fees', 'untracked_cash', 'uncategorised', 'transfer', //
+        ]),
+      )
+      .map(const EnumConverter(SystemCategory.values))
+      .nullable()();
   IntColumn get archivedAt =>
       integer().map(const InstantConverter()).nullable()();
 }
@@ -122,9 +130,10 @@ class PayeeAliasTable extends SyncedTable {
 @TableIndex(name: 'transaction_household_date', columns: {#householdId, #date})
 @TableIndex(name: 'transaction_payee_date', columns: {#payeeId, #date})
 @TableIndex(name: 'transaction_import_hash', columns: {#importHash})
-@TableIndex(
-  name: 'transaction_external_ref',
-  columns: {#accountId, #externalRef},
+@TableIndex.sql(
+  'CREATE INDEX transaction_external_ref '
+  'ON "transaction" (account_id, external_ref) '
+  'WHERE external_ref IS NOT NULL',
 )
 @TableIndex(name: 'transaction_peer', columns: {#transferPeerId})
 @TableIndex(name: 'transaction_status', columns: {#status})

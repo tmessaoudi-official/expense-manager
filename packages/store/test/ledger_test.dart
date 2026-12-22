@@ -525,12 +525,14 @@ void main() {
       await store.categories.save(
         as(food.name, food.nameKey, CategoryNature.discretionary),
         changeAt(2),
+        language: 'fr',
       );
       final changed = await named('food.groceries');
       expect(changed.nature, CategoryNature.discretionary);
       await store.categories.save(
         as('Le marché', null, CategoryNature.essential),
         changeAt(3),
+        language: 'fr',
       );
       final mine = (await store.categories.watch().first).firstWhere(
         (category) => category.id == food.id,
@@ -543,6 +545,7 @@ void main() {
         store.categories.save(
           as(' ', null, CategoryNature.essential),
           changeAt(4),
+          language: 'fr',
         ),
         refused(CategoryProblem.noName),
       );
@@ -559,15 +562,19 @@ void main() {
       );
       final salary = await named('income.salary');
       await expectLater(
-        store.categories.save(under(salary.id), changeAt(2)),
+        store.categories.save(under(salary.id), changeAt(2), language: 'fr'),
         refused(CategoryProblem.tooDeep),
       );
       final income = await named('income');
-      final id = await store.categories.save(under(income.id), changeAt(2));
+      final id = await store.categories.save(
+        under(income.id),
+        changeAt(2),
+        language: 'fr',
+      );
       final all = await store.categories.watch().first;
       // It takes the kind of its group.
       final made = all.firstWhere((category) => category.id == id);
-      expect((made.kind, made.isSystem), (CategoryKind.income, false));
+      expect((made.kind, made.system), (CategoryKind.income, null));
       expect(all.indexOf(made), all.indexWhere((c) => c.id == income.id) + 4);
     });
 

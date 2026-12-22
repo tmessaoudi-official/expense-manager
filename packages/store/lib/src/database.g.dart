@@ -4448,6 +4448,20 @@ class $AccountTableTable extends AccountTable
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _isOpeningKnownMeta = const VerificationMeta(
+    'isOpeningKnown',
+  );
+  @override
+  late final GeneratedColumn<bool> isOpeningKnown = GeneratedColumn<bool>(
+    'is_opening_known',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_opening_known" IN (0, 1))',
+    ),
+  );
   @override
   late final GeneratedColumnWithTypeConverter<Day, String> openingDate =
       GeneratedColumn<String>(
@@ -4566,6 +4580,7 @@ class $AccountTableTable extends AccountTable
     jurisdiction,
     convertibility,
     openingBalanceMinor,
+    isOpeningKnown,
     openingDate,
     isOnBudget,
     institutionName,
@@ -4642,6 +4657,17 @@ class $AccountTableTable extends AccountTable
       );
     } else if (isInserting) {
       context.missing(_openingBalanceMinorMeta);
+    }
+    if (data.containsKey('is_opening_known')) {
+      context.handle(
+        _isOpeningKnownMeta,
+        isOpeningKnown.isAcceptableOrUnknown(
+          data['is_opening_known']!,
+          _isOpeningKnownMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_isOpeningKnownMeta);
     }
     if (data.containsKey('is_on_budget')) {
       context.handle(
@@ -4764,6 +4790,10 @@ class $AccountTableTable extends AccountTable
         DriftSqlType.int,
         data['${effectivePrefix}opening_balance_minor'],
       )!,
+      isOpeningKnown: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_opening_known'],
+      )!,
       openingDate: $AccountTableTable.$converteropeningDate.fromSql(
         attachedDatabase.typeMapping.read(
           DriftSqlType.string,
@@ -4856,6 +4886,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
   final String jurisdiction;
   final Convertibility convertibility;
   final int openingBalanceMinor;
+  final bool isOpeningKnown;
   final Day openingDate;
   final bool isOnBudget;
   final String? institutionName;
@@ -4878,6 +4909,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
     required this.jurisdiction,
     required this.convertibility,
     required this.openingBalanceMinor,
+    required this.isOpeningKnown,
     required this.openingDate,
     required this.isOnBudget,
     this.institutionName,
@@ -4923,6 +4955,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       );
     }
     map['opening_balance_minor'] = Variable<int>(openingBalanceMinor);
+    map['is_opening_known'] = Variable<bool>(isOpeningKnown);
     {
       map['opening_date'] = Variable<String>(
         $AccountTableTable.$converteropeningDate.toSql(openingDate),
@@ -4975,6 +5008,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       jurisdiction: Value(jurisdiction),
       convertibility: Value(convertibility),
       openingBalanceMinor: Value(openingBalanceMinor),
+      isOpeningKnown: Value(isOpeningKnown),
       openingDate: Value(openingDate),
       isOnBudget: Value(isOnBudget),
       institutionName: institutionName == null && nullToAbsent
@@ -5022,6 +5056,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       openingBalanceMinor: serializer.fromJson<int>(
         json['openingBalanceMinor'],
       ),
+      isOpeningKnown: serializer.fromJson<bool>(json['isOpeningKnown']),
       openingDate: serializer.fromJson<Day>(json['openingDate']),
       isOnBudget: serializer.fromJson<bool>(json['isOnBudget']),
       institutionName: serializer.fromJson<String?>(json['institutionName']),
@@ -5051,6 +5086,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       'jurisdiction': serializer.toJson<String>(jurisdiction),
       'convertibility': serializer.toJson<Convertibility>(convertibility),
       'openingBalanceMinor': serializer.toJson<int>(openingBalanceMinor),
+      'isOpeningKnown': serializer.toJson<bool>(isOpeningKnown),
       'openingDate': serializer.toJson<Day>(openingDate),
       'isOnBudget': serializer.toJson<bool>(isOnBudget),
       'institutionName': serializer.toJson<String?>(institutionName),
@@ -5078,6 +5114,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
     String? jurisdiction,
     Convertibility? convertibility,
     int? openingBalanceMinor,
+    bool? isOpeningKnown,
     Day? openingDate,
     bool? isOnBudget,
     Value<String?> institutionName = const Value.absent(),
@@ -5100,6 +5137,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
     jurisdiction: jurisdiction ?? this.jurisdiction,
     convertibility: convertibility ?? this.convertibility,
     openingBalanceMinor: openingBalanceMinor ?? this.openingBalanceMinor,
+    isOpeningKnown: isOpeningKnown ?? this.isOpeningKnown,
     openingDate: openingDate ?? this.openingDate,
     isOnBudget: isOnBudget ?? this.isOnBudget,
     institutionName: institutionName.present
@@ -5140,6 +5178,9 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       openingBalanceMinor: data.openingBalanceMinor.present
           ? data.openingBalanceMinor.value
           : this.openingBalanceMinor,
+      isOpeningKnown: data.isOpeningKnown.present
+          ? data.isOpeningKnown.value
+          : this.isOpeningKnown,
       openingDate: data.openingDate.present
           ? data.openingDate.value
           : this.openingDate,
@@ -5181,6 +5222,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
           ..write('jurisdiction: $jurisdiction, ')
           ..write('convertibility: $convertibility, ')
           ..write('openingBalanceMinor: $openingBalanceMinor, ')
+          ..write('isOpeningKnown: $isOpeningKnown, ')
           ..write('openingDate: $openingDate, ')
           ..write('isOnBudget: $isOnBudget, ')
           ..write('institutionName: $institutionName, ')
@@ -5208,6 +5250,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
     jurisdiction,
     convertibility,
     openingBalanceMinor,
+    isOpeningKnown,
     openingDate,
     isOnBudget,
     institutionName,
@@ -5234,6 +5277,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
           other.jurisdiction == this.jurisdiction &&
           other.convertibility == this.convertibility &&
           other.openingBalanceMinor == this.openingBalanceMinor &&
+          other.isOpeningKnown == this.isOpeningKnown &&
           other.openingDate == this.openingDate &&
           other.isOnBudget == this.isOnBudget &&
           other.institutionName == this.institutionName &&
@@ -5258,6 +5302,7 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
   final Value<String> jurisdiction;
   final Value<Convertibility> convertibility;
   final Value<int> openingBalanceMinor;
+  final Value<bool> isOpeningKnown;
   final Value<Day> openingDate;
   final Value<bool> isOnBudget;
   final Value<String?> institutionName;
@@ -5281,6 +5326,7 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
     this.jurisdiction = const Value.absent(),
     this.convertibility = const Value.absent(),
     this.openingBalanceMinor = const Value.absent(),
+    this.isOpeningKnown = const Value.absent(),
     this.openingDate = const Value.absent(),
     this.isOnBudget = const Value.absent(),
     this.institutionName = const Value.absent(),
@@ -5305,6 +5351,7 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
     required String jurisdiction,
     required Convertibility convertibility,
     required int openingBalanceMinor,
+    required bool isOpeningKnown,
     required Day openingDate,
     required bool isOnBudget,
     this.institutionName = const Value.absent(),
@@ -5326,6 +5373,7 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
        jurisdiction = Value(jurisdiction),
        convertibility = Value(convertibility),
        openingBalanceMinor = Value(openingBalanceMinor),
+       isOpeningKnown = Value(isOpeningKnown),
        openingDate = Value(openingDate),
        isOnBudget = Value(isOnBudget),
        sortOrder = Value(sortOrder);
@@ -5341,6 +5389,7 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
     Expression<String>? jurisdiction,
     Expression<String>? convertibility,
     Expression<int>? openingBalanceMinor,
+    Expression<bool>? isOpeningKnown,
     Expression<String>? openingDate,
     Expression<bool>? isOnBudget,
     Expression<String>? institutionName,
@@ -5366,6 +5415,7 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
       if (convertibility != null) 'convertibility': convertibility,
       if (openingBalanceMinor != null)
         'opening_balance_minor': openingBalanceMinor,
+      if (isOpeningKnown != null) 'is_opening_known': isOpeningKnown,
       if (openingDate != null) 'opening_date': openingDate,
       if (isOnBudget != null) 'is_on_budget': isOnBudget,
       if (institutionName != null) 'institution_name': institutionName,
@@ -5393,6 +5443,7 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
     Value<String>? jurisdiction,
     Value<Convertibility>? convertibility,
     Value<int>? openingBalanceMinor,
+    Value<bool>? isOpeningKnown,
     Value<Day>? openingDate,
     Value<bool>? isOnBudget,
     Value<String?>? institutionName,
@@ -5417,6 +5468,7 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
       jurisdiction: jurisdiction ?? this.jurisdiction,
       convertibility: convertibility ?? this.convertibility,
       openingBalanceMinor: openingBalanceMinor ?? this.openingBalanceMinor,
+      isOpeningKnown: isOpeningKnown ?? this.isOpeningKnown,
       openingDate: openingDate ?? this.openingDate,
       isOnBudget: isOnBudget ?? this.isOnBudget,
       institutionName: institutionName ?? this.institutionName,
@@ -5478,6 +5530,9 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
     if (openingBalanceMinor.present) {
       map['opening_balance_minor'] = Variable<int>(openingBalanceMinor.value);
     }
+    if (isOpeningKnown.present) {
+      map['is_opening_known'] = Variable<bool>(isOpeningKnown.value);
+    }
     if (openingDate.present) {
       map['opening_date'] = Variable<String>(
         $AccountTableTable.$converteropeningDate.toSql(openingDate.value),
@@ -5538,6 +5593,7 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
           ..write('jurisdiction: $jurisdiction, ')
           ..write('convertibility: $convertibility, ')
           ..write('openingBalanceMinor: $openingBalanceMinor, ')
+          ..write('isOpeningKnown: $isOpeningKnown, ')
           ..write('openingDate: $openingDate, ')
           ..write('isOnBudget: $isOnBudget, ')
           ..write('institutionName: $institutionName, ')
@@ -5694,20 +5750,21 @@ class $CategoryTableTable extends CategoryTable
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _isSystemMeta = const VerificationMeta(
-    'isSystem',
-  );
   @override
-  late final GeneratedColumn<bool> isSystem = GeneratedColumn<bool>(
-    'is_system',
+  late final GeneratedColumnWithTypeConverter<SystemCategory?, String>
+  systemKey = GeneratedColumn<String>(
+    'system_key',
     aliasedName,
-    false,
-    type: DriftSqlType.bool,
-    requiredDuringInsert: true,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("is_system" IN (0, 1))',
-    ),
-  );
+    true,
+    check: () => systemKey.isIn(const [
+      'fx_and_fees',
+      'untracked_cash',
+      'uncategorised',
+      'transfer',
+    ]),
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  ).withConverter<SystemCategory?>($CategoryTableTable.$convertersystemKeyn);
   @override
   late final GeneratedColumnWithTypeConverter<DateTime?, int> archivedAt =
       GeneratedColumn<int>(
@@ -5732,7 +5789,7 @@ class $CategoryTableTable extends CategoryTable
     icon,
     colour,
     sortOrder,
-    isSystem,
+    systemKey,
     archivedAt,
   ];
   @override
@@ -5807,14 +5864,6 @@ class $CategoryTableTable extends CategoryTable
     } else if (isInserting) {
       context.missing(_sortOrderMeta);
     }
-    if (data.containsKey('is_system')) {
-      context.handle(
-        _isSystemMeta,
-        isSystem.isAcceptableOrUnknown(data['is_system']!, _isSystemMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_isSystemMeta);
-    }
     return context;
   }
 
@@ -5886,10 +5935,12 @@ class $CategoryTableTable extends CategoryTable
         DriftSqlType.int,
         data['${effectivePrefix}sort_order'],
       )!,
-      isSystem: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}is_system'],
-      )!,
+      systemKey: $CategoryTableTable.$convertersystemKeyn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}system_key'],
+        ),
+      ),
       archivedAt: $CategoryTableTable.$converterarchivedAtn.fromSql(
         attachedDatabase.typeMapping.read(
           DriftSqlType.int,
@@ -5916,6 +5967,10 @@ class $CategoryTableTable extends CategoryTable
       const EnumConverter(CategoryKind.values);
   static TypeConverter<CategoryNature, String> $converternature =
       const EnumConverter(CategoryNature.values);
+  static TypeConverter<SystemCategory, String> $convertersystemKey =
+      const EnumConverter(SystemCategory.values);
+  static TypeConverter<SystemCategory?, String?> $convertersystemKeyn =
+      NullAwareTypeConverter.wrap($convertersystemKey);
   static TypeConverter<DateTime, int> $converterarchivedAt =
       const InstantConverter();
   static TypeConverter<DateTime?, int?> $converterarchivedAtn =
@@ -5938,7 +5993,7 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
   final String icon;
   final String colour;
   final int sortOrder;
-  final bool isSystem;
+  final SystemCategory? systemKey;
   final DateTime? archivedAt;
   const CategoryRow({
     required this.householdId,
@@ -5954,7 +6009,7 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
     required this.icon,
     required this.colour,
     required this.sortOrder,
-    required this.isSystem,
+    this.systemKey,
     this.archivedAt,
   });
   @override
@@ -5997,7 +6052,11 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
     map['icon'] = Variable<String>(icon);
     map['colour'] = Variable<String>(colour);
     map['sort_order'] = Variable<int>(sortOrder);
-    map['is_system'] = Variable<bool>(isSystem);
+    if (!nullToAbsent || systemKey != null) {
+      map['system_key'] = Variable<String>(
+        $CategoryTableTable.$convertersystemKeyn.toSql(systemKey),
+      );
+    }
     if (!nullToAbsent || archivedAt != null) {
       map['archived_at'] = Variable<int>(
         $CategoryTableTable.$converterarchivedAtn.toSql(archivedAt),
@@ -6027,7 +6086,9 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
       icon: Value(icon),
       colour: Value(colour),
       sortOrder: Value(sortOrder),
-      isSystem: Value(isSystem),
+      systemKey: systemKey == null && nullToAbsent
+          ? const Value.absent()
+          : Value(systemKey),
       archivedAt: archivedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(archivedAt),
@@ -6053,7 +6114,7 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
       icon: serializer.fromJson<String>(json['icon']),
       colour: serializer.fromJson<String>(json['colour']),
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
-      isSystem: serializer.fromJson<bool>(json['isSystem']),
+      systemKey: serializer.fromJson<SystemCategory?>(json['systemKey']),
       archivedAt: serializer.fromJson<DateTime?>(json['archivedAt']),
     );
   }
@@ -6074,7 +6135,7 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
       'icon': serializer.toJson<String>(icon),
       'colour': serializer.toJson<String>(colour),
       'sortOrder': serializer.toJson<int>(sortOrder),
-      'isSystem': serializer.toJson<bool>(isSystem),
+      'systemKey': serializer.toJson<SystemCategory?>(systemKey),
       'archivedAt': serializer.toJson<DateTime?>(archivedAt),
     };
   }
@@ -6093,7 +6154,7 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
     String? icon,
     String? colour,
     int? sortOrder,
-    bool? isSystem,
+    Value<SystemCategory?> systemKey = const Value.absent(),
     Value<DateTime?> archivedAt = const Value.absent(),
   }) => CategoryRow(
     householdId: householdId ?? this.householdId,
@@ -6109,7 +6170,7 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
     icon: icon ?? this.icon,
     colour: colour ?? this.colour,
     sortOrder: sortOrder ?? this.sortOrder,
-    isSystem: isSystem ?? this.isSystem,
+    systemKey: systemKey.present ? systemKey.value : this.systemKey,
     archivedAt: archivedAt.present ? archivedAt.value : this.archivedAt,
   );
   CategoryRow copyWithCompanion(CategoryTableCompanion data) {
@@ -6129,7 +6190,7 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
       icon: data.icon.present ? data.icon.value : this.icon,
       colour: data.colour.present ? data.colour.value : this.colour,
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
-      isSystem: data.isSystem.present ? data.isSystem.value : this.isSystem,
+      systemKey: data.systemKey.present ? data.systemKey.value : this.systemKey,
       archivedAt: data.archivedAt.present
           ? data.archivedAt.value
           : this.archivedAt,
@@ -6152,7 +6213,7 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
           ..write('icon: $icon, ')
           ..write('colour: $colour, ')
           ..write('sortOrder: $sortOrder, ')
-          ..write('isSystem: $isSystem, ')
+          ..write('systemKey: $systemKey, ')
           ..write('archivedAt: $archivedAt')
           ..write(')'))
         .toString();
@@ -6173,7 +6234,7 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
     icon,
     colour,
     sortOrder,
-    isSystem,
+    systemKey,
     archivedAt,
   );
   @override
@@ -6193,7 +6254,7 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
           other.icon == this.icon &&
           other.colour == this.colour &&
           other.sortOrder == this.sortOrder &&
-          other.isSystem == this.isSystem &&
+          other.systemKey == this.systemKey &&
           other.archivedAt == this.archivedAt);
 }
 
@@ -6211,7 +6272,7 @@ class CategoryTableCompanion extends UpdateCompanion<CategoryRow> {
   final Value<String> icon;
   final Value<String> colour;
   final Value<int> sortOrder;
-  final Value<bool> isSystem;
+  final Value<SystemCategory?> systemKey;
   final Value<DateTime?> archivedAt;
   final Value<int> rowid;
   const CategoryTableCompanion({
@@ -6228,7 +6289,7 @@ class CategoryTableCompanion extends UpdateCompanion<CategoryRow> {
     this.icon = const Value.absent(),
     this.colour = const Value.absent(),
     this.sortOrder = const Value.absent(),
-    this.isSystem = const Value.absent(),
+    this.systemKey = const Value.absent(),
     this.archivedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -6246,7 +6307,7 @@ class CategoryTableCompanion extends UpdateCompanion<CategoryRow> {
     required String icon,
     required String colour,
     required int sortOrder,
-    required bool isSystem,
+    this.systemKey = const Value.absent(),
     this.archivedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : householdId = Value(householdId),
@@ -6258,8 +6319,7 @@ class CategoryTableCompanion extends UpdateCompanion<CategoryRow> {
        nature = Value(nature),
        icon = Value(icon),
        colour = Value(colour),
-       sortOrder = Value(sortOrder),
-       isSystem = Value(isSystem);
+       sortOrder = Value(sortOrder);
   static Insertable<CategoryRow> custom({
     Expression<String>? householdId,
     Expression<String>? id,
@@ -6274,7 +6334,7 @@ class CategoryTableCompanion extends UpdateCompanion<CategoryRow> {
     Expression<String>? icon,
     Expression<String>? colour,
     Expression<int>? sortOrder,
-    Expression<bool>? isSystem,
+    Expression<String>? systemKey,
     Expression<int>? archivedAt,
     Expression<int>? rowid,
   }) {
@@ -6292,7 +6352,7 @@ class CategoryTableCompanion extends UpdateCompanion<CategoryRow> {
       if (icon != null) 'icon': icon,
       if (colour != null) 'colour': colour,
       if (sortOrder != null) 'sort_order': sortOrder,
-      if (isSystem != null) 'is_system': isSystem,
+      if (systemKey != null) 'system_key': systemKey,
       if (archivedAt != null) 'archived_at': archivedAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -6312,7 +6372,7 @@ class CategoryTableCompanion extends UpdateCompanion<CategoryRow> {
     Value<String>? icon,
     Value<String>? colour,
     Value<int>? sortOrder,
-    Value<bool>? isSystem,
+    Value<SystemCategory?>? systemKey,
     Value<DateTime?>? archivedAt,
     Value<int>? rowid,
   }) {
@@ -6330,7 +6390,7 @@ class CategoryTableCompanion extends UpdateCompanion<CategoryRow> {
       icon: icon ?? this.icon,
       colour: colour ?? this.colour,
       sortOrder: sortOrder ?? this.sortOrder,
-      isSystem: isSystem ?? this.isSystem,
+      systemKey: systemKey ?? this.systemKey,
       archivedAt: archivedAt ?? this.archivedAt,
       rowid: rowid ?? this.rowid,
     );
@@ -6388,8 +6448,10 @@ class CategoryTableCompanion extends UpdateCompanion<CategoryRow> {
     if (sortOrder.present) {
       map['sort_order'] = Variable<int>(sortOrder.value);
     }
-    if (isSystem.present) {
-      map['is_system'] = Variable<bool>(isSystem.value);
+    if (systemKey.present) {
+      map['system_key'] = Variable<String>(
+        $CategoryTableTable.$convertersystemKeyn.toSql(systemKey.value),
+      );
     }
     if (archivedAt.present) {
       map['archived_at'] = Variable<int>(
@@ -6418,7 +6480,7 @@ class CategoryTableCompanion extends UpdateCompanion<CategoryRow> {
           ..write('icon: $icon, ')
           ..write('colour: $colour, ')
           ..write('sortOrder: $sortOrder, ')
-          ..write('isSystem: $isSystem, ')
+          ..write('systemKey: $systemKey, ')
           ..write('archivedAt: $archivedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -11312,7 +11374,7 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
   );
   late final Index transactionExternalRef = Index(
     'transaction_external_ref',
-    'CREATE INDEX transaction_external_ref ON "transaction" (account_id, external_ref)',
+    'CREATE INDEX transaction_external_ref ON "transaction" (account_id, external_ref) WHERE external_ref IS NOT NULL',
   );
   late final Index transactionPeer = Index(
     'transaction_peer',

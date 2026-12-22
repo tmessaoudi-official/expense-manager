@@ -31,13 +31,17 @@ final class EntryRepository {
       _db.watching(
         {_rows, _splits, _db.tagTable, _db.transactionTagTable, _db.payeeTable},
         () async {
+          final household = await _db.householdOrNull();
+          if (household == null) return const [];
           final query = _db.select(_rows)
             ..where((row) => row.deletedAt.isNull())
+            // One of the two conditions, so that its index gives the order.
             ..where(
               (row) => accountId == null
                   // The leg that arrived is shown with the one that left.
-                  ? row.transferPeerId.isNull() |
-                        row.amountMinor.isSmallerThanValue(0)
+                  ? row.householdId.equals(household) &
+                        (row.transferPeerId.isNull() |
+                            row.amountMinor.isSmallerThanValue(0))
                   : row.accountId.equals(accountId),
             )
             ..orderBy([
@@ -62,13 +66,15 @@ final class EntryRepository {
       _db.transaction(() async {
         final writer = _Writer(_db, change, await _db.household());
         await writer.prepare();
-        return [
+        final ids = [
           for (final entry in entries)
             switch (entry) {
               Payment() => await writer.payment(entry),
               Transfer() => await writer.transfer(entry),
             },
         ];
+        await writer.finish();
+        return ids;
       });
 
   /// Hides the entry from every figure. A transfer goes with both its rows, and
@@ -255,6 +261,19 @@ final class _Writer {
   late final Map<String, String> _payees;
   late final Map<String, String> _tags;
 
+  // New rows are sent together at the end: one trip to the database instead of
+  // one for each row.
+  final _newRows = <Insertable<TransactionRow>>[];
+  final _newSplits = <Insertable<TransactionSplitRow>>[];
+  final _newTags = <Insertable<TransactionTagRow>>[];
+
+  Future<void> finish() => _db.batch((batch) {
+    batch
+      ..insertAll(_db.transactionTable, _newRows)
+      ..insertAll(_db.transactionSplitTable, _newSplits)
+      ..insertAll(_db.transactionTagTable, _newTags);
+  });
+
   Future<void> prepare() async {
     _accounts = {
       for (final row in await _db.select(_db.accountTable).get()) row.id: row,
@@ -293,12 +312,13 @@ final class _Writer {
     );
     final id = entry.id ?? _change.newId();
     if (entry.id == null) {
-      await _insert(id, entry, values);
+      _insert(id, entry, values);
     } else {
-      await _update((await _existing(id, isTransfer: false)).id, values);
+      final before = await _existing(id, isTransfer: false);
+      await _update(before, values);
     }
-    await _writeSplits(id, entry.splits);
-    await _writeTags(id, entry.tags);
+    await _writeSplits(id, entry.splits, isNew: entry.id == null);
+    await _writeTags(id, entry.tags, isNew: entry.id == null);
     return id;
   }
 
@@ -311,20 +331,27 @@ final class _Writer {
       // 3): it comes with the currencies, WPK-011.
       throw UnsupportedError('a transfer between two currencies');
     }
-    final String left;
-    final String arrived;
+    final TransactionRow? leftRow;
+    final TransactionRow? arrivedRow;
     if (entry.id case final id?) {
       final row = await _existing(id, isTransfer: true);
-      (left, arrived) = row.amountMinor < 0
-          ? (row.id, row.transferPeerId!)
-          : (row.transferPeerId!, row.id);
+      final peer = await _existing(row.transferPeerId!, isTransfer: true);
+      final (out, into) = row.amountMinor < 0 ? (row, peer) : (peer, row);
+      // Turned round: each row stays with its account, and so does what its
+      // bank said about it.
+      final isTurned =
+          out.accountId == entry.toId || into.accountId == entry.fromId;
+      (leftRow, arrivedRow) = isTurned ? (into, out) : (out, into);
     } else {
-      (left, arrived) = (_change.newId(), _change.newId());
+      (leftRow, arrivedRow) = (null, null);
     }
-    for (final (id, peer, account, day, amount) in [
-      (left, arrived, entry.fromId, entry.day, -entry.sent),
+    final left = leftRow?.id ?? _change.newId();
+    final arrived = arrivedRow?.id ?? _change.newId();
+    for (final (id, before, peer, account, day, amount) in [
+      (left, leftRow, arrived, entry.fromId, entry.day, -entry.sent),
       (
         arrived,
+        arrivedRow,
         left,
         entry.toId,
         entry.arrivalDay ?? entry.day,
@@ -338,16 +365,16 @@ final class _Writer {
         currency: Value(amount.currency.code),
         transferPeerId: Value(peer),
       );
-      if (entry.id == null) {
-        await _insert(
+      if (before == null) {
+        _insert(
           id,
           entry,
           values.copyWith(status: const Value(EntryStatus.pending)),
         );
       } else {
-        await _update(id, values);
+        await _update(before, values);
       }
-      await _writeTags(id, entry.tags);
+      await _writeTags(id, entry.tags, isNew: before == null);
     }
     return left;
   }
@@ -386,13 +413,8 @@ final class _Writer {
     return row;
   }
 
-  Future<void> _insert(
-    String id,
-    Entry entry,
-    TransactionTableCompanion values,
-  ) => _db
-      .into(_db.transactionTable)
-      .insert(
+  void _insert(String id, Entry entry, TransactionTableCompanion values) =>
+      _newRows.add(
         values.copyWith(
           id: Value(id),
           householdId: Value(_household),
@@ -404,21 +426,41 @@ final class _Writer {
         ),
       );
 
-  Future<void> _update(String id, TransactionTableCompanion values) =>
-      (_db.update(
-        _db.transactionTable,
-      )..where((row) => row.id.equals(id))).write(values);
+  Future<void> _update(
+    TransactionRow before,
+    TransactionTableCompanion values,
+  ) {
+    // What a bank said about a row is worth nothing on another account.
+    final moved = before.accountId != values.accountId.value;
+    return (_db.update(
+      _db.transactionTable,
+    )..where((row) => row.id.equals(before.id))).write(
+      moved
+          ? values.copyWith(
+              status: const Value(EntryStatus.pending),
+              bookedOn: const Value(null),
+              importHash: const Value(null),
+              externalRef: const Value(null),
+              balanceAfterMinor: const Value(null),
+            )
+          : values,
+    );
+  }
 
   /// Keeps the rows that are there, in order, so that a part keeps its
   /// identifier when only its amount changes.
-  Future<void> _writeSplits(String transaction, List<Split> splits) async {
+  Future<void> _writeSplits(
+    String transaction,
+    List<Split> splits, {
+    required bool isNew,
+  }) async {
     final table = _db.transactionSplitTable;
     final query = _db.select(table)
       ..where(
         (row) => row.transactionId.equals(transaction) & row.deletedAt.isNull(),
       )
       ..orderBy([(row) => OrderingTerm(expression: row.sortOrder)]);
-    final before = await query.get();
+    final before = isNew ? const <TransactionSplitRow>[] : await query.get();
     for (final (index, split) in splits.indexed) {
       final values = TransactionSplitTableCompanion(
         categoryId: Value(split.categoryId),
@@ -431,20 +473,30 @@ final class _Writer {
         updatedAt: Value(_change.at),
       );
       if (index < before.length) {
+        final row = before[index];
+        final isSame =
+            row.categoryId == split.categoryId &&
+            row.categorySource == values.categorySource.value;
         await (_db.update(
           table,
-        )..where((row) => row.id.equals(before[index].id))).write(values);
+        )..where((other) => other.id.equals(row.id))).write(
+          // How sure the app was, and the user's word, were about another one.
+          isSame
+              ? values
+              : values.copyWith(
+                  confidenceBp: const Value(null),
+                  confirmedAt: const Value(null),
+                ),
+        );
       } else {
-        await _db
-            .into(table)
-            .insert(
-              values.copyWith(
-                id: Value(_change.newId()),
-                householdId: Value(_household),
-                createdAt: Value(_change.at),
-                transactionId: Value(transaction),
-              ),
-            );
+        _newSplits.add(
+          values.copyWith(
+            id: Value(_change.newId()),
+            householdId: Value(_household),
+            createdAt: Value(_change.at),
+            transactionId: Value(transaction),
+          ),
+        );
       }
     }
     for (final row in before.skip(splits.length)) {
@@ -459,7 +511,11 @@ final class _Writer {
     }
   }
 
-  Future<void> _writeTags(String transaction, Set<String> names) async {
+  Future<void> _writeTags(
+    String transaction,
+    Set<String> names, {
+    required bool isNew,
+  }) async {
     final table = _db.transactionTagTable;
     final wanted = {
       for (final name in names)
@@ -467,23 +523,24 @@ final class _Writer {
     };
     final query = _db.select(table)
       ..where((row) => row.transactionId.equals(transaction));
-    final before = {for (final row in await query.get()) row.tagId: row};
+    final before = {
+      if (!isNew)
+        for (final row in await query.get()) row.tagId: row,
+    };
     for (final tag in {...wanted, ...before.keys}) {
       final row = before[tag];
       final isWanted = wanted.contains(tag);
       if (row == null) {
-        await _db
-            .into(table)
-            .insert(
-              TransactionTagRow(
-                id: _change.newId(),
-                householdId: _household,
-                createdAt: _change.at,
-                updatedAt: _change.at,
-                transactionId: transaction,
-                tagId: tag,
-              ),
-            );
+        _newTags.add(
+          TransactionTagRow(
+            id: _change.newId(),
+            householdId: _household,
+            createdAt: _change.at,
+            updatedAt: _change.at,
+            transactionId: transaction,
+            tagId: tag,
+          ),
+        );
       } else if ((row.deletedAt == null) != isWanted) {
         await (_db.update(
           table,

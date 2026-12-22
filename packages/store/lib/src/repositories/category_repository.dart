@@ -14,7 +14,7 @@ final class Category {
     this.id,
     this.parentId,
     this.nameKey,
-    this.isSystem = false,
+    this.system,
     this.isArchived = false,
   });
 
@@ -33,7 +33,9 @@ final class Category {
   final CategoryNature nature;
   final String icon;
   final String colour;
-  final bool isSystem;
+
+  /// Set when the app itself uses it: it cannot be deleted.
+  final SystemCategory? system;
   final bool isArchived;
 
   /// The user's text, or the shipped name in [language].
@@ -91,56 +93,59 @@ final class CategoryRepository {
   });
 
   /// Creates the category, or changes its name, nature, picture and colour.
-  Future<String> save(Category category, Change change) => _db.transaction(
-    () async {
-      final name = category.name.trim();
-      if (name.isEmpty) throw const CategoryRefused(CategoryProblem.noName);
-      final values = CategoryTableCompanion(
-        nature: Value(category.nature),
-        icon: Value(category.icon),
-        colour: Value(category.colour),
-        updatedAt: Value(change.at),
+  /// The name is the one shown in [language]: a shipped category keeps its
+  /// translations as long as it is the same.
+  Future<String> save(
+    Category category,
+    Change change, {
+    required String language,
+  }) => _db.transaction(() async {
+    final name = category.name.trim();
+    if (name.isEmpty) throw const CategoryRefused(CategoryProblem.noName);
+    final values = CategoryTableCompanion(
+      nature: Value(category.nature),
+      icon: Value(category.icon),
+      colour: Value(category.colour),
+      updatedAt: Value(change.at),
+    );
+    if (category.id case final id?) {
+      final before = await _row(id);
+      await _change(
+        id,
+        _of(before).nameIn(language) == name
+            ? values
+            : values.copyWith(name: Value(name), nameKey: const Value(null)),
       );
-      if (category.id case final id?) {
-        final before = await _row(id);
-        await _change(
-          id,
-          before.name == name && before.nameKey == category.nameKey
-              ? values
-              : values.copyWith(name: Value(name), nameKey: const Value(null)),
-        );
-        return id;
-      }
-      final parent = category.parentId;
-      var kind = category.kind;
-      if (parent != null) {
-        final group = await _row(parent);
-        if (group.parentId != null) {
-          throw const CategoryRefused(CategoryProblem.tooDeep);
-        }
-        kind = group.kind;
-      }
-      final id = change.newId();
-      await _db
-          .into(_categories)
-          .insert(
-            values.copyWith(
-              id: Value(id),
-              householdId: Value(await _db.household()),
-              createdAt: Value(change.at),
-              parentId: Value(parent),
-              name: Value(name),
-              kind: Value(kind),
-              sortOrder: Value(await _next()),
-              isSystem: const Value(false),
-            ),
-          );
       return id;
-    },
-  );
+    }
+    final parent = category.parentId;
+    var kind = category.kind;
+    if (parent != null) {
+      final group = await _row(parent);
+      if (group.parentId != null) {
+        throw const CategoryRefused(CategoryProblem.tooDeep);
+      }
+      kind = group.kind;
+    }
+    final id = change.newId();
+    await _db
+        .into(_categories)
+        .insert(
+          values.copyWith(
+            id: Value(id),
+            householdId: Value(await _db.household()),
+            createdAt: Value(change.at),
+            parentId: Value(parent),
+            name: Value(name),
+            kind: Value(kind),
+            sortOrder: Value(await _next()),
+          ),
+        );
+    return id;
+  });
 
   Future<void> archive(String id, Change change) async {
-    if ((await _row(id)).isSystem) {
+    if ((await _row(id)).systemKey != null) {
       throw const CategoryRefused(CategoryProblem.isSystem);
     }
     await _change(
@@ -187,7 +192,9 @@ final class CategoryRepository {
       throw const CategoryRefused(CategoryProblem.sameCategory);
     }
     final (old, kept) = (await _row(from), await _row(into));
-    if (old.isSystem) throw const CategoryRefused(CategoryProblem.isSystem);
+    if (old.systemKey != null) {
+      throw const CategoryRefused(CategoryProblem.isSystem);
+    }
     if (old.kind != kept.kind) {
       throw const CategoryRefused(CategoryProblem.otherKind);
     }
@@ -263,7 +270,7 @@ final class CategoryRepository {
     nature: row.nature,
     icon: row.icon,
     colour: row.colour,
-    isSystem: row.isSystem,
+    system: row.systemKey,
     isArchived: row.archivedAt != null,
   );
 }
@@ -294,7 +301,7 @@ Future<void> insertStartingCategories(
           icon: group.icon,
           colour: group.colour,
           sortOrder: order++,
-          isSystem: item.isSystem,
+          systemKey: item.system,
         ),
       );
     }

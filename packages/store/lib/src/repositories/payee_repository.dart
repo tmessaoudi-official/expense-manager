@@ -60,13 +60,23 @@ final class PayeeRepository {
   });
 
   Future<void> setUsualCategory(String id, String? categoryId, Change change) =>
-      _change(
-        id,
-        PayeeTableCompanion(
-          defaultCategoryId: Value(categoryId),
-          updatedAt: Value(change.at),
-        ),
-      );
+      _db.transaction(() async {
+        if (categoryId != null) {
+          final query = _db.select(
+            _db.categoryTable,
+          )..where((row) => row.id.equals(categoryId) & row.deletedAt.isNull());
+          if (await query.getSingleOrNull() == null) {
+            throw ArgumentError.value(categoryId, 'categoryId', 'is gone');
+          }
+        }
+        await _change(
+          id,
+          PayeeTableCompanion(
+            defaultCategoryId: Value(categoryId),
+            updatedAt: Value(change.at),
+          ),
+        );
+      });
 
   /// Gives the payee the name [name].
   Future<void> rename(String id, String name, Change change) =>
@@ -88,21 +98,24 @@ final class PayeeRepository {
       });
 
   /// Gives every transaction whose bank text is [rawText] to the payee, and
-  /// remembers the text for the next ones. Returns how many there are.
+  /// remembers the text for the next ones. Returns how many there are, without
+  /// the deleted ones, which follow so that an undo finds them right.
   Future<int> claim(String id, String rawText, Change change) =>
       _db.transaction(() async {
+        await _row(id);
+        final household = await _db.household();
         final transactions = _db.transactionTable;
-        final changed =
-            await (_db.update(
-              transactions,
-            )..where((row) => row.descriptionRaw.equals(rawText))).write(
-              TransactionTableCompanion(
-                payeeId: Value(id),
-                updatedAt: Value(change.at),
-              ),
-            );
+        await (_db.update(
+          transactions,
+        )..where((row) => row.descriptionRaw.equals(rawText))).write(
+          TransactionTableCompanion(
+            payeeId: Value(id),
+            updatedAt: Value(change.at),
+          ),
+        );
         await (_db.update(_aliases)..where(
               (row) =>
+                  row.householdId.equals(household) &
                   row.pattern.equals(rawText) &
                   row.matchKind.equalsValue(AliasMatch.exact) &
                   row.payeeId.equals(id).not() &
@@ -118,6 +131,7 @@ final class PayeeRepository {
         final known = _db.select(_aliases)
           ..where(
             (row) =>
+                row.householdId.equals(household) &
                 row.pattern.equals(rawText) &
                 row.payeeId.equals(id) &
                 row.deletedAt.isNull(),
@@ -128,7 +142,7 @@ final class PayeeRepository {
               .insert(
                 PayeeAliasRow(
                   id: change.newId(),
-                  householdId: await _db.household(),
+                  householdId: household,
                   createdAt: change.at,
                   updatedAt: change.at,
                   payeeId: id,
@@ -138,7 +152,14 @@ final class PayeeRepository {
                 ),
               );
         }
-        return changed;
+        final count = countAll();
+        final query = _db.selectOnly(transactions)
+          ..addColumns([count])
+          ..where(
+            transactions.descriptionRaw.equals(rawText) &
+                transactions.deletedAt.isNull(),
+          );
+        return (await query.getSingle()).read(count)!;
       });
 
   /// Moves the transactions and the aliases of [from] to [into] and deletes it.
@@ -172,6 +193,8 @@ final class PayeeRepository {
         defaultCategoryId: Value(
           kept.defaultCategoryId ?? old.defaultCategoryId,
         ),
+        cancelUrl: Value(kept.cancelUrl ?? old.cancelUrl),
+        cancelNotes: Value(kept.cancelNotes ?? old.cancelNotes),
         updatedAt: Value(change.at),
       ),
     );

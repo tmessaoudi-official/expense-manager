@@ -44,6 +44,9 @@ final class StoreFailure implements Exception {
   /// The extended result code, as https://sqlite.org/rescode.html lists them.
   final int code;
 
+  /// Another opener was writing for longer than the wait.
+  bool get isBusy => code & 0xff == 5;
+
   @override
   String toString() => 'The database answered with code $code';
 }

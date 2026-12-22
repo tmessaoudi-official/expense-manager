@@ -185,6 +185,7 @@ newer version of the app; the user can add their own.* Source: research 07 §6.
 | `jurisdiction` | TEXT(2) | no | Country of the institution; for cash, the country where it is spent |
 | `convertibility` | TEXT | no | `convertible`, `local_only`, `blocked`, `unknown`. Set by the user. `local_only` money never feeds another pocket |
 | `opening_balance_minor` | INTEGER | no | |
+| `is_opening_known` | INTEGER | no | 0 when the user gave no opening balance: it counts as zero and the account says so |
 | `opening_date` | TEXT | no | |
 | `is_on_budget` | INTEGER | no | 1 = counts in its pocket's safe-to-spend |
 | `institution_name` | TEXT | yes | |
@@ -212,7 +213,7 @@ Index: `(household_id, archived_at, sort_order)`.
 | `icon` | TEXT | no | The name of a picture of the app, e.g. `home` |
 | `colour` | TEXT | no | The name of a colour of the app |
 | `sort_order` | INTEGER | no | |
-| `is_system` | INTEGER | no | 1 for the built-in rows that cannot be deleted: Transfer, FX and fees, Untracked cash, Uncategorised |
+| `system_key` | TEXT | yes | `fx_and_fees`, `untracked_cash`, `uncategorised` or `transfer`. Set on the four built-in rows, which cannot be deleted. The app finds them by it, whatever name the user gives them |
 | `archived_at` | INTEGER | yes | |
 
 ### Entity: Payee
@@ -278,6 +279,8 @@ Constraints: `fx_status = 'none'` exactly when `original_currency` is null; a ro
 `fee_of_id` or neither, never both.
 Indexes: `(account_id, date)`, `(household_id, date)`, `(payee_id, date)`, `(import_hash)`,
 `(account_id, external_ref)`, `(transfer_peer_id)`, `(status)`, `(is_history, date)`.
+
+The index on `external_ref` holds only the rows that have one.
 
 ### Entity: TransactionSplit
 

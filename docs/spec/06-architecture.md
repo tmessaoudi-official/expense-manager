@@ -213,6 +213,10 @@ Write-ahead logging and the busy timeout make that safe. Background writes are s
 recomputed, so a killed task loses nothing. The background task never creates, migrates or repairs a database. After an
 update of the app it waits until the app was opened once; reminders already handed to the system keep firing meanwhile.
 
+A database engine tells only its own opener of a change. So the app reads its open lists again when it comes back to the
+front. A long import keeps the others waiting longer than the busy timeout: an open list keeps what it shows and tries
+again, and a background task leaves its work for its next run.
+
 ## 6. Native pieces
 
 Each sits behind a Dart interface with a fake for tests. None of them may open a network connection, and none may keep

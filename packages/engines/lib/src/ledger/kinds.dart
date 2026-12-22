@@ -13,6 +13,10 @@ enum CategoryKind { expense, income, transfer }
 /// questioned (`GRD-008`).
 enum CategoryNature { fixed, essential, discretionary }
 
+/// The categories the app writes to by itself. They keep this mark when the
+/// user gives them another name.
+enum SystemCategory { fxAndFees, untrackedCash, uncategorised, transfer }
+
 /// [pending] is recorded and not seen on a statement yet, [cleared] is seen or
 /// confirmed, [reconciled] is inside a reconciled statement.
 enum EntryStatus { pending, cleared, reconciled }

@@ -15,6 +15,7 @@ final class Account {
     this.convertibility = Convertibility.unknown,
     this.isOnBudget = true,
     this.institution,
+    this.isOpeningKnown = true,
     this.isArchived = false,
   });
 
@@ -29,6 +30,10 @@ final class Account {
   /// What was on it at the end of the day before anything was recorded.
   final Money opening;
   final Day openingDay;
+
+  /// False when the user gave no balance: it counts as zero, and the screen
+  /// says so.
+  final bool isOpeningKnown;
   final Convertibility convertibility;
   final bool isOnBudget;
   final String? institution;
@@ -61,7 +66,7 @@ final class AccountRepository {
   /// Every account with its balance at the end of [day] (`ENG-001`).
   Stream<List<AccountBalance>> watchBalances(Day day) =>
       _db.watching({_accounts, _db.transactionTable}, () async {
-        final moved = await _dayTotals(day);
+        final moved = await _movedUntil(day);
         return [
           for (final row in await _rows())
             (
@@ -69,7 +74,7 @@ final class AccountRepository {
               balance: balanceOn(
                 day,
                 opening: _of(row).opening,
-                movements: moved[row.id] ?? const [],
+                movements: [?moved[row.id]],
               ),
             ),
         ];
@@ -91,6 +96,9 @@ final class AccountRepository {
         if (!account.currency.isAccountable) {
           throw ArgumentError.value(account.currency, 'currency');
         }
+        if (account.opening.minor.abs() > largestAmount) {
+          throw ArgumentError.value(account.opening.minor, 'opening');
+        }
         final household = await _db.household();
         final id = account.id ?? change.newId();
         final values = AccountTableCompanion(
@@ -101,6 +109,7 @@ final class AccountRepository {
           convertibility: Value(account.convertibility),
           openingBalanceMinor: Value(account.opening.minor),
           openingDate: Value(account.openingDay),
+          isOpeningKnown: Value(account.isOpeningKnown),
           isOnBudget: Value(account.isOnBudget),
           institutionName: Value(account.institution),
           updatedAt: Value(change.at),
@@ -181,28 +190,23 @@ final class AccountRepository {
     }
   }
 
-  /// The movements of each account up to [day], one total per day.
-  Future<Map<String, List<DayTotal>>> _dayTotals(Day day) async {
+  /// What moved on each account up to [day], as one total.
+  Future<Map<String, DayTotal>> _movedUntil(Day day) async {
     final table = _db.transactionTable;
     final sum = table.amountMinor.sum();
     final query = _db.selectOnly(table)
-      ..addColumns([table.accountId, table.date, table.currency, sum])
+      ..addColumns([table.accountId, table.currency, sum])
       ..where(
         table.deletedAt.isNull() & table.date.isSmallerOrEqualValue('$day'),
       )
-      ..groupBy([table.accountId, table.date, table.currency]);
-    final totals = <String, List<DayTotal>>{};
-    for (final row in await query.get()) {
-      totals
-          .putIfAbsent(row.read(table.accountId)!, () => [])
-          .add(
-            DayTotal(
-              row.readWithConverter(table.date)!,
-              Money(row.read(sum)!, Currency.of(row.read(table.currency)!)),
-            ),
-          );
-    }
-    return totals;
+      ..groupBy([table.accountId, table.currency]);
+    return {
+      for (final row in await query.get())
+        row.read(table.accountId)!: DayTotal(
+          day,
+          Money(row.read(sum)!, Currency.of(row.read(table.currency)!)),
+        ),
+    };
   }
 
   Future<void> _openPocket(
@@ -244,6 +248,7 @@ final class AccountRepository {
     country: row.jurisdiction,
     opening: Money(row.openingBalanceMinor, Currency.of(row.currency)),
     openingDay: row.openingDate,
+    isOpeningKnown: row.isOpeningKnown,
     convertibility: row.convertibility,
     isOnBudget: row.isOnBudget,
     institution: row.institutionName,

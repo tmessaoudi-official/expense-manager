@@ -27,7 +27,7 @@ final class StartingCategory {
     required this.french,
     required this.english,
     required this.nature,
-    this.isSystem = false,
+    this.system,
   });
 
   /// Kept with the category until the user renames it (`LED-003`).
@@ -36,8 +36,8 @@ final class StartingCategory {
   final String english;
   final CategoryNature nature;
 
-  /// Used by the app itself, so it cannot be deleted.
-  final bool isSystem;
+  /// Set when the app itself uses the category, so it cannot be deleted.
+  final SystemCategory? system;
 }
 
 final Map<String, StartingCategory> _byKey = {
@@ -52,14 +52,6 @@ final Map<String, StartingCategory> _byKey = {
 String? startingCategoryName(String key, String language) {
   final category = _byKey[key];
   return language == 'fr' ? category?.french : category?.english;
-}
-
-/// The keys the app looks its own categories up by.
-abstract final class SystemCategory {
-  static const fxAndFees = 'money.fx_and_fees';
-  static const untrackedCash = 'other.untracked_cash';
-  static const uncategorised = 'other.uncategorised';
-  static const transfer = 'transfer.transfer';
 }
 
 /// docs/spec/02-data-model.md §12.1.
@@ -394,7 +386,7 @@ const List<StartingGroup> startingCategories = [
         french: 'Change et frais',
         english: 'FX and fees',
         nature: CategoryNature.essential,
-        isSystem: true,
+        system: SystemCategory.fxAndFees,
       ),
     ],
   ),
@@ -412,14 +404,14 @@ const List<StartingGroup> startingCategories = [
         french: 'Espèces non suivies',
         english: 'Untracked cash',
         nature: CategoryNature.essential,
-        isSystem: true,
+        system: SystemCategory.untrackedCash,
       ),
       StartingCategory(
         key: 'other.uncategorised',
         french: 'Sans catégorie',
         english: 'Uncategorised',
         nature: CategoryNature.essential,
-        isSystem: true,
+        system: SystemCategory.uncategorised,
       ),
     ],
   ),
@@ -466,7 +458,7 @@ const List<StartingGroup> startingCategories = [
         french: 'Virement interne',
         english: 'Transfer',
         nature: CategoryNature.essential,
-        isSystem: true,
+        system: SystemCategory.transfer,
       ),
     ],
   ),
