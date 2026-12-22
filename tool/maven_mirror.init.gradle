@@ -1,0 +1,30 @@
+// Used by the build server only. Maven Central answers "429 Too Many Requests" to machines that share an address with
+// many others, on the very first file [seen on 2026-12-22, two runs out of two]. Google keeps a copy of it, and each
+// build asks that copy first. A file the copy does not hold still comes from where the project says.
+import org.gradle.api.initialization.resolve.RepositoriesMode
+
+def mirror = { repositories ->
+    repositories.maven {
+        name = 'GoogleCopyOfMavenCentral'
+        url = 'https://maven-central.storage-download.googleapis.com/maven2/'
+    }
+}
+def projectsMayDeclare = true
+
+beforeSettings { settings ->
+    mirror(settings.pluginManagement.repositories)
+    // A build that names no plugin repository gets the plugin portal by default, and loses it once one is named.
+    settings.pluginManagement.repositories.google()
+    settings.pluginManagement.repositories.gradlePluginPortal()
+    mirror(settings.dependencyResolutionManagement.repositories)
+}
+
+settingsEvaluated { settings ->
+    projectsMayDeclare =
+        settings.dependencyResolutionManagement.repositoriesMode.get() == RepositoriesMode.PREFER_PROJECT
+}
+
+beforeProject { project ->
+    mirror(project.buildscript.repositories)
+    if (projectsMayDeclare) mirror(project.repositories)
+}

@@ -29,8 +29,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Maven Central refuses shared build machines that download too much (429). Downloads are kept between runs, a
-      # failed run included, so that the next one only asks for what is missing.
+      - name: Ask Google's copy of Maven Central first
+        run: mkdir -p ~/.gradle/init.d && cp tool/maven_mirror.init.gradle ~/.gradle/init.d/
+      # Downloads are kept between runs, a failed run included, so that the next one asks only for what is missing.
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
