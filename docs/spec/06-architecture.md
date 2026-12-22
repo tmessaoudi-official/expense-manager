@@ -130,7 +130,7 @@ SQLite without encryption would open silently.
 
 [Verified on Linux, 2026-12-21, with the pinned versions: the file does not start with SQLite's own header, a known
 payee name is absent from its bytes, it reopens with its key after a schema change, and it is refused with a wrong key
-or with none.] The same proof on two phones is [VERIFY: VER-001].
+or with none.] The same proof on an Android phone is [VERIFY: VER-001], on an iPhone [VERIFY: VER-014].
 
 ### 5.2 The key
 
@@ -220,10 +220,10 @@ only those lines, so the reader can change without touching a rule.
 | Android | Tesseract 5.5 through tesseract_ocr 0.6.0, French and Arabic language files shipped in the app | Its page-layout and engine options are ignored on Android, and it returns text without positions [Verified: read in its source]. No network use was found in its phone code |
 | iPhone | Apple's own text reader, through a small Swift channel | The package above declares an iPhone version, but its files are laid out where Flutter does not look, so it may not build [Inferred: from its file layout; no build was run]. Whether Apple's reader handles Arabic is unknown |
 
-Neither is settled. The 20-receipt test chooses, and its exit includes a build that runs on an iPhone
-[VERIFY: VER-010]. The language files are copied to the application support folder, not to the documents folder that
-iPhone shows in Files. If no reader is good enough on a platform, `CAP-007` acceptance 7 already describes the result:
-quick add opens with the photo attached.
+Neither is settled. The 20-receipt test decides on Android before receipts are built [VERIFY: VER-010], and on iPhone
+after step 1 [VERIFY: VER-014]. Until then the iPhone build has no reader. The language files are copied to the
+application support folder, not to the documents folder that iPhone shows in Files. If no reader is good enough on a
+platform, `CAP-007` acceptance 7 already describes the result: quick add opens with the photo attached.
 
 ### 6.3 Sharing a file or an image to the app
 
@@ -250,7 +250,7 @@ Reminders are set for a local hour, so the app must know the zone's name and lea
 on each platform returns the name. On Android a small receiver hears the change and asks for the same short background
 job as §6.1, which recomputes the reminders; the notification package itself reacts to a restart only [Verified: read
 in its documentation]. On iPhone a closed app is assumed not to be told [Unverified: not looked up or tested;
-`VER-006` observes it], so the correction comes at the next opening or refresh.
+`VER-014` observes it], so the correction comes at the next opening or refresh.
 
 ## 7. The one network door
 
@@ -300,7 +300,7 @@ terms page], so rates are fetched by each phone and never shipped with the app o
    seconds, and the requested interval is ignored [Verified: read in the package's source, and Apple's documentation]
    [VERIFY: VER-008].
 4. Reminders are handed to the system in advance, so they fire with the app closed. iPhone keeps only 64 waiting
-   notifications per app. The app hands over 48 (`ENG-012` rule 6) [VERIFY: VER-006].
+   notifications per app. The app hands over 48 (`ENG-012` rule 6) [VERIFY: VER-006] [VERIFY: VER-014].
 5. On Android the app asks for `SCHEDULE_EXACT_ALARM`, which the user grants, and not for `USE_EXACT_ALARM`, which
    store review restricts. Without the grant, reminders are still scheduled, but the system may delay them, and the
    app says so.
@@ -391,7 +391,8 @@ twice, a trip across time zones, a month with three paydays. So next to them run
 | Guards | The table below | Every change |
 | Household | §10.2: 400 days with a fixed seed on every change, 50 random seeds every night | Both |
 | Screens | Golden images in French, English and a right-to-left test locale, light and dark, largest text size | Every change |
-| On a phone | Encryption, reminders with the app closed, capture after a restart, restore on the other platform | Before each milestone |
+| On an Android phone | Encryption, reminders with the app closed, capture after a restart, restore of a backup | Before each milestone |
+| On an iPhone | `VER-014` | After step 1 (`DCN-029`) |
 
 Each guardrail has one named test. The work package that writes it is in [07-delivery.md](07-delivery.md) §2.
 
@@ -421,10 +422,10 @@ requires the guard to reject it.
    fingerprint inside the package [Verified: read in its source]. The build needs the network; the app does not.
 4. Android installs from a signed package (`DCN-020`). The signing key is kept off the repository, in two places the
    user controls. Losing it means no update can be installed over the existing app.
-5. On iPhone, a free Apple account signs an app for **7 days**, after which it must be installed again from a Mac, for
-   at most 3 apps [Verified: Apple's membership page, 2026-12-21]. A paid membership removes the limit and costs money
-   each year. `DCN-021` rules out anything that costs money to run, so step 1 assumes the free account, and the choice
-   is put to the user in [07-delivery.md](07-delivery.md) §5.
+5. Nothing is installed on an iPhone during step 1 (`DCN-029`). For later: a free Apple account signs an app for **7
+   days**, after which it must be installed again from a Mac, for at most 3 apps [Verified: Apple's membership page,
+   2026-12-21]. A paid membership removes the limit and costs money each year, against `DCN-021` as written. The user
+   chooses after step 1.
 
 ## 12. Fallbacks
 
@@ -434,7 +435,7 @@ What happens when a part does not hold. The first two are decided by the stack p
 | Part | Sign that it failed | Next step |
 |---|---|---|
 | Encrypted database through the sqlite3 build hook | No cipher active on a phone, or a broken build on one platform | Same package with `source: sqlcipher`: same code, other cipher name. Then sqflite_sqlcipher under drift, after checking that it is still maintained |
-| Flutter with drift as a whole | Database, daily task and notification cannot work together on either phone after the hours of `WPK-002` | Expo with op-sqlite (research 06, D1). The engines are specified by rules and vectors, so the spec survives a change of language; the hours do not |
+| Flutter with drift as a whole | Database, daily task and notification cannot work together on an Android phone after the hours of `WPK-002` | Expo with op-sqlite (research 06, D1). The engines are specified by rules and vectors, so the spec survives a change of language; the hours do not |
 | workmanager | No daily run on Android over 5 days | Android's own scheduler through a small channel. The app stays correct meanwhile (§8 rule 1) |
 | Exact reminders | Reminders late by more than 15 minutes on the user's phone | Ask the user to exempt the app from battery saving. Then the alarm-clock mode, which shows an icon in the status bar |
 | Our capture service | Text of the user's bank app hidden or cut | File import and receipts carry the load. Capture stays off for that bank |

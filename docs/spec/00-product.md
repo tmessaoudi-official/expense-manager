@@ -70,7 +70,7 @@ app (`DCN-012`).
 
 | Phase | Outcome | In |
 |---|---|---|
-| **Foundations** | The stack is proven on Android and iPhone and the expensive-to-change parts exist | Toolchain and builds for both platforms; stack proof; money type, currency table, amount parsing; encrypted database with migrations; app shell in French and English |
+| **Foundations** | The stack is proven on Android, the iPhone build passes, and the expensive-to-change parts exist | Toolchain and builds for both platforms; stack proof; money type, currency table, amount parsing; encrypted database with migrations; app shell in French and English |
 | **MVP-1** (step 1) | A daily driver with all four pillars working on what the user enters | Ledger; quick add; two-currency pockets, transfers and conversion cost; CSV and Excel import; import from another money manager, with a ready-made preset for Money Manager (Realbyte); receipt reading; Android notification capture; automatic categories with a suggestion for shops never seen; budgets with pace; bills, subscriptions and reminders; safe-to-spend, horizon, shortfall warning; suggestions with proof; "Can I afford it?"; ratings; lock, backup, export |
 | **MVP-2** (step 2) | The parts that need a month of the user's own data | Detection of recurring charges; budget proposals; month in review; goals; question patterns; value by category; own price index |
 | **v1** | More formats and native iPhone pieces | OFX, QIF and PDF statement import; rule editor; attachments of any kind and proof vault; envelope budgeting; widgets; iPhone Shortcuts capture; Arabic and right-to-left; French frais réels |
@@ -121,6 +121,7 @@ it) or **Open** (needs a ruling; the spec says what it assumes meanwhile).
 - **Status:** Ruled
 - **Ruling:** 2026-11-29. Flutter. Android is the first polished target and iPhone is a committed target: the app
   builds and runs on iPhone from Foundations, and every build-phase requirement states its iPhone behaviour.
+  Narrowed by `DCN-029`: during step 1 the iPhone app is built, not installed.
 
 ### DCN-002 — Depth of this spec
 - **Status:** Ruled
@@ -144,9 +145,9 @@ it) or **Open** (needs a ruling; the spec says what it assumes meanwhile).
   price index, estimated at 94 / 170 / 285 hours. Nothing in step 1 may rely on step 2; the checker enforces it.
 
 ### DCN-006 — Numbers by code, words by template
-- **Status:** Default
-- **Ruling:** Every figure shown is a fact from the registry (`ENG-017`). All wording comes from local
-  templates in French and English. No model writes text in any planned phase (`DCN-021`). To be ratified.
+- **Status:** Ruled
+- **Ruling:** Accepted 2026-12-22. Every figure shown is a fact from the registry (`ENG-017`). All wording comes
+  from local templates in French and English. No model writes text in any planned phase (`DCN-021`).
 
 ### DCN-007 — Sync, household and bank sync wait for v2
 - **Status:** Ruled
@@ -166,23 +167,24 @@ it) or **Open** (needs a ruling; the spec says what it assumes meanwhile).
   advice. It is positioned as an expense organiser.
 
 ### DCN-010 — Suggestions never touch financial products
-- **Status:** Default
-- **Ruling:** No suggestion names, ranks or links to a financial, credit or insurance product or provider, and
-  no suggestion says "you should". Suggestions concern the user's own spending, contracts and cash timing only. A
-  disclaimer is not treated as a control (research 08 §F). To be confirmed by a qualified professional before
-  any public release.
+- **Status:** Ruled
+- **Ruling:** Accepted 2026-12-22. No suggestion names, ranks or links to a financial, credit or insurance product
+  or provider, and no suggestion says "you should". Suggestions concern the user's own spending, contracts and cash
+  timing only. A disclaimer is not treated as a control (research 08 §F). To be confirmed by a qualified
+  professional before any public release.
 
 ### DCN-011 — What success means
-- **Status:** Default
-- **Ruling:** The intelligence features are judged on shortfalls avoided, renewals and price rises caught before
-  they bite, and time to answer "can I spend this?". They are not judged on the user spending less: a 9,035-user
-  randomised test found budget feedback did not change spending (research 08 §E).
+- **Status:** Ruled
+- **Ruling:** Accepted 2026-12-22. The intelligence features are judged on shortfalls avoided, renewals and price
+  rises caught before they bite, and time to answer "can I spend this?". They are not judged on the user spending
+  less: a 9,035-user randomised test found budget feedback did not change spending (research 08 §E).
 
 ### DCN-012 — When the phone may interrupt
-- **Status:** Default
-- **Ruling:** A push notification is allowed only for something imminent that the user can act on: a bill to pay,
-  a trial, cancel-by or planned cancellation date, an expected shortfall, a captured payment to confirm, a missed
-  reminder. Budget pace, insights and suggestions stay inside the app; a pace push is an opt-in setting.
+- **Status:** Ruled
+- **Ruling:** Accepted 2026-12-22. A push notification is allowed only for something imminent that the user can act
+  on: a bill to pay, a trial, cancel-by or planned cancellation date, an expected shortfall, a captured payment to
+  confirm, a missed reminder. Budget pace, insights and suggestions stay inside the app; a pace push is an opt-in
+  setting.
 
 ### DCN-013 — Capture on iPhone in the first build
 - **Status:** Default
@@ -191,13 +193,13 @@ it) or **Open** (needs a ruling; the spec says what it assumes meanwhile).
   arrives in v1.
 
 ### DCN-014 — Step 1 trims
-- **Status:** Default
-- **Ruling:** Step 1 has no home-screen widget, imports CSV and Excel but not OFX, QIF or PDF, has no rule
-  editor (learned defaults only) and keeps no attachment other than a receipt photo, as listed in §5.1. All four
-  return in v1.
+- **Status:** Ruled
+- **Ruling:** Accepted 2026-12-22. Step 1 has no home-screen widget, imports CSV and Excel but not OFX, QIF or PDF,
+  has no rule editor (learned defaults only) and keeps no attachment other than a receipt photo, as listed in §5.1.
+  All four return in v1.
 
 ### DCN-015 — Hours of Foundations plus step 1
-- **Status:** Open
+- **Status:** Ruled
 - **Ruling:** Three figures exist and they do not agree. (1) `DCN-005` first put step 1 at 412 / 710 / 1217 hours.
   (2) On 2026-11-29 the user accepted about 562 / 958 / 1641 for Foundations plus step 1, after receipts, category
   suggestion and the money-manager import were added (`DCN-022`, `DCN-023`); that figure was a rebuilt total of 465
@@ -205,36 +207,38 @@ it) or **Open** (needs a ruling; the spec says what it assumes meanwhile).
   research's own item hours, add up to 662 / 1125 / 1916 hours. The gap between (2) and (3) is in the earlier scope,
   not in the new work: the breakdown behind 792 was lost with the session that produced it, and the itemised
   packages count onboarding, settings, the non-functional tests and the guardrail tests separately. The scope is
-  unchanged by this decision. What is open is which figure to plan against, or what to move to step 2. Every figure
-  is an estimate with no measured baseline.
+  unchanged by this decision. On 2026-12-22 the user committed to Foundations and milestone A only, about 582 likely
+  hours plus about 90 of reserve. Milestones B and C are ruled on with the app in hand. Every figure is an estimate
+  with no measured baseline.
 
 ### DCN-016 — Backup before sync exists
-- **Status:** Default
-- **Ruling:** Research 06 decision D3, option (c): an encrypted backup file, protected by a passphrase the user
-  chooses, saved wherever the user picks. No server.
+- **Status:** Ruled
+- **Ruling:** Accepted 2026-12-22. Research 06 decision D3, option (c): an encrypted backup file, protected by a
+  passphrase the user chooses, saved wherever the user picks. No server.
 
 ### DCN-017 — Licence and legal form
-- **Status:** Open
-- **Ruling:** Not ruled (research 06 decision D5; the research leans to FSL-1.1-ALv2). It does not block the
-  build. The repository is public and carries no licence file, which means all rights are reserved until this
-  is decided. Because it is public, no real export, receipt or statement is ever committed to it.
+- **Status:** Ruled
+- **Ruling:** 2026-12-22. No licence for now. The repository is public and carries no licence file, which means all
+  rights are reserved. A licence is chosen before anyone else uses or contributes to the code (research 06 decision
+  D5; the research leans to FSL-1.1-ALv2). It does not block the build. Because it is public, no real export,
+  receipt or statement is ever committed to it.
 
 ### DCN-018 — Bank sync provider
-- **Status:** Default
-- **Ruling:** Research 06 decision D4: bank sync arrives in v2, through a personal aggregator account for the
-  user's own use first. The `source` column and the duplicate guard are already shaped for it.
+- **Status:** Ruled
+- **Ruling:** Accepted 2026-12-22. Research 06 decision D4: bank sync arrives in v2, through a personal aggregator
+  account for the user's own use first. The `source` column and the duplicate guard are already shaped for it.
 
 ### DCN-019 — Languages
-- **Status:** Default
-- **Ruling:** The interface ships in French and English in the first build. Arabic with right-to-left layout
-  arrives in v1. From Foundations, amount entry already accepts Arabic-Indic digits and the dinar's Arabic
-  symbol, and categories carry Arabic names, so v1 adds layout and translations only.
+- **Status:** Ruled
+- **Ruling:** Accepted 2026-12-22. The interface ships in French and English in the first build. Arabic with
+  right-to-left layout arrives in v1. From Foundations, amount entry already accepts Arabic-Indic digits and the
+  dinar's Arabic symbol, and categories carry Arabic names, so v1 adds layout and translations only.
 
 ### DCN-020 — Distribution during the first build
-- **Status:** Default
-- **Ruling:** The first build is installed directly on the user's own phones (Android sideload or internal
-  testing, iPhone development or TestFlight build). No public store listing before the launch work, which is
-  outside this spec's build phases.
+- **Status:** Ruled
+- **Ruling:** Accepted 2026-12-22. The first build is installed directly on the user's own Android phone (sideload or
+  internal testing). An iPhone comes after step 1 (`DCN-029`). No public store listing before the launch work, which
+  is outside this spec's build phases.
 
 ### DCN-021 — Nothing in the app costs money to run
 - **Status:** Ruled
@@ -262,8 +266,9 @@ it) or **Open** (needs a ruling; the spec says what it assumes meanwhile).
 ### DCN-024 — Receipt readers that send nothing
 - **Status:** Ruled
 - **Ruling:** 2026-11-29. Text is read from a receipt by a reader that runs on the phone and contacts nobody:
-  Tesseract on Android, and on iPhone either Tesseract or the reader built into the system, whichever does
-  better on the user's own receipts [VERIFY: VER-010]. Google ML Kit is excluded: its terms state that it sends
+  Tesseract on Android, and on iPhone either Tesseract or the reader built into the system, whichever does better
+  on the user's own receipts. The Android reader is tested before receipts are built [VERIFY: VER-010], the iPhone
+  one after step 1 [VERIFY: VER-014]. Google ML Kit is excluded: its terms state that it sends
   "metrics about the performance and utilization of the APIs" and device identifiers to Google, with no switch
   to turn that off, and it has no Arabic script. [Verified: https://developers.google.com/ml-kit/terms and
   https://developers.google.com/ml-kit/android-data-disclosure, opened 2026-11-29]
@@ -276,18 +281,18 @@ it) or **Open** (needs a ruling; the spec says what it assumes meanwhile).
   only above a floor of evidence; below it the app offers choices and applies nothing. To be ratified.
 
 ### DCN-026 — The receipt photo is kept
-- **Status:** Default
-- **Ruling:** A reduced copy of the receipt photo is kept with its expense, encrypted on the phone and included
-  in the backup. A setting turns this off, and then the photo is deleted as soon as the expense is saved. To be
-  ratified.
+- **Status:** Ruled
+- **Ruling:** Accepted 2026-12-22. A reduced copy of the receipt photo is kept with its expense, encrypted on the
+  phone and included in the backup. A setting turns this off, and then the photo is deleted as soon as the expense
+  is saved.
 
 ### DCN-027 — History is not news
-- **Status:** Default
-- **Ruling:** A transaction recorded more than 14 days after its own date is history, whatever brought it in:
-  an import, a migration or a late manual entry. History counts everywhere a transaction counts: balances,
-  budgets, matching, duplicate detection, typical values and category learning. It is never the subject of a
-  prompt, an insight, a suggestion or a notification (`GRD-016`). Without this rule, importing three years of
-  expenses would raise three years of questions. To be ratified.
+- **Status:** Ruled
+- **Ruling:** Accepted 2026-12-22. A transaction recorded more than 14 days after its own date is history, whatever
+  brought it in: an import, a migration or a late manual entry. History counts everywhere a transaction counts:
+  balances, budgets, matching, duplicate detection, typical values and category learning. It is never the subject of
+  a prompt, an insight, a suggestion or a notification (`GRD-016`). Without this rule, importing three years of
+  expenses would raise three years of questions.
 
 ### DCN-028 — Build order inside step 1
 - **Status:** Ruled
@@ -295,3 +300,11 @@ it) or **Open** (needs a ruling; the spec says what it assumes meanwhile).
   complete: A, the capture and import core (ledger, quick add, both currencies, file and money-manager import,
   category suggestion, receipts, lock, backup and export); B, budgets, bills and foresight; C, coach, "Can I
   afford it?" and worth-it. The milestones are in [07-delivery.md](07-delivery.md).
+
+### DCN-029 — iPhone during step 1
+- **Status:** Ruled
+- **Ruling:** 2026-12-22. Android only for now. No install on an iPhone and no paid Apple account until step 1 is
+  done; only the automatic iPhone build is kept passing. This narrows `DCN-001`: until then the iPhone app is built
+  and not run by anyone. Its automatic tests may run in Apple's simulator where that is free, but nothing waits for
+  them. Everything a real iPhone must show is gathered in one task after step 1 [VERIFY: VER-014]. The accepted
+  cost: a problem on iPhone may surface late.

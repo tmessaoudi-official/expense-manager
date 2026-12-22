@@ -24,25 +24,37 @@
 - [2026-11-29 21:00] AGREED: Receipt reader: private readers only - Tesseract on Android; on iPhone Tesseract or Apple's built-in reader, whichever a 20-receipt test favours. Google ML Kit is excluded because it sends usage metrics and identifiers to Google with no off switch (ML Kit terms, opened 2026-11-29).
 - [2026-11-29 21:00] AGREED: Go for Pass 2b. Foundations + step 1 accepted at about 562/958/1641 hours (Speculative), superseding the 710 of 15:44 and closing DCN-015; built in three milestones: A capture and import core (ledger, quick add, Money Manager import, receipts, categories, export, backup), B budgets, bills and foresight, C coach, ask and worth-it.
 - [2026-11-29 21:00] AGREED: Money Manager (Realbyte) preset is provisional: written as seeded data matched by header name, and checked later against the owner's real export and .mmbak backup as a verification task. No sample file is committed (public repository).
-- [2026-11-29 21:00] ASSUMED (review): Receipt photo is kept by default as a compressed copy attached to the expense, with a setting to switch it off - because the review screen and later proof need it and the Attachment table already exists; listed under Defaults to ratify. Alternatives: discard after reading; ask each time.
-- [2026-11-29 21:00] ASSUMED (review): Paid-cloud items COA-007, ASK-003, QRY-009 move to phase Later and may return only through a model that runs on the phone at no cost - because the ruling is 'free', not 'no model'. Alternatives: delete the items outright.
+- [2026-11-29 21:00] AGREED (ratified ASSUMED, 2026-12-22): Receipt photo is kept by default as a compressed copy attached to the expense, with a setting to switch it off - because the review screen and later proof need it and the Attachment table already exists; listed under Defaults to ratify. Alternatives: discard after reading; ask each time.
+- [2026-11-29 21:00] AGREED (ratified ASSUMED, 2026-12-22): Paid-cloud items COA-007, ASK-003, QRY-009 move to phase Later and may return only through a model that runs on the phone at no cost - because the ruling is 'free', not 'no model'. Alternatives: delete the items outright.
 - [2026-11-30 12:29] AGREED: Commit the WIP spec (00 to 05, checker, research 08) to master and push it so a cloud session can resume (0cf9c8d); one labelled WIP commit, not a wip/ branch.
 - [2026-11-30 12:29] AGREED: Add a project CLAUDE.md (resume pointer, project rules, cloud-session paragraph per the kit's machine-notes Git section) via /cloud-ready --apply for CR1/CR7 (ad742cb).
 - [2026-11-30 12:35] AGREED: Cloud sessions commit and push their own claude/... branch after each verified step without being asked (work unpushed at session end never lands); on the PC, commits stay on request.
 - [2026-11-30 12:42] AGREED: Project push batch is 1 (.claude/push-batch, 72a087b): the repo has no CI, so the push-batch guard lets every push through, on the PC and in the cloud; revisit if CI is added.
 - [2026-12-21 23:08] ASSUMED (review): Certification of this cloud run follows the recorded Pass 2b ruling (advisor only); a review workflow is used to find defects, not to certify - because the ruling of 2026-11-29 20:49 covers this work. Alternatives: three-lens panel.
-- [2026-12-21 23:18] ASSUMED (review): One rate host, api.frankfurter.dev; FxRate.published_value and published_unit become nullable and are filled only by an adapter that reads the source's own table - because the live response carries only a normalised rate, and dividing the bank page's EUR and JPY figures by their unit gives exactly the same numbers; advisor agreed 2026-12-21. Alternatives: scrape www.bct.gov.tn as well; keep the columns mandatory and reconstruct them.
-- [2026-12-21 23:18] ASSUMED (review): Notification capture uses a small Kotlin service of the app instead of notification_listener_service - because that package reads every app's notifications, keeps nothing while the app is closed and cannot filter before Dart (read in its source); advisor agreed 2026-12-21. Alternatives: use or fork the package.
-- [2026-12-21 23:18] ASSUMED (review): The receipt reader sits behind an interface returning text lines; Tesseract is the Android candidate and Apple's reader the iPhone candidate, chosen by VER-010 - because tesseract_ocr ignores its page options on Android and its iPhone packaging looks broken; advisor agreed 2026-12-21. Alternatives: rely on tesseract_ocr on both; own channel on both now.
+- [2026-12-21 23:18] AGREED (ratified ASSUMED, 2026-12-22): One rate host, api.frankfurter.dev; FxRate.published_value and published_unit become nullable and are filled only by an adapter that reads the source's own table - because the live response carries only a normalised rate, and dividing the bank page's EUR and JPY figures by their unit gives exactly the same numbers; advisor agreed 2026-12-21. Alternatives: scrape www.bct.gov.tn as well; keep the columns mandatory and reconstruct them.
+- [2026-12-21 23:18] AGREED (ratified ASSUMED, 2026-12-22): Notification capture uses a small Kotlin service of the app instead of notification_listener_service - because that package reads every app's notifications, keeps nothing while the app is closed and cannot filter before Dart (read in its source); advisor agreed 2026-12-21. Alternatives: use or fork the package.
+- [2026-12-21 23:18] AGREED (ratified ASSUMED, 2026-12-22): The receipt reader sits behind an interface returning text lines; Tesseract is the Android candidate and Apple's reader the iPhone candidate, chosen by VER-010 - because tesseract_ocr ignores its page options on Android and its iPhone packaging looks broken; advisor agreed 2026-12-21. Alternatives: rely on tesseract_ocr on both; own channel on both now.
 - [2026-12-21 23:18] ASSUMED (review): A passed reminder whose item is still open is listed in 'You may have missed' unless it is still in the tray or was opened - because the system cannot tell a dismissed reminder from one that never fired; advisor agreed 2026-12-21. Alternatives: call it missed only when proven, which no API allows.
-- [2026-12-21 23:35] ASSUMED (review): Receiving a shared file or image on iPhone moves to v1 (CAP-014); Android keeps it in step 1 - because it needs a native share extension (read in the package's source), which the spec places in v1; advisor agreed 2026-12-21. Alternatives: build the extension in step 1 and add its hours.
-- [2026-12-21 23:35] ASSUMED (review): Screenshots are always blocked on Android 7 to 12 - because one system flag there both hides the task-switcher picture (TRU-001) and blocks screenshots; advisor agreed 2026-12-21. Alternatives: allow both on those versions and weaken TRU-001.
-- [2026-12-21 23:35] ASSUMED (review): Reminders are a switch per bill, off by default for automatic charges; the amount tolerance of 30 % is fixed, not a setting - because ENG-012 already said 'only when asked' and no screen offered the tolerance; advisor agreed 2026-12-21. Alternatives: remind for every bill; add the tolerance to the bill form.
-- [2026-12-21 23:35] ASSUMED (review): Shipped capture templates and import presets change only with an app version - because DCN-021 and TRU-005 allow no request except rates; advisor agreed 2026-12-21. Alternatives: a template file the user imports by hand.
-- [2026-12-21 23:35] ASSUMED (review): Category groups start as essential, except Leisure as discretionary - because the column is required and only discretionary categories are questioned; advisor agreed 2026-12-21. Alternatives: nature empty on groups; all groups essential.
-- [2026-12-21 23:35] ASSUMED (review): Milestone A ends after four weekly matches with the old app, then 14 days with it closed - because the earlier exit and the weekly comparison excluded each other; advisor agreed 2026-12-21. Alternatives: count the weekly comparison as allowed during the 14 days.
-- [2026-12-21 23:35] ASSUMED (review): On Android a second short background job runs on demand after a captured message or a time-zone change (NFR-006 amended) - because NTF-006 could not fire with the app closed otherwise; advisor agreed 2026-12-21. Alternatives: a neutral native notice; wait for the daily task.
-- [2026-12-21 23:35] ASSUMED (review): Receipt photos are sealed under a key derived from the database key; the app keeps its own PIN as a slow hash - because DCN-026 and TRU-001 require both and 06 named no method; advisor agreed 2026-12-21. Alternatives: a separate key for photos.
+- [2026-12-21 23:35] AGREED (ratified ASSUMED, 2026-12-22): Receiving a shared file or image on iPhone moves to v1 (CAP-014); Android keeps it in step 1 - because it needs a native share extension (read in the package's source), which the spec places in v1; advisor agreed 2026-12-21. Alternatives: build the extension in step 1 and add its hours.
+- [2026-12-21 23:35] AGREED (ratified ASSUMED, 2026-12-22): Screenshots are always blocked on Android 7 to 12 - because one system flag there both hides the task-switcher picture (TRU-001) and blocks screenshots; advisor agreed 2026-12-21. Alternatives: allow both on those versions and weaken TRU-001.
+- [2026-12-21 23:35] AGREED (ratified ASSUMED, 2026-12-22): Reminders are a switch per bill, off by default for automatic charges; the amount tolerance of 30 % is fixed, not a setting - because ENG-012 already said 'only when asked' and no screen offered the tolerance; advisor agreed 2026-12-21. Alternatives: remind for every bill; add the tolerance to the bill form.
+- [2026-12-21 23:35] AGREED (ratified ASSUMED, 2026-12-22): Shipped capture templates and import presets change only with an app version - because DCN-021 and TRU-005 allow no request except rates; advisor agreed 2026-12-21. Alternatives: a template file the user imports by hand.
+- [2026-12-21 23:35] AGREED (ratified ASSUMED, 2026-12-22): Category groups start as essential, except Leisure as discretionary - because the column is required and only discretionary categories are questioned; advisor agreed 2026-12-21. Alternatives: nature empty on groups; all groups essential.
+- [2026-12-21 23:35] AGREED (ratified ASSUMED, 2026-12-22): Milestone A ends after four weekly matches with the old app, then 14 days with it closed - because the earlier exit and the weekly comparison excluded each other; advisor agreed 2026-12-21. Alternatives: count the weekly comparison as allowed during the 14 days.
+- [2026-12-21 23:35] AGREED (ratified ASSUMED, 2026-12-22): On Android a second short background job runs on demand after a captured message or a time-zone change (NFR-006 amended) - because NTF-006 could not fire with the app closed otherwise; advisor agreed 2026-12-21. Alternatives: a neutral native notice; wait for the daily task.
+- [2026-12-21 23:35] AGREED (ratified ASSUMED, 2026-12-22): Receipt photos are sealed under a key derived from the database key; the app keeps its own PIN as a slow hash - because DCN-026 and TRU-001 require both and 06 named no method; advisor agreed 2026-12-21. Alternatives: a separate key for photos.
+- [2026-12-22 00:02] AGREED: DCN-015: commit to Foundations and milestone A only, about 582 likely hours plus about 90 of reserve; milestones B and C are ruled on with the app in hand.
+- [2026-12-22 00:02] AGREED: iPhone: Android only for now. No install on an iPhone until step 1 is done; only the automatic iPhone build is kept passing. No paid Apple account. Known cost, accepted: iPhone problems may surface late.
+- [2026-12-22 00:02] AGREED: (ratified ASSUMED) Receiving a shared file or image on iPhone waits until v1 (CAP-014).
+- [2026-12-22 00:02] AGREED: (ratified ASSUMED) Screenshots of the app are always blocked on Android 7 to 12.
+- [2026-12-22 00:06] AGREED: (ratified ASSUMED) Reminders are a switch per bill: on for bills paid by hand, off for automatic charges.
+- [2026-12-22 00:06] AGREED: (ratified ASSUMED, DCN-026) The receipt photo is kept by default as a reduced encrypted copy; a setting turns it off.
+- [2026-12-22 00:06] AGREED: DCN-017: no licence file for now, all rights reserved; to be chosen before anyone else uses or contributes to the code.
+- [2026-12-22 00:06] AGREED: (ratified ASSUMED) Technical choices accepted together: one rate host (Frankfurter); own Kotlin capture service; receipt reader behind an interface, chosen by VER-010; photo key derived from the database key and an app PIN kept as a slow hash; second short background job on Android; shipped templates and presets change only with an app version.
+- [2026-12-22 00:08] AGREED: Step 1 limits accepted: DCN-014, DCN-016, DCN-018, DCN-019 and DCN-020 (direct install, no store).
+- [2026-12-22 00:08] AGREED: Coach rules accepted: DCN-006, DCN-010, DCN-011, DCN-012 and DCN-027; and (ratified ASSUMED) paid-cloud items COA-007, ASK-003, QRY-009 stay in phase Later until a free model can run on the phone.
+- [2026-12-22 00:08] AGREED: (ratified ASSUMED) Milestone A ends after four matching weekly checks in a row with the old app, then 14 days with only the new one.
+- [2026-12-22 00:08] AGREED: All starting values of docs/spec/07-delivery.md section 6 accepted, the nature of the seeded categories, the fixed 30 % tolerance and app lock off included.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -140,26 +152,14 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 <!-- /progress-block -->
 ### Blocked
 ### Needs input
-Everything below belongs to the user. Where the spec had to say something meanwhile, the choice is reversible, sits
-in the Decisions Log as `ASSUMED (review)`, and is only text until code is written.
+Answered on 2026-12-22 and logged above: hours, iPhone, share sheet, screenshots, licence, technical choices, step 1
+limits, coach rules, end of milestone A, starting values. Still open:
 
-- **`DCN-015`: which hours to plan against.** Ground plus step 1 is 662 / 1125 / 1916 hours, against about
-  562 / 958 / 1641 accepted on 2026-11-29. Recommendation: commit to Ground and milestone A only, about 582 likely
-  hours plus about 90 of reserve, then rule on B and C with the app in hand. The assumption most likely to break:
-  capture and receipts both need native code the estimate did not count (07 §1.3).
+- **Three behaviours still to accept or change.** (1) `DCN-025`: when the evidence for a category is thin, offer
+  choices and fill in nothing. (2) The card "You may have missed" for a reminder nobody can prove was seen
+  (`OBL-003`). (3) `DCN-013`: on iPhone, automatic capture through Shortcuts waits until v1.
 - **Files from the user's phone**, kept in `samples/`, never committed: a Money Manager `.xlsx` export and
   `.mmbak` backup (`VER-011`), and 20 real receipts, Arabic ones included (`VER-010`). `WPK-006` waits for them.
-- **How the iPhone app is installed.** A free Apple account means a new install from a Mac every 7 days; a paid one
-  is a yearly cost, against `DCN-021` as written. Recommendation in 07 §5: the free account until the end of
-  milestone A, with Android as the daily phone.
-- **Defaults to ratify**: the table in `docs/spec/07-delivery.md` §6, read once. The `DCN` items with status
-  Default: 006, 010 to 014, 016, 018 to 020, 025 to 027.
-- **iPhone share sheet moved to v1** (`CAP-014`). Until then an iPhone user picks a photo or a file from inside the
-  app. Android keeps sharing in step 1. Bringing it back into step 1 adds a native iPhone piece and its hours.
-- **Screenshots of the app are always blocked on Android 7 to 12** (06 §6.4), because there the only switch that
-  hides amounts in the task switcher also blocks screenshots. The other choice: allow both on those versions.
-- **`ASSUMED (review)` entries** of the Decisions Log, to rewrite as AGREED or REJECTED.
-- `DCN-017`, licence and legal form. It does not block the build.
 
 ### Needs research
 - Commercial aggregator quotes; Play stance on notification-listener access; Drift+PowerSync+SQLite3MC triple (Phase 0 spike).
@@ -187,7 +187,7 @@ in the Decisions Log as `ASSUMED (review)`, and is only text until code is writt
 
 ### Handoff — resume here (written 2026-12-21, cloud session)
 
-The spec is complete: `docs/spec/` 00 to 07, 294 items, checker at 0 findings. There is still no app code.
+The spec is complete: `docs/spec/` 00 to 07, 296 items, checker at 0 findings. There is still no app code.
 
 **What this session did**
 
@@ -202,12 +202,12 @@ The spec is complete: `docs/spec/` 00 to 07, 294 items, checker at 0 findings. T
 
 - Run on Linux: the pinned packages install together; the encrypted database opens with its key and refuses a wrong
   one; the exact Flutter and Dart pin refuses any other version; the rate service answers for the dinar and the yen.
-- Never run: any Android or iPhone build, anything on a phone or a Mac. The 13 `VER` tasks of 07 §3 list what that
+- Never run: any Android or iPhone build, anything on a phone or a Mac. The 14 `VER` tasks of 07 §3 list what that
   leaves unproven. `VER-001` comes first because everything stands on it.
 
 **Next steps, in order**
 
-1. The user answers "Needs input" above: the hours, the files and the iPhone account first.
+1. The user answers what is left under "Needs input" above. None of it blocks `WPK-001` to `WPK-005`.
 2. `WPK-001` and `WPK-002` (07 §2): the toolchain and the stack proof, on a real Android phone. `WPK-002` ends with a
    written "go" or "no". Its code is thrown away.
 3. `WPK-006` as soon as the user's files are in `samples/`.

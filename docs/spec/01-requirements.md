@@ -7,15 +7,17 @@ later are at feature level: a title, a phase and a short description.
 
 ## 1. Foundations
 
-### FND-001 — The project builds and runs on Android and iPhone
+### FND-001 — The project builds for Android and iPhone
 - **Phase:** Foundations
 - **Data:** none
 - **Android:** A debug and a release build are produced by one command and by the build server.
-- **iOS:** The same code builds and runs on an iPhone and in the simulator, signed with a development profile.
+- **iOS:** The same code builds for iPhone on the build server. Installing it waits until step 1 is done
+  (`DCN-029`).
 - **Acceptance:**
   1. Given a clean checkout, when the documented setup command is run, then the tests pass and an Android
      package is produced without manual steps.
-  2. Given a Mac with the pinned toolchain, when the iOS build command is run, then the app starts on an iPhone.
+  2. Given a macOS build machine with the pinned toolchain, when the iOS build command is run, then an iPhone build is
+     produced without manual steps.
   3. The Flutter version and every package version are pinned as listed in [06-architecture.md](06-architecture.md);
      a build with another version fails with a clear message.
 - **Source:** DCN-001; research 06 §2.2
@@ -82,7 +84,7 @@ later are at feature level: a title, a phase and a short description.
 - **Data:** none
 - **Android:** A throwaway app proves the encrypted database, a migration, a background task and a local
   notification work together [VERIFY: VER-001].
-- **iOS:** The same proof on an iPhone [VERIFY: VER-001].
+- **iOS:** The same app builds for iPhone. The proof on a real one comes after step 1 (`DCN-029`).
 - **Acceptance:**
   1. The proof's result is written down as go or no-go with the versions used.
   2. On no-go, the fallback named in [06-architecture.md](06-architecture.md) is taken before any feature work.
@@ -331,7 +333,7 @@ later are at feature level: a title, a phase and a short description.
   reader that runs on the phone finds the shop, the date, the total, its currency, the VAT lines and the stamp
   duty. A review screen shows them with a proposed category, ready to confirm [VERIFY: VER-010].
 - **iOS:** Same, from inside the app; sharing an image to the app arrives in v1. Which reader runs on
-  iPhone is settled by the same test [VERIFY: VER-010].
+  iPhone is settled after step 1 (`DCN-029`); until then the iPhone build opens quick add with the photo attached.
 - **Acceptance:**
   1. Every test vector of `ENG-025` passes.
   2. When the reader found the total, the expense is saved in two taps after the photo: confirm the category,
@@ -1189,7 +1191,7 @@ later are at feature level: a title, a phase and a short description.
 - **Data:** none
 - **Android:** Background work is one daily task, plus, when capture is on, the notification listener and one
   short job after a captured message. A time-zone change starts the same short job.
-- **iOS:** One daily background refresh, when the system grants it [VERIFY: VER-008].
+- **iOS:** One daily background refresh, when the system grants it. Its length is measured after step 1 (`DCN-029`).
 - **Acceptance:**
   1. The daily task finishes in under 10 seconds on the test database.
   2. The app works correctly when the system never runs the background task: everything is recomputed on open.

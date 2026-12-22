@@ -1,6 +1,6 @@
 # 07 — Delivery
 
-What to build, in which order, what it costs, what is still unproven, and which small choices wait for the user's yes.
+What to build, in which order, what it costs, what is still unproven, and which small choices were made on the way.
 Hours are focused hours of one experienced developer who is new to Flutter, written `optimistic / likely /
 pessimistic`. All of them are estimates with no measured baseline, so read the likely figure as a middle, not as a
 promise. No discount is taken for working with a coding assistant.
@@ -13,7 +13,7 @@ promise. No discount is taken for working with a coding assistant.
 
 | Milestone | What the user has | Packages | Hours | Exit |
 |---|---|---|---|---|
-| Ground | Two installed empty apps and a proven stack | WPK-001 to WPK-006 | 112 / 184 / 306 | A written "go"; `VER-001`, `VER-007`, `VER-010` and `VER-011` closed |
+| Ground | An empty app installed on an Android phone, a passing iPhone build, and a proven stack | WPK-001 to WPK-006 | 112 / 184 / 306 | A written "go"; `VER-001`, `VER-007`, `VER-010` and `VER-011` closed |
 | A, the notebook that knows you | Every expense in, by hand, by photo, by file, with years of history from the old app already sorted | WPK-010 to WPK-019 | 244 / 398 / 646 | The user's own export is in, the balances matched the old app four weeks in a row, and the app was then used for 14 days with the old one closed |
 | B, the look ahead | Bills, budgets, and a first screen that shows the next 45 days | WPK-020 to WPK-024 | 132 / 216 / 362 | One full month in which no bill came as a surprise and no wanted reminder was lost |
 | C, the coach | Facts worth knowing, at most three suggestions a week, and proof when one worked | WPK-030 to WPK-034 | 88 / 146 / 240 | Thirty days of daily use, the `NFR` targets measured, no open bug on money |
@@ -45,6 +45,7 @@ the next. An item counts as done only when its last part is.
 | `SET-002`: every section of Settings | Its feature | Only the sections whose feature exists are shown | Each package adds its own |
 | `TRU-004` acceptance 2: no amount in a notification | Notifications | The setting exists and is tested | WPK-022 |
 | `TRU-006`: erases reminders and pending captures | Reminders, capture | Everything that exists is erased. A test lists the tables and keys, so a new one cannot be forgotten | WPK-022, WPK-024 |
+| Everything stated in an `iOS` field, and `TRU-002` acceptance 1: a backup restores on the other platform | A real iPhone (`DCN-029`) | It is written, its shared part is tested, and the iPhone build passes. Nothing is claimed about a real iPhone | WPK-056, by `VER-008` and `VER-014` |
 | `ENG-017` rule 1: a figure in a notification comes from the registry | The fact registry | Reminder, shortfall and capture texts use templates filled by the engines | WPK-030, which moves them onto the registry |
 
 The guards written by WPK-030 run again at the end of each package that adds something they watch. A guard that passed
@@ -54,7 +55,7 @@ because nothing existed yet has proved nothing.
 
 | Phase | Ruled | Planned | Decision |
 |---|---|---|---|
-| **Foundations + MVP-1** | 562 / 958 / 1641 | 662 / 1125 / 1916 | `DCN-015`, open: which figure to plan against |
+| **Foundations + MVP-1** | 562 / 958 / 1641 | 662 / 1125 / 1916 | `DCN-015`: committed to Foundations and milestone A; B and C are ruled on later |
 | **MVP-2** | 94 / 170 / 285 | 87 / 151 / 260 | Within `DCN-005` |
 
 Of the planned total, Foundations is 112 / 184 / 306 and step 1 is 550 / 941 / 1610.
@@ -82,16 +83,16 @@ on a real phone.
 
 ### Foundations
 
-### WPK-001 — Toolchain, builds and iPhone signing
+### WPK-001 — Toolchain and builds
 - **Phase:** Foundations
 - **Hours:** 18 / 32 / 54
 - **Requirements:** FND-001
 
 Builds: the repository layout of [06-architecture.md](06-architecture.md) §4, the two commands of §11, the build
-server, the pins and the checks that hold them, the Android signing key, a first install on an iPhone.
+server, the pins and the checks that hold them, the Android signing key, and the iPhone build on the build server.
 
-Done when: a clean checkout builds and tests with one command, a build with another Flutter version is refused, and an
-empty app starts on both phones.
+Done when: a clean checkout builds and tests with one command, a build with another Flutter version is refused, an
+empty app starts on an Android phone, and the iPhone build passes.
 
 ### WPK-002 — Stack proof and ramp-up
 - **Phase:** Foundations
@@ -241,8 +242,8 @@ is closed.
 Builds: App lock, the backup file, restore, export, screen privacy, delete everything, the ledger check, the network
 door and its two tests.
 
-Done when: a backup made on one phone opens on the other, and `guard_no_network` and `guard_no_paid_service` fail on
-their deliberate violations.
+Done when: a backup made on one Android phone or emulator opens on another, and `guard_no_network` and
+`guard_no_paid_service` fail on their deliberate violations.
 
 ### WPK-019 — Onboarding, settings, empty states, accessibility
 - **Phase:** MVP-1
@@ -285,7 +286,7 @@ Done when: every vector of `ENG-008` passes. A subscription in dollars raises no
 
 Builds: the scheduler, permissions, the "You may have missed" card.
 
-Done when: every vector of `ENG-012` passes, and reminders fire on both phones with the app closed.
+Done when: every vector of `ENG-012` passes, and reminders fire on an Android phone with the app closed.
 
 ### WPK-023 — Foresight
 - **Phase:** MVP-1
@@ -457,7 +458,10 @@ Done when: every vector of `ENG-023` passes.
 
 Builds: the same reserve as `WPK-041`, for step 2.
 
-Done when: thirty days of daily use with step 2 switched on.
+It starts with the first install on a real iPhone, `VER-014` and `VER-008`. That work was planned inside `WPK-001` and
+step 1; `DCN-029` moved it here and no hours were moved with it, so read the pessimistic figure of this package.
+
+Done when: thirty days of daily use with step 2 switched on, and `VER-008` and `VER-014` are closed.
 
 ## 3. Facts still to confirm
 
@@ -467,9 +471,9 @@ what follows.
 
 ### VER-001 — Encryption, migration, daily task and reminder work together
 - **Phase:** Foundations
-- **Exit:** On one Android phone and one iPhone, a single app opens the encrypted database from the interface and from
-  the daily task, migrates it once with its rows intact, and shows a reminder with the app closed. A plain SQLite tool
-  cannot open the file. Package WPK-002.
+- **Exit:** On one Android phone, a single app opens the encrypted database from the interface and from the daily
+  task, migrates it once with its rows intact, and shows a reminder with the app closed. A plain SQLite tool cannot
+  open the file. Package WPK-002.
 
 The encryption part already passes on Linux; that is no proof for a phone. If no: the first two rows of
 [06-architecture.md](06-architecture.md) §12.
@@ -509,25 +513,24 @@ the bank-page adapter of [06-architecture.md](06-architecture.md) §7 is built.
 
 ### VER-006 — Reminders fire
 - **Phase:** MVP-1
-- **Exit:** With 70 wanted reminders, 48 are waiting on each phone and the rest follow at the next opening. Over 7
-  days with the app closed, every reminder due is seen within 15 minutes of its time on Android with the permission
-  granted, and on iPhone. The delay without the permission is measured and written in the settings text. The time zone
-  is changed once on each phone with the app closed, and what happens to the waiting reminders is written down.
-  Package WPK-022.
+- **Exit:** With 70 wanted reminders, 48 are waiting on the Android phone and the rest follow at the next opening.
+  Over 7 days with the app closed, every reminder due is seen within 15 minutes of its time with the permission
+  granted. The delay without the permission is measured and written in the settings text. The time zone is changed
+  once with the app closed, and the waiting reminders are seen to move. Package WPK-022.
 
 If no: the "Exact reminders" row of [06-architecture.md](06-architecture.md) §12.
 
 ### VER-007 — The two minimum systems are real
 - **Phase:** Foundations
-- **Exit:** A release build with every pinned package installs and opens on Android 7.0 (an emulator is enough) and on
-  an iPhone or simulator with iOS 15.0. The build refuses a lower number. Package WPK-001.
+- **Exit:** A release build with every pinned package installs and opens on Android 7.0 (an emulator is enough). The
+  iPhone build passes with iOS 15.0 as its minimum. Both builds refuse a lower number. Package WPK-001.
 
 If no: the minimum goes up and the table in [06-architecture.md](06-architecture.md) §3 is corrected.
 
 ### VER-008 — The daily refresh runs on iPhone
-- **Phase:** MVP-1
+- **Phase:** MVP-2
 - **Exit:** Over 14 days of normal use, the number of runs, their time of day and their length are written down, and
-  each run finished in under 10 seconds. Package WPK-040.
+  each run finished in under 10 seconds. Package WPK-056, after step 1 (`DCN-029`).
 
 There is no failing result: the app is right without it. The figure decides what the settings text may promise.
 
@@ -541,11 +544,10 @@ If no after one adjustment: the feature proposes less, with stricter floors, rat
 
 ### VER-010 — A reader is good enough
 - **Phase:** Foundations
-- **Exit:** On 20 real receipts, at least 8 of them Tunisian and at least 4 with Arabic text, each candidate reader is
-  scored on the lines it returns: are the total, the date and the shop there, and right? The time taken is noted. Each
-  is tried on the phone it is meant for. The Android one builds and runs on Android, and the iPhone one on an iPhone.
-  A reader is accepted with at least 14 totals right and under 5 seconds a receipt on a mid-range phone. Package
-  WPK-006.
+- **Exit:** On 20 real receipts, at least 8 of them Tunisian and at least 4 with Arabic text, each Android candidate
+  is scored on the lines it returns: are the total, the date and the shop there, and right? The time taken is noted.
+  It is tried on an Android phone. A reader is accepted with at least 14 totals right and under 5 seconds a receipt on
+  a mid-range phone. Package WPK-006.
 
 The photos stay in the ignored `samples/` folder. If no: the receipt-reader row of
 [06-architecture.md](06-architecture.md) §12.
@@ -575,6 +577,17 @@ If no: the floors go up until 85 % holds, and more is proposed instead of applie
 
 If no: a total below 9500 is shown empty as well.
 
+### VER-014 — The app holds on a real iPhone
+- **Phase:** MVP-2
+- **Exit:** On one iPhone, installed after step 1: the encrypted database opens from the interface and from the daily
+  refresh, and migrates once with its rows intact; 48 of 70 wanted reminders are waiting, and over 7 days with the app
+  closed each is seen within 15 minutes of its time; what a time-zone change does to them is written down; each iPhone
+  reader is scored on the 20 receipts of `VER-010`, on the phone itself, and one is chosen by the same rule; a backup
+  made on Android is restored. Package WPK-056.
+
+If no: the part that fails is named in the iPhone settings page, and its fallback in
+[06-architecture.md](06-architecture.md) §12 is taken.
+
 ## 4. Risks
 
 Ordered by what would hurt most. The research registers (06 §5 and 07 §9.4) hold the wider list.
@@ -588,22 +601,23 @@ Ordered by what would hurt most. The research registers (06 §5 and 07 §9.4) ho
 | Native code costs more than planned: capture, and perhaps the iPhone reader | WPK-024 or WPK-017 passes its likely figure | Both can stop halfway: file import and quick add with a photo already work |
 | Receipts read badly, Arabic above all | `VER-010` | Total first, empty rather than wrong, the photo kept |
 | The rate service stops or its terms change | No new rate for 7 days | Stored rates, typed rates, two other sources behind the same interface |
-| No Mac at hand for the iPhone | The iPhone build is red for more than a week | Hosted macOS builds are free for a public repository, but installing on the phone every 7 days needs a Mac or a paid account (§5) |
+| Problems on a real iPhone surface late, because none is used during step 1 (`DCN-029`) | The iPhone build is red for more than a week, or `VER-014` fails | Built every night, free for a public repository. Shared code keeps the native part small. What is unproven is listed in one place, `VER-014` |
 | Suggestions annoy instead of help | Several types muted in the first month | At most three a week, muted after three refusals, judged on shortfalls avoided (`DCN-011`) |
 | Private data reaches the public repository | A real file in a change | An ignored folder, a check on the build server, invented test files only |
 | French rules applied to Tunisian spending | A French reference on a dinar expense | Country on every payee and rule from the first version (`GRD-014`) |
 
 ## 5. What only the user can settle
 
-| Question | Why it matters | Recommendation |
+| Question | Why it matters | State |
 |---|---|---|
-| `DCN-015`: which hours to plan against | The packages add up to 167 likely hours more than was accepted | Commit to Ground and milestone A only, about 582 likely hours plus their share of the reserve and the non-functional tests (about 90 of the 181 likely hours, in proportion), and rule on B and C with the app in hand. The scope stays as it is |
-| How the iPhone app is installed | A free Apple account means a new install from a Mac every 7 days. A paid one is a yearly cost, against `DCN-021` as written | Free account until the end of milestone A, with Android as the daily phone, then decide |
-| Real files for `VER-010` and `VER-011` | WPK-006 cannot start without them | One export, one backup and 20 receipt photos, kept in `samples/`, never committed |
-| `DCN-017`: licence and legal form | Needed before anyone else uses or contributes to the code | Does not block the build |
-| The decisions marked Default in [00-product.md](00-product.md), and the table below | They are the author's picks | Read §6 once. Silence is not a yes |
+| Real files for `VER-010` and `VER-011` | WPK-006 cannot start without them | **Waiting.** One export, one backup and 20 receipt photos, kept in `samples/`, never committed |
+| `DCN-013` and `DCN-025`, and the "You may have missed" card of `OBL-003` | The last choices that are still the author's picks | **Waiting** for a yes or a change |
+| How a real iPhone is reached after step 1 | A free Apple account means a new install from a Mac every 7 days. A paid one is a yearly cost, against `DCN-021` as written | Asked when step 1 is done (`DCN-029`) |
+| Milestones B and C | Committed only up to milestone A (`DCN-015`) | Ruled on at the exit of milestone A |
 
 ## 6. Defaults to ratify
+
+The user accepted this table as it stands on 2026-12-22. A row added later is the author's pick until accepted.
 
 Small choices made while writing, each stated in its item and listed here once. **Setting** means the user can change
 it in the app, in Settings or on the item itself. **Fixed** means it is built in; changing it means changing this

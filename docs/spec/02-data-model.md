@@ -854,11 +854,11 @@ A cache: dropped and rebuilt at will.*
 
 ### 12.1 Seeded categories
 
-The list a new user starts with. It is data, fully editable (`LED-003`), and a default to ratify
-([07-delivery.md](07-delivery.md)). The nature matters more than the name: only `discretionary` categories are
-ever questioned (`GRD-008`). The key is the English path in lower case, e.g. `food.groceries`; French and Arabic
-names ship beside it. An amount may sit on a group when no category fits. A group starts as `essential`, so nothing
-questions it, except Leisure, which starts as `discretionary`.
+The list a new user starts with. It is data, fully editable (`LED-003`), and one of the starting values the
+user accepted ([07-delivery.md](07-delivery.md) §6). The nature matters more than the name: only `discretionary`
+categories are ever questioned (`GRD-008`). The key is the English path in lower case, e.g. `food.groceries`; French
+and Arabic names ship beside it. An amount may sit on a group when no category fits. A group starts as `essential`,
+so nothing questions it, except Leisure, which starts as `discretionary`.
 
 | Group (kind) | Categories and their nature |
 |---|---|

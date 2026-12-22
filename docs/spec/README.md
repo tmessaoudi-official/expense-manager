@@ -83,9 +83,10 @@ An item may rely only on items of the same or an earlier phase, wherever it name
 
 ### Platforms
 
-Android is the first polished target. iPhone is a committed target: the shared app builds and runs on iOS from
-Foundations, and iOS-only native pieces arrive in v1. Every requirement of a build phase therefore states its
-behaviour on both, in an `Android` and an `iOS` field. "Same" is a valid value only when nothing differs.
+Android is the first polished target. iPhone is a committed target: the shared app builds for iOS from
+Foundations, is installed on a real iPhone after step 1 (`DCN-029`), and iOS-only native pieces arrive in v1.
+Every requirement of a build phase therefore states its behaviour on both, in an `Android` and an `iOS` field.
+"Same" is a valid value only when nothing differs.
 
 ### Currency basis
 
@@ -119,7 +120,8 @@ facts, so they carry a `Source` field instead of a grade. Hours are always estim
 ### Defaults to ratify
 
 Small product choices (a threshold, a tab order, a wording) are decided in place and listed once in
-`07-delivery.md` under "Defaults to ratify". They are the author's picks, not rulings, until ratified there.
+`07-delivery.md` under "Defaults to ratify". The user accepted that table on 2026-12-22. A row added later is the author's
+pick, not a ruling, until accepted there.
 
 ## Glossary
 
