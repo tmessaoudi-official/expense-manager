@@ -111,6 +111,11 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   1. The answer is certain only when everything beside the number was understood. Otherwise it is **ambiguous**, and
      echoed in words before saving ("14,500 DT = 14 dinars 500 millimes"), or "no amount". It never guesses. An
      amount typed on the app's own keypad is never ambiguous.
+     Beside the amount, only a plain word or nothing is understood. These make it ambiguous: another currency, a
+     minor-unit word left over (`Montant en millimes : 45900`), a joiner or a multiplier next to it
+     (`mille 500 dt`), a sign or a calculation mark next to it (`2,50 €/kg`), a fraction (`12 1/2 dt`), an unknown
+     currency sign, a country after a shared currency word (`dinars algerien`), and a currency spelled out before its
+     number, since `dinar 200` is often 1,200.
   2. Split the text into tokens. A digit inside a word made of letters is a letter: in `9ahwa 2.500` only `2.500` is a
      number. A number stuck to a word is taken whole and is ambiguous: `taxi12,500` is 12.500, never 500. When a
      number is refused, no part of it is read as an amount.
@@ -130,11 +135,13 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      short form (`cts`, `c`, `mlm`) is ambiguous.
   5. The form "major, currency word, minor" is read as two parts: `15 DT 500` → 15500; `15 € 50` → 1550. The major
      part has no decimals. The minor part ends the text or is followed by its unit. Longer than the currency's
-     exponent, it is rejected; shorter, it counts minor units: `15 DT 50` → 15050. The result is ambiguous when it is
-     short and its unit is not spelled out, when `et`, `و`, a comma or a point joins it, when another word
-     follows, and after a code: `VISA 4321 EUR 45` gives no amount. A unit that is not the currency's
+     exponent, it is rejected; shorter, it counts minor units: `15 DT 50` → 15050. The result is certain when
+     the unit of the minor part is spelled out, or when the text holds nothing else and the minor part is complete. It is
+     ambiguous otherwise: `Table 4 DT 450`. After a code, or when the currency touches the second number only, there is
+     no amount: `VISA 4321 EUR 45`, `Table 4 €45`. A unit that is not the currency's
      (`3 DT 50 centimes`) gives no amount.
   6. A multiplier (`mille`, `millions`, `k€`, `ألف`) or a fraction (`et demi`, `نصف`) after the number: no amount.
+     A fraction that is a product keeps the price beside it: `1 demi 4€`.
   7. Two different separator characters in one number: the last one is the decimal separator, the others group
      thousands. One separator character used several times groups thousands.
   8. One separator used once, followed by `k` digits, for a currency of exponent `e`: if `k` = 3 and `e` = 3 it is
@@ -142,7 +149,8 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      `k` ≠ 3 it is the decimal separator and the number is padded; any other case is rejected. Nothing before the
      separator means zero: `.50` is 0,50.
   9. A space of any width between digits always groups thousands. Every group holds three digits, whatever the
-     separator: `1.23.456` and `5 0000` are rejected, and in `2 12,50` the 2 is another number. Two numbers held
+     separator: `1.23.456` and `5 0000` are rejected, and in `2 12,50` the 2 is another number. A
+     number that starts with a zero has no thousands: `05 120,50`. Two numbers held
      together by anything else (`12;50`, `14, 500`) are rejected together. An amount with ordinary spaces
      right after a word is ambiguous: `le 12 125,50 €`.
   10. Arabic-Indic digits are accepted and mapped to Latin digits before parsing. Their own separators have one
@@ -150,7 +158,8 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   11. Several numbers: one that carries a certain currency wins over the others, and is ambiguous when it touches
       another number or a calculation (`2 x 5 DT`). When two could still be the amount, the answer is "no amount".
   12. A date, a time, a percentage and a quantity with its unit (`12/03`, `15 mars`, `12:30`, `50 %`, `2.5 kg`) are not
-      amounts.
+      amounts. What carries decimals or a currency is not a year nor minutes: `1 mars 1200 €`, `2h 10,50`. A letter that
+      belongs to a name is not a unit: `45 H&M`, `30 L'Oréal`.
   13. A minus sign, whatever dash is printed, makes the amount negative when it opens or ends the text, stands between
       the number and its currency, or touches the amount with a space on its other side: `CARREFOUR -45,90 €`. A dash
       between two spaces before the amount is not a sign, and makes it ambiguous. An amount alone in brackets is

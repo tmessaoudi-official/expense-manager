@@ -12,9 +12,13 @@ enum WordKind {
   /// Joins the two parts of an amount: "3 euros et 50 centimes".
   joiner,
 
-  /// Changes the size of the number: "mille", "k", "et demi". Such an amount
-  /// is not read at all.
+  /// Changes the size of the number: "mille", "k". Such an amount is not read
+  /// at all.
   scale,
+
+  /// Adds a part of one: "et demi". Not read either, but "1 demi 4 €" is a
+  /// beer.
+  fraction,
 }
 
 /// A word of [currencyWordAt], ending before [end].
@@ -27,6 +31,7 @@ final class CurrencyWord {
     this.leads = true,
     this.follows = true,
     this.isPrefix = false,
+    this.isShared = false,
     this.minorPlaces = 0,
   });
 
@@ -46,6 +51,10 @@ final class CurrencyWord {
 
   /// Often written before its number, as "EUR 45" or "$45".
   final bool isPrefix;
+
+  /// The word of several currencies, which the next word may tell apart:
+  /// "dinars algérien".
+  final bool isShared;
 
   /// Decimals of the currency whose small unit this is.
   final int minorPlaces;
@@ -78,6 +87,7 @@ bool _isMark(int unit) =>
 final _letter = RegExp(r'[\p{L}\p{M}]', unicode: true);
 final _space = RegExp(r'\s');
 final _code = RegExp('[a-z]{3}');
+final _shopSign = RegExp("\\s*&|['\u2019]");
 
 /// Codes that need no second thought in the two countries of the app.
 const _knownCodes = {'EUR', 'TND', 'USD', 'GBP', 'CHF'};
@@ -172,6 +182,14 @@ Map<String, List<_Entry>> _buildLexicon() {
   add('livre|livres', 'livre', isCertain: false);
   add('¥', 'yen', isPrefix: true);
   add('yen|yens', 'JPY');
+  add('₺', 'TRY');
+  add('₽', 'RUB');
+  add('₴', 'UAH');
+  add('₹', 'INR', isPrefix: true);
+  add('₩', 'KRW', isPrefix: true);
+  add('₪', 'ILS', isPrefix: true);
+  add('zł', 'PLN');
+  add('kč', 'CZK');
   add('franc|francs|frank|فرنك', 'franc');
   add('dirham|dirhams|درهم|دراهم', 'dirham');
   add('riyal|riyals|rial|rials|ريال', 'riyal');
@@ -190,11 +208,17 @@ Map<String, List<_Entry>> _buildLexicon() {
   add('et|and|w|و', '', kind: WordKind.joiner);
   add(
     'mil|mille|milles|million|millions|milliard|milliards|billion|billions|'
-        'thousand|alef|الف|ألف|الاف|آلاف|مليون|ملايين|مليار|k|m|'
-        'demi|demie|half|a half|quart|نصف|ونصف|ربع|وربع',
+        'thousand|alef|alaf|الف|ألف|الاف|آلاف|مائة|مئة|مليون|ملايين|مليار|k|m',
     '',
     kind: WordKind.scale,
   );
+  add(
+    'demi|demie|half|a half|quart|نصف|ربع',
+    '',
+    kind: WordKind.fraction,
+    isCertain: false,
+  );
+  add('ونصف|وربع', '', kind: WordKind.fraction);
 
   // Whatever the app prints itself can be read back.
   final printed = <String, Set<String>>{};
@@ -253,10 +277,8 @@ CurrencyWord? currencyWordAt(
     // "2 M€" is millions, "500 m" is a distance.
     if (entry.word == 'm' && text[at] != 'M') continue;
     switch (entry.kind) {
-      case WordKind.joiner:
-        return CurrencyWord(end, entry.kind);
-      case WordKind.scale:
-        return CurrencyWord(end, entry.kind);
+      case WordKind.joiner || WordKind.scale || WordKind.fraction:
+        return CurrencyWord(end, entry.kind, isCertain: entry.isCertain);
       case WordKind.minorUnit:
         final isMillime = entry.meaning != 'cent';
         return CurrencyWord(
@@ -277,6 +299,7 @@ CurrencyWord? currencyWordAt(
           isCertain: entry.isCertain || (isHeld && entry.meaning != 'livre'),
           leads: entry.isCertain || (isHeld && entry.meaning != 'livre'),
           isPrefix: entry.isPrefix,
+          isShared: _shared.containsKey(entry.meaning),
         );
     }
   }
@@ -306,6 +329,25 @@ CurrencyWord? _codeAt(String text, String folded, int at, List<Currency> held) {
     follows: isCertain || inCapitals || !isAlsoWord,
     isPrefix: true,
   );
+}
+
+/// The beginnings of the words that tell the dinars, dollars and pounds apart.
+final Set<String> _countries = {
+  for (final currency in Currency.accountable)
+    for (final name in [currency.nameEn, currency.nameFr, currency.nameAr])
+      for (final word in foldForWords(name).split(' '))
+        if (word.length >= 4 && !_lexicon.containsKeyWord(word))
+          word.substring(0, 4),
+};
+
+/// Whether [word] may be the country of a currency, in any spelling:
+/// "algerien" for "dinars algériens".
+bool mayNameCountry(String word) =>
+    word.length >= 4 && _countries.contains(foldForWords(word).substring(0, 4));
+
+extension on Map<String, List<_Entry>> {
+  bool containsKeyWord(String word) =>
+      this[word[0]]?.any((entry) => entry.word == word) ?? false;
 }
 
 Currency _cents(List<Currency> held) {
@@ -364,6 +406,8 @@ bool _stands(String folded, int end, _Entry entry, bool afterDigit) {
             !_isDigit(folded, end) &&
             (afterDigit || next == folded.length);
   }
+  // "C&A" is a shop.
+  if (isAlone && _shopSign.matchAsPrefix(folded, end) != null) return false;
   // "C5" is a car, but "15DT500" is an amount.
   return !_isLetter(folded, end) && !(isAlone && _isDigit(folded, end));
 }

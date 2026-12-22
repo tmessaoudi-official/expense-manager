@@ -113,7 +113,7 @@ v8 | 10.5 | JPY | JP | none | - |
 . | viande 25 DT 500 g | TND | TN | 25000 TND | - | viande 500 g
 . | RETRAIT DAB 200 TND 125 AV BOURGUIBA | TND | TN | none | - |
 . | 12 DT 100 km | TND | TN | 12000 TND | - | 100 km
-. | taxi 15 DT 500 | TND | TN | 15500 TND | - | taxi
+. | taxi 15 DT 500 | TND | TN | 15500 TND | ambiguous | taxi
 . | 15 DT 500 taxi | TND | TN | 15500 TND | ambiguous | taxi
 . | 15 TND 500 | TND | TN | 15500 TND | ambiguous |
 . | VISA 4321 EUR 45 | EUR | FR | none | - |
@@ -271,7 +271,7 @@ v8 | 10.5 | JPY | JP | none | - |
 # One currency named twice, or two.
 . | Total en euros EUR : 14,50 | TND | TN | 1450 EUR | ambiguous | Total en :
 . | Montant EUR (EUR): 14,50 | TND | TN | 1450 EUR | ambiguous | Montant ( ):
-. | EUR USD 14,50 | TND | TN | 1450 USD | - | EUR
+. | EUR USD 14,50 | TND | TN | 1450 USD | ambiguous | EUR
 . | EUR ou USD : 14,50 | TND | TN | none | - |
 
 # A shared word follows the template, then the account, never the country.
@@ -290,7 +290,7 @@ v8 | 10.5 | JPY | JP | none | - |
 . | Tel 71 123 456 | TND | TN | 71123456000 TND | ambiguous | Tel
 . | Loyer 1 250,00 € | EUR | FR | 125000 EUR | - | Loyer
 . | EURO PIZZA 12,50 | TND | TN | 1250 EUR | ambiguous | PIZZA
-. | DOLLAR 20 | TND | TN | 2000 USD | - |
+. | DOLLAR 20 | TND | TN | 2000 USD | ambiguous |
 
 # Found by a reviewer after the rest.
 . | 15 dinars w 500 | TND | TN | 15500 TND | ambiguous |
@@ -307,3 +307,148 @@ v8 | 10.5 | JPY | JP | none | - |
 . | 5 د.إ | TND | TN | 500 AED | - |
 . | -5- | EUR | FR | -500 EUR | ambiguous |
 . | 12.12.26 45,90 € | EUR | FR | 4590 EUR | ambiguous | 12.12.26
+
+# Found by a second reviewer. Certain only when everything around the amount is understood.
+. | Table 4 €45 | EUR | FR | none | - |
+. | Paris 15 €45 | EUR | FR | none | - |
+. | Facture 7 € 45 | EUR | FR | 745 EUR | ambiguous | Facture
+. | iPhone 15 € 80 | EUR | FR | 1580 EUR | ambiguous | iPhone
+. | 2 €45 | EUR | FR | none | - |
+. | Table 4 DT 450 | TND | TN | 4450 TND | ambiguous | Table
+. | Table 4 د.ت 450 | TND | TN | 4450 TND | ambiguous | Table
+. | Carte *1234 € 45,90 CARREFOUR | EUR | FR | none | - |
+. | 2 pulls 45 H&M | EUR | FR | none | - |
+. | carte 1234 achat 12,50 L'Occitane | EUR | FR | none | - |
+. | CB 1234 45,90 H&M | EUR | FR | none | - |
+. | 2 cafés 5 l'après-midi | EUR | FR | none | - |
+. | 25,90 H&M | EUR | FR | 2590 EUR | - | H&M
+. | 30 L'Oréal | EUR | FR | 3000 EUR | - | L'Oréal
+. | 12,50 l'addition | EUR | FR | 1250 EUR | - | l'addition
+. | 12,50 G. Dupont | EUR | FR | 1250 EUR | - | G. Dupont
+. | 45 H & M | EUR | FR | 4500 EUR | - | H & M
+. | 25 C&A | EUR | FR | 2500 EUR | - | C&A
+. | 25,90 C&A | EUR | FR | 2590 EUR | - | C&A
+. | un dinar 500 millimes | TND | TN | 500 TND | ambiguous | un dinar
+. | deux dinars 500 millimes | TND | TN | 500 TND | ambiguous | deux dinars
+. | دينار و 500 مليم | TND | TN | 500 TND | ambiguous | دينار و
+. | ديناران و 500 مليم | TND | TN | 500 TND | ambiguous | ديناران و
+. | un euro 50 centimes | EUR | FR | 50 EUR | ambiguous | un euro
+. | deux euros et 50 centimes | EUR | FR | 50 EUR | ambiguous | deux euros et
+. | 9ahwa dinar w 500 | TND | TN | 500000 TND | ambiguous | 9ahwa w
+. | dinar et 500 | TND | TN | 500000 TND | ambiguous | et
+. | دينار و 500 | TND | TN | 500000 TND | ambiguous | و
+. | 9ahwa dinar 200 | TND | TN | 200000 TND | ambiguous | 9ahwa
+. | un dinar 200 | TND | TN | 200000 TND | ambiguous | un
+. | café un euro 50 | EUR | FR | 5000 EUR | ambiguous | café un
+. | Debit 45,90-. | EUR | FR | 4590 EUR | ambiguous | Debit -.
+. | Debit 45,90-, CARREFOUR | EUR | FR | 4590 EUR | ambiguous | Debit -, CARREFOUR
+. | 45,90-;CARREFOUR | EUR | FR | 4590 EUR | ambiguous | -;CARREFOUR
+. | CARREFOUR;45,90-;EUR | EUR | FR | 4590 EUR | ambiguous | CARREFOUR; -;
+. | "45,90-" | EUR | FR | 4590 EUR | ambiguous | " -"
+. | 45,90€-, CARREFOUR | EUR | FR | 4590 EUR | ambiguous | -, CARREFOUR
+. | CARREFOUR 45,90 EUR-. | EUR | FR | 4590 EUR | ambiguous | CARREFOUR -.
+. | Montant en millimes : 45900 | TND | TN | 45900000 TND | ambiguous | Montant en millimes :
+. | Montant (millimes) 45900 | TND | TN | 45900000 TND | ambiguous | Montant (millimes)
+. | millimes 500 | TND | TN | 500000 TND | ambiguous | millimes
+. | مليم 500 | TND | TN | 500000 TND | ambiguous | مليم
+. | Total en centimes: 4590 | EUR | FR | 459000 EUR | ambiguous | Total en centimes:
+. | centimes 50 | EUR | FR | 5000 EUR | ambiguous | centimes
+. | RETRAIT 200 DT 125, AV BOURGUIBA | TND | TN | 200125 TND | ambiguous | RETRAIT , AV BOURGUIBA
+. | 20 DT 125 (Paul) | TND | TN | 20125 TND | ambiguous | (Paul)
+. | Paiement 20 € 75, rue X | EUR | FR | 2075 EUR | ambiguous | Paiement , rue X
+. | 20 € 12, rue de Paris | EUR | FR | 2012 EUR | ambiguous | , rue de Paris
+. | 20 € 12/pers | EUR | FR | 2012 EUR | ambiguous | /pers
+. | TOMATES 0,850 kg x 2,50 €/kg 2,13 | EUR | FR | 250 EUR | ambiguous | TOMATES 0,850 kg x /kg 2,13
+. | 3 pcs x 2,50 € | EUR | FR | 250 EUR | ambiguous | 3 pcs x
+. | 2h x 20€ | EUR | FR | 2000 EUR | ambiguous | 2h x
+. | 2,50 € x 3 kg | EUR | FR | 250 EUR | ambiguous | x 3 kg
+. | 45 / 2 € | EUR | FR | 200 EUR | ambiguous | 45 /
+. | 45€ / 2 | EUR | FR | 4500 EUR | ambiguous | / 2
+. | 60€/3 | EUR | FR | 6000 EUR | ambiguous | /3
+. | 200 $ CAD | TND | TN | 20000 USD | ambiguous | CAD
+. | 200$ CAD | EUR | FR | 20000 USD | ambiguous | CAD
+. | 200 dollars CAD | EUR | FR | 20000 USD | ambiguous | CAD
+. | CAD $200 | EUR | FR | 20000 USD | ambiguous | CAD
+. | 200 $ AUD | EUR | FR | 20000 USD | ambiguous | AUD
+. | S$200 | EUR | FR | 20000 USD | ambiguous | S
+. | 200 £ LBP | EUR | FR | 20000 GBP | ambiguous | LBP
+. | 200 ₺ | EUR | FR | 20000 TRY | - |
+. | ₺200 | EUR | FR | 20000 TRY | - |
+. | 200 ₽ | EUR | FR | 20000 RUB | - |
+. | 200 ₴ | EUR | FR | 20000 UAH | - |
+. | 200 zł | EUR | FR | 20000 PLN | - |
+. | 200 Kč | EUR | FR | 20000 CZK | - |
+. | 200₺ | TND | TN | 20000 TRY | - |
+. | 200 ₿ | EUR | FR | 20000 EUR | ambiguous | ₿
+. | 200 dinars algerien | TND | TN | 200000 TND | ambiguous | algerien
+. | 200 dinar algeriens | TND | TN | 200000 TND | ambiguous | algeriens
+. | 200 dinars libyen | TND | TN | 200000 TND | ambiguous | libyen
+. | 20 dinars koweitiens | TND | TN | 20000 TND | ambiguous | koweitiens
+. | 200 دنانير ليبية | TND | TN | 200000 TND | ambiguous | ليبية
+. | 200 dollars canadien | TND | TN | 20000 USD | ambiguous | canadien
+. | 20 dinars pain | TND | TN | 20000 TND | - | pain
+. | 20 dinars café | TND | TN | 20000 TND | - | café
+. | 3 dt w nos | TND | TN | 3000 TND | ambiguous | w nos
+. | 5 dinars w noss | TND | TN | 5000 TND | ambiguous | w noss
+. | 3 dt w rob3 | TND | TN | 3000 TND | ambiguous | w rob3
+. | 12 1/2 dt | TND | TN | 12000 TND | ambiguous | 1/2
+. | 12 ½ dt | TND | TN | 12000 TND | ambiguous | ½
+. | 12 dt 1/2 | TND | TN | 12000 TND | ambiguous | 1/2
+. | 12 1/2 € | EUR | FR | 1200 EUR | ambiguous | 1/2
+. | ألف و 200 دينار | TND | TN | 200000 TND | ambiguous | ألف و
+. | ألف 200 دينار | TND | TN | 200000 TND | ambiguous | ألف
+. | mille 500 dt | TND | TN | 500000 TND | ambiguous | mille
+. | 2 mille 500 dt | TND | TN | none | - |
+. | deux mille 500 dinars | TND | TN | 500000 TND | ambiguous | deux mille
+. | مائة و 20 دينار | TND | TN | 20000 TND | ambiguous | مائة و
+. | 5 alaf dinar | TND | TN | none | - |
+. | mille 200 euros | EUR | FR | 20000 EUR | ambiguous | mille
+. | CB FRANPRIX PARIS 05 120,50 EUR | EUR | FR | 12050 EUR | ambiguous | CB FRANPRIX PARIS 05
+. | FRAIS 02 150,00 | EUR | FR | none | - |
+. | REF 012 345,67€ | EUR | FR | 34567 EUR | ambiguous | REF 012
+. | CB FRANPRIX PARIS 15 120,50 EUR | EUR | FR | 1512050 EUR | ambiguous | CB FRANPRIX PARIS
+. | iPhone 15 999€ | EUR | FR | 1599900 EUR | ambiguous | iPhone
+. | table 07 120,500 DT | TND | TN | 120500 TND | ambiguous | table 07
+. | 12 DEC 1500,00 EUR | EUR | FR | 150000 EUR | - | 12 DEC
+. | salaire 28 dec 1800,00 EUR | EUR | FR | 180000 EUR | - | salaire 28 dec
+. | loyer 1 mars 1200,00 | EUR | FR | 120000 EUR | - | loyer 1 mars
+. | loyer 1 mars 1200€ | EUR | FR | 120000 EUR | - | loyer 1 mars
+. | ticket 3 mars 1200,50 | EUR | FR | 120050 EUR | - | ticket 3 mars
+. | loyer 1 mars 1200,500 TND | TND | TN | 1200500 TND | ambiguous | loyer 1 mars
+. | loyer 1 mars 1200 dt | TND | TN | 1200000 TND | - | loyer 1 mars
+. | كراء 1 مارس 1200 دينار | TND | TN | 1200000 TND | - | كراء 1 مارس
+. | loyer 1 mars 2025 700 € | EUR | FR | 70000 EUR | - | loyer 1 mars 2025
+. | salaire 28 dec 2000 € | EUR | FR | 200000 EUR | - | salaire 28 dec
+. | parking 2h 10€ | EUR | FR | 1000 EUR | - | parking 2h
+. | massage 1h 60€ | EUR | FR | 6000 EUR | - | massage 1h
+. | parking 2h 10,50€ | EUR | FR | 1050 EUR | - | parking 2h
+. | parking 24h 15,00 | EUR | FR | 1500 EUR | - | parking 24h
+. | CB 14h 25,90€ | EUR | FR | 2590 EUR | - | CB 14h
+. | CB 14h25 25,90€ | EUR | FR | 2590 EUR | - | CB 14h25
+. | massage 1h 60,000 DT | TND | TN | 60000 TND | ambiguous | massage 1h
+. | 1 demi 4€ | EUR | FR | 400 EUR | ambiguous | 1 demi
+. | 2 mille feuilles 5€ | EUR | FR | 500 EUR | - | 2 mille feuilles
+. | 1 quart de vin 5€ | EUR | FR | 500 EUR | - | 1 quart de vin
+. | 20€ mille-feuille | EUR | FR | 2000 EUR | ambiguous | mille-feuille
+. | 12,50 € Demi Lune | EUR | FR | 1250 EUR | ambiguous | Demi Lune
+. | 1 demi poulet 12dt | TND | TN | 12000 TND | - | 1 demi poulet
+. | 12 دينار نصف دجاجة | TND | TN | 12000 TND | ambiguous | نصف دجاجة
+. | 15 دينار ونصف قهوة | TND | TN | none | - |
+. | بـ20 دينار | TND | TN | 20000 TND | ambiguous | بـ
+. | ب20 دينار | TND | TN | 20000 TND | ambiguous | ب
+. | بـ12 د.ت | TND | TN | 12000 TND | ambiguous | بـ
+. | لـ20 دينار | TND | TN | 20000 TND | ambiguous | لـ
+. | قهوة ب3 دنانير | TND | TN | 3000 TND | ambiguous | قهوة ب
+. | بـ12.500 دينار | TND | TN | 12500 TND | ambiguous | بـ
+. | pain 2,50 | EUR | FR | 250 EUR | - | pain
+. | 2,50 pain | EUR | FR | 250 EUR | - | pain
+. | TOTAL EUR 45,90 | EUR | FR | 4590 EUR | - | TOTAL
+. | TOTAL : 45,90 € | EUR | FR | 4590 EUR | - | TOTAL :
+. | 45,90 € le 12/03/2026 | EUR | FR | 4590 EUR | - | le 12/03/2026
+. | CARTE 12/03 CARREFOUR 45,90 € | EUR | FR | 4590 EUR | - | CARTE 12/03 CARREFOUR
+. | Vitamine C 12,50 € | EUR | FR | 1250 EUR | - | Vitamine C
+. | Jeans C&A 45 € | EUR | FR | 4500 EUR | - | Jeans C&A
+. | 3 € 50 | EUR | FR | 350 EUR | - |
+. | 3€50 pain | EUR | FR | 350 EUR | ambiguous | pain
+. | 9ahwa 1.500 | TND | TN | 1500 TND | ambiguous | 9ahwa
+. | 15 dt taxi | TND | TN | 15000 TND | - | taxi

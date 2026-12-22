@@ -89,10 +89,18 @@ final class MarkToken extends Token {
 
 /// A word of the text, a date, a percentage or a quantity.
 final class OtherToken extends Token {
-  const new(super.start, super.end, {this.isTimes = false});
+  const new(
+    super.start,
+    super.end, {
+    this.isTimes = false,
+    this.isPart = false,
+  });
 
   /// "x2", "3x".
   final bool isTimes;
+
+  /// "1/2", "½": it may belong to the number.
+  final bool isPart;
 }
 
 final _space = RegExp(r'\s');
@@ -102,9 +110,13 @@ final _digit = RegExp(r'\d');
 final _glue = RegExp(r'(?!\ufe0f)[\p{L}\p{M}]', unicode: true);
 final _wordRun = RegExp(r'[\p{L}\p{M}\p{N}]+', unicode: true);
 final _digitsAtTheEnd = RegExp(r'\d+$');
+final _arabicPrefix = RegExp(r'^[بل]\u0640?(?=\d+$)');
+final _part = RegExp(r'^[1-9]/[2-9]$');
+final _signOfPart = RegExp(r'[\u00bc-\u00be\u2150-\u215e]');
 final _times = RegExp(r'^(?:x\d+|\d+x)$');
 final _numberRun = RegExp(
-  '\\d{1,3}(?:[$amountSpaces]\\d{3})+(?!\\d)(?:[.,\u066b]\\d+)*|'
+  // "05 120,50": no amount starts with a zero and thousands.
+  '(?!0)\\d{1,3}(?:[$amountSpaces]\\d{3})+(?!\\d)(?:[.,\u066b]\\d+)*|'
   "\\d+(?:[.,'\u2019\u066b\u066c]\\d+)*|"
   '[.,\u066b]\\d+',
 );
@@ -114,23 +126,29 @@ final _percent = RegExp(
   r'في المئة|في المائة)(?!\p{L}))',
   unicode: true,
 );
-final _time = RegExp(r'\d{1,2}\s?h\s?\d{2}(?![\p{L}\d])', unicode: true);
+
+/// "2h 10,50" and "2h 10 €" are a length and a price.
+final _time = RegExp(
+  r'(?:[01]?\d|2[0-4])\s?h\s?[0-5]\d(?![\p{L}\d]|[.,]\d)',
+  unicode: true,
+);
 final _dateRun = RegExp('[\\d/:.,$_anyDash]+');
 final _quantity = RegExp(
   r'\s*(?:kg|g|gr|mg|kilos?|l|cl|ml|litres?|liters?|km|cm|mm|kwh|h|min|mn|'
-  r'pcs|pieces?|كغ|كلغ|لتر)(?![\p{L}\p{N}])',
+  // "45 H&M", "30 L'Oréal" and "12 G. Dupont" are shops.
+  r"pcs|pieces?|كغ|كلغ|لتر)(?![\p{L}\p{N}]|\s*&|['\u2019]|\.\s?\p{L})",
   unicode: true,
 );
 final _month = RegExp(
-  r'\s*(?:er\s)?\s*(?:janvier|janv|jan|january|fevrier|fevr|fev|february|feb|'
+  r'\s*(?:er\s+)?(?:janvier|janv|jan|january|fevrier|fevr|fev|february|feb|'
   'mars|march|mar|avril|avr|april|apr|mai|may|juin|june|jun|juillet|juil|july|'
   'jul|aout|august|aug|septembre|september|sept|sep|octobre|october|oct|'
   'novembre|november|nov|decembre|december|dec|'
   'جانفي|فيفري|مارس|افريل|أفريل|ماي|'
-  r'جوان|جويلية|اوت|أوت|سبتمبر|اكتوبر|أكتوبر|نوفمبر|ديسمبر)(?![\p{L}\p{N}])\.?'
-  r'(?:\s+\d{4}(?!\d))?',
+  r'جوان|جويلية|اوت|أوت|سبتمبر|اكتوبر|أكتوبر|نوفمبر|ديسمبر)(?![\p{L}\p{N}])\.?',
   unicode: true,
 );
+final _year = RegExp(r'\s+(?:19|20)\d\d(?!\d|[.,]\d)');
 
 /// Splits a text already cleaned by [cleanAmountText].
 List<Token> tokensOf(String text, List<Currency> held) =>
@@ -196,19 +214,25 @@ final class _Tokenizer {
       isGlued = true;
     }
 
+    final time = _time.matchAsPrefix(_folded, at);
     final notMoney =
-        _time.matchAsPrefix(_folded, at) ??
+        (time == null || _hasUnitAt(time.end) ? null : time) ??
         _percent.matchAsPrefix(_folded, end) ??
         _quantity.matchAsPrefix(_folded, end);
     if (notMoney != null) return OtherToken(at, notMoney.end);
     if (_has(RegExp('[%\u066a]'), at - 1)) return OtherToken(at, end);
     if (RegExp(r'^\d{1,2}$').hasMatch(number)) {
       final month = _month.matchAsPrefix(_folded, end);
-      if (month != null) return OtherToken(at, month.end);
+      if (month != null) {
+        final year = _year.matchAsPrefix(_text, month.end);
+        final isYear = year != null && !_hasUnitAt(year.end);
+        return OtherToken(at, isYear ? year.end : month.end);
+      }
     }
     if (_has(RegExp('[/:$_anyDash]'), end) && _has(_digit, end + 1)) {
       // The whole run goes, so that no part of a date is taken for an amount.
-      return OtherToken(at, _dateRun.matchAsPrefix(_text, at)!.end);
+      final run = _dateRun.matchAsPrefix(_text, at)!;
+      return OtherToken(at, run.end, isPart: _part.hasMatch(run[0]!));
     }
     if (_has(RegExp(r'[\p{L}\p{M}\p{N}]', unicode: true), end)) {
       final unit = currencyWordAt(_text, _folded, end, _held);
@@ -219,6 +243,19 @@ final class _Tokenizer {
     // "20,-" is a price without cents.
     final dash = RegExp('[.,][$_anyDash]+(?!\\d)').matchAsPrefix(_text, end);
     return NumberToken(at, dash?.end ?? end, number, isGlued: isGlued);
+  }
+
+  /// Whether a currency or its small unit comes next.
+  bool _hasUnitAt(int from) {
+    var at = from;
+    while (_has(_space, at)) {
+      at++;
+    }
+    if (at >= _text.length) return false;
+    final word = currencyWordAt(_text, _folded, at, _held);
+    return word != null &&
+        (word.kind == WordKind.currency || word.kind == WordKind.minorUnit) &&
+        word.follows;
   }
 
   Token _otherAt(int at) {
@@ -240,6 +277,9 @@ final class _Tokenizer {
 
   Token _plainWord(int at, int end) {
     final run = _folded.substring(at, end);
+    // "ب20": Arabic writes "for" and "to" stuck to the number.
+    final joined = _arabicPrefix.firstMatch(run);
+    if (joined != null) return OtherToken(at, at + joined.end);
     // "taxi12,500": the digits belong to the number that follows.
     if (_has(RegExp('[.,\u066b\u066c]'), end) && _has(_digit, end + 1)) {
       final digits = _digitsAtTheEnd.firstMatch(run);
@@ -247,6 +287,11 @@ final class _Tokenizer {
         return OtherToken(at, at + digits.start);
       }
     }
-    return OtherToken(at, end, isTimes: _times.hasMatch(run));
+    return OtherToken(
+      at,
+      end,
+      isTimes: _times.hasMatch(run),
+      isPart: _signOfPart.hasMatch(run),
+    );
   }
 }

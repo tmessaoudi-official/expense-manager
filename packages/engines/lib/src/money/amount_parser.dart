@@ -64,6 +64,8 @@ ParsedAmount? parseAmount(
   }
   if (currency == null) return null;
 
+  isAmbiguous |= !_isUnderstood(clean, tokens, candidate, words, currency);
+
   final amount = candidate.read(currency);
   if (amount == null || amount.minor > BigInt.from(0x7FFFFFFFFFFFFFFF)) {
     return null;
@@ -77,6 +79,67 @@ ParsedAmount? parseAmount(
     rest: _without(clean, [...candidate.tokens, ...words]),
   );
 }
+
+/// Rule 1: whether nothing beside the amount may change it. A payee is only
+/// words, and what stands next to the amount is one, or nothing.
+bool _isUnderstood(
+  String text,
+  List<Token> tokens,
+  _Candidate candidate,
+  List<WordToken> words,
+  Currency currency,
+) {
+  final first = tokens.indexOf(candidate.tokens.first);
+  final last = tokens.indexOf(candidate.tokens.last);
+  for (var i = 0; i < tokens.length; i++) {
+    if (i >= first && i <= last) continue;
+    final token = tokens[i];
+    final isBeside = i == first - 1 || i == last + 1;
+    final touches = i < first
+        ? isBeside && token.end == candidate.tokens.first.start
+        : isBeside && token.start == candidate.tokens.last.end;
+    final isDoubtful = switch (token) {
+      WordToken(:final word) => switch (word.kind) {
+        // "un euro 50 centimes", "200 $ CAD", "CHF ... 12 €".
+        WordKind.currency =>
+          !words.contains(token) &&
+              (isBeside ||
+                  word.isCertain && word.currency?.code != currency.code),
+        // "Montant en millimes : 45900"; "Vitamine C" is fine.
+        WordKind.minorUnit => token.end - token.start > 1,
+        WordKind.joiner || WordKind.scale || WordKind.fraction => isBeside,
+      },
+      // "45,90-.": a sign that ends nothing. "S\$200": another dollar.
+      DashToken() => touches,
+      // The variation mark of an emoji is no letter.
+      OtherToken(:final isPart, :final start) =>
+        isPart || touches && text[start] != '\ufe0f',
+      MarkToken(:final mark) =>
+        _unknownSign.hasMatch(mark) ||
+            isBeside && _calculation.contains(mark) ||
+            touches && mark == '&',
+      NumberToken() => false,
+    };
+    if (isDoubtful) return false;
+  }
+  if (candidate.tokens.first case WordToken(:final start, :final end)
+      when end - start > 3 && candidate.tokens.length > 1) {
+    // "dinar 200" is often one dinar and 200 millimes.
+    return false;
+  }
+  if (candidate.unit?.isShared ?? false) {
+    if (tokens.elementAtOrNull(last + 1) case OtherToken(
+      :final start,
+      :final end,
+    )) {
+      return !mayNameCountry(text.substring(start, end));
+    }
+  }
+  return true;
+}
+
+const _calculation = '+*×x÷/=';
+final _unknownSign = RegExp(r'\p{Sc}', unicode: true);
 
 typedef _Reading = ({BigInt minor, bool isAmbiguous, bool hasDecimals});
 
@@ -114,6 +177,9 @@ final class _Reader {
     _ => null,
   };
 
+  bool _resizes(int i) =>
+      _word(i, WordKind.scale) != null || _word(i, WordKind.fraction) != null;
+
   bool _touches(int i) {
     final (one, next) = (_at(i), _at(i + 1));
     return one != null && next != null && one.end == next.start;
@@ -131,7 +197,15 @@ final class _Reader {
   }
 
   bool _read(int i, NumberToken number) {
-    if (_word(i + 1, WordKind.scale) != null) return false;
+    if (_resizes(i + 1)) {
+      // "2 mille feuilles 5 €": what is counted is not money. In "2 mille 500"
+      // the two belong together.
+      final isCount =
+          _word(i + 1, WordKind.fraction) != null || _at(i + 2) is OtherToken;
+      if (!isCount) return false;
+      _add(i, i, null, (_) => null);
+      return true;
+    }
     final broken = _endOfBroken(i);
     if (broken != null) {
       _add(i, broken, _unitBeside(i, broken), (_) => null);
@@ -209,12 +283,25 @@ final class _Reader {
         (joiner is MarkToken &&
             (joiner.mark == ',' || joiner.mark == '.' && _touches(at + 1)));
     final k = at + (isJoined ? 2 : 1);
-    if (_word(k, WordKind.scale) != null) return false;
+    // "3 euros et demi", but "20 € demi poulet" is half a chicken.
+    if (_resizes(k) &&
+        (isJoined ||
+            _at(k + 1) == null ||
+            (_word(k, WordKind.fraction)?.isCertain ?? false))) {
+      return false;
+    }
     final small = _at(k);
     final currency = unit.currency;
     if (small is! NumberToken || currency == null) {
       alone(isUnclear: isUnclear);
       return true;
+    }
+
+    // "Table 4 €45", "1234 € 45,90": the currency is of the second number.
+    if (!isJoined &&
+        (!small.isPlain || _touches(at) && !_touches(at - 1)) &&
+        _word(k + 1, WordKind.minorUnit) == null) {
+      return false;
     }
 
     final places = currency.storageExponent;
@@ -261,7 +348,9 @@ final class _Reader {
           !isLast ||
           unit.isPrefix ||
           small.text.length < places ||
-          (i > 0 && major.isPlain && major.text.length > 3),
+          // "Table 4 DT 450", "20 € 75, rue X".
+          i > 0 ||
+          _at(k + 1) != null,
     );
     return true;
   }
@@ -342,10 +431,9 @@ final class _Reader {
     }
     if (_isMark(from - 1, '(') && _isMark(to + 1, ')')) {
       // "(45,90)" alone is a debit, "Pain (2,50)" a remark.
-      final isAlone = [
-        ..._tokens.sublist(0, from - 1),
-        ..._tokens.sublist(to + 2),
-      ].every((token) => token is WordToken);
+      final isAlone =
+          _tokens.take(from - 1).every((token) => token is WordToken) &&
+          _tokens.skip(to + 2).every((token) => token is WordToken);
       isAmbiguous = true;
       if (isAlone) {
         isNegative = true;
