@@ -193,7 +193,7 @@ A Kotlin `NotificationListenerService` of about 200 lines, off until the user tu
    that is made in the Android Keystore and never leaves it. The database key is not used here: native code never
    needs it.
 4. The list of ticked apps is a small private file written by the settings screen and read by the service. It holds
-   application names only.
+   application names, and the time capture was switched on.
 5. After queuing, the service asks the system for one short background job, unless one is already waiting. The job
    empties the queue: it parses each record with the templates, writes `PendingCapture`, deletes the record and posts
    `NTF-006`. The queue is also emptied on start, on return to the front and in the daily task.
@@ -235,7 +235,8 @@ package leaves in shared storage is deleted after the import.
 ### 6.4 Screen privacy
 
 One Android switch, the secure-window flag, blocks screenshots and hides the task-switcher picture together. From
-Android 13 on, a second one hides only the task-switcher picture.
+Android 13 on, a second one, `setRecentsScreenshotEnabled`, hides only the task-switcher picture [Verified: Android
+reference, added in API level 33, opened 2026-12-21].
 
 | System | Task switcher (`TRU-001`) | Screenshots (`TRU-004`) |
 |---|---|---|
@@ -248,7 +249,8 @@ Android 13 on, a second one hides only the task-switcher picture.
 Reminders are set for a local hour, so the app must know the zone's name and learn when it changes. A one-line channel
 on each platform returns the name. On Android a small receiver hears the change and asks for the same short background
 job as §6.1, which recomputes the reminders; the notification package itself reacts to a restart only [Verified: read
-in its documentation]. iPhone tells a closed app nothing, so the correction comes at the next opening or refresh.
+in its documentation]. On iPhone a closed app is assumed not to be told [Unverified: not looked up or tested;
+`VER-006` observes it], so the correction comes at the next opening or refresh.
 
 ## 7. The one network door
 

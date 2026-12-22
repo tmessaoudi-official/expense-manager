@@ -135,7 +135,7 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 | 10 | Spec README + 00-product + MVP scope ruling | M | done | c593867 | docs/spec/** |
 | 11 | Spec chapters 01 to 07 | L | done | caf8631 | docs/spec/** |
 | 12 | Sabotage check + repoint old files | S | done | 23afb31 | README.md, docs/research/** |
-| 13 | 6C certification + verification guide | S | doing | advisor round pending | - |
+| 13 | 6C certification + verification guide | S | done | 30535c2 | - |
 | 14 | Pass 2b: amend 00 to 04 for the 2026-11-29 20:49 rulings (no paid AI, receipts, migration import) | M | done | caf8631 | docs/spec/** |
 <!-- /progress-block -->
 ### Blocked
@@ -195,7 +195,8 @@ The spec is complete: `docs/spec/` 00 to 07, 294 items, checker at 0 findings. T
 - Gave the checker a self-test (`tools/test_spec_lint.py`): one deliberate break per rule, 33 tests. It exposed two
   rules the checker lacked: an item in two packages, and a package in another phase than its items.
 - Four independent readers then reviewed the whole spec against itself and against the source of the pinned packages:
-  47 findings, some of them the same defect seen twice, corrected in `caf8631` and in the commit after the final check.
+  47 findings, some of them the same defect seen twice, corrected in `caf8631` and `30535c2`. A final independent check then asked for three more corrections, made in
+  `30535c2`, and for two missing grades, added right after it.
 
 **What was run, and what was not**
 

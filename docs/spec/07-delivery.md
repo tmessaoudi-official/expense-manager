@@ -511,8 +511,9 @@ the bank-page adapter of [06-architecture.md](06-architecture.md) §7 is built.
 - **Phase:** MVP-1
 - **Exit:** With 70 wanted reminders, 48 are waiting on each phone and the rest follow at the next opening. Over 7
   days with the app closed, every reminder due is seen within 15 minutes of its time on Android with the permission
-  granted, and on iPhone. The delay without the permission is measured and written in the settings text. Package
-  WPK-022.
+  granted, and on iPhone. The delay without the permission is measured and written in the settings text. The time zone
+  is changed once on each phone with the app closed, and what happens to the waiting reminders is written down.
+  Package WPK-022.
 
 If no: the "Exact reminders" row of [06-architecture.md](06-architecture.md) §12.
 
