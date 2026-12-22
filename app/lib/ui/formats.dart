@@ -3,7 +3,7 @@ import 'package:expense_manager/l10n/app_localizations.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 import 'package:material_ui/material_ui.dart';
 
 extension Formats on BuildContext {
@@ -26,7 +26,14 @@ extension Formats on BuildContext {
     return language;
   }
 
-  String money(Money money) => formatMoney(money, locale: moneyLocale);
+  /// An amount inside a sentence. Among words read from right to left it is
+  /// held together, or its sign would go to the other side.
+  String money(Money money) {
+    final written = formatMoney(money, locale: moneyLocale);
+    return Directionality.of(this) == TextDirection.rtl
+        ? '\u2066$written\u2069'
+        : written;
+  }
 
   /// "Aujourd'hui", "Hier", or the day in words. The year only when it is not
   /// this one.
@@ -67,7 +74,9 @@ class MoneyText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Text(
-    '${withSign && money.minor > 0 ? '+' : ''}${context.money(money)}',
+    '${withSign && money.minor > 0 ? '+' : ''}'
+    '${formatMoney(money, locale: context.moneyLocale)}',
+    textDirection: TextDirection.ltr,
     style: (style ?? DefaultTextStyle.of(context).style).copyWith(
       fontFeatures: const [FontFeature.tabularFigures()],
     ),

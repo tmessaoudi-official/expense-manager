@@ -141,15 +141,13 @@ class TypedAmountText extends StatelessWidget {
     final theme = Theme.of(context);
     final locale = context.moneyLocale;
     final format = CurrencyFormat.of(locale, currency);
-    final number = amount.written(locale, currency);
-    final isAfter = format.symbolPosition == SymbolPosition.after;
     return FittedBox(
       fit: BoxFit.scaleDown,
       alignment: AlignmentDirectional.centerStart,
       child: Text(
-        isAfter
-            ? '$number\u00a0${format.symbol}'
-            : '${format.symbol}\u00a0$number',
+        format.around(amount.written(locale, currency)),
+        // Read from left to right in every language.
+        textDirection: TextDirection.ltr,
         maxLines: 1,
         style: (style ?? theme.textTheme.displayMedium)?.copyWith(
           fontFeatures: const [FontFeature.tabularFigures()],

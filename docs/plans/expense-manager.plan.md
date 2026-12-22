@@ -89,6 +89,15 @@
 - [2026-12-22 02:03] ASSUMED (review): ENG-004 rule 5: '15 DT 500' is certain only when the text holds nothing else; 'taxi 15 DT 500' is echoed — because 'Table 4 DT 450' has the same shape. Alternatives: certain after any words.
 - [2026-12-22 02:03] ASSUMED (review): ENG-004 rules 6, 9 and 12: '1 demi 4 €' keeps its price; a number that starts with a zero has no thousands; a year or minutes never carry decimals or a currency; the first letter of a name is not a unit — because everyday texts gave no amount or half of one. Alternatives: refuse them.
 - [2026-12-22 02:03] ASSUMED (review): The signs ₺ ₽ ₴ ₹ ₩ ₪ zł and Kč name their currency — because an unknown sign was read as the account's currency. Alternatives: refuse them.
+- [2026-12-22 03:21] ASSUMED (review): One page does both the add sheet and the quick add of 05: amount on a keypad first, details behind 'Plus' — because two screens for the same act would have to be kept alike. Alternatives: a small sheet plus a full form.
+- [2026-12-22 03:21] ASSUMED (review): The owner is created with the first account; its currency becomes the home currency — because the first run (WPK-019) is not built and no ledger can exist without an owner. Alternatives: a form for the owner first.
+- [2026-12-22 03:21] ASSUMED (review): An account in a country other than France or Tunisia is stored under the code ZZ — because Account.country is required and the form offers three choices. Alternatives: a list of every country.
+- [2026-12-22 03:21] ASSUMED (review): A new entry is always 'pending' until a statement or a reconciliation confirms it — because nothing else in step 1 proves it. Alternatives: cleared at once for cash.
+- [2026-12-22 03:21] ASSUMED (review): A refund is typed as an income in an expense category; it lowers what was spent there — because 02 has no refund type. Alternatives: a fourth choice beside expense, income and transfer.
+- [2026-12-22 03:21] ASSUMED (review): Words of the interface: 'Chez qui ?' for the payee, 'Commerces et personnes' for their list, natures 'Fixe', 'Nécessaire', 'Au choix', a transfer is a 'Virement' — because 05 leaves the wording to the build. Alternatives: Bénéficiaire, Tiers, Discrétionnaire.
+- [2026-12-22 03:21] ASSUMED (review): The category offered for a known payee is its usual one, else the one of its last entry — because WPK-016 (suggestions) comes later. Alternatives: offer nothing until then.
+- [2026-12-22 03:21] ASSUMED (review): Each starting category has its own picture and shares the colour of its group — because a list of coffees, bread and restaurants under one picture reads slowly. Alternatives: one picture per group.
+- [2026-12-22 03:21] ASSUMED (review): Home shows one card for each currency and never adds them up — because WPK-011 (rates) is not built and a total without a rate would be false. Alternatives: hide the other currencies.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -184,14 +193,16 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 | 13 | 6C certification + verification guide | S | done | 30535c2 | - |
 | 14 | Pass 2b: amend 00 to 04 for the 2026-11-29 20:49 rulings (no paid AI, receipts, migration import) | M | done | caf8631 | docs/spec/** |
 | 15 | WPK-001 Toolchain and builds | M | doing | f51ceed | tool/**, .github/** |
-| 16 | WPK-002 Stack proof on emulators | M | doing | 719401e | app/proof/** |
+| 16 | WPK-002 Stack proof on emulators | M | doing | 8dee90f | docs/spec/07-delivery.md |
 | 17 | WPK-003 Money, currencies, amount reader | L | doing | a356874 | packages/engines/** |
 | 18 | WPK-004 Encrypted database | L | doing | b9decc7 | packages/store/** |
 | 19 | WPK-005 App shell, French and English | L | doing | fc88f0b | app/** |
-| 20 | WPK-010 Ledger | L | todo | - | - |
+| 20 | WPK-010 Ledger | L | doing | a1804cb | packages/store/**, app/lib/ui/** |
+| 21 | WPK-012 Quick add | M | doing | a1804cb | app/lib/ledger/**, app/lib/ui/entry/** |
+| 22 | WPK-011 Currencies | L | todo | - | - |
 <!-- /progress-block -->
 
-Rows 15 to 19 are built and their acceptance tests pass on the build server. They stay "doing" because 07 §2 calls a
+Rows 15 to 21 are built and their acceptance tests pass on the build server. They stay "doing" because 07 §2 calls a
 package done only when the user has used it on a real phone, and because of what "Needs input" lists.
 
 ### Blocked
@@ -202,7 +213,7 @@ Only the user can do these. None of them stops the next package.
   must not hold real data. The two places where it is kept are the user's choice (06 §11.4).
 - **The application id**, today `io.github.tmessaoudiofficial.expense_manager`. It can change freely until the first
   install that holds real data, and never after.
-- **A first install on the user's Android phone**: closes `VER-001` and rows 15 to 19. The emulators of the build
+- **A first install on the user's Android phone**: closes rows 15 to 21, and `VER-001` once a reminder has fired there. The emulators of the build
   server prove less than a real phone does.
 - **Files from the user's phone**, kept in `samples/`, never committed: a Money Manager `.xlsx` export and
   `.mmbak` backup (`VER-011`), and 20 real receipts, at least 8 Tunisian and 4 with Arabic text (`VER-010`).

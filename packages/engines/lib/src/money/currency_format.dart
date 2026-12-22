@@ -100,13 +100,17 @@ final class CurrencyFormat {
     final minus = arabic
         ? (_format.arabicMinusSign ?? _format.minusSign)
         : _format.minusSign;
-    final text = form
-        .replaceFirst(RegExp('[#0.,]+'), number)
-        .replaceFirst('-', minus)
-        .replaceFirstMapped(RegExp('¤(?=[0-9])'), (_) => '$symbol$_gap')
-        .replaceFirst('¤', symbol);
+    final text = _fill(form.replaceFirst('-', minus), number);
     return arabic ? _arabicDigits(text) : text;
   }
+
+  /// The symbol where it goes beside [number], which is already written.
+  String around(String number) => _fill(pattern.split(';').first, number);
+
+  String _fill(String form, String number) => form
+      .replaceFirst(RegExp('[#0.,]+'), number)
+      .replaceFirstMapped(RegExp('¤(?=[0-9])'), (_) => '$symbol$_gap')
+      .replaceFirst('¤', symbol);
 
   /// CLDR separates a symbol made of letters from the digits that follow it.
   String get _gap =>

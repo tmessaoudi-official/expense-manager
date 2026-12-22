@@ -478,8 +478,18 @@ what follows.
   task, migrates it once with its rows intact, and shows a reminder with the app closed. A plain SQLite tool cannot
   open the file. Package WPK-002.
 
-The encryption part already passes on Linux; that is no proof for a phone. If no: the first two rows of
-[06-architecture.md](06-architecture.md) §12.
+If no: the first two rows of [06-architecture.md](06-architecture.md) §12.
+
+**Provisional go, 2026-12-22, on emulators.** A throwaway release build ran on the build server on Android 7.0 (API
+24) and Android 16 (API 36) [Verified: run 50943207141 of commit `8dee90f`]. On both, with the app's process killed:
+the background task ran after 35 seconds, opened the encrypted database and wrote a row; the reminder set for 60
+seconds was in the tray at 60. At the next start the database moved to an invented version 2 with both rows intact.
+The checks of the start (§2, WPK-004) had shown that a plain SQLite tool cannot open the file. Versions: Flutter
+3.50.3, drift 2.36.0, sqlite3 3.9.3, workmanager 0.10.10, flutter_local_notifications 23.2.0, timezone 0.11.2,
+flutter_secure_storage 11.2.0.
+
+This does not close the task: an emulator does not save battery as a phone does. It closes when a real phone shows the
+same, at the latest with the reminders of `WPK-022`. The throwaway app is deleted; commit `8dee90f` still holds it.
 
 ### VER-002 — A bank's notification can be read
 - **Phase:** MVP-1

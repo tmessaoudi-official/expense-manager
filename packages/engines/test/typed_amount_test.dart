@@ -37,6 +37,9 @@ void main() {
     expect(press('1234,', tnd).written('fr-TN', tnd), '1\u202f234,');
     expect(press('1234,50', eur).written('en-GB', eur), '1,234.50');
     expect(press('', eur).written('fr-FR', eur), '0');
+    expect(CurrencyFormat.of('fr-FR', eur).around('4,'), '4,\u00a0€');
+    expect(CurrencyFormat.of('en-GB', eur).around('4.'), '€4.');
+    expect(CurrencyFormat.of('en-GB', tnd).around('4.'), 'TND\u00a04.');
   });
 
   test('a saved amount comes back as keys', () {
