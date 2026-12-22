@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# VER-001: the database, a migration, a background task and a reminder, with the app closed. Deleted once it has run.
+# Usage: tool/prove_stack <api level> <package file> <picture to write>
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/emulator.sh"
+
+if [ "$level" -ge 33 ]; then "$adb" shell pm grant "$name" android.permission.POST_NOTIFICATIONS; fi
+if [ "$level" -ge 31 ]; then "$adb" shell appops set "$name" SCHEDULE_EXACT_ALARM allow; fi
+
+start_and_expect "PROOF 1 READY"
+"$adb" shell input keyevent KEYCODE_HOME
+for _ in $(seq 15); do
+  "$adb" shell am kill "$name"
+  [ -n "$("$adb" shell pidof "$name" || true)" ] || break
+  sleep 1
+done
+[ -z "$("$adb" shell pidof "$name" || true)" ] || die "The app is still running."
+"$adb" shell ls "$data/files" | grep -q proof_task && die "The task ran before the app was closed."
+echo "The app is closed. Waiting for the task and the reminder."
+
+task= reminder=
+for i in $(seq 60); do
+  if [ -z "$task" ] && "$adb" shell ls "$data/files" | grep -q proof_task; then
+    task=$("$adb" shell cat "$data/files/proof_task")
+    echo "After $((i * 5)) s the task said: $task"
+  fi
+  if [ -z "$reminder" ] && "$adb" shell dumpsys notification --noredact | grep -q "Proof reminder"; then
+    reminder=shown
+    echo "After $((i * 5)) s the reminder was in the tray"
+  fi
+  if [ -n "$task" ] && [ -n "$reminder" ]; then break; fi
+  sleep 5
+done
+"$adb" shell cmd statusbar expand-notifications || true # only for the picture
+sleep 3
+"$adb" exec-out screencap -p >"${picture%.png}-reminder.png"
+"$adb" shell cmd statusbar collapse || true
+"$adb" logcat -d -v brief >logcat.txt
+[ "$task" = ran ] || die "The task did not write in the database."
+[ "$reminder" = shown ] || die "The reminder never came."
+
+start_and_expect "PROOF 2: kept, the task was here, version 2"
+"$adb" exec-out screencap -p >"$picture"
+echo "VER-001 holds on Android API level $level"

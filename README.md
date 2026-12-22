@@ -28,7 +28,7 @@ You need git, curl, unzip and Python 3.9 or newer. For the Android package, also
 tool/setup
 ```
 
-installs the exact Flutter version that the project pins, inside the repository.
+installs the exact Flutter version that the project pins, in `~/.cache/expense-manager`.
 
 ```bash
 tool/check
