@@ -61,6 +61,7 @@
 - [2026-12-22 00:36] ASSUMED (review): The Material widgets come from material_ui 1.14.0 — because Flutter 3.50.3 marks its built-in copy as deprecated and names this package (read in its source). Alternatives: the deprecated copy.
 - [2026-12-22 00:36] ASSUMED (review): Application id io.github.tmessaoudiofficial.expense_manager, the one Flutter's own command derives from the repository owner — because a build needs one and it can change freely until the first install that holds real data. The user confirms it before the signing key is used. Alternatives: a domain the user owns.
 - [2026-12-22 00:36] ASSUMED (review): Without the user's signing key a release build gets another application id (.nokey), and a debug build gets .debug — because a real app signed with a throwaway key could never be updated, and removing it would erase the database. Alternatives: refuse to build.
+- [2026-12-22 00:41] ASSUMED (review): tesseract_ocr stays out of the app until WPK-006 has measured it — because it stops the iPhone build (two components it needs were never published) and Flutter cannot list a package for one platform only; advisor() agrees. Alternatives: components placed by hand in the package's folder on every machine.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.

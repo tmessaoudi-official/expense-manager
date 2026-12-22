@@ -11,4 +11,8 @@ built=$(plutil -extract MinimumOSVersion raw app/build/ios/iphoneos/Runner.app/I
 [ "$built" = "$wanted" ] || die "The app asks for iOS $built, not $wanted."
 echo "The iPhone app is built for iOS $built and later"
 # Flutter may rewrite the Xcode project while building. What it changed belongs in the repository.
-git diff --exit-code -- app/ios || die "The build changed the project files above. Commit them."
+if [ -n "$(git status --porcelain -- app/ios)" ]; then
+  git add --intent-to-add -- app/ios
+  git --no-pager diff -- app/ios
+  die "The build changed the project files above. Commit them."
+fi

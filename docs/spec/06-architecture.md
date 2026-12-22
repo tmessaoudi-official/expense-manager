@@ -20,7 +20,7 @@ means the published source of the exact version pinned below was opened on 2026-
 
 Exact versions, with no caret and no range. All were read on the Dart package site and on Flutter's release list on
 2026-12-21, and none is discontinued. The packages marked with a tick were resolved together under Flutter 3.50.3
-[Verified: `flutter pub get`, 192 packages with their own dependencies]. That proves they can be installed together,
+[Verified: `flutter pub get`, 191 packages with their own dependencies]. That proves they can be installed together,
 not that they work together on a phone: that is `VER-001`.
 
 | Part | Package and version | Use | Resolved |
@@ -32,7 +32,7 @@ not that they work together on a phone: that is `VER-001`.
 | Interface | material_ui 1.14.0 | The Material widgets. Flutter 3.50.3 marks its built-in copy as deprecated and names this package instead [Verified: read in its source, 2026-12-22] | ✓ |
 | Reminders | flutter_local_notifications 23.2.0, timezone 0.11.2 | `ENG-012` | ✓ |
 | Background | workmanager 0.10.10 | One daily task, and one short job on demand (§8) | ✓ |
-| Receipts | image_picker 1.2.4, image 4.13.1, tesseract_ocr 0.6.0 (Android candidate) | `CAP-007`; see §6.2 | ✓ |
+| Receipts | image_picker 1.2.4, image 4.13.1 | `CAP-007`; see §6.2 | ✓ |
 | Files | file_picker 13.6.3, share_plus 13.3.1, receive_sharing_intent 1.9.0, path_provider 2.1.7 | Import, export, backup, sharing | ✓ |
 | Formats | csv 8.1.0, archive 4.7.1, xml 7.2.0 | CSV and Excel. The Excel packages were last published in 2024 and are not used: an Excel file is a zip of XML | ✓ |
 | Security | flutter_secure_storage 11.2.0, local_auth 3.0.4, cryptography 2.9.0, crypto 3.0.8 | Key, lock, backup file, checksums | ✓ |
@@ -43,7 +43,8 @@ not that they work together on a phone: that is `VER-001`.
 | Used by generated code | freezed_annotation 3.1.0, json_annotation 4.12.0 | | ✓ |
 | Tests and lint | test 1.32.0, mocktail 1.0.5, very_good_analysis 11.1.0 | Build time only. `test` is an older version on purpose: the newest one does not install beside this Flutter's own test package | ✓ |
 
-For v1 and v2 only, not installed before: home_widget 0.11.0; powersync 2.6.5 and drift_sqlite_async 0.3.1.
+Not installed yet: home_widget 0.11.0 for v1; powersync 2.6.5 and drift_sqlite_async 0.3.1 for v2; and the Android
+receipt reader, tesseract_ocr 0.6.0, for the reason given in §6.2.
 
 **Not used, and why**
 
@@ -219,12 +220,20 @@ only those lines, so the reader can change without touching a rule.
 | | Candidate | What is known |
 |---|---|---|
 | Android | Tesseract 5.5 through tesseract_ocr 0.6.0, French and Arabic language files shipped in the app | Its page-layout and engine options are ignored on Android, and it returns text without positions [Verified: read in its source]. No network use was found in its phone code |
-| iPhone | Apple's own text reader, through a small Swift channel | The package above declares an iPhone version, but its files are laid out where Flutter does not look, so it may not build [Inferred: from its file layout; no build was run]. Whether Apple's reader handles Arabic is unknown |
+| iPhone | Apple's own text reader, through a small Swift channel | The package above cannot be built for iPhone without files placed by hand [Verified: iPhone build of 2026-12-22]. Whether Apple's reader handles Arabic is unknown |
 
 Neither is settled. The 20-receipt test decides on Android before receipts are built [VERIFY: VER-010], and on iPhone
-after step 1 [VERIFY: VER-014]. Until then the iPhone build has no reader. The language files are copied to the
-application support folder, not to the documents folder that iPhone shows in Files. If no reader is good enough on a
-platform, `CAP-007` acceptance 7 already describes the result: quick add opens with the photo attached.
+after step 1 [VERIFY: VER-014]. Until then the iPhone build has no reader.
+
+**The Android candidate is not in the app yet.** A Flutter package cannot be listed for one platform only. With
+tesseract_ocr in the list, the iPhone build stops: the package asks for two components that its author never published
+[Verified: iPhone build of 2026-12-22]. `WPK-006` measures it in a separate Android-only app. If it is chosen,
+`WPK-024` adds it in a way that leaves the iPhone build whole: the same Tesseract library through a small channel of
+our own on Android, which would also bring back the page options that the package ignores.
+
+ The language files are copied to the application support folder, not to the documents folder that iPhone shows in
+ Files. If no reader is good enough on a platform, `CAP-007` acceptance 7 already describes the result: quick add
+ opens with the photo attached.
 
 ### 6.3 Sharing a file or an image to the app
 
@@ -272,11 +281,11 @@ One class, `RateClient`, creates the only network client. It takes the list of a
    native dependency is listed in §2, and why the release test of `WPK-040` also records the phone's real traffic for
    one session.
 6. The Android release build asks for the internet permission, because rates need it. A test compares the permissions
-   of the built package with a committed list and fails on any other. The list holds: internet, network state,
-   notifications, exact alarms, start after restart, vibration, fingerprint or face, the wake lock and foreground
-   service of the background package, and the private permission Android's own library declares for the app itself.
-   `WPK-001` writes the exact names from the first real build. The camera and gallery are reached through the system's
-   own screens.
+   of the built package with a committed list and fails on any other. It grows as features arrive. When they are all
+   there, the list holds: internet, network state, notifications, exact alarms, start after restart, vibration,
+   fingerprint or face, the wake lock and foreground service of the background package, and the private permission
+   Android's own library declares for the app itself. `WPK-001` writes the exact names from the first real build. The
+   camera and gallery are reached through the system's own screens.
 
 **What was checked.** On 2026-12-21 the service gave the central bank's rate of 18 December as 3.3353 dinars for one
 euro and 0.0190967 for one yen. The bank's own page printed 3,3353 for 1 euro and 19,0967 for 1000 yen: the same
@@ -441,6 +450,6 @@ What happens when a part does not hold. The first two are decided by the stack p
 | workmanager | No daily run on Android over 5 days | Android's own scheduler through a small channel. The app stays correct meanwhile (§8 rule 1) |
 | Exact reminders | Reminders late by more than 15 minutes on the user's phone | Ask the user to exempt the app from battery saving. Then the alarm-clock mode, which shows an icon in the status bar |
 | Our capture service | Text of the user's bank app hidden or cut | File import and receipts carry the load. Capture stays off for that bank |
-| Receipt reader | Fewer than 14 totals right out of 20 | A larger Tesseract language file, then the photo attached to quick add with no reading |
+| Receipt reader | Fewer than 14 totals right out of 20, or no way to add it that keeps the iPhone build passing | A larger Tesseract language file, then the photo attached to quick add with no reading |
 | The rate service | No answer for 7 days | The two adapters of §7 |
 | flutter_secure_storage | Key unreadable after a system update | The recovery screen of §5.2, then a restore |
