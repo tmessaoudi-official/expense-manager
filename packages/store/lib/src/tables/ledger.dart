@@ -263,3 +263,17 @@ class TransactionTagTable extends SyncedTable {
     {transactionId, tagId},
   ];
 }
+
+@DataClassName('ConversionRow')
+@TableIndex(name: 'conversion_out', columns: {#legOutId})
+@TableIndex(name: 'conversion_in', columns: {#legInId})
+class ConversionTable extends SyncedTable {
+  @override
+  String get tableName => 'conversion';
+
+  TextColumn get legOutId => text().references(TransactionTable, #id)();
+  TextColumn get legInId => text().references(TransactionTable, #id)();
+  TextColumn get realisedRate => text()();
+  TextColumn get referenceRateId => text().nullable()();
+  TextColumn get methodLabel => text().nullable()();
+}

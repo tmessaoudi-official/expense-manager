@@ -5,6 +5,7 @@ import 'package:store/src/repositories/category_repository.dart';
 import 'package:store/src/repositories/entry_repository.dart';
 import 'package:store/src/repositories/identity_repository.dart';
 import 'package:store/src/repositories/payee_repository.dart';
+import 'package:store/src/repositories/rate_repository.dart';
 import 'package:store/src/repositories/setting_repository.dart';
 import 'package:store/src/repositories/tag_repository.dart';
 
@@ -22,6 +23,7 @@ final class Store {
   late final PayeeRepository payees = PayeeRepository(_db);
   late final TagRepository tags = TagRepository(_db);
   late final EntryRepository entries = EntryRepository(_db);
+  late final RateRepository rates = RateRepository(_db);
 
   /// Tells every open list to read again: another opener, the background task,
   /// may have written. Called when the app comes back to the front.

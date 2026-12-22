@@ -47,8 +47,8 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   3. All arithmetic is exact decimal arithmetic on integers. Rounding happens once, at the end, half to even.
   4. Rate choice for showing an amount of date `d` in another currency: the pinned provider's rate for `d`; failing
      that, its latest earlier published rate, flagged as carried forward and shown with its age; failing that, a
-     rate derived through EUR or TND, labelled "derived"; failing that, `unconverted`. The two halves of a derived
-     rate are always of the same day, the latest one that has both.
+     rate derived through EUR or TND, labelled "derived"; failing that, the latest one the user typed; failing that,
+     `unconverted`. The two halves of a derived rate are always of the same day, the latest one that has both.
   5. Pinned providers: any pair that includes TND uses the Tunisian central bank's interbank average; pairs among
      the currencies the European Central Bank publishes use it; anything else uses the blended rate, always labelled
      "indicative". The European Central Bank publishes rates against the euro only, so a pair without the euro is

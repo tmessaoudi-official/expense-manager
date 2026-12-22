@@ -203,7 +203,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
     }
     // An archived account cannot be picked, except where it already is.
     final accounts = {
-      for (final (:account, balance: _) in all)
+      for (final AccountBalance(:account) in all)
         if (!account.isArchived ||
             (!_isNew &&
                 (account.id == form.accountId ||

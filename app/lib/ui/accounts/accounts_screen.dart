@@ -150,7 +150,7 @@ class AccountTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final texts = context.texts;
-    final (:account, :balance) = held;
+    final AccountBalance(:account, :balance) = held;
     return LedgerTile(
       leading: LookBadge(
         icon: accountIcon(account.type),

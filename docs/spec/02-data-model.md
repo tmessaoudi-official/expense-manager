@@ -37,8 +37,8 @@ rebuilt. The few that hold something the user made (`Setting`, `CaptureTemplate`
 all the same: [06-architecture.md](06-architecture.md) §9 lists its content table by table. They have
 their own primary key, shown in their table.
 
-**What a soft delete covers.** Deleting a transaction marks its own row, the other leg of a transfer and its fees, all
-with the same instant, so that "undo" finds exactly them. Its splits, tags and attachments keep their rows as they are
+**What a soft delete covers.** Deleting a transaction marks its own row, the other leg of a transfer, its conversion
+and its fees, all with the same instant, so that "undo" finds exactly them. Its splits, tags and attachments keep their rows as they are
 and are read through their transaction only, never alone.
 
 ### 1.3 Invariants
@@ -53,7 +53,7 @@ These hold after every write. Each has a test, and the nightly integrity check (
 4. An account's currency never changes once it has a transaction.
 5. A stored realised amount is never recomputed from a rate. The rate is derived from the two amounts.
 6. No amount is ever converted at a rate of 1 because a rate is missing. A missing rate leaves the amount
-   `unconverted`.
+   `unconverted`: a purchase then has 0 as its amount, a single split, and counts for nothing.
 7. A `Currency` row with `is_accountable = 0` is never used by an account, a transaction or a budget line.
 8. Account balance, envelope balance, safe-to-spend, the horizon and every insight figure are computed, never
    stored as truth. Cached copies are marked as caches and can be dropped at any time.
@@ -252,7 +252,7 @@ Index: `(household_id, pattern)`.
 | `booked_on` | TEXT | yes | The date the bank posted it, from a statement or import |
 | `amount_minor` | INTEGER | no | Signed, in the account's currency. Negative = money out |
 | `currency` | TEXT(3) | no | References `Currency.code`. Always the account's currency |
-| `original_amount_minor` | INTEGER | yes | What the merchant charged, when in another currency. Unsigned |
+| `original_amount_minor` | INTEGER | yes | What the merchant charged, when in another currency. Signed as `amount_minor`: a purchase that waits for a rate has 0 there, and only this one still says which way the money went |
 | `original_currency` | TEXT(3) | yes | References `Currency.code` |
 | `fx_rate` | TEXT | yes | Realised or implied rate, derived from the two amounts |
 | `fx_source` | TEXT | yes | `statement`, `network`, `reference`, `derived`, `user` |
@@ -324,11 +324,13 @@ conversion is computed from it, never stored.* Source: research 07 §3.d.
 
 | Column | Type | Null | Notes |
 |---|---|---|---|
-| `leg_out_id` | TEXT | no | The transaction that left the source account |
-| `leg_in_id` | TEXT | no | The transaction that arrived, with the amount actually received |
+| `leg_out_id` | TEXT | no | References `Transaction.id`. The transaction that left the source account |
+| `leg_in_id` | TEXT | no | References `Transaction.id`. The transaction that arrived, with the amount actually received |
 | `realised_rate` | TEXT | no | Derived: received amount divided by sent amount, in major units |
-| `reference_rate_id` | TEXT | yes | The yardstick. Null leaves the cost unknown, never zero |
+| `reference_rate_id` | TEXT | yes | The yardstick, an `FxRate` row of this phone. Null leaves the cost unknown, never zero. A yardstick that takes two rates is a row of its own, of kind `derived` |
 | `method_label` | TEXT | yes | The user's own free text for how they converted. The app ships no preset labels |
+
+Indexes: `(leg_out_id)`, `(leg_in_id)`.
 
 ### Entity: Attachment
 
@@ -361,11 +363,15 @@ from a project server, because the Tunisian central bank's terms allow personal 
 | `published_value` | TEXT | yes | The figure exactly as printed in the source's own table, kept for audit. Null when the rate came from a service that already gives it per one unit |
 | `published_unit` | INTEGER | yes | 1, 10, 100 or 1000 as printed. Null together with `published_value` |
 | `provider` | TEXT | no | `bct`, `ecb`, `blend`, `user` |
-| `rate_kind` | TEXT | no | `reference_interbank`, `reference_cash`, `indicative`, `derived`, `user` |
+| `rate_kind` | TEXT | no | `reference_interbank`, `reference_cash`, `indicative`, `derived`, `user`. A `derived` row measures one conversion and never converts another amount |
 | `fetched_at` | INTEGER | no | |
 | `is_carried_forward` | INTEGER | no | 1 when `rate_date` had no publication and the previous one was used |
 
 Unique: `(rate_date, base, quote, provider, rate_kind)`.
+
+Index: `(provider, base, quote, published_date)`.
+
+A newer table replaces the one that was carried forward to its day; the row keeps its identifier.
 
 ### Entity: CashCount
 

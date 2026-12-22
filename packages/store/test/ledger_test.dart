@@ -78,7 +78,7 @@ void main() {
       (await store.entries.save([entry], changeAt(at))).single;
 
   Future<Map<String, int>> balances(Day day) async => {
-    for (final (:account, :balance)
+    for (final AccountBalance(:account, :balance)
         in await store.accounts.watchBalances(day).first)
       account.name: balance.minor,
   };

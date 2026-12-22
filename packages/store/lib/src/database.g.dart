@@ -11321,6 +11321,1398 @@ class TransactionTagTableCompanion extends UpdateCompanion<TransactionTagRow> {
   }
 }
 
+class $ConversionTableTable extends ConversionTable
+    with TableInfo<$ConversionTableTable, ConversionRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ConversionTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _householdIdMeta = const VerificationMeta(
+    'householdId',
+  );
+  @override
+  late final GeneratedColumn<String> householdId = GeneratedColumn<String>(
+    'household_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES household (id)',
+    ),
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    check: () => isIdentifier(id),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> createdAt =
+      GeneratedColumn<int>(
+        'created_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($ConversionTableTable.$convertercreatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> updatedAt =
+      GeneratedColumn<int>(
+        'updated_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($ConversionTableTable.$converterupdatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime?, int> deletedAt =
+      GeneratedColumn<int>(
+        'deleted_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>($ConversionTableTable.$converterdeletedAtn);
+  static const VerificationMeta _legOutIdMeta = const VerificationMeta(
+    'legOutId',
+  );
+  @override
+  late final GeneratedColumn<String> legOutId = GeneratedColumn<String>(
+    'leg_out_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES "transaction" (id)',
+    ),
+  );
+  static const VerificationMeta _legInIdMeta = const VerificationMeta(
+    'legInId',
+  );
+  @override
+  late final GeneratedColumn<String> legInId = GeneratedColumn<String>(
+    'leg_in_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES "transaction" (id)',
+    ),
+  );
+  static const VerificationMeta _realisedRateMeta = const VerificationMeta(
+    'realisedRate',
+  );
+  @override
+  late final GeneratedColumn<String> realisedRate = GeneratedColumn<String>(
+    'realised_rate',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _referenceRateIdMeta = const VerificationMeta(
+    'referenceRateId',
+  );
+  @override
+  late final GeneratedColumn<String> referenceRateId = GeneratedColumn<String>(
+    'reference_rate_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _methodLabelMeta = const VerificationMeta(
+    'methodLabel',
+  );
+  @override
+  late final GeneratedColumn<String> methodLabel = GeneratedColumn<String>(
+    'method_label',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    legOutId,
+    legInId,
+    realisedRate,
+    referenceRateId,
+    methodLabel,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'conversion';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ConversionRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('household_id')) {
+      context.handle(
+        _householdIdMeta,
+        householdId.isAcceptableOrUnknown(
+          data['household_id']!,
+          _householdIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_householdIdMeta);
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('leg_out_id')) {
+      context.handle(
+        _legOutIdMeta,
+        legOutId.isAcceptableOrUnknown(data['leg_out_id']!, _legOutIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_legOutIdMeta);
+    }
+    if (data.containsKey('leg_in_id')) {
+      context.handle(
+        _legInIdMeta,
+        legInId.isAcceptableOrUnknown(data['leg_in_id']!, _legInIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_legInIdMeta);
+    }
+    if (data.containsKey('realised_rate')) {
+      context.handle(
+        _realisedRateMeta,
+        realisedRate.isAcceptableOrUnknown(
+          data['realised_rate']!,
+          _realisedRateMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_realisedRateMeta);
+    }
+    if (data.containsKey('reference_rate_id')) {
+      context.handle(
+        _referenceRateIdMeta,
+        referenceRateId.isAcceptableOrUnknown(
+          data['reference_rate_id']!,
+          _referenceRateIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('method_label')) {
+      context.handle(
+        _methodLabelMeta,
+        methodLabel.isAcceptableOrUnknown(
+          data['method_label']!,
+          _methodLabelMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ConversionRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ConversionRow(
+      householdId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}household_id'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: $ConversionTableTable.$convertercreatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}created_at'],
+        )!,
+      ),
+      updatedAt: $ConversionTableTable.$converterupdatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}updated_at'],
+        )!,
+      ),
+      deletedAt: $ConversionTableTable.$converterdeletedAtn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}deleted_at'],
+        ),
+      ),
+      legOutId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}leg_out_id'],
+      )!,
+      legInId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}leg_in_id'],
+      )!,
+      realisedRate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}realised_rate'],
+      )!,
+      referenceRateId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reference_rate_id'],
+      ),
+      methodLabel: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}method_label'],
+      ),
+    );
+  }
+
+  @override
+  $ConversionTableTable createAlias(String alias) {
+    return $ConversionTableTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $convertercreatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterupdatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterdeletedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime?, int?> $converterdeletedAtn =
+      NullAwareTypeConverter.wrap($converterdeletedAt);
+  @override
+  bool get isStrict => true;
+}
+
+class ConversionRow extends DataClass implements Insertable<ConversionRow> {
+  final String householdId;
+  final String id;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String legOutId;
+  final String legInId;
+  final String realisedRate;
+  final String? referenceRateId;
+  final String? methodLabel;
+  const ConversionRow({
+    required this.householdId,
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.legOutId,
+    required this.legInId,
+    required this.realisedRate,
+    this.referenceRateId,
+    this.methodLabel,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['household_id'] = Variable<String>(householdId);
+    map['id'] = Variable<String>(id);
+    {
+      map['created_at'] = Variable<int>(
+        $ConversionTableTable.$convertercreatedAt.toSql(createdAt),
+      );
+    }
+    {
+      map['updated_at'] = Variable<int>(
+        $ConversionTableTable.$converterupdatedAt.toSql(updatedAt),
+      );
+    }
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<int>(
+        $ConversionTableTable.$converterdeletedAtn.toSql(deletedAt),
+      );
+    }
+    map['leg_out_id'] = Variable<String>(legOutId);
+    map['leg_in_id'] = Variable<String>(legInId);
+    map['realised_rate'] = Variable<String>(realisedRate);
+    if (!nullToAbsent || referenceRateId != null) {
+      map['reference_rate_id'] = Variable<String>(referenceRateId);
+    }
+    if (!nullToAbsent || methodLabel != null) {
+      map['method_label'] = Variable<String>(methodLabel);
+    }
+    return map;
+  }
+
+  ConversionTableCompanion toCompanion(bool nullToAbsent) {
+    return ConversionTableCompanion(
+      householdId: Value(householdId),
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      legOutId: Value(legOutId),
+      legInId: Value(legInId),
+      realisedRate: Value(realisedRate),
+      referenceRateId: referenceRateId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(referenceRateId),
+      methodLabel: methodLabel == null && nullToAbsent
+          ? const Value.absent()
+          : Value(methodLabel),
+    );
+  }
+
+  factory ConversionRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ConversionRow(
+      householdId: serializer.fromJson<String>(json['householdId']),
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      legOutId: serializer.fromJson<String>(json['legOutId']),
+      legInId: serializer.fromJson<String>(json['legInId']),
+      realisedRate: serializer.fromJson<String>(json['realisedRate']),
+      referenceRateId: serializer.fromJson<String?>(json['referenceRateId']),
+      methodLabel: serializer.fromJson<String?>(json['methodLabel']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'householdId': serializer.toJson<String>(householdId),
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'legOutId': serializer.toJson<String>(legOutId),
+      'legInId': serializer.toJson<String>(legInId),
+      'realisedRate': serializer.toJson<String>(realisedRate),
+      'referenceRateId': serializer.toJson<String?>(referenceRateId),
+      'methodLabel': serializer.toJson<String?>(methodLabel),
+    };
+  }
+
+  ConversionRow copyWith({
+    String? householdId,
+    String? id,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? legOutId,
+    String? legInId,
+    String? realisedRate,
+    Value<String?> referenceRateId = const Value.absent(),
+    Value<String?> methodLabel = const Value.absent(),
+  }) => ConversionRow(
+    householdId: householdId ?? this.householdId,
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    legOutId: legOutId ?? this.legOutId,
+    legInId: legInId ?? this.legInId,
+    realisedRate: realisedRate ?? this.realisedRate,
+    referenceRateId: referenceRateId.present
+        ? referenceRateId.value
+        : this.referenceRateId,
+    methodLabel: methodLabel.present ? methodLabel.value : this.methodLabel,
+  );
+  ConversionRow copyWithCompanion(ConversionTableCompanion data) {
+    return ConversionRow(
+      householdId: data.householdId.present
+          ? data.householdId.value
+          : this.householdId,
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      legOutId: data.legOutId.present ? data.legOutId.value : this.legOutId,
+      legInId: data.legInId.present ? data.legInId.value : this.legInId,
+      realisedRate: data.realisedRate.present
+          ? data.realisedRate.value
+          : this.realisedRate,
+      referenceRateId: data.referenceRateId.present
+          ? data.referenceRateId.value
+          : this.referenceRateId,
+      methodLabel: data.methodLabel.present
+          ? data.methodLabel.value
+          : this.methodLabel,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ConversionRow(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('legOutId: $legOutId, ')
+          ..write('legInId: $legInId, ')
+          ..write('realisedRate: $realisedRate, ')
+          ..write('referenceRateId: $referenceRateId, ')
+          ..write('methodLabel: $methodLabel')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    legOutId,
+    legInId,
+    realisedRate,
+    referenceRateId,
+    methodLabel,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ConversionRow &&
+          other.householdId == this.householdId &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.legOutId == this.legOutId &&
+          other.legInId == this.legInId &&
+          other.realisedRate == this.realisedRate &&
+          other.referenceRateId == this.referenceRateId &&
+          other.methodLabel == this.methodLabel);
+}
+
+class ConversionTableCompanion extends UpdateCompanion<ConversionRow> {
+  final Value<String> householdId;
+  final Value<String> id;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> legOutId;
+  final Value<String> legInId;
+  final Value<String> realisedRate;
+  final Value<String?> referenceRateId;
+  final Value<String?> methodLabel;
+  final Value<int> rowid;
+  const ConversionTableCompanion({
+    this.householdId = const Value.absent(),
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.legOutId = const Value.absent(),
+    this.legInId = const Value.absent(),
+    this.realisedRate = const Value.absent(),
+    this.referenceRateId = const Value.absent(),
+    this.methodLabel = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ConversionTableCompanion.insert({
+    required String householdId,
+    required String id,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String legOutId,
+    required String legInId,
+    required String realisedRate,
+    this.referenceRateId = const Value.absent(),
+    this.methodLabel = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : householdId = Value(householdId),
+       id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       legOutId = Value(legOutId),
+       legInId = Value(legInId),
+       realisedRate = Value(realisedRate);
+  static Insertable<ConversionRow> custom({
+    Expression<String>? householdId,
+    Expression<String>? id,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? deletedAt,
+    Expression<String>? legOutId,
+    Expression<String>? legInId,
+    Expression<String>? realisedRate,
+    Expression<String>? referenceRateId,
+    Expression<String>? methodLabel,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (householdId != null) 'household_id': householdId,
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (legOutId != null) 'leg_out_id': legOutId,
+      if (legInId != null) 'leg_in_id': legInId,
+      if (realisedRate != null) 'realised_rate': realisedRate,
+      if (referenceRateId != null) 'reference_rate_id': referenceRateId,
+      if (methodLabel != null) 'method_label': methodLabel,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ConversionTableCompanion copyWith({
+    Value<String>? householdId,
+    Value<String>? id,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? legOutId,
+    Value<String>? legInId,
+    Value<String>? realisedRate,
+    Value<String?>? referenceRateId,
+    Value<String?>? methodLabel,
+    Value<int>? rowid,
+  }) {
+    return ConversionTableCompanion(
+      householdId: householdId ?? this.householdId,
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      legOutId: legOutId ?? this.legOutId,
+      legInId: legInId ?? this.legInId,
+      realisedRate: realisedRate ?? this.realisedRate,
+      referenceRateId: referenceRateId ?? this.referenceRateId,
+      methodLabel: methodLabel ?? this.methodLabel,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (householdId.present) {
+      map['household_id'] = Variable<String>(householdId.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(
+        $ConversionTableTable.$convertercreatedAt.toSql(createdAt.value),
+      );
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(
+        $ConversionTableTable.$converterupdatedAt.toSql(updatedAt.value),
+      );
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(
+        $ConversionTableTable.$converterdeletedAtn.toSql(deletedAt.value),
+      );
+    }
+    if (legOutId.present) {
+      map['leg_out_id'] = Variable<String>(legOutId.value);
+    }
+    if (legInId.present) {
+      map['leg_in_id'] = Variable<String>(legInId.value);
+    }
+    if (realisedRate.present) {
+      map['realised_rate'] = Variable<String>(realisedRate.value);
+    }
+    if (referenceRateId.present) {
+      map['reference_rate_id'] = Variable<String>(referenceRateId.value);
+    }
+    if (methodLabel.present) {
+      map['method_label'] = Variable<String>(methodLabel.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ConversionTableCompanion(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('legOutId: $legOutId, ')
+          ..write('legInId: $legInId, ')
+          ..write('realisedRate: $realisedRate, ')
+          ..write('referenceRateId: $referenceRateId, ')
+          ..write('methodLabel: $methodLabel, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $FxRateTableTable extends FxRateTable
+    with TableInfo<$FxRateTableTable, FxRateRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FxRateTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    check: () => isIdentifier(id),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<Day, String> rateDate =
+      GeneratedColumn<String>(
+        'rate_date',
+        aliasedName,
+        false,
+        check: () => isDay(rateDate),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<Day>($FxRateTableTable.$converterrateDate);
+  @override
+  late final GeneratedColumnWithTypeConverter<Day, String> publishedDate =
+      GeneratedColumn<String>(
+        'published_date',
+        aliasedName,
+        false,
+        check: () => isDay(publishedDate),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<Day>($FxRateTableTable.$converterpublishedDate);
+  static const VerificationMeta _baseMeta = const VerificationMeta('base');
+  @override
+  late final GeneratedColumn<String> base = GeneratedColumn<String>(
+    'base',
+    aliasedName,
+    false,
+    check: () => isCurrencyCode(base),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _quoteMeta = const VerificationMeta('quote');
+  @override
+  late final GeneratedColumn<String> quote = GeneratedColumn<String>(
+    'quote',
+    aliasedName,
+    false,
+    check: () => isCurrencyCode(quote),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _rateMeta = const VerificationMeta('rate');
+  @override
+  late final GeneratedColumn<String> rate = GeneratedColumn<String>(
+    'rate',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _publishedValueMeta = const VerificationMeta(
+    'publishedValue',
+  );
+  @override
+  late final GeneratedColumn<String> publishedValue = GeneratedColumn<String>(
+    'published_value',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _publishedUnitMeta = const VerificationMeta(
+    'publishedUnit',
+  );
+  @override
+  late final GeneratedColumn<int> publishedUnit = GeneratedColumn<int>(
+    'published_unit',
+    aliasedName,
+    true,
+    check: () => publishedUnit.isIn(const [1, 10, 100, 1000]),
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<FxProvider, String> provider =
+      GeneratedColumn<String>(
+        'provider',
+        aliasedName,
+        false,
+        check: () => provider.isIn(const ['bct', 'ecb', 'blend', 'user']),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<FxProvider>($FxRateTableTable.$converterprovider);
+  @override
+  late final GeneratedColumnWithTypeConverter<RateKind, String> rateKind =
+      GeneratedColumn<String>(
+        'rate_kind',
+        aliasedName,
+        false,
+        check: () => rateKind.isIn(const [
+          'reference_interbank',
+          'reference_cash',
+          'indicative',
+          'derived',
+          'user',
+        ]),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<RateKind>($FxRateTableTable.$converterrateKind);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> fetchedAt =
+      GeneratedColumn<int>(
+        'fetched_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($FxRateTableTable.$converterfetchedAt);
+  static const VerificationMeta _isCarriedForwardMeta = const VerificationMeta(
+    'isCarriedForward',
+  );
+  @override
+  late final GeneratedColumn<bool> isCarriedForward = GeneratedColumn<bool>(
+    'is_carried_forward',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_carried_forward" IN (0, 1))',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    rateDate,
+    publishedDate,
+    base,
+    quote,
+    rate,
+    publishedValue,
+    publishedUnit,
+    provider,
+    rateKind,
+    fetchedAt,
+    isCarriedForward,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'fx_rate';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FxRateRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('base')) {
+      context.handle(
+        _baseMeta,
+        base.isAcceptableOrUnknown(data['base']!, _baseMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_baseMeta);
+    }
+    if (data.containsKey('quote')) {
+      context.handle(
+        _quoteMeta,
+        quote.isAcceptableOrUnknown(data['quote']!, _quoteMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_quoteMeta);
+    }
+    if (data.containsKey('rate')) {
+      context.handle(
+        _rateMeta,
+        rate.isAcceptableOrUnknown(data['rate']!, _rateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_rateMeta);
+    }
+    if (data.containsKey('published_value')) {
+      context.handle(
+        _publishedValueMeta,
+        publishedValue.isAcceptableOrUnknown(
+          data['published_value']!,
+          _publishedValueMeta,
+        ),
+      );
+    }
+    if (data.containsKey('published_unit')) {
+      context.handle(
+        _publishedUnitMeta,
+        publishedUnit.isAcceptableOrUnknown(
+          data['published_unit']!,
+          _publishedUnitMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_carried_forward')) {
+      context.handle(
+        _isCarriedForwardMeta,
+        isCarriedForward.isAcceptableOrUnknown(
+          data['is_carried_forward']!,
+          _isCarriedForwardMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_isCarriedForwardMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {rateDate, base, quote, provider, rateKind},
+  ];
+  @override
+  FxRateRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FxRateRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      rateDate: $FxRateTableTable.$converterrateDate.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}rate_date'],
+        )!,
+      ),
+      publishedDate: $FxRateTableTable.$converterpublishedDate.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}published_date'],
+        )!,
+      ),
+      base: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}base'],
+      )!,
+      quote: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}quote'],
+      )!,
+      rate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}rate'],
+      )!,
+      publishedValue: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}published_value'],
+      ),
+      publishedUnit: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}published_unit'],
+      ),
+      provider: $FxRateTableTable.$converterprovider.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}provider'],
+        )!,
+      ),
+      rateKind: $FxRateTableTable.$converterrateKind.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}rate_kind'],
+        )!,
+      ),
+      fetchedAt: $FxRateTableTable.$converterfetchedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}fetched_at'],
+        )!,
+      ),
+      isCarriedForward: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_carried_forward'],
+      )!,
+    );
+  }
+
+  @override
+  $FxRateTableTable createAlias(String alias) {
+    return $FxRateTableTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<Day, String> $converterrateDate = const DayConverter();
+  static TypeConverter<Day, String> $converterpublishedDate =
+      const DayConverter();
+  static TypeConverter<FxProvider, String> $converterprovider =
+      const EnumConverter(FxProvider.values);
+  static TypeConverter<RateKind, String> $converterrateKind =
+      const EnumConverter(RateKind.values);
+  static TypeConverter<DateTime, int> $converterfetchedAt =
+      const InstantConverter();
+  @override
+  bool get isStrict => true;
+}
+
+class FxRateRow extends DataClass implements Insertable<FxRateRow> {
+  final String id;
+  final Day rateDate;
+  final Day publishedDate;
+  final String base;
+  final String quote;
+  final String rate;
+  final String? publishedValue;
+  final int? publishedUnit;
+  final FxProvider provider;
+  final RateKind rateKind;
+  final DateTime fetchedAt;
+  final bool isCarriedForward;
+  const FxRateRow({
+    required this.id,
+    required this.rateDate,
+    required this.publishedDate,
+    required this.base,
+    required this.quote,
+    required this.rate,
+    this.publishedValue,
+    this.publishedUnit,
+    required this.provider,
+    required this.rateKind,
+    required this.fetchedAt,
+    required this.isCarriedForward,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    {
+      map['rate_date'] = Variable<String>(
+        $FxRateTableTable.$converterrateDate.toSql(rateDate),
+      );
+    }
+    {
+      map['published_date'] = Variable<String>(
+        $FxRateTableTable.$converterpublishedDate.toSql(publishedDate),
+      );
+    }
+    map['base'] = Variable<String>(base);
+    map['quote'] = Variable<String>(quote);
+    map['rate'] = Variable<String>(rate);
+    if (!nullToAbsent || publishedValue != null) {
+      map['published_value'] = Variable<String>(publishedValue);
+    }
+    if (!nullToAbsent || publishedUnit != null) {
+      map['published_unit'] = Variable<int>(publishedUnit);
+    }
+    {
+      map['provider'] = Variable<String>(
+        $FxRateTableTable.$converterprovider.toSql(provider),
+      );
+    }
+    {
+      map['rate_kind'] = Variable<String>(
+        $FxRateTableTable.$converterrateKind.toSql(rateKind),
+      );
+    }
+    {
+      map['fetched_at'] = Variable<int>(
+        $FxRateTableTable.$converterfetchedAt.toSql(fetchedAt),
+      );
+    }
+    map['is_carried_forward'] = Variable<bool>(isCarriedForward);
+    return map;
+  }
+
+  FxRateTableCompanion toCompanion(bool nullToAbsent) {
+    return FxRateTableCompanion(
+      id: Value(id),
+      rateDate: Value(rateDate),
+      publishedDate: Value(publishedDate),
+      base: Value(base),
+      quote: Value(quote),
+      rate: Value(rate),
+      publishedValue: publishedValue == null && nullToAbsent
+          ? const Value.absent()
+          : Value(publishedValue),
+      publishedUnit: publishedUnit == null && nullToAbsent
+          ? const Value.absent()
+          : Value(publishedUnit),
+      provider: Value(provider),
+      rateKind: Value(rateKind),
+      fetchedAt: Value(fetchedAt),
+      isCarriedForward: Value(isCarriedForward),
+    );
+  }
+
+  factory FxRateRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FxRateRow(
+      id: serializer.fromJson<String>(json['id']),
+      rateDate: serializer.fromJson<Day>(json['rateDate']),
+      publishedDate: serializer.fromJson<Day>(json['publishedDate']),
+      base: serializer.fromJson<String>(json['base']),
+      quote: serializer.fromJson<String>(json['quote']),
+      rate: serializer.fromJson<String>(json['rate']),
+      publishedValue: serializer.fromJson<String?>(json['publishedValue']),
+      publishedUnit: serializer.fromJson<int?>(json['publishedUnit']),
+      provider: serializer.fromJson<FxProvider>(json['provider']),
+      rateKind: serializer.fromJson<RateKind>(json['rateKind']),
+      fetchedAt: serializer.fromJson<DateTime>(json['fetchedAt']),
+      isCarriedForward: serializer.fromJson<bool>(json['isCarriedForward']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'rateDate': serializer.toJson<Day>(rateDate),
+      'publishedDate': serializer.toJson<Day>(publishedDate),
+      'base': serializer.toJson<String>(base),
+      'quote': serializer.toJson<String>(quote),
+      'rate': serializer.toJson<String>(rate),
+      'publishedValue': serializer.toJson<String?>(publishedValue),
+      'publishedUnit': serializer.toJson<int?>(publishedUnit),
+      'provider': serializer.toJson<FxProvider>(provider),
+      'rateKind': serializer.toJson<RateKind>(rateKind),
+      'fetchedAt': serializer.toJson<DateTime>(fetchedAt),
+      'isCarriedForward': serializer.toJson<bool>(isCarriedForward),
+    };
+  }
+
+  FxRateRow copyWith({
+    String? id,
+    Day? rateDate,
+    Day? publishedDate,
+    String? base,
+    String? quote,
+    String? rate,
+    Value<String?> publishedValue = const Value.absent(),
+    Value<int?> publishedUnit = const Value.absent(),
+    FxProvider? provider,
+    RateKind? rateKind,
+    DateTime? fetchedAt,
+    bool? isCarriedForward,
+  }) => FxRateRow(
+    id: id ?? this.id,
+    rateDate: rateDate ?? this.rateDate,
+    publishedDate: publishedDate ?? this.publishedDate,
+    base: base ?? this.base,
+    quote: quote ?? this.quote,
+    rate: rate ?? this.rate,
+    publishedValue: publishedValue.present
+        ? publishedValue.value
+        : this.publishedValue,
+    publishedUnit: publishedUnit.present
+        ? publishedUnit.value
+        : this.publishedUnit,
+    provider: provider ?? this.provider,
+    rateKind: rateKind ?? this.rateKind,
+    fetchedAt: fetchedAt ?? this.fetchedAt,
+    isCarriedForward: isCarriedForward ?? this.isCarriedForward,
+  );
+  FxRateRow copyWithCompanion(FxRateTableCompanion data) {
+    return FxRateRow(
+      id: data.id.present ? data.id.value : this.id,
+      rateDate: data.rateDate.present ? data.rateDate.value : this.rateDate,
+      publishedDate: data.publishedDate.present
+          ? data.publishedDate.value
+          : this.publishedDate,
+      base: data.base.present ? data.base.value : this.base,
+      quote: data.quote.present ? data.quote.value : this.quote,
+      rate: data.rate.present ? data.rate.value : this.rate,
+      publishedValue: data.publishedValue.present
+          ? data.publishedValue.value
+          : this.publishedValue,
+      publishedUnit: data.publishedUnit.present
+          ? data.publishedUnit.value
+          : this.publishedUnit,
+      provider: data.provider.present ? data.provider.value : this.provider,
+      rateKind: data.rateKind.present ? data.rateKind.value : this.rateKind,
+      fetchedAt: data.fetchedAt.present ? data.fetchedAt.value : this.fetchedAt,
+      isCarriedForward: data.isCarriedForward.present
+          ? data.isCarriedForward.value
+          : this.isCarriedForward,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FxRateRow(')
+          ..write('id: $id, ')
+          ..write('rateDate: $rateDate, ')
+          ..write('publishedDate: $publishedDate, ')
+          ..write('base: $base, ')
+          ..write('quote: $quote, ')
+          ..write('rate: $rate, ')
+          ..write('publishedValue: $publishedValue, ')
+          ..write('publishedUnit: $publishedUnit, ')
+          ..write('provider: $provider, ')
+          ..write('rateKind: $rateKind, ')
+          ..write('fetchedAt: $fetchedAt, ')
+          ..write('isCarriedForward: $isCarriedForward')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    rateDate,
+    publishedDate,
+    base,
+    quote,
+    rate,
+    publishedValue,
+    publishedUnit,
+    provider,
+    rateKind,
+    fetchedAt,
+    isCarriedForward,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FxRateRow &&
+          other.id == this.id &&
+          other.rateDate == this.rateDate &&
+          other.publishedDate == this.publishedDate &&
+          other.base == this.base &&
+          other.quote == this.quote &&
+          other.rate == this.rate &&
+          other.publishedValue == this.publishedValue &&
+          other.publishedUnit == this.publishedUnit &&
+          other.provider == this.provider &&
+          other.rateKind == this.rateKind &&
+          other.fetchedAt == this.fetchedAt &&
+          other.isCarriedForward == this.isCarriedForward);
+}
+
+class FxRateTableCompanion extends UpdateCompanion<FxRateRow> {
+  final Value<String> id;
+  final Value<Day> rateDate;
+  final Value<Day> publishedDate;
+  final Value<String> base;
+  final Value<String> quote;
+  final Value<String> rate;
+  final Value<String?> publishedValue;
+  final Value<int?> publishedUnit;
+  final Value<FxProvider> provider;
+  final Value<RateKind> rateKind;
+  final Value<DateTime> fetchedAt;
+  final Value<bool> isCarriedForward;
+  final Value<int> rowid;
+  const FxRateTableCompanion({
+    this.id = const Value.absent(),
+    this.rateDate = const Value.absent(),
+    this.publishedDate = const Value.absent(),
+    this.base = const Value.absent(),
+    this.quote = const Value.absent(),
+    this.rate = const Value.absent(),
+    this.publishedValue = const Value.absent(),
+    this.publishedUnit = const Value.absent(),
+    this.provider = const Value.absent(),
+    this.rateKind = const Value.absent(),
+    this.fetchedAt = const Value.absent(),
+    this.isCarriedForward = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  FxRateTableCompanion.insert({
+    required String id,
+    required Day rateDate,
+    required Day publishedDate,
+    required String base,
+    required String quote,
+    required String rate,
+    this.publishedValue = const Value.absent(),
+    this.publishedUnit = const Value.absent(),
+    required FxProvider provider,
+    required RateKind rateKind,
+    required DateTime fetchedAt,
+    required bool isCarriedForward,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       rateDate = Value(rateDate),
+       publishedDate = Value(publishedDate),
+       base = Value(base),
+       quote = Value(quote),
+       rate = Value(rate),
+       provider = Value(provider),
+       rateKind = Value(rateKind),
+       fetchedAt = Value(fetchedAt),
+       isCarriedForward = Value(isCarriedForward);
+  static Insertable<FxRateRow> custom({
+    Expression<String>? id,
+    Expression<String>? rateDate,
+    Expression<String>? publishedDate,
+    Expression<String>? base,
+    Expression<String>? quote,
+    Expression<String>? rate,
+    Expression<String>? publishedValue,
+    Expression<int>? publishedUnit,
+    Expression<String>? provider,
+    Expression<String>? rateKind,
+    Expression<int>? fetchedAt,
+    Expression<bool>? isCarriedForward,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (rateDate != null) 'rate_date': rateDate,
+      if (publishedDate != null) 'published_date': publishedDate,
+      if (base != null) 'base': base,
+      if (quote != null) 'quote': quote,
+      if (rate != null) 'rate': rate,
+      if (publishedValue != null) 'published_value': publishedValue,
+      if (publishedUnit != null) 'published_unit': publishedUnit,
+      if (provider != null) 'provider': provider,
+      if (rateKind != null) 'rate_kind': rateKind,
+      if (fetchedAt != null) 'fetched_at': fetchedAt,
+      if (isCarriedForward != null) 'is_carried_forward': isCarriedForward,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  FxRateTableCompanion copyWith({
+    Value<String>? id,
+    Value<Day>? rateDate,
+    Value<Day>? publishedDate,
+    Value<String>? base,
+    Value<String>? quote,
+    Value<String>? rate,
+    Value<String?>? publishedValue,
+    Value<int?>? publishedUnit,
+    Value<FxProvider>? provider,
+    Value<RateKind>? rateKind,
+    Value<DateTime>? fetchedAt,
+    Value<bool>? isCarriedForward,
+    Value<int>? rowid,
+  }) {
+    return FxRateTableCompanion(
+      id: id ?? this.id,
+      rateDate: rateDate ?? this.rateDate,
+      publishedDate: publishedDate ?? this.publishedDate,
+      base: base ?? this.base,
+      quote: quote ?? this.quote,
+      rate: rate ?? this.rate,
+      publishedValue: publishedValue ?? this.publishedValue,
+      publishedUnit: publishedUnit ?? this.publishedUnit,
+      provider: provider ?? this.provider,
+      rateKind: rateKind ?? this.rateKind,
+      fetchedAt: fetchedAt ?? this.fetchedAt,
+      isCarriedForward: isCarriedForward ?? this.isCarriedForward,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (rateDate.present) {
+      map['rate_date'] = Variable<String>(
+        $FxRateTableTable.$converterrateDate.toSql(rateDate.value),
+      );
+    }
+    if (publishedDate.present) {
+      map['published_date'] = Variable<String>(
+        $FxRateTableTable.$converterpublishedDate.toSql(publishedDate.value),
+      );
+    }
+    if (base.present) {
+      map['base'] = Variable<String>(base.value);
+    }
+    if (quote.present) {
+      map['quote'] = Variable<String>(quote.value);
+    }
+    if (rate.present) {
+      map['rate'] = Variable<String>(rate.value);
+    }
+    if (publishedValue.present) {
+      map['published_value'] = Variable<String>(publishedValue.value);
+    }
+    if (publishedUnit.present) {
+      map['published_unit'] = Variable<int>(publishedUnit.value);
+    }
+    if (provider.present) {
+      map['provider'] = Variable<String>(
+        $FxRateTableTable.$converterprovider.toSql(provider.value),
+      );
+    }
+    if (rateKind.present) {
+      map['rate_kind'] = Variable<String>(
+        $FxRateTableTable.$converterrateKind.toSql(rateKind.value),
+      );
+    }
+    if (fetchedAt.present) {
+      map['fetched_at'] = Variable<int>(
+        $FxRateTableTable.$converterfetchedAt.toSql(fetchedAt.value),
+      );
+    }
+    if (isCarriedForward.present) {
+      map['is_carried_forward'] = Variable<bool>(isCarriedForward.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FxRateTableCompanion(')
+          ..write('id: $id, ')
+          ..write('rateDate: $rateDate, ')
+          ..write('publishedDate: $publishedDate, ')
+          ..write('base: $base, ')
+          ..write('quote: $quote, ')
+          ..write('rate: $rate, ')
+          ..write('publishedValue: $publishedValue, ')
+          ..write('publishedUnit: $publishedUnit, ')
+          ..write('provider: $provider, ')
+          ..write('rateKind: $rateKind, ')
+          ..write('fetchedAt: $fetchedAt, ')
+          ..write('isCarriedForward: $isCarriedForward, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$StoreDatabase extends GeneratedDatabase {
   _$StoreDatabase(QueryExecutor e) : super(e);
   late final $CurrencyTableTable currencyTable = $CurrencyTableTable(this);
@@ -11348,6 +12740,10 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
   late final $TagTableTable tagTable = $TagTableTable(this);
   late final $TransactionTagTableTable transactionTagTable =
       $TransactionTagTableTable(this);
+  late final $ConversionTableTable conversionTable = $ConversionTableTable(
+    this,
+  );
+  late final $FxRateTableTable fxRateTable = $FxRateTableTable(this);
   late final Index accountOrder = Index(
     'account_order',
     'CREATE INDEX account_order ON account (household_id, archived_at, sort_order)',
@@ -11396,6 +12792,18 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
     'split_category',
     'CREATE INDEX split_category ON transaction_split (category_id)',
   );
+  late final Index conversionOut = Index(
+    'conversion_out',
+    'CREATE INDEX conversion_out ON conversion (leg_out_id)',
+  );
+  late final Index conversionIn = Index(
+    'conversion_in',
+    'CREATE INDEX conversion_in ON conversion (leg_in_id)',
+  );
+  late final Index fxRatePublished = Index(
+    'fx_rate_published',
+    'CREATE INDEX fx_rate_published ON fx_rate (provider, base, quote, published_date)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -11417,6 +12825,8 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
     transactionSplitTable,
     tagTable,
     transactionTagTable,
+    conversionTable,
+    fxRateTable,
     accountOrder,
     payeeAliasPattern,
     transactionAccountDate,
@@ -11429,5 +12839,8 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
     transactionHistory,
     splitTransaction,
     splitCategory,
+    conversionOut,
+    conversionIn,
+    fxRatePublished,
   ];
 }

@@ -2,11 +2,14 @@
 /// templates (docs/spec/06-architecture.md §4). Plain Dart.
 library;
 
+export 'package:decimal/decimal.dart' show Decimal;
+
 export 'src/fx/conversion.dart';
 export 'src/fx/cost.dart';
 export 'src/fx/rate_feed.dart';
 export 'src/ledger/balances.dart';
 export 'src/ledger/entry.dart';
+export 'src/ledger/foreign.dart';
 export 'src/ledger/kinds.dart';
 export 'src/ledger/names.dart';
 export 'src/ledger/quick_categories.dart';

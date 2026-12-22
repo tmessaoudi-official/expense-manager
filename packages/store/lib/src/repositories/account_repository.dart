@@ -42,7 +42,23 @@ final class Account {
   Currency get currency => opening.currency;
 }
 
-typedef AccountBalance = ({Account account, Money balance});
+/// An account and what is on it.
+final class AccountBalance {
+  const new({
+    required this.account,
+    required this.balance,
+    this.estimated = 0,
+    this.unconverted = 0,
+  });
+
+  final Account account;
+  final Money balance;
+
+  /// How many purchases in another currency are in [balance] for a guess, and
+  /// how many are not in it because no rate is known (`CUR-003`).
+  final int estimated;
+  final int unconverted;
+}
 
 /// The currency of an account that has a transaction cannot change.
 final class CurrencyIsFixed implements Exception {
@@ -69,13 +85,15 @@ final class AccountRepository {
         final moved = await _movedUntil(day);
         return [
           for (final row in await _rows())
-            (
+            AccountBalance(
               account: _of(row),
               balance: balanceOn(
                 day,
                 opening: _of(row).opening,
-                movements: [?moved[row.id]],
+                movements: [?moved[row.id]?.total],
               ),
+              estimated: moved[row.id]?.estimated ?? 0,
+              unconverted: moved[row.id]?.unconverted ?? 0,
             ),
         ];
       });
@@ -191,20 +209,31 @@ final class AccountRepository {
   }
 
   /// What moved on each account up to [day], as one total.
-  Future<Map<String, DayTotal>> _movedUntil(Day day) async {
+  Future<Map<String, ({DayTotal total, int estimated, int unconverted})>>
+  _movedUntil(Day day) async {
     final table = _db.transactionTable;
     final sum = table.amountMinor.sum();
+    Expression<int> count(FxStatus status) =>
+        table.id.count(filter: table.fxStatus.equalsValue(status));
+    final estimated = count(FxStatus.estimated);
+    final unconverted = count(FxStatus.unconverted);
     final query = _db.selectOnly(table)
-      ..addColumns([table.accountId, table.currency, sum])
+      ..addColumns([
+        table.accountId, table.currency, sum, estimated, unconverted, //
+      ])
       ..where(
         table.deletedAt.isNull() & table.date.isSmallerOrEqualValue('$day'),
       )
       ..groupBy([table.accountId, table.currency]);
     return {
       for (final row in await query.get())
-        row.read(table.accountId)!: DayTotal(
-          day,
-          Money(row.read(sum)!, Currency.of(row.read(table.currency)!)),
+        row.read(table.accountId)!: (
+          total: DayTotal(
+            day,
+            Money(row.read(sum)!, Currency.of(row.read(table.currency)!)),
+          ),
+          estimated: row.read(estimated)!,
+          unconverted: row.read(unconverted)!,
         ),
     };
   }

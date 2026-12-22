@@ -1,3 +1,5 @@
+import 'package:engines/src/fx/conversion.dart';
+import 'package:engines/src/ledger/foreign.dart';
 import 'package:engines/src/ledger/kinds.dart';
 import 'package:engines/src/money/money.dart';
 import 'package:engines/src/time/day.dart';
@@ -20,6 +22,12 @@ enum EntryProblem {
   /// a transaction of its own.
   unequalLegs,
 
+  /// Another currency that is not another one, or on the other side.
+  badOriginal,
+
+  /// Without a rate there is nothing to divide yet.
+  partsNeedRate,
+
   /// Its category was merged into another meanwhile. Found when saving.
   unknownCategory,
 }
@@ -39,6 +47,7 @@ sealed class Entry {
     this.note,
     this.tags = const {},
     this.source = EntrySource.manual,
+    this.fees = const [],
   });
 
   /// Null until it is saved.
@@ -50,7 +59,30 @@ sealed class Entry {
   final Set<String> tags;
   final EntrySource source;
 
+  /// What was taken on top. Each is a transaction of its own (`LED-006`).
+  final List<Fee> fees;
+
   Set<EntryProblem> get problems;
+
+  Set<EntryProblem> get _feeProblems => {
+    for (final Fee(:amount) in fees)
+      if (_isTooLarge(amount))
+        EntryProblem.tooLarge
+      else if (amount.minor <= 0)
+        EntryProblem.nothing,
+  };
+}
+
+/// Money taken for an [Entry], beside it.
+final class Fee {
+  const new({required this.accountId, required this.amount, this.id});
+
+  /// Null until it is saved.
+  final String? id;
+  final String accountId;
+
+  /// Above zero.
+  final Money amount;
 }
 
 /// One part of a payment, in one category.
@@ -68,6 +100,10 @@ final class Split {
   final String? categoryId;
   final String? memo;
   final CategorySource source;
+
+  /// The same part for another amount.
+  Split of(Money amount) =>
+      Split(amount: amount, categoryId: categoryId, memo: memo, source: source);
 }
 
 /// An expense, an income or a refund.
@@ -81,10 +117,13 @@ final class Payment extends Entry {
     super.note,
     super.tags,
     super.source,
+    super.fees,
     this.payee,
     this.rawText,
     this.occurredAt,
     this.status = EntryStatus.pending,
+    this.foreign,
+    this.feeOfId,
   });
 
   final String accountId;
@@ -101,6 +140,12 @@ final class Payment extends Entry {
   final DateTime? occurredAt;
   final EntryStatus status;
 
+  /// Null when the merchant charged in the currency of the account.
+  final ForeignAmount? foreign;
+
+  /// The entry this one is a fee of.
+  final String? feeOfId;
+
   /// What the parts do not cover yet. The form saves at zero only.
   Money get leftToAssign => splits.fold(amount, (left, s) => left - s.amount);
 
@@ -112,8 +157,22 @@ final class Payment extends Entry {
     if (splits.any((s) => s.amount.currency.code != amount.currency.code)) {
       return {EntryProblem.mixedCurrencies};
     }
+    final isWaiting = foreign?.status == FxStatus.unconverted;
+    if (foreign case final foreign?) {
+      final original = foreign.original;
+      if (_isTooLarge(original)) return {EntryProblem.tooLarge};
+      if (original.currency.code == amount.currency.code ||
+          foreign.status == FxStatus.none ||
+          original.isZero ||
+          (!amount.isZero && original.isNegative != amount.isNegative) ||
+          (isWaiting && !amount.isZero)) {
+        return {EntryProblem.badOriginal};
+      }
+      if (isWaiting && splits.length > 1) return {EntryProblem.partsNeedRate};
+    }
     return {
-      if (amount.isZero) EntryProblem.nothing,
+      ..._feeProblems,
+      if (amount.isZero && !isWaiting) EntryProblem.nothing,
       if (splits.isEmpty || !leftToAssign.isZero) EntryProblem.splitsDoNotAddUp,
       if (splits.any(
         (s) => !s.amount.isZero && s.amount.isNegative != amount.isNegative,
@@ -135,7 +194,10 @@ final class Transfer extends Entry {
     super.note,
     super.tags,
     super.source,
+    super.fees,
     this.arrivalDay,
+    this.method,
+    this.reference,
   });
 
   final String fromId;
@@ -150,8 +212,16 @@ final class Transfer extends Entry {
   /// When it is not [day].
   final Day? arrivalDay;
 
+  /// How the user changed the money, in their own words.
+  final String? method;
+
+  /// The stored rate its cost is measured against, null when there is none or
+  /// when it needs none. The store finds it.
+  final FxRate? reference;
+
   @override
   Set<EntryProblem> get problems => {
+    ..._feeProblems,
     if (_isTooLarge(sent) || _isTooLarge(received)) EntryProblem.tooLarge,
     if (fromId == toId) EntryProblem.sameAccount,
     if (sent.minor <= 0 || received.minor <= 0)

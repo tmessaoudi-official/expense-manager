@@ -3678,6 +3678,514 @@
     {
       "id": 16,
       "references": [
+        4,
+        12
+      ],
+      "type": "table",
+      "data": {
+        "name": "conversion",
+        "was_declared_in_moor": false,
+        "columns": [
+          {
+            "name": "household_id",
+            "getter_name": "householdId",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "REFERENCES household (id)",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "REFERENCES household (id)"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "foreign_key": {
+                  "to": {
+                    "table": "household",
+                    "column": "id"
+                  },
+                  "initially_deferred": false,
+                  "on_update": null,
+                  "on_delete": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "id",
+            "getter_name": "id",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "check": {
+                  "dart_expression": {
+                    "elements": [
+                      {
+                        "lexeme": "isIdentifier",
+                        "import_uri": "package:store/src/tables/columns.dart"
+                      },
+                      "(",
+                      {
+                        "lexeme": "id",
+                        "tag": "id"
+                      },
+                      ")"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "created_at",
+            "getter_name": "createdAt",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [],
+            "type_converter": {
+              "dart_expr": "const InstantConverter()",
+              "dart_type_name": "DateTime"
+            }
+          },
+          {
+            "name": "updated_at",
+            "getter_name": "updatedAt",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [],
+            "type_converter": {
+              "dart_expr": "const InstantConverter()",
+              "dart_type_name": "DateTime"
+            }
+          },
+          {
+            "name": "deleted_at",
+            "getter_name": "deletedAt",
+            "moor_type": "int",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [],
+            "type_converter": {
+              "dart_expr": "const InstantConverter()",
+              "dart_type_name": "DateTime"
+            }
+          },
+          {
+            "name": "leg_out_id",
+            "getter_name": "legOutId",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "REFERENCES \"transaction\" (id)",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "REFERENCES \"transaction\" (id)"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "foreign_key": {
+                  "to": {
+                    "table": "transaction",
+                    "column": "id"
+                  },
+                  "initially_deferred": false,
+                  "on_update": null,
+                  "on_delete": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "leg_in_id",
+            "getter_name": "legInId",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "REFERENCES \"transaction\" (id)",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "REFERENCES \"transaction\" (id)"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "foreign_key": {
+                  "to": {
+                    "table": "transaction",
+                    "column": "id"
+                  },
+                  "initially_deferred": false,
+                  "on_update": null,
+                  "on_delete": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "realised_rate",
+            "getter_name": "realisedRate",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "reference_rate_id",
+            "getter_name": "referenceRateId",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "method_label",
+            "getter_name": "methodLabel",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [],
+        "strict": true,
+        "explicit_pk": [
+          "id"
+        ]
+      }
+    },
+    {
+      "id": 17,
+      "references": [],
+      "type": "table",
+      "data": {
+        "name": "fx_rate",
+        "was_declared_in_moor": false,
+        "columns": [
+          {
+            "name": "id",
+            "getter_name": "id",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "check": {
+                  "dart_expression": {
+                    "elements": [
+                      {
+                        "lexeme": "isIdentifier",
+                        "import_uri": "package:store/src/tables/columns.dart"
+                      },
+                      "(",
+                      {
+                        "lexeme": "id",
+                        "tag": "id"
+                      },
+                      ")"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "rate_date",
+            "getter_name": "rateDate",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "check": {
+                  "dart_expression": {
+                    "elements": [
+                      {
+                        "lexeme": "isDay",
+                        "import_uri": "package:store/src/tables/columns.dart"
+                      },
+                      "(",
+                      {
+                        "lexeme": "rateDate",
+                        "tag": "rateDate"
+                      },
+                      ")"
+                    ]
+                  }
+                }
+              }
+            ],
+            "type_converter": {
+              "dart_expr": "const DayConverter()",
+              "dart_type_name": "Day"
+            }
+          },
+          {
+            "name": "published_date",
+            "getter_name": "publishedDate",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "check": {
+                  "dart_expression": {
+                    "elements": [
+                      {
+                        "lexeme": "isDay",
+                        "import_uri": "package:store/src/tables/columns.dart"
+                      },
+                      "(",
+                      {
+                        "lexeme": "publishedDate",
+                        "tag": "publishedDate"
+                      },
+                      ")"
+                    ]
+                  }
+                }
+              }
+            ],
+            "type_converter": {
+              "dart_expr": "const DayConverter()",
+              "dart_type_name": "Day"
+            }
+          },
+          {
+            "name": "base",
+            "getter_name": "base",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "check": {
+                  "dart_expression": {
+                    "elements": [
+                      {
+                        "lexeme": "isCurrencyCode",
+                        "import_uri": "package:store/src/tables/columns.dart"
+                      },
+                      "(",
+                      {
+                        "lexeme": "base",
+                        "tag": "base"
+                      },
+                      ")"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "quote",
+            "getter_name": "quote",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "check": {
+                  "dart_expression": {
+                    "elements": [
+                      {
+                        "lexeme": "isCurrencyCode",
+                        "import_uri": "package:store/src/tables/columns.dart"
+                      },
+                      "(",
+                      {
+                        "lexeme": "quote",
+                        "tag": "quote"
+                      },
+                      ")"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "rate",
+            "getter_name": "rate",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "published_value",
+            "getter_name": "publishedValue",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "published_unit",
+            "getter_name": "publishedUnit",
+            "moor_type": "int",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "check": {
+                  "dart_expression": {
+                    "elements": [
+                      {
+                        "lexeme": "publishedUnit",
+                        "tag": "publishedUnit"
+                      },
+                      ".isIn(const [1,10,100,1000])"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "provider",
+            "getter_name": "provider",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "check": {
+                  "dart_expression": {
+                    "elements": [
+                      {
+                        "lexeme": "provider",
+                        "tag": "provider"
+                      },
+                      ".isIn(const ['bct','ecb','blend','user'])"
+                    ]
+                  }
+                }
+              }
+            ],
+            "type_converter": {
+              "dart_expr": "const EnumConverter(FxProvider.values)",
+              "dart_type_name": "FxProvider"
+            }
+          },
+          {
+            "name": "rate_kind",
+            "getter_name": "rateKind",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "check": {
+                  "dart_expression": {
+                    "elements": [
+                      {
+                        "lexeme": "rateKind",
+                        "tag": "rateKind"
+                      },
+                      ".isIn(const ['reference_interbank','reference_cash','indicative','derived','user'])"
+                    ]
+                  }
+                }
+              }
+            ],
+            "type_converter": {
+              "dart_expr": "const EnumConverter(RateKind.values)",
+              "dart_type_name": "RateKind"
+            }
+          },
+          {
+            "name": "fetched_at",
+            "getter_name": "fetchedAt",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [],
+            "type_converter": {
+              "dart_expr": "const InstantConverter()",
+              "dart_type_name": "DateTime"
+            }
+          },
+          {
+            "name": "is_carried_forward",
+            "getter_name": "isCarriedForward",
+            "moor_type": "bool",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "CHECK (\"is_carried_forward\" IN (0, 1))",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "CHECK (\"is_carried_forward\" IN (0, 1))"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [],
+        "strict": true,
+        "explicit_pk": [
+          "id"
+        ],
+        "unique_keys": [
+          [
+            "rate_date",
+            "base",
+            "quote",
+            "provider",
+            "rate_kind"
+          ]
+        ]
+      }
+    },
+    {
+      "id": 18,
+      "references": [
         8
       ],
       "type": "index",
@@ -3703,7 +4211,7 @@
       }
     },
     {
-      "id": 17,
+      "id": 19,
       "references": [
         11
       ],
@@ -3726,7 +4234,7 @@
       }
     },
     {
-      "id": 18,
+      "id": 20,
       "references": [
         12
       ],
@@ -3749,7 +4257,7 @@
       }
     },
     {
-      "id": 19,
+      "id": 21,
       "references": [
         12
       ],
@@ -3772,7 +4280,7 @@
       }
     },
     {
-      "id": 20,
+      "id": 22,
       "references": [
         12
       ],
@@ -3795,7 +4303,7 @@
       }
     },
     {
-      "id": 21,
+      "id": 23,
       "references": [
         12
       ],
@@ -3814,7 +4322,7 @@
       }
     },
     {
-      "id": 22,
+      "id": 24,
       "references": [
         12
       ],
@@ -3828,7 +4336,7 @@
       }
     },
     {
-      "id": 23,
+      "id": 25,
       "references": [
         12
       ],
@@ -3847,7 +4355,7 @@
       }
     },
     {
-      "id": 24,
+      "id": 26,
       "references": [
         12
       ],
@@ -3866,7 +4374,7 @@
       }
     },
     {
-      "id": 25,
+      "id": 27,
       "references": [
         12
       ],
@@ -3889,7 +4397,7 @@
       }
     },
     {
-      "id": 26,
+      "id": 28,
       "references": [
         13
       ],
@@ -3908,7 +4416,7 @@
       }
     },
     {
-      "id": 27,
+      "id": 29,
       "references": [
         13
       ],
@@ -3921,6 +4429,75 @@
         "columns": [
           {
             "column": "category_id",
+            "order_by": null
+          }
+        ]
+      }
+    },
+    {
+      "id": 30,
+      "references": [
+        16
+      ],
+      "type": "index",
+      "data": {
+        "on": 16,
+        "name": "conversion_out",
+        "sql": null,
+        "unique": false,
+        "columns": [
+          {
+            "column": "leg_out_id",
+            "order_by": null
+          }
+        ]
+      }
+    },
+    {
+      "id": 31,
+      "references": [
+        16
+      ],
+      "type": "index",
+      "data": {
+        "on": 16,
+        "name": "conversion_in",
+        "sql": null,
+        "unique": false,
+        "columns": [
+          {
+            "column": "leg_in_id",
+            "order_by": null
+          }
+        ]
+      }
+    },
+    {
+      "id": 32,
+      "references": [
+        17
+      ],
+      "type": "index",
+      "data": {
+        "on": 17,
+        "name": "fx_rate_published",
+        "sql": null,
+        "unique": false,
+        "columns": [
+          {
+            "column": "provider",
+            "order_by": null
+          },
+          {
+            "column": "base",
+            "order_by": null
+          },
+          {
+            "column": "quote",
+            "order_by": null
+          },
+          {
+            "column": "published_date",
             "order_by": null
           }
         ]
@@ -4073,6 +4650,24 @@
       ]
     },
     {
+      "name": "conversion",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"conversion\" (\"household_id\" TEXT NOT NULL REFERENCES household (id), \"id\" TEXT NOT NULL CHECK(LENGTH(\"id\") = 36 AND \"id\" = LOWER(\"id\")), \"created_at\" INTEGER NOT NULL, \"updated_at\" INTEGER NOT NULL, \"deleted_at\" INTEGER NULL, \"leg_out_id\" TEXT NOT NULL REFERENCES \"transaction\" (id), \"leg_in_id\" TEXT NOT NULL REFERENCES \"transaction\" (id), \"realised_rate\" TEXT NOT NULL, \"reference_rate_id\" TEXT NULL, \"method_label\" TEXT NULL, PRIMARY KEY (\"id\")) STRICT;"
+        }
+      ]
+    },
+    {
+      "name": "fx_rate",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"fx_rate\" (\"id\" TEXT NOT NULL CHECK(LENGTH(\"id\") = 36 AND \"id\" = LOWER(\"id\")), \"rate_date\" TEXT NOT NULL CHECK(\"rate_date\" LIKE '____-__-__'), \"published_date\" TEXT NOT NULL CHECK(\"published_date\" LIKE '____-__-__'), \"base\" TEXT NOT NULL CHECK(LENGTH(\"base\") = 3), \"quote\" TEXT NOT NULL CHECK(LENGTH(\"quote\") = 3), \"rate\" TEXT NOT NULL, \"published_value\" TEXT NULL, \"published_unit\" INTEGER NULL CHECK(\"published_unit\" IN (1, 10, 100, 1000)), \"provider\" TEXT NOT NULL CHECK(\"provider\" IN ('bct', 'ecb', 'blend', 'user')), \"rate_kind\" TEXT NOT NULL CHECK(\"rate_kind\" IN ('reference_interbank', 'reference_cash', 'indicative', 'derived', 'user')), \"fetched_at\" INTEGER NOT NULL, \"is_carried_forward\" INTEGER NOT NULL CHECK (\"is_carried_forward\" IN (0, 1)), PRIMARY KEY (\"id\"), UNIQUE (\"rate_date\", \"base\", \"quote\", \"provider\", \"rate_kind\")) STRICT;"
+        }
+      ]
+    },
+    {
       "name": "account_order",
       "sql": [
         {
@@ -4177,6 +4772,33 @@
         {
           "dialect": "sqlite",
           "sql": "CREATE INDEX split_category ON transaction_split (category_id)"
+        }
+      ]
+    },
+    {
+      "name": "conversion_out",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE INDEX conversion_out ON conversion (leg_out_id)"
+        }
+      ]
+    },
+    {
+      "name": "conversion_in",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE INDEX conversion_in ON conversion (leg_in_id)"
+        }
+      ]
+    },
+    {
+      "name": "fx_rate_published",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE INDEX fx_rate_published ON fx_rate (provider, base, quote, published_date)"
         }
       ]
     }

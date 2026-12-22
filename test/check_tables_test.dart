@@ -67,7 +67,7 @@ void main() {
   });
 
   test('refuses another key, a lost link and a table that is not strict', () {
-    expect(withChange(') STRICT', ')'), hasLength(16));
+    expect(withChange(') STRICT', ')'), hasLength(18));
     expect(
       withChange(
         r'PRIMARY KEY (\"key\", \"valid_from\")',
@@ -78,7 +78,7 @@ void main() {
     expect(
       withChange('REFERENCES household (id)', ''),
       allOf(
-        hasLength(10),
+        hasLength(11),
         contains('member.household_id points to null, not household.id'),
       ),
     );
