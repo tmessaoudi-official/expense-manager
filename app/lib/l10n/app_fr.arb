@@ -74,15 +74,7 @@
   },
   "addSheetTitle": "Ajouter",
   "@addSheetTitle": {
-    "description": "Title of the sheet the add button opens."
-  },
-  "addSheetNotReady": "La saisie n’est pas encore disponible dans cette version.",
-  "@addSheetNotReady": {
-    "description": "Until quick add is built (WPK-011)."
-  },
-  "close": "Fermer",
-  "@close": {
-    "description": "Closes a sheet or a dialog."
+    "description": "Title of the screen the add button opens."
   },
   "settingsTitle": "Réglages",
   "@settingsTitle": {
@@ -192,5 +184,601 @@
   "lockedBody": "Vos données s’ouvrent une fois le téléphone déverrouillé.",
   "@lockedBody": {
     "description": "Body of that screen."
+  },
+  "accountsTitle": "Comptes",
+  "@accountsTitle": {
+    "description": "Title of the list of accounts."
+  },
+  "accountNew": "Nouveau compte",
+  "@accountNew": {
+    "description": "Title of the form, and the button that opens it."
+  },
+  "accountEdit": "Modifier le compte",
+  "@accountEdit": {
+    "description": "Title of the form, and the button that opens it."
+  },
+  "accountName": "Nom",
+  "@accountName": {
+    "description": "Label of the field."
+  },
+  "accountNameHint": "Par exemple, le nom de la banque",
+  "@accountNameHint": {
+    "description": "Shown in the empty field."
+  },
+  "accountType": "Type",
+  "@accountType": {
+    "description": "Above the types of account."
+  },
+  "typeCash": "Espèces",
+  "@typeCash": {
+    "description": "Type of account."
+  },
+  "typeCurrent": "Courant",
+  "@typeCurrent": {
+    "description": "Type of account."
+  },
+  "typeSavings": "Épargne",
+  "@typeSavings": {
+    "description": "Type of account."
+  },
+  "typeCard": "Carte",
+  "@typeCard": {
+    "description": "Type of account: a card with a balance of its own."
+  },
+  "typeWallet": "En ligne",
+  "@typeWallet": {
+    "description": "Type of account: a wallet on the internet."
+  },
+  "typeLoan": "Prêt",
+  "@typeLoan": {
+    "description": "Type of account."
+  },
+  "accountCurrency": "Devise",
+  "@accountCurrency": {
+    "description": "Label of the currency of an account."
+  },
+  "accountCurrencyFixed": "{currency}. Elle ne change plus : le compte a déjà des opérations.",
+  "@accountCurrencyFixed": {
+    "description": "Why the currency is locked (LED-001).",
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "accountOpening": "Solde actuel",
+  "@accountOpening": {
+    "description": "What is on the account when it is added."
+  },
+  "accountOpeningUnknown": "Non renseigné : compté comme zéro",
+  "@accountOpeningUnknown": {
+    "description": "Under the balance of the form when it was not given."
+  },
+  "accountOpeningNotSet": "Solde de départ non renseigné",
+  "@accountOpeningNotSet": {
+    "description": "Under an account of the list (SCR-009)."
+  },
+  "accountOpeningSet": "Renseigner le solde de départ",
+  "@accountOpeningSet": {
+    "description": "Button on an account without one."
+  },
+  "accountDebt": "C’est ce que je dois",
+  "@accountDebt": {
+    "description": "Switch that makes the balance negative."
+  },
+  "accountOnBudget": "Compter dans ce que je peux dépenser",
+  "@accountOnBudget": {
+    "description": "Switch of an account."
+  },
+  "accountOnBudgetHelp": "À éteindre pour une épargne à laquelle vous ne touchez pas.",
+  "@accountOnBudgetHelp": {
+    "description": "Under that switch."
+  },
+  "accountCountry": "Pays",
+  "@accountCountry": {
+    "description": "Above the countries of an account."
+  },
+  "countryFrance": "France",
+  "@countryFrance": {
+    "description": "A country."
+  },
+  "countryTunisia": "Tunisie",
+  "@countryTunisia": {
+    "description": "A country."
+  },
+  "countryOther": "Autre",
+  "@countryOther": {
+    "description": "Any other country."
+  },
+  "accountConvertible": "Cet argent peut-il être changé en une autre devise ?",
+  "@accountConvertible": {
+    "description": "Above the four answers, for an account in Tunisia."
+  },
+  "convertible": "Oui",
+  "@convertible": {
+    "description": "The money can be converted."
+  },
+  "localOnly": "Reste en Tunisie",
+  "@localOnly": {
+    "description": "The money is not convertible."
+  },
+  "blocked": "Bloqué",
+  "@blocked": {
+    "description": "The money cannot be used at all for now."
+  },
+  "convertibleUnknown": "Je ne sais pas",
+  "@convertibleUnknown": {
+    "description": "The answer until the user gives one."
+  },
+  "accountArchiveHelp": "Un compte archivé disparaît des listes et des totaux. Son historique reste.",
+  "@accountArchiveHelp": {
+    "description": "Above the button that archives."
+  },
+  "accountArchivedHelp": "Ce compte est archivé : il ne compte plus dans les totaux.",
+  "@accountArchivedHelp": {
+    "description": "Above the button that brings it back."
+  },
+  "accountArchived": "Compte archivé",
+  "@accountArchived": {
+    "description": "After archiving, with an undo button."
+  },
+  "accountsArchived": "Comptes archivés",
+  "@accountsArchived": {
+    "description": "Title of the closed part of the list."
+  },
+  "archive": "Archiver",
+  "@archive": {
+    "description": "Button."
+  },
+  "bringBack": "Remettre dans la liste",
+  "@bringBack": {
+    "description": "Button on something archived."
+  },
+  "pocketSpendable": "{currency} : sur vos comptes",
+  "@pocketSpendable": {
+    "description": "Above what the accounts of one currency hold, savings left out.",
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "pocketTotal": "{amount} en tout, épargne et dettes comprises",
+  "@pocketTotal": {
+    "description": "Under it, when the total is different.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "pocketLocalOnly": "Une partie reste en Tunisie",
+  "@pocketLocalOnly": {
+    "description": "Part of the money is not convertible."
+  },
+  "needsAccount": "Ajoutez d’abord un compte : une banque, une carte ou votre argent liquide.",
+  "@needsAccount": {
+    "description": "The add screen before any account."
+  },
+  "entryTitle": "Opération",
+  "@entryTitle": {
+    "description": "Title of an entry being changed."
+  },
+  "kindExpense": "Dépense",
+  "@kindExpense": {
+    "description": "Kind of an entry."
+  },
+  "kindIncome": "Revenu",
+  "@kindIncome": {
+    "description": "Kind of an entry."
+  },
+  "kindTransfer": "Virement",
+  "@kindTransfer": {
+    "description": "Kind of an entry: between two accounts of the user."
+  },
+  "kindExpenses": "Dépenses",
+  "@kindExpenses": {
+    "description": "Above the categories of expense."
+  },
+  "kindIncomes": "Revenus",
+  "@kindIncomes": {
+    "description": "Above the categories of income."
+  },
+  "kindTransfers": "Virements",
+  "@kindTransfers": {
+    "description": "Above the category of transfers."
+  },
+  "amount": "Montant",
+  "@amount": {
+    "description": "Read aloud with the amount being typed."
+  },
+  "decimalKey": "Virgule",
+  "@decimalKey": {
+    "description": "The key of the decimals, read aloud."
+  },
+  "eraseKey": "Effacer un chiffre",
+  "@eraseKey": {
+    "description": "The key that erases, read aloud."
+  },
+  "today": "Aujourd’hui",
+  "@today": {
+    "description": "A day."
+  },
+  "yesterday": "Hier",
+  "@yesterday": {
+    "description": "A day."
+  },
+  "fromAccount": "De : {account}",
+  "@fromAccount": {
+    "description": "The account a transfer leaves.",
+    "placeholders": {
+      "account": {
+        "type": "String"
+      }
+    }
+  },
+  "toAccount": "Vers : {account}",
+  "@toAccount": {
+    "description": "The account a transfer reaches.",
+    "placeholders": {
+      "account": {
+        "type": "String"
+      }
+    }
+  },
+  "fromTo": "{from} vers {to}",
+  "@fromTo": {
+    "description": "The two accounts of a transfer.",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "pickDestination": "Vers quel compte ?",
+  "@pickDestination": {
+    "description": "Button until the other account is chosen."
+  },
+  "noOtherAccount": "Aucun autre compte dans cette devise. Les virements entre deux devises arrivent bientôt.",
+  "@noOtherAccount": {
+    "description": "When a transfer has nowhere to go."
+  },
+  "allCategories": "Toutes les catégories",
+  "@allCategories": {
+    "description": "Button after the categories offered."
+  },
+  "suggested": "{category}, proposée",
+  "@suggested": {
+    "description": "A category the app filled in from the payee.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "noCategory": "Sans catégorie",
+  "@noCategory": {
+    "description": "In the list, an entry without category."
+  },
+  "pickCategory": "Choisir une catégorie",
+  "@pickCategory": {
+    "description": "Button of a part without category."
+  },
+  "payee": "Chez qui ?",
+  "@payee": {
+    "description": "Label of the field: the shop or the person paid."
+  },
+  "payeeOfIncome": "De qui ?",
+  "@payeeOfIncome": {
+    "description": "Label of the field for an income."
+  },
+  "moreFields": "Plus",
+  "@moreFields": {
+    "description": "Button that shows the other fields."
+  },
+  "note": "Note",
+  "@note": {
+    "description": "Label of the field."
+  },
+  "addTag": "Ajouter une étiquette",
+  "@addTag": {
+    "description": "Button."
+  },
+  "tagName": "Étiquette",
+  "@tagName": {
+    "description": "Label of the field."
+  },
+  "removeTag": "Retirer {tag}",
+  "@removeTag": {
+    "description": "Button on a tag, read aloud.",
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "divide": "Répartir",
+  "@divide": {
+    "description": "Divides a purchase between several categories."
+  },
+  "partsCount": "{count} catégories",
+  "@partsCount": {
+    "description": "A purchase divided between several categories. Always two or more.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "partAmount": "Montant de la part {number}",
+  "@partAmount": {
+    "description": "Title of the keypad for a part.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "removePart": "Retirer la part {number}",
+  "@removePart": {
+    "description": "Button, read aloud.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "addPart": "Ajouter une part",
+  "@addPart": {
+    "description": "Button."
+  },
+  "shareEqually": "Parts égales",
+  "@shareEqually": {
+    "description": "Button."
+  },
+  "nothingLeft": "Tout est réparti",
+  "@nothingLeft": {
+    "description": "The parts add up."
+  },
+  "tooMuch": "{amount} de trop",
+  "@tooMuch": {
+    "description": "The parts are more than the purchase.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "gapParts": "Reste {amount} à répartir",
+  "@gapParts": {
+    "description": "The parts are less than the purchase.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "gapAmount": "Entrez un montant",
+  "@gapAmount": {
+    "description": "On the button until there is an amount."
+  },
+  "gapAccount": "Choisissez un compte",
+  "@gapAccount": {
+    "description": "On the button until there is an account."
+  },
+  "gapDestination": "Choisissez le compte qui reçoit",
+  "@gapDestination": {
+    "description": "On the button of a transfer."
+  },
+  "save": "Enregistrer",
+  "@save": {
+    "description": "Button."
+  },
+  "done": "OK",
+  "@done": {
+    "description": "Closes a keypad or the division of a purchase."
+  },
+  "duplicate": "Dupliquer",
+  "@duplicate": {
+    "description": "Button: the same entry again, today."
+  },
+  "delete": "Supprimer",
+  "@delete": {
+    "description": "Button."
+  },
+  "undo": "Annuler",
+  "@undo": {
+    "description": "Button after something was done."
+  },
+  "draftBack": "Votre saisie est revenue.",
+  "@draftBack": {
+    "description": "After the app was closed while typing."
+  },
+  "draftStartOver": "Recommencer",
+  "@draftStartOver": {
+    "description": "Button that empties the form."
+  },
+  "entrySaved": "Enregistré",
+  "@entrySaved": {
+    "description": "After saving, with an undo button."
+  },
+  "entryDeleted": "Supprimé",
+  "@entryDeleted": {
+    "description": "After deleting, with an undo button."
+  },
+  "notSaved": "Rien n’a été enregistré : le téléphone a refusé l’écriture. Réessayez.",
+  "@notSaved": {
+    "description": "A save failed."
+  },
+  "notRead": "Vos données n’ont pas pu être lues. Fermez l’application puis ouvrez-la à nouveau.",
+  "@notRead": {
+    "description": "A list failed."
+  },
+  "search": "Chercher",
+  "@search": {
+    "description": "Label of a search field."
+  },
+  "categoriesTitle": "Catégories",
+  "@categoriesTitle": {
+    "description": "Title of the list."
+  },
+  "categoriesEmpty": "Les catégories arrivent avec votre premier compte.",
+  "@categoriesEmpty": {
+    "description": "The list before any account."
+  },
+  "categoriesArchived": "Catégories archivées",
+  "@categoriesArchived": {
+    "description": "Title of the closed part of the list."
+  },
+  "categoryNew": "Nouvelle catégorie",
+  "@categoryNew": {
+    "description": "Title and button."
+  },
+  "categoryNewGroup": "Nouveau groupe",
+  "@categoryNewGroup": {
+    "description": "Title and button: a group of categories."
+  },
+  "categoryEdit": "Modifier la catégorie",
+  "@categoryEdit": {
+    "description": "Title and button."
+  },
+  "categoryName": "Nom",
+  "@categoryName": {
+    "description": "Label of the field."
+  },
+  "categoryKind": "Pour",
+  "@categoryKind": {
+    "description": "Above expense and income."
+  },
+  "categoryNature": "Cette dépense est",
+  "@categoryNature": {
+    "description": "Above the three natures."
+  },
+  "natureFixed": "Fixe",
+  "@natureFixed": {
+    "description": "Nature: the same every month."
+  },
+  "natureFixedHelp": "Loyer, abonnements : décidé d’avance.",
+  "@natureFixedHelp": {
+    "description": "Under it."
+  },
+  "natureEssential": "Nécessaire",
+  "@natureEssential": {
+    "description": "Nature."
+  },
+  "natureEssentialHelp": "Courses, santé : le montant bouge, le besoin reste.",
+  "@natureEssentialHelp": {
+    "description": "Under it."
+  },
+  "natureDiscretionary": "Au choix",
+  "@natureDiscretionary": {
+    "description": "Nature: the only one the app ever questions."
+  },
+  "natureDiscretionaryHelp": "Sorties, loisirs : les seules que l’application discute.",
+  "@natureDiscretionaryHelp": {
+    "description": "Under it."
+  },
+  "categoryPicture": "Image",
+  "@categoryPicture": {
+    "description": "Above the pictures."
+  },
+  "categoryColour": "Couleur",
+  "@categoryColour": {
+    "description": "Above the colours."
+  },
+  "choicePosition": "Choix {position} sur {count}",
+  "@choicePosition": {
+    "description": "A picture or a colour, read aloud.",
+    "placeholders": {
+      "position": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "categorySystem": "L’application se sert de cette catégorie : elle ne peut pas être archivée.",
+  "@categorySystem": {
+    "description": "On the four categories of the app."
+  },
+  "merge": "Fusionner",
+  "@merge": {
+    "description": "Confirms a merge."
+  },
+  "mergeInto": "Fusionner avec…",
+  "@mergeInto": {
+    "description": "Button that asks with which one."
+  },
+  "mergeTitle": "Fusionner {from} avec {into} ?",
+  "@mergeTitle": {
+    "description": "Title before a merge.",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "into": {
+        "type": "String"
+      }
+    }
+  },
+  "categoryMergeBody": "Toutes les opérations de {from} passent dans {into}. C’est définitif.",
+  "@categoryMergeBody": {
+    "description": "Body before merging two categories.",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "into": {
+        "type": "String"
+      }
+    }
+  },
+  "payeeMergeBody": "Toutes les opérations de {from} porteront le nom {into}. C’est définitif.",
+  "@payeeMergeBody": {
+    "description": "Body before merging two payees.",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "into": {
+        "type": "String"
+      }
+    }
+  },
+  "payeesTitle": "Commerces et personnes",
+  "@payeesTitle": {
+    "description": "Title of the list of payees."
+  },
+  "payeesEmpty": "Les noms que vous écrivez dans vos opérations apparaîtront ici.",
+  "@payeesEmpty": {
+    "description": "The list before any payee."
+  },
+  "payeeName": "Nom",
+  "@payeeName": {
+    "description": "Label of the field."
+  },
+  "payeeUsualCategory": "Catégorie habituelle",
+  "@payeeUsualCategory": {
+    "description": "Filled in when the payee is typed."
+  },
+  "payeeNoUsualCategory": "Celle de la dernière fois",
+  "@payeeNoUsualCategory": {
+    "description": "When no usual category is set."
+  },
+  "payeeForgetCategory": "Ne plus la proposer",
+  "@payeeForgetCategory": {
+    "description": "Button that clears it, read aloud."
+  },
+  "payeeAliases": "Écrit ainsi par la banque",
+  "@payeeAliases": {
+    "description": "Above the texts of the bank."
+  },
+  "accountOpeningBefore": "Solde de départ",
+  "@accountOpeningBefore": {
+    "description": "The same, once the account exists."
   }
 }

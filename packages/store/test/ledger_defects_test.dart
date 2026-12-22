@@ -9,8 +9,8 @@ import 'package:test/test.dart';
 
 import 'ledger.dart';
 
-/// Defects found by reading and running the ledger after it was written. Each
-/// test failed before its repair.
+/// Defects found by reading and running the ledger after it was written, one
+/// test for each.
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   final eur = Currency.of('EUR');

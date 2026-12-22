@@ -54,6 +54,19 @@ ThemeData appTheme(Brightness brightness) {
         fontWeight: FontWeight.w600,
       ),
     ),
+    inputDecorationTheme: InputDecorationThemeData(
+      filled: true,
+      fillColor: colors.surfaceContainer,
+      // Small, so as dark as the text it stands over.
+      floatingLabelStyle: TextStyle(
+        color: colors.onSurface,
+        fontWeight: FontWeight.w600,
+      ),
+      border: UnderlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide.none,
+      ),
+    ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         minimumSize: const Size(64, 48),

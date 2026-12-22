@@ -8,15 +8,14 @@ final class StartingGroup extends StartingCategory {
     required super.english,
     required super.nature,
     required this.kind,
-    required this.icon,
+    required String super.icon,
     required this.colour,
     required this.categories,
   });
 
   final CategoryKind kind;
 
-  /// The name of a picture and of a colour, which the app draws.
-  final String icon;
+  /// The name of a colour, which the app draws. Its categories share it.
   final String colour;
   final List<StartingCategory> categories;
 }
@@ -27,6 +26,7 @@ final class StartingCategory {
     required this.french,
     required this.english,
     required this.nature,
+    this.icon,
     this.system,
   });
 
@@ -35,6 +35,9 @@ final class StartingCategory {
   final String french;
   final String english;
   final CategoryNature nature;
+
+  /// The name of a picture, which the app draws. That of the group without it.
+  final String? icon;
 
   /// Set when the app itself uses the category, so it cannot be deleted.
   final SystemCategory? system;
@@ -70,42 +73,49 @@ const List<StartingGroup> startingCategories = [
         french: 'Loyer ou crédit',
         english: 'Rent or mortgage',
         nature: CategoryNature.fixed,
+        icon: 'home',
       ),
       StartingCategory(
         key: 'housing.building_charges',
         french: 'Charges',
         english: 'Building charges',
         nature: CategoryNature.fixed,
+        icon: 'building',
       ),
       StartingCategory(
         key: 'housing.home_insurance',
         french: 'Assurance habitation',
         english: 'Home insurance',
         nature: CategoryNature.fixed,
+        icon: 'shield',
       ),
       StartingCategory(
         key: 'housing.energy',
         french: 'Énergie',
         english: 'Energy',
         nature: CategoryNature.essential,
+        icon: 'energy',
       ),
       StartingCategory(
         key: 'housing.water',
         french: 'Eau',
         english: 'Water',
         nature: CategoryNature.essential,
+        icon: 'water',
       ),
       StartingCategory(
         key: 'housing.repairs',
         french: 'Réparations',
         english: 'Repairs',
         nature: CategoryNature.essential,
+        icon: 'tools',
       ),
       StartingCategory(
         key: 'housing.furniture_and_decoration',
         french: 'Meubles et décoration',
         english: 'Furniture and decoration',
         nature: CategoryNature.discretionary,
+        icon: 'sofa',
       ),
     ],
   ),
@@ -123,12 +133,14 @@ const List<StartingGroup> startingCategories = [
         french: 'Courses',
         english: 'Groceries',
         nature: CategoryNature.essential,
+        icon: 'basket',
       ),
       StartingCategory(
         key: 'food.bakery',
         french: 'Boulangerie',
         english: 'Bakery',
         nature: CategoryNature.essential,
+        icon: 'bakery',
       ),
       StartingCategory(
         key: 'food.restaurants',
@@ -141,6 +153,7 @@ const List<StartingGroup> startingCategories = [
         french: 'Café',
         english: 'Coffee',
         nature: CategoryNature.discretionary,
+        icon: 'coffee',
       ),
     ],
   ),
@@ -164,30 +177,35 @@ const List<StartingGroup> startingCategories = [
         french: 'Carburant',
         english: 'Fuel',
         nature: CategoryNature.essential,
+        icon: 'fuel',
       ),
       StartingCategory(
         key: 'transport.parking_and_tolls',
         french: 'Parking et péages',
         english: 'Parking and tolls',
         nature: CategoryNature.essential,
+        icon: 'parking',
       ),
       StartingCategory(
         key: 'transport.car_upkeep',
         french: 'Entretien auto',
         english: 'Car upkeep',
         nature: CategoryNature.essential,
+        icon: 'car',
       ),
       StartingCategory(
         key: 'transport.car_insurance',
         french: 'Assurance auto',
         english: 'Car insurance',
         nature: CategoryNature.fixed,
+        icon: 'shield',
       ),
       StartingCategory(
         key: 'transport.taxi',
         french: 'Taxi',
         english: 'Taxi',
         nature: CategoryNature.discretionary,
+        icon: 'taxi',
       ),
     ],
   ),
@@ -205,6 +223,7 @@ const List<StartingGroup> startingCategories = [
         french: 'Pharmacie',
         english: 'Pharmacy',
         nature: CategoryNature.essential,
+        icon: 'pharmacy',
       ),
       StartingCategory(
         key: 'health.doctor',
@@ -217,6 +236,7 @@ const List<StartingGroup> startingCategories = [
         french: 'Mutuelle',
         english: 'Health insurance',
         nature: CategoryNature.essential,
+        icon: 'shield',
       ),
     ],
   ),
@@ -240,6 +260,7 @@ const List<StartingGroup> startingCategories = [
         french: 'Internet',
         english: 'Internet',
         nature: CategoryNature.fixed,
+        icon: 'internet',
       ),
     ],
   ),
@@ -257,24 +278,28 @@ const List<StartingGroup> startingCategories = [
         french: 'Garde d’enfants',
         english: 'Childcare',
         nature: CategoryNature.essential,
+        icon: 'child',
       ),
       StartingCategory(
         key: 'family.school',
         french: 'École',
         english: 'School',
         nature: CategoryNature.essential,
+        icon: 'school',
       ),
       StartingCategory(
         key: 'family.money_sent_to_family',
         french: 'Argent envoyé à la famille',
         english: 'Money sent to family',
         nature: CategoryNature.essential,
+        icon: 'transfer',
       ),
       StartingCategory(
         key: 'family.gifts',
         french: 'Cadeaux',
         english: 'Gifts',
         nature: CategoryNature.discretionary,
+        icon: 'gift',
       ),
     ],
   ),
@@ -292,6 +317,7 @@ const List<StartingGroup> startingCategories = [
         french: 'Vêtements',
         english: 'Clothes',
         nature: CategoryNature.essential,
+        icon: 'clothes',
       ),
       StartingCategory(
         key: 'personal.care',
@@ -304,12 +330,14 @@ const List<StartingGroup> startingCategories = [
         french: 'Produits de la maison',
         english: 'Household goods',
         nature: CategoryNature.essential,
+        icon: 'basket',
       ),
       StartingCategory(
         key: 'personal.pets',
         french: 'Animaux',
         english: 'Pets',
         nature: CategoryNature.essential,
+        icon: 'pets',
       ),
     ],
   ),
@@ -327,6 +355,7 @@ const List<StartingGroup> startingCategories = [
         french: 'Streaming et applis',
         english: 'Streaming and apps',
         nature: CategoryNature.discretionary,
+        icon: 'screen',
       ),
       StartingCategory(
         key: 'leisure.outings',
@@ -339,18 +368,21 @@ const List<StartingGroup> startingCategories = [
         french: 'Sport',
         english: 'Sport',
         nature: CategoryNature.discretionary,
+        icon: 'sport',
       ),
       StartingCategory(
         key: 'leisure.books_and_games',
         french: 'Livres et jeux',
         english: 'Books and games',
         nature: CategoryNature.discretionary,
+        icon: 'books',
       ),
       StartingCategory(
         key: 'leisure.travel',
         french: 'Voyages',
         english: 'Travel',
         nature: CategoryNature.discretionary,
+        icon: 'travel',
       ),
     ],
   ),
@@ -380,6 +412,7 @@ const List<StartingGroup> startingCategories = [
         french: 'Remboursements de prêt',
         english: 'Loan payments',
         nature: CategoryNature.fixed,
+        icon: 'loan',
       ),
       StartingCategory(
         key: 'money.fx_and_fees',
@@ -404,6 +437,7 @@ const List<StartingGroup> startingCategories = [
         french: 'Espèces non suivies',
         english: 'Untracked cash',
         nature: CategoryNature.essential,
+        icon: 'cash',
         system: SystemCategory.untrackedCash,
       ),
       StartingCategory(

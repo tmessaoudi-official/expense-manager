@@ -298,7 +298,7 @@ Future<void> insertStartingCategories(
           nameKey: item.key,
           kind: group.kind,
           nature: item.nature,
-          icon: group.icon,
+          icon: item.icon ?? group.icon!,
           colour: group.colour,
           sortOrder: order++,
           systemKey: item.system,

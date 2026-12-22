@@ -1,0 +1,356 @@
+import 'package:engines/engines.dart';
+import 'package:expense_manager/l10n/app_localizations.dart';
+import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/ledger/places.dart';
+import 'package:expense_manager/ui/form.dart';
+import 'package:expense_manager/ui/formats.dart';
+import 'package:expense_manager/ui/look.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:store/store.dart';
+
+LookIcon accountIcon(AccountType type) => switch (type) {
+  AccountType.cash => LookIcon.cash,
+  AccountType.current => LookIcon.bank,
+  AccountType.savings => LookIcon.savings,
+  AccountType.card => LookIcon.card,
+  AccountType.wallet => LookIcon.wallet,
+  AccountType.loan => LookIcon.loan,
+};
+
+String accountTypeName(AppLocalizations texts, AccountType type) =>
+    switch (type) {
+      AccountType.cash => texts.typeCash,
+      AccountType.current => texts.typeCurrent,
+      AccountType.savings => texts.typeSavings,
+      AccountType.card => texts.typeCard,
+      AccountType.wallet => texts.typeWallet,
+      AccountType.loan => texts.typeLoan,
+    };
+
+Future<T?> _sheet<T>(BuildContext context, Widget child) =>
+    showModalBottomSheet<T>(
+      context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      showDragHandle: true,
+      useSafeArea: true,
+      builder: (context) => Padding(
+        // Stays above the keyboard.
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: child,
+      ),
+    );
+
+/// The identifier of the account picked, or null.
+Future<String?> pickAccount(
+  BuildContext context, {
+  required List<Account> accounts,
+  String? selected,
+}) => _sheet(
+  context,
+  accounts.isEmpty
+      ? Builder(
+          builder: (context) => Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
+            child: Text(
+              context.texts.noOtherAccount,
+              style: Theme.of(context).textTheme.bodyLarge,
+            ),
+          ),
+        )
+      : ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.only(bottom: 16),
+          children: [
+            for (final account in accounts)
+              Builder(
+                builder: (context) => ListTile(
+                  leading: LookBadge(
+                    icon: accountIcon(account.type),
+                    colour: LookColour.blue,
+                  ),
+                  title: Text(account.name),
+                  subtitle: Text(context.currencyName(account.currency)),
+                  selected: account.id == selected,
+                  trailing: account.id == selected
+                      ? const Icon(Icons.check)
+                      : null,
+                  onTap: () => Navigator.of(context).pop(account.id),
+                ),
+              ),
+          ],
+        ),
+);
+
+/// The identifier of the category picked among [kinds], or null.
+Future<String?> pickCategory(
+  BuildContext context, {
+  required List<CategoryKind> kinds,
+  String? selected,
+  Set<String> without = const {},
+}) => _sheet(
+  context,
+  _CategorySheet(kinds: kinds, selected: selected, without: without),
+);
+
+class _CategorySheet extends ConsumerStatefulWidget {
+  const new({
+    required this.kinds,
+    required this.selected,
+    required this.without,
+  });
+
+  final List<CategoryKind> kinds;
+  final String? selected;
+  final Set<String> without;
+
+  @override
+  ConsumerState<_CategorySheet> createState() => _CategorySheetState();
+}
+
+class _CategorySheetState extends ConsumerState<_CategorySheet> {
+  String _search = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final language = context.language;
+    final all = ref.watch(categoriesProvider).value ?? const [];
+    final hidden = {
+      for (final category in all)
+        if (category.isArchived) category.id,
+    };
+    final wanted = foldName(_search);
+    final shown = [
+      for (final kind in widget.kinds)
+        for (final category in all)
+          if (category.kind == kind &&
+              !hidden.contains(category.id) &&
+              !hidden.contains(category.parentId) &&
+              !widget.without.contains(category.id) &&
+              foldName(category.nameIn(language)).contains(wanted))
+            category,
+    ];
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.8,
+      maxChildSize: 0.95,
+      builder: (context, controller) => Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: TextField(
+              decoration: InputDecoration(
+                labelText: context.texts.search,
+                prefixIcon: const Icon(Icons.search),
+              ),
+              onChanged: (text) => setState(() => _search = text),
+            ),
+          ),
+          Expanded(
+            child: ListView.builder(
+              controller: controller,
+              itemCount: shown.length,
+              itemBuilder: (context, index) {
+                final category = shown[index];
+                final isGroup = category.parentId == null;
+                return ListTile(
+                  contentPadding: EdgeInsetsDirectional.only(
+                    start: isGroup ? 16 : 40,
+                    end: 16,
+                  ),
+                  leading: isGroup
+                      ? LookBadge(
+                          icon: LookIcon.of(category.icon),
+                          colour: LookColour.of(category.colour),
+                        )
+                      : null,
+                  title: Text(
+                    category.nameIn(language),
+                    style: isGroup
+                        ? Theme.of(context).textTheme.titleMedium
+                        : null,
+                  ),
+                  selected: category.id == widget.selected,
+                  trailing: category.id == widget.selected
+                      ? const Icon(Icons.check)
+                      : null,
+                  onTap: () => Navigator.of(context).pop(category.id),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A currency an account can be in: the usual ones first.
+Future<Currency?> pickCurrency(
+  BuildContext context, {
+  required Currency selected,
+}) {
+  final all = [...Currency.accountable]
+    ..sort(
+      (a, b) =>
+          foldName(context.currencyName(a))
+              .compareTo(foldName(context.currencyName(b))),
+    );
+  return _sheet(
+    context,
+    _SearchSheet<Currency>(
+      all: [
+        ...usualCurrencies,
+        for (final currency in all)
+          if (!usualCurrencies.contains(currency)) currency,
+      ],
+      nameOf: (context, currency) => context.currencyName(currency),
+      detailOf: (currency) => currency.code,
+      isSelected: (currency) => currency.code == selected.code,
+    ),
+  );
+}
+
+Future<Payee?> pickPayee(BuildContext context, List<Payee> payees) => _sheet(
+  context,
+  _SearchSheet<Payee>(all: payees, nameOf: (context, payee) => payee.name),
+);
+
+class _SearchSheet<T> extends StatefulWidget {
+  const new({
+    required this.all,
+    required this.nameOf,
+    this.detailOf,
+    this.isSelected,
+    super.key,
+  });
+
+  final List<T> all;
+  final String Function(BuildContext, T) nameOf;
+  final String Function(T)? detailOf;
+  final bool Function(T)? isSelected;
+
+  @override
+  State<_SearchSheet<T>> createState() => _SearchSheetState<T>();
+}
+
+class _SearchSheetState<T> extends State<_SearchSheet<T>> {
+  String _search = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final wanted = foldName(_search);
+    final shown = [
+      for (final one in widget.all)
+        if (foldName(widget.nameOf(context, one)).contains(wanted) ||
+            foldName(widget.detailOf?.call(one) ?? '').contains(wanted))
+          one,
+    ];
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.8,
+      maxChildSize: 0.95,
+      builder: (context, controller) => Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: TextField(
+              decoration: InputDecoration(
+                labelText: context.texts.search,
+                prefixIcon: const Icon(Icons.search),
+              ),
+              onChanged: (text) => setState(() => _search = text),
+            ),
+          ),
+          Expanded(
+            child: ListView.builder(
+              controller: controller,
+              itemCount: shown.length,
+              itemBuilder: (context, index) {
+                final one = shown[index];
+                final isSelected = widget.isSelected?.call(one) ?? false;
+                final detail = widget.detailOf?.call(one);
+                return ListTile(
+                  title: Text(widget.nameOf(context, one)),
+                  subtitle: detail == null ? null : Text(detail),
+                  selected: isSelected,
+                  trailing: isSelected ? const Icon(Icons.check) : null,
+                  onTap: () => Navigator.of(context).pop(one),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A tag that exists, or a new one.
+Future<String?> pickTag(
+  BuildContext context, {
+  required List<String> known,
+  required Set<String> taken,
+}) => _sheet(context, _TagSheet(known: known, taken: taken));
+
+class _TagSheet extends StatefulWidget {
+  const new({required this.known, required this.taken});
+
+  final List<String> known;
+  final Set<String> taken;
+
+  @override
+  State<_TagSheet> createState() => _TagSheetState();
+}
+
+class _TagSheetState extends State<_TagSheet> {
+  String _typed = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final typed = foldName(_typed);
+    final taken = {for (final tag in widget.taken) foldName(tag)};
+    void pick(String name) {
+      if (name.trim().isEmpty) return;
+      Navigator.of(context).pop(name.trim());
+    }
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TextField(
+            autofocus: true,
+            decoration: InputDecoration(labelText: context.texts.tagName),
+            onChanged: (text) => setState(() => _typed = text),
+            onSubmitted: pick,
+          ),
+          const SizedBox(height: 8),
+          Chips(
+            children: [
+              for (final tag
+                  in widget.known
+                      .where(
+                        (tag) =>
+                            foldName(tag).contains(typed) &&
+                            !taken.contains(foldName(tag)),
+                      )
+                      .take(12))
+                ActionChip(label: Text(tag), onPressed: () => pick(tag)),
+            ],
+          ),
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: typed.isEmpty ? null : () => pick(_typed),
+            child: Text(context.texts.addTag),
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -1,5 +1,5 @@
 import 'package:expense_manager/l10n/app_localizations.dart';
-import 'package:expense_manager/ui/add_sheet.dart';
+import 'package:expense_manager/ui/entry/entry_screen.dart';
 import 'package:expense_manager/ui/tabs.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -68,7 +68,7 @@ class _AddButton extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     return IconButton.filled(
       tooltip: AppLocalizations.of(context).addButton,
-      onPressed: () => showAddSheet(context),
+      onPressed: () => addEntry(context),
       icon: const Icon(Icons.add, size: 28),
       style: IconButton.styleFrom(
         fixedSize: const Size(56, 48),

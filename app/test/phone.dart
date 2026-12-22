@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:expense_manager/l10n/app_localizations.dart';
+import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/start/language.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/app.dart';
@@ -11,6 +12,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:store/store.dart';
+import 'package:store/testing.dart';
 
 /// The smallest phone the layouts must hold on, and an ordinary one.
 const smallPhone = Size(320, 568);
@@ -20,14 +23,31 @@ const ordinaryPhone = Size(412, 892);
 /// longer than both (`FND-008`).
 enum TestLanguage { french, english, rightToLeft }
 
-/// Shows the app as if the ledger were in the state [view].
-Future<void> showApp(
+/// The day of every test: a Tuesday.
+final testNow = DateTime(2026, 12, 22, 9, 30);
+
+int _identifiers = 0;
+
+Change testChange() => Change(
+  at: testNow.toUtc(),
+  today: dayOf(testNow),
+  newId: () =>
+      '0198c0de-0000-7000-9000-'
+      '${(++_identifiers).toRadixString(16).padLeft(12, '0')}',
+);
+
+/// Shows the app as if the ledger were in the state [view]. An open one is in
+/// memory, and holds what [ledger] writes in it. The app killed and started
+/// again is given the [store] it had.
+Future<Store> showApp(
   WidgetTester tester, {
   StartView view = StartView.ready,
   TestLanguage language = TestLanguage.french,
   Brightness brightness = Brightness.light,
   Size phone = ordinaryPhone,
   double textScale = 1,
+  Future<void> Function(Store)? ledger,
+  Store? store,
 }) async {
   tester.view
     ..physicalSize = phone
@@ -42,12 +62,22 @@ Future<void> showApp(
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearAllTestValues);
 
+  final opened = store ?? memoryStore();
+  if (store == null) addTearDown(opened.close);
+  // In real time: opening it waits for more than the clock of a test.
+  await tester.runAsync(() async {
+    await opened.settings.read('');
+    await ledger?.call(opened);
+  });
+
   final chosen = StreamController<Language>.broadcast();
   addTearDown(chosen.close);
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         startViewProvider.overrideWithValue(view),
+        storeProvider.overrideWithValue(opened),
+        clockProvider.overrideWithValue(() => testNow),
         languageProvider.overrideWith((ref) async* {
           yield Language.system;
           yield* chosen.stream;
@@ -65,9 +95,37 @@ Future<void> showApp(
       child: const ExpenseManagerApp(),
     ),
   );
+  await letLedgerWork(tester);
   // Settles on its own, except where something waits for ever.
   await tester.pump(const Duration(milliseconds: 50));
   await tester.pump(const Duration(seconds: 1));
+  return opened;
+}
+
+/// Lets the ledger finish what it was asked. Its transactions wait for real
+/// time, which stands still between two frames of a test.
+Future<void> letLedgerWork(WidgetTester tester) async {
+  for (var i = 0; i < 12; i++) {
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pump();
+  }
+}
+
+/// What the ledger answers.
+Future<T> readLedger<T>(WidgetTester tester, Future<T> read) async {
+  T? value;
+  var isDone = false;
+  unawaited(
+    read.then((given) {
+      value = given;
+      isDone = true;
+    }),
+  );
+  for (var tries = 0; tries < 20 && !isDone; tries++) {
+    await letLedgerWork(tester);
+  }
+  expect(isDone, isTrue, reason: 'the ledger never answered');
+  return value as T;
 }
 
 /// Fails when a text on the screen is cut, which raises no error by itself.

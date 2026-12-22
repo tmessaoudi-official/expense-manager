@@ -65,13 +65,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addSheetTitle => 'Add';
 
   @override
-  String get addSheetNotReady =>
-      'Recording is not available in this version yet.';
-
-  @override
-  String get close => 'Close';
-
-  @override
   String get settingsTitle => 'Settings';
 
   @override
@@ -156,4 +149,421 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lockedBody => 'Your data opens once the phone is unlocked.';
+
+  @override
+  String get accountsTitle => 'Accounts';
+
+  @override
+  String get accountNew => 'New account';
+
+  @override
+  String get accountEdit => 'Edit account';
+
+  @override
+  String get accountName => 'Name';
+
+  @override
+  String get accountNameHint => 'For instance, the name of the bank';
+
+  @override
+  String get accountType => 'Type';
+
+  @override
+  String get typeCash => 'Cash';
+
+  @override
+  String get typeCurrent => 'Current';
+
+  @override
+  String get typeSavings => 'Savings';
+
+  @override
+  String get typeCard => 'Card';
+
+  @override
+  String get typeWallet => 'Online';
+
+  @override
+  String get typeLoan => 'Loan';
+
+  @override
+  String get accountCurrency => 'Currency';
+
+  @override
+  String accountCurrencyFixed(String currency) {
+    return '$currency. It cannot change any more: the account already has transactions.';
+  }
+
+  @override
+  String get accountOpening => 'Balance now';
+
+  @override
+  String get accountOpeningUnknown => 'Not given: counted as zero';
+
+  @override
+  String get accountOpeningNotSet => 'Opening balance not set';
+
+  @override
+  String get accountOpeningSet => 'Set the opening balance';
+
+  @override
+  String get accountDebt => 'This is what I owe';
+
+  @override
+  String get accountOnBudget => 'Count in what I can spend';
+
+  @override
+  String get accountOnBudgetHelp => 'Turn it off for savings you do not touch.';
+
+  @override
+  String get accountCountry => 'Country';
+
+  @override
+  String get countryFrance => 'France';
+
+  @override
+  String get countryTunisia => 'Tunisia';
+
+  @override
+  String get countryOther => 'Other';
+
+  @override
+  String get accountConvertible =>
+      'Can this money be changed into another currency?';
+
+  @override
+  String get convertible => 'Yes';
+
+  @override
+  String get localOnly => 'Stays in Tunisia';
+
+  @override
+  String get blocked => 'Blocked';
+
+  @override
+  String get convertibleUnknown => 'I do not know';
+
+  @override
+  String get accountArchiveHelp =>
+      'An archived account leaves the lists and the totals. Its history stays.';
+
+  @override
+  String get accountArchivedHelp =>
+      'This account is archived: it no longer counts in the totals.';
+
+  @override
+  String get accountArchived => 'Account archived';
+
+  @override
+  String get accountsArchived => 'Archived accounts';
+
+  @override
+  String get archive => 'Archive';
+
+  @override
+  String get bringBack => 'Put back in the list';
+
+  @override
+  String pocketSpendable(String currency) {
+    return '$currency: in your accounts';
+  }
+
+  @override
+  String pocketTotal(String amount) {
+    return '$amount in all, savings and debts included';
+  }
+
+  @override
+  String get pocketLocalOnly => 'Part of it stays in Tunisia';
+
+  @override
+  String get needsAccount =>
+      'Add an account first: a bank, a card or your cash.';
+
+  @override
+  String get entryTitle => 'Transaction';
+
+  @override
+  String get kindExpense => 'Expense';
+
+  @override
+  String get kindIncome => 'Income';
+
+  @override
+  String get kindTransfer => 'Transfer';
+
+  @override
+  String get kindExpenses => 'Expenses';
+
+  @override
+  String get kindIncomes => 'Income';
+
+  @override
+  String get kindTransfers => 'Transfers';
+
+  @override
+  String get amount => 'Amount';
+
+  @override
+  String get decimalKey => 'Decimal separator';
+
+  @override
+  String get eraseKey => 'Erase a digit';
+
+  @override
+  String get today => 'Today';
+
+  @override
+  String get yesterday => 'Yesterday';
+
+  @override
+  String fromAccount(String account) {
+    return 'From: $account';
+  }
+
+  @override
+  String toAccount(String account) {
+    return 'To: $account';
+  }
+
+  @override
+  String fromTo(String from, String to) {
+    return '$from to $to';
+  }
+
+  @override
+  String get pickDestination => 'To which account?';
+
+  @override
+  String get noOtherAccount =>
+      'No other account in this currency. Transfers between two currencies are coming soon.';
+
+  @override
+  String get allCategories => 'All categories';
+
+  @override
+  String suggested(String category) {
+    return '$category, suggested';
+  }
+
+  @override
+  String get noCategory => 'No category';
+
+  @override
+  String get pickCategory => 'Choose a category';
+
+  @override
+  String get payee => 'Where?';
+
+  @override
+  String get payeeOfIncome => 'From whom?';
+
+  @override
+  String get moreFields => 'More';
+
+  @override
+  String get note => 'Note';
+
+  @override
+  String get addTag => 'Add a tag';
+
+  @override
+  String get tagName => 'Tag';
+
+  @override
+  String removeTag(String tag) {
+    return 'Remove $tag';
+  }
+
+  @override
+  String get divide => 'Split';
+
+  @override
+  String partsCount(int count) {
+    return '$count categories';
+  }
+
+  @override
+  String partAmount(int number) {
+    return 'Amount of part $number';
+  }
+
+  @override
+  String removePart(int number) {
+    return 'Remove part $number';
+  }
+
+  @override
+  String get addPart => 'Add a part';
+
+  @override
+  String get shareEqually => 'Equal parts';
+
+  @override
+  String get nothingLeft => 'Nothing left to assign';
+
+  @override
+  String tooMuch(String amount) {
+    return '$amount too much';
+  }
+
+  @override
+  String gapParts(String amount) {
+    return '$amount left to assign';
+  }
+
+  @override
+  String get gapAmount => 'Enter an amount';
+
+  @override
+  String get gapAccount => 'Choose an account';
+
+  @override
+  String get gapDestination => 'Choose the account it goes to';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get done => 'Done';
+
+  @override
+  String get duplicate => 'Duplicate';
+
+  @override
+  String get delete => 'Delete';
+
+  @override
+  String get undo => 'Undo';
+
+  @override
+  String get draftBack => 'What you were typing is back.';
+
+  @override
+  String get draftStartOver => 'Start over';
+
+  @override
+  String get entrySaved => 'Saved';
+
+  @override
+  String get entryDeleted => 'Deleted';
+
+  @override
+  String get notSaved =>
+      'Nothing was saved: the phone refused to write. Try again.';
+
+  @override
+  String get notRead =>
+      'Your data could not be read. Close the app and open it again.';
+
+  @override
+  String get search => 'Search';
+
+  @override
+  String get categoriesTitle => 'Categories';
+
+  @override
+  String get categoriesEmpty => 'The categories come with your first account.';
+
+  @override
+  String get categoriesArchived => 'Archived categories';
+
+  @override
+  String get categoryNew => 'New category';
+
+  @override
+  String get categoryNewGroup => 'New group';
+
+  @override
+  String get categoryEdit => 'Edit category';
+
+  @override
+  String get categoryName => 'Name';
+
+  @override
+  String get categoryKind => 'For';
+
+  @override
+  String get categoryNature => 'This spending is';
+
+  @override
+  String get natureFixed => 'Fixed';
+
+  @override
+  String get natureFixedHelp => 'Rent, subscriptions: decided in advance.';
+
+  @override
+  String get natureEssential => 'Essential';
+
+  @override
+  String get natureEssentialHelp =>
+      'Groceries, health: the amount moves, the need stays.';
+
+  @override
+  String get natureDiscretionary => 'Optional';
+
+  @override
+  String get natureDiscretionaryHelp =>
+      'Going out, leisure: the only ones the app questions.';
+
+  @override
+  String get categoryPicture => 'Picture';
+
+  @override
+  String get categoryColour => 'Colour';
+
+  @override
+  String choicePosition(int position, int count) {
+    return 'Choice $position of $count';
+  }
+
+  @override
+  String get categorySystem =>
+      'The app uses this category: it cannot be archived.';
+
+  @override
+  String get merge => 'Merge';
+
+  @override
+  String get mergeInto => 'Merge into…';
+
+  @override
+  String mergeTitle(String from, String into) {
+    return 'Merge $from into $into?';
+  }
+
+  @override
+  String categoryMergeBody(String from, String into) {
+    return 'Everything in $from moves to $into. This cannot be undone.';
+  }
+
+  @override
+  String payeeMergeBody(String from, String into) {
+    return 'Everything from $from will be named $into. This cannot be undone.';
+  }
+
+  @override
+  String get payeesTitle => 'Shops and people';
+
+  @override
+  String get payeesEmpty =>
+      'The names you write in your transactions will appear here.';
+
+  @override
+  String get payeeName => 'Name';
+
+  @override
+  String get payeeUsualCategory => 'Usual category';
+
+  @override
+  String get payeeNoUsualCategory => 'The one of the last time';
+
+  @override
+  String get payeeForgetCategory => 'Stop suggesting it';
+
+  @override
+  String get payeeAliases => 'Written like this by the bank';
+
+  @override
+  String get accountOpeningBefore => 'Opening balance';
 }

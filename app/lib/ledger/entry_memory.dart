@@ -1,0 +1,38 @@
+import 'package:expense_manager/ledger/entry_form.dart';
+import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/start/start.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:store/store.dart';
+
+/// What the form remembers between two openings: what was being typed when the
+/// app closed (`CAP-001` acceptance 4), and the last account used.
+final entryMemoryProvider = Provider<EntryMemory>(
+  (ref) =>
+      EntryMemory(ref.watch(storeProvider).settings, ref.watch(clockProvider)),
+);
+
+final class EntryMemory {
+  const new(this._settings, this._clock);
+
+  static const _draft = 'entry.draft';
+  static const _account = 'entry.account';
+
+  final SettingRepository _settings;
+  final DateTime Function() _clock;
+
+  Future<EntryForm?> draft() async =>
+      EntryForm.read(await _settings.read(_draft));
+
+  /// Keeps what is typed so far. An empty form keeps nothing.
+  Future<void> keep(EntryForm form) =>
+      _write(_draft, form.isEmpty ? '' : form.toDraft());
+
+  Future<void> forget() => _write(_draft, '');
+
+  Future<String?> lastAccount() => _settings.read(_account);
+
+  Future<void> rememberAccount(String id) => _write(_account, id);
+
+  Future<void> _write(String key, String value) =>
+      _settings.write(key, value, now: _clock().toUtc());
+}

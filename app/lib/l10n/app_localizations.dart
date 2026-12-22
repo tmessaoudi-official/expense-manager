@@ -191,23 +191,11 @@ abstract class AppLocalizations {
   /// **'Ajouter une dépense'**
   String get insightsEmptyAction;
 
-  /// Title of the sheet the add button opens.
+  /// Title of the screen the add button opens.
   ///
   /// In fr, this message translates to:
   /// **'Ajouter'**
   String get addSheetTitle;
-
-  /// Until quick add is built (WPK-011).
-  ///
-  /// In fr, this message translates to:
-  /// **'La saisie n’est pas encore disponible dans cette version.'**
-  String get addSheetNotReady;
-
-  /// Closes a sheet or a dialog.
-  ///
-  /// In fr, this message translates to:
-  /// **'Fermer'**
-  String get close;
 
   /// Title of the settings screen.
   ///
@@ -364,6 +352,750 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Vos données s’ouvrent une fois le téléphone déverrouillé.'**
   String get lockedBody;
+
+  /// Title of the list of accounts.
+  ///
+  /// In fr, this message translates to:
+  /// **'Comptes'**
+  String get accountsTitle;
+
+  /// Title of the form, and the button that opens it.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouveau compte'**
+  String get accountNew;
+
+  /// Title of the form, and the button that opens it.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier le compte'**
+  String get accountEdit;
+
+  /// Label of the field.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom'**
+  String get accountName;
+
+  /// Shown in the empty field.
+  ///
+  /// In fr, this message translates to:
+  /// **'Par exemple, le nom de la banque'**
+  String get accountNameHint;
+
+  /// Above the types of account.
+  ///
+  /// In fr, this message translates to:
+  /// **'Type'**
+  String get accountType;
+
+  /// Type of account.
+  ///
+  /// In fr, this message translates to:
+  /// **'Espèces'**
+  String get typeCash;
+
+  /// Type of account.
+  ///
+  /// In fr, this message translates to:
+  /// **'Courant'**
+  String get typeCurrent;
+
+  /// Type of account.
+  ///
+  /// In fr, this message translates to:
+  /// **'Épargne'**
+  String get typeSavings;
+
+  /// Type of account: a card with a balance of its own.
+  ///
+  /// In fr, this message translates to:
+  /// **'Carte'**
+  String get typeCard;
+
+  /// Type of account: a wallet on the internet.
+  ///
+  /// In fr, this message translates to:
+  /// **'En ligne'**
+  String get typeWallet;
+
+  /// Type of account.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prêt'**
+  String get typeLoan;
+
+  /// Label of the currency of an account.
+  ///
+  /// In fr, this message translates to:
+  /// **'Devise'**
+  String get accountCurrency;
+
+  /// Why the currency is locked (LED-001).
+  ///
+  /// In fr, this message translates to:
+  /// **'{currency}. Elle ne change plus : le compte a déjà des opérations.'**
+  String accountCurrencyFixed(String currency);
+
+  /// What is on the account when it is added.
+  ///
+  /// In fr, this message translates to:
+  /// **'Solde actuel'**
+  String get accountOpening;
+
+  /// Under the balance of the form when it was not given.
+  ///
+  /// In fr, this message translates to:
+  /// **'Non renseigné : compté comme zéro'**
+  String get accountOpeningUnknown;
+
+  /// Under an account of the list (SCR-009).
+  ///
+  /// In fr, this message translates to:
+  /// **'Solde de départ non renseigné'**
+  String get accountOpeningNotSet;
+
+  /// Button on an account without one.
+  ///
+  /// In fr, this message translates to:
+  /// **'Renseigner le solde de départ'**
+  String get accountOpeningSet;
+
+  /// Switch that makes the balance negative.
+  ///
+  /// In fr, this message translates to:
+  /// **'C’est ce que je dois'**
+  String get accountDebt;
+
+  /// Switch of an account.
+  ///
+  /// In fr, this message translates to:
+  /// **'Compter dans ce que je peux dépenser'**
+  String get accountOnBudget;
+
+  /// Under that switch.
+  ///
+  /// In fr, this message translates to:
+  /// **'À éteindre pour une épargne à laquelle vous ne touchez pas.'**
+  String get accountOnBudgetHelp;
+
+  /// Above the countries of an account.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pays'**
+  String get accountCountry;
+
+  /// A country.
+  ///
+  /// In fr, this message translates to:
+  /// **'France'**
+  String get countryFrance;
+
+  /// A country.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tunisie'**
+  String get countryTunisia;
+
+  /// Any other country.
+  ///
+  /// In fr, this message translates to:
+  /// **'Autre'**
+  String get countryOther;
+
+  /// Above the four answers, for an account in Tunisia.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cet argent peut-il être changé en une autre devise ?'**
+  String get accountConvertible;
+
+  /// The money can be converted.
+  ///
+  /// In fr, this message translates to:
+  /// **'Oui'**
+  String get convertible;
+
+  /// The money is not convertible.
+  ///
+  /// In fr, this message translates to:
+  /// **'Reste en Tunisie'**
+  String get localOnly;
+
+  /// The money cannot be used at all for now.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bloqué'**
+  String get blocked;
+
+  /// The answer until the user gives one.
+  ///
+  /// In fr, this message translates to:
+  /// **'Je ne sais pas'**
+  String get convertibleUnknown;
+
+  /// Above the button that archives.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un compte archivé disparaît des listes et des totaux. Son historique reste.'**
+  String get accountArchiveHelp;
+
+  /// Above the button that brings it back.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce compte est archivé : il ne compte plus dans les totaux.'**
+  String get accountArchivedHelp;
+
+  /// After archiving, with an undo button.
+  ///
+  /// In fr, this message translates to:
+  /// **'Compte archivé'**
+  String get accountArchived;
+
+  /// Title of the closed part of the list.
+  ///
+  /// In fr, this message translates to:
+  /// **'Comptes archivés'**
+  String get accountsArchived;
+
+  /// Button.
+  ///
+  /// In fr, this message translates to:
+  /// **'Archiver'**
+  String get archive;
+
+  /// Button on something archived.
+  ///
+  /// In fr, this message translates to:
+  /// **'Remettre dans la liste'**
+  String get bringBack;
+
+  /// Above what the accounts of one currency hold, savings left out.
+  ///
+  /// In fr, this message translates to:
+  /// **'{currency} : sur vos comptes'**
+  String pocketSpendable(String currency);
+
+  /// Under it, when the total is different.
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} en tout, épargne et dettes comprises'**
+  String pocketTotal(String amount);
+
+  /// Part of the money is not convertible.
+  ///
+  /// In fr, this message translates to:
+  /// **'Une partie reste en Tunisie'**
+  String get pocketLocalOnly;
+
+  /// The add screen before any account.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajoutez d’abord un compte : une banque, une carte ou votre argent liquide.'**
+  String get needsAccount;
+
+  /// Title of an entry being changed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Opération'**
+  String get entryTitle;
+
+  /// Kind of an entry.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dépense'**
+  String get kindExpense;
+
+  /// Kind of an entry.
+  ///
+  /// In fr, this message translates to:
+  /// **'Revenu'**
+  String get kindIncome;
+
+  /// Kind of an entry: between two accounts of the user.
+  ///
+  /// In fr, this message translates to:
+  /// **'Virement'**
+  String get kindTransfer;
+
+  /// Above the categories of expense.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dépenses'**
+  String get kindExpenses;
+
+  /// Above the categories of income.
+  ///
+  /// In fr, this message translates to:
+  /// **'Revenus'**
+  String get kindIncomes;
+
+  /// Above the category of transfers.
+  ///
+  /// In fr, this message translates to:
+  /// **'Virements'**
+  String get kindTransfers;
+
+  /// Read aloud with the amount being typed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Montant'**
+  String get amount;
+
+  /// The key of the decimals, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Virgule'**
+  String get decimalKey;
+
+  /// The key that erases, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Effacer un chiffre'**
+  String get eraseKey;
+
+  /// A day.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aujourd’hui'**
+  String get today;
+
+  /// A day.
+  ///
+  /// In fr, this message translates to:
+  /// **'Hier'**
+  String get yesterday;
+
+  /// The account a transfer leaves.
+  ///
+  /// In fr, this message translates to:
+  /// **'De : {account}'**
+  String fromAccount(String account);
+
+  /// The account a transfer reaches.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vers : {account}'**
+  String toAccount(String account);
+
+  /// The two accounts of a transfer.
+  ///
+  /// In fr, this message translates to:
+  /// **'{from} vers {to}'**
+  String fromTo(String from, String to);
+
+  /// Button until the other account is chosen.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vers quel compte ?'**
+  String get pickDestination;
+
+  /// When a transfer has nowhere to go.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun autre compte dans cette devise. Les virements entre deux devises arrivent bientôt.'**
+  String get noOtherAccount;
+
+  /// Button after the categories offered.
+  ///
+  /// In fr, this message translates to:
+  /// **'Toutes les catégories'**
+  String get allCategories;
+
+  /// A category the app filled in from the payee.
+  ///
+  /// In fr, this message translates to:
+  /// **'{category}, proposée'**
+  String suggested(String category);
+
+  /// In the list, an entry without category.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sans catégorie'**
+  String get noCategory;
+
+  /// Button of a part without category.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir une catégorie'**
+  String get pickCategory;
+
+  /// Label of the field: the shop or the person paid.
+  ///
+  /// In fr, this message translates to:
+  /// **'Chez qui ?'**
+  String get payee;
+
+  /// Label of the field for an income.
+  ///
+  /// In fr, this message translates to:
+  /// **'De qui ?'**
+  String get payeeOfIncome;
+
+  /// Button that shows the other fields.
+  ///
+  /// In fr, this message translates to:
+  /// **'Plus'**
+  String get moreFields;
+
+  /// Label of the field.
+  ///
+  /// In fr, this message translates to:
+  /// **'Note'**
+  String get note;
+
+  /// Button.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter une étiquette'**
+  String get addTag;
+
+  /// Label of the field.
+  ///
+  /// In fr, this message translates to:
+  /// **'Étiquette'**
+  String get tagName;
+
+  /// Button on a tag, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirer {tag}'**
+  String removeTag(String tag);
+
+  /// Divides a purchase between several categories.
+  ///
+  /// In fr, this message translates to:
+  /// **'Répartir'**
+  String get divide;
+
+  /// A purchase divided between several categories. Always two or more.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count} catégories'**
+  String partsCount(int count);
+
+  /// Title of the keypad for a part.
+  ///
+  /// In fr, this message translates to:
+  /// **'Montant de la part {number}'**
+  String partAmount(int number);
+
+  /// Button, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirer la part {number}'**
+  String removePart(int number);
+
+  /// Button.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter une part'**
+  String get addPart;
+
+  /// Button.
+  ///
+  /// In fr, this message translates to:
+  /// **'Parts égales'**
+  String get shareEqually;
+
+  /// The parts add up.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout est réparti'**
+  String get nothingLeft;
+
+  /// The parts are more than the purchase.
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} de trop'**
+  String tooMuch(String amount);
+
+  /// The parts are less than the purchase.
+  ///
+  /// In fr, this message translates to:
+  /// **'Reste {amount} à répartir'**
+  String gapParts(String amount);
+
+  /// On the button until there is an amount.
+  ///
+  /// In fr, this message translates to:
+  /// **'Entrez un montant'**
+  String get gapAmount;
+
+  /// On the button until there is an account.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisissez un compte'**
+  String get gapAccount;
+
+  /// On the button of a transfer.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisissez le compte qui reçoit'**
+  String get gapDestination;
+
+  /// Button.
+  ///
+  /// In fr, this message translates to:
+  /// **'Enregistrer'**
+  String get save;
+
+  /// Closes a keypad or the division of a purchase.
+  ///
+  /// In fr, this message translates to:
+  /// **'OK'**
+  String get done;
+
+  /// Button: the same entry again, today.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dupliquer'**
+  String get duplicate;
+
+  /// Button.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer'**
+  String get delete;
+
+  /// Button after something was done.
+  ///
+  /// In fr, this message translates to:
+  /// **'Annuler'**
+  String get undo;
+
+  /// After the app was closed while typing.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre saisie est revenue.'**
+  String get draftBack;
+
+  /// Button that empties the form.
+  ///
+  /// In fr, this message translates to:
+  /// **'Recommencer'**
+  String get draftStartOver;
+
+  /// After saving, with an undo button.
+  ///
+  /// In fr, this message translates to:
+  /// **'Enregistré'**
+  String get entrySaved;
+
+  /// After deleting, with an undo button.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimé'**
+  String get entryDeleted;
+
+  /// A save failed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien n’a été enregistré : le téléphone a refusé l’écriture. Réessayez.'**
+  String get notSaved;
+
+  /// A list failed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos données n’ont pas pu être lues. Fermez l’application puis ouvrez-la à nouveau.'**
+  String get notRead;
+
+  /// Label of a search field.
+  ///
+  /// In fr, this message translates to:
+  /// **'Chercher'**
+  String get search;
+
+  /// Title of the list.
+  ///
+  /// In fr, this message translates to:
+  /// **'Catégories'**
+  String get categoriesTitle;
+
+  /// The list before any account.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les catégories arrivent avec votre premier compte.'**
+  String get categoriesEmpty;
+
+  /// Title of the closed part of the list.
+  ///
+  /// In fr, this message translates to:
+  /// **'Catégories archivées'**
+  String get categoriesArchived;
+
+  /// Title and button.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouvelle catégorie'**
+  String get categoryNew;
+
+  /// Title and button: a group of categories.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouveau groupe'**
+  String get categoryNewGroup;
+
+  /// Title and button.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier la catégorie'**
+  String get categoryEdit;
+
+  /// Label of the field.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom'**
+  String get categoryName;
+
+  /// Above expense and income.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pour'**
+  String get categoryKind;
+
+  /// Above the three natures.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette dépense est'**
+  String get categoryNature;
+
+  /// Nature: the same every month.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fixe'**
+  String get natureFixed;
+
+  /// Under it.
+  ///
+  /// In fr, this message translates to:
+  /// **'Loyer, abonnements : décidé d’avance.'**
+  String get natureFixedHelp;
+
+  /// Nature.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nécessaire'**
+  String get natureEssential;
+
+  /// Under it.
+  ///
+  /// In fr, this message translates to:
+  /// **'Courses, santé : le montant bouge, le besoin reste.'**
+  String get natureEssentialHelp;
+
+  /// Nature: the only one the app ever questions.
+  ///
+  /// In fr, this message translates to:
+  /// **'Au choix'**
+  String get natureDiscretionary;
+
+  /// Under it.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sorties, loisirs : les seules que l’application discute.'**
+  String get natureDiscretionaryHelp;
+
+  /// Above the pictures.
+  ///
+  /// In fr, this message translates to:
+  /// **'Image'**
+  String get categoryPicture;
+
+  /// Above the colours.
+  ///
+  /// In fr, this message translates to:
+  /// **'Couleur'**
+  String get categoryColour;
+
+  /// A picture or a colour, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choix {position} sur {count}'**
+  String choicePosition(int position, int count);
+
+  /// On the four categories of the app.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’application se sert de cette catégorie : elle ne peut pas être archivée.'**
+  String get categorySystem;
+
+  /// Confirms a merge.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fusionner'**
+  String get merge;
+
+  /// Button that asks with which one.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fusionner avec…'**
+  String get mergeInto;
+
+  /// Title before a merge.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fusionner {from} avec {into} ?'**
+  String mergeTitle(String from, String into);
+
+  /// Body before merging two categories.
+  ///
+  /// In fr, this message translates to:
+  /// **'Toutes les opérations de {from} passent dans {into}. C’est définitif.'**
+  String categoryMergeBody(String from, String into);
+
+  /// Body before merging two payees.
+  ///
+  /// In fr, this message translates to:
+  /// **'Toutes les opérations de {from} porteront le nom {into}. C’est définitif.'**
+  String payeeMergeBody(String from, String into);
+
+  /// Title of the list of payees.
+  ///
+  /// In fr, this message translates to:
+  /// **'Commerces et personnes'**
+  String get payeesTitle;
+
+  /// The list before any payee.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les noms que vous écrivez dans vos opérations apparaîtront ici.'**
+  String get payeesEmpty;
+
+  /// Label of the field.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom'**
+  String get payeeName;
+
+  /// Filled in when the payee is typed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Catégorie habituelle'**
+  String get payeeUsualCategory;
+
+  /// When no usual category is set.
+  ///
+  /// In fr, this message translates to:
+  /// **'Celle de la dernière fois'**
+  String get payeeNoUsualCategory;
+
+  /// Button that clears it, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ne plus la proposer'**
+  String get payeeForgetCategory;
+
+  /// Above the texts of the bank.
+  ///
+  /// In fr, this message translates to:
+  /// **'Écrit ainsi par la banque'**
+  String get payeeAliases;
+
+  /// The same, once the account exists.
+  ///
+  /// In fr, this message translates to:
+  /// **'Solde de départ'**
+  String get accountOpeningBefore;
 }
 
 class _AppLocalizationsDelegate

@@ -1,0 +1,119 @@
+import 'dart:async';
+
+import 'package:engines/engines.dart';
+import 'package:expense_manager/start/start.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:store/store.dart';
+import 'package:uuid/uuid.dart';
+
+/// The only reading of the clock for what the user sees and saves.
+final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
+Day dayOf(DateTime moment) => Day(moment.year, moment.month, moment.day);
+
+/// The day it is on the phone. It changes at midnight, and is looked up again
+/// when the app comes back to the front.
+final todayProvider = Provider<Day>((ref) {
+  final now = ref.watch(clockProvider)();
+  final midnight = DateTime(now.year, now.month, now.day + 1);
+  final timer = Timer(midnight.difference(now), ref.invalidateSelf);
+  ref.onDispose(timer.cancel);
+  return dayOf(now);
+});
+
+const _identifiers = Uuid();
+
+/// What each write is given: the moment, the user's day, new identifiers.
+final changeProvider = Provider<Change Function()>((ref) {
+  return () {
+    final now = ref.read(clockProvider)();
+    return Change(at: now.toUtc(), today: dayOf(now), newId: _identifiers.v7);
+  };
+});
+
+/// Every account with its balance today, the archived ones last.
+final accountsProvider = StreamProvider<List<AccountBalance>>(
+  (ref) =>
+      ref.watch(storeProvider).accounts.watchBalances(ref.watch(todayProvider)),
+  retry: _never,
+);
+
+final categoriesProvider = StreamProvider<List<Category>>(
+  (ref) => ref.watch(storeProvider).categories.watch(),
+  retry: _never,
+);
+
+final payeesProvider = StreamProvider<List<Payee>>(
+  (ref) => ref.watch(storeProvider).payees.watch(),
+  retry: _never,
+);
+
+final tagNamesProvider = StreamProvider<List<String>>(
+  (ref) => ref.watch(storeProvider).tags.watchNames(),
+  retry: _never,
+);
+
+/// Null until the first account is made.
+final ownerProvider = StreamProvider<Person?>(
+  (ref) => ref.watch(storeProvider).identity.watchOwner(),
+  retry: _never,
+);
+
+typedef EntryList = ({int limit, String? accountId});
+
+// The type of a family is not exported.
+// ignore: specify_nonobvious_property_types
+final entriesProvider = StreamProvider.autoDispose
+    .family<List<Entry>, EntryList>(
+      (ref, list) => ref
+          .watch(storeProvider)
+          .entries
+          .watchLatest(limit: list.limit, accountId: list.accountId),
+      retry: _never,
+    );
+
+/// What the first categories offered are chosen from.
+const EntryList recentEntries = (limit: 200, accountId: null);
+
+/// An error of the ledger is not a hiccup of the network: it is shown.
+Duration? _never(int _, Object _) => null;
+
+/// What the balances of the pockets are made from (`ENG-001`).
+Iterable<AccountState> statesOf(Iterable<AccountBalance> accounts) =>
+    accounts.map(
+      (held) => AccountState(
+        balance: held.balance,
+        type: held.account.type,
+        convertibility: held.account.convertibility,
+        isOnBudget: held.account.isOnBudget,
+        isArchived: held.account.isArchived,
+      ),
+    );
+
+/// Saves an account. The first one also makes the household, with the currency
+/// of this account as the home currency, until the first run asks (`SET-001`).
+Future<String> saveAccount(
+  WidgetRef ref,
+  Account account, {
+  required String locale,
+}) async {
+  final store = ref.read(storeProvider);
+  final change = ref.read(changeProvider);
+  if (await store.identity.watchOwner().first == null) {
+    await store.identity.createOwner(
+      Person(
+        id: _identifiers.v7(),
+        householdId: _identifiers.v7(),
+        name: '',
+        locale: locale,
+        homeCurrency: account.currency,
+        reportingCurrency: account.currency,
+        digits: DigitsStyle.latin,
+        weekStart: DateTime.monday,
+        country: account.country,
+      ),
+      change(),
+    );
+  }
+  return await store.accounts.save(account, change());
+}

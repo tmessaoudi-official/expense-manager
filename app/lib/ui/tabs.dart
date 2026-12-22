@@ -1,11 +1,13 @@
 import 'package:expense_manager/l10n/app_localizations.dart';
-import 'package:expense_manager/ui/add_sheet.dart';
+import 'package:expense_manager/ui/entry/entry_list.dart';
+import 'package:expense_manager/ui/entry/entry_screen.dart';
+import 'package:expense_manager/ui/home_screen.dart';
+import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/message.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The four tabs, in the order of docs/spec/05-ux.md §2, with what each shows
-/// while there is nothing to show.
+/// The four tabs, in the order of docs/spec/05-ux.md §2.
 enum AppTab {
   home('/home', Icons.home_outlined, Icons.home),
   transactions(
@@ -28,20 +30,6 @@ enum AppTab {
     plan => texts.tabPlan,
     insights => texts.tabInsights,
   };
-
-  String sentence(AppLocalizations texts) => switch (this) {
-    home => texts.homeEmpty,
-    transactions => texts.transactionsEmpty,
-    plan => texts.planEmpty,
-    insights => texts.insightsEmpty,
-  };
-
-  String action(AppLocalizations texts) => switch (this) {
-    home => texts.homeEmptyAction,
-    transactions => texts.transactionsEmptyAction,
-    plan => texts.planEmptyAction,
-    insights => texts.insightsEmptyAction,
-  };
 }
 
 class TabScreen extends StatelessWidget {
@@ -54,7 +42,7 @@ class TabScreen extends StatelessWidget {
     final texts = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: Text(tab.name(texts)),
+        title: PageTitle(tab.name(texts)),
         actions: [
           IconButton(
             tooltip: texts.settingsButton,
@@ -64,15 +52,30 @@ class TabScreen extends StatelessWidget {
           const SizedBox(width: 8),
         ],
       ),
-      body: Message(
-        sentence: tab.sentence(texts),
-        actions: [
-          FilledButton(
-            onPressed: () => showAddSheet(context),
-            child: Text(tab.action(texts)),
-          ),
-        ],
-      ),
+      body: switch (tab) {
+        AppTab.home => const HomeView(),
+        AppTab.transactions => const EntryListView(),
+        AppTab.plan => _Empty(texts.planEmpty, texts.planEmptyAction),
+        AppTab.insights => _Empty(
+          texts.insightsEmpty,
+          texts.insightsEmptyAction,
+        ),
+      },
     );
   }
+}
+
+class _Empty extends StatelessWidget {
+  const new(this.sentence, this.action);
+
+  final String sentence;
+  final String action;
+
+  @override
+  Widget build(BuildContext context) => Message(
+    sentence: sentence,
+    actions: [
+      FilledButton(onPressed: () => addEntry(context), child: Text(action)),
+    ],
+  );
 }

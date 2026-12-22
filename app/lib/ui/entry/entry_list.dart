@@ -1,0 +1,215 @@
+import 'dart:async';
+
+import 'package:engines/engines.dart';
+import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/ui/entry/entry_screen.dart';
+import 'package:expense_manager/ui/formats.dart';
+import 'package:expense_manager/ui/ledger_tile.dart';
+import 'package:expense_manager/ui/look.dart';
+import 'package:expense_manager/ui/message.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:store/store.dart';
+
+/// The entries under the day they happened, the newest first (`SCR-006`). It
+/// reads more as the user goes down.
+class EntryListView extends ConsumerStatefulWidget {
+  const new({this.accountId, this.header, super.key});
+
+  /// Null for every account.
+  final String? accountId;
+  final Widget? header;
+
+  @override
+  ConsumerState<EntryListView> createState() => _EntryListViewState();
+}
+
+class _EntryListViewState extends ConsumerState<EntryListView> {
+  static const _page = 100;
+
+  int _limit = _page;
+
+  /// What was shown before more was asked for, so that the list never blinks.
+  List<Entry>? _last;
+
+  /// Deleted here, and hidden before the ledger says so.
+  final Set<String> _gone = {};
+
+  Future<void> _delete(Entry entry) async {
+    setState(() => _gone.add(entry.id!));
+    // It comes back when it could not be deleted.
+    if (!await deleteEntry(context, ref, entry) && mounted) {
+      setState(() => _gone.remove(entry.id));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = context.texts;
+    final list = ref.watch(
+      entriesProvider((limit: _limit, accountId: widget.accountId)),
+    );
+    if (list.value case final entries?) {
+      _last = entries;
+      _gone.retainAll([for (final entry in entries) entry.id]);
+    }
+    final entries = [
+      for (final entry in _last ?? const <Entry>[])
+        if (!_gone.contains(entry.id)) entry,
+    ];
+    if (list.hasError) return Message(sentence: texts.notRead);
+    if (_last == null) return const SizedBox.shrink();
+    final today = ref.watch(todayProvider);
+    final rows = <Object>[?widget.header];
+    for (final (index, entry) in entries.indexed) {
+      if (index == 0 || entries[index - 1].day != entry.day) {
+        rows.add(entry.day);
+      }
+      rows.add(entry);
+    }
+    if (entries.isEmpty) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ?widget.header,
+          Expanded(
+            child: Message(
+              sentence: texts.transactionsEmpty,
+              actions: [
+                FilledButton(
+                  onPressed: () => addEntry(context),
+                  child: Text(texts.transactionsEmptyAction),
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+    return ListView.builder(
+      padding: const EdgeInsets.only(bottom: 24),
+      itemCount: rows.length,
+      itemBuilder: (context, index) {
+        if (index > rows.length - 20 && _last!.length == _limit) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && _last!.length == _limit) {
+              setState(() => _limit += _page);
+            }
+          });
+        }
+        return switch (rows[index]) {
+          final Day day => Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+            child: Semantics(
+              header: true,
+              child: Text(
+                context.day(day, today: today),
+                style: Theme.of(context).textTheme.titleSmall
+                    ?.copyWith(color: Theme.of(context).colorScheme.primary),
+              ),
+            ),
+          ),
+          final Entry entry => Dismissible(
+            key: ValueKey(entry.id),
+            background: const _Bin(isStart: true),
+            secondaryBackground: const _Bin(isStart: false),
+            onDismissed: (_) {
+              unawaited(_delete(entry));
+            },
+            child: EntryTile(entry, accountId: widget.accountId),
+          ),
+          final header => header as Widget,
+        };
+      },
+    );
+  }
+}
+
+class _Bin extends StatelessWidget {
+  const new({required this.isStart});
+
+  final bool isStart;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      color: colors.errorContainer,
+      alignment: isStart
+          ? AlignmentDirectional.centerStart
+          : AlignmentDirectional.centerEnd,
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Icon(Icons.delete_outline, color: colors.onErrorContainer),
+    );
+  }
+}
+
+class EntryTile extends ConsumerWidget {
+  const new(this.entry, {this.accountId, super.key});
+
+  final Entry entry;
+
+  /// The account whose list this is: its name is not repeated, and a transfer
+  /// is seen from it.
+  final String? accountId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final texts = context.texts;
+    final theme = Theme.of(context);
+    final entry = this.entry;
+    final categories = {
+      for (final category
+          in ref.watch(categoriesProvider).value ?? <Category>[])
+        category.id: category,
+    };
+    final accounts = {
+      for (final held
+          in ref.watch(accountsProvider).value ?? <AccountBalance>[])
+        held.account.id: held.account.name,
+    };
+    final (icon, colour, title, details, money, isIn) = switch (entry) {
+      Payment(:final splits, :final payee, :final amount) => () {
+        final category = splits.length == 1
+            ? categories[splits.single.categoryId]
+            : null;
+        final name = splits.length == 1
+            ? category?.nameIn(context.language) ?? texts.noCategory
+            : texts.partsCount(splits.length);
+        return (
+          splits.length == 1 ? LookIcon.of(category?.icon) : LookIcon.other,
+          LookColour.of(category?.colour),
+          payee ?? name,
+          [
+            if (payee != null) name,
+            if (accountId == null) ?accounts[entry.accountId],
+          ],
+          amount,
+          !amount.isNegative,
+        );
+      }(),
+      Transfer(:final fromId, :final toId, :final sent, :final received) => (
+        LookIcon.transfer,
+        LookColour.grey,
+        texts.kindTransfer,
+        [texts.fromTo(accounts[fromId] ?? '', accounts[toId] ?? '')],
+        accountId == toId
+            ? received
+            : accountId == fromId
+            ? -sent
+            : sent,
+        accountId == toId,
+      ),
+    };
+    final note = entry.note;
+    return LedgerTile(
+      leading: LookBadge(icon: icon, colour: colour),
+      title: title,
+      subtitle: [...details, ?note].join(' · '),
+      money: money,
+      withSign: isIn,
+      moneyColour: isIn ? LookColour.green.on(theme.brightness) : null,
+      onTap: () => openEntry(context, entry),
+    );
+  }
+}

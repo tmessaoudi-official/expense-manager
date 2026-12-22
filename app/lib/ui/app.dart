@@ -1,4 +1,5 @@
 import 'package:expense_manager/l10n/app_localizations.dart';
+import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/start/language.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/settings_screen.dart';
@@ -66,9 +67,15 @@ class _ExpenseManagerAppState extends ConsumerState<ExpenseManagerApp> {
     super.initState();
     _lifecycle = AppLifecycleListener(
       onResume: () {
-        // Started by the system before the phone was unlocked.
-        if (ref.read(startViewProvider) == StartView.locked) {
-          ref.read(openingProvider.notifier).tryAgain();
+        switch (ref.read(startViewProvider)) {
+          // Started by the system before the phone was unlocked.
+          case StartView.locked:
+            ref.read(openingProvider.notifier).tryAgain();
+          case StartView.ready:
+            // The day may have changed, and the background task written.
+            ref.invalidate(todayProvider);
+            ref.read(storeProvider).refresh();
+          case _:
         }
       },
     );

@@ -2,32 +2,51 @@ import 'dart:async';
 
 import 'package:expense_manager/l10n/app_localizations.dart';
 import 'package:expense_manager/start/language.dart';
+import 'package:expense_manager/ui/accounts/accounts_screen.dart';
+import 'package:expense_manager/ui/categories/categories_screen.dart';
+import 'package:expense_manager/ui/categories/payees_screen.dart';
+import 'package:expense_manager/ui/form.dart';
+import 'package:expense_manager/ui/formats.dart';
+import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The settings (`SCR-022`). The language is the only one so far.
+/// What the user owns, then the settings (`SCR-022`).
 class SettingsScreen extends ConsumerWidget {
   const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final texts = AppLocalizations.of(context);
-    final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(texts.settingsTitle)),
+      appBar: AppBar(title: PageTitle(texts.settingsTitle)),
       body: ListView(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-            child: Semantics(
-              header: true,
-              child: Text(
-                texts.settingsLanguage,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  color: theme.colorScheme.primary,
-                ),
-              ),
+          for (final (icon, name, page) in [
+            (
+              Icons.account_balance_outlined,
+              texts.accountsTitle,
+              const AccountsScreen() as Widget,
             ),
+            (
+              Icons.category_outlined,
+              texts.categoriesTitle,
+              const CategoriesScreen(),
+            ),
+            (
+              Icons.storefront_outlined,
+              texts.payeesTitle,
+              const PayeesScreen(),
+            ),
+          ])
+            LedgerTile(
+              leading: Icon(icon),
+              title: name,
+              onTap: () => openPage(context, page),
+            ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: FormTitle(texts.settingsLanguage),
           ),
           RadioGroup<Language>(
             groupValue: ref.watch(languageProvider).value,

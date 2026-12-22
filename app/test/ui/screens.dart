@@ -1,7 +1,9 @@
 import 'package:expense_manager/start/start.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:store/store.dart';
 
+import '../ledger_fixture.dart';
 import '../phone.dart';
 
 /// Every screen and sheet there is, and how to reach it from the start. A new
@@ -10,6 +12,9 @@ typedef ScreenUnderTest = ({
   String name,
   StartView view,
   Future<void> Function(WidgetTester) open,
+
+  /// The ledger is empty without it.
+  Future<void> Function(Store)? ledger,
 });
 
 Future<void> _stay(WidgetTester _) async {}
@@ -18,38 +23,117 @@ Future<void> tapAndSettle(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
   await tester.tap(finder);
+  await letLedgerWork(tester);
   await tester.pumpAndSettle();
 }
 
 Future<void> Function(WidgetTester) _tab(IconData icon) =>
     (tester) => tapAndSettle(tester, find.byIcon(icon));
 
+/// Taps one thing after the other. Icons and invented names are the same in
+/// every language.
+Future<void> Function(WidgetTester) _path(List<Object> steps) =>
+    (tester) async {
+      for (final step in steps) {
+        final finder = switch (step) {
+          final IconData icon => find.byIcon(icon),
+          _ => find.text(step as String),
+        };
+        // A list builds what is near only.
+        for (var tries = 0; tries < 30 && finder.evaluate().isEmpty; tries++) {
+          await tester.drag(
+            find.byType(Scrollable).hitTestable().last,
+            const Offset(0, -120),
+            warnIfMissed: false,
+          );
+          await tester.pumpAndSettle();
+        }
+        await tapAndSettle(tester, finder.first);
+      }
+    };
+
+const IconData _profile = Icons.account_circle_outlined;
+const IconData _transactions = Icons.receipt_long_outlined;
+
+ScreenUnderTest _filled(String name, List<Object> path) =>
+    (name: name, view: StartView.ready, open: _path(path), ledger: fillLedger);
+
+/// The screens of a ledger with something in it.
+final List<ScreenUnderTest> _ledgerScreens = [
+  _filled('home, filled', []),
+  _filled('transactions, filled', [_transactions]),
+  _filled('new entry', [Icons.add]),
+  _filled('new entry, more', [Icons.add, Icons.expand_more]),
+  _filled('categories to pick', [Icons.add, Icons.apps]),
+  _filled('accounts to pick', [Icons.add, Icons.account_balance_outlined]),
+  _filled('tag', [Icons.add, Icons.expand_more, Icons.sell_outlined]),
+  _filled('an expense', [_transactions, 'Épicerie Barbès']),
+  _filled('a transfer', [_transactions, Icons.swap_horiz]),
+  _filled('a divided expense', [_transactions, 'Le Marché du coin']),
+  _filled('parts', [_transactions, 'Le Marché du coin', Icons.call_split]),
+  _filled('accounts', [_profile, Icons.account_balance_outlined]),
+  _filled('an account', [Icons.account_balance_outlined]),
+  _filled('new account', [_profile, Icons.account_balance_outlined, Icons.add]),
+  _filled('new account, currency', [
+    _profile,
+    Icons.account_balance_outlined,
+    Icons.add,
+    Icons.chevron_right,
+  ]),
+  _filled('an account changed', ['Compte à Tunis', Icons.edit_outlined]),
+  _filled('categories', [_profile, Icons.category_outlined]),
+  _filled('a group', [_profile, Icons.category_outlined, Icons.restaurant]),
+  _filled('a category', [
+    _profile,
+    Icons.category_outlined,
+    Icons.restaurant,
+    Icons.edit_outlined,
+  ]),
+  _filled('payees', [_profile, Icons.storefront_outlined]),
+  _filled('a payee', [_profile, Icons.storefront_outlined, 'Dar El Marsa']),
+];
+
 final List<ScreenUnderTest> screens = [
-  (name: 'home', view: StartView.ready, open: _stay),
+  ..._ledgerScreens,
+  (name: 'home', view: StartView.ready, open: _stay, ledger: null),
   (
     name: 'transactions',
     view: StartView.ready,
     open: _tab(Icons.receipt_long_outlined),
+    ledger: null,
   ),
-  (name: 'plan', view: StartView.ready, open: _tab(Icons.event_note_outlined)),
+  (
+    name: 'plan',
+    view: StartView.ready,
+    open: _tab(Icons.event_note_outlined),
+    ledger: null,
+  ),
   (
     name: 'insights',
     view: StartView.ready,
     open: _tab(Icons.lightbulb_outline),
+    ledger: null,
   ),
-  (name: 'add sheet', view: StartView.ready, open: _tab(Icons.add)),
+  (
+    name: 'new entry, no account',
+    view: StartView.ready,
+    open: _tab(Icons.add),
+    ledger: null,
+  ),
   (
     name: 'settings',
     view: StartView.ready,
     open: _tab(Icons.account_circle_outlined),
+    ledger: null,
   ),
   for (final view in StartView.values)
     if (view != StartView.ready)
-      (name: 'start: ${view.name}', view: view, open: _stay),
+      (name: 'start: ${view.name}', view: view, open: _stay, ledger: null),
   (
     name: 'start over',
     view: StartView.keyAbsent,
     open: (tester) => tapAndSettle(tester, find.byType(TextButton)),
+    ledger: null,
   ),
 ];
 
@@ -69,6 +153,7 @@ Future<void> showScreen(
     brightness: brightness,
     phone: phone,
     textScale: textScale,
+    ledger: screen.ledger,
   );
   await screen.open(tester);
 }

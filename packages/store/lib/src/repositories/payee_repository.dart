@@ -159,7 +159,7 @@ final class PayeeRepository {
             transactions.descriptionRaw.equals(rawText) &
                 transactions.deletedAt.isNull(),
           );
-        return (await query.getSingle()).read(count)!;
+        return await query.map((row) => row.read(count)!).getSingle();
       });
 
   /// Moves the transactions and the aliases of [from] to [into] and deletes it.

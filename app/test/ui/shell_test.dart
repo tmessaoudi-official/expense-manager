@@ -1,5 +1,6 @@
 import 'package:expense_manager/start/language.dart';
 import 'package:expense_manager/start/start.dart';
+import 'package:expense_manager/ui/entry/entry_screen.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -27,14 +28,14 @@ void main() {
     }
   });
 
-  testWidgets('the add button opens the sheet from every tab', (tester) async {
+  testWidgets('the add button opens the form from every tab', (tester) async {
     await showApp(tester);
     for (final tab in ['Accueil', 'Opérations', 'Prévoir', 'Conseils']) {
       await tapAndSettle(tester, find.text(tab).last);
       await tapAndSettle(tester, find.byTooltip('Ajouter'));
-      expect(find.byType(BottomSheet), findsOneWidget, reason: tab);
-      await tapAndSettle(tester, find.text('Fermer'));
-      expect(find.byType(BottomSheet), findsNothing, reason: tab);
+      expect(find.byType(EntryScreen), findsOneWidget, reason: tab);
+      await tapAndSettle(tester, find.byType(CloseButton));
+      expect(find.byType(EntryScreen), findsNothing, reason: tab);
     }
   });
 
