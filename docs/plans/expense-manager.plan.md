@@ -31,6 +31,10 @@
 - [2026-11-30 12:35] AGREED: Cloud sessions commit and push their own claude/... branch after each verified step without being asked (work unpushed at session end never lands); on the PC, commits stay on request.
 - [2026-11-30 12:42] AGREED: Project push batch is 1 (.claude/push-batch, 72a087b): the repo has no CI, so the push-batch guard lets every push through, on the PC and in the cloud; revisit if CI is added.
 - [2026-12-21 23:08] ASSUMED (review): Certification of this cloud run follows the recorded Pass 2b ruling (advisor only); a review workflow is used to find defects, not to certify - because the ruling of 2026-11-29 20:49 covers this work. Alternatives: three-lens panel.
+- [2026-12-21 23:18] ASSUMED (review): One rate host, api.frankfurter.dev; FxRate.published_value and published_unit become nullable and are filled only by an adapter that reads the source's own table - because the live response carries only a normalised rate, and dividing the bank page's EUR and JPY figures by their unit gives exactly the same numbers; advisor agreed 2026-12-21. Alternatives: scrape www.bct.gov.tn as well; keep the columns mandatory and reconstruct them.
+- [2026-12-21 23:18] ASSUMED (review): Notification capture uses a small Kotlin service of the app instead of notification_listener_service - because that package reads every app's notifications, keeps nothing while the app is closed and cannot filter before Dart (read in its source); advisor agreed 2026-12-21. Alternatives: use or fork the package.
+- [2026-12-21 23:18] ASSUMED (review): The receipt reader sits behind an interface returning text lines; Tesseract is the Android candidate and Apple's reader the iPhone candidate, chosen by VER-010 - because tesseract_ocr ignores its page options on Android and its iPhone packaging looks broken; advisor agreed 2026-12-21. Alternatives: rely on tesseract_ocr on both; own channel on both now.
+- [2026-12-21 23:18] ASSUMED (review): A passed reminder whose item is still open is listed in 'You may have missed' unless it is still in the tray or was opened - because the system cannot tell a dismissed reminder from one that never fired; advisor agreed 2026-12-21. Alternatives: call it missed only when proven, which no API allows.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -277,6 +281,46 @@ pick up "with the same energy/imagination/innovation/expertise everywhere". In p
 
 Checkpoint A1, the first usable app: Foundations plus ledger, currencies, quick add, file import, migration,
 categorisation and trust core is about 452 likely hours without hardening; with receipts about 526.
+
+**Items per work package** (2026-12-21; checked by script: every item the checker traces is in exactly one
+package of its own phase, the packages sum to 662 / 1125 / 1916 and 87 / 151 / 260). `WPK-041` is the
+hardening of step 1, split from the milestone rows so that no hours moved.
+
+- WPK-001: FND-001
+- WPK-002: FND-007
+- WPK-003: FND-002, FND-004, FND-005, FND-006, ENG-002, ENG-004
+- WPK-004: FND-003
+- WPK-005: FND-008
+- WPK-006: no item
+- WPK-010: LED-001, LED-002, LED-003, LED-004, LED-005, LED-007, LED-008, ENG-001
+- WPK-011: CUR-001, CUR-002, CUR-003, CUR-004, CUR-005, CUR-006, LED-006, ENG-003, ENG-013
+- WPK-012: CAP-001
+- WPK-013: LED-009, LED-010, LED-011, CAP-006, ENG-007
+- WPK-014: CAP-002, CAP-003, ENG-006, ENG-015
+- WPK-015: CAP-012, CAP-013, ENG-027
+- WPK-016: RUL-001, RUL-002, RUL-004, ENG-005, ENG-026
+- WPK-017: CAP-007, CAP-011, ENG-025
+- WPK-018: TRU-001, TRU-002, TRU-003, TRU-004, TRU-005, TRU-006, TRU-007, ENG-014, ENG-028, GRD-011, GRD-015
+- WPK-019: SET-001, SET-002, SET-003, SET-004
+- WPK-020: BUD-001, BUD-002, BUD-003, BUD-004, BUD-005, ENG-011
+- WPK-021: OBL-001, OBL-002, OBL-004, OBL-005, OBL-006, ENG-008
+- WPK-022: OBL-003, ENG-012
+- WPK-023: FOR-001, FOR-002, FOR-003, FOR-004, ENG-009, ENG-010, ENG-016
+- WPK-024: CAP-004, CAP-005
+- WPK-030: ENG-017, GRD-001, GRD-002, GRD-003, GRD-004, GRD-005, GRD-006, GRD-012, GRD-013, GRD-014, GRD-016
+- WPK-031: COA-004, INS-001, INS-002, INS-003, INS-004, INS-005, INS-006, INS-007, INS-008, INS-009, INS-010, INS-011
+- WPK-032: COA-001, COA-002, COA-003, ENG-018, ENG-019, SUG-001, SUG-002, SUG-003, SUG-004, SUG-005, SUG-006, SUG-007, SUG-008, GRD-007, GRD-009, GRD-010
+- WPK-033: ASK-001, QRY-001
+- WPK-034: WTH-001, WTH-002, GRD-008
+- WPK-040: NFR-001, NFR-002, NFR-003, NFR-004, NFR-005, NFR-006
+- WPK-041: no item
+- WPK-050: OBL-007, ENG-020, INS-012, SUG-009
+- WPK-051: BUD-006, ENG-021, SUG-010, SUG-011
+- WPK-052: COA-005, INS-013
+- WPK-053: COA-006, ENG-024, INS-016, SUG-012
+- WPK-054: ASK-002, ENG-022, QRY-002, QRY-003, QRY-004, QRY-005, QRY-006, QRY-007, QRY-008
+- WPK-055: WTH-003, WTH-004, ENG-023, INS-014, INS-015, SUG-013
+- WPK-056: no item
 
 **Verification tasks for 07** (each is already cited by a `[VERIFY: …]` marker in the spec)
 

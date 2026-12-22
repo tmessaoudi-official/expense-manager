@@ -82,6 +82,9 @@ FIELD_RE = re.compile(r"^- \*\*([A-Za-z][A-Za-z -]*):\*\*\s*(.*)$")
 NUMBERED_RE = re.compile(r"^\s+\d+\.\s+\S")
 VERIFY_RE = re.compile(r"\[VERIFY:\s*([A-Z]{3}-\d{3})\]")
 FORBIDDEN_RE = re.compile(r"\b(TBD|TODO|FIXME)\b|\?\?\?")
+# A name standing in for a figure, such as TOTAL_HOURS. Code names belong in backticks and are not matched.
+PLACEHOLDER_RE = re.compile(r"\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b")
+CODE_SPAN_RE = re.compile(r"`[^`]*`")
 LINK_RE = re.compile(r"\]\(([^)#\s]+\.md)(#[^)]*)?\)")
 HOURS_RE = re.compile(r"^(\d+)\s*/\s*(\d+)\s*/\s*(\d+)")
 TRIPLE_RE = re.compile(r"(\d[\d ]*)\s*/\s*(\d[\d ]*)\s*/\s*(\d[\d ]*)")
@@ -275,6 +278,8 @@ class Lint:
                         self.err(name, n, "VERIFY", f"{m.group(1)} is not a verification task")
                 if FORBIDDEN_RE.search(text):
                     self.err(name, n, "OPEN", "placeholder text; use a [VERIFY: VER-123] marker or an Open decision")
+                for m in PLACEHOLDER_RE.finditer(CODE_SPAN_RE.sub("", text)):
+                    self.err(name, n, "PLACEHOLDER", f"{m.group(0)} stands in for a value that was never written")
                 for m in LINK_RE.finditer(text):
                     target_path = (self.dir / m.group(1)).resolve()
                     if "://" not in m.group(1) and not target_path.is_file():
@@ -334,16 +339,19 @@ class Lint:
                 self.err(name, 0, "BUDGET", f"phase {ph} has no row in the phase budget table")
 
     # ------------------------------------------------------------------ report
+    def check(self) -> None:
+        self.check_items()
+        self.check_phase_order()
+        self.check_data()
+        self.check_refs()
+        self.check_trace()
+        self.check_budget()
+
     def run(self) -> int:
         self.load()
         if self.lines:  # check whatever exists, even while files are still missing
             self.parse()
-            self.check_items()
-            self.check_phase_order()
-            self.check_data()
-            self.check_refs()
-            self.check_trace()
-            self.check_budget()
+            self.check()
         for line in self.findings:
             print(line)
         by_phase = Counter(i.phase or "-" for i in self.items.values())
