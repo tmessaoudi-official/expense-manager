@@ -461,7 +461,7 @@ ever committed silently.*
 | `template_id` | TEXT | yes | Null when the text matched no template |
 | `account_id` | TEXT | yes | |
 | `sender_key` | TEXT | no | The app the message came from, needed to build a template from an unparsed one |
-| `source_key` | TEXT | no | The system's notification key and its time. Unique: the same notification read twice is ignored, also after it was confirmed or dismissed |
+| `source_key` | TEXT | no | The system's notification key and its time. The same notification read twice is ignored, also after it was confirmed or dismissed |
 | `received_at` | INTEGER | no | |
 | `raw_text` | TEXT | no | Kept only until the capture is confirmed or dismissed, then erased |
 | `amount_minor` | INTEGER | yes | |
@@ -472,6 +472,8 @@ ever committed silently.*
 | `confidence_bp` | INTEGER | no | |
 | `state` | TEXT | no | `pending`, `confirmed`, `dismissed`, `duplicate`, `unparsed` |
 | `transaction_id` | TEXT | yes | Set on confirmation |
+
+Unique: `(source_key)`.
 
 ### Entity: Receipt
 

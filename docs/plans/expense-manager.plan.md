@@ -35,6 +35,14 @@
 - [2026-12-21 23:18] ASSUMED (review): Notification capture uses a small Kotlin service of the app instead of notification_listener_service - because that package reads every app's notifications, keeps nothing while the app is closed and cannot filter before Dart (read in its source); advisor agreed 2026-12-21. Alternatives: use or fork the package.
 - [2026-12-21 23:18] ASSUMED (review): The receipt reader sits behind an interface returning text lines; Tesseract is the Android candidate and Apple's reader the iPhone candidate, chosen by VER-010 - because tesseract_ocr ignores its page options on Android and its iPhone packaging looks broken; advisor agreed 2026-12-21. Alternatives: rely on tesseract_ocr on both; own channel on both now.
 - [2026-12-21 23:18] ASSUMED (review): A passed reminder whose item is still open is listed in 'You may have missed' unless it is still in the tray or was opened - because the system cannot tell a dismissed reminder from one that never fired; advisor agreed 2026-12-21. Alternatives: call it missed only when proven, which no API allows.
+- [2026-12-21 23:35] ASSUMED (review): Receiving a shared file or image on iPhone moves to v1 (CAP-014); Android keeps it in step 1 - because it needs a native share extension (read in the package's source), which the spec places in v1; advisor agreed 2026-12-21. Alternatives: build the extension in step 1 and add its hours.
+- [2026-12-21 23:35] ASSUMED (review): Screenshots are always blocked on Android 7 to 12 - because one system flag there both hides the task-switcher picture (TRU-001) and blocks screenshots; advisor agreed 2026-12-21. Alternatives: allow both on those versions and weaken TRU-001.
+- [2026-12-21 23:35] ASSUMED (review): Reminders are a switch per bill, off by default for automatic charges; the amount tolerance of 30 % is fixed, not a setting - because ENG-012 already said 'only when asked' and no screen offered the tolerance; advisor agreed 2026-12-21. Alternatives: remind for every bill; add the tolerance to the bill form.
+- [2026-12-21 23:35] ASSUMED (review): Shipped capture templates and import presets change only with an app version - because DCN-021 and TRU-005 allow no request except rates; advisor agreed 2026-12-21. Alternatives: a template file the user imports by hand.
+- [2026-12-21 23:35] ASSUMED (review): Category groups start as essential, except Leisure as discretionary - because the column is required and only discretionary categories are questioned; advisor agreed 2026-12-21. Alternatives: nature empty on groups; all groups essential.
+- [2026-12-21 23:35] ASSUMED (review): Milestone A ends after four weekly matches with the old app, then 14 days with it closed - because the earlier exit and the weekly comparison excluded each other; advisor agreed 2026-12-21. Alternatives: count the weekly comparison as allowed during the 14 days.
+- [2026-12-21 23:35] ASSUMED (review): On Android a second short background job runs on demand after a captured message or a time-zone change (NFR-006 amended) - because NTF-006 could not fire with the app closed otherwise; advisor agreed 2026-12-21. Alternatives: a neutral native notice; wait for the daily task.
+- [2026-12-21 23:35] ASSUMED (review): Receipt photos are sealed under a key derived from the database key; the app keeps its own PIN as a slow hash - because DCN-026 and TRU-001 require both and 06 named no method; advisor agreed 2026-12-21. Alternatives: a separate key for photos.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -132,7 +140,8 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 <!-- /progress-block -->
 ### Blocked
 ### Needs input
-Everything below belongs to the user. Nothing in it was decided for them.
+Everything below belongs to the user. Where the spec had to say something meanwhile, the choice is reversible, sits
+in the Decisions Log as `ASSUMED (review)`, and is only text until code is written.
 
 - **`DCN-015`: which hours to plan against.** Ground plus step 1 is 662 / 1125 / 1916 hours, against about
   562 / 958 / 1641 accepted on 2026-11-29. Recommendation: commit to Ground and milestone A only, about 582 likely
@@ -145,6 +154,10 @@ Everything below belongs to the user. Nothing in it was decided for them.
   milestone A, with Android as the daily phone.
 - **Defaults to ratify**: the table in `docs/spec/07-delivery.md` §6, read once. The `DCN` items with status
   Default: 006, 010 to 014, 016, 018 to 020, 025 to 027.
+- **iPhone share sheet moved to v1** (`CAP-014`). Until then an iPhone user picks a photo or a file from inside the
+  app. Android keeps sharing in step 1. Bringing it back into step 1 adds a native iPhone piece and its hours.
+- **Screenshots of the app are always blocked on Android 7 to 12** (06 §6.4), because there the only switch that
+  hides amounts in the task switcher also blocks screenshots. The other choice: allow both on those versions.
 - **`ASSUMED (review)` entries** of the Decisions Log, to rewrite as AGREED or REJECTED.
 - `DCN-017`, licence and legal form. It does not block the build.
 
@@ -174,7 +187,7 @@ Everything below belongs to the user. Nothing in it was decided for them.
 
 ### Handoff — resume here (written 2026-12-21, cloud session)
 
-The spec is complete: `docs/spec/` 00 to 07, 293 items, checker at 0 findings. There is still no app code.
+The spec is complete: `docs/spec/` 00 to 07, 294 items, checker at 0 findings. There is still no app code.
 
 **What this session did**
 
@@ -182,7 +195,7 @@ The spec is complete: `docs/spec/` 00 to 07, 293 items, checker at 0 findings. T
 - Gave the checker a self-test (`tools/test_spec_lint.py`): one deliberate break per rule, 33 tests. It exposed two
   rules the checker lacked: an item in two packages, and a package in another phase than its items.
 - Four independent readers then reviewed the whole spec against itself and against the source of the pinned packages:
-  47 findings, some of them the same defect seen twice, all corrected in `caf8631`.
+  47 findings, some of them the same defect seen twice, corrected in `caf8631` and in the commit after the final check.
 
 **What was run, and what was not**
 

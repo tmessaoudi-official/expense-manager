@@ -30,7 +30,7 @@ not that they work together on a phone: that is `VER-001`.
 | Database | drift 2.36.0, drift_flutter 0.3.1, sqlite3 3.9.3 | Tables, queries, migrations, encryption (§5) | ✓ |
 | State and navigation | flutter_riverpod 3.5.0, riverpod_annotation 4.0.8, go_router 18.2.1 | | ✓ |
 | Reminders | flutter_local_notifications 23.2.0, timezone 0.11.2 | `ENG-012` | ✓ |
-| Background | workmanager 0.10.10 | One daily task | ✓ |
+| Background | workmanager 0.10.10 | One daily task, and one short job on demand (§8) | ✓ |
 | Receipts | image_picker 1.2.4, image 4.13.1, tesseract_ocr 0.6.0 (Android candidate) | `CAP-007`; see §6.2 | ✓ |
 | Files | file_picker 13.6.3, share_plus 13.3.1, receive_sharing_intent 1.9.0, path_provider 2.1.7 | Import, export, backup, sharing | ✓ |
 | Formats | csv 8.1.0, archive 4.7.1, xml 7.2.0 | CSV and Excel. The Excel packages were last published in 2024 and are not used: an Excel file is a zip of XML | ✓ |
@@ -40,7 +40,7 @@ not that they work together on a phone: that is `VER-001`.
 | Network | http 1.7.0 | Rates only (§7) | ✓ |
 | Generated code | drift_dev 2.36.0, riverpod_generator 4.0.10, freezed 4.0.3, json_serializable 6.15.2, build_runner 2.17.2 | Build time only | ✓ |
 | Used by generated code | freezed_annotation 3.1.0, json_annotation 4.12.0 | | ✓ |
-| Tests and lint | test 1.32.0, mocktail 1.0.5, very_good_analysis 11.1.0 | Build time only. `test` is one minor version behind on purpose: the newest one does not install beside this Flutter's own test package | ✓ |
+| Tests and lint | test 1.32.0, mocktail 1.0.5, very_good_analysis 11.1.0 | Build time only. `test` is an older version on purpose: the newest one does not install beside this Flutter's own test package | ✓ |
 
 For v1 and v2 only, not installed before: home_widget 0.11.0; powersync 2.6.5 and drift_sqlite_async 0.3.1.
 
@@ -173,9 +173,9 @@ test alters a column in a copy and requires the migration tests to notice (`FND-
 
 ### 5.4 More than one opener
 
-The daily task runs in its own Flutter engine, so it opens a second connection. Write-ahead logging and the busy
-timeout make that safe. Background writes are short, and every engine result can be recomputed, so a killed task loses
-nothing.
+The daily task and the short job of §6.1 run in a Flutter engine of their own, so each opens a second connection.
+Write-ahead logging and the busy timeout make that safe. Background writes are short, and every engine result can be
+recomputed, so a killed task loses nothing.
 
 ## 6. Native pieces
 
@@ -200,7 +200,7 @@ A Kotlin `NotificationListenerService` of about 200 lines, off until the user tu
    `PendingCapture.source_key` is unique, so a notification read twice is ignored, also after it was confirmed or
    dismissed.
 6. When the system connects the service, it also reads the notifications still in the tray, to catch what arrived in
-   between.
+   between, but none posted before capture was switched on.
 7. The queue holds at most 200 records and drops the oldest. Dropping is counted and shown in the capture settings, so
    a gap is never silent.
 8. Switching capture off disables the service, deletes the queue and its key, and deletes pending captures (`CAP-004`
@@ -229,8 +229,8 @@ quick add opens with the photo attached.
 
 Android receives it through receive_sharing_intent. On iPhone the same package needs a second program in the bundle, a
 share extension, and a shared storage group [Verified: read in its source]. That is a native iPhone piece, which this
-spec places in v1. In step 1 an iPhone user picks the photo or the file from inside the app. What the package leaves
-in shared storage is deleted after the import.
+spec places in v1 (`CAP-014`). In step 1 an iPhone user picks the photo or the file from inside the app. What the
+package leaves in shared storage is deleted after the import.
 
 ### 6.4 Screen privacy
 
@@ -291,7 +291,9 @@ terms page], so rates are fetched by each phone and never shipped with the app o
 1. **Everything is right when the app opens.** Background work only makes it right sooner. `NFR-006` acceptance 2
    tests the app with background work switched off.
 2. One daily task: fetch rates, move occurrences forward, recompute the horizon, check the ledger (`ENG-014`), top up
-   reminders, empty the capture queue. Each step stands alone and may be cut short.
+   reminders, empty the capture queue. Each step stands alone and may be cut short. On Android there is also one short
+   job on demand, started by a captured message (§6.1) or a time-zone change (§6.5). It empties the capture queue and
+   recomputes the reminders, nothing else. When it is late, the payment waits: nothing is lost and nothing is claimed.
 3. Android runs it once a day at a time it picks. On iPhone the system decides whether and when, for at most 30
    seconds, and the requested interval is ignored [Verified: read in the package's source, and Apple's documentation]
    [VERIFY: VER-008].
@@ -333,7 +335,8 @@ One file the user keeps wherever they like, readable on both platforms (`TRU-002
 5. **Tables inside:** every synced table; plus `Setting`, `CaptureTemplate` rows made by the user, and `FxRate`,
    because transactions point to its rows. **Left out:** `ScheduledNotification`, `PendingCapture`, `AskHistory`,
    `HorizonCache`, `CategoryWord` and the shipped reference tables, which are rebuilt or belong to one phone. The
-   lock's PIN is never in it. A test lists the tables of the schema and fails when one is named in neither list.
+   lock's PIN is never in it: after a restore on another phone the lock is off, and the app offers to set it again. A
+   test lists the tables of the schema and fails when one is named in neither list.
 6. The photos are opened on export and sealed again under the new phone's key on restore. Restored without photos, a
    receipt keeps what was read and shows "photo not in this backup".
 7. The passphrase is never stored and cannot be recovered. The backup screen says so before the first backup and asks

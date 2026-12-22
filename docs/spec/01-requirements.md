@@ -259,7 +259,8 @@ later are at feature level: a title, a phase and a short description.
 - **Data:** `ImportProfile`, `ImportBatch`
 - **Android:** Pick a CSV or Excel file of one account's movements, or share one to the app. A mapping screen
   appears the first time; later files from the same bank reuse the saved profile.
-- **iOS:** Same, through the Files picker. Receiving a file from another app's share sheet arrives in v1.
+- **iOS:** Same, through the Files picker. Receiving a file from another app's share sheet
+  arrives in v1.
 - **Acceptance:**
   1. Every test vector of `ENG-015` passes.
   2. Nothing is written before the user confirms the preview, which marks each line new, merge or duplicate.
@@ -329,8 +330,8 @@ later are at feature level: a title, a phase and a short description.
 - **Android:** From the add button: take a photo, pick one from the gallery, or share an image to the app. A
   reader that runs on the phone finds the shop, the date, the total, its currency, the VAT lines and the stamp
   duty. A review screen shows them with a proposed category, ready to confirm [VERIFY: VER-010].
-- **iOS:** Same, from inside the app; sharing an image to the app arrives in v1. Which reader runs on iPhone is
-  settled by the same test [VERIFY: VER-010].
+- **iOS:** Same, from inside the app; sharing an image to the app arrives in v1. Which reader runs on
+  iPhone is settled by the same test [VERIFY: VER-010].
 - **Acceptance:**
   1. Every test vector of `ENG-025` passes.
   2. When the reader found the total, the expense is saved in two taps after the photo: confirm the category,
@@ -388,7 +389,8 @@ later are at feature level: a title, a phase and a short description.
 - **Android:** Pick or share a CSV or Excel file in which each row names its own account, category and currency.
   Three steps follow: the columns, prefilled by a preset or a saved profile; the file's accounts and categories
   against the app's; the preview.
-- **iOS:** Same, through the Files picker. Receiving a file from another app's share sheet arrives in v1.
+- **iOS:** Same, through the Files picker. Receiving a file from another app's share sheet
+  arrives in v1.
 - **Acceptance:**
   1. Every test vector of `ENG-027` passes.
   2. Each account named in the file is mapped to an existing account or a new one, and has a currency, before
@@ -429,6 +431,11 @@ later are at feature level: a title, a phase and a short description.
   5. The app's backup file from that source is not read in the first build.
 - **Source:** DCN-023. Layout: [Unverified: one third-party page, https://scripts-coral-six.vercel.app/tools/money-manager;
   the publisher's help site refused automated reading on 2026-11-29]
+
+### CAP-014 — Receive a shared file or image on iPhone
+- **Phase:** v1
+- The app appears in the iPhone share sheet and takes an image, a CSV or an Excel file from it, as Android does in
+  step 1 (`CAP-002`, `CAP-007`, `CAP-012`).
 
 ## 4. Currencies
 

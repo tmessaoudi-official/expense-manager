@@ -485,10 +485,11 @@ If no: capture is not offered for that bank, and file import carries it.
 ### VER-003 — Capture survives real life
 - **Phase:** MVP-1
 - **Exit:** Over 7 days, with the app closed from the task switcher every evening and the phone restarted twice, the
-  number of payments in the queue equals the number in the bank app. Package WPK-024.
+  number of payments in the queue equals the number in the bank app, and the time between each payment and the app's
+  own notification is written down. Package WPK-024.
 
 If no: the user is told which battery setting to change, and the count of missed days is shown in the capture
-settings.
+settings. If only the notification is late, the payment waits in the list to confirm and the settings say so.
 
 ### VER-004 — A template made by the user works
 - **Phase:** MVP-1
@@ -679,6 +680,7 @@ spec. Arithmetic, legal facts and limits of the phones are not listed.
 | Typical category, typical payee | 3 full periods; 6 payments | ENG-016 | Fixed |
 | Unusual amount | 3.5 scaled deviations from the median, or 50 % when all others are alike | ENG-016 | Fixed |
 | New budget | Monthly, from day 1, no carry-over | BUD-002, BUD-004 | Setting |
+| Empty budget screen | Offers the three categories that cost the most | SCR-013 | Fixed |
 | Pace | Last 3 periods; silent in the first quarter; "runs out" from 3 days before the end | ENG-011 | Fixed |
 
 ### Coach, questions and worth-it
@@ -721,10 +723,12 @@ spec. Arithmetic, legal facts and limits of the phones are not listed.
 | Hide amounts | Off | TRU-004 | Setting |
 | Screenshots before Android 13 | Always blocked, so that the task switcher shows nothing | TRU-004, 06 §6.4 | Fixed |
 | Backup reminder | After 14 days | TRU-002 | Fixed |
+| Ledger check | Once a day | ENG-014 | Fixed |
 | Backup passphrase | At least 10 characters | 06 §10.1 | Fixed |
 | Photos | In a backup, yes; in an export, no | TRU-002, TRU-003 | Setting, asked each time |
 | Deleted rows | Purged after 90 days | 02 §12 | Fixed |
 | Language, theme | The phone's | FND-008 | Language is a setting; the theme follows the phone |
 | Week starts on | Monday | SET-002 | Setting |
+| First run asks for | The next income and up to three bills; each step can be skipped | SET-001, SCR-021 | Fixed |
 | Tabs | Home, Transactions, Plan, Insights, with the add button in the middle | SCR-001 | Fixed |
 | Home | Nearest low point first, then three insights | SCR-002 | Fixed |
