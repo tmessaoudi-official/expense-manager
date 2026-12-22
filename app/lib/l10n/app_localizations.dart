@@ -683,12 +683,6 @@ abstract class AppLocalizations {
   /// **'Vers quel compte ?'**
   String get pickDestination;
 
-  /// When a transfer has nowhere to go.
-  ///
-  /// In fr, this message translates to:
-  /// **'Aucun autre compte dans cette devise. Les virements entre deux devises arrivent bientôt.'**
-  String get noOtherAccount;
-
   /// Button after the categories offered.
   ///
   /// In fr, this message translates to:
@@ -1432,6 +1426,426 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Gris'**
   String get colourGrey;
+
+  /// Chip of the form, read aloud. The code of a currency.
+  ///
+  /// In fr, this message translates to:
+  /// **'Devise payée : {currency}'**
+  String purchaseCurrency(String currency);
+
+  /// What the bank took for a purchase in another currency.
+  ///
+  /// In fr, this message translates to:
+  /// **'Débité de {account}'**
+  String chargedAmount(String account);
+
+  /// What the bank gave for a refund in another currency.
+  ///
+  /// In fr, this message translates to:
+  /// **'Versé sur {account}'**
+  String creditedAmount(String account);
+
+  /// Title of the sheet where the amount of the bank is typed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Montant exact, lu sur le relevé'**
+  String get bankAmount;
+
+  /// Under the amount taken. The rate is like "1 € = 3,3353 DT".
+  ///
+  /// In fr, this message translates to:
+  /// **'Estimé à {rate}'**
+  String estimatedAt(String rate);
+
+  /// Under an estimated amount.
+  ///
+  /// In fr, this message translates to:
+  /// **'Touchez pour entrer le montant exact du relevé.'**
+  String get estimatedHint;
+
+  /// Under the amount, in place of an estimate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun taux connu : l’opération sera comptée quand il arrivera.'**
+  String get notConverted;
+
+  /// The second amount of a transfer between two currencies.
+  ///
+  /// In fr, this message translates to:
+  /// **'Arrivé sur {account}'**
+  String arrivedOn(String account);
+
+  /// In place of an amount that is missing.
+  ///
+  /// In fr, this message translates to:
+  /// **'À compléter'**
+  String get toFillIn;
+
+  /// On the button until the second amount of a transfer is there.
+  ///
+  /// In fr, this message translates to:
+  /// **'Entrez le montant arrivé'**
+  String get gapArrived;
+
+  /// On the button when a divided purchase has no rate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Entrez le montant débité'**
+  String get gapCharged;
+
+  /// Under the second amount. The rate is like "1 € = 3,3353 DT".
+  ///
+  /// In fr, this message translates to:
+  /// **'Taux obtenu : {rate}'**
+  String rateObtained(String rate);
+
+  /// Button that fills the second amount.
+  ///
+  /// In fr, this message translates to:
+  /// **'Calculer avec un taux'**
+  String get useRate;
+
+  /// Title of the sheet where a rate is typed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Taux appliqué'**
+  String get rateTitle;
+
+  /// Label of the field of a rate. Codes of currencies.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pour 1 {currency}, en {quote}'**
+  String rateFor(String currency, String quote);
+
+  /// Button, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Inverser les devises'**
+  String get rateSwap;
+
+  /// Under the field when it is not a rate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un nombre, par exemple 3,35'**
+  String get rateWrong;
+
+  /// What a conversion cost against the reference rate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Coût : {amount} ({percent} %)'**
+  String costIs(String amount, String percent);
+
+  /// The user got more than the reference rate gives.
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} de mieux que la référence ({percent} %)'**
+  String costBetter(String amount, String percent);
+
+  /// A conversion exactly at the reference rate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Au taux de référence : aucun coût'**
+  String get costNone;
+
+  /// Never zero when nothing is known (LED-006).
+  ///
+  /// In fr, this message translates to:
+  /// **'Coût inconnu : aucun taux de référence'**
+  String get costUnknown;
+
+  /// The cost and the fees in the same currency.
+  ///
+  /// In fr, this message translates to:
+  /// **'Avec les frais : {amount}'**
+  String costWithFees(String amount);
+
+  /// The rate a cost is measured against, its source and its date.
+  ///
+  /// In fr, this message translates to:
+  /// **'Référence : {rate}, {source}, {day}'**
+  String referenceRate(String rate, String source, String day);
+
+  /// Under a rate: where it is from and its date.
+  ///
+  /// In fr, this message translates to:
+  /// **'{source}, {day}'**
+  String rateIs(String source, String day);
+
+  /// How much older a rate is than the day it is used for.
+  ///
+  /// In fr, this message translates to:
+  /// **'{days, plural, one{la veille} other{{days} jours avant}}'**
+  String rateAge(int days);
+
+  /// Fees of a transfer or of a purchase in another currency.
+  ///
+  /// In fr, this message translates to:
+  /// **'Frais'**
+  String get feeAmount;
+
+  /// Button of the form.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter des frais'**
+  String get feeAdd;
+
+  /// Under a conversion.
+  ///
+  /// In fr, this message translates to:
+  /// **'Frais : {amount}'**
+  String feesAre(String amount);
+
+  /// Label of a free text. The app never offers a list (LED-006).
+  ///
+  /// In fr, this message translates to:
+  /// **'Comment avez-vous changé l’argent ?'**
+  String get exchangeMethod;
+
+  /// What was given and what was got.
+  ///
+  /// In fr, this message translates to:
+  /// **'{sent} contre {received}'**
+  String exchanged(String sent, String received);
+
+  /// Under a transfer between two currencies, in the list.
+  ///
+  /// In fr, this message translates to:
+  /// **'reçu {amount}'**
+  String received(String amount);
+
+  /// Under a transfer between two currencies, seen from the account that got it.
+  ///
+  /// In fr, this message translates to:
+  /// **'envoyé {amount}'**
+  String sentAmount(String amount);
+
+  /// Mark beside an amount that is a guess (CUR-003).
+  ///
+  /// In fr, this message translates to:
+  /// **'estimé'**
+  String get estimated;
+
+  /// Mark beside an amount without a rate (CUR-004).
+  ///
+  /// In fr, this message translates to:
+  /// **'non converti'**
+  String get unconverted;
+
+  /// Under a balance.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{Contient un montant estimé} other{Contient {count} montants estimés}}'**
+  String holdsEstimates(int count);
+
+  /// Under a balance.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{Une opération sans taux n’est pas comptée} other{{count} opérations sans taux ne sont pas comptées}}'**
+  String holdsUnconverted(int count);
+
+  /// Switch of the list of accounts.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir aussi le tout en {currency}'**
+  String combinedSwitch(String currency);
+
+  /// Above a total of several currencies. The rate with its source and date.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ensemble, à {rate}'**
+  String combinedAt(String rate);
+
+  /// Under the total.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{Un solde n’est pas compté : aucun taux connu} other{{count} soldes ne sont pas comptés : aucun taux connu}}'**
+  String combinedLeftOut(int count);
+
+  /// The balance of an account seen in another currency.
+  ///
+  /// In fr, this message translates to:
+  /// **'soit {amount}'**
+  String worth(String amount);
+
+  /// Title of the screen of the rates.
+  ///
+  /// In fr, this message translates to:
+  /// **'Devises et taux'**
+  String get ratesTitle;
+
+  /// Above the rates (CUR-002).
+  ///
+  /// In fr, this message translates to:
+  /// **'Ces taux servent à suivre votre propre budget. Votre banque en applique un autre.'**
+  String get ratesPurpose;
+
+  /// Section.
+  ///
+  /// In fr, this message translates to:
+  /// **'Taux connus'**
+  String get ratesInUse;
+
+  /// Section without anything.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un taux s’affichera ici quand vous utiliserez une deuxième devise.'**
+  String get ratesNone;
+
+  /// Under a currency.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun taux connu'**
+  String get rateMissing;
+
+  /// Button, and title of the form.
+  ///
+  /// In fr, this message translates to:
+  /// **'Saisir un taux'**
+  String get rateAdd;
+
+  /// Under the title of the form.
+  ///
+  /// In fr, this message translates to:
+  /// **'Il ne sert que si aucune source n’en donne un pour ce jour ou avant.'**
+  String get rateAddHelp;
+
+  /// Label of the first currency.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pour une unité de'**
+  String get rateBase;
+
+  /// Label of the second currency.
+  ///
+  /// In fr, this message translates to:
+  /// **'En'**
+  String get rateQuote;
+
+  /// Label of the field.
+  ///
+  /// In fr, this message translates to:
+  /// **'Taux'**
+  String get rateValue;
+
+  /// Label of the day of a rate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Jour'**
+  String get rateDay;
+
+  /// The currency everything can be seen in (CUR-004).
+  ///
+  /// In fr, this message translates to:
+  /// **'Devise commune'**
+  String get commonCurrency;
+
+  /// Under it.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pour voir le tout ensemble. Vos montants ne changent pas.'**
+  String get commonCurrencyHelp;
+
+  /// Source of a rate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Banque centrale de Tunisie'**
+  String get sourceBct;
+
+  /// Source of a rate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Banque centrale européenne'**
+  String get sourceEcb;
+
+  /// Source of a rate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Moyenne de plusieurs sources'**
+  String get sourceBlend;
+
+  /// Source of a rate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Saisi par vous'**
+  String get sourceUser;
+
+  /// A rate computed from two others.
+  ///
+  /// In fr, this message translates to:
+  /// **'{source}, par une autre devise'**
+  String sourceDerived(String source);
+
+  /// Section.
+  ///
+  /// In fr, this message translates to:
+  /// **'D’où viennent les taux'**
+  String get sourcesTitle;
+
+  /// Under the Tunisian central bank.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout ce qui touche au dinar.'**
+  String get sourceBctUse;
+
+  /// Under the European Central Bank.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les autres devises qu’elle publie.'**
+  String get sourceEcbUse;
+
+  /// Under the average.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les devises qu’aucune des deux ne publie.'**
+  String get sourceBlendUse;
+
+  /// Title of the list of conversions (CUR-005).
+  ///
+  /// In fr, this message translates to:
+  /// **'Coût des conversions'**
+  String get conversionsTitle;
+
+  /// The list before any.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos virements entre deux devises et vos achats à l’étranger apparaîtront ici, avec ce qu’ils ont coûté.'**
+  String get conversionsEmpty;
+
+  /// Above the list.
+  ///
+  /// In fr, this message translates to:
+  /// **'Comparé au taux de référence du jour.'**
+  String get conversionsHelp;
+
+  /// Title of the screen that lists every host.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce que l’application contacte'**
+  String get contactsTitle;
+
+  /// Above the list.
+  ///
+  /// In fr, this message translates to:
+  /// **'Une seule adresse, pour les taux de change. Vos comptes et vos opérations ne quittent jamais le téléphone.'**
+  String get contactsIntro;
+
+  /// Under an address.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce qui est envoyé : les codes de vos devises, la source du taux et les jours demandés.'**
+  String get contactsSends;
+
+  /// Under it.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quand : une fois par jour, quand vous ouvrez l’application, et quand vous utilisez une nouvelle devise.'**
+  String get contactsWhen;
+
+  /// Under it.
+  ///
+  /// In fr, this message translates to:
+  /// **'Comme pour toute adresse sur internet, ce service voit l’adresse de votre connexion.'**
+  String get contactsWho;
 }
 
 class _AppLocalizationsDelegate

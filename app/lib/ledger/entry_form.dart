@@ -37,7 +37,7 @@ final class FormPart {
 }
 
 /// What the form still needs before it can save, the most useful first.
-enum FormGap { amount, account, destination, parts }
+enum FormGap { amount, account, destination, other, parts }
 
 /// All that is typed in the form of an entry. It never changes: each key gives
 /// a new one, which is kept as a draft at once.
@@ -46,6 +46,10 @@ final class EntryForm {
   const new({
     required this.kind,
     this.amount = const TypedAmount(),
+    this.currency,
+    this.other = const TypedAmount(),
+    this.fee = const TypedAmount(),
+    this.method = '',
     this.accountId,
     this.toAccountId,
     this.categoryId,
@@ -60,15 +64,26 @@ final class EntryForm {
 
   /// The form of an entry that exists.
   factory of(Entry entry) => switch (entry) {
-    Payment(:final amount, :final splits) => EntryForm(
-      kind: amount.isNegative ? EntryKind.expense : EntryKind.income,
-      amount: TypedAmount.of(amount),
+    Payment(:final splits, :final foreign) => EntryForm(
+      kind: (foreign?.original ?? entry.amount).isNegative
+          ? EntryKind.expense
+          : EntryKind.income,
+      amount: TypedAmount.of(foreign?.original ?? entry.amount),
+      currency: foreign?.original.currency,
+      other: foreign?.status == FxStatus.realised
+          ? TypedAmount.of(entry.amount)
+          : const TypedAmount(),
+      fee: _feeOf(entry, entry.accountId),
       accountId: entry.accountId,
       categoryId: splits.length == 1 ? splits.single.categoryId : null,
       parts: splits.length == 1
           ? const []
           : [
-              for (final split in splits)
+              // In the currency that is typed, whatever the bank took.
+              for (final split
+                  in foreign == null
+                      ? splits
+                      : rescale(splits, foreign.original))
                 FormPart(
                   amount: TypedAmount.of(split.amount),
                   categoryId: split.categoryId,
@@ -84,6 +99,11 @@ final class EntryForm {
     Transfer() => EntryForm(
       kind: EntryKind.transfer,
       amount: TypedAmount.of(entry.sent),
+      other: entry.sent.currency.code == entry.received.currency.code
+          ? const TypedAmount()
+          : TypedAmount.of(entry.received),
+      fee: _feeOf(entry, entry.fromId),
+      method: entry.method ?? '',
       accountId: entry.fromId,
       toAccountId: entry.toId,
       day: entry.day,
@@ -103,6 +123,13 @@ final class EntryForm {
       return EntryForm(
         kind: EntryKind.values.byName(json['kind']! as String),
         amount: TypedAmount.read(json['amount']! as String),
+        currency: switch (json['currency']) {
+          final String code => Currency.of(code),
+          _ => null,
+        },
+        other: TypedAmount.read(json['other'] as String? ?? ''),
+        fee: TypedAmount.read(json['fee'] as String? ?? ''),
+        method: json['method'] as String? ?? '',
         accountId: json['account'] as String?,
         toAccountId: json['to'] as String?,
         categoryId: json['category'] as String?,
@@ -127,8 +154,34 @@ final class EntryForm {
     }
   }
 
+  /// The fee the form shows: the first one taken from this account.
+  static Fee? _firstFee(Entry? entry, String accountId) =>
+      entry?.fees.where((fee) => fee.accountId == accountId).firstOrNull;
+
+  static TypedAmount _feeOf(Entry entry, String accountId) =>
+      switch (_firstFee(entry, accountId)) {
+        Fee(:final amount) => TypedAmount.of(amount),
+        null => const TypedAmount(),
+      };
+
   final EntryKind kind;
+
+  /// What was paid, received or sent, in [currency].
   final TypedAmount amount;
+
+  /// The currency of [amount] when it is not the one of the account
+  /// (`CUR-003`). Never for a transfer.
+  final Currency? currency;
+
+  /// The second amount of an exchange: what arrived for a transfer
+  /// (`LED-006`), what the bank took for a purchase in another currency.
+  final TypedAmount other;
+
+  /// What was taken on top, in the currency of the account.
+  final TypedAmount fee;
+
+  /// How the user changed the money, in their own words.
+  final String method;
 
   /// Where money leaves from, or arrives for an income.
   final String? accountId;
@@ -153,6 +206,9 @@ final class EntryForm {
   /// Nothing worth keeping was typed.
   bool get isEmpty =>
       amount.isEmpty &&
+      other.isEmpty &&
+      fee.isEmpty &&
+      method.trim().isEmpty &&
       (categoryId == null || isGuess) &&
       parts.isEmpty &&
       payee.trim().isEmpty &&
@@ -163,6 +219,10 @@ final class EntryForm {
   String toDraft({required Day today}) => jsonEncode({
     'kind': kind.name,
     'amount': amount.saved,
+    'currency': currency?.code,
+    'other': other.saved,
+    'fee': fee.saved,
+    'method': method,
     'account': accountId,
     'to': toAccountId,
     'category': categoryId,
@@ -178,27 +238,78 @@ final class EntryForm {
     'tags': [...tags],
   });
 
-  /// What the parts leave of the amount, in the currency of the account.
+  /// The currency [amount] is typed in.
+  Currency currencyOn(Account account) => kind == EntryKind.transfer
+      ? account.currency
+      : currency ?? account.currency;
+
+  bool isForeignOn(Account account) =>
+      currencyOn(account).code != account.currency.code;
+
+  /// What a purchase in another currency takes from [account]: what the bank
+  /// said when it was typed, else what the [rates] of [day] tell. Only with an
+  /// amount.
+  ({Money amount, ForeignAmount foreign, AppliedRate? rate}) settledOn(
+    Account account, {
+    required List<FxRate> rates,
+    required Day day,
+  }) {
+    Money signed(Money money) => kind == EntryKind.expense ? -money : money;
+    final original = signed(amount.money(currencyOn(account)));
+    if (other.money(account.currency).isZero) {
+      return estimate(original, account.currency, rates: rates, day: day);
+    }
+    final charged = signed(other.money(account.currency));
+    final before = saved is Payment ? saved! as Payment : null;
+    return (
+      amount: charged,
+      rate: null,
+      // What the bank said keeps saying so.
+      foreign:
+          before?.foreign?.status == FxStatus.realised &&
+              before!.amount == charged &&
+              before.foreign!.original == original
+          ? before.foreign!
+          : ForeignAmount(
+              original: original,
+              status: FxStatus.realised,
+              source: FxSource.user,
+              rate: realisedRate(from: original, to: charged),
+            ),
+    );
+  }
+
+  /// What the parts leave of the amount, in the currency it is typed in.
   Money leftToAssign(Currency currency) => parts.fold(
     amount.money(currency),
     (left, part) => left - part.amount.money(currency),
   );
 
-  /// [accounts] are those that can be picked, by identifier.
-  FormGap? gap(Map<String, Account> accounts) {
+  /// [accounts] are those that can be picked, by identifier, and [rates] those
+  /// of the day.
+  FormGap? gap(
+    Map<String, Account> accounts, {
+    List<FxRate> rates = const [],
+    Day? today,
+  }) {
     final account = accounts[accountId];
     if (account == null) return FormGap.account;
-    if (amount.money(account.currency).isZero) return FormGap.amount;
+    final typedIn = currencyOn(account);
+    if (amount.money(typedIn).isZero) return FormGap.amount;
     if (kind == EntryKind.transfer) {
       final to = accounts[toAccountId];
-      return to == null ||
-              to.id == account.id ||
-              to.currency.code != account.currency.code
-          ? FormGap.destination
+      if (to == null || to.id == account.id) return FormGap.destination;
+      return to.currency.code != account.currency.code &&
+              other.money(to.currency).isZero
+          ? FormGap.other
           : null;
     }
-    return parts.isNotEmpty && !leftToAssign(account.currency).isZero
-        ? FormGap.parts
+    if (parts.isEmpty) return null;
+    if (!leftToAssign(typedIn).isZero) return FormGap.parts;
+    // What nobody knows cannot be divided.
+    return isForeignOn(account) &&
+            settledOn(account, rates: rates, day: day ?? today!).amount.isZero
+        ? FormGap.other
         : null;
   }
 
@@ -208,11 +319,15 @@ final class EntryForm {
     Map<String, Account> accounts, {
     required DateTime now,
     required Day today,
+    List<FxRate> rates = const [],
   }) {
-    final currency = accounts[accountId]!.currency;
+    final account = accounts[accountId]!;
+    final currency = currencyOn(account);
     final day = this.day ?? today;
+    final fees = _fees(account);
     if (kind == EntryKind.transfer) {
       final money = amount.money(currency);
+      final into = accounts[toAccountId]!.currency;
       final before = saved is Transfer ? saved! as Transfer : null;
       final arrival = before?.arrivalDay;
       return Transfer(
@@ -222,7 +337,11 @@ final class EntryForm {
         day: day,
         arrivalDay: arrival == null || arrival <= day ? null : arrival,
         sent: money,
-        received: money,
+        received: into.code == currency.code ? money : other.money(into),
+        method: into.code == currency.code || method.trim().isEmpty
+            ? null
+            : method.trim(),
+        fees: fees,
         note: note,
         tags: tags,
         source: before?.source ?? EntrySource.manual,
@@ -232,7 +351,11 @@ final class EntryForm {
     Money signed(TypedAmount typed) => kind == EntryKind.expense
         ? -typed.money(currency)
         : typed.money(currency);
-    final total = signed(amount);
+    final typed = signed(amount);
+    final settled = isForeignOn(account)
+        ? settledOn(account, rates: rates, day: day)
+        : null;
+    final total = settled?.amount ?? typed;
     final typedParts = parts.isEmpty
         ? [
             FormPart(
@@ -245,20 +368,32 @@ final class EntryForm {
             ),
           ]
         : parts;
+    var splits = [
+      for (final (index, part) in typedParts.indexed)
+        Split(
+          amount: parts.isEmpty ? typed : signed(part.amount),
+          categoryId: part.categoryId,
+          memo: part.memo,
+          source: _sourceOf(part, before, index),
+        ),
+    ];
+    if (settled != null) {
+      splits = _isDividedLike(before, total)
+          ? [
+              for (final (index, split) in splits.indexed)
+                split.of(before!.splits[index].amount),
+            ]
+          : rescale(splits, total);
+    }
     return Payment(
       id: before?.id,
       accountId: accountId!,
       day: day,
       amount: total,
-      splits: [
-        for (final (index, part) in typedParts.indexed)
-          Split(
-            amount: parts.isEmpty ? total : signed(part.amount),
-            categoryId: part.categoryId,
-            memo: part.memo,
-            source: _sourceOf(part, before, index),
-          ),
-      ],
+      splits: splits,
+      foreign: settled?.foreign,
+      fees: fees,
+      feeOfId: before?.feeOfId,
       payee: payee,
       note: note,
       tags: tags,
@@ -270,6 +405,33 @@ final class EntryForm {
       status: before?.status ?? EntryStatus.pending,
       source: before?.source ?? EntrySource.manual,
     );
+  }
+
+  /// Neither the total nor the parts moved: the cents stay where they are.
+  bool _isDividedLike(Payment? before, Money total) {
+    if (before == null || before.amount != total || parts.isEmpty) return false;
+    final earlier = EntryForm.of(before).parts;
+    return earlier.length == parts.length &&
+        [
+          for (final (index, part) in parts.indexed)
+            part.amount == earlier[index].amount,
+        ].every((isSame) => isSame);
+  }
+
+  /// The fee of the form, and those it does not show.
+  List<Fee> _fees(Account account) {
+    final before = switch (saved) {
+      Payment(:final accountId) => _firstFee(saved, accountId),
+      Transfer(:final fromId) => _firstFee(saved, fromId),
+      null => null,
+    };
+    final money = fee.money(account.currency);
+    return [
+      if (!money.isZero)
+        Fee(id: before?.id, accountId: account.id!, amount: money),
+      for (final other in saved?.fees ?? const <Fee>[])
+        if (other != before) other,
+    ];
   }
 
   /// A category that was not touched keeps saying who chose it.
@@ -285,21 +447,55 @@ final class EntryForm {
   /// Another kind of entry. A refund goes to the category of the purchase, so
   /// an expense keeps its categories when it becomes an income; the reverse
   /// makes no sense.
-  EntryForm withKind(EntryKind kind, {required Set<String> incomeCategories}) {
-    if (kind != EntryKind.expense) return copyWith(kind: kind);
-    return _withCategories((id) => !incomeCategories.contains(id))
+  EntryForm withKind(
+    EntryKind kind, {
+    required Set<String> incomeCategories,
+    required Account account,
+  }) {
+    // The two sides of an exchange are not those of a purchase.
+    final form =
+        (kind == EntryKind.transfer) == (this.kind == EntryKind.transfer)
+        ? this
+        : withCurrency(
+            account.currency,
+            account,
+          ).copyWith(fee: const TypedAmount(), other: const TypedAmount());
+    if (kind != EntryKind.expense) return form.copyWith(kind: kind);
+    return form
+        ._withCategories((id) => !incomeCategories.contains(id))
         .copyWith(kind: kind);
   }
 
-  /// The money is on [account]: only the decimals it has are kept.
+  /// The money is on [account]: only the decimals it has are kept, and what the
+  /// bank took is not known any more.
   EntryForm withAccount(Account account) => copyWith(
     accountId: account.id,
-    amount: amount.fitted(account.currency),
-    parts: [
-      for (final part in parts)
-        part.withAmount(part.amount.fitted(account.currency)),
-    ],
+    fee: fee.fitted(account.currency),
+    other: kind == EntryKind.transfer ? other : const TypedAmount(),
+  ).withCurrency(currency ?? account.currency, account);
+
+  /// The other account of a transfer. What arrived in another currency than the
+  /// one of [before] has to be typed again.
+  EntryForm withDestination(Account to, {Account? before}) => copyWith(
+    toAccountId: to.id,
+    other: before == null || before.currency.code == to.currency.code
+        ? other.fitted(to.currency)
+        : const TypedAmount(),
   );
+
+  /// The amount is in [currency]. The one of the [account] is no other one.
+  EntryForm withCurrency(Currency currency, Account account) {
+    final isSame = currency.code == account.currency.code;
+    final typedIn = kind == EntryKind.transfer ? account.currency : currency;
+    return copyWith(
+      currency: () => isSame || kind == EntryKind.transfer ? null : currency,
+      other: isSame && kind != EntryKind.transfer ? const TypedAmount() : null,
+      amount: amount.fitted(typedIn),
+      parts: [
+        for (final part in parts) part.withAmount(part.amount.fitted(typedIn)),
+      ],
+    );
+  }
 
   /// One part is no division.
   EntryForm withParts(List<FormPart> parts) => parts.length == 1
@@ -336,6 +532,10 @@ final class EntryForm {
   EntryForm copyWith({
     EntryKind? kind,
     TypedAmount? amount,
+    Currency? Function()? currency,
+    TypedAmount? other,
+    TypedAmount? fee,
+    String? method,
     String? accountId,
     String? toAccountId,
     String? Function()? categoryId,
@@ -348,6 +548,10 @@ final class EntryForm {
   }) => EntryForm(
     kind: kind ?? this.kind,
     amount: amount ?? this.amount,
+    currency: currency == null ? this.currency : currency(),
+    other: other ?? this.other,
+    fee: fee ?? this.fee,
+    method: method ?? this.method,
     accountId: accountId ?? this.accountId,
     toAccountId: toAccountId ?? this.toAccountId,
     categoryId: categoryId == null ? this.categoryId : categoryId(),
@@ -360,10 +564,14 @@ final class EntryForm {
     saved: saved,
   );
 
-  /// The same thing again, today.
+  /// The same thing again, today. The rate of the day is another one, so the
+  /// second amount of an exchange is not copied.
   EntryForm duplicate() => EntryForm(
     kind: kind,
     amount: amount,
+    currency: currency,
+    fee: fee,
+    method: method,
     accountId: accountId,
     toAccountId: toAccountId,
     categoryId: categoryId,

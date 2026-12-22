@@ -120,6 +120,9 @@ final class AppliedRate {
   /// Units of the target for one unit of the source.
   Decimal get value => significant(_numerator, _denominator);
 
+  /// Units of the source for one unit of the target.
+  Decimal get opposite => significant(_denominator, _numerator);
+
   AppliedRate _then(AppliedRate next) => AppliedRate._(
     numerator: _numerator * next._numerator,
     denominator: _denominator * next._denominator,

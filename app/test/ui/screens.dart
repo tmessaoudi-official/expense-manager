@@ -37,6 +37,7 @@ Future<void> Function(WidgetTester) _path(List<Object> steps) =>
       for (final step in steps) {
         final finder = switch (step) {
           final IconData icon => find.byIcon(icon),
+          final Type type => find.byType(type),
           _ => find.text(step as String),
         };
         // A list builds what is near only.
@@ -66,8 +67,32 @@ Future<void> Function(WidgetTester) _path(List<Object> steps) =>
 const IconData _profile = Icons.account_circle_outlined;
 const IconData _transactions = Icons.receipt_long_outlined;
 
-ScreenUnderTest _filled(String name, List<Object> path) =>
-    (name: name, view: StartView.ready, open: _path(path), ledger: fillLedger);
+ScreenUnderTest _filled(
+  String name,
+  List<Object> path, {
+  Future<void> Function(Store) ledger = fillLedger,
+}) => (name: name, view: StartView.ready, open: _path(path), ledger: ledger);
+
+/// The screens of a ledger that holds several currencies.
+final List<ScreenUnderTest> _currencyScreens = [
+  for (final (name, path) in <(String, List<Object>)>[
+    ('home, travels', []),
+    ('transactions, travels', [_transactions]),
+    ('a purchase abroad', [_transactions, 'Libreria']),
+    ('a purchase without a rate', [_transactions, 'Taxi Yoff']),
+    ('an exchange', [_transactions, Icons.swap_horiz]),
+    ('an exchange, rate', [_transactions, Icons.swap_horiz, TextButton]),
+    (
+      'accounts, combined',
+      [_profile, Icons.account_balance_outlined, SwitchListTile],
+    ),
+    ('rates', [_profile, Icons.currency_exchange]),
+    ('a rate', [_profile, Icons.currency_exchange, Icons.add]),
+    ('conversions', [_profile, Icons.sync_alt]),
+    ('contacts', [_profile, Icons.public]),
+  ])
+    _filled(name, path, ledger: fillTravels),
+];
 
 /// The screens of a ledger with something in it.
 final List<ScreenUnderTest> _ledgerScreens = [
@@ -106,6 +131,7 @@ final List<ScreenUnderTest> _ledgerScreens = [
 
 final List<ScreenUnderTest> screens = [
   ..._ledgerScreens,
+  ..._currencyScreens,
   (name: 'home', view: StartView.ready, open: _stay, ledger: null),
   (
     name: 'transactions',

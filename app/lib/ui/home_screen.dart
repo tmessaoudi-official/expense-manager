@@ -4,6 +4,7 @@ import 'package:expense_manager/ui/accounts/account_form.dart';
 import 'package:expense_manager/ui/accounts/accounts_screen.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/message.dart';
+import 'package:expense_manager/ui/rates/rate_words.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -79,6 +80,14 @@ class HomeView extends ConsumerWidget {
                             texts.pocketLocalOnly,
                             style: theme.textTheme.bodyMedium,
                           ),
+                        for (final doubt in doubtsOf(texts, [
+                          for (final held in accounts)
+                            if (!held.account.isArchived &&
+                                held.balance.currency.code ==
+                                    pocket.currency.code)
+                              held,
+                        ]))
+                          Text(doubt, style: theme.textTheme.bodyMedium),
                       ],
                     ),
                   ),

@@ -4,6 +4,7 @@ import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/entry_form.dart';
 import 'package:expense_manager/ledger/entry_memory.dart';
 import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/rates/rates.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/accounts/account_form.dart';
 import 'package:expense_manager/ui/entry/keypad.dart';
@@ -14,6 +15,9 @@ import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/look.dart';
 import 'package:expense_manager/ui/message.dart';
+import 'package:expense_manager/ui/rates/conversions_screen.dart';
+import 'package:expense_manager/ui/rates/rate_field.dart';
+import 'package:expense_manager/ui/rates/rate_words.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:store/store.dart';
@@ -44,6 +48,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
   bool _showsMore = false;
   final _payee = TextEditingController();
   final _note = TextEditingController();
+  final _method = TextEditingController();
   final _payeeFocus = FocusNode();
   final _otherFocus = FocusNode();
 
@@ -68,6 +73,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
   void dispose() {
     _payee.dispose();
     _note.dispose();
+    _method.dispose();
     _payeeFocus.dispose();
     _otherFocus.dispose();
     super.dispose();
@@ -79,17 +85,32 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     _form = form;
     _payee.text = form.payee;
     _note.text = form.note;
+    _method.text = form.method;
     _showsMore =
-        form.note.isNotEmpty || form.tags.isNotEmpty || form.parts.isNotEmpty;
+        form.note.isNotEmpty ||
+        form.tags.isNotEmpty ||
+        form.parts.isNotEmpty ||
+        !form.fee.isEmpty ||
+        form.method.isNotEmpty;
+    if (form.currency != null) _askRates();
+  }
+
+  /// Gets the rate of another currency for the day, when it is not here yet.
+  void _askRates() {
+    final form = _form!;
+    ref
+        .read(rateRefresherProvider)
+        .refresh(also: form.currency, day: form.day)
+        .ignore();
   }
 
   Future<void> _startNew() async {
     final memory = ref.read(entryMemoryProvider);
     EntryForm? draft;
-    String? account;
+    var start = const EntryForm(kind: EntryKind.expense);
     try {
       draft = await memory.draft();
-      account = await memory.lastAccount();
+      start = await memory.start();
       // Without what it remembers, the form starts empty. When the ledger
       // itself cannot be read, the screen says so.
       // ignore: avoid_catches_without_on_clauses
@@ -97,7 +118,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     if (!mounted) return;
     setState(() {
       _isDraft = draft != null;
-      _start(draft ?? EntryForm(kind: EntryKind.expense, accountId: account));
+      _start(draft ?? start);
     });
   }
 
@@ -107,11 +128,17 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
   }
 
   void _startOver() {
-    final account = _form!.accountId;
+    final EntryForm(:accountId, :currency) = _form!;
     ref.read(entryMemoryProvider).forget().ignore();
     setState(() {
       _isDraft = false;
-      _start(EntryForm(kind: EntryKind.expense, accountId: account));
+      _start(
+        EntryForm(
+          kind: EntryKind.expense,
+          accountId: accountId,
+          currency: currency,
+        ),
+      );
     });
   }
 
@@ -159,7 +186,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     _ => category.kind == CategoryKind.expense,
   };
 
-  Future<void> _save(Map<String, Account> accounts) async {
+  Future<void> _save(Map<String, Account> accounts, List<FxRate> rates) async {
     final form = _form!;
     final messenger = undoMessenger(context);
     final texts = context.texts;
@@ -172,6 +199,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
       accounts,
       now: ref.read(clockProvider)(),
       today: ref.read(todayProvider),
+      rates: rates,
     );
     late final String id;
     final (isNew, hasDraft) = (_isNew, _hasDraft);
@@ -183,7 +211,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
       // The entry is there. That the form remembers wrongly is no reason to say
       // it is not, or it would be saved twice.
       if (hasDraft) memory.forget().ignore();
-      memory.rememberAccount(form.accountId!).ignore();
+      memory.rememberUse(form).ignore();
       offerUndo(
         messenger,
         texts,
@@ -265,7 +293,20 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     final isTyping =
         (_payeeFocus.hasFocus || _otherFocus.hasFocus) &&
         MediaQuery.viewInsetsOf(context).bottom > 0;
-    final gap = current.gap(accounts);
+    final today = ref.watch(todayProvider);
+    final day = current.day ?? today;
+    final to = known[current.toAccountId];
+    final isExchange =
+        current.kind == EntryKind.transfer &&
+        to != null &&
+        to.currency.code != account.currency.code;
+    final isForeign = current.isForeignOn(account);
+    // Null while they are read: an estimate waits for them.
+    final rates = isExchange || isForeign
+        ? ref.watch(ratesProvider(day)).value
+        : const <FxRate>[];
+    final gap = current.gap(accounts, rates: rates ?? const [], today: today);
+    final typedIn = current.currencyOn(account);
     final fields = ListView(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       children: [
@@ -277,6 +318,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
             onChanged: (kind) => _change(
               _form!.withKind(
                 kind,
+                account: account,
                 incomeCategories: {
                   for (final category in categories)
                     if (category.kind == CategoryKind.income) category.id!,
@@ -285,7 +327,11 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
             ),
           ),
         const SizedBox(height: 8),
-        _amount(context, current, account),
+        _amount(context, current, typedIn),
+        if (isForeign && rates != null)
+          _charged(context, current, account, rates, day),
+        if (isExchange)
+          _arrived(context, current, account, to, rates ?? const [], day),
         const SizedBox(height: 8),
         _where(context, current, accounts),
         if (current.kind != EntryKind.transfer) ...[
@@ -293,27 +339,31 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
           if (current.parts.isEmpty)
             _categoryChips(context, current, categories)
           else
-            _partsTile(context, current, account.currency),
+            _partsTile(context, current, typedIn),
           const SizedBox(height: 8),
           _payeeField(context, current),
         ],
-        _more(context, current, account.currency),
+        _more(context, current, account, isExchange: isExchange),
         const SizedBox(height: 16),
       ],
     );
     final keypad = Keypad(
       amount: current.amount,
-      currency: account.currency,
+      currency: typedIn,
       onChanged: (amount) => _change(_form!.copyWith(amount: amount)),
     );
-    final left = current.leftToAssign(account.currency);
+    final left = current.leftToAssign(typedIn);
     final saving = SaveBar(
-      onSave: gap == null && !isSaving ? () => _save(accounts) : null,
+      onSave: gap == null && rates != null && !isSaving
+          ? () => _save(accounts, rates)
+          : null,
       label: switch (gap) {
         null => null,
         FormGap.amount => texts.gapAmount,
         FormGap.account => texts.gapAccount,
         FormGap.destination => texts.gapDestination,
+        FormGap.other when isExchange => texts.gapArrived,
+        FormGap.other => texts.gapCharged,
         FormGap.parts when left.isNegative => texts.tooMuch(
           context.money(-left),
         ),
@@ -390,7 +440,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     const SizedBox(width: 8),
   ];
 
-  Widget _amount(BuildContext context, EntryForm form, Account account) =>
+  Widget _amount(BuildContext context, EntryForm form, Currency currency) =>
       Semantics(
         liveRegion: true,
         label: context.texts.amount,
@@ -401,14 +451,154 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
             constraints: const BoxConstraints(minHeight: 56),
             child: Align(
               alignment: AlignmentDirectional.centerStart,
-              child: TypedAmountText(
-                amount: form.amount,
-                currency: account.currency,
-              ),
+              child: TypedAmountText(amount: form.amount, currency: currency),
             ),
           ),
         ),
       );
+
+  /// What a purchase in another currency takes from the account (`CUR-003`).
+  Widget _charged(
+    BuildContext context,
+    EntryForm form,
+    Account account,
+    List<FxRate> rates,
+    Day day,
+  ) {
+    final texts = context.texts;
+    final typedIn = form.currencyOn(account);
+    final today = ref.watch(todayProvider);
+    final settled = form.amount.money(typedIn).isZero
+        ? null
+        : form.settledOn(account, rates: rates, day: day);
+    final status = settled?.foreign.status;
+    return _SecondAmount(
+      title: form.kind == EntryKind.income
+          ? texts.creditedAmount(account.name)
+          : texts.chargedAmount(account.name),
+      money: status == null || status == FxStatus.unconverted
+          ? null
+          : settled!.amount.abs(),
+      lines: switch (settled) {
+        null => const [],
+        (:final rate?, amount: _, foreign: _) => [
+          texts.estimatedAt(context.rate(typedIn, account.currency, rate)),
+          context.sourceAndDay(rate, today: today),
+          texts.estimatedHint,
+        ],
+        _ when status == FxStatus.unconverted => [texts.notConverted],
+        _ => const [],
+      },
+      onTap: () =>
+          _typeOther(title: texts.bankAmount, currency: account.currency),
+    );
+  }
+
+  /// What arrived in another currency, and what it cost (`LED-006`).
+  Widget _arrived(
+    BuildContext context,
+    EntryForm form,
+    Account from,
+    Account to,
+    List<FxRate> rates,
+    Day day,
+  ) {
+    final texts = context.texts;
+    final sent = form.amount.money(from.currency);
+    final arrived = form.other.money(to.currency);
+    final yardstick = yardstickOf(
+      from: from.currency,
+      to: to.currency,
+      rates: rates,
+      day: day,
+    );
+    final fee = form.fee.money(from.currency);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _SecondAmount(
+          title: texts.arrivedOn(to.name),
+          money: arrived.isZero ? null : arrived,
+          placeholder: texts.toFillIn,
+          lines: sent.isZero || arrived.isZero
+              ? const []
+              : [
+                  texts.rateObtained(
+                    context.rateOf(
+                      from.currency,
+                      to.currency,
+                      value: realisedRate(from: sent, to: arrived),
+                      opposite: realisedRate(from: arrived, to: sent),
+                    ),
+                  ),
+                  ...context.cost(
+                    costOfTransfer(
+                      sent: sent,
+                      received: arrived,
+                      reference: yardstick,
+                      day: day,
+                      fees: [if (!fee.isZero) fee],
+                    ),
+                    from: from.currency,
+                    to: to.currency,
+                    today: ref.watch(todayProvider),
+                  ),
+                ],
+          onTap: () => _typeOther(
+            title: texts.arrivedOn(to.name),
+            currency: to.currency,
+          ),
+        ),
+        Wrap(
+          children: [
+            if (!sent.isZero)
+              TextButton(
+                onPressed: () async {
+                  final rate = await askRate(
+                    context,
+                    from: from.currency,
+                    to: to.currency,
+                    day: day,
+                    isLargerOne:
+                        yardstick == null ||
+                        AppliedRate.of(
+                              yardstick,
+                              from: from.currency,
+                              day: day,
+                            ).value >=
+                            Decimal.one,
+                  );
+                  if (rate == null) return;
+                  _change(
+                    _form!.copyWith(
+                      other: TypedAmount.of(rate.apply(sent, to.currency)),
+                    ),
+                  );
+                },
+                child: Text(texts.useRate),
+              ),
+            TextButton(
+              onPressed: () => openPage(context, const ConversionsScreen()),
+              child: Text(texts.conversionsTitle),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Future<void> _typeOther({
+    required String title,
+    required Currency currency,
+  }) async {
+    final amount = await askAmount(
+      context,
+      title: title,
+      currency: currency,
+      start: _form!.other,
+    );
+    if (amount != null) _change(_form!.copyWith(other: amount));
+  }
 
   /// The account, the other account of a transfer, and the day.
   Widget _where(
@@ -445,6 +635,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
             );
             if (picked == null) return;
             _change(_form!.withAccount(accounts[picked]!));
+            _askRates();
           },
         ),
         if (isTransfer)
@@ -461,17 +652,33 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
                 context,
                 accounts: [
                   for (final account in accounts.values)
-                    // Two currencies need an amount for each (LED-006).
-                    if (account.id != form.accountId &&
-                        account.currency.code == from?.currency.code)
-                      account,
+                    if (account.id != form.accountId) account,
                 ],
                 selected: form.toAccountId,
               );
-              if (picked != null) {
-                _change(_form!.copyWith(toAccountId: picked));
-              }
+              if (picked == null) return;
+              _change(_form!.withDestination(accounts[picked]!, before: to));
+              _askRates();
             },
+          ),
+        if (!isTransfer && from != null)
+          Semantics(
+            label: texts.purchaseCurrency(form.currencyOn(from).code),
+            excludeSemantics: true,
+            button: true,
+            child: ActionChip(
+              avatar: const Icon(Icons.currency_exchange, size: 18),
+              label: Text(form.currencyOn(from).code),
+              onPressed: () async {
+                final picked = await pickCurrency(
+                  context,
+                  selected: form.currencyOn(from),
+                );
+                if (picked == null) return;
+                _change(_form!.withCurrency(picked, from));
+                _askRates();
+              },
+            ),
           ),
         ActionChip(
           avatar: const Icon(Icons.event_outlined, size: 18),
@@ -491,6 +698,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
                 day: () => _isNew && chosen == today ? null : chosen,
               ),
             );
+            _askRates();
           },
         ),
       ],
@@ -629,8 +837,15 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     );
   }
 
-  Widget _more(BuildContext context, EntryForm form, Currency currency) {
+  Widget _more(
+    BuildContext context,
+    EntryForm form,
+    Account account, {
+    required bool isExchange,
+  }) {
     final texts = context.texts;
+    final currency = form.currencyOn(account);
+    final fee = form.fee.money(account.currency);
     if (!_showsMore) {
       return Align(
         alignment: AlignmentDirectional.centerStart,
@@ -654,9 +869,35 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
           decoration: InputDecoration(labelText: texts.note),
           onChanged: (note) => _change(_form!.copyWith(note: note)),
         ),
+        if (isExchange) ...[
+          const SizedBox(height: 8),
+          TextField(
+            controller: _method,
+            focusNode: _otherFocus,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(labelText: texts.exchangeMethod),
+            onChanged: (method) => _change(_form!.copyWith(method: method)),
+          ),
+        ],
         const SizedBox(height: 8),
         Chips(
           children: [
+            if (form.kind == EntryKind.transfer || form.isForeignOn(account))
+              ActionChip(
+                avatar: const Icon(Icons.toll_outlined, size: 18),
+                label: Text(
+                  fee.isZero ? texts.feeAdd : texts.feesAre(context.money(fee)),
+                ),
+                onPressed: () async {
+                  final typed = await askAmount(
+                    context,
+                    title: texts.feeAmount,
+                    currency: account.currency,
+                    start: form.fee,
+                  );
+                  if (typed != null) _change(_form!.copyWith(fee: typed));
+                },
+              ),
             for (final tag in form.tags)
               InputChip(
                 label: Text(tag),
@@ -689,6 +930,48 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
           ],
         ),
       ],
+    );
+  }
+}
+
+/// The other amount of an exchange, under the one of the keypad.
+class _SecondAmount extends StatelessWidget {
+  const new({
+    required this.title,
+    required this.money,
+    required this.lines,
+    required this.onTap,
+    this.placeholder,
+  });
+
+  final String title;
+  final Money? money;
+  final String? placeholder;
+  final List<String> lines;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final (money, placeholder) = (this.money, this.placeholder);
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text(title),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (money != null)
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: MoneyText(money, style: theme.textTheme.titleLarge),
+            )
+          else if (placeholder != null)
+            Text(placeholder, style: theme.textTheme.titleLarge),
+          for (final line in lines) Text(line),
+        ],
+      ),
+      trailing: const Icon(Icons.edit_outlined),
+      onTap: onTap,
     );
   }
 }

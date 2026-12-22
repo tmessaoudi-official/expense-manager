@@ -169,7 +169,10 @@ class EntryTile extends ConsumerWidget {
         held.account.id: held.account.name,
     };
     final (icon, colour, title, details, money, isIn) = switch (entry) {
-      Payment(:final splits, :final payee, :final amount) => () {
+      Payment(:final splits, :final payee, :final foreign) => () {
+        final isWaiting = foreign?.status == FxStatus.unconverted;
+        // Without a rate, what is known is what was paid.
+        final amount = isWaiting ? foreign!.original : entry.amount;
         final category = splits.length == 1
             ? categories[splits.single.categoryId]
             : null;
@@ -183,6 +186,10 @@ class EntryTile extends ConsumerWidget {
           [
             if (payee != null) name,
             if (accountId == null) ?accounts[entry.accountId],
+            if (foreign != null && !isWaiting)
+              context.money(foreign.original.abs()),
+            if (isWaiting) texts.unconverted,
+            if (foreign?.status == FxStatus.estimated) texts.estimated,
           ],
           amount,
           !amount.isNegative,
@@ -192,7 +199,15 @@ class EntryTile extends ConsumerWidget {
         LookIcon.transfer,
         LookColour.grey,
         texts.kindTransfer,
-        [texts.fromTo(accounts[fromId] ?? '', accounts[toId] ?? '')],
+        [
+          texts.fromTo(accounts[fromId] ?? '', accounts[toId] ?? ''),
+          if (sent.currency.code != received.currency.code)
+            // Beside the amount that is shown, the other one.
+            switch (accountId == toId) {
+              true => texts.sentAmount(context.money(sent)),
+              false => texts.received(context.money(received)),
+            },
+        ],
         accountId == toId
             ? received
             : accountId == fromId

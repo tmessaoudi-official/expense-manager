@@ -29,12 +29,14 @@ extension Formats on BuildContext {
 
   /// An amount inside a sentence. Among words read from right to left it is
   /// held together, or its sign would go to the other side.
-  String money(Money money) {
-    final written = formatMoney(money, locale: moneyLocale);
-    return Directionality.of(this) == TextDirection.rtl
-        ? '\u2066$written\u2069'
-        : written;
-  }
+  String money(Money money) =>
+      together(formatMoney(money, locale: moneyLocale));
+
+  /// Figures inside a sentence, held together from left to right.
+  String together(String written) =>
+      Directionality.of(this) == TextDirection.rtl
+      ? '\u2066$written\u2069'
+      : written;
 
   /// "Aujourd'hui", "Hier", or the day in words. The year only when it is not
   /// this one.
@@ -58,9 +60,12 @@ extension Formats on BuildContext {
         : DateFormat.yMMMd(language).format(date);
   }
 
-  String currencyName(Currency currency) => toBeginningOfSentenceCase(
-    language == 'fr' ? currency.nameFr : currency.nameEn, // not shown: a code
-  );
+  String currencyName(Currency currency) =>
+      toBeginningOfSentenceCase(currencyInside(currency));
+
+  /// Its name in the middle of a sentence.
+  String currencyInside(Currency currency) =>
+      language == 'fr' ? currency.nameFr : currency.nameEn; // not shown: a code
 }
 
 /// An amount in digits of equal width, so that a column of them lines up.

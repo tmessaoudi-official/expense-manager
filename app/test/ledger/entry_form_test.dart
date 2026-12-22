@@ -67,7 +67,7 @@ void main() {
     expect(form.leftToAssign(eur), Money(100, eur));
     form = form.copyWith(kind: EntryKind.transfer);
     expect(form.gap(accounts), FormGap.destination);
-    for (final wrong in ['courant', 'dinars', 'gone']) {
+    for (final wrong in ['courant', 'gone']) {
       expect(
         form.copyWith(toAccountId: wrong).gap(accounts),
         FormGap.destination,
@@ -236,5 +236,227 @@ void main() {
     ).withAccount(accounts['courant']!);
     expect((form.amount.saved, form.accountId), ('14.56', 'courant'));
     expect(form.parts.single.amount.saved, '14.56');
+  });
+
+  group('two currencies:', () {
+    final usd = Currency.of('USD');
+    final rates = [
+      FxRate(
+        id: 'bct',
+        base: eur,
+        quote: tnd,
+        value: Decimal.parse('3.3353'),
+        day: Day(2026, 3, 2),
+        provider: FxProvider.bct,
+      ),
+      FxRate(
+        id: 'ecb',
+        base: eur,
+        quote: usd,
+        value: Decimal.parse('1.1'),
+        day: Day(2026, 3, 2),
+        provider: FxProvider.ecb,
+      ),
+    ];
+    Entry saved(EntryForm form, {List<FxRate>? known}) =>
+        form.toEntry(accounts, now: now, today: today, rates: known ?? rates);
+    final exchange = EntryForm(
+      kind: EntryKind.transfer,
+      amount: typed(10000),
+      accountId: 'courant',
+      toAccountId: 'dinars',
+      other: typed(330000, tnd),
+      fee: typed(250),
+      method: ' au guichet ',
+    );
+    final abroad = EntryForm(
+      kind: EntryKind.expense,
+      amount: typed(5500, usd),
+      currency: usd,
+      accountId: 'courant',
+      categoryId: 'food',
+    );
+
+    test('a transfer needs what arrived, never a rate', () {
+      expect(
+        exchange.copyWith(other: const TypedAmount()).gap(accounts),
+        FormGap.other,
+      );
+      expect(exchange.gap(accounts), isNull);
+      final moved = saved(exchange, known: const []) as Transfer;
+      expect(
+        (moved.sent, moved.received, moved.method),
+        (Money(10000, eur), Money(330000, tnd), 'au guichet'),
+      );
+      expect(moved.fees.single.amount, Money(250, eur));
+      expect(moved.problems, isEmpty);
+    });
+
+    test('a change of account asks again for what arrived elsewhere', () {
+      final livret = accounts['livret']!;
+      final dinars = accounts['dinars']!;
+      expect(
+        exchange.withDestination(livret, before: dinars).other.isEmpty,
+        isTrue,
+      );
+      expect(
+        exchange.withDestination(dinars, before: dinars).other,
+        exchange.other,
+      );
+      final same =
+          saved(exchange.withDestination(livret, before: dinars)) as Transfer;
+      expect((same.received, same.method), (Money(10000, eur), null));
+      // Dinars have three decimals, euros two.
+      final back = exchange
+          .withAccount(dinars)
+          .copyWith(amount: typed(1234567, tnd))
+          .withAccount(livret);
+      expect(back.amount.money(eur), Money(123456, eur));
+    });
+
+    test('a purchase abroad is an estimate until the bank says', () {
+      final guessed = saved(abroad) as Payment;
+      expect(guessed.amount, Money(-5000, eur));
+      expect(guessed.splits.single.amount, Money(-5000, eur));
+      expect(guessed.foreign!.original, Money(-5500, usd));
+      expect(guessed.foreign!.status, FxStatus.estimated);
+
+      final told = saved(abroad.copyWith(other: typed(5123))) as Payment;
+      expect(told.amount, Money(-5123, eur));
+      expect(
+        (told.foreign!.status, told.foreign!.source),
+        (FxStatus.realised, FxSource.user),
+      );
+      expect(told.problems, isEmpty);
+
+      final unknown = saved(abroad, known: const []) as Payment;
+      expect(unknown.foreign!.status, FxStatus.unconverted);
+      expect(unknown.problems, isEmpty);
+
+      final refund = saved(abroad.copyWith(kind: EntryKind.income)) as Payment;
+      expect(
+        (refund.amount, refund.foreign!.original),
+        (Money(5000, eur), Money(5500, usd)),
+      );
+    });
+
+    test('its parts are typed in its currency, and keep their cents', () {
+      final divided = abroad.copyWith(
+        categoryId: () => null,
+        parts: [
+          FormPart(amount: typed(1833, usd), categoryId: 'food'),
+          FormPart(amount: typed(1833, usd), categoryId: 'home'),
+          FormPart(amount: typed(1834, usd), categoryId: 'gift'),
+        ],
+      );
+      expect(divided.gap(accounts, rates: rates, today: today), isNull);
+      expect(divided.gap(accounts, today: today), FormGap.other);
+      final entry = saved(divided) as Payment;
+      expect(entry.problems, isEmpty);
+      final before = Payment(
+        id: 'x',
+        accountId: entry.accountId,
+        day: today,
+        amount: entry.amount,
+        // The cent is not where the shares would put it.
+        splits: [
+          for (final (index, minor) in [-1667, -1667, -1666].indexed)
+            entry.splits[index].of(Money(minor, eur)),
+        ],
+        foreign: entry.foreign,
+      );
+      final again = saved(EntryForm.of(before)) as Payment;
+      expect(
+        [for (final split in again.splits) split.amount.minor],
+        [-1667, -1667, -1666],
+      );
+    });
+
+    test('an entry opens as it was typed', () {
+      final foreign = EntryForm.of(saved(abroad.copyWith(other: typed(5123))));
+      expect(
+        (foreign.amount, foreign.currency, foreign.other),
+        (typed(5500, usd), usd, typed(5123)),
+      );
+      expect(EntryForm.of(saved(abroad)).other.isEmpty, isTrue);
+      final moved = EntryForm.of(saved(exchange));
+      expect(
+        (moved.other, moved.fee, moved.method),
+        (exchange.other, exchange.fee, 'au guichet'),
+      );
+      // What the bank said is not said by the user when nothing changes.
+      final fromBank = Payment(
+        id: 'b',
+        accountId: 'courant',
+        day: today,
+        amount: Money(-5123, eur),
+        splits: [Split(amount: Money(-5123, eur))],
+        foreign: ForeignAmount(
+          original: Money(-5500, usd),
+          status: FxStatus.realised,
+          source: FxSource.statement,
+        ),
+      );
+      final kept = saved(EntryForm.of(fromBank)) as Payment;
+      expect(kept.foreign!.source, FxSource.statement);
+    });
+
+    test('the currency of the account is no other currency', () {
+      expect(abroad.withCurrency(eur, accounts['courant']!).currency, isNull);
+      final yen = abroad
+          .copyWith(amount: typed(1234, usd), other: typed(1000))
+          .withCurrency(Currency.of('JPY'), accounts['courant']!);
+      expect(yen.amount.saved, '12');
+      // On another account the bank took another amount.
+      expect(
+        abroad
+            .copyWith(other: typed(1))
+            .withAccount(accounts['dinars']!)
+            .other
+            .isEmpty,
+        isTrue,
+      );
+      final moved = abroad.withKind(
+        EntryKind.transfer,
+        incomeCategories: const {},
+        account: accounts['courant']!,
+      );
+      expect(moved.currency, isNull);
+    });
+
+    test('a draft brings all of it back', () {
+      final draft = EntryForm.read(
+        abroad
+            .copyWith(other: typed(5123), fee: typed(99), method: 'x')
+            .toDraft(today: today),
+        today: today,
+      )!;
+      expect(
+        (draft.currency, draft.other, draft.fee, draft.method),
+        (usd, typed(5123), typed(99), 'x'),
+      );
+    });
+
+    test('a fee the form does not show is kept', () {
+      final before = Transfer(
+        id: 't',
+        fromId: 'courant',
+        toId: 'dinars',
+        day: today,
+        sent: Money(10000, eur),
+        received: Money(330000, tnd),
+        fees: [
+          Fee(id: 'f1', accountId: 'dinars', amount: Money(5000, tnd)),
+          Fee(id: 'f2', accountId: 'courant', amount: Money(250, eur)),
+        ],
+      );
+      final form = EntryForm.of(before);
+      expect(form.fee, typed(250));
+      List<(String?, int)> fees(EntryForm form) => [
+        for (final fee in saved(form).fees) (fee.id, fee.amount.minor),
+      ];
+      expect(fees(form.copyWith(fee: typed(300))), [('f2', 300), ('f1', 5000)]);
+      expect(fees(form.copyWith(fee: const TypedAmount())), [('f1', 5000)]);
+    });
   });
 }

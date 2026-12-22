@@ -4,9 +4,11 @@ library;
 
 export 'package:decimal/decimal.dart' show Decimal;
 
+export 'src/fx/combined.dart';
 export 'src/fx/conversion.dart';
 export 'src/fx/cost.dart';
 export 'src/fx/rate_feed.dart';
+export 'src/fx/typed_rate.dart';
 export 'src/ledger/balances.dart';
 export 'src/ledger/entry.dart';
 export 'src/ledger/foreign.dart';

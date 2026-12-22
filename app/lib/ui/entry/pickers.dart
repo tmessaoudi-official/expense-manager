@@ -51,38 +51,26 @@ Future<String?> pickAccount(
   String? selected,
 }) => _sheet(
   context,
-  accounts.isEmpty
-      ? Builder(
-          builder: (context) => Padding(
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
-            child: Text(
-              context.texts.noOtherAccount,
-              style: Theme.of(context).textTheme.bodyLarge,
+  ListView(
+    shrinkWrap: true,
+    padding: const EdgeInsets.only(bottom: 16),
+    children: [
+      for (final account in accounts)
+        Builder(
+          builder: (context) => ListTile(
+            leading: LookBadge(
+              icon: accountIcon(account.type),
+              colour: LookColour.blue,
             ),
+            title: Text(account.name),
+            subtitle: Text(context.currencyName(account.currency)),
+            selected: account.id == selected,
+            trailing: account.id == selected ? const Icon(Icons.check) : null,
+            onTap: () => Navigator.of(context).pop(account.id),
           ),
-        )
-      : ListView(
-          shrinkWrap: true,
-          padding: const EdgeInsets.only(bottom: 16),
-          children: [
-            for (final account in accounts)
-              Builder(
-                builder: (context) => ListTile(
-                  leading: LookBadge(
-                    icon: accountIcon(account.type),
-                    colour: LookColour.blue,
-                  ),
-                  title: Text(account.name),
-                  subtitle: Text(context.currencyName(account.currency)),
-                  selected: account.id == selected,
-                  trailing: account.id == selected
-                      ? const Icon(Icons.check)
-                      : null,
-                  onTap: () => Navigator.of(context).pop(account.id),
-                ),
-              ),
-          ],
         ),
+    ],
+  ),
 );
 
 /// The identifier of the category picked among [kinds], or null.

@@ -90,6 +90,20 @@ final class IdentityRepository {
         );
       });
 
+  /// Everything can be seen in [currency] from now on (`CUR-004`). No amount
+  /// changes.
+  Future<void> reportIn(Currency currency, Change change) =>
+      (_db.update(_db.memberTable)..where(
+            (row) =>
+                row.role.equalsValue(MemberRole.owner) & row.deletedAt.isNull(),
+          ))
+          .write(
+            MemberTableCompanion(
+              reportingCurrency: Value(currency.code),
+              updatedAt: Value(change.at),
+            ),
+          );
+
   Person _of(MemberRow row) => Person(
     id: row.id,
     householdId: row.householdId,

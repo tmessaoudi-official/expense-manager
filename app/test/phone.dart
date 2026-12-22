@@ -208,6 +208,9 @@ final class _LongAppLocalizations implements AppLocalizations {
   Object? noSuchMethod(Invocation invocation) {
     final name = RegExp('"(.*)"').firstMatch('${invocation.memberName}')![1];
     var text = _texts[name]! as String;
+    // Of the forms of a plural, the one for many.
+    final many = RegExp(r'other\{(.*)\}\}$').firstMatch(text);
+    if (many != null) text = many[1]!;
     for (final value in invocation.positionalArguments) {
       text = text.replaceFirst(RegExp(r'\{\w+\}'), '$value');
     }

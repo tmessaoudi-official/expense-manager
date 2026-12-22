@@ -8,6 +8,9 @@ import 'package:expense_manager/ui/categories/payees_screen.dart';
 import 'package:expense_manager/ui/form.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
+import 'package:expense_manager/ui/rates/contacts_screen.dart';
+import 'package:expense_manager/ui/rates/conversions_screen.dart';
+import 'package:expense_manager/ui/rates/rates_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -38,6 +41,9 @@ class SettingsScreen extends ConsumerWidget {
               texts.payeesTitle,
               const PayeesScreen(),
             ),
+            (Icons.currency_exchange, texts.ratesTitle, const RatesScreen()),
+            (Icons.sync_alt, texts.conversionsTitle, const ConversionsScreen()),
+            (Icons.public, texts.contactsTitle, const ContactsScreen()),
           ])
             LedgerTile(
               leading: Icon(icon),

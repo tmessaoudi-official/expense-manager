@@ -21,6 +21,42 @@ final conversionsProvider = StreamProvider.autoDispose<List<Entry>>(
   retry: (_, _) => null,
 );
 
+/// Every currency of an account, of a purchase, and the common one.
+// The type of a provider that goes away is not exported.
+// ignore: specify_nonobvious_property_types
+final currenciesInUseProvider = FutureProvider.autoDispose<Set<Currency>>((
+  ref,
+) async {
+  ref
+    ..watch(accountsProvider)
+    ..watch(ownerProvider);
+  final today = ref.watch(todayProvider);
+  final needed = await ref.watch(storeProvider).rates.needed(today);
+  return needed.currencies;
+}, retry: (_, _) => null);
+
+/// Preferences of this phone.
+final settingsProvider = StreamProvider<Map<String, String>>(
+  (ref) => ref.watch(storeProvider).settings.watchAll(),
+  retry: (_, _) => null,
+);
+
+/// Whether the accounts are also shown in the common currency. Off until it is
+/// asked for (`CUR-001`).
+final seesAllInOneProvider = Provider<bool>(
+  (ref) => ref.watch(settingsProvider).value?[_allInOne] == 'yes',
+);
+const _allInOne = 'accounts.combined';
+
+Future<void> showAllInOne(WidgetRef ref, {required bool isOn}) => ref
+    .read(storeProvider)
+    .settings
+    .write(
+      _allInOne,
+      isOn ? 'yes' : 'no',
+      now: ref.read(clockProvider)().toUtc(),
+    );
+
 /// The codes of the currencies of the accounts, such as "EUR,TND".
 final currenciesProvider = Provider<String>((ref) {
   final accounts = ref.watch(accountsProvider).value ?? const [];

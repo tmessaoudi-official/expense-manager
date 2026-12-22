@@ -1,0 +1,70 @@
+import 'package:engines/engines.dart';
+import 'package:test/test.dart';
+
+final Currency eur = Currency.of('EUR');
+final Currency tnd = Currency.of('TND');
+final Currency usd = Currency.of('USD');
+final Currency xof = Currency.of('XOF');
+final Day day = Day(2026, 12, 22);
+
+FxRate rate(String id, Currency quote, String value, FxProvider provider) =>
+    FxRate(
+      id: id,
+      base: eur,
+      quote: quote,
+      value: Decimal.parse(value),
+      day: Day(2026, 12, 18),
+      provider: provider,
+    );
+
+final List<FxRate> rates = [
+  rate('bct', tnd, '3.2', FxProvider.bct),
+  rate('ecb', usd, '1.1', FxProvider.ecb),
+];
+
+void main() {
+  test('CUR-004: a combined total says what it leaves out', () {
+    final seen = combine(
+      [Money(10000, eur), Money(320000, tnd), Money(5000, xof), Money(0, xof)],
+      eur,
+      rates: rates,
+      day: day,
+    );
+    expect(seen.total, Money(20000, eur));
+    expect(seen.leftOut, 1);
+    expect(seen.rates.keys, ['TND']);
+    expect(seen.rates['TND']!.ageInDays, 4);
+    expect(combine(const [], eur, rates: rates, day: day).total, Money(0, eur));
+  });
+
+  test('the yardstick shown is the one that is kept', () {
+    FxRate? of(Currency from, Currency to) =>
+        yardstickOf(from: from, to: to, rates: rates, day: day);
+    expect(of(tnd, eur)!.id, 'bct');
+    expect(of(xof, eur), isNull);
+    final derived = of(usd, tnd)!;
+    expect(derived.kind, RateKind.derived);
+    expect('${derived.value}', '2.909090909');
+  });
+
+  test('a rate reads both ways', () {
+    final applied = selectRate(from: tnd, to: eur, rates: rates, day: day)!;
+    expect(('${applied.value}', '${applied.opposite}'), ('0.3125', '3.2'));
+  });
+
+  test('a rate is typed with a point or a comma', () {
+    for (final (text, value) in [
+      ('3,3353', '3.3353'),
+      (' 3.3353 ', '3.3353'),
+      ('655,957', '655.957'),
+      ('0,0015', '0.0015'),
+      ('٣٫٣٥', '3.35'),
+      ('3', '3'),
+    ]) {
+      expect('${parseRate(text)}', value, reason: text);
+    }
+    for (final text in ['', '0', '0,000', '3,', ',3', '-3', '3 3', '1.2.3']) {
+      expect(parseRate(text), isNull, reason: text);
+    }
+  });
+}

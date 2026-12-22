@@ -117,6 +117,21 @@ ConversionCost _cost({
   );
 }
 
+/// What a conversion made on [day] would be measured against, before it is
+/// saved. The store keeps the same one.
+FxRate? yardstickOf({
+  required Currency from,
+  required Currency to,
+  required List<FxRate> rates,
+  required Day day,
+}) {
+  final rate = selectRate(from: from, to: to, rates: rates, day: day);
+  if (rate == null) return null;
+  return rate.id == null
+      ? FxRate.derived(rate, from: from, to: to)
+      : rates.firstWhere((stored) => stored.id == rate.id);
+}
+
 /// The rate the user got: [to] divided by [from], in major units.
 Decimal realisedRate({required Money from, required Money to}) => significant(
   BigInt.from(to.minor).abs() * powerOfTen(from.currency.storageExponent),

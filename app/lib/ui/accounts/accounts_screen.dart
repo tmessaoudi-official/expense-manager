@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/rates/rates.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/accounts/account_form.dart';
 import 'package:expense_manager/ui/entry/entry_list.dart';
@@ -10,6 +11,7 @@ import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/look.dart';
 import 'package:expense_manager/ui/message.dart';
+import 'package:expense_manager/ui/rates/rate_words.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:store/store.dart';
@@ -74,8 +76,31 @@ class _List extends ConsumerWidget {
       for (final held in open)
         if (held.balance.currency.code == pocket.currency.code) held,
     ];
+    final today = ref.watch(todayProvider);
+    final common = ref.watch(ownerProvider).value?.reportingCurrency;
+    // One currency, and it is the common one: there is nothing to put together.
+    final canCombine =
+        common != null &&
+        pockets.any((pocket) => pocket.currency.code != common.code);
+    final rates = canCombine && ref.watch(seesAllInOneProvider)
+        ? ref.watch(ratesProvider(today)).value
+        : null;
     return CustomScrollView(
       slivers: [
+        if (canCombine)
+          SliverToBoxAdapter(
+            child: SwitchListTile(
+              title: Text(texts.combinedSwitch(context.currencyInside(common))),
+              value: ref.watch(seesAllInOneProvider),
+              onChanged: (isOn) => unawaited(
+                tryToSave(context, () => showAllInOne(ref, isOn: isOn)),
+              ),
+            ),
+          ),
+        if (rates != null && common != null)
+          SliverToBoxAdapter(
+            child: _Combined(open, into: common, rates: rates, day: today),
+          ),
         for (final pocket in pockets) ...[
           SliverToBoxAdapter(
             child: Padding(
@@ -105,7 +130,12 @@ class _List extends ConsumerWidget {
               return ReorderableDelayedDragStartListener(
                 key: ValueKey(held.account.id),
                 index: index,
-                child: AccountTile(held),
+                child: AccountTile(
+                  held,
+                  worth: rates == null || common == null
+                      ? null
+                      : convert(held.balance, common, rates: rates, day: today),
+                ),
               );
             },
             onReorderItem: (from, to) {
@@ -142,10 +172,69 @@ class _List extends ConsumerWidget {
   }
 }
 
+/// Every pocket seen in one currency, never without its rates (`CUR-001`).
+class _Combined extends StatelessWidget {
+  const new(
+    this.held, {
+    required this.into,
+    required this.rates,
+    required this.day,
+  });
+
+  final List<AccountBalance> held;
+  final Currency into;
+  final List<FxRate> rates;
+  final Day day;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = context.texts;
+    final theme = Theme.of(context);
+    final all = combine(
+      [for (final one in held) one.balance],
+      into,
+      rates: rates,
+      day: day,
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      child: MergeSemantics(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final MapEntry(key: code, value: rate) in all.rates.entries)
+              Text(
+                texts.combinedAt(
+                  '${context.rate(Currency.of(code), into, rate)} '
+                  '(${context.sourceAndDay(rate, today: day)})',
+                ),
+              ),
+            if (all.rates.isNotEmpty)
+              FittedBox(
+                child: MoneyText(
+                  all.total,
+                  style: theme.textTheme.headlineMedium,
+                ),
+              ),
+            if (all.leftOut > 0) Text(texts.combinedLeftOut(all.leftOut)),
+            if (held.any(
+              (one) => one.account.convertibility == Convertibility.localOnly,
+            ))
+              Text(texts.pocketLocalOnly),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class AccountTile extends StatelessWidget {
-  const new(this.held, {super.key});
+  const new(this.held, {this.worth, super.key});
 
   final AccountBalance held;
+
+  /// The balance in the common currency, when it was asked for.
+  final Conversion? worth;
 
   @override
   Widget build(BuildContext context) {
@@ -163,6 +252,14 @@ class AccountTile extends StatelessWidget {
         else
           accountTypeName(texts, account.type),
         if (account.convertibility == Convertibility.localOnly) texts.localOnly,
+        ...switch (worth) {
+          Converted(:final money, :final rate) when rate != null => [
+            texts.worth(context.money(money)),
+          ],
+          Unconverted() => [texts.unconverted],
+          _ => const <String>[],
+        },
+        ...doubtsOf(texts, [held]),
       ].join(' · '),
       money: balance,
       onTap: () => openPage(context, AccountScreen(account.id!)),
@@ -211,6 +308,7 @@ class AccountScreen extends ConsumerWidget {
                   style: theme.textTheme.headlineMedium,
                 ),
               ),
+              for (final doubt in doubtsOf(texts, [held])) Text(doubt),
               if (!held.account.isOpeningKnown)
                 TextButton(
                   onPressed: () => openAccountForm(context, held.account),

@@ -332,10 +332,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pickDestination => 'To which account?';
 
   @override
-  String get noOtherAccount =>
-      'No other account in this currency. Transfers between two currencies are coming soon.';
-
-  @override
   String get allCategories => 'All categories';
 
   @override
@@ -735,4 +731,297 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get colourGrey => 'Grey';
+
+  @override
+  String purchaseCurrency(String currency) {
+    return 'Currency paid: $currency';
+  }
+
+  @override
+  String chargedAmount(String account) {
+    return 'Taken from $account';
+  }
+
+  @override
+  String creditedAmount(String account) {
+    return 'Paid into $account';
+  }
+
+  @override
+  String get bankAmount => 'Exact amount, read on the statement';
+
+  @override
+  String estimatedAt(String rate) {
+    return 'Estimated at $rate';
+  }
+
+  @override
+  String get estimatedHint =>
+      'Tap to enter the exact amount from the statement.';
+
+  @override
+  String get notConverted =>
+      'No rate is known: this will be counted when one arrives.';
+
+  @override
+  String arrivedOn(String account) {
+    return 'Arrived on $account';
+  }
+
+  @override
+  String get toFillIn => 'To fill in';
+
+  @override
+  String get gapArrived => 'Enter the amount that arrived';
+
+  @override
+  String get gapCharged => 'Enter the amount taken';
+
+  @override
+  String rateObtained(String rate) {
+    return 'Rate you got: $rate';
+  }
+
+  @override
+  String get useRate => 'Work it out from a rate';
+
+  @override
+  String get rateTitle => 'Rate applied';
+
+  @override
+  String rateFor(String currency, String quote) {
+    return 'For 1 $currency, in $quote';
+  }
+
+  @override
+  String get rateSwap => 'Swap the currencies';
+
+  @override
+  String get rateWrong => 'A number, for example 3.35';
+
+  @override
+  String costIs(String amount, String percent) {
+    return 'Cost: $amount ($percent%)';
+  }
+
+  @override
+  String costBetter(String amount, String percent) {
+    return '$amount better than the reference ($percent%)';
+  }
+
+  @override
+  String get costNone => 'At the reference rate: no cost';
+
+  @override
+  String get costUnknown => 'Cost unknown: no reference rate';
+
+  @override
+  String costWithFees(String amount) {
+    return 'With the fees: $amount';
+  }
+
+  @override
+  String referenceRate(String rate, String source, String day) {
+    return 'Reference: $rate, $source, $day';
+  }
+
+  @override
+  String rateIs(String source, String day) {
+    return '$source, $day';
+  }
+
+  @override
+  String rateAge(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days before',
+      one: 'the day before',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get feeAmount => 'Fees';
+
+  @override
+  String get feeAdd => 'Add fees';
+
+  @override
+  String feesAre(String amount) {
+    return 'Fees: $amount';
+  }
+
+  @override
+  String get exchangeMethod => 'How did you change the money?';
+
+  @override
+  String exchanged(String sent, String received) {
+    return '$sent for $received';
+  }
+
+  @override
+  String received(String amount) {
+    return 'received $amount';
+  }
+
+  @override
+  String sentAmount(String amount) {
+    return 'sent $amount';
+  }
+
+  @override
+  String get estimated => 'estimated';
+
+  @override
+  String get unconverted => 'unconverted';
+
+  @override
+  String holdsEstimates(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Includes $count estimated amounts',
+      one: 'Includes one estimated amount',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String holdsUnconverted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count transactions without a rate are not counted',
+      one: 'One transaction without a rate is not counted',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String combinedSwitch(String currency) {
+    return 'Also see everything in $currency';
+  }
+
+  @override
+  String combinedAt(String rate) {
+    return 'Combined, at $rate';
+  }
+
+  @override
+  String combinedLeftOut(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count balances are left out: no rate is known',
+      one: 'One balance is left out: no rate is known',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String worth(String amount) {
+    return 'worth $amount';
+  }
+
+  @override
+  String get ratesTitle => 'Currencies and rates';
+
+  @override
+  String get ratesPurpose =>
+      'These rates are for following your own budget. Your bank applies another one.';
+
+  @override
+  String get ratesInUse => 'Known rates';
+
+  @override
+  String get ratesNone =>
+      'A rate will show here once you use a second currency.';
+
+  @override
+  String get rateMissing => 'No rate is known';
+
+  @override
+  String get rateAdd => 'Type a rate';
+
+  @override
+  String get rateAddHelp =>
+      'It is only used when no source gives one for that day or before.';
+
+  @override
+  String get rateBase => 'For one unit of';
+
+  @override
+  String get rateQuote => 'In';
+
+  @override
+  String get rateValue => 'Rate';
+
+  @override
+  String get rateDay => 'Day';
+
+  @override
+  String get commonCurrency => 'Common currency';
+
+  @override
+  String get commonCurrencyHelp =>
+      'To see everything together. Your amounts do not change.';
+
+  @override
+  String get sourceBct => 'Central Bank of Tunisia';
+
+  @override
+  String get sourceEcb => 'European Central Bank';
+
+  @override
+  String get sourceBlend => 'Average of several sources';
+
+  @override
+  String get sourceUser => 'Typed by you';
+
+  @override
+  String sourceDerived(String source) {
+    return '$source, through another currency';
+  }
+
+  @override
+  String get sourcesTitle => 'Where the rates come from';
+
+  @override
+  String get sourceBctUse => 'Everything that involves the dinar.';
+
+  @override
+  String get sourceEcbUse => 'The other currencies it publishes.';
+
+  @override
+  String get sourceBlendUse => 'The currencies neither of them publishes.';
+
+  @override
+  String get conversionsTitle => 'What conversions cost';
+
+  @override
+  String get conversionsEmpty =>
+      'Your transfers between two currencies and your purchases abroad will show here, with what they cost.';
+
+  @override
+  String get conversionsHelp => 'Compared with the reference rate of the day.';
+
+  @override
+  String get contactsTitle => 'What this app contacts';
+
+  @override
+  String get contactsIntro =>
+      'One address only, for exchange rates. Your accounts and transactions never leave the phone.';
+
+  @override
+  String get contactsSends =>
+      'What is sent: the codes of your currencies, the source of the rate and the days asked for.';
+
+  @override
+  String get contactsWhen =>
+      'When: once a day, when you open the app, and when you use a new currency.';
+
+  @override
+  String get contactsWho =>
+      'As with any address on the internet, this service sees the address of your connection.';
 }

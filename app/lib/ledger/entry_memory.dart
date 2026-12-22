@@ -1,3 +1,4 @@
+import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/entry_form.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/start/start.dart';
@@ -5,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:store/store.dart';
 
 /// What the form remembers between two openings: what was being typed when the
-/// app closed (`CAP-001` acceptance 4), and the last account used.
+/// app closed (`CAP-001` acceptance 4), and the last account and currency used.
 final entryMemoryProvider = Provider<EntryMemory>(
   (ref) =>
       EntryMemory(ref.watch(storeProvider).settings, ref.watch(clockProvider)),
@@ -16,6 +17,7 @@ final class EntryMemory {
 
   static const _draft = 'entry.draft';
   static const _account = 'entry.account';
+  static const _currency = 'entry.currency';
 
   final SettingRepository _settings;
   final DateTime Function() _clock;
@@ -29,9 +31,22 @@ final class EntryMemory {
 
   Future<void> forget() => _write(_draft, '');
 
-  Future<String?> lastAccount() => _settings.read(_account);
+  /// An empty form that starts where the last entry was made.
+  Future<EntryForm> start() async => EntryForm(
+    kind: EntryKind.expense,
+    accountId: await _settings.read(_account),
+    currency: switch (await _settings.read(_currency)) {
+      null || '' => null,
+      final code => Currency.of(code),
+    },
+  );
 
-  Future<void> rememberAccount(String id) => _write(_account, id);
+  Future<void> rememberUse(EntryForm form) async {
+    await _write(_account, form.accountId!);
+    if (form.kind != EntryKind.transfer) {
+      await _write(_currency, form.currency?.code ?? '');
+    }
+  }
 
   Future<void> _write(String key, String value) =>
       _settings.write(key, value, now: _clock().toUtc());

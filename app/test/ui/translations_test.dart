@@ -18,8 +18,9 @@ void main() {
 
   test('both languages say the same things', () {
     expect(english.keys, unorderedEquals(french.keys));
+    // Not the words of a plural, which also stand after a brace.
     Set<String> values(String text) => {
-      for (final match in RegExp(r'\{(\w+)').allMatches(text)) match[1]!,
+      for (final match in RegExp(r'\{(\w+)[,}]').allMatches(text)) match[1]!,
     };
     for (final key in french.keys) {
       expect(values(english[key]!), values(french[key]!), reason: key);

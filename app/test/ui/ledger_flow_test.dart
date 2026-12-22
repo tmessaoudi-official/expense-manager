@@ -147,8 +147,6 @@ void main() {
     await tapAndSettle(tester, find.text('Virement'));
     expect(find.text('Choisissez le compte qui reçoit'), findsOneWidget);
     await tapAndSettle(tester, find.textContaining('Vers quel compte'));
-    // Two currencies need two amounts, which come later.
-    expect(find.text('Compte à Tunis'), findsNothing);
     await tapAndSettle(tester, find.text('Livret'));
     await save(tester);
     final saved = (await entries(tester, store)).first as Transfer;

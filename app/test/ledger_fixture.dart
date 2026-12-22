@@ -137,3 +137,79 @@ Future<void> fillLedger(Store store) async {
     ),
   ], change);
 }
+
+/// The same life, once it has several currencies. The rates are invented.
+Future<void> fillTravels(Store store) async {
+  await fillLedger(store);
+  final eur = Currency.of('EUR');
+  final tnd = Currency.of('TND');
+  final usd = Currency.of('USD');
+  final xof = Currency.of('XOF');
+  await store.rates.keep([
+    for (final (quote, value, provider) in [
+      (tnd, '3.3353', FxProvider.bct),
+      (usd, '1.1', FxProvider.ecb),
+    ])
+      DatedRate(
+        day: Day(2026, 12, 18),
+        rate: FxRate(
+          base: eur,
+          quote: quote,
+          value: Decimal.parse(value),
+          day: Day(2026, 12, 18),
+          provider: provider,
+        ),
+      ),
+  ], testChange());
+  final accounts = {
+    for (final held in await store.accounts.watchBalances(testDay).first)
+      held.account.name: held.account.id!,
+  };
+  final current = accounts['Compte courant']!;
+  Payment abroad(
+    String payee,
+    Day day,
+    Money amount,
+    Money original,
+    FxStatus status,
+  ) => Payment(
+    accountId: current,
+    day: day,
+    amount: amount,
+    splits: [Split(amount: amount)],
+    payee: payee,
+    foreign: ForeignAmount(original: original, status: status),
+  );
+  await store.entries.save([
+    Transfer(
+      fromId: current,
+      toId: accounts['Compte à Tunis']!,
+      day: Day(2026, 12, 19),
+      sent: Money(20000, eur),
+      received: Money(655000, tnd),
+      method: 'Au guichet',
+      fees: [Fee(accountId: current, amount: Money(300, eur))],
+    ),
+    abroad(
+      'Libreria',
+      Day(2026, 12, 20),
+      Money(-5000, eur),
+      Money(-5500, usd),
+      FxStatus.estimated,
+    ),
+    abroad(
+      'Taxi Yoff',
+      Day(2026, 12, 21),
+      Money.zero(eur),
+      Money(-15000, xof),
+      FxStatus.unconverted,
+    ),
+    abroad(
+      'Dar Zarrouk',
+      Day(2026, 12, 21),
+      Money(-3050, eur),
+      Money(-100000, tnd),
+      FxStatus.realised,
+    ),
+  ], testChange());
+}
