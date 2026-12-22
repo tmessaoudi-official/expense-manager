@@ -259,7 +259,7 @@ later are at feature level: a title, a phase and a short description.
 - **Data:** `ImportProfile`, `ImportBatch`
 - **Android:** Pick a CSV or Excel file of one account's movements, or share one to the app. A mapping screen
   appears the first time; later files from the same bank reuse the saved profile.
-- **iOS:** Same, through the Files picker and the share sheet.
+- **iOS:** Same, through the Files picker. Receiving a file from another app's share sheet arrives in v1.
 - **Acceptance:**
   1. Every test vector of `ENG-015` passes.
   2. Nothing is written before the user confirms the preview, which marks each line new, merge or duplicate.
@@ -329,7 +329,8 @@ later are at feature level: a title, a phase and a short description.
 - **Android:** From the add button: take a photo, pick one from the gallery, or share an image to the app. A
   reader that runs on the phone finds the shop, the date, the total, its currency, the VAT lines and the stamp
   duty. A review screen shows them with a proposed category, ready to confirm [VERIFY: VER-010].
-- **iOS:** Same. Which reader runs on iPhone is settled by the same test [VERIFY: VER-010].
+- **iOS:** Same, from inside the app; sharing an image to the app arrives in v1. Which reader runs on iPhone is
+  settled by the same test [VERIFY: VER-010].
 - **Acceptance:**
   1. Every test vector of `ENG-025` passes.
   2. When the reader found the total, the expense is saved in two taps after the photo: confirm the category,
@@ -343,8 +344,9 @@ later are at feature level: a title, a phase and a short description.
      to that transaction through `ENG-006` and does not create a second one.
   7. A receipt that cannot be read, for instance faded print or a script the reader handles badly, opens quick
      add with the photo attached and says the receipt could not be read.
-  8. The kept photo is a reduced copy, encrypted on the phone. With "keep receipt photos" off, the photo is
-     deleted as soon as the expense is saved or the draft is discarded (`DCN-026`).
+  8. The kept photo is a reduced copy, at most 1600 pixels on its long side, encrypted on the phone. With "keep
+     receipt photos" off, the photo is deleted as soon as the expense is saved or the draft is discarded
+     (`DCN-026`).
   9. A draft survives the app being killed.
   10. The proposed category follows `ENG-005`, using the shop name and the words of the receipt.
 - **Source:** DCN-022, DCN-024; research 02 §5.3, 07b §5
@@ -386,7 +388,7 @@ later are at feature level: a title, a phase and a short description.
 - **Android:** Pick or share a CSV or Excel file in which each row names its own account, category and currency.
   Three steps follow: the columns, prefilled by a preset or a saved profile; the file's accounts and categories
   against the app's; the preview.
-- **iOS:** Same, through the Files picker and the share sheet.
+- **iOS:** Same, through the Files picker. Receiving a file from another app's share sheet arrives in v1.
 - **Acceptance:**
   1. Every test vector of `ENG-027` passes.
   2. Each account named in the file is mapped to an existing account or a new one, and has a currency, before
@@ -639,7 +641,8 @@ later are at feature level: a title, a phase and a short description.
 - **Phase:** MVP-1
 - **Data:** `Series`
 - **Android:** The user records anything that repeats: a bill, a subscription, a salary, a regular transfer or a
-  savings contribution, with its amount, currency, schedule and account.
+  savings contribution, with its amount, currency, schedule and account, and whether to be reminded: on for what
+  must be paid by hand, off for what is charged automatically.
 - **iOS:** Same
 - **Acceptance:**
   1. The schedule picker covers weekly, monthly, quarterly and yearly, "last day of the month" and one-off.
@@ -662,17 +665,18 @@ later are at feature level: a title, a phase and a short description.
 ### OBL-003 — Reminders that survive restarts and travel
 - **Phase:** MVP-1
 - **Depends:** OBL-002
-- **Data:** `ScheduledNotification`, `Snooze`, `Series.reminder_lead_days`
+- **Data:** `ScheduledNotification`, `Snooze`, `Series.is_reminder_on`, `Series.reminder_lead_days`
 - **Android:** Reminders for bills to pay, trials, cancel-by dates and missed payments, at the user's chosen
   time [VERIFY: VER-006].
 - **iOS:** Same reminders. At most 48 are handed to the system at once; the app tops them up when opened and
   from its daily background refresh [VERIFY: VER-006].
 - **Acceptance:**
   1. Every test vector of `ENG-012` passes.
-  2. After a restart or a time-zone change, the scheduled set equals the wanted set.
+  2. After a restart or a time-zone change, the scheduled set equals the wanted set: at once on Android, at the
+     next opening or background refresh on iPhone.
   3. A reminder whose time has passed, that the user did not open and that is no longer in the notification tray,
      appears in "You may have missed" while its bill, trial or date is still open. The card says the reminder may
-     have been missed, never that it was.
+     have been missed, never that it was. It goes when the item is settled or the user closes the card.
   4. Amounts are hidden in reminder text unless the user turned them on.
   5. Without notification permission the app shows the same items in an in-app list and says reminders are off.
 - **Source:** research 03 §4.2, 06 risk R7
@@ -771,8 +775,8 @@ later are at feature level: a title, a phase and a short description.
   that it shows bills only and says so.
 - **iOS:** Same
 - **Acceptance:**
-  1. The band appears only when `ENG-016` reports enough data; before that the screen shows progress ("12 of 28
-     days").
+  1. The band appears only when `ENG-016` reports enough data; before that the screen shows progress ("3 of 4
+     weeks, 12 of 20 purchases").
   2. The band is called a "typical range" and never a probability.
   3. Tapping the band explains it in one sentence, with the number of weeks it rests on.
 - **Source:** research 08 §B.3, finding 9
@@ -929,6 +933,7 @@ later are at feature level: a title, a phase and a short description.
   3. Skipping is always possible and is never counted against the user.
   4. Only purchases in categories of nature "discretionary" are asked about.
   5. A purchase recorded more than 14 days after its date is never asked about (`GRD-016`).
+  6. The whole weekly review can be switched off in Settings.
 - **Source:** research 08 §4
 
 ### WTH-002 — Is this subscription used?
@@ -976,7 +981,7 @@ later are at feature level: a title, a phase and a short description.
   off until the user turns it on; the delay then starts at 1 minute.
 - **iOS:** Same, with Face ID or Touch ID.
 - **Acceptance:**
-  1. The app shows no amount in the task switcher.
+  1. The app shows no amount in the task switcher, whatever the other settings.
   2. After 5 wrong PINs the app waits 30 seconds. Each further wrong PIN doubles the wait, up to 15 minutes.
   3. The lock protects the screen; the database key stays in the system keystore.
 - **Source:** research 05 §2.2
@@ -1018,7 +1023,8 @@ later are at feature level: a title, a phase and a short description.
 - **Phase:** MVP-1
 - **Data:** `Setting`
 - **Android:** A "hide amounts" switch, off at first; amounts left out of notifications by default; and screenshots
-  blocked while the option is on.
+  blocked while the option is on. Before Android 13 the same system switch hides the app in the task switcher and
+  blocks screenshots, so there screenshots are always blocked and Settings says why.
 - **iOS:** Same, except that screenshots cannot be blocked; the app blurs in the task switcher instead.
 - **Acceptance:**
   1. With "hide amounts" on, no figure is readable until tapped.
@@ -1079,11 +1085,12 @@ later are at feature level: a title, a phase and a short description.
 - **Phase:** MVP-1
 - **Data:** `Setting`, `Member`, `PocketSetting`
 - **Android:** Language, currencies and buffers, week start, reminder time and quiet hours, capture, receipt
-  photos, learned words, import profiles, privacy, backup, export, data health, and the switch for each
-  suggestion type.
+  photos, learned words, import profiles, privacy, backup, export, data health, the switch for each kind of
+  notification and suggestion, and the one for the weekly review.
 - **iOS:** Same, without the capture listener.
 - **Acceptance:**
-  1. Every default listed in [07-delivery.md](07-delivery.md) can be changed here or is named as fixed.
+  1. Every default listed in [07-delivery.md](07-delivery.md) can be changed here or on the item it belongs to, or
+     is named as fixed.
   2. Changing a setting takes effect without restarting.
 - **Source:** research 04 §2.15
 
@@ -1173,7 +1180,8 @@ later are at feature level: a title, a phase and a short description.
 ### NFR-006 — Battery and size
 - **Phase:** MVP-1
 - **Data:** none
-- **Android:** Background work is one daily task plus the notification listener when enabled.
+- **Android:** Background work is one daily task, plus, when capture is on, the notification listener and one
+  short job after a captured message. A time-zone change starts the same short job.
 - **iOS:** One daily background refresh, when the system grants it [VERIFY: VER-008].
 - **Acceptance:**
   1. The daily task finishes in under 10 seconds on the test database.

@@ -32,7 +32,9 @@ Every table marked **Synced: yes** carries these five columns. They are not repe
 | `updated_at` | INTEGER, not null | Instant of the last change |
 | `deleted_at` | INTEGER, null | Soft delete. A row with a value here is invisible to every query and kept as a tombstone for sync |
 
-Tables marked **Synced: no** are either seeded reference data or device-local state that can be rebuilt. They have
+Tables marked **Synced: no** are seeded reference data, state that belongs to one device, or caches that can be
+rebuilt. The few that hold something the user made (`Setting`, `CaptureTemplate`, `FxRate`) are in the backup file
+all the same: [06-architecture.md](06-architecture.md) §9 lists its content table by table. They have
 their own primary key, shown in their table.
 
 ### 1.3 Invariants
@@ -124,8 +126,8 @@ ships with the MVP's needs; the Tunisia pack ships empty by design.* Source: res
 
 ### Entity: CaptureTemplate
 
-*Phase: MVP-1 · Synced: no · One parsing template per sender. Shipped as data, updatable without an app release, and
-the user can add their own.* Source: research 07 §6.
+*Phase: MVP-1 · Synced: no · One parsing template per sender. Shipped as data with the app and replaced only by a
+newer version of the app; the user can add their own.* Source: research 07 §6.
 
 | Column | Type | Null | Notes |
 |---|---|---|---|
@@ -137,7 +139,7 @@ the user can add their own.* Source: research 07 §6.
 | `pattern` | TEXT | no | Regular expression with named groups `amount`, `currency`, `payee`, `ref`, `balance`, `fee` |
 | `currency` | TEXT(3) | yes | Fixed currency of this sender when the text carries none |
 | `direction` | TEXT | no | `debit`, `credit` or `from_text` |
-| `origin` | TEXT | no | `bundled`, `downloaded` or `user` |
+| `origin` | TEXT | no | `bundled` or `user` |
 | `is_enabled` | INTEGER | no | |
 
 ## 3. Identity
@@ -325,7 +327,7 @@ conversion is computed from it, never stored.* Source: research 07 §3.d.
 
 *Phase: MVP-1 · Synced: yes (the row; the file itself stays on the device until v2). Step 1 stores receipt photos
 only (`CAP-007`, `DCN-026`); every other kind arrives in v1 (`LED-012`). The file is encrypted on the phone with
-a key held like the database key, and is unreadable when copied off the phone.*
+a key derived from the database key, and is unreadable when copied off the phone.*
 
 | Column | Type | Null | Notes |
 |---|---|---|---|
@@ -395,8 +397,8 @@ manager's export.*
 
 ### Entity: ImportPreset
 
-*Phase: MVP-1 · Synced: no · A ready-made starting point for a known source, shipped as data and updatable without
-an app release. A file is recognised by its header row, never by its name.*
+*Phase: MVP-1 · Synced: no · A ready-made starting point for a known source, shipped as data with the app. A file is
+recognised by its header row, never by its name.*
 
 | Column | Type | Null | Notes |
 |---|---|---|---|
@@ -458,6 +460,8 @@ ever committed silently.*
 | `id` | TEXT | no | Primary key |
 | `template_id` | TEXT | yes | Null when the text matched no template |
 | `account_id` | TEXT | yes | |
+| `sender_key` | TEXT | no | The app the message came from, needed to build a template from an unparsed one |
+| `source_key` | TEXT | no | The system's notification key and its time. Unique: the same notification read twice is ignored, also after it was confirmed or dismissed |
 | `received_at` | INTEGER | no | |
 | `raw_text` | TEXT | no | Kept only until the capture is confirmed or dismissed, then erased |
 | `amount_minor` | INTEGER | yes | |
@@ -619,7 +623,8 @@ contributions.* Source: research 04 §6, 07 §3.b.
 | `commitment_ends_on` | TEXT | yes | |
 | `is_autopay` | INTEGER | no | 1 = charged automatically; 0 = the user must pay it |
 | `is_income_guaranteed` | INTEGER | no | Only guaranteed income counts in safe-to-spend |
-| `reminder_lead_days` | INTEGER | no | 3 by default |
+| `is_reminder_on` | INTEGER | no | 1 by default when the user pays by hand, 0 when `is_autopay` = 1 |
+| `reminder_lead_days` | INTEGER | no | 3 by default. Used for bills paid by hand; an automatic charge is announced the day before |
 | `origin` | TEXT | no | `user` or `detected` |
 | `detection_confidence_bp` | INTEGER | yes | |
 | `ended_on` | TEXT | yes | |
@@ -671,6 +676,7 @@ It is both the schedule and the audit log behind "was any reminder missed?".* So
 | `fire_at` | INTEGER | no | |
 | `state` | TEXT | no | `scheduled`, `delivered` (seen in the notification tray, or reported as swiped away), `opened`, `cancelled`, `missed` (its time passed and the app has no trace of it, which does not prove it was never shown) |
 | `checked_at` | INTEGER | yes | When the app last compared this row with what the system actually delivered |
+| `acknowledged_at` | INTEGER | yes | When the user closed the "You may have missed" card that listed it |
 
 ## 9. Intelligence
 
@@ -848,8 +854,9 @@ A cache: dropped and rebuilt at will.*
 
 The list a new user starts with. It is data, fully editable (`LED-003`), and a default to ratify
 ([07-delivery.md](07-delivery.md)). The nature matters more than the name: only `discretionary` categories are
-ever questioned (`GRD-008`). The key is the English path in lower case, e.g. `food.groceries`; French names ship
-beside it.
+ever questioned (`GRD-008`). The key is the English path in lower case, e.g. `food.groceries`; French and Arabic
+names ship beside it. An amount may sit on a group when no category fits. A group starts as `essential`, so nothing
+questions it, except Leisure, which starts as `discretionary`.
 
 | Group (kind) | Categories and their nature |
 |---|---|

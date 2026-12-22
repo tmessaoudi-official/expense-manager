@@ -176,7 +176,7 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      proposal was declined.
   6. Unknown payee `BOULANGERIE DU PORT`; 6 confirmed labels hold `BOULANGERIE`, 5 of them in Bakery → Bakery,
      source `words`, confidence 8333, "auto" marker.
-  7. Unknown payee `PHARMACIE CENTRALE`, no history at all; the starter list maps `PHARMACIE` to Health → Health,
+  7. Unknown payee `PHARMACIE CENTRALE`, no history at all; the starter list maps `PHARMACIE` to Pharmacy → Pharmacy,
      source `starter`, "auto" marker.
   8. Unknown payee `ZXQ 4471`, no word known anywhere → uncategorised, no choice offered.
   9. A payee with a default category whose label also holds a word that points elsewhere → the payee's default
@@ -327,19 +327,21 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
 ### ENG-012 — Reminder scheduler
 - **Phase:** MVP-1
 - **Basis:** none
-- **Data:** `Occurrence`, `Series.reminder_lead_days`, `Series.planned_end_on`, `Snooze`, `ScheduledNotification`, `Setting`
+- **Data:** `Occurrence`, `Series.is_reminder_on`, `Series.reminder_lead_days`, `Series.planned_end_on`, `Snooze`,
+  `ScheduledNotification`, `Setting`
 - **Inputs:** occurrences, series dates, `Snooze`, reminder settings, `ScheduledNotification`, `today` and the
   current time zone.
 - **Outputs:** the set of notifications scheduled with the operating system, and the audit rows.
 - **Rules:**
   1. Reminders are **derived**, not stored: the wanted set is recomputed from the database every time.
-  2. Recompute on: app start, any change to a series, occurrence, snooze or reminder setting, device restart,
-     time-zone change, and once a day from a background task.
-  3. Wanted set for the next 60 days: a bill the user must pay, `reminder_lead_days` before and on the due date;
-     an automatic charge, the day before, only when the user asked for it; a trial ending, 3 days and 1 day
-     before; a cancel-by date, 7 days and 1 day before; a planned cancellation (`Series.planned_end_on`), 3 days
-     before; a missed occurrence, once; an expected shortfall, once per pocket and low point, when `ENG-010`
-     reports `shortfall expected` with the low point within 10 days.
+  2. Recompute on: app start, any change to a series, occurrence, snooze or reminder setting, and once a day from a
+     background task. On Android also on a device restart and on a time-zone change. iPhone tells a closed app of
+     neither, so there the correction comes at the next opening or refresh.
+  3. Wanted set for the next 60 days: a bill the user must pay, `reminder_lead_days` before
+     and on the due date; an automatic charge, the day before; both only when `Series.is_reminder_on` is set; a
+     trial ending, 3 days and 1 day before; a cancel-by date, 7 days and 1 day before; a planned cancellation
+     (`Series.planned_end_on`), 3 days before; a missed occurrence, once; an expected shortfall, once per pocket and
+     low point, when `ENG-010` reports `shortfall expected` with the low point within 10 days.
   4. Reminders fire at the user's reminder time (default 09:00 local). Quiet hours are 22:00 to 08:00 unless
      changed. A reminder falling inside them moves to their end.
   5. Compare the wanted set with `ScheduledNotification`: cancel what is no longer wanted, add what is new, leave
@@ -349,7 +351,7 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   7. On app open, a row whose time has passed is `opened` when the user tapped it and `delivered` when it is still
      in the notification tray or when the system reported that it was swiped away. Any other is marked `missed`:
      that report can be absent, so the lack of a trace does not prove that the reminder never fired. The "You may have missed" card lists the `missed` rows whose bill, trial or date
-     is still open; one already paid, skipped or cancelled is left out.
+     is still open, until it is settled or the user closes the card (`acknowledged_at`).
   8. Amounts are left out of the notification text unless the user turned them on.
   9. On Android the scheduler uses exact alarms where the system allows them and tells the user when it does not
      [VERIFY: VER-006].
@@ -358,8 +360,9 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   2. Marking it paid on the 8th cancels the one on the 10th.
   3. Changing the time zone by +7 hours keeps both at 09:00 local.
   4. 70 wanted reminders → 48 scheduled; after 10 have fired and the app recomputes → the next 10 are scheduled.
-  5. A row with a passed time, not in the tray and never opened → `missed`. Its bill is unpaid → shown once in the
-     card. Its bill is already marked paid → not shown.
+  5. A row with a passed time, not in the tray and never opened → `missed`. Its bill is unpaid → listed in the card,
+     also after a restart. The user closes the card → not listed again. Its bill is already marked paid → not
+     listed.
 - **Source:** research 03 §4.2, 06 R7
 
 ## 4. Foresight
@@ -417,7 +420,8 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   3. `variable(d)` = typical weekly variable spending ÷ 7 × days from today to `d`. The low edge uses the high
      weekly figure and the high edge the low weekly figure from `ENG-016`.
   4. Until the model has enough data the horizon shows scheduled flows only, labelled "bills only, still learning
-     your spending" with the progress (days of data so far out of 28).
+     your spending" with the progress: full weeks out of 4 and purchases out of 20, the two conditions of
+     `ENG-016`.
   5. The low point is the day with the smallest expected balance. Ties take the earliest day.
   6. State: `shortfall expected` when the expected line goes below zero; `at risk` when only the low edge does, or
      the expected line goes below the buffer; otherwise `clear`.
@@ -429,7 +433,7 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   1. Balance 1 240,00; rent 650,00 on day 4; salary 2 100,00 guaranteed on day 12; typical week 210,00 (30,00 a
      day) → expected on day 4 = 1 240 − 650 − 120 = 470,00; day 11 = 260,00 (low point, day 11); day 12 = 2 330,00.
   2. Same with a hypothetical −600,00 on day 2 → low point −340,00 on day 11; state `shortfall expected`.
-  3. Fewer than 28 days of history → the line has no variable part and carries the "still learning" label.
+  3. Fewer than 4 full weeks or 20 purchases → the line has no variable part and carries the "still learning" label.
   4. High weekly figure 280,00 → low edge on day 11 = 590 − 440 = 150,00.
 - **Source:** research 04 §2.5, §3 item 7
 
@@ -876,7 +880,7 @@ them uses a model, a network request or a paid service.
   11. Lines with no Latin letter and no amount that parses → every field empty; the review screen opens quick
       add with the photo attached.
 - **Source:** DCN-022, DCN-024; research 02 §5.3, 03 §4.3, 07b §5. The word lists and the confidence figures are
-  defaults, listed in [07-delivery.md](07-delivery.md), and are checked on real receipts [VERIFY: VER-010]
+  defaults, listed in [07-delivery.md](07-delivery.md), and are checked on real receipts [VERIFY: VER-013]
 
 ### ENG-026 — Category words
 - **Phase:** MVP-1
@@ -915,12 +919,12 @@ them uses a model, a network request or a paid service.
   1. 6 confirmed labels hold `BOULANGERIE`: 5 in Bakery, 1 in Restaurants. New label `BOULANGERIE DU PORT`, where
      `PORT` is unknown and `DU` is too short → Bakery with share 8333, Restaurants with 1667; the floor is
      reached.
-  2. `PRESSING` seen twice, both times in Services → share 10000 but 2 hits → not applied; Services is offered.
+  2. `PRESSING` seen twice, both times in Clothes → share 10000 but 2 hits → not applied; Clothes is offered.
   3. `MARKET` has hits in 6 categories → ignored.
-  4. No word known from the user; the starter list has `PHARMACIE` → Health → applied, source `starter`.
-  5. `STATION SERVICE`, no history; starter words `STATION` → Fuel and `SERVICE` → Services → nothing applied;
+  4. No word known from the user; the starter list has `PHARMACIE` → Pharmacy → applied, source `starter`.
+  5. `STATION SERVICE`, no history; starter words `STATION` → Fuel and `SERVICE` → Car upkeep → nothing applied;
      both are offered.
-  6. The user has `PHARMACIE` 4 times in Pets; the starter list says Health → Pets, source `words`.
+  6. The user has `PHARMACIE` 4 times in Pets; the starter list says Pharmacy → Pets, source `words`.
   7. Rebuilding from the splits gives the same rows as the hits counted one by one.
   8. An import brings 400 confirmed rows holding `MONOPRIX`, 380 of them in Groceries. The same day a new label
      `MONOPRIX GAMBETTA` → Groceries, share 9500.

@@ -181,8 +181,8 @@ it) or **Open** (needs a ruling; the spec says what it assumes meanwhile).
 ### DCN-012 — When the phone may interrupt
 - **Status:** Default
 - **Ruling:** A push notification is allowed only for something imminent that the user can act on: a bill to pay,
-  a trial or cancel-by date, an expected shortfall, a captured payment to confirm, a missed reminder. Budget pace,
-  insights and suggestions stay inside the app; a pace push is an opt-in setting.
+  a trial, cancel-by or planned cancellation date, an expected shortfall, a captured payment to confirm, a missed
+  reminder. Budget pace, insights and suggestions stay inside the app; a pace push is an opt-in setting.
 
 ### DCN-013 — Capture on iPhone in the first build
 - **Status:** Default

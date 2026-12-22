@@ -20,8 +20,8 @@ means the published source of the exact version pinned below was opened on 2026-
 
 Exact versions, with no caret and no range. All were read on the Dart package site and on Flutter's release list on
 2026-12-21, and none is discontinued. The packages marked with a tick were resolved together under Flutter 3.50.3
-[Verified: `flutter pub get`, 182 packages]. That proves they can be installed together, not that they work together
-on a phone: that is `VER-001`.
+[Verified: `flutter pub get`, 192 packages with their own dependencies]. That proves they can be installed together,
+not that they work together on a phone: that is `VER-001`.
 
 | Part | Package and version | Use | Resolved |
 |---|---|---|---|
@@ -39,7 +39,8 @@ on a phone: that is `VER-001`.
 | Charts | fl_chart 1.3.2 | The horizon | ✓ |
 | Network | http 1.7.0 | Rates only (§7) | ✓ |
 | Generated code | drift_dev 2.36.0, riverpod_generator 4.0.10, freezed 4.0.3, json_serializable 6.15.2, build_runner 2.17.2 | Build time only | ✓ |
-| Tests and lint | mocktail 1.0.5, very_good_analysis 11.1.0 | Build time only | ✓ |
+| Used by generated code | freezed_annotation 3.1.0, json_annotation 4.12.0 | | ✓ |
+| Tests and lint | test 1.32.0, mocktail 1.0.5, very_good_analysis 11.1.0 | Build time only. `test` is one minor version behind on purpose: the newest one does not install beside this Flutter's own test package | ✓ |
 
 For v1 and v2 only, not installed before: home_widget 0.11.0; powersync 2.6.5 and drift_sqlite_async 0.3.1.
 
@@ -59,8 +60,9 @@ For v1 and v2 only, not installed before: home_widget 0.11.0; powersync 2.6.5 an
    version; both refused].
 2. `pubspec.lock` is committed, and the build server installs with the option that refuses a changed lock file.
 3. The Gradle wrapper carries its checksum. The iPhone build records the Xcode version it ran with.
-4. `tool/check_deps.dart` reads the direct dependencies and fails on a package outside the table above. Adding a
-   package means adding a row here, with its use, in the same change.
+4. `tool/check_deps.dart` reads the direct dependencies and fails on a package outside the table above; the packages
+   that come with the Flutter SDK are let through. Adding a package means adding a row here, with its use, in the same
+   change.
 5. The pins are re-read once at the start of Foundations, then moved only on purpose, one group at a time, with the
    whole test suite.
 
@@ -145,9 +147,19 @@ or with none.] The same proof on two phones is [VERIFY: VER-001].
 |---|---|---|
 | absent | absent | First run: make a key, create the database |
 | present | present | Open it |
-| present | absent | First run with a new key. Seen after a reinstall on iPhone, where the Keychain may outlive the app [Unverified: not tested] |
+| present | absent, and no kept or half-restored file beside it | First run with a new key. Seen after a reinstall on iPhone, where the Keychain may outlive the app [Unverified: not tested] |
 | absent or unreadable | present | **Never** makes a new key. A recovery screen offers: try again, restore a backup, or start over after a typed confirmation. The file is kept until then |
 | present, phone not yet unlocked since restart | present | Background work stops quietly. Nothing is shown and nothing is reset |
+
+**The app's own PIN.** `TRU-001` counts wrong PINs, so the PIN belongs to the app and not to the phone. Only a salted
+Argon2id hash of it is kept, in secure storage, beside the number of failures and the time until which to wait:
+closing the app does not reset them. The fingerprint or face check uses the system's prompt without its own code
+fallback.
+
+**Receipt photos.** Each is a separate file sealed with XChaCha20-Poly1305 under a key derived from the database key
+(HKDF-SHA256, with its own label), with a fresh random nonce stored in front. There is no second key to lose. The
+picker's temporary copy is deleted once the sealed file is written. A test reads the stored file and fails when it
+finds an image header.
 
 System backups are switched off for the app's data on Android, for cloud backup and for phone-to-phone transfer. On
 iPhone the database sits in the application support folder and is excluded from backup. Moving to a new phone
@@ -182,8 +194,11 @@ A Kotlin `NotificationListenerService` of about 200 lines, off until the user tu
    needs it.
 4. The list of ticked apps is a small private file written by the settings screen and read by the service. It holds
    application names only.
-5. Dart empties the queue on start, on return to the front and in the daily task: it parses each record with the
-   templates, writes `PendingCapture`, then deletes the record. The notification key and time make a repeat harmless.
+5. After queuing, the service asks the system for one short background job, unless one is already waiting. The job
+   empties the queue: it parses each record with the templates, writes `PendingCapture`, deletes the record and posts
+   `NTF-006`. The queue is also emptied on start, on return to the front and in the daily task.
+   `PendingCapture.source_key` is unique, so a notification read twice is ignored, also after it was confirmed or
+   dismissed.
 6. When the system connects the service, it also reads the notifications still in the tray, to catch what arrived in
    between.
 7. The queue holds at most 200 records and drops the oldest. Dropping is counted and shown in the capture settings, so
@@ -219,8 +234,21 @@ in shared storage is deleted after the import.
 
 ### 6.4 Screen privacy
 
-Android's secure-window flag blocks screenshots while "hide amounts" is on, and always covers the task-switcher
-picture. On iPhone a cover view is placed when the app leaves the front.
+One Android switch, the secure-window flag, blocks screenshots and hides the task-switcher picture together. From
+Android 13 on, a second one hides only the task-switcher picture.
+
+| System | Task switcher (`TRU-001`) | Screenshots (`TRU-004`) |
+|---|---|---|
+| Android 13 and later | Always hidden, by the second switch | Blocked only while "hide amounts" is on, by the flag |
+| Android 7 to 12 | Always hidden, by the flag | Always blocked, because the flag does both |
+| iPhone | A cover view is placed when the app leaves the front | Cannot be blocked |
+
+### 6.5 Time zone
+
+Reminders are set for a local hour, so the app must know the zone's name and learn when it changes. A one-line channel
+on each platform returns the name. On Android a small receiver hears the change and asks for the same short background
+job as §6.1, which recomputes the reminders; the notification package itself reacts to a restart only [Verified: read
+in its documentation]. iPhone tells a closed app nothing, so the correction comes at the next opening or refresh.
 
 ## 7. The one network door
 
@@ -240,10 +268,12 @@ One class, `RateClient`, creates the only network client. It takes the list of a
 5. Those two tests watch Dart code. Native code could bypass them, which is why §6 forbids it a connection, why every
    native dependency is listed in §2, and why the release test of `WPK-040` also records the phone's real traffic for
    one session.
-6. The Android release build asks for the internet permission, because rates need it. A test compares the full list of
-   permissions of the built package with this one and fails on any other: internet, notifications, exact alarms, start
-   after restart, vibration, fingerprint or face, network state, and the wake lock and short foreground service of the
-   background package. The camera and gallery are reached through the system's own screens.
+6. The Android release build asks for the internet permission, because rates need it. A test compares the permissions
+   of the built package with a committed list and fails on any other. The list holds: internet, network state,
+   notifications, exact alarms, start after restart, vibration, fingerprint or face, the wake lock and foreground
+   service of the background package, and the private permission Android's own library declares for the app itself.
+   `WPK-001` writes the exact names from the first real build. The camera and gallery are reached through the system's
+   own screens.
 
 **What was checked.** On 2026-12-21 the service gave the central bank's rate of 18 December as 3.3353 dinars for one
 euro and 0.0190967 for one yen. The bank's own page printed 3,3353 for 1 euro and 19,0967 for 1000 yen: the same
@@ -282,21 +312,31 @@ One file the user keeps wherever they like, readable on both platforms (`TRU-002
 
 | Part | Content |
 |---|---|
-| Header, readable | A format name, the format version, the settings of the key function, a random salt, the block size |
-| Blocks, each sealed separately | 1 MiB of a zip that holds the database rows as JSON lines per table, the schema version, and the photos |
+| Header, readable | A format name, the format version, the settings of the key function, a fresh random salt, the block size, whether photos are inside |
+| Blocks, each sealed separately: 24-byte nonce, sealed bytes, 16-byte seal | 1 MiB each of a zip that holds the schema version, the rows as JSON lines per table, and the photos when the user includes them |
 
 1. The key comes from the passphrase through Argon2id (19 MiB of memory, 2 passes, 1 lane, the minimum OWASP names).
    The settings are in the header, so they can be raised later without breaking old files. It runs off the main
    thread, with progress.
-2. Each block is sealed with XChaCha20-Poly1305. Its number, a "last block" mark and the header are part of what is
-   authenticated, so a block cannot be moved, repeated or cut off unnoticed. The package's own streaming mode is not
-   used: it hands out data before the seal has been checked [Verified: read in its source].
+2. Each block is sealed with XChaCha20-Poly1305 and a fresh random nonce. A test reads a file and fails when two
+   blocks share a nonce. Its number, a "last block" mark and the header are part of what is authenticated, so a block
+   cannot be moved, repeated or cut off unnoticed. The package's own streaming mode is not used: it hands out data
+   before the seal has been checked [Verified: read in its source].
 3. Restoring reads and checks **every** block into a new database, runs the migrations and the integrity check, and
-   only then swaps the files. The replaced database is kept until the next start. A wrong passphrase stops at the
-   first block, and nothing has changed.
+   only then swaps the files. The swap never leaves the usual place empty: every connection is closed with its pending
+   writes folded in, the current file is copied aside, then the new one takes its name in a single rename. A marker
+   written before and removed after tells the next start which step was reached. A test kills the app at each step and
+   finds one complete ledger every time. The replaced database is kept until the next start. A wrong passphrase stops
+   at the first block, and nothing has changed.
 4. Rows, not the database file, go into the backup: that is what lets a backup from Android open on iPhone and in a
    later version.
-5. The passphrase is never stored and cannot be recovered. The backup screen says so before the first backup and asks
+5. **Tables inside:** every synced table; plus `Setting`, `CaptureTemplate` rows made by the user, and `FxRate`,
+   because transactions point to its rows. **Left out:** `ScheduledNotification`, `PendingCapture`, `AskHistory`,
+   `HorizonCache`, `CategoryWord` and the shipped reference tables, which are rebuilt or belong to one phone. The
+   lock's PIN is never in it. A test lists the tables of the schema and fails when one is named in neither list.
+6. The photos are opened on export and sealed again under the new phone's key on restore. Restored without photos, a
+   receipt keeps what was read and shows "photo not in this backup".
+7. The passphrase is never stored and cannot be recovered. The backup screen says so before the first backup and asks
    for it twice.
 
 ## 10. Security and tests
@@ -307,7 +347,7 @@ One file the user keeps wherever they like, readable on both platforms (`TRU-002
 |---|---|---|
 | Lost or stolen phone, locked | Encrypted database, key in the system's keystore | Test of §5.1 |
 | Someone picks up the unlocked phone | App lock, hidden amounts, covered task switcher | `TRU-001`, `TRU-004` tests |
-| A copy of the app's files, or a cloud backup of the phone | The files are useless without the key; system backup is off | Test of §5.1; a check of the built manifest |
+| A copy of the app's files, or a cloud backup of the phone | Database and photos are useless without the key; system backup is off | Tests of §5.1 and §5.2; a check of the built manifest |
 | The backup file falls into other hands | Argon2id and sealed blocks. A weak passphrase stays weak: the screen shows its strength and refuses fewer than 10 characters | Known-answer tests |
 | A hostile import file | Size and row limits, a zip that expands more than 100 times is refused, no external XML entities, no formula ever run | Fuzz tests on CSV, zip and XML |
 | A forged payment message | A capture is a proposal and never a transaction (`CAP-004`) | `CAP-004` tests |
@@ -329,11 +369,12 @@ twice, a trip across time zones, a month with three paydays. So next to them run
 - A script of 400 days, replayed day by day through the real engines and the real database with a clock the test
   controls, including two clock changes, a week with no network, a phone restart and a move of +1 hour.
 - After **every** simulated day: the invariants of [02-data-model.md](02-data-model.md) §1.3, no figure without a
-  drill-down, no more than three new suggestions a week, no reminder wanted and not scheduled, no currency summed with
-  another.
+  drill-down, no more than three new suggestions a week besides those with a near date (`ENG-018`), no reminder among
+  the nearest 48 wanted and not scheduled, no currency summed with another.
 - The dates, amounts and order can be reshuffled from a seed. A failure prints the seed, so it can be replayed.
-- The same household, frozen at day 90 and day 400, is the sample data for screenshots, for the speed tests and for
-  trying the app without real money. No real export is ever needed to test.
+- The same household, frozen at day 90 and day 400, is the sample data for screenshots and for trying the app without
+  real money. The speed tests need 20,000 transactions (`NFR-001`), so they use the same script repeated over as many
+  years as that takes. No real export is ever needed to test.
 
 ### 10.3 Test layers
 
