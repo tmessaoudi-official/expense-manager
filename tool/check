@@ -23,9 +23,12 @@ code() {
   step dart run tool/check_deps.dart
   step dart run tool/check_platforms.dart
   step dart run tool/check_private_files.dart
+  step dart run tool/check_engine_code.dart
+  step dart run tool/check_vectors.dart
   step python3 tools/spec_lint.py
   step python3 tools/test_spec_lint.py
   step dart test
+  within packages/engines dart test
   within packages/store dart test
   within app flutter test
 }

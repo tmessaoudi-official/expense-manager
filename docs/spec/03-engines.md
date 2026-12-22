@@ -47,7 +47,8 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   3. All arithmetic is exact decimal arithmetic on integers. Rounding happens once, at the end, half to even.
   4. Rate choice for showing an amount of date `d` in another currency: the pinned provider's rate for `d`; failing
      that, its latest earlier published rate, flagged as carried forward and shown with its age; failing that, a
-     rate derived through EUR or TND, labelled "derived"; failing that, `unconverted`.
+     rate derived through EUR or TND, labelled "derived"; failing that, `unconverted`. The two halves of a derived
+     rate are always of the same day, the latest one that has both.
   5. Pinned providers: any pair that includes TND uses the Tunisian central bank's interbank average; pairs among
      the currencies the European Central Bank publishes use it; anything else uses the blended rate, always labelled
      "indicative". The European Central Bank publishes rates against the euro only, so a pair without the euro is
@@ -104,27 +105,40 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
 - **Data:** `Currency.storage_exponent`, `CaptureTemplate.currency`, `Member.current_country`
 - **Inputs:** a text; a context: the account (if known), the capture template's fixed currency (if any), the
   user's current country, the interface locale.
-- **Outputs:** `(amount_minor, currency, confidence_bp, is_ambiguous)`, or "no amount". Never a float.
+- **Outputs:** `(amount_minor, currency, is_ambiguous)` and the text that is left, or "no amount". Never a float. A
+  malformed amount gives "no amount" too.
 - **Rules:**
   1. Split the text into tokens. A digit inside a word made of letters is a letter: in `9ahwa 2.500` only `2.500`
      is a number.
   2. Decide the currency **first**, in this order: a currency word or symbol in the text (`DT`, `TND`, `د.ت`,
      `€`, `EUR`, …); the template's fixed currency; the account's currency; the main currency of the user's current
-     country. Never from the phone's locale alone.
+     country. Never from the phone's locale alone. A word shared by several currencies (`dinar`, `$`, `cents`) means
+     the one the template or the account holds when it is one of them; otherwise the Tunisian dinar, the US dollar
+     and the euro. A code that is also a word on a receipt (`ALL`, `TOP`, `PEN`, …) counts only when the account
+     holds it.
   3. A minor-unit word wins: `500 millimes` or `مليم` gives 500 minor units of TND; `50 centimes` gives 50 of EUR.
      Nothing is multiplied again afterwards.
   4. The form "major, currency word, minor" is read as two parts: `15 DT 500` → 15500; `15 € 50` → 1550. A minor
-     part longer than the currency's exponent is rejected.
+     part longer than the currency's exponent is rejected. A shorter one counts minor units, `15 DT 50` → 15050, and
+     is ambiguous unless its unit is spelled out: `15 DT 50 millimes`.
   5. Two different separator characters in one number: the last one is the decimal separator, the others group
      thousands.
   6. One separator character used several times groups thousands.
   7. One separator used once, followed by `k` digits, for a currency of exponent `e`: if `k` = 3 and `e` = 3 it is
      the **decimal** separator; if `k` = 3 and `e` is 0 or 2 it groups thousands; if `k` ≤ `e` and `k` ≠ 3 it is
      the decimal separator and the number is padded; any other case is rejected.
-  8. A space or a narrow no-break space between digits always groups thousands.
+  8. A space or a narrow no-break space between digits always groups thousands. Every group holds three digits,
+     whatever the separator: `1.23.456` is rejected, and in `2 12,50` the 2 is another number.
   9. The result is ambiguous when rule 7 decided on `k` = 3, unless the text came from the app's own keypad. An
      ambiguous parse is echoed in words before saving: "14,500 DT = 14 dinars 500 millimes".
-  10. Arabic-Indic digits are accepted and mapped to Latin digits before parsing.
+  10. Arabic-Indic digits are accepted and mapped to Latin digits before parsing. Their own separators have one
+      meaning each and are never ambiguous: `٫` is decimal and `٬` groups thousands.
+  11. Several numbers: one that carries a currency wins over those that do not. When two could still be the amount,
+      the answer is "no amount". It never guesses.
+  12. A date, a time, a percentage and a quantity glued to its unit (`12/03`, `12:30`, `50%`, `2.5kg`) are not
+      amounts.
+  13. A minus sign right before the amount at the start of the text, or right after it at the end, makes it negative.
+  14. Everything `FND-005` displays is read back as the same amount, except in the currencies that hide decimals.
 - **Test vectors:**
   1. `14,500` with TND, `fr-TN` → 14500, ambiguous.
   2. `14,500` with USD, `en-US` → 1450000, ambiguous.
@@ -134,6 +148,8 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   6. `14,50` with EUR → 1450. `14.5` with EUR → 1450. `1 234,56 €` → 123456. `1,234.56` with EUR → 123456.
   7. `12,3456` with EUR → rejected.
   8. `1 000` with JPY → 1000. `10.5` with JPY → rejected.
+
+  More cases, one line each: `packages/engines/test/fixtures/amounts.txt`.
 - **Source:** research 07 §3.c, 07b §5.2
 
 ## 2. Capture

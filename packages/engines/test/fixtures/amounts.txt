@@ -1,0 +1,98 @@
+# The corpus of ENG-004 (docs/spec/03-engines.md). One case per line:
+#   text | account currency or - | country | expected minor units and currency, or "none" | ambiguous or - | rest
+# A line that starts with "v<n>" belongs to test vector n. All of it is invented.
+
+v1 | 14,500 | TND | TN | 14500 TND | ambiguous |
+v2 | 14,500 | USD | US | 1450000 USD | ambiguous |
+v3 | 1.500 | TND | TN | 1500 TND | ambiguous |
+v3 | 1,500 DT | - | FR | 1500 TND | ambiguous |
+v3 | 1 500,000 | TND | TN | 1500000 TND | - |
+v4 | 15 DT 500 | - | TN | 15500 TND | - |
+v4 | د.ت 12,350 | - | FR | 12350 TND | ambiguous |
+v4 | 500 millimes | - | FR | 500 TND | - |
+v5 | 9ahwa 2.500 | TND | TN | 2500 TND | ambiguous | 9ahwa
+v6 | 14,50 | EUR | FR | 1450 EUR | - |
+v6 | 14.5 | EUR | FR | 1450 EUR | - |
+v6 | 1 234,56 € | - | TN | 123456 EUR | - |
+v6 | 1,234.56 | EUR | FR | 123456 EUR | - |
+v7 | 12,3456 | EUR | FR | none | - |
+v8 | 1 000 | JPY | JP | 1000 JPY | - |
+v8 | 10.5 | JPY | JP | none | - |
+
+# Which currency: the text, then the account, then the country.
+. | 20 | - | TN | 20000 TND | - |
+. | 20 | - | FR | 2000 EUR | - |
+. | 20 | EUR | TN | 2000 EUR | - |
+. | 20 € | TND | TN | 2000 EUR | - |
+. | €20 | TND | TN | 2000 EUR | - |
+. | 20EUR | TND | TN | 2000 EUR | - |
+. | 20 euros | TND | TN | 2000 EUR | - |
+. | EUR total 14,50 | TND | TN | 1450 EUR | - | total
+. | 12 dinars | EUR | FR | 12000 TND | - |
+. | 12 dinars | DZD | DZ | 1200 DZD | - |
+. | 12 $ | CAD | CA | 1200 CAD | - |
+. | 12 $ | EUR | FR | 1200 USD | - |
+. | 12 CHF | EUR | FR | 1200 CHF | - |
+. | TOTAL ALL 12,50 | EUR | FR | 1250 EUR | - | TOTAL ALL
+
+# Words for the small unit.
+. | 1 500 millimes | - | TN | 1500 TND | - |
+. | 500 مليم | - | TN | 500 TND | - |
+. | 50 centimes | - | FR | 50 EUR | - |
+. | 50 cents | USD | US | 50 USD | - |
+. | 50 cents | TND | TN | 50 EUR | - |
+. | 500,5 millimes | - | TN | none | - |
+
+# Major, currency, minor.
+. | 15 € 50 | - | FR | 1550 EUR | - |
+. | 15DT500 | - | TN | 15500 TND | - |
+. | 1 500 DT 250 | - | TN | 1500250 TND | - |
+. | 15 DT 500 millimes | - | TN | 15500 TND | - |
+. | 3 euros et 50 centimes | - | FR | 350 EUR | - |
+. | 15 DT 50 | - | TN | 15050 TND | ambiguous |
+. | 15 € 5 | - | FR | 1505 EUR | ambiguous |
+. | 15 DT 50 millimes | - | TN | 15050 TND | - |
+. | 15 € 500 | - | FR | none | - |
+. | 15 DT 5000 | - | TN | none | - |
+
+# Separators.
+. | 1.234.567,89 | EUR | FR | 123456789 EUR | - |
+. | 1,234,567 | EUR | FR | 123456700 EUR | - |
+. | 1.234.567 | TND | TN | 1234567000 TND | - |
+. | 1'234.50 | CHF | CH | 123450 CHF | - |
+. | 1.23.456 | EUR | FR | none | - |
+. | 1,234.567 | EUR | FR | none | - |
+. | 1,234.500 | TND | TN | 1234500 TND | - |
+. | 12.50 | TND | TN | 12500 TND | - |
+. | 1.000 | JPY | JP | 1000 JPY | ambiguous |
+. | 0.0001 | CLF | CL | 1 CLF | - |
+. | 1.234 | CLF | CL | none | - |
+. | 1 234 567 | JPY | JP | 1234567 JPY | - |
+. | ,50 | EUR | FR | 50 EUR | - |
+. | .500 | TND | TN | 500 TND | ambiguous |
+. | TOTAL.....12,50 | EUR | FR | 1250 EUR | - | TOTAL.....
+. | Café,12 | EUR | FR | 1200 EUR | - | Café,
+
+# Arabic digits and separators.
+. | ١٤٫٥٠٠ | TND | TN | 14500 TND | - |
+. | ١٬٢٣٤٫٥٠٠ د.ت | - | TN | 1234500 TND | - |
+. | ۱۲ | TND | TN | 12000 TND | - |
+
+# Signs.
+. | -14,50 | EUR | FR | -1450 EUR | - |
+. | − 14,50 € | - | FR | -1450 EUR | - |
+. | -€14.50 | - | FR | -1450 EUR | - |
+. | 14,50- | EUR | FR | -1450 EUR | - |
+
+# Never a guess.
+. | bonjour | EUR | FR | none | - |
+. |  | EUR | FR | none | - |
+. | 12/03/2026 | EUR | FR | none | - |
+. | 12:30 | EUR | FR | none | - |
+. | 50% | EUR | FR | none | - |
+. | 2.5kg | EUR | FR | none | - |
+. | 12/03 pain 2,50 | EUR | FR | 250 EUR | - | 12/03 pain
+. | 2 cafés 5,00 € | - | FR | 500 EUR | - | 2 cafés
+. | 2 cafés 5,00 | EUR | FR | none | - |
+. | 5 € + 3 € | - | FR | none | - |
+. | 99999999999999999999 | EUR | FR | none | - |

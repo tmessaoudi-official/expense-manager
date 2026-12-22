@@ -8,3 +8,5 @@ linter:
   rules:
     # Nothing here is published, so a comment on every public member would only repeat its name.
     public_member_api_docs: false
+    # It asks for an annotation of a package that is not in the pinned table. Such classes hold final fields only.
+    avoid_equals_and_hash_code_on_mutable_classes: false
