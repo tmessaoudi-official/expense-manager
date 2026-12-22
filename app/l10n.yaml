@@ -1,0 +1,7 @@
+# The texts of the app. After a change: `dart run tool/check_texts.dart --write` from the root.
+arb-dir: lib/l10n
+template-arb-file: app_fr.arb
+output-localization-file: app_localizations.dart
+output-class: AppLocalizations
+nullable-getter: false
+format: true

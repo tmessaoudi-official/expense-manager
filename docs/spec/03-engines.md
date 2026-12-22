@@ -115,7 +115,8 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      number. A number stuck to a word is taken whole and is ambiguous: `taxi12,500` is 12.500, never 500. When a
      number is refused, no part of it is read as an amount.
   3. Decide the currency **first**, in this order: a currency word, symbol or code in the text (`DT`, `د.ت`, `€`,
-     `usd`, …), beside the number or, when there is only one, elsewhere; the template's fixed currency; the account's
+     `usd`, …), beside the number or, when there is only one, elsewhere (then ambiguous if
+     it is not the account's); the template's fixed currency; the account's
      currency; the main currency of the user's current country. Never from the phone's locale alone. Case, accents and
      Arabic vowel signs do not count.
      - A word shared by several currencies means the one the template holds, else the one the account holds, else the
@@ -142,7 +143,8 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      separator means zero: `.50` is 0,50.
   9. A space of any width between digits always groups thousands. Every group holds three digits, whatever the
      separator: `1.23.456` and `5 0000` are rejected, and in `2 12,50` the 2 is another number. Two numbers held
-     together by anything else (`12;50`, `14, 500`) are rejected together.
+     together by anything else (`12;50`, `14, 500`) are rejected together. An amount with ordinary spaces
+     right after a word is ambiguous: `le 12 125,50 €`.
   10. Arabic-Indic digits are accepted and mapped to Latin digits before parsing. Their own separators have one
       meaning each: `٫` is decimal and `٬` groups thousands. The Arabic comma between digits is a comma.
   11. Several numbers: one that carries a certain currency wins over the others, and is ambiguous when it touches

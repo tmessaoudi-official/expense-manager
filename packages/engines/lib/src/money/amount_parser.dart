@@ -55,6 +55,8 @@ ParsedAmount? parseAmount(
     if (meanings.length > 1) return null;
     if (words.isNotEmpty) {
       currency = words.first.word.currency;
+      // "EURO PIZZA 12,50" in an account in dinars.
+      isAmbiguous |= currency?.code != held.firstOrNull?.code;
     } else {
       currency = held.firstOrNull ?? Currency.ofCountry(country);
       isAmbiguous |= others.any((token) => token.word.leads);
@@ -300,6 +302,8 @@ final class _Reader {
         (unit != null && !unit.isCertain) ||
         parts.any((part) => part is NumberToken && part.isGlued) ||
         _at(first - 1) is NumberToken ||
+        // "le 12 125,50 €": is the 12 a day, or thousands?
+        (_at(first - 1) is OtherToken && _hasPlainSpace(parts.first)) ||
         _at(last + 1) is NumberToken ||
         _isCalculation(first - 1, first - 2) ||
         _isCalculation(last + 1, last + 2);
@@ -361,6 +365,9 @@ final class _Reader {
       ),
     );
   }
+
+  bool _hasPlainSpace(Token token) =>
+      token is NumberToken && token.text.contains(' ');
 
   bool _isMark(int i, String mark) => switch (_at(i)) {
     MarkToken(mark: final found) => found == mark,

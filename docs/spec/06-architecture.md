@@ -108,6 +108,16 @@ app                Flutter: screens, state, platform channels, network; depends 
 | Only one file in `app` creates a network client | §7 |
 | A screen shows engine results and holds no calculation of its own | Review, and golden tests that feed fixed results |
 
+**Inside `app`.** `platform/` holds what talks to the phone, `start/` the opening of the ledger and the language,
+`ui/` the screens, `l10n/` the texts. A provider opens the ledger once; the screens see one of the states of §5.2 and
+never the reason in code. The language is a `Setting` of this phone, `system`, `french` or `english`:
+no `Member` exists before the first run. A phone set to Arabic gets French until Arabic is there.
+
+**Texts.** `app/lib/l10n/app_fr.arb` is the source and `app_en.arb` its translation. Each text says where it is used.
+`tool/check_texts.dart` fails on a text written in a file that builds widgets, and on generated code older than the
+translations. Tests hold both languages to the same keys, the calm wording of [05-ux.md](05-ux.md) §1, and French
+spaces.
+
 **One write path.** Quick add, file import, migration, receipts and captured notifications all produce the same draft
 and pass through the duplicate guard (`ENG-006`) into one `saveTransactions` operation. A new way in is an adapter,
 never a second way to write.
@@ -416,7 +426,8 @@ twice, a trip across time zones, a month with three paydays. So next to them run
 | Migrations | §5.3 | Every change |
 | Guards | The table below | Every change |
 | Household | §10.2: 400 days with a fixed seed on every change, 50 random seeds every night | Both |
-| Screens | Golden images in French, English and a right-to-left test locale, light and dark, largest text size | Every change |
+| Screens | Every screen in French, English and a right-to-left test locale with longer texts, on a 320-point phone, at normal and double text size: no overflow and no cut word. Contrast, tap sizes and spoken names in both themes. The list of screens is `app/test/ui/screens.dart` | Every change |
+| On an Android emulator | The release starts on Android 7.0 and 16 with the system's own key storage; its database is unreadable without the key, opens again after a restart, and a lost key leads to the recovery screen: `tool/start_on_emulator` | Every push |
 | On an Android phone | Encryption, reminders with the app closed, capture after a restart, restore of a backup | Before each milestone |
 | On an iPhone | `VER-008` and `VER-014` | After step 1 (`DCN-029`) |
 

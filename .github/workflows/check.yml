@@ -88,7 +88,7 @@ jobs:
         with:
           name: start-on-android-${{ matrix.level }}
           path: |
-            start-${{ matrix.level }}.png
+            start-${{ matrix.level }}*.png
             logcat.txt
             emulator.log
           retention-days: 7

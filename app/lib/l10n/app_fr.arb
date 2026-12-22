@@ -1,0 +1,196 @@
+{
+  "@@locale": "fr",
+  "appName": "Expense Manager",
+  "@appName": {
+    "description": "The working name. The final one is chosen before the first install (docs/plans)."
+  },
+  "tabHome": "Accueil",
+  "@tabHome": {
+    "description": "First tab. Short: it stands under an icon."
+  },
+  "tabTransactions": "Opérations",
+  "@tabTransactions": {
+    "description": "Second tab."
+  },
+  "tabPlan": "Prévoir",
+  "@tabPlan": {
+    "description": "Third tab: budgets and what is due."
+  },
+  "tabInsights": "Conseils",
+  "@tabInsights": {
+    "description": "Fourth tab: suggestions and facts."
+  },
+  "tabPosition": "Onglet {position} sur {count}",
+  "@tabPosition": {
+    "description": "Read aloud after the name of a tab.",
+    "placeholders": {
+      "position": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "addButton": "Ajouter",
+  "@addButton": {
+    "description": "The button in the middle of the tab bar, read aloud."
+  },
+  "settingsButton": "Réglages",
+  "@settingsButton": {
+    "description": "The profile button at the top right, read aloud."
+  },
+  "homeEmpty": "Ajoutez un compte pour voir ce que vous pouvez dépenser.",
+  "@homeEmpty": {
+    "description": "Home without any account."
+  },
+  "homeEmptyAction": "Ajouter un compte",
+  "@homeEmptyAction": {
+    "description": "The one button of the empty home."
+  },
+  "transactionsEmpty": "Rien d’enregistré pour l’instant.",
+  "@transactionsEmpty": {
+    "description": "Transactions without any."
+  },
+  "transactionsEmptyAction": "Ajouter une dépense",
+  "@transactionsEmptyAction": {
+    "description": "The one button of the empty list."
+  },
+  "planEmpty": "Ajoutez votre loyer, un abonnement ou votre salaire pour voir ce qui arrive.",
+  "@planEmpty": {
+    "description": "Plan without any bill."
+  },
+  "planEmptyAction": "Ajouter une échéance",
+  "@planEmptyAction": {
+    "description": "The one button of the empty plan."
+  },
+  "insightsEmpty": "Rien à signaler pour l’instant. Les conseils arrivent quand l’application connaît votre mois habituel.",
+  "@insightsEmpty": {
+    "description": "Insights while the app is learning."
+  },
+  "insightsEmptyAction": "Ajouter une dépense",
+  "@insightsEmptyAction": {
+    "description": "The one button of the empty insights."
+  },
+  "addSheetTitle": "Ajouter",
+  "@addSheetTitle": {
+    "description": "Title of the sheet the add button opens."
+  },
+  "addSheetNotReady": "La saisie n’est pas encore disponible dans cette version.",
+  "@addSheetNotReady": {
+    "description": "Until quick add is built (WPK-011)."
+  },
+  "close": "Fermer",
+  "@close": {
+    "description": "Closes a sheet or a dialog."
+  },
+  "settingsTitle": "Réglages",
+  "@settingsTitle": {
+    "description": "Title of the settings screen."
+  },
+  "settingsLanguage": "Langue",
+  "@settingsLanguage": {
+    "description": "Section of the settings."
+  },
+  "languageSystem": "Langue du téléphone",
+  "@languageSystem": {
+    "description": "Follow the system's language."
+  },
+  "languageFrench": "Français",
+  "@languageFrench": {
+    "description": "Always in its own language."
+  },
+  "languageEnglish": "English",
+  "@languageEnglish": {
+    "description": "Always in its own language."
+  },
+  "opening": "Ouverture de vos données",
+  "@opening": {
+    "description": "Read aloud while the database opens."
+  },
+  "tryAgain": "Réessayer",
+  "@tryAgain": {
+    "description": "Opens the database once more."
+  },
+  "recoveryTitle": "Vos données ne s’ouvrent pas",
+  "@recoveryTitle": {
+    "description": "Title of the recovery screen."
+  },
+  "recoveryKeyAbsent": "Le téléphone n’a plus la clé qui protège vos données. Elles sont toujours là, mais illisibles sans elle.",
+  "@recoveryKeyAbsent": {
+    "description": "There is a database and no key."
+  },
+  "recoveryKeyUnreadable": "Le téléphone n’arrive pas à lire la clé qui protège vos données. Redémarrer le téléphone suffit parfois.",
+  "@recoveryKeyUnreadable": {
+    "description": "The key is there and cannot be read."
+  },
+  "recoveryDoesNotOpen": "Le fichier de vos données est abîmé, ou protégé par une autre clé.",
+  "@recoveryDoesNotOpen": {
+    "description": "The key does not open the file."
+  },
+  "recoveryHalfRestored": "Une restauration s’est arrêtée en route. Ses fichiers ont été gardés.",
+  "@recoveryHalfRestored": {
+    "description": "A restore left files behind."
+  },
+  "recoveryKeyNotKept": "Le téléphone n’a pas gardé la clé qui doit protéger vos données. Rien n’a encore été enregistré.",
+  "@recoveryKeyNotKept": {
+    "description": "First start, and the key storage does not work."
+  },
+  "recoveryFailed": "L’ouverture a échoué. Vos données n’ont pas été modifiées.",
+  "@recoveryFailed": {
+    "description": "Any other failure, such as a full phone."
+  },
+  "recoveryKept": "Rien n’est effacé tant que vous ne le demandez pas.",
+  "@recoveryKept": {
+    "description": "Under the reason, on the recovery screen."
+  },
+  "startOver": "Repartir de zéro",
+  "@startOver": {
+    "description": "Deletes the ledger, after a typed confirmation."
+  },
+  "startOverTitle": "Effacer toutes vos données ?",
+  "@startOverTitle": {
+    "description": "Title of the confirmation."
+  },
+  "startOverBody": "Comptes, opérations et réglages seront effacés de ce téléphone. C’est définitif. Pour confirmer, écrivez {word}.",
+  "@startOverBody": {
+    "description": "Body of the confirmation.",
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "startOverWord": "EFFACER",
+  "@startOverWord": {
+    "description": "The word to type. Capital letters."
+  },
+  "startOverField": "Mot de confirmation",
+  "@startOverField": {
+    "description": "Label of the field."
+  },
+  "startOverConfirm": "Effacer",
+  "@startOverConfirm": {
+    "description": "The button that deletes."
+  },
+  "cancel": "Annuler",
+  "@cancel": {
+    "description": "Leaves a dialog without doing anything."
+  },
+  "newerTitle": "Mettez l’application à jour",
+  "@newerTitle": {
+    "description": "The database was written by a newer version."
+  },
+  "newerBody": "Vos données ont été enregistrées par une version plus récente. Elles s’ouvriront après la mise à jour.",
+  "@newerBody": {
+    "description": "Body of that screen."
+  },
+  "lockedTitle": "Déverrouillez le téléphone",
+  "@lockedTitle": {
+    "description": "The key is not readable before the first unlock."
+  },
+  "lockedBody": "Vos données s’ouvrent une fois le téléphone déverrouillé.",
+  "@lockedBody": {
+    "description": "Body of that screen."
+  }
+}

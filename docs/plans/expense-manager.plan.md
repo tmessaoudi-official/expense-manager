@@ -76,6 +76,13 @@
 - [2026-12-22 01:25] ASSUMED (review): dirham, franc, livre and riyal without an account in one of them give no amount — because no reading is the usual one, and 100 francs means 100 millimes to some people in Tunisia. Alternatives: MAD, CHF, GBP, SAR.
 - [2026-12-22 01:25] ASSUMED (review): A shared currency word follows the capture template, then the account, never the country — because ENG-004 rule 2 already said so and the code did otherwise. Alternatives: let the country decide.
 - [2026-12-22 01:25] ASSUMED (review): Thousands and millions in words (3 mille dinars, 15 k€) are not read in version 1 — because a wrong multiplier is a 1000-times error and typing 3000 is short. Alternatives: support them.
+- [2026-12-22 01:32] ASSUMED (review): What the app shows is read back exactly in an account of the same currency only (ENG-004 rule 14) — because a dollar sign must follow the account that holds dollars. Alternatives: always print US$ and CA$.
+- [2026-12-22 01:32] ASSUMED (review): EUR, TND, USD, GBP and CHF are read without an echo in any account; every other code is echoed — because short codes are also words on receipts. Alternatives: all codes certain.
+- [2026-12-22 01:41] ASSUMED (review): The language choice is a Setting of the phone, not Member.locale — because no member exists before the first run (FND-008). Alternatives: create a member at first start.
+- [2026-12-22 01:41] ASSUMED (review): A phone set to Arabic shows the app in French until Arabic is there, any other language shows English — because French is the likelier second language in Tunisia. Alternatives: English for all.
+- [2026-12-22 01:41] ASSUMED (review): The look: a blue taken from the doors of Sidi Bou Said, a saffron add button, a chalk or ink background, no dynamic colours — because the spec fixes contrast only and one file (app/lib/ui/theme.dart) changes it. Alternatives: the phone's own colours.
+- [2026-12-22 01:41] ASSUMED (review): Until quick add exists, every empty-state button opens the add sheet, which says recording is not available yet — because no dead end is allowed and this build is not for daily use. Alternatives: hide the buttons.
+- [2026-12-22 01:41] ASSUMED (review): The recovery screen offers try again and start over; restoring a backup joins it with TRU-002 — because backups are not built yet. Alternatives: wait.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.

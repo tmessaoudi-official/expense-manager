@@ -27,7 +27,8 @@ v8 | 10.5 | JPY | JP | none | - |
 . | €20 | TND | TN | 2000 EUR | - |
 . | 20EUR | TND | TN | 2000 EUR | - |
 . | 20 euros | TND | TN | 2000 EUR | - |
-. | EUR total 14,50 | TND | TN | 1450 EUR | - | total
+. | EUR total 14,50 | TND | TN | 1450 EUR | ambiguous | total
+. | EUR total 14,50 | EUR | FR | 1450 EUR | - | total
 . | 12 dinars | EUR | FR | 12000 TND | - |
 . | 12 dinars | DZD | DZ | 1200 DZD | - |
 . | 12 $ | CAD | CA | 1200 CAD | - |
@@ -268,8 +269,8 @@ v8 | 10.5 | JPY | JP | none | - |
 . | Montant SEK : 14,50 | EUR | FR | 1450 EUR | ambiguous | Montant SEK :
 
 # One currency named twice, or two.
-. | Total en euros EUR : 14,50 | TND | TN | 1450 EUR | - | Total en :
-. | Montant EUR (EUR): 14,50 | TND | TN | 1450 EUR | - | Montant ( ):
+. | Total en euros EUR : 14,50 | TND | TN | 1450 EUR | ambiguous | Total en :
+. | Montant EUR (EUR): 14,50 | TND | TN | 1450 EUR | ambiguous | Montant ( ):
 . | EUR USD 14,50 | TND | TN | 1450 USD | - | EUR
 . | EUR ou USD : 14,50 | TND | TN | none | - |
 
@@ -282,6 +283,14 @@ v8 | 10.5 | JPY | JP | none | - |
 . | £100 | EGP | EG | 10000 EGP | - |
 . | $100 | MXN | MX | 10000 MXN | - |
 . | 100 dollars | JMD | JM | 10000 JMD | - |
+
+# A number before a spaced amount could be its thousands.
+. | le 12 125,50 € | EUR | FR | 1212550 EUR | ambiguous | le
+. | table 4 125,50 € | EUR | FR | 412550 EUR | ambiguous | table
+. | Tel 71 123 456 | TND | TN | 71123456000 TND | ambiguous | Tel
+. | Loyer 1 250,00 € | EUR | FR | 125000 EUR | - | Loyer
+. | EURO PIZZA 12,50 | TND | TN | 1250 EUR | ambiguous | PIZZA
+. | DOLLAR 20 | TND | TN | 2000 USD | - |
 
 # Found by a reviewer after the rest.
 . | 15 dinars w 500 | TND | TN | 15500 TND | ambiguous |

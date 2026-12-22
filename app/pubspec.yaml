@@ -52,3 +52,4 @@ dev_dependencies:
   riverpod_generator: 4.0.10
 flutter:
   uses-material-design: true
+  generate: true

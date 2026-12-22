@@ -1,0 +1,115 @@
+import 'package:expense_manager/l10n/app_localizations.dart';
+import 'package:expense_manager/start/language.dart';
+import 'package:expense_manager/start/start.dart';
+import 'package:expense_manager/ui/settings_screen.dart';
+import 'package:expense_manager/ui/shell.dart';
+import 'package:expense_manager/ui/start_screen.dart';
+import 'package:expense_manager/ui/tabs.dart';
+import 'package:expense_manager/ui/theme.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+final routerProvider = Provider<GoRouter>((ref) {
+  final router = GoRouter(
+    initialLocation: AppTab.home.path,
+    routes: [
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, shell) => Shell(shell),
+        branches: [
+          for (final tab in AppTab.values)
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: tab.path,
+                  builder: (context, state) => TabScreen(tab),
+                ),
+              ],
+            ),
+        ],
+      ),
+      GoRoute(
+        path: '/settings',
+        builder: (context, state) => const SettingsScreen(),
+      ),
+    ],
+  );
+  ref.onDispose(router.dispose);
+  return router;
+});
+
+/// The translations of the app and of the widgets it uses. A test replaces
+/// them to check a right-to-left layout.
+final translationsProvider = Provider<List<LocalizationsDelegate<dynamic>>>(
+  (ref) => AppLocalizations.localizationsDelegates,
+);
+
+final supportedLocalesProvider = Provider<List<Locale>>(
+  (ref) => AppLocalizations.supportedLocales,
+);
+
+class ExpenseManagerApp extends ConsumerStatefulWidget {
+  const new({super.key});
+
+  @override
+  ConsumerState<ExpenseManagerApp> createState() => _ExpenseManagerAppState();
+}
+
+class _ExpenseManagerAppState extends ConsumerState<ExpenseManagerApp> {
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        // Started by the system before the phone was unlocked.
+        if (ref.read(startViewProvider) == StartView.locked) {
+          ref.read(openingProvider.notifier).tryAgain();
+        }
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isReady = ref.watch(startViewProvider) == StartView.ready;
+    final choice = isReady ? ref.watch(languageProvider) : null;
+    // A preference that cannot be read never keeps the app closed.
+    final language = (choice?.hasError ?? false)
+        ? Language.system
+        : choice?.value;
+    final delegates = ref.watch(translationsProvider);
+    final locales = ref.watch(supportedLocalesProvider);
+    String title(BuildContext context) => AppLocalizations.of(context).appName;
+    if (language == null) {
+      return MaterialApp(
+        onGenerateTitle: title,
+        debugShowCheckedModeBanner: false,
+        theme: appTheme(Brightness.light),
+        darkTheme: appTheme(Brightness.dark),
+        localizationsDelegates: delegates,
+        supportedLocales: locales,
+        localeListResolutionCallback: resolveLocale,
+        home: const StartScreen(),
+      );
+    }
+    return MaterialApp.router(
+      onGenerateTitle: title,
+      debugShowCheckedModeBanner: false,
+      theme: appTheme(Brightness.light),
+      darkTheme: appTheme(Brightness.dark),
+      localizationsDelegates: delegates,
+      supportedLocales: locales,
+      localeListResolutionCallback: resolveLocale,
+      locale: language.locale,
+      routerConfig: ref.watch(routerProvider),
+    );
+  }
+}

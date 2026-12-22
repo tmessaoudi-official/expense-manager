@@ -1,0 +1,135 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:expense_manager/start/language.dart';
+import 'package:expense_manager/start/start.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:store/store.dart';
+
+/// Stands in for the key storage of a phone. The real ones are `VER-001` and
+/// `VER-014`.
+final class _Vault implements KeyVault {
+  KeyReading reading = const KeyAbsent();
+
+  @override
+  Future<KeyReading> read() async => reading;
+
+  @override
+  Future<void> write(Uint8List key) async => reading = KeyFound(key);
+}
+
+/// These open a real encrypted file, as the app does.
+void main() {
+  late Directory folder;
+  late _Vault vault;
+
+  setUp(() {
+    folder = Directory.systemTemp.createTempSync('start');
+    vault = _Vault();
+  });
+  tearDown(() => folder.deleteSync(recursive: true));
+
+  ProviderContainer phone() {
+    final container = ProviderContainer(
+      overrides: [
+        ledgerFolderProvider.overrideWithValue(Future.syncValue(folder)),
+        keyVaultProvider.overrideWithValue(vault),
+      ],
+    );
+    // As the first screen does.
+    return container..listen(startViewProvider, (_, _) {});
+  }
+
+  /// The app is closed: the next one finds the file as it was left.
+  Future<void> close(ProviderContainer phone) async {
+    await phone.read(storeProvider).close();
+    phone.dispose();
+  }
+
+  Future<StartView> viewOf(ProviderContainer phone) async {
+    var view = phone.read(startViewProvider);
+    while (view == StartView.opening) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      view = phone.read(startViewProvider);
+    }
+    return view;
+  }
+
+  test(
+    'the first start creates the ledger, and the next one opens it',
+    () async {
+      final first = phone();
+      expect(first.read(startViewProvider), StartView.opening);
+      expect(await viewOf(first), StartView.ready);
+      await first.read(saveLanguageProvider)(Language.english);
+      first.dispose();
+      await pumpEventQueue();
+
+      final second = phone();
+      addTearDown(second.dispose);
+      expect(await viewOf(second), StartView.ready);
+      second.listen(languageProvider, (_, _) {});
+      expect(await second.read(languageProvider.future), Language.english);
+    },
+  );
+
+  test('a lost key is told, and a new try is enough once it is back', () async {
+    final first = phone();
+    await viewOf(first);
+    await close(first);
+    final key = vault.reading;
+
+    vault.reading = const KeyAbsent();
+    final second = phone();
+    addTearDown(second.dispose);
+    expect(await viewOf(second), StartView.keyAbsent);
+
+    vault.reading = key;
+    second.read(openingProvider.notifier).tryAgain();
+    expect(await viewOf(second), StartView.ready);
+  });
+
+  test('starting over deletes the ledger and makes a new key', () async {
+    final first = phone();
+    await viewOf(first);
+    await first.read(saveLanguageProvider)(Language.english);
+    await close(first);
+    final oldKey = (vault.reading as KeyFound).key;
+
+    vault.reading = const KeyAbsent();
+    final second = phone();
+    addTearDown(second.dispose);
+    await viewOf(second);
+    await second.read(openingProvider.notifier).startOver();
+    expect(second.read(startViewProvider), StartView.ready);
+    expect((vault.reading as KeyFound).key, isNot(oldKey));
+    second.listen(languageProvider, (_, _) {});
+    expect(await second.read(languageProvider.future), Language.system);
+  });
+
+  test('starting over does nothing to a ledger that opens', () async {
+    final container = phone();
+    addTearDown(container.dispose);
+    await viewOf(container);
+    await container.read(saveLanguageProvider)(Language.english);
+    await container.read(openingProvider.notifier).startOver();
+    container.listen(languageProvider, (_, _) {});
+    expect(await container.read(languageProvider.future), Language.english);
+  });
+
+  test('a phone that cannot write is told, and nothing is retried', () async {
+    final file = File('${folder.path}/not-a-folder')..createSync();
+    final container = ProviderContainer(
+      overrides: [
+        ledgerFolderProvider.overrideWithValue(
+          Future.syncValue(Directory('${file.path}/ledger')),
+        ),
+        keyVaultProvider.overrideWithValue(vault),
+      ],
+    );
+    addTearDown(container.dispose);
+    container.listen(startViewProvider, (_, _) {});
+    expect(await viewOf(container), StartView.failed);
+  });
+}

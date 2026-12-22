@@ -1,0 +1,58 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+Map<String, Object?> _read(String language) =>
+    jsonDecode(File('lib/l10n/app_$language.arb').readAsStringSync())
+        as Map<String, Object?>;
+
+Map<String, String> _texts(String language) => {
+  for (final MapEntry(:key, :value) in _read(language).entries)
+    if (!key.startsWith('@')) key: value! as String,
+};
+
+void main() {
+  final french = _texts('fr');
+  final english = _texts('en');
+
+  test('both languages say the same things', () {
+    expect(english.keys, unorderedEquals(french.keys));
+    Set<String> values(String text) => {
+      for (final match in RegExp(r'\{(\w+)').allMatches(text)) match[1]!,
+    };
+    for (final key in french.keys) {
+      expect(values(english[key]!), values(french[key]!), reason: key);
+      expect(english[key]!.trim(), isNotEmpty, reason: key);
+    }
+  });
+
+  test('each text says where it is used', () {
+    final all = _read('fr');
+    for (final key in french.keys) {
+      final about = all['@$key'] as Map<String, Object?>?;
+      expect(about?['description'], isNotNull, reason: key);
+    }
+  });
+
+  // docs/spec/05-ux.md §1, "Calm wording".
+  test('the wording is calm', () {
+    final loud = RegExp(
+      '!|you should|you must|vous devriez|vous devez|il faut|oops|oups',
+      caseSensitive: false,
+    );
+    for (final text in [...french.values, ...english.values]) {
+      expect(text, isNot(contains(loud)));
+    }
+  });
+
+  test('typography: curly apostrophes, and French spaces that hold', () {
+    for (final text in [...french.values, ...english.values]) {
+      expect(text, isNot(contains("'")));
+      expect(text, isNot(contains('...')));
+    }
+    for (final text in french.values) {
+      expect(text, isNot(contains(RegExp(r'(?:^|[^\u00a0\u202f])[?;:]'))));
+    }
+  });
+}

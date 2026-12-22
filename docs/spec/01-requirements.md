@@ -92,7 +92,7 @@ later are at feature level: a title, a phase and a short description.
 
 ### FND-008 — App shell, navigation and two languages
 - **Phase:** Foundations
-- **Data:** `Member.locale`
+- **Data:** `Setting`
 - **Android:** The four tabs and the add button of [05-ux.md](05-ux.md) exist with empty states. The interface
   is in French and English and follows the system setting, with a choice in Settings. The light or dark theme
   follows the system setting too.

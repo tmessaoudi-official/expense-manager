@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Installs a package on an emulator, starts it and keeps a picture of the screen.
+# Installs a package on an emulator, starts it, and checks the encrypted database with the phone's own key storage.
+# Keeps pictures of the screen.
 # Usage: tool/start_on_emulator <api level> <package file> <picture to write>
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
@@ -30,12 +31,50 @@ aapt2=$(find "$ANDROID_HOME/build-tools" -name aapt2 | sort -V | tail -n 1)
 name=$("$aapt2" dump packagename "$apk")
 "$adb" install "$apk"
 "$adb" logcat -c
-"$adb" shell am start -W -n "$name/io.github.tmessaoudiofficial.expense_manager.MainActivity"
-# The first frame of a software-drawn emulator is slow. The app must still be there after it.
-sleep 20
+"$adb" root >/dev/null
+"$adb" wait-for-device
+data=/data/data/$name
+
+# Starts the app from nothing and waits until the screen says $1. The words come from the screen reader's view.
+start_and_expect() {
+  local words=$1
+  "$adb" shell am force-stop "$name"
+  "$adb" shell am start -W -n "$name/io.github.tmessaoudiofficial.expense_manager.MainActivity"
+  for _ in $(seq 20); do
+    "$adb" shell uiautomator dump /sdcard/screen.xml >/dev/null 2>&1 || true # it fails while the screen moves
+    if "$adb" shell cat /sdcard/screen.xml 2>/dev/null | grep -qF "$words"; then return 0; fi
+    sleep 3
+  done
+  "$adb" exec-out screencap -p >"$picture"
+  "$adb" shell cat /sdcard/screen.xml
+  "$adb" logcat -d -v brief >logcat.txt
+  die "The screen never said: $words"
+}
+
+header() {
+  "$adb" exec-out head -c 16 "$data/files/ledger/ledger.db" | od -An -tx1 | tr -d ' \n'
+}
+
+start_and_expect "Add an account to see what you can spend."
 "$adb" exec-out screencap -p >"$picture"
+first=$(header)
+echo "The database starts with $first"
+[ "${#first}" = 32 ] || die "The database was not found."
+# "SQLite format 3" in the clear: the file would open without a key.
+[ "$first" != 53514c69746520666f726d6174203300 ] || die "The database is not encrypted."
+
+# The key comes back from the phone's key storage, and opens the same file.
+start_and_expect "Add an account to see what you can spend."
+[ "$(header)" = "$first" ] || die "The second start made a new database."
+
+# Without the key, the app says so and leaves the file alone.
+"$adb" shell am force-stop "$name"
+"$adb" shell rm -r "$data/shared_prefs"
+start_and_expect "Your data does not open"
+"$adb" exec-out screencap -p >"${picture%.png}-without-key.png"
+[ "$(header)" = "$first" ] || die "The database changed after the key was lost."
+
 # The format is named: the default changed between versions of Android, and the search below depends on it.
 "$adb" logcat -d -v brief >logcat.txt
-if grep -E "FATAL EXCEPTION|^[EF]/(flutter|libc|DEBUG)|Fatal signal" logcat.txt; then die "The app failed to start."; fi
-[ -n "$("$adb" shell "ps | grep $name")" ] || die "The app is not running 20 seconds after its start."
-echo "$name runs on Android API level $level"
+if grep -E "FATAL EXCEPTION|^[EF]/(flutter|libc|DEBUG)|Fatal signal" logcat.txt; then die "The app failed."; fi
+echo "$name runs on Android API level $level, and its data is encrypted"
