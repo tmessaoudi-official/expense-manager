@@ -21,11 +21,11 @@ final class EntryMemory {
   final DateTime Function() _clock;
 
   Future<EntryForm?> draft() async =>
-      EntryForm.read(await _settings.read(_draft));
+      EntryForm.read(await _settings.read(_draft), today: dayOf(_clock()));
 
   /// Keeps what is typed so far. An empty form keeps nothing.
   Future<void> keep(EntryForm form) =>
-      _write(_draft, form.isEmpty ? '' : form.toDraft());
+      _write(_draft, form.isEmpty ? '' : form.toDraft(today: dayOf(_clock())));
 
   Future<void> forget() => _write(_draft, '');
 

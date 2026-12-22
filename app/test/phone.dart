@@ -10,6 +10,7 @@ import 'package:expense_manager/ui/app.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:store/store.dart';
@@ -18,6 +19,9 @@ import 'package:store/testing.dart';
 /// The smallest phone the layouts must hold on, and an ordinary one.
 const smallPhone = Size(320, 568);
 const ordinaryPhone = Size(412, 892);
+
+/// Held sideways, between the bars of the system.
+const sidewaysPhone = Size(800, 360);
 
 /// French, English, and a language read from right to left whose texts are
 /// longer than both (`FND-008`).
@@ -48,10 +52,17 @@ Future<Store> showApp(
   double textScale = 1,
   Future<void> Function(Store)? ledger,
   Store? store,
+  List<Override> overrides = const [],
 }) async {
   tester.view
     ..physicalSize = phone
     ..devicePixelRatio = 1;
+  if (phone == sidewaysPhone) {
+    const bars = FakeViewPadding(top: 24, bottom: 24);
+    tester.view
+      ..padding = bars
+      ..viewPadding = bars;
+  }
   final isRightToLeft = language == TestLanguage.rightToLeft;
   tester.platformDispatcher
     ..platformBrightnessTestValue = brightness
@@ -91,6 +102,7 @@ Future<Store> showApp(
             const _RightToLeft(),
             ...GlobalMaterialLocalizations.delegates,
           ]),
+        ...overrides,
       ],
       child: const ExpenseManagerApp(),
     ),

@@ -1,40 +1,16 @@
 import 'package:engines/engines.dart';
 import 'package:expense_manager/ui/entry/entry_list.dart';
 import 'package:expense_manager/ui/entry/entry_screen.dart';
-import 'package:expense_manager/ui/entry/keypad.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:store/store.dart';
 
 import '../ledger_fixture.dart';
 import '../phone.dart';
 import 'screens.dart';
+import 'steps.dart';
 
 /// What a person does with the app, from the first account on.
 void main() {
-  /// Types on the keypad: digits, and "," for the point.
-  Future<void> type(WidgetTester tester, String amount) async {
-    for (final key in amount.split('')) {
-      await tester.tap(
-        find.descendant(of: find.byType(Keypad), matching: find.text(key)),
-      );
-      await tester.pump();
-    }
-  }
-
-  Future<void> save(WidgetTester tester) =>
-      tapAndSettle(tester, find.text('Enregistrer'));
-
-  /// The amounts on the screen carry spaces that do not break.
-  Finder amount(String text) =>
-      find.text(text.replaceAll('_', '\u202f').replaceAll(' ', '\u00a0'));
-
-  Finder chip(String text) =>
-      find.ancestor(of: find.text(text), matching: find.byType(RawChip));
-
-  Future<List<Entry>> entries(WidgetTester tester, Store store) =>
-      readLedger(tester, store.entries.watchLatest(limit: 99).first);
-
   testWidgets('a first account is made from an empty home', (tester) async {
     final store = await showApp(tester);
     await tapAndSettle(tester, find.text('Ajouter un compte'));

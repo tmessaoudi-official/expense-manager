@@ -38,10 +38,9 @@ class EntryScreen extends ConsumerStatefulWidget {
   ConsumerState<EntryScreen> createState() => _EntryScreenState();
 }
 
-class _EntryScreenState extends ConsumerState<EntryScreen> {
+class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
   EntryForm? _form;
   bool _isDraft = false;
-  bool _isSaving = false;
   bool _showsMore = false;
   final _payee = TextEditingController();
   final _note = TextEditingController();
@@ -49,6 +48,9 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
   final _otherFocus = FocusNode();
 
   bool get _isNew => widget.form?.saved == null;
+
+  /// A copy of another entry leaves the draft alone.
+  bool get _hasDraft => widget.form == null;
 
   @override
   void initState() {
@@ -83,8 +85,15 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
 
   Future<void> _startNew() async {
     final memory = ref.read(entryMemoryProvider);
-    final draft = await memory.draft();
-    final account = await memory.lastAccount();
+    EntryForm? draft;
+    String? account;
+    try {
+      draft = await memory.draft();
+      account = await memory.lastAccount();
+      // Without what it remembers, the form starts empty. When the ledger
+      // itself cannot be read, the screen says so.
+      // ignore: avoid_catches_without_on_clauses
+    } catch (_) {}
     if (!mounted) return;
     setState(() {
       _isDraft = draft != null;
@@ -93,13 +102,13 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
   }
 
   void _change(EntryForm form) {
-    setState(() => _form = form);
-    if (_isNew) unawaited(ref.read(entryMemoryProvider).keep(form));
+    touch(() => _form = form);
+    if (_hasDraft) ref.read(entryMemoryProvider).keep(form).ignore();
   }
 
   void _startOver() {
     final account = _form!.accountId;
-    unawaited(ref.read(entryMemoryProvider).forget());
+    ref.read(entryMemoryProvider).forget().ignore();
     setState(() {
       _isDraft = false;
       _start(EntryForm(kind: EntryKind.expense, accountId: account));
@@ -110,7 +119,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
   /// one (`CAP-001` acceptance 3).
   void _payeeChanged(String name) {
     final form = _form!.copyWith(payee: name);
-    if (form.kind != EntryKind.expense ||
+    if (form.kind == EntryKind.transfer ||
         form.parts.isNotEmpty ||
         (form.categoryId != null && !form.isGuess)) {
       return _change(form);
@@ -139,8 +148,10 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
   }
 
   Set<String> _categoryIds() => {
-    for (final category in ref.read(categoriesProvider).value ?? <Category>[])
-      if (!category.isArchived && _fits(category)) category.id!,
+    for (final category in categoriesToPick(
+      ref.read(categoriesProvider).value ?? const [],
+    ))
+      if (_fits(category)) category.id!,
   };
 
   bool _fits(Category category) => switch (_form!.kind) {
@@ -150,7 +161,6 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
 
   Future<void> _save(Map<String, Account> accounts) async {
     final form = _form!;
-    final navigator = Navigator.of(context);
     final messenger = undoMessenger(context);
     final texts = context.texts;
     final (store, change, memory) = (
@@ -164,20 +174,16 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
       today: ref.read(todayProvider),
     );
     late final String id;
-    setState(() => _isSaving = true);
-    final isSaved = await tryToSave(context, () async {
-      [id] = await store.entries.save([entry], change());
-      if (_isNew) {
-        await memory.forget();
-        await memory.rememberAccount(form.accountId!);
-      }
-    });
-    if (!isSaved) {
-      if (mounted) setState(() => _isSaving = false);
-      return;
-    }
-    navigator.pop();
-    if (_isNew) {
+    final (isNew, hasDraft) = (_isNew, _hasDraft);
+    final isSaved = await saveAndClose(
+      () async => [id] = await store.entries.save([entry], change()),
+    );
+    if (!isSaved) return;
+    if (isNew) {
+      // The entry is there. That the form remembers wrongly is no reason to say
+      // it is not, or it would be saved twice.
+      if (hasDraft) memory.forget().ignore();
+      memory.rememberAccount(form.accountId!).ignore();
       offerUndo(
         messenger,
         texts,
@@ -187,19 +193,39 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
     }
   }
 
+  Future<void> _delete(Entry entry) async {
+    final messenger = undoMessenger(context);
+    final texts = context.texts;
+    final (entries, change) = (
+      ref.read(storeProvider).entries,
+      ref.read(changeProvider),
+    );
+    if (await saveAndClose(() => entries.delete(entry.id!, change()))) {
+      offerUndoOfDelete(messenger, texts, entries, change, entry);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final texts = context.texts;
     final form = _form;
-    final all = ref.watch(accountsProvider).value;
-    final categories = ref.watch(categoriesProvider).value;
+    final (heldAccounts, heldCategories) = (
+      ref.watch(accountsProvider),
+      ref.watch(categoriesProvider),
+    );
+    final (all, categories) = (heldAccounts.value, heldCategories.value);
     // Kept open for what the form offers.
     ref
       ..watch(entriesProvider(recentEntries))
       ..watch(payeesProvider)
       ..watch(tagNamesProvider);
     if (form == null || all == null || categories == null) {
-      return const Scaffold();
+      return Scaffold(
+        appBar: AppBar(leading: const CloseButton()),
+        body: heldAccounts.hasError || heldCategories.hasError
+            ? Message(sentence: texts.notRead)
+            : null,
+      );
     }
     // An archived account cannot be picked, except where it already is.
     final accounts = {
@@ -224,90 +250,126 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
         ),
       );
     }
-    final current = accounts.containsKey(form.accountId)
-        ? form
-        : form.copyWith(accountId: accounts.keys.first);
+    var current = form.withOnly({
+      for (final category in categories) category.id!,
+    });
+    // Another account is another amount: only an empty form is given one.
+    final known = {for (final held in all) held.account.id: held.account};
+    if (!accounts.containsKey(form.accountId) &&
+        (form.isEmpty || !known.containsKey(form.accountId))) {
+      current = current.withAccount(accounts.values.first);
+    }
     _form = current;
-    final account = accounts[current.accountId]!;
-    final isTyping = _payeeFocus.hasFocus || _otherFocus.hasFocus;
+    final account = known[current.accountId]!;
+    // The keyboard can close and leave the field as it was.
+    final isTyping =
+        (_payeeFocus.hasFocus || _otherFocus.hasFocus) &&
+        MediaQuery.viewInsetsOf(context).bottom > 0;
     final gap = current.gap(accounts);
-    return Scaffold(
-      appBar: AppBar(
-        leading: const CloseButton(),
-        title: PageTitle(_isNew ? texts.addSheetTitle : texts.entryTitle),
-        actions: _isNew ? null : _actions(context, current),
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                children: [
-                  if (_isDraft) _DraftNotice(onStartOver: _startOver),
-                  if (_isNew || current.kind != EntryKind.transfer)
-                    _KindChoice(
-                      kind: current.kind,
-                      withTransfer: _isNew && accounts.length > 1,
-                      onChanged: (kind) => _change(
-                        current.copyWith(
-                          kind: kind,
-                          categoryId: () => null,
-                          parts: const [],
+    final fields = ListView(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      children: [
+        if (_isDraft) _DraftNotice(onStartOver: _startOver),
+        if (_isNew || current.kind != EntryKind.transfer)
+          _KindChoice(
+            kind: current.kind,
+            withTransfer: _isNew && accounts.length > 1,
+            onChanged: (kind) => _change(
+              _form!.withKind(
+                kind,
+                incomeCategories: {
+                  for (final category in categories)
+                    if (category.kind == CategoryKind.income) category.id!,
+                },
+              ),
+            ),
+          ),
+        const SizedBox(height: 8),
+        _amount(context, current, account),
+        const SizedBox(height: 8),
+        _where(context, current, accounts),
+        if (current.kind != EntryKind.transfer) ...[
+          const SizedBox(height: 8),
+          if (current.parts.isEmpty)
+            _categoryChips(context, current, categories)
+          else
+            _partsTile(context, current, account.currency),
+          const SizedBox(height: 8),
+          _payeeField(context, current),
+        ],
+        _more(context, current, account.currency),
+        const SizedBox(height: 16),
+      ],
+    );
+    final keypad = Keypad(
+      amount: current.amount,
+      currency: account.currency,
+      onChanged: (amount) => _change(_form!.copyWith(amount: amount)),
+    );
+    final left = current.leftToAssign(account.currency);
+    final saving = SaveBar(
+      onSave: gap == null && !isSaving ? () => _save(accounts) : null,
+      label: switch (gap) {
+        null => null,
+        FormGap.amount => texts.gapAmount,
+        FormGap.account => texts.gapAccount,
+        FormGap.destination => texts.gapDestination,
+        FormGap.parts when left.isNegative => texts.tooMuch(
+          context.money(-left),
+        ),
+        FormGap.parts => texts.gapParts(context.money(left)),
+      },
+    );
+    return guarded(
+      asks: !_hasDraft,
+      Scaffold(
+        appBar: AppBar(
+          leading: const CloseButton(),
+          title: PageTitle(_isNew ? texts.addSheetTitle : texts.entryTitle),
+          actions: _isNew ? null : _actions(context, current),
+        ),
+        body: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, room) =>
+                // Held sideways there is no room for both, one over the other.
+                isTyping
+                ? Column(
+                    children: [
+                      Expanded(child: fields),
+                      saving,
+                    ],
+                  )
+                : room.maxHeight < 440 && room.maxWidth > room.maxHeight
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          children: [
+                            Expanded(child: fields),
+                            saving,
+                          ],
                         ),
                       ),
-                    ),
-                  const SizedBox(height: 8),
-                  _amount(context, current, account),
-                  const SizedBox(height: 8),
-                  _where(context, current, accounts),
-                  if (current.kind != EntryKind.transfer) ...[
-                    const SizedBox(height: 8),
-                    if (current.parts.isEmpty)
-                      _categoryChips(context, current, categories)
-                    else
-                      _partsTile(context, current, account.currency),
-                    const SizedBox(height: 8),
-                    _payeeField(context, current),
-                  ],
-                  _more(context, current, account.currency),
-                  const SizedBox(height: 16),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-              child: Column(
-                children: [
-                  if (!isTyping)
-                    Keypad(
-                      amount: current.amount,
-                      currency: account.currency,
-                      onChanged: (amount) =>
-                          _change(current.copyWith(amount: amount)),
-                    ),
-                  const SizedBox(height: 4),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      onPressed: gap == null && !_isSaving
-                          ? () => _save(accounts)
-                          : null,
-                      child: Text(switch (gap) {
-                        null => texts.save,
-                        FormGap.amount => texts.gapAmount,
-                        FormGap.account => texts.gapAccount,
-                        FormGap.destination => texts.gapDestination,
-                        FormGap.parts => texts.gapParts(
-                          context.money(current.leftToAssign(account.currency)),
+                      Expanded(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: keypad,
                         ),
-                      }),
-                    ),
+                      ),
+                    ],
+                  )
+                : Column(
+                    children: [
+                      Expanded(child: fields),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                        child: keypad,
+                      ),
+                      saving,
+                    ],
                   ),
-                ],
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -323,10 +385,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
     IconButton(
       tooltip: context.texts.delete,
       icon: const Icon(Icons.delete_outline),
-      onPressed: () async {
-        final navigator = Navigator.of(context);
-        if (await deleteEntry(context, ref, form.saved!)) navigator.pop();
-      },
+      onPressed: isSaving ? null : () => _delete(form.saved!),
     ),
     const SizedBox(width: 8),
   ];
@@ -360,20 +419,32 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
     final texts = context.texts;
     final today = ref.watch(todayProvider);
     final isTransfer = form.kind == EntryKind.transfer;
-    final from = accounts[form.accountId]!;
+    final from = accounts[form.accountId];
     final to = accounts[form.toAccountId];
     return Chips(
       children: [
         ActionChip(
-          avatar: Icon(accountIcon(from.type).icon, size: 18),
-          label: Text(isTransfer ? texts.fromAccount(from.name) : from.name),
+          avatar: Icon(
+            from == null
+                ? Icons.account_balance_outlined
+                : accountIcon(from.type).icon,
+            size: 18,
+          ),
+          label: Text(
+            from == null
+                ? texts.gapAccount
+                : isTransfer
+                ? texts.fromAccount(from.name)
+                : from.name,
+          ),
           onPressed: () async {
             final picked = await pickAccount(
               context,
               accounts: [...accounts.values],
               selected: form.accountId,
             );
-            if (picked != null) _change(_form!.copyWith(accountId: picked));
+            if (picked == null) return;
+            _change(_form!.withAccount(accounts[picked]!));
           },
         ),
         if (isTransfer)
@@ -392,7 +463,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
                   for (final account in accounts.values)
                     // Two currencies need an amount for each (LED-006).
                     if (account.id != form.accountId &&
-                        account.currency.code == from.currency.code)
+                        account.currency.code == from?.currency.code)
                       account,
                 ],
                 selected: form.toAccountId,
@@ -467,8 +538,11 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
                     : category.nameIn(context.language),
               ),
               selected: id == form.categoryId,
+              // A tap on the one that is suggested accepts it.
               onSelected: (isSelected) => _change(
-                form.copyWith(categoryId: () => isSelected ? id : null),
+                form.copyWith(
+                  categoryId: () => isSelected || form.isGuess ? id : null,
+                ),
               ),
             ),
         ActionChip(
@@ -502,20 +576,14 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
       );
 
   Future<void> _divide(EntryForm form, Currency currency) async {
+    void change(List<FormPart> parts) => _change(_form!.withParts(parts));
     final parts = await Navigator.of(context).push(
       MaterialPageRoute<List<FormPart>>(
-        builder: (context) => PartsScreen(form: form, currency: currency),
+        builder: (context) =>
+            PartsScreen(form: form, currency: currency, onChanged: change),
       ),
     );
-    if (parts == null) return;
-    _change(
-      parts.length == 1
-          ? _form!.copyWith(
-              parts: const [],
-              categoryId: () => parts.single.categoryId,
-            )
-          : _form!.copyWith(parts: parts, categoryId: () => null),
-    );
+    if (parts != null) change(parts);
   }
 
   Widget _payeeField(BuildContext context, EntryForm form) {
@@ -667,7 +735,9 @@ class _KindChoice extends StatelessWidget {
             label: Text(name),
             showCheckmark: false,
             selected: value == kind,
-            onSelected: (_) => onChanged(value),
+            onSelected: (_) {
+              if (value != kind) onChanged(value);
+            },
           ),
       ],
     );

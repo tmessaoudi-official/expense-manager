@@ -54,6 +54,19 @@ final class TypedAmount {
   TypedAmount erase() =>
       isEmpty ? this : TypedAmount._(_text.substring(0, _text.length - 1));
 
+  /// The same amount with the decimals [currency] has: what is shown is what
+  /// is saved.
+  TypedAmount fitted(Currency currency) {
+    final point = _text.indexOf('.');
+    final places = currency.storageExponent;
+    if (point < 0 || _text.length - point - 1 <= places && places > 0) {
+      return this;
+    }
+    return TypedAmount._(
+      _text.substring(0, places == 0 ? point : point + 1 + places),
+    );
+  }
+
   /// The amount in minor units. Decimals [currency] does not have are left out,
   /// which happens only after a change of currency.
   Money money(Currency currency) {

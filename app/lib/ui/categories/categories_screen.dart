@@ -51,7 +51,19 @@ class CategoriesScreen extends ConsumerWidget {
             IconButton(
               tooltip: texts.categoryEdit,
               icon: const Icon(Icons.edit_outlined),
-              onPressed: () => openCategoryForm(context, category: group),
+              onPressed: () async {
+                await openCategoryForm(context, category: group);
+                final now = await ref
+                    .read(storeProvider)
+                    .categories
+                    .watch()
+                    .first;
+                // Archived or merged: there is nothing left to show here.
+                if (context.mounted &&
+                    !now.any((one) => one.id == groupId && !one.isArchived)) {
+                  Navigator.of(context).pop();
+                }
+              },
             ),
           // Nothing goes under a transfer.
           if (all.isNotEmpty && group?.kind != CategoryKind.transfer)
@@ -69,6 +81,17 @@ class CategoriesScreen extends ConsumerWidget {
           ? Message(sentence: texts.notRead)
           : all.isEmpty && list.hasValue
           ? Message(sentence: texts.categoriesEmpty)
+          : group != null && shown.isEmpty && archived.isEmpty
+          ? Message(
+              sentence: texts.categoryGroupEmpty,
+              actions: [
+                if (group.kind != CategoryKind.transfer)
+                  FilledButton(
+                    onPressed: () => openCategoryForm(context, group: group),
+                    child: Text(texts.categoryNew),
+                  ),
+              ],
+            )
           : CustomScrollView(
               slivers: [
                 for (final kind in kinds) ...[

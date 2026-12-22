@@ -176,14 +176,65 @@ void main() {
       note: 'ligne\nligne',
       tags: const {'a', 'b'},
     );
-    final back = EntryForm.read(form.toDraft())!;
-    expect(back.toDraft(), form.toDraft());
+    final back = EntryForm.read(form.toDraft(today: today), today: today)!;
+    expect(back.toDraft(today: today), form.toDraft(today: today));
     expect((back.day, back.amount), (form.day, form.amount));
     expect(back.tags, form.tags);
     for (final broken in [null, '', '{', '[]', '{"kind":"x"}']) {
-      expect(EntryForm.read(broken), isNull);
+      expect(EntryForm.read(broken, today: today), isNull);
     }
     expect(const EntryForm(kind: EntryKind.income).isEmpty, isTrue);
     expect(form.isEmpty, isFalse);
+  });
+
+  test('a draft keeps the day it was typed on', () {
+    const form = EntryForm(kind: EntryKind.expense, payee: 'x');
+    final draft = form.toDraft(today: today);
+    expect(EntryForm.read(draft, today: today)!.day, isNull);
+    expect(EntryForm.read(draft, today: today.addDays(3))!.day, today);
+  });
+
+  test('the hour goes with the day', () {
+    final before = Payment(
+      id: 'x',
+      accountId: 'courant',
+      day: today,
+      amount: Money(-5, eur),
+      splits: [Split(amount: Money(-5, eur))],
+      occurredAt: now,
+    );
+    final form = EntryForm.of(before);
+    expect((entryOf(form) as Payment).occurredAt, now);
+    final moved = form.copyWith(day: () => today.addDays(-9));
+    expect((entryOf(moved) as Payment).occurredAt, isNull);
+  });
+
+  test('a part filled in from the payee says so too', () {
+    final form = EntryForm(
+      kind: EntryKind.expense,
+      amount: typed(500),
+      accountId: 'courant',
+      parts: [
+        FormPart(amount: typed(300), categoryId: 'food', isGuess: true),
+        FormPart(amount: typed(200)).withCategory('gifts'),
+      ],
+    );
+    expect((entryOf(form) as Payment).splits.map((split) => split.source), [
+      CategorySource.payeeDefault,
+      CategorySource.user,
+    ]);
+    final back = EntryForm.read(form.toDraft(today: today), today: today)!;
+    expect(back.parts.first.isGuess, isTrue);
+  });
+
+  test('another account keeps only the decimals it has', () {
+    final form = EntryForm(
+      kind: EntryKind.expense,
+      amount: typed(14569, tnd),
+      accountId: 'dinars',
+      parts: [FormPart(amount: typed(14569, tnd))],
+    ).withAccount(accounts['courant']!);
+    expect((form.amount.saved, form.accountId), ('14.56', 'courant'));
+    expect(form.parts.single.amount.saved, '14.56');
   });
 }

@@ -56,13 +56,9 @@
   "@transactionsEmptyAction": {
     "description": "The one button of the empty list."
   },
-  "planEmpty": "Ajoutez votre loyer, un abonnement ou votre salaire pour voir ce qui arrive.",
+  "planEmpty": "Votre loyer, vos abonnements et votre salaire apparaîtront ici avant leur date.",
   "@planEmpty": {
     "description": "Plan without any bill."
-  },
-  "planEmptyAction": "Ajouter une échéance",
-  "@planEmptyAction": {
-    "description": "The one button of the empty plan."
   },
   "insightsEmpty": "Rien à signaler pour l’instant. Les conseils arrivent quand l’application connaît votre mois habituel.",
   "@insightsEmpty": {
@@ -689,10 +685,13 @@
   "@categoryColour": {
     "description": "Above the colours."
   },
-  "choicePosition": "Choix {position} sur {count}",
+  "choicePosition": "{name}, {position} sur {count}",
   "@choicePosition": {
     "description": "A picture or a colour, read aloud.",
     "placeholders": {
+      "name": {
+        "type": "String"
+      },
       "position": {
         "type": "int"
       },
@@ -780,5 +779,233 @@
   "accountOpeningBefore": "Solde de départ",
   "@accountOpeningBefore": {
     "description": "The same, once the account exists."
+  },
+  "leaveTitle": "Quitter sans enregistrer ?",
+  "@leaveTitle": {
+    "description": "Title when a form with changes is closed."
+  },
+  "leaveBody": "Ce que vous avez changé sera perdu.",
+  "@leaveBody": {
+    "description": "Under it."
+  },
+  "leave": "Quitter",
+  "@leave": {
+    "description": "Button that drops the changes."
+  },
+  "notAccepted": "Rien n’a été enregistré : le compte ou la catégorie n’existe plus. Choisissez-en un autre.",
+  "@notAccepted": {
+    "description": "The ledger refused an entry."
+  },
+  "categoryArchived": "Catégorie archivée",
+  "@categoryArchived": {
+    "description": "After archiving, with an undo button."
+  },
+  "categoryGroupEmpty": "Aucune catégorie dans ce groupe.",
+  "@categoryGroupEmpty": {
+    "description": "A group without any."
+  },
+  "iconHome": "Maison",
+  "@iconHome": {
+    "description": "A picture, read aloud."
+  },
+  "iconBuilding": "Immeuble",
+  "@iconBuilding": {
+    "description": "A picture, read aloud."
+  },
+  "iconEnergy": "Électricité",
+  "@iconEnergy": {
+    "description": "A picture, read aloud."
+  },
+  "iconWater": "Eau",
+  "@iconWater": {
+    "description": "A picture, read aloud."
+  },
+  "iconSofa": "Fauteuil",
+  "@iconSofa": {
+    "description": "A picture, read aloud."
+  },
+  "iconShield": "Bouclier",
+  "@iconShield": {
+    "description": "A picture, read aloud."
+  },
+  "iconFood": "Restaurant",
+  "@iconFood": {
+    "description": "A picture, read aloud."
+  },
+  "iconBasket": "Panier",
+  "@iconBasket": {
+    "description": "A picture, read aloud."
+  },
+  "iconBakery": "Croissant",
+  "@iconBakery": {
+    "description": "A picture, read aloud."
+  },
+  "iconCoffee": "Tasse",
+  "@iconCoffee": {
+    "description": "A picture, read aloud."
+  },
+  "iconTransport": "Bus",
+  "@iconTransport": {
+    "description": "A picture, read aloud."
+  },
+  "iconCar": "Voiture",
+  "@iconCar": {
+    "description": "A picture, read aloud."
+  },
+  "iconTaxi": "Taxi",
+  "@iconTaxi": {
+    "description": "A picture, read aloud."
+  },
+  "iconParking": "Parking",
+  "@iconParking": {
+    "description": "A picture, read aloud."
+  },
+  "iconFuel": "Pompe à essence",
+  "@iconFuel": {
+    "description": "A picture, read aloud."
+  },
+  "iconHealth": "Trousse de soins",
+  "@iconHealth": {
+    "description": "A picture, read aloud."
+  },
+  "iconPharmacy": "Médicament",
+  "@iconPharmacy": {
+    "description": "A picture, read aloud."
+  },
+  "iconPhone": "Téléphone",
+  "@iconPhone": {
+    "description": "A picture, read aloud."
+  },
+  "iconInternet": "Wi-Fi",
+  "@iconInternet": {
+    "description": "A picture, read aloud."
+  },
+  "iconScreen": "Télévision",
+  "@iconScreen": {
+    "description": "A picture, read aloud."
+  },
+  "iconFamily": "Famille",
+  "@iconFamily": {
+    "description": "A picture, read aloud."
+  },
+  "iconChild": "Enfant",
+  "@iconChild": {
+    "description": "A picture, read aloud."
+  },
+  "iconSchool": "École",
+  "@iconSchool": {
+    "description": "A picture, read aloud."
+  },
+  "iconGift": "Cadeau",
+  "@iconGift": {
+    "description": "A picture, read aloud."
+  },
+  "iconPerson": "Personne",
+  "@iconPerson": {
+    "description": "A picture, read aloud."
+  },
+  "iconClothes": "Cintre",
+  "@iconClothes": {
+    "description": "A picture, read aloud."
+  },
+  "iconPets": "Patte d’animal",
+  "@iconPets": {
+    "description": "A picture, read aloud."
+  },
+  "iconLeisure": "Théâtre",
+  "@iconLeisure": {
+    "description": "A picture, read aloud."
+  },
+  "iconSport": "Ballon",
+  "@iconSport": {
+    "description": "A picture, read aloud."
+  },
+  "iconBooks": "Livre",
+  "@iconBooks": {
+    "description": "A picture, read aloud."
+  },
+  "iconTravel": "Avion",
+  "@iconTravel": {
+    "description": "A picture, read aloud."
+  },
+  "iconBank": "Banque",
+  "@iconBank": {
+    "description": "A picture, read aloud."
+  },
+  "iconSavings": "Tirelire",
+  "@iconSavings": {
+    "description": "A picture, read aloud."
+  },
+  "iconCash": "Billets",
+  "@iconCash": {
+    "description": "A picture, read aloud."
+  },
+  "iconCard": "Carte bancaire",
+  "@iconCard": {
+    "description": "A picture, read aloud."
+  },
+  "iconWallet": "Portefeuille",
+  "@iconWallet": {
+    "description": "A picture, read aloud."
+  },
+  "iconLoan": "Contrat",
+  "@iconLoan": {
+    "description": "A picture, read aloud."
+  },
+  "iconTools": "Clé à molette",
+  "@iconTools": {
+    "description": "A picture, read aloud."
+  },
+  "iconIncome": "Argent reçu",
+  "@iconIncome": {
+    "description": "A picture, read aloud."
+  },
+  "iconTransfer": "Deux flèches",
+  "@iconTransfer": {
+    "description": "A picture, read aloud."
+  },
+  "iconOther": "Formes",
+  "@iconOther": {
+    "description": "A picture, read aloud."
+  },
+  "colourBlue": "Bleu",
+  "@colourBlue": {
+    "description": "A colour, read aloud."
+  },
+  "colourTeal": "Turquoise",
+  "@colourTeal": {
+    "description": "A colour, read aloud."
+  },
+  "colourGreen": "Vert",
+  "@colourGreen": {
+    "description": "A colour, read aloud."
+  },
+  "colourOrange": "Orange",
+  "@colourOrange": {
+    "description": "A colour, read aloud."
+  },
+  "colourRed": "Rouge",
+  "@colourRed": {
+    "description": "A colour, read aloud."
+  },
+  "colourPink": "Rose",
+  "@colourPink": {
+    "description": "A colour, read aloud."
+  },
+  "colourPurple": "Violet",
+  "@colourPurple": {
+    "description": "A colour, read aloud."
+  },
+  "colourIndigo": "Indigo",
+  "@colourIndigo": {
+    "description": "A colour, read aloud."
+  },
+  "colourBrown": "Marron",
+  "@colourBrown": {
+    "description": "A colour, read aloud."
+  },
+  "colourGrey": "Gris",
+  "@colourGrey": {
+    "description": "A colour, read aloud."
   }
 }

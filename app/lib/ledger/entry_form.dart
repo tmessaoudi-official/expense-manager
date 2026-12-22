@@ -11,11 +11,29 @@ enum EntryKind { expense, income, transfer }
 /// One part of a divided purchase, while it is typed.
 @immutable
 final class FormPart {
-  const new({this.amount = const TypedAmount(), this.categoryId, this.memo});
+  const new({
+    this.amount = const TypedAmount(),
+    this.categoryId,
+    this.memo,
+    this.isGuess = false,
+  });
 
   final TypedAmount amount;
   final String? categoryId;
   final String? memo;
+
+  /// The category was filled in from the payee, not picked.
+  final bool isGuess;
+
+  FormPart withAmount(TypedAmount amount) => FormPart(
+    amount: amount,
+    categoryId: categoryId,
+    memo: memo,
+    isGuess: isGuess,
+  );
+
+  FormPart withCategory(String? id) =>
+      FormPart(amount: amount, categoryId: id, memo: memo);
 }
 
 /// What the form still needs before it can save, the most useful first.
@@ -76,12 +94,12 @@ final class EntryForm {
   };
 
   /// Reads a draft. Null when there is none, or when an older app wrote it in a
-  /// way this one does not know.
-  static EntryForm? read(String? draft) {
+  /// way this one does not know. One of another day keeps that day.
+  static EntryForm? read(String? draft, {required Day today}) {
     if (draft == null || draft.isEmpty) return null;
     try {
       final json = jsonDecode(draft) as Map<String, Object?>;
-      final day = json['day'] as String?;
+      final day = json['day'] as String? ?? json['on']! as String;
       return EntryForm(
         kind: EntryKind.values.byName(json['kind']! as String),
         amount: TypedAmount.read(json['amount']! as String),
@@ -94,10 +112,11 @@ final class EntryForm {
             FormPart(
               amount: TypedAmount.read(part[0]! as String),
               categoryId: part[1] as String?,
+              isGuess: part[2]! as bool,
             ),
         ],
         payee: json['payee']! as String,
-        day: day == null ? null : Day.parse(day),
+        day: Day.parse(day) == today ? null : Day.parse(day),
         note: json['note']! as String,
         tags: {...(json['tags']! as List).cast<String>()},
       );
@@ -140,7 +159,8 @@ final class EntryForm {
       note.trim().isEmpty &&
       tags.isEmpty;
 
-  String toDraft() => jsonEncode({
+  /// What [read] gives back. [today] is the day it is typed on.
+  String toDraft({required Day today}) => jsonEncode({
     'kind': kind.name,
     'amount': amount.saved,
     'account': accountId,
@@ -148,10 +168,12 @@ final class EntryForm {
     'category': categoryId,
     'guess': isGuess,
     'parts': [
-      for (final part in parts) [part.amount.saved, part.categoryId],
+      for (final part in parts)
+        [part.amount.saved, part.categoryId, part.isGuess],
     ],
     'payee': payee,
     'day': day?.toString(),
+    'on': '$today',
     'note': note,
     'tags': [...tags],
   });
@@ -216,6 +238,7 @@ final class EntryForm {
             FormPart(
               amount: amount,
               categoryId: categoryId,
+              isGuess: isGuess,
               memo: before?.splits.length == 1
                   ? before!.splits.single.memo
                   : null,
@@ -242,7 +265,8 @@ final class EntryForm {
       rawText: before?.rawText,
       occurredAt: before == null
           ? (day == today ? now.toUtc() : null)
-          : before.occurredAt,
+          // The hour of another day says nothing.
+          : (day == before.day ? before.occurredAt : null),
       status: before?.status ?? EntryStatus.pending,
       source: before?.source ?? EntrySource.manual,
     );
@@ -255,7 +279,58 @@ final class EntryForm {
       final split = before.splits[index];
       if (split.categoryId == part.categoryId) return split.source;
     }
-    return isGuess ? CategorySource.payeeDefault : CategorySource.user;
+    return part.isGuess ? CategorySource.payeeDefault : CategorySource.user;
+  }
+
+  /// Another kind of entry. A refund goes to the category of the purchase, so
+  /// an expense keeps its categories when it becomes an income; the reverse
+  /// makes no sense.
+  EntryForm withKind(EntryKind kind, {required Set<String> incomeCategories}) {
+    if (kind != EntryKind.expense) return copyWith(kind: kind);
+    return _withCategories((id) => !incomeCategories.contains(id))
+        .copyWith(kind: kind);
+  }
+
+  /// The money is on [account]: only the decimals it has are kept.
+  EntryForm withAccount(Account account) => copyWith(
+    accountId: account.id,
+    amount: amount.fitted(account.currency),
+    parts: [
+      for (final part in parts)
+        part.withAmount(part.amount.fitted(account.currency)),
+    ],
+  );
+
+  /// One part is no division.
+  EntryForm withParts(List<FormPart> parts) => parts.length == 1
+      ? copyWith(
+          parts: const [],
+          categoryId: () => parts.single.categoryId,
+          isGuess: parts.single.isGuess,
+        )
+      : copyWith(parts: parts, categoryId: () => null);
+
+  /// Without the categories that are gone since it was typed.
+  EntryForm withOnly(Set<String> categories) =>
+      _withCategories(categories.contains);
+
+  EntryForm _withCategories(bool Function(String) isKept) {
+    String? kept(String? id) => id != null && isKept(id) ? id : null;
+    if (kept(categoryId) == categoryId &&
+        parts.every((part) => kept(part.categoryId) == part.categoryId)) {
+      return this;
+    }
+    return copyWith(
+      categoryId: () => kept(categoryId),
+      isGuess: isGuess && kept(categoryId) != null,
+      parts: [
+        for (final part in parts)
+          if (kept(part.categoryId) == part.categoryId)
+            part
+          else
+            part.withCategory(null),
+      ],
+    );
   }
 
   EntryForm copyWith({

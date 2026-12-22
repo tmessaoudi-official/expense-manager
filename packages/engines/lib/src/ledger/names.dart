@@ -10,8 +10,13 @@ String foldName(String name) {
   return '$out'.trim().replaceAll(_spaces, ' ');
 }
 
-/// Accents written apart, and the vowel marks and the stroke of Arabic.
+/// Accents written apart, the vowel marks and the stroke of Arabic, and the
+/// marks of direction, which nobody sees.
 bool _isMark(int rune) =>
+    (rune >= 0x200b && rune <= 0x200f) ||
+    (rune >= 0x202a && rune <= 0x202e) ||
+    (rune >= 0x2066 && rune <= 0x2069) ||
+    rune == 0xfeff ||
     (rune >= 0x300 && rune <= 0x36f) ||
     (rune >= 0x64b && rune <= 0x65f) ||
     rune == 0x670 ||
@@ -24,8 +29,9 @@ final Map<String, String> _plain = {
     for (final accented in value.split('')) accented: key,
 };
 
-/// The Latin letters of Europe and Vietnam, and the Arabic letters that carry a
-/// hamza or a madda, by the letter Unicode says is under the accent.
+/// The Latin letters of Europe and Vietnam, the Greek and Cyrillic letters with
+/// an accent, and the Arabic letters that carry a hamza, a madda or a wasla, by
+/// the letter Unicode says is under the accent.
 const _accented = {
   "'": '’', //
   'a': 'àáâãäåāăąǎǟǡǻȁȃȧḁạảấầẩẫậắằẳẵặ', //
@@ -60,7 +66,21 @@ const _accented = {
   'ø': 'ǿ', //
   'ſ': 'ẛ', //
   'ʒ': 'ǯ', //
-  'ا': 'آأإ', //
+  'α': 'ά', //
+  'ε': 'έ', //
+  'η': 'ή', //
+  'ι': 'ίϊΐ', //
+  'ο': 'ό', //
+  'σ': 'ς', //
+  'υ': 'ύϋΰ', //
+  'ω': 'ώ', //
+  'г': 'ѓ', //
+  'е': 'ёѐ', //
+  'и': 'йѝ', //
+  'к': 'ќ', //
+  'у': 'ў', //
+  'і': 'ї', //
+  'ا': 'آأإٱ', //
   'و': 'ؤ', //
   'ي': 'ئ', //
 };

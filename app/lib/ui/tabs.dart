@@ -55,7 +55,7 @@ class TabScreen extends StatelessWidget {
       body: switch (tab) {
         AppTab.home => const HomeView(),
         AppTab.transactions => const EntryListView(),
-        AppTab.plan => _Empty(texts.planEmpty, texts.planEmptyAction),
+        AppTab.plan => Message(sentence: texts.planEmpty),
         AppTab.insights => _Empty(
           texts.insightsEmpty,
           texts.insightsEmptyAction,

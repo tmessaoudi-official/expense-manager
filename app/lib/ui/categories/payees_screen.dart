@@ -91,22 +91,14 @@ class PayeeForm extends ConsumerStatefulWidget {
   ConsumerState<PayeeForm> createState() => _PayeeFormState();
 }
 
-class _PayeeFormState extends ConsumerState<PayeeForm> {
+class _PayeeFormState extends ConsumerState<PayeeForm> with SavingForm {
   late final _name = TextEditingController(text: widget.payee.name);
   late String? _categoryId = widget.payee.usualCategoryId;
-  bool _isSaving = false;
 
   @override
   void dispose() {
     _name.dispose();
     super.dispose();
-  }
-
-  Future<void> _run(Future<void> Function() change) async {
-    final navigator = Navigator.of(context);
-    setState(() => _isSaving = true);
-    if (await tryToSave(context, change)) return navigator.pop();
-    if (mounted) setState(() => _isSaving = false);
   }
 
   Future<void> _save() async {
@@ -121,7 +113,7 @@ class _PayeeFormState extends ConsumerState<PayeeForm> {
     );
     // Two payees never have one name: they are one.
     if (same.firstOrNull case final other?) return await _mergeInto(other);
-    await _run(() async {
+    await saveAndClose(() async {
       if (name != widget.payee.name) {
         await payees.rename(widget.payee.id, name, change());
       }
@@ -149,83 +141,90 @@ class _PayeeFormState extends ConsumerState<PayeeForm> {
       action: texts.merge,
     );
     if (!isSure) return;
-    await _run(
-      () => ref
-          .read(storeProvider)
-          .payees
-          .merge(
-            from: widget.payee.id,
-            into: other.id,
-            change: ref.read(changeProvider)(),
-          ),
+    final (payees, change) = (
+      ref.read(storeProvider).payees,
+      ref.read(changeProvider),
     );
+    await saveAndClose(() async {
+      await payees.merge(
+        from: widget.payee.id,
+        into: other.id,
+        change: change(),
+      );
+      // Chosen just now, for what is one payee from here on.
+      if (_categoryId != widget.payee.usualCategoryId) {
+        await payees.setUsualCategory(other.id, _categoryId, change());
+      }
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final texts = context.texts;
     final aliases = widget.payee.aliases;
-    return Scaffold(
-      appBar: AppBar(title: PageTitle(widget.payee.name)),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                children: [
-                  TextField(
-                    controller: _name,
-                    textCapitalization: TextCapitalization.sentences,
-                    decoration: InputDecoration(labelText: texts.payeeName),
-                    onChanged: (_) => setState(() {}),
-                  ),
-                  const SizedBox(height: 16),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(texts.payeeUsualCategory),
-                    subtitle: Text(
-                      ref.categoryName(context, _categoryId) ??
-                          texts.payeeNoUsualCategory,
+    return guarded(
+      Scaffold(
+        appBar: AppBar(title: PageTitle(widget.payee.name)),
+        body: SafeArea(
+          child: Column(
+            children: [
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                  children: [
+                    TextField(
+                      controller: _name,
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: InputDecoration(labelText: texts.payeeName),
+                      onChanged: (_) => touch(() {}),
                     ),
-                    trailing: _categoryId == null
-                        ? const Icon(Icons.chevron_right)
-                        : IconButton(
-                            tooltip: texts.payeeForgetCategory,
-                            icon: const Icon(Icons.close),
-                            onPressed: () => setState(() => _categoryId = null),
-                          ),
-                    onTap: () async {
-                      final picked = await pickCategory(
-                        context,
-                        kinds: const [
-                          CategoryKind.expense,
-                          CategoryKind.income,
-                        ],
-                        selected: _categoryId,
-                      );
-                      if (picked != null) setState(() => _categoryId = picked);
-                    },
-                  ),
-                  if (aliases.isNotEmpty) ...[
-                    FormTitle(texts.payeeAliases),
-                    for (final alias in aliases) Text(alias),
+                    const SizedBox(height: 16),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(texts.payeeUsualCategory),
+                      subtitle: Text(
+                        ref.categoryName(context, _categoryId) ??
+                            texts.payeeNoUsualCategory,
+                      ),
+                      trailing: _categoryId == null
+                          ? const Icon(Icons.chevron_right)
+                          : IconButton(
+                              tooltip: texts.payeeForgetCategory,
+                              icon: const Icon(Icons.close),
+                              onPressed: () => touch(() => _categoryId = null),
+                            ),
+                      onTap: () async {
+                        final picked = await pickCategory(
+                          context,
+                          kinds: const [
+                            CategoryKind.expense,
+                            CategoryKind.income,
+                          ],
+                          selected: _categoryId,
+                        );
+                        if (picked != null) touch(() => _categoryId = picked);
+                      },
+                    ),
+                    if (aliases.isNotEmpty) ...[
+                      FormTitle(texts.payeeAliases),
+                      for (final alias in aliases) Text(alias),
+                    ],
+                    const SizedBox(height: 8),
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton(
+                        onPressed: isSaving ? null : _merge,
+                        child: Text(texts.mergeInto),
+                      ),
+                    ),
                   ],
-                  const SizedBox(height: 8),
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: TextButton(
-                      onPressed: _merge,
-                      child: Text(texts.mergeInto),
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
-            SaveBar(
-              onSave: _name.text.trim().isEmpty || _isSaving ? null : _save,
-            ),
-          ],
+              SaveBar(
+                onSave: _name.text.trim().isEmpty || isSaving ? null : _save,
+              ),
+            ],
+          ),
         ),
       ),
     );

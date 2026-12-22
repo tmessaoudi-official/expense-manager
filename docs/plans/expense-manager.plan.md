@@ -98,6 +98,11 @@
 - [2026-12-22 03:21] ASSUMED (review): The category offered for a known payee is its usual one, else the one of its last entry — because WPK-016 (suggestions) comes later. Alternatives: offer nothing until then.
 - [2026-12-22 03:21] ASSUMED (review): Each starting category has its own picture and shares the colour of its group — because a list of coffees, bread and restaurants under one picture reads slowly. Alternatives: one picture per group.
 - [2026-12-22 03:21] ASSUMED (review): Home shows one card for each currency and never adds them up — because WPK-011 (rates) is not built and a total without a rate would be false. Alternatives: hide the other currencies.
+- [2026-12-22 04:08] ASSUMED (review): A form with changes asks before it closes (Quitter sans enregistrer ?); a new entry never asks, because it keeps a draft - because two readers found typed text lost by the back key, and it is the usual behaviour of both systems. Alternatives: close and offer to reopen, a draft for every form.
+- [2026-12-22 04:08] ASSUMED (review): The Plan tab has no button until bills exist (WPK-021); its sentence says what will appear there - because the button promised a bill and recorded an expense of today. Alternatives: a button Add an expense, hide the tab.
+- [2026-12-22 04:08] ASSUMED (review): An expense that becomes an income keeps its category; an income that becomes an expense drops it - because a refund goes to the category of the purchase (LED-002). Alternatives: drop it in both directions.
+- [2026-12-22 04:08] ASSUMED (review): A phone held sideways shows the form beside the keypad - because the form was hidden there. Alternatives: lock the phone upright.
+- [2026-12-22 04:08] ASSUMED (review): A purchase abroad signs its original amount like the entry, is one part and 0 in the account until a rate is known; a rate typed by the user only fills a gap; a yardstick made of two rates is stored as a derived row - because no rule of ENG-002 or ENG-003 would hold otherwise. Alternatives: unsigned amount, a typed rate that wins over the published one.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -220,6 +225,11 @@ Only the user can do these. None of them stops the next package.
   `WPK-006` waits for them.
 - **The `ASSUMED (review)` entries of 2026-12-22** in the Decisions Log: rewrite each to `AGREED` or `REJECTED`.
 - **`.claude/push-batch`** is still 1; the repository now has a build server.
+- **What "Solde actuel" means when an older purchase is added after it.** On 22 December the account is created with
+  100 €, as the bank shows. The user then adds a 10 € purchase of the 21st, which the bank had already counted: the
+  app shows 90 €. The rule is the one of `ENG-001`; the words promise something else. Three ways out: leave it and
+  explain it in one line, correct the starting balance when an entry is older than it, or ask at that moment. The
+  second is recommended: the balance the user typed was true on its day, and stays true.
 - **The picture of the app** on the home screen of the phone is still Flutter's own: a drawing, or a go to make one.
 
 Known gap, no code yet: on iPhone the database must be excluded from backups (06 §5.2). Nothing is installed on an

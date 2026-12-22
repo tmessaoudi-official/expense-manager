@@ -1,5 +1,58 @@
 import 'package:expense_manager/ui/formats.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+
+/// What every form does: it saves once however often it is tapped, closes
+/// itself and nothing under it, and asks before it drops what was typed.
+mixin SavingForm<T extends ConsumerStatefulWidget> on ConsumerState<T> {
+  bool _isTouched = false;
+  bool _isSaving = false;
+
+  bool get isTouched => _isTouched;
+  bool get isSaving => _isSaving;
+
+  /// Something was typed or picked.
+  void touch(VoidCallback change) => setState(() {
+    change();
+    _isTouched = true;
+  });
+
+  /// Runs [change], then closes the form. False when it is still open.
+  Future<bool> saveAndClose(Future<void> Function() change) async {
+    if (_isSaving) return false;
+    final navigator = Navigator.of(context);
+    final route = ModalRoute.of(context)!;
+    setState(() => _isSaving = true);
+    final isSaved = await tryToSave(context, change);
+    if (!isSaved) {
+      if (mounted) setState(() => _isSaving = false);
+      return false;
+    }
+    if (route.isCurrent) {
+      navigator.pop();
+    } else if (route.isActive) {
+      navigator.removeRoute(route);
+    }
+    return true;
+  }
+
+  /// Around the whole form.
+  Widget guarded(Widget form, {bool asks = true}) => PopScope(
+    canPop: !asks || !_isTouched || _isSaving,
+    onPopInvokedWithResult: (didPop, _) async {
+      if (didPop) return;
+      final navigator = Navigator.of(context);
+      final isSure = await confirm(
+        context,
+        title: context.texts.leaveTitle,
+        body: context.texts.leaveBody,
+        action: context.texts.leave,
+      );
+      if (isSure && mounted) navigator.pop();
+    },
+    child: form,
+  );
+}
 
 /// The name of a part of a form.
 class FormTitle extends StatelessWidget {
@@ -27,16 +80,22 @@ class FormTitle extends StatelessWidget {
 
 /// The one button that saves, always in sight at the bottom.
 class SaveBar extends StatelessWidget {
-  const new({required this.onSave, super.key});
+  const new({required this.onSave, this.label, super.key});
 
   final VoidCallback? onSave;
+
+  /// What is missing before it can save.
+  final String? label;
 
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
     child: SizedBox(
       width: double.infinity,
-      child: FilledButton(onPressed: onSave, child: Text(context.texts.save)),
+      child: FilledButton(
+        onPressed: onSave,
+        child: Text(label ?? context.texts.save),
+      ),
     ),
   );
 }

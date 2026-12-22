@@ -12,10 +12,18 @@ import 'package:store/store.dart';
 /// Divides one purchase between several categories (`LED-004`). It answers with
 /// the parts once nothing is left to assign.
 class PartsScreen extends ConsumerStatefulWidget {
-  const new({required this.form, required this.currency, super.key});
+  const new({
+    required this.form,
+    required this.currency,
+    required this.onChanged,
+    super.key,
+  });
 
   final EntryForm form;
   final Currency currency;
+
+  /// Told of each change, so that nothing is lost when the app is closed.
+  final ValueChanged<List<FormPart>> onChanged;
 
   @override
   ConsumerState<PartsScreen> createState() => _PartsScreenState();
@@ -27,6 +35,7 @@ class _PartsScreenState extends ConsumerState<PartsScreen> {
           FormPart(
             amount: widget.form.amount,
             categoryId: widget.form.categoryId,
+            isGuess: widget.form.isGuess,
           ),
           const FormPart(),
         ]
@@ -35,23 +44,23 @@ class _PartsScreenState extends ConsumerState<PartsScreen> {
   Money get _left =>
       widget.form.copyWith(parts: _parts).leftToAssign(widget.currency);
 
-  void _set(int index, FormPart part) => setState(
-    () => _parts = [..._parts.take(index), part, ..._parts.skip(index + 1)],
-  );
+  void _change(List<FormPart> parts) {
+    setState(() => _parts = parts);
+    widget.onChanged(parts);
+  }
 
-  void _shareEqually() => setState(() {
+  void _set(int index, FormPart part) =>
+      _change([..._parts.take(index), part, ..._parts.skip(index + 1)]);
+
+  void _shareEqually() {
     final shares = widget.form.amount
         .money(widget.currency)
         .split(_parts.length);
-    _parts = [
+    _change([
       for (final (i, part) in _parts.indexed)
-        FormPart(
-          amount: TypedAmount.of(shares[i]),
-          categoryId: part.categoryId,
-          memo: part.memo,
-        ),
-    ];
-  });
+        part.withAmount(TypedAmount.of(shares[i])),
+    ]);
+  }
 
   Future<void> _typeAmount(int index) async {
     final part = _parts[index];
@@ -65,10 +74,7 @@ class _PartsScreenState extends ConsumerState<PartsScreen> {
           : part.amount,
     );
     if (amount == null) return;
-    _set(
-      index,
-      FormPart(amount: amount, categoryId: part.categoryId, memo: part.memo),
-    );
+    _set(index, part.withAmount(amount));
   }
 
   Future<void> _pickCategory(int index) async {
@@ -81,10 +87,7 @@ class _PartsScreenState extends ConsumerState<PartsScreen> {
       selected: part.categoryId,
     );
     if (picked == null) return;
-    _set(
-      index,
-      FormPart(amount: part.amount, categoryId: picked, memo: part.memo),
-    );
+    _set(index, part.withCategory(picked));
   }
 
   @override
@@ -148,9 +151,8 @@ class _PartsScreenState extends ConsumerState<PartsScreen> {
                               IconButton(
                                 tooltip: texts.removePart(index + 1),
                                 icon: const Icon(Icons.close),
-                                onPressed: () => setState(
-                                  () => _parts = [..._parts]..removeAt(index),
-                                ),
+                                onPressed: () =>
+                                    _change([..._parts]..removeAt(index)),
                               ),
                           ],
                         ),
@@ -162,9 +164,7 @@ class _PartsScreenState extends ConsumerState<PartsScreen> {
                       TextButton.icon(
                         icon: const Icon(Icons.add),
                         label: Text(texts.addPart),
-                        onPressed: () => setState(
-                          () => _parts = [..._parts, const FormPart()],
-                        ),
+                        onPressed: () => _change([..._parts, const FormPart()]),
                       ),
                       TextButton.icon(
                         icon: const Icon(Icons.balance),

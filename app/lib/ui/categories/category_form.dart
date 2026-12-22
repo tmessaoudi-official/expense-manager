@@ -7,6 +7,7 @@ import 'package:expense_manager/ui/form.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/look.dart';
+import 'package:expense_manager/ui/look_names.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:store/store.dart';
@@ -39,9 +40,12 @@ class CategoryForm extends ConsumerStatefulWidget {
   ConsumerState<CategoryForm> createState() => _CategoryFormState();
 }
 
-class _CategoryFormState extends ConsumerState<CategoryForm> {
+class _CategoryFormState extends ConsumerState<CategoryForm> with SavingForm {
   final _name = TextEditingController();
-  bool _isNamed = false;
+
+  /// The language the name was filled in with. The phone can change its own
+  /// while the form is open.
+  String? _language;
   late CategoryKind _kind =
       (widget.category ?? widget.group)?.kind ?? CategoryKind.expense;
   late CategoryNature _nature =
@@ -50,14 +54,13 @@ class _CategoryFormState extends ConsumerState<CategoryForm> {
   late LookColour _colour = LookColour.of(
     (widget.category ?? widget.group)?.colour,
   );
-  bool _isSaving = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_isNamed) return;
-    _isNamed = true;
-    _name.text = widget.category?.nameIn(context.language) ?? '';
+    if (_language != null) return;
+    final language = _language = context.language;
+    _name.text = widget.category?.nameIn(language) ?? '';
   }
 
   @override
@@ -66,32 +69,46 @@ class _CategoryFormState extends ConsumerState<CategoryForm> {
     super.dispose();
   }
 
-  Future<void> _run(Future<void> Function() change) async {
-    final navigator = Navigator.of(context);
-    setState(() => _isSaving = true);
-    if (await tryToSave(context, change)) return navigator.pop();
-    if (mounted) setState(() => _isSaving = false);
+  Future<void> _write() async {
+    final category = widget.category;
+    await ref
+        .read(storeProvider)
+        .categories
+        .save(
+          Category(
+            id: category?.id,
+            parentId: category?.parentId ?? widget.group?.id,
+            name: _name.text,
+            kind: _kind,
+            nature: _nature,
+            icon: _icon.name,
+            colour: _colour.name,
+          ),
+          _change(),
+          language: _language!,
+        );
   }
 
-  Future<void> _save() {
-    final category = widget.category;
-    return _run(
-      () => ref
-          .read(storeProvider)
-          .categories
-          .save(
-            Category(
-              id: category?.id,
-              parentId: category?.parentId ?? widget.group?.id,
-              name: _name.text,
-              kind: _kind,
-              nature: _nature,
-              icon: _icon.name,
-              colour: _colour.name,
-            ),
-            ref.read(changeProvider)(),
-            language: context.language,
-          ),
+  Future<void> _archive() async {
+    final messenger = undoMessenger(context);
+    final texts = context.texts;
+    final Category(:id!, :isArchived) = widget.category!;
+    final (categories, change) = (
+      ref.read(storeProvider).categories,
+      ref.read(changeProvider),
+    );
+    final isDone = await saveAndClose(() async {
+      if (isTouched && _name.text.trim().isNotEmpty) await _write();
+      await (isArchived
+          ? categories.bringBack(id, change())
+          : categories.archive(id, change()));
+    });
+    if (!isDone || isArchived) return;
+    offerUndo(
+      messenger,
+      texts,
+      done: texts.categoryArchived,
+      onUndo: () => categories.bringBack(id, change()),
     );
   }
 
@@ -124,7 +141,7 @@ class _CategoryFormState extends ConsumerState<CategoryForm> {
       action: texts.merge,
     );
     if (!isSure) return;
-    await _run(
+    await saveAndClose(
       () => ref
           .read(storeProvider)
           .categories
@@ -139,146 +156,149 @@ class _CategoryFormState extends ConsumerState<CategoryForm> {
     final texts = context.texts;
     final theme = Theme.of(context);
     final category = widget.category;
-    final categories = ref.read(storeProvider).categories;
     final isGroup = category == null
         ? widget.group == null
         : category.parentId == null;
-    return Scaffold(
-      appBar: AppBar(
-        title: PageTitle(
-          category != null
-              ? texts.categoryEdit
-              : isGroup
-              ? texts.categoryNewGroup
-              : texts.categoryNew,
+    return guarded(
+      Scaffold(
+        appBar: AppBar(
+          title: PageTitle(
+            category != null
+                ? texts.categoryEdit
+                : isGroup
+                ? texts.categoryNewGroup
+                : texts.categoryNew,
+          ),
         ),
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                children: [
-                  TextField(
-                    controller: _name,
-                    textCapitalization: TextCapitalization.sentences,
-                    decoration: InputDecoration(labelText: texts.categoryName),
-                    onChanged: (_) => setState(() {}),
-                  ),
-                  if (category == null && isGroup) ...[
-                    FormTitle(texts.categoryKind),
-                    Wrap(
-                      spacing: 8,
-                      children: [
-                        for (final (kind, name) in [
-                          (CategoryKind.expense, texts.kindExpense),
-                          (CategoryKind.income, texts.kindIncome),
-                        ])
-                          ChoiceChip(
-                            showCheckmark: false,
-                            label: Text(name),
-                            selected: kind == _kind,
-                            onSelected: (_) => setState(() => _kind = kind),
-                          ),
-                      ],
+        body: SafeArea(
+          child: Column(
+            children: [
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                  children: [
+                    TextField(
+                      controller: _name,
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: InputDecoration(
+                        labelText: texts.categoryName,
+                      ),
+                      onChanged: (_) => touch(() {}),
                     ),
-                  ],
-                  if (_kind == CategoryKind.expense) ...[
-                    FormTitle(texts.categoryNature),
-                    RadioGroup<CategoryNature>(
-                      groupValue: _nature,
-                      onChanged: (nature) => setState(() => _nature = nature!),
-                      child: Column(
+                    if (category == null && isGroup) ...[
+                      FormTitle(texts.categoryKind),
+                      Wrap(
+                        spacing: 8,
                         children: [
-                          for (final nature in CategoryNature.values)
-                            RadioListTile(
-                              contentPadding: EdgeInsets.zero,
-                              value: nature,
-                              title: Text(natureName(texts, nature)),
-                              subtitle: Text(switch (nature) {
-                                CategoryNature.fixed => texts.natureFixedHelp,
-                                CategoryNature.essential =>
-                                  texts.natureEssentialHelp,
-                                CategoryNature.discretionary =>
-                                  texts.natureDiscretionaryHelp,
-                              }),
+                          for (final (kind, name) in [
+                            (CategoryKind.expense, texts.kindExpense),
+                            (CategoryKind.income, texts.kindIncome),
+                          ])
+                            ChoiceChip(
+                              showCheckmark: false,
+                              label: Text(name),
+                              selected: kind == _kind,
+                              onSelected: (_) => touch(() => _kind = kind),
                             ),
                         ],
                       ),
-                    ),
-                  ],
-                  FormTitle(texts.categoryPicture),
-                  Wrap(
-                    children: [
-                      for (final icon in LookIcon.values)
-                        _Choice(
-                          isSelected: icon == _icon,
-                          position: icon.index + 1,
-                          count: LookIcon.values.length,
-                          onTap: () => setState(() => _icon = icon),
-                          child: LookBadge(
-                            icon: icon,
-                            colour: icon == _icon ? _colour : LookColour.grey,
-                          ),
-                        ),
                     ],
-                  ),
-                  FormTitle(texts.categoryColour),
-                  Wrap(
-                    children: [
-                      for (final colour in LookColour.values)
-                        _Choice(
-                          isSelected: colour == _colour,
-                          position: colour.index + 1,
-                          count: LookColour.values.length,
-                          onTap: () => setState(() => _colour = colour),
-                          child: Container(
-                            width: 32,
-                            height: 32,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: colour.on(theme.brightness),
+                    if (_kind == CategoryKind.expense) ...[
+                      FormTitle(texts.categoryNature),
+                      RadioGroup<CategoryNature>(
+                        groupValue: _nature,
+                        onChanged: (nature) => touch(() => _nature = nature!),
+                        child: Column(
+                          children: [
+                            for (final nature in CategoryNature.values)
+                              RadioListTile(
+                                contentPadding: EdgeInsets.zero,
+                                value: nature,
+                                title: Text(natureName(texts, nature)),
+                                subtitle: Text(switch (nature) {
+                                  CategoryNature.fixed => texts.natureFixedHelp,
+                                  CategoryNature.essential =>
+                                    texts.natureEssentialHelp,
+                                  CategoryNature.discretionary =>
+                                    texts.natureDiscretionaryHelp,
+                                }),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    FormTitle(texts.categoryPicture),
+                    Wrap(
+                      children: [
+                        for (final icon in LookIcon.values)
+                          _Choice(
+                            isSelected: icon == _icon,
+                            name: iconName(texts, icon),
+                            position: icon.index + 1,
+                            count: LookIcon.values.length,
+                            onTap: () => touch(() => _icon = icon),
+                            child: LookBadge(
+                              icon: icon,
+                              colour: icon == _icon ? _colour : LookColour.grey,
                             ),
                           ),
-                        ),
-                    ],
-                  ),
-                  if (category != null && category.system == null) ...[
-                    const SizedBox(height: 16),
-                    Wrap(
-                      spacing: 8,
-                      children: [
-                        TextButton(
-                          onPressed: _merge,
-                          child: Text(texts.mergeInto),
-                        ),
-                        TextButton(
-                          onPressed: () => _run(
-                            () => category.isArchived
-                                ? categories.bringBack(category.id!, _change())
-                                : categories.archive(category.id!, _change()),
-                          ),
-                          child: Text(
-                            category.isArchived
-                                ? texts.bringBack
-                                : texts.archive,
-                          ),
-                        ),
                       ],
                     ),
+                    FormTitle(texts.categoryColour),
+                    Wrap(
+                      children: [
+                        for (final colour in LookColour.values)
+                          _Choice(
+                            isSelected: colour == _colour,
+                            name: colourName(texts, colour),
+                            position: colour.index + 1,
+                            count: LookColour.values.length,
+                            onTap: () => touch(() => _colour = colour),
+                            child: Container(
+                              width: 32,
+                              height: 32,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: colour.on(theme.brightness),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    if (category != null && category.system == null) ...[
+                      const SizedBox(height: 16),
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          TextButton(
+                            onPressed: isSaving ? null : _merge,
+                            child: Text(texts.mergeInto),
+                          ),
+                          TextButton(
+                            onPressed: isSaving ? null : _archive,
+                            child: Text(
+                              category.isArchived
+                                  ? texts.bringBack
+                                  : texts.archive,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                    if (category?.system != null) ...[
+                      const SizedBox(height: 16),
+                      Text(texts.categorySystem),
+                    ],
                   ],
-                  if (category?.system != null) ...[
-                    const SizedBox(height: 16),
-                    Text(texts.categorySystem),
-                  ],
-                ],
+                ),
               ),
-            ),
-            SaveBar(
-              onSave: _name.text.trim().isEmpty || _isSaving ? null : _save,
-            ),
-          ],
+              SaveBar(
+                onSave: _name.text.trim().isEmpty || isSaving
+                    ? null
+                    : () => saveAndClose(_write),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -288,6 +308,7 @@ class _CategoryFormState extends ConsumerState<CategoryForm> {
 class _Choice extends StatelessWidget {
   const new({
     required this.isSelected,
+    required this.name,
     required this.position,
     required this.count,
     required this.onTap,
@@ -295,6 +316,7 @@ class _Choice extends StatelessWidget {
   });
 
   final bool isSelected;
+  final String name;
   final int position;
   final int count;
   final VoidCallback onTap;
@@ -304,7 +326,7 @@ class _Choice extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     button: true,
     selected: isSelected,
-    label: context.texts.choicePosition(position, count),
+    label: context.texts.choicePosition(name, position, count),
     child: InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),

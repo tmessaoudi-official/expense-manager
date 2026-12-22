@@ -64,6 +64,18 @@ void main() {
     expect(typed.money(jpy), Money(1, jpy));
   });
 
+  test('another currency keeps only the decimals it has', () {
+    final typed = TypedAmount.read('14.569');
+    String fitted(TypedAmount typed, String code) =>
+        typed.fitted(Currency.of(code)).saved;
+    expect(fitted(typed, 'TND'), '14.569');
+    expect(fitted(typed, 'EUR'), '14.56');
+    expect(fitted(typed, 'JPY'), '14');
+    expect(fitted(TypedAmount.read('14.5'), 'EUR'), '14.5');
+    expect(fitted(TypedAmount.read('14.'), 'JPY'), '14');
+    expect(fitted(TypedAmount.read('14'), 'JPY'), '14');
+  });
+
   test('categories are offered by payee first, then by use', () {
     Payment to(String? payee, String category) => Payment(
       accountId: 'a',

@@ -49,10 +49,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get planEmpty =>
-      'Add your rent, a subscription or your salary to see what is coming.';
-
-  @override
-  String get planEmptyAction => 'Add a bill';
+      'Your rent, your subscriptions and your salary will appear here before their date.';
 
   @override
   String get insightsEmpty =>
@@ -513,8 +510,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get categoryColour => 'Colour';
 
   @override
-  String choicePosition(int position, int count) {
-    return 'Choice $position of $count';
+  String choicePosition(String name, int position, int count) {
+    return '$name, $position of $count';
   }
 
   @override
@@ -556,7 +553,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get payeeUsualCategory => 'Usual category';
 
   @override
-  String get payeeNoUsualCategory => 'The one of the last time';
+  String get payeeNoUsualCategory => 'The one used last time';
 
   @override
   String get payeeForgetCategory => 'Stop suggesting it';
@@ -566,4 +563,176 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountOpeningBefore => 'Opening balance';
+
+  @override
+  String get leaveTitle => 'Leave without saving?';
+
+  @override
+  String get leaveBody => 'What you changed will be lost.';
+
+  @override
+  String get leave => 'Leave';
+
+  @override
+  String get notAccepted =>
+      'Nothing was saved: the account or the category no longer exists. Choose another one.';
+
+  @override
+  String get categoryArchived => 'Category archived';
+
+  @override
+  String get categoryGroupEmpty => 'No category in this group.';
+
+  @override
+  String get iconHome => 'House';
+
+  @override
+  String get iconBuilding => 'Building';
+
+  @override
+  String get iconEnergy => 'Electricity';
+
+  @override
+  String get iconWater => 'Water';
+
+  @override
+  String get iconSofa => 'Armchair';
+
+  @override
+  String get iconShield => 'Shield';
+
+  @override
+  String get iconFood => 'Restaurant';
+
+  @override
+  String get iconBasket => 'Basket';
+
+  @override
+  String get iconBakery => 'Croissant';
+
+  @override
+  String get iconCoffee => 'Cup';
+
+  @override
+  String get iconTransport => 'Bus';
+
+  @override
+  String get iconCar => 'Car';
+
+  @override
+  String get iconTaxi => 'Taxi';
+
+  @override
+  String get iconParking => 'Parking';
+
+  @override
+  String get iconFuel => 'Fuel pump';
+
+  @override
+  String get iconHealth => 'First aid kit';
+
+  @override
+  String get iconPharmacy => 'Medicine';
+
+  @override
+  String get iconPhone => 'Phone';
+
+  @override
+  String get iconInternet => 'Wi-Fi';
+
+  @override
+  String get iconScreen => 'Television';
+
+  @override
+  String get iconFamily => 'Family';
+
+  @override
+  String get iconChild => 'Child';
+
+  @override
+  String get iconSchool => 'School';
+
+  @override
+  String get iconGift => 'Gift';
+
+  @override
+  String get iconPerson => 'Person';
+
+  @override
+  String get iconClothes => 'Hanger';
+
+  @override
+  String get iconPets => 'Paw';
+
+  @override
+  String get iconLeisure => 'Theatre';
+
+  @override
+  String get iconSport => 'Ball';
+
+  @override
+  String get iconBooks => 'Book';
+
+  @override
+  String get iconTravel => 'Plane';
+
+  @override
+  String get iconBank => 'Bank';
+
+  @override
+  String get iconSavings => 'Piggy bank';
+
+  @override
+  String get iconCash => 'Banknotes';
+
+  @override
+  String get iconCard => 'Bank card';
+
+  @override
+  String get iconWallet => 'Wallet';
+
+  @override
+  String get iconLoan => 'Contract';
+
+  @override
+  String get iconTools => 'Wrench';
+
+  @override
+  String get iconIncome => 'Money in';
+
+  @override
+  String get iconTransfer => 'Two arrows';
+
+  @override
+  String get iconOther => 'Shapes';
+
+  @override
+  String get colourBlue => 'Blue';
+
+  @override
+  String get colourTeal => 'Teal';
+
+  @override
+  String get colourGreen => 'Green';
+
+  @override
+  String get colourOrange => 'Orange';
+
+  @override
+  String get colourRed => 'Red';
+
+  @override
+  String get colourPink => 'Pink';
+
+  @override
+  String get colourPurple => 'Purple';
+
+  @override
+  String get colourIndigo => 'Indigo';
+
+  @override
+  String get colourBrown => 'Brown';
+
+  @override
+  String get colourGrey => 'Grey';
 }

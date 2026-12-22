@@ -170,14 +170,8 @@ abstract class AppLocalizations {
   /// Plan without any bill.
   ///
   /// In fr, this message translates to:
-  /// **'Ajoutez votre loyer, un abonnement ou votre salaire pour voir ce qui arrive.'**
+  /// **'Votre loyer, vos abonnements et votre salaire apparaîtront ici avant leur date.'**
   String get planEmpty;
-
-  /// The one button of the empty plan.
-  ///
-  /// In fr, this message translates to:
-  /// **'Ajouter une échéance'**
-  String get planEmptyAction;
 
   /// Insights while the app is learning.
   ///
@@ -1010,8 +1004,8 @@ abstract class AppLocalizations {
   /// A picture or a colour, read aloud.
   ///
   /// In fr, this message translates to:
-  /// **'Choix {position} sur {count}'**
-  String choicePosition(int position, int count);
+  /// **'{name}, {position} sur {count}'**
+  String choicePosition(String name, int position, int count);
 
   /// On the four categories of the app.
   ///
@@ -1096,6 +1090,348 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Solde de départ'**
   String get accountOpeningBefore;
+
+  /// Title when a form with changes is closed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quitter sans enregistrer ?'**
+  String get leaveTitle;
+
+  /// Under it.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce que vous avez changé sera perdu.'**
+  String get leaveBody;
+
+  /// Button that drops the changes.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quitter'**
+  String get leave;
+
+  /// The ledger refused an entry.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien n’a été enregistré : le compte ou la catégorie n’existe plus. Choisissez-en un autre.'**
+  String get notAccepted;
+
+  /// After archiving, with an undo button.
+  ///
+  /// In fr, this message translates to:
+  /// **'Catégorie archivée'**
+  String get categoryArchived;
+
+  /// A group without any.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune catégorie dans ce groupe.'**
+  String get categoryGroupEmpty;
+
+  /// A picture, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Maison'**
+  String get iconHome;
+
+  /// A picture, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Immeuble'**
+  String get iconBuilding;
+
+  /// A picture, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Électricité'**
+  String get iconEnergy;
+
+  /// A picture, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Eau'**
+  String get iconWater;
+
+  /// A picture, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fauteuil'**
+  String get iconSofa;
+
+  /// A picture, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bouclier'**
+  String get iconShield;
+
+  /// A picture, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Restaurant'**
+  String get iconFood;
+
+  /// A picture, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Panier'**
+  String get iconBasket;
+
+  /// A picture, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Croissant'**
+  String get iconBakery;
+
+  /// A picture, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tasse'**
+  String get iconCoffee;
+
+  /// A picture, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bus'**
+  String get iconTransport;
+
+  /// A picture, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voiture'**
+  String get iconCar;
+
+  /// A picture, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Taxi'**
+  String get iconTaxi;
+
+  /// A picture, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Parking'**
+  String get iconParking;
+
+  /// A picture, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pompe à essence'**
+  String get iconFuel;
+
+  /// A picture, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Trousse de soins'**
+  String get iconHealth;
+
+  /// A picture, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Médicament'**
+  String get iconPharmacy;
+
+  /// A picture, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Téléphone'**
+  String get iconPhone;
+
+  /// A picture, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Wi-Fi'**
+  String get iconInternet;
+
+  /// A picture, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Télévision'**
+  String get iconScreen;
+
+  /// A picture, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Famille'**
+  String get iconFamily;
+
+  /// A picture, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Enfant'**
+  String get iconChild;
+
+  /// A picture, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'École'**
+  String get iconSchool;
+
+  /// A picture, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cadeau'**
+  String get iconGift;
+
+  /// A picture, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Personne'**
+  String get iconPerson;
+
+  /// A picture, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cintre'**
+  String get iconClothes;
+
+  /// A picture, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Patte d’animal'**
+  String get iconPets;
+
+  /// A picture, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Théâtre'**
+  String get iconLeisure;
+
+  /// A picture, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ballon'**
+  String get iconSport;
+
+  /// A picture, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Livre'**
+  String get iconBooks;
+
+  /// A picture, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Avion'**
+  String get iconTravel;
+
+  /// A picture, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Banque'**
+  String get iconBank;
+
+  /// A picture, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tirelire'**
+  String get iconSavings;
+
+  /// A picture, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Billets'**
+  String get iconCash;
+
+  /// A picture, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Carte bancaire'**
+  String get iconCard;
+
+  /// A picture, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Portefeuille'**
+  String get iconWallet;
+
+  /// A picture, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Contrat'**
+  String get iconLoan;
+
+  /// A picture, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Clé à molette'**
+  String get iconTools;
+
+  /// A picture, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Argent reçu'**
+  String get iconIncome;
+
+  /// A picture, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Deux flèches'**
+  String get iconTransfer;
+
+  /// A picture, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Formes'**
+  String get iconOther;
+
+  /// A colour, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bleu'**
+  String get colourBlue;
+
+  /// A colour, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Turquoise'**
+  String get colourTeal;
+
+  /// A colour, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vert'**
+  String get colourGreen;
+
+  /// A colour, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Orange'**
+  String get colourOrange;
+
+  /// A colour, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rouge'**
+  String get colourRed;
+
+  /// A colour, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rose'**
+  String get colourPink;
+
+  /// A colour, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Violet'**
+  String get colourPurple;
+
+  /// A colour, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Indigo'**
+  String get colourIndigo;
+
+  /// A colour, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Marron'**
+  String get colourBrown;
+
+  /// A colour, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Gris'**
+  String get colourGrey;
 }
 
 class _AppLocalizationsDelegate

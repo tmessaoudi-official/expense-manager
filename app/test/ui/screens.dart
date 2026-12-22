@@ -42,7 +42,18 @@ Future<void> Function(WidgetTester) _path(List<Object> steps) =>
         // A list builds what is near only.
         for (var tries = 0; tries < 30 && finder.evaluate().isEmpty; tries++) {
           await tester.drag(
-            find.byType(Scrollable).hitTestable().last,
+            find
+                .byElementPredicate(
+                  (element) =>
+                      element is StatefulElement &&
+                      switch (element.state) {
+                        final ScrollableState list =>
+                          list.position.maxScrollExtent > 0,
+                        _ => false,
+                      },
+                )
+                .hitTestable()
+                .last,
             const Offset(0, -120),
             warnIfMissed: false,
           );

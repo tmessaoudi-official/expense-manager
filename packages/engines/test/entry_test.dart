@@ -145,6 +145,14 @@ void main() {
   test('names are compared without case, accents or extra spaces', () {
     expect(foldName('  Crèmerie   du PORT '), foldName('cremerie du port'));
     expect(foldName('Œuvres'), foldName('oeuvres'));
+    for (final (one, other) in [
+      ('ٱلسلام', 'السلام'),
+      ('Cafe\u200f', '\u2067Cafe\u2069'),
+      ('Καφές', 'ΚΑΦΕΣ'),
+      ('Ёлка', 'елка'),
+    ]) {
+      expect(foldName(one), foldName(other), reason: '$one and $other');
+    }
     expect(foldName('مقهى'), isNot(foldName('مطعم')));
     for (final (one, other) in [
       ('Škoda', 'SKODA'),

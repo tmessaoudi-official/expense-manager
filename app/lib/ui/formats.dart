@@ -5,6 +5,7 @@ import 'package:expense_manager/start/start.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:material_ui/material_ui.dart';
+import 'package:store/store.dart';
 
 extension Formats on BuildContext {
   AppLocalizations get texts => AppLocalizations.of(this);
@@ -120,10 +121,19 @@ Future<bool> tryToSave(
     return true;
     // Every failure of the storage ends the same way for the user.
     // ignore: avoid_catches_without_on_clauses
-  } catch (_) {
+  } catch (error) {
     messenger
       ..clearSnackBars()
-      ..showSnackBar(SnackBar(content: Text(texts.notSaved)));
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            error is EntryRefused ? texts.notAccepted : texts.notSaved,
+          ),
+          // The button to try again is under it.
+          behavior: SnackBarBehavior.floating,
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 88),
+        ),
+      );
     return false;
   }
 }
@@ -173,11 +183,19 @@ Future<bool> deleteEntry(
   if (!await tryToSave(context, () => entries.delete(entry.id!, change()))) {
     return false;
   }
-  offerUndo(
-    messenger,
-    texts,
-    done: texts.entryDeleted,
-    onUndo: () => entries.bringBack(entry.id!, change()),
-  );
+  offerUndoOfDelete(messenger, texts, entries, change, entry);
   return true;
 }
+
+void offerUndoOfDelete(
+  ScaffoldMessengerState messenger,
+  AppLocalizations texts,
+  EntryRepository entries,
+  Change Function() change,
+  Entry entry,
+) => offerUndo(
+  messenger,
+  texts,
+  done: texts.entryDeleted,
+  onUndo: () => entries.bringBack(entry.id!, change()),
+);

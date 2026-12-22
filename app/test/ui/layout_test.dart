@@ -33,6 +33,11 @@ void main() {
         }
       }
 
+      testWidgets('held sideways', (tester) async {
+        await showScreen(tester, screen, phone: sidewaysPhone);
+        expectNothingCut(tester);
+      });
+
       for (final brightness in Brightness.values) {
         testWidgets('$brightness: contrast, sizes and names', (tester) async {
           final handle = tester.ensureSemantics();

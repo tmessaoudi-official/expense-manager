@@ -59,6 +59,20 @@ final ownerProvider = StreamProvider<Person?>(
   retry: _never,
 );
 
+/// The categories an entry can be given: neither archived nor in a group that
+/// is.
+List<Category> categoriesToPick(List<Category> all) {
+  final hidden = {
+    for (final category in all)
+      if (category.isArchived) category.id,
+  };
+  return [
+    for (final category in all)
+      if (!hidden.contains(category.id) && !hidden.contains(category.parentId))
+        category,
+  ];
+}
+
 typedef EntryList = ({int limit, String? accountId});
 
 // The type of a family is not exported.

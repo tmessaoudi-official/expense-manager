@@ -9,14 +9,16 @@ import '../phone.dart';
 import 'screens.dart';
 
 void main() {
-  testWidgets('each tab shows its sentence, and one button', (tester) async {
+  testWidgets('each tab shows its sentence, and one button at most', (
+    tester,
+  ) async {
     await showApp(tester);
     const sentences = {
       'Accueil': 'Ajoutez un compte pour voir ce que vous pouvez dépenser.',
       'Opérations': 'Rien d’enregistré pour l’instant.',
       'Prévoir':
-          'Ajoutez votre loyer, un abonnement ou votre salaire pour voir ce '
-          'qui arrive.',
+          'Votre loyer, vos abonnements et votre salaire apparaîtront ici '
+          'avant leur date.',
       'Conseils':
           'Rien à signaler pour l’instant. Les conseils arrivent quand '
           'l’application connaît votre mois habituel.',
@@ -24,7 +26,11 @@ void main() {
     for (final MapEntry(key: tab, value: sentence) in sentences.entries) {
       await tapAndSettle(tester, find.text(tab).last);
       expect(find.text(sentence), findsOneWidget);
-      expect(find.byType(FilledButton), findsOneWidget);
+      // The plan has none until there are bills.
+      expect(
+        find.byType(FilledButton),
+        tab == 'Prévoir' ? findsNothing : findsOneWidget,
+      );
     }
   });
 

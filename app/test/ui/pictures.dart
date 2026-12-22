@@ -13,31 +13,35 @@ import 'screens.dart';
 void main() {
   final folder = Platform.environment['PICTURES']!;
   for (final screen in screens) {
-    for (final (language, brightness) in [
-      (TestLanguage.french, Brightness.light),
-      (TestLanguage.english, Brightness.dark),
-      (TestLanguage.rightToLeft, Brightness.light),
+    for (final (name, language, brightness, phone) in [
+      ('french', TestLanguage.french, Brightness.light, ordinaryPhone),
+      ('english', TestLanguage.english, Brightness.dark, ordinaryPhone),
+      (
+        'rightToLeft',
+        TestLanguage.rightToLeft,
+        Brightness.light,
+        ordinaryPhone,
+      ),
+      ('sideways', TestLanguage.french, Brightness.light, sidewaysPhone),
     ]) {
-      testWidgets('${screen.name}, ${language.name}', (tester) async {
+      testWidgets('${screen.name}, $name', (tester) async {
         await showScreen(
           tester,
           screen,
           language: language,
           brightness: brightness,
+          phone: phone,
         );
         final view = tester.binding.renderViews.single;
         final layer = view.debugLayer! as OffsetLayer;
         await tester.runAsync(() async {
-          final image = await layer.toImage(
-            Offset.zero & ordinaryPhone,
-            pixelRatio: 2,
-          );
+          final image = await layer.toImage(Offset.zero & phone, pixelRatio: 2);
           final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-          final name = '${screen.name}-${language.name}'.replaceAll(
+          final file = '${screen.name}-$name'.replaceAll(
             RegExp('[^a-zA-Z]+'),
             '-',
           );
-          File('$folder/$name.png')
+          File('$folder/$file.png')
             ..createSync(recursive: true)
             ..writeAsBytesSync(bytes!.buffer.asUint8List());
         });

@@ -117,18 +117,14 @@ class _CategorySheetState extends ConsumerState<_CategorySheet> {
   @override
   Widget build(BuildContext context) {
     final language = context.language;
-    final all = ref.watch(categoriesProvider).value ?? const [];
-    final hidden = {
-      for (final category in all)
-        if (category.isArchived) category.id,
-    };
+    final all = categoriesToPick(
+      ref.watch(categoriesProvider).value ?? const [],
+    );
     final wanted = foldName(_search);
     final shown = [
       for (final kind in widget.kinds)
         for (final category in all)
           if (category.kind == kind &&
-              !hidden.contains(category.id) &&
-              !hidden.contains(category.parentId) &&
               !widget.without.contains(category.id) &&
               foldName(category.nameIn(language)).contains(wanted))
             category,

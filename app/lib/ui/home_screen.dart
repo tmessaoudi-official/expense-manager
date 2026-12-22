@@ -40,42 +40,47 @@ class HomeView extends ConsumerWidget {
             margin: const EdgeInsets.only(bottom: 16),
             color: theme.colorScheme.surfaceContainerLow,
             clipBehavior: Clip.antiAlias,
+            // The figure is read apart from the accounts under it.
+            semanticContainer: false,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        texts.pocketSpendable(
-                          context.currencyName(pocket.currency),
-                        ),
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      FittedBox(
-                        child: MoneyText(
-                          pocket.spendable,
-                          style: theme.textTheme.displaySmall?.copyWith(
-                            fontWeight: FontWeight.w600,
+                  child: Semantics(
+                    container: true,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          texts.pocketSpendable(
+                            context.currencyName(pocket.currency),
+                          ),
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
                           ),
                         ),
-                      ),
-                      if (pocket.total != pocket.spendable)
-                        Text(
-                          texts.pocketTotal(context.money(pocket.total)),
-                          style: theme.textTheme.bodyMedium,
+                        const SizedBox(height: 4),
+                        FittedBox(
+                          child: MoneyText(
+                            pocket.spendable,
+                            style: theme.textTheme.displaySmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                         ),
-                      if (pocket.hasLocalOnly)
-                        Text(
-                          texts.pocketLocalOnly,
-                          style: theme.textTheme.bodyMedium,
-                        ),
-                    ],
+                        if (pocket.total != pocket.spendable)
+                          Text(
+                            texts.pocketTotal(context.money(pocket.total)),
+                            style: theme.textTheme.bodyMedium,
+                          ),
+                        if (pocket.hasLocalOnly)
+                          Text(
+                            texts.pocketLocalOnly,
+                            style: theme.textTheme.bodyMedium,
+                          ),
+                      ],
+                    ),
                   ),
                 ),
                 for (final held in accounts)
