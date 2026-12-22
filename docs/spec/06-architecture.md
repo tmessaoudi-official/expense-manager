@@ -1,0 +1,397 @@
+# 06 — Architecture
+
+How the app is put together: the pinned stack, the modules, encryption, background work, the one network door, and the
+tests that hold every promise of the other chapters. Facts taken from outside carry a grade. "Read in its source"
+means the published source of the exact version pinned below was opened on 2026-12-21.
+
+## 1. Five choices everything else follows from
+
+1. **One Flutter app for both phones.** The interface, the engines and the storage are shared. Native code is kept to
+   what a phone only offers natively, and each piece sits behind an interface (§6).
+2. **The engines are plain Dart.** They know nothing of the interface, the database or the clock. Time, rates and
+   identifiers are handed to them, so a year of use can be replayed in seconds (§10.2).
+3. **The phone is the only server.** The database is encrypted on the device. One module may open a network
+   connection, to one host, for exchange rates.
+4. **Words come from templates and figures from the fact registry** (`GRD-001`). There is no model and no text service
+   (`DCN-021`, `DCN-024`).
+5. **Every promise is a test that can fail.** Section 10.3 maps each guardrail to the test that holds it.
+
+## 2. Pinned stack
+
+Exact versions, with no caret and no range. All were read on the Dart package site and on Flutter's release list on
+2026-12-21, and none is discontinued. The packages marked with a tick were resolved together under Flutter 3.50.3
+[Verified: `flutter pub get`, 182 packages]. That proves they can be installed together, not that they work together
+on a phone: that is `VER-001`.
+
+| Part | Package and version | Use | Resolved |
+|---|---|---|---|
+| Toolchain | Flutter 3.50.3, Dart 3.14.3 | | ✓ |
+| Android build | Gradle 9.5.0, Android Gradle plugin 9.3.1, Kotlin 2.4.20, Java 17 | The versions `flutter create` writes for this Flutter | - |
+| Database | drift 2.36.0, drift_flutter 0.3.1, sqlite3 3.9.3 | Tables, queries, migrations, encryption (§5) | ✓ |
+| State and navigation | flutter_riverpod 3.5.0, riverpod_annotation 4.0.8, go_router 18.2.1 | | ✓ |
+| Reminders | flutter_local_notifications 23.2.0, timezone 0.11.2 | `ENG-012` | ✓ |
+| Background | workmanager 0.10.10 | One daily task | ✓ |
+| Receipts | image_picker 1.2.4, image 4.13.1, tesseract_ocr 0.6.0 (Android candidate) | `CAP-007`; see §6.2 | ✓ |
+| Files | file_picker 13.6.3, share_plus 13.3.1, receive_sharing_intent 1.9.0, path_provider 2.1.7 | Import, export, backup, sharing | ✓ |
+| Formats | csv 8.1.0, archive 4.7.1, xml 7.2.0 | CSV and Excel. The Excel packages were last published in 2024 and are not used: an Excel file is a zip of XML | ✓ |
+| Security | flutter_secure_storage 11.2.0, local_auth 3.0.4, cryptography 2.9.0, crypto 3.0.8 | Key, lock, backup file, checksums | ✓ |
+| Values | decimal 3.2.7, intl 0.20.3, uuid 4.7.0, rrule 0.2.18 | Exact arithmetic, dates and words, identifiers, recurrence | ✓ |
+| Charts | fl_chart 1.3.2 | The horizon | ✓ |
+| Network | http 1.7.0 | Rates only (§7) | ✓ |
+| Generated code | drift_dev 2.36.0, riverpod_generator 4.0.10, freezed 4.0.3, json_serializable 6.15.2, build_runner 2.17.2 | Build time only | ✓ |
+| Tests and lint | mocktail 1.0.5, very_good_analysis 11.1.0 | Build time only | ✓ |
+
+For v1 and v2 only, not installed before: home_widget 0.11.0; powersync 2.6.5 and drift_sqlite_async 0.3.1.
+
+**Not used, and why**
+
+| Package | Reason |
+|---|---|
+| sqlcipher_flutter_libs, sqlite3_flutter_libs | End of life. drift_flutter still pulls in their empty last versions, so the ban below looks at direct dependencies only |
+| notification_listener_service | It reads the notifications of every app, keeps nothing while the app is closed, and cannot filter before the text reaches Dart [Verified: read in its source]. That breaks acceptance 2 of `CAP-004`. A small service of our own replaces it (§6.1) |
+| Google ML Kit text recognition | Sends usage data to Google and reads no Arabic script (`DCN-024`) |
+| Any analytics, crash upload, advertising, hosted model or hosted recognition client | `GRD-015` |
+
+**How the pins are enforced** (`FND-001`)
+
+1. `pubspec.yaml` names Flutter and Dart exactly. Another version stops at the first command with "requires Flutter
+   SDK version 3.50.3, version solving failed" [Verified: tried with one different Flutter and one different Dart
+   version; both refused].
+2. `pubspec.lock` is committed, and the build server installs with the option that refuses a changed lock file.
+3. The Gradle wrapper carries its checksum. The iPhone build records the Xcode version it ran with.
+4. `tool/check_deps.dart` reads the direct dependencies and fails on a package outside the table above. Adding a
+   package means adding a row here, with its use, in the same change.
+5. The pins are re-read once at the start of Foundations, then moved only on purpose, one group at a time, with the
+   whole test suite.
+
+## 3. Supported systems
+
+| | Minimum | What sets it |
+|---|---|---|
+| Android | 7.0 (API level 24) | Flutter 3.50.3 and five of the pinned plugins |
+| iPhone | iOS 15.0 | Flutter's own project template and image_picker |
+
+[Verified: read in the build files of the pinned packages and of a generated project.] Both are to be confirmed by a
+real build [VERIFY: VER-007].
+
+1. The app compiles against Android API level **37**, because flutter_local_notifications 23.2.0 needs it. That is
+   above Flutter's default of 36 and must be set by hand, with core library desugaring switched on.
+2. The two minimums are written as numbers in the Gradle file and in the Xcode project. A test compares them with the
+   table above, so `NFR-005` cannot drift.
+3. Notification capture does not work on Android phones the system marks as low on memory, up to Android 10, nor in a
+   work profile [Verified: Android reference]. The capture settings say so instead of failing quietly.
+
+## 4. Modules
+
+Three packages in one repository. The boundary between them is their list of dependencies, so breaking a rule is a
+build error, not a review comment.
+
+```text
+packages/engines   plain Dart: money, currencies, parsing, every ENG item, the fact registry, templates
+packages/store     drift tables, migrations, encryption, repositories; depends on engines
+app                Flutter: screens, state, platform channels, network; depends on both
+```
+
+| Rule | Held by |
+|---|---|
+| `engines` depends on neither Flutter, drift nor http (`NFR-003`) | Its `pubspec.yaml`, checked by `tool/check_deps.dart` |
+| Engines take `today`, "now", the time zone and new identifiers as inputs. They never read the clock | A lint that bans `DateTime.now` outside `app` |
+| Money is a value type: minor units and a currency. It has no conversion to `double` | The type has no such member; a lint bans `double` in `engines` for amounts and rates |
+| Only `store` writes to the database. A change that touches several rows is one transaction (`NFR-004`) | Repositories are the only public surface of `store` |
+| Only one file in `app` creates a network client | §7 |
+| A screen shows engine results and holds no calculation of its own | Review, and golden tests that feed fixed results |
+
+**One write path.** Quick add, file import, migration, receipts and captured notifications all produce the same draft
+and pass through the duplicate guard (`ENG-006`) into one `saveTransactions` operation. A new way in is an adapter,
+never a second way to write.
+
+**What the screens watch.** A screen listens to queries, and a saved change refreshes what depends on it.
+Safe-to-spend and the horizon are recomputed off the main thread, with `HorizonCache` drawn at once on the next start
+(`NFR-001`).
+
+## 5. The database and its key
+
+### 5.1 Encryption
+
+The database is SQLite built with SQLite3 Multiple Ciphers, chosen in `pubspec.yaml`:
+
+```yaml
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlite3mc
+```
+
+At every opening the first statement is the raw 256-bit key; then a check that a cipher is active; then write-ahead
+logging, a busy timeout and foreign keys. The check is a real error in release builds, not an assertion, because an
+SQLite without encryption would open silently.
+
+[Verified on Linux, 2026-12-21, with the pinned versions: the file does not start with SQLite's own header, a known
+payee name is absent from its bytes, it reopens with its key after a schema change, and it is refused with a wrong key
+or with none.] The same proof on two phones is [VERIFY: VER-001].
+
+### 5.2 The key
+
+| Question | Rule |
+|---|---|
+| Where does it come from? | 32 random bytes from the system's secure generator, made once, on first start |
+| Where is it kept? | Android: encrypted under a key held by the Android Keystore. iPhone: in the Keychain, as "after first unlock, this device only", so the daily refresh can open the database and no backup carries the key |
+| Is it tied to the fingerprint? | No. The app lock is a screen gate: the unlock call answers yes or no and gives no key. Settings describe it that way and never as encryption |
+| What if the storage package cannot read it? | Its default is to **erase** the key and answer "none" [Verified: read in its source]. The app sets `resetOnError: false` at every use, in background code too. A test fails if the option is missing |
+
+**Start-up states.** The two halves, key and file, can go out of step, and only one combination is a first run:
+
+| Key | Database file | The app does |
+|---|---|---|
+| absent | absent | First run: make a key, create the database |
+| present | present | Open it |
+| present | absent | First run with a new key. Seen after a reinstall on iPhone, where the Keychain may outlive the app [Unverified: not tested] |
+| absent or unreadable | present | **Never** makes a new key. A recovery screen offers: try again, restore a backup, or start over after a typed confirmation. The file is kept until then |
+| present, phone not yet unlocked since restart | present | Background work stops quietly. Nothing is shown and nothing is reset |
+
+System backups are switched off for the app's data on Android, for cloud backup and for phone-to-phone transfer. On
+iPhone the database sits in the application support folder and is excluded from backup. Moving to a new phone
+therefore goes through the encrypted backup file (`TRU-002`), and first run says so.
+
+### 5.3 Migrations
+
+Each schema version is exported to a file that is committed. A test builds every earlier version, fills it, migrates
+it and compares both the shape and the rows. A build whose tables changed without a new version number fails. One more
+test alters a column in a copy and requires the migration tests to notice (`FND-003`).
+
+### 5.4 More than one opener
+
+The daily task runs in its own Flutter engine, so it opens a second connection. Write-ahead logging and the busy
+timeout make that safe. Background writes are short, and every engine result can be recomputed, so a killed task loses
+nothing.
+
+## 6. Native pieces
+
+Each sits behind a Dart interface with a fake for tests. None of them may open a network connection, and none may keep
+readable text on disk.
+
+### 6.1 Notification capture (Android)
+
+A Kotlin `NotificationListenerService` of about 200 lines, off until the user turns capture on.
+
+1. **First statement: is this app ticked?** If not, return. Nothing is read, copied or logged for any other app.
+2. For a ticked app it reads the title, the text and the long text, and adds one record to a queue: application, time
+   posted, notification key, text.
+3. The queue is needed because the service runs when no Dart code does. Each record is encrypted with a key of its own
+   that is made in the Android Keystore and never leaves it. The database key is not used here: native code never
+   needs it.
+4. The list of ticked apps is a small private file written by the settings screen and read by the service. It holds
+   application names only.
+5. Dart empties the queue on start, on return to the front and in the daily task: it parses each record with the
+   templates, writes `PendingCapture`, then deletes the record. The notification key and time make a repeat harmless.
+6. When the system connects the service, it also reads the notifications still in the tray, to catch what arrived in
+   between.
+7. The queue holds at most 200 records and drops the oldest. Dropping is counted and shown in the capture settings, so
+   a gap is never silent.
+8. Switching capture off disables the service, deletes the queue and its key, and deletes pending captures (`CAP-004`
+   acceptance 5). "Delete everything" does the same.
+
+From Android 15 on, the system hides the text of a notification in which it detects a one-time code [Verified: Android
+documentation]. Such a payment arrives without its amount and is offered as "unparsed". What a real phone delivers is
+[VERIFY: VER-002], and whether it survives closing the app and a restart is [VERIFY: VER-003].
+
+### 6.2 The receipt reader
+
+`ReceiptReader` takes a prepared photo and returns lines of text from top to bottom, or "not readable". `ENG-025` sees
+only those lines, so the reader can change without touching a rule.
+
+| | Candidate | What is known |
+|---|---|---|
+| Android | Tesseract 5.5 through tesseract_ocr 0.6.0, French and Arabic language files shipped in the app | Its page-layout and engine options are ignored on Android, and it returns text without positions [Verified: read in its source]. No network use was found in its phone code |
+| iPhone | Apple's own text reader, through a small Swift channel | The package above declares an iPhone version, but its files are laid out where Flutter does not look, so it may not build [Inferred: from its file layout; no build was run]. Whether Apple's reader handles Arabic is unknown |
+
+Neither is settled. The 20-receipt test chooses, and its exit includes a build that runs on an iPhone
+[VERIFY: VER-010]. The language files are copied to the application support folder, not to the documents folder that
+iPhone shows in Files. If no reader is good enough on a platform, `CAP-007` acceptance 7 already describes the result:
+quick add opens with the photo attached.
+
+### 6.3 Sharing a file or an image to the app
+
+Android receives it through receive_sharing_intent. On iPhone the same package needs a second program in the bundle, a
+share extension, and a shared storage group [Verified: read in its source]. That is a native iPhone piece, which this
+spec places in v1. In step 1 an iPhone user picks the photo or the file from inside the app. What the package leaves
+in shared storage is deleted after the import.
+
+### 6.4 Screen privacy
+
+Android's secure-window flag blocks screenshots while "hide amounts" is on, and always covers the task-switcher
+picture. On iPhone a cover view is placed when the app leaves the front.
+
+## 7. The one network door
+
+One class, `RateClient`, creates the only network client. It takes the list of allowed hosts from one constant.
+
+| Host | What for | When |
+|---|---|---|
+| `api.frankfurter.dev` | Reference rates of the Tunisian central bank, of the European Central Bank, and the blended rate, all in one format | Once a day per provider, and once per range when an import needs older dates |
+
+1. A request holds a currency pair, a provider and dates. It holds no amount, no identifier and no text from the user.
+   It can still tell the service that this address is interested in, say, the dinar. The settings page says that in
+   one sentence.
+2. Any other host is refused before a connection is made, a redirect to another host included.
+3. The page "what this app can contact" is drawn from the same constant. It cannot be out of date.
+4. `guard_no_paid_service` fails when the constant holds a host that no rate adapter names. `guard_no_network` runs
+   the whole app against a recording client and fails on any other request.
+5. Those two tests watch Dart code. Native code could bypass them, which is why §6 forbids it a connection, why every
+   native dependency is listed in §2, and why the release test of `WPK-040` also records the phone's real traffic for
+   one session.
+6. The Android release build asks for the internet permission, because rates need it. A test compares the full list of
+   permissions of the built package with this one and fails on any other: internet, notifications, exact alarms, start
+   after restart, vibration, fingerprint or face, network state, and the wake lock and short foreground service of the
+   background package. The camera and gallery are reached through the system's own screens.
+
+**What was checked.** On 2026-12-21 the service gave the central bank's rate of 18 December as 3.3353 dinars for one
+euro and 0.0190967 for one yen. The bank's own page printed 3,3353 for 1 euro and 19,0967 for 1000 yen: the same
+figures once divided by the unit [Verified: both opened]. It returned no row for 17 December, and why is not known.
+Several days compared from a real phone is [VERIFY: VER-005].
+
+**If the service disappears.** It gives no guarantee of staying up. Rates already stored keep working, the user can
+type one (`CUR-002`), and two adapters can replace it behind the same interface: the bank's page (`www.bct.gov.tn`, a
+web page in an old encoding, dinar rates only) and the European Central Bank's file (`www.ecb.europa.eu`, no dinar).
+Neither is built in step 1 nor on the list of allowed hosts. The bank's terms allow personal use only [Verified: its
+terms page], so rates are fetched by each phone and never shipped with the app or passed on.
+
+## 8. Background work and reminders
+
+1. **Everything is right when the app opens.** Background work only makes it right sooner. `NFR-006` acceptance 2
+   tests the app with background work switched off.
+2. One daily task: fetch rates, move occurrences forward, recompute the horizon, check the ledger (`ENG-014`), top up
+   reminders, empty the capture queue. Each step stands alone and may be cut short.
+3. Android runs it once a day at a time it picks. On iPhone the system decides whether and when, for at most 30
+   seconds, and the requested interval is ignored [Verified: read in the package's source, and Apple's documentation]
+   [VERIFY: VER-008].
+4. Reminders are handed to the system in advance, so they fire with the app closed. iPhone keeps only 64 waiting
+   notifications per app. The app hands over 48 (`ENG-012` rule 6) [VERIFY: VER-006].
+5. On Android the app asks for `SCHEDULE_EXACT_ALARM`, which the user grants, and not for `USE_EXACT_ALARM`, which
+   store review restricts. Without the grant, reminders are still scheduled, but the system may delay them, and the
+   app says so.
+6. If that grant is withdrawn, the notification package drops its waiting reminders without a word [Verified: read in
+   its source]. The database is therefore the only truth: each opening compares what is wanted with what the system
+   holds.
+7. A reminder still in the tray, opened, or reported as swiped away was shown. Without one of these three, nothing
+   proves that it was shown or that it was not, and the app never claims to know (`OBL-003`).
+
+## 9. The backup file
+
+One file the user keeps wherever they like, readable on both platforms (`TRU-002`).
+
+| Part | Content |
+|---|---|
+| Header, readable | A format name, the format version, the settings of the key function, a random salt, the block size |
+| Blocks, each sealed separately | 1 MiB of a zip that holds the database rows as JSON lines per table, the schema version, and the photos |
+
+1. The key comes from the passphrase through Argon2id (19 MiB of memory, 2 passes, 1 lane, the minimum OWASP names).
+   The settings are in the header, so they can be raised later without breaking old files. It runs off the main
+   thread, with progress.
+2. Each block is sealed with XChaCha20-Poly1305. Its number, a "last block" mark and the header are part of what is
+   authenticated, so a block cannot be moved, repeated or cut off unnoticed. The package's own streaming mode is not
+   used: it hands out data before the seal has been checked [Verified: read in its source].
+3. Restoring reads and checks **every** block into a new database, runs the migrations and the integrity check, and
+   only then swaps the files. The replaced database is kept until the next start. A wrong passphrase stops at the
+   first block, and nothing has changed.
+4. Rows, not the database file, go into the backup: that is what lets a backup from Android open on iPhone and in a
+   later version.
+5. The passphrase is never stored and cannot be recovered. The backup screen says so before the first backup and asks
+   for it twice.
+
+## 10. Security and tests
+
+### 10.1 What is defended
+
+| Threat | Defence | Held by |
+|---|---|---|
+| Lost or stolen phone, locked | Encrypted database, key in the system's keystore | Test of §5.1 |
+| Someone picks up the unlocked phone | App lock, hidden amounts, covered task switcher | `TRU-001`, `TRU-004` tests |
+| A copy of the app's files, or a cloud backup of the phone | The files are useless without the key; system backup is off | Test of §5.1; a check of the built manifest |
+| The backup file falls into other hands | Argon2id and sealed blocks. A weak passphrase stays weak: the screen shows its strength and refuses fewer than 10 characters | Known-answer tests |
+| A hostile import file | Size and row limits, a zip that expands more than 100 times is refused, no external XML entities, no formula ever run | Fuzz tests on CSV, zip and XML |
+| A forged payment message | A capture is a proposal and never a transaction (`CAP-004`) | `CAP-004` tests |
+| A spreadsheet formula in an exported file | `ENG-028` writes it as text | Its vectors |
+| A dependency turned bad | Exact pins, committed lock, allow-list of packages, permission snapshot, one network door | §2, §7 |
+| A real statement committed to the public repository | `samples/` is ignored, test files are invented, and a check refuses spreadsheets, databases and images outside the listed test folders | Build server |
+
+**Not defended:** a rooted or jailbroken phone, someone who knows the phone's code, and malware with accessibility
+rights. The privacy page says so in one sentence. The checklist for the release review is OWASP MASVS.
+
+### 10.2 A year in a minute
+
+The usual tests take one rule at a time. The risk in this app is in the seams: a rate that arrives late, a bill paid
+twice, a trip across time zones, a month with three paydays. So next to them runs one **simulated household**.
+
+- One invented person living between Lille and Tunis: a euro and a dinar account, cash in both, a salary, eleven
+  recurring charges of which two are in dollars, receipts, two imports, a cancelled trial, a price rise, a repaid loan
+  to a friend.
+- A script of 400 days, replayed day by day through the real engines and the real database with a clock the test
+  controls, including two clock changes, a week with no network, a phone restart and a move of +1 hour.
+- After **every** simulated day: the invariants of [02-data-model.md](02-data-model.md) §1.3, no figure without a
+  drill-down, no more than three new suggestions a week, no reminder wanted and not scheduled, no currency summed with
+  another.
+- The dates, amounts and order can be reshuffled from a seed. A failure prints the seed, so it can be replayed.
+- The same household, frozen at day 90 and day 400, is the sample data for screenshots, for the speed tests and for
+  trying the app without real money. No real export is ever needed to test.
+
+### 10.3 Test layers
+
+| Layer | What | Runs |
+|---|---|---|
+| Vectors | Every test vector of [03-engines.md](03-engines.md), named `eng_nnn_v_n`. A script lists the vectors and fails when one has no test | Every change |
+| Properties | Splits always add up; parse then format returns the same amount; the order of imports does not change the ledger | Every change |
+| Migrations | §5.3 | Every change |
+| Guards | The table below | Every change |
+| Household | §10.2: 400 days with a fixed seed on every change, 50 random seeds every night | Both |
+| Screens | Golden images in French, English and a right-to-left test locale, light and dark, largest text size | Every change |
+| On a phone | Encryption, reminders with the app closed, capture after a restart, restore on the other platform | Before each milestone |
+
+Each guardrail has one named test. The work package that writes it is in [07-delivery.md](07-delivery.md) §2.
+
+| Test | Guardrail | Test | Guardrail |
+|---|---|---|---|
+| `guard_no_free_digits` | GRD-001 | `guard_weekly_cap` | GRD-009 |
+| `guard_no_provider_names` | GRD-002 | `guard_type_switch` | GRD-010 |
+| `guard_no_fx_timing` | GRD-003 | `guard_no_network` | GRD-011 |
+| `guard_wording` | GRD-004 | `guard_estimate_labels` | GRD-012 |
+| `guard_basis_declared` | GRD-005 | `guard_tone` | GRD-013 |
+| `guard_min_data` | GRD-006 | `guard_jurisdiction_scope` | GRD-014 |
+| `guard_verified_wording` | GRD-007 | `guard_no_paid_service` | GRD-015 |
+| `guard_discretionary_only` | GRD-008 | `guard_history_inert` | GRD-016 |
+
+A guard that never failed proves nothing. Each one ships with a deliberate violation in its test files, and the build
+requires the guard to reject it.
+
+## 11. Build and release
+
+1. `tool/setup` and `tool/check` are the only two commands a newcomer needs: the first installs, the second runs what
+   the build server runs.
+2. The build server is the hosted one of the public repository, which is free for public repositories on Linux and
+   macOS [Verified: GitHub's billing page, 2026-12-21]. Every change runs formatting, lint, tests,
+   `tools/spec_lint.py` and an Android build. The iPhone build runs on a macOS machine for changes that touch native
+   code, and every night.
+3. The first build downloads the encrypted SQLite library from its publisher's release page and checks it against a
+   fingerprint inside the package [Verified: read in its source]. The build needs the network; the app does not.
+4. Android installs from a signed package (`DCN-020`). The signing key is kept off the repository, in two places the
+   user controls. Losing it means no update can be installed over the existing app.
+5. On iPhone, a free Apple account signs an app for **7 days**, after which it must be installed again from a Mac, for
+   at most 3 apps [Verified: Apple's membership page, 2026-12-21]. A paid membership removes the limit and costs money
+   each year. `DCN-021` rules out anything that costs money to run, so step 1 assumes the free account, and the choice
+   is put to the user in [07-delivery.md](07-delivery.md) §5.
+
+## 12. Fallbacks
+
+What happens when a part does not hold. The first two are decided by the stack proof, before any feature work
+(`FND-007`).
+
+| Part | Sign that it failed | Next step |
+|---|---|---|
+| Encrypted database through the sqlite3 build hook | No cipher active on a phone, or a broken build on one platform | Same package with `source: sqlcipher`: same code, other cipher name. Then sqflite_sqlcipher under drift, after checking that it is still maintained |
+| Flutter with drift as a whole | Database, daily task and notification cannot work together on either phone after the hours of `WPK-002` | Expo with op-sqlite (research 06, D1). The engines are specified by rules and vectors, so the spec survives a change of language; the hours do not |
+| workmanager | No daily run on Android over 5 days | Android's own scheduler through a small channel. The app stays correct meanwhile (§8 rule 1) |
+| Exact reminders | Reminders late by more than 15 minutes on the user's phone | Ask the user to exempt the app from battery saving. Then the alarm-clock mode, which shows an icon in the status bar |
+| Our capture service | Text of the user's bank app hidden or cut | File import and receipts carry the load. Capture stays off for that bank |
+| Receipt reader | Fewer than 14 totals right out of 20 | A larger Tesseract language file, then the photo attached to quick add with no reading |
+| The rate service | No answer for 7 days | The two adapters of §7 |
+| flutter_secure_storage | Key unreadable after a system update | The recovery screen of §5.2, then a restore |

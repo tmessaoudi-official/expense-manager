@@ -286,10 +286,17 @@ class Lint:
                         self.err(name, n, "LINK", f"link target {m.group(1)} does not exist")
 
     def check_trace(self) -> None:
-        covered: set[str] = set()
+        covered: dict[str, str] = {}
         for it in self.items.values():
-            if it.prefix == "WPK":
-                covered.update(m.group(0) for m in ID_RE.finditer(it.fields.get("Requirements", "")))
+            if it.prefix != "WPK":
+                continue
+            for ref in sorted({m.group(0) for m in ID_RE.finditer(it.fields.get("Requirements", ""))}):
+                if ref in covered:
+                    self.err(it.file, it.line, "TRACE-DUP", f"{ref} is in both {covered[ref]} and {it.id}")
+                covered.setdefault(ref, it.id)
+                item = self.items.get(ref)
+                if item and item.phase in PHASES and item.phase != it.phase:
+                    self.err(it.file, it.line, "TRACE-PHASE", f"{it.id} ({it.phase}) builds {ref}, an item of {item.phase}")
         for it in self.items.values():
             traced = it.file in TRACED_FILES and it.phase in BUILD_PHASES
             if (traced or it.prefix in ALWAYS_TRACED_PREFIXES) and it.id not in covered:

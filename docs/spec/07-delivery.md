@@ -1,0 +1,707 @@
+# 07 — Delivery
+
+What to build, in which order, what it costs, what is still unproven, and which small choices wait for the user's yes.
+Hours are focused hours of one experienced developer who is new to Flutter, written `optimistic / likely /
+pessimistic`. All of them are estimates with no measured baseline, so read the likely figure as a middle, not as a
+promise. No discount is taken for working with a coding assistant.
+
+## 1. The plan on one page
+
+### 1.1 Three milestones, each one usable
+
+`DCN-028` rules the order. A milestone is left only when its exit is met: the next one is not started "in parallel".
+
+| Milestone | What the user has | Packages | Hours | Exit |
+|---|---|---|---|---|
+| Ground | Two installed empty apps and a proven stack | WPK-001 to WPK-006 | 112 / 184 / 306 | A written "go", `VER-001` and `VER-007` closed |
+| A, the notebook that knows you | Every expense in, by hand, by photo, by file, with years of history from the old app already sorted | WPK-010 to WPK-019 | 244 / 398 / 646 | The user's own export is in, both balances match the old app, and the old app is not opened for 14 days |
+| B, the look ahead | Bills, budgets, and a first screen that shows the next 45 days | WPK-020 to WPK-024 | 132 / 216 / 362 | One full month in which no bill came as a surprise and no wanted reminder was lost |
+| C, the coach | Facts worth knowing, at most three suggestions a week, and proof when one worked | WPK-030 to WPK-034 | 88 / 146 / 240 | Thirty days of daily use, the `NFR` targets measured, no open bug on money |
+| Across A, B and C | The non-functional tests and the reserve | WPK-040, WPK-041 | 86 / 181 / 362 | Spent in each milestone, closed with C |
+
+**Checkpoint A1, the first app worth opening every day.** Ground plus WPK-010, WPK-011, WPK-012, WPK-014, WPK-015,
+WPK-016 and WPK-018: about 452 likely hours, or 526 with receipts, without the reserve. From that day the app replaces
+the old one, and every later choice can be made on real use.
+
+**The old app is a test instrument.** Until the exit of milestone A the user keeps both. Once a week the balances and
+the month's total per category are compared. A difference is a bug with a known date. This costs a few minutes and
+tests the ledger better than any invented data.
+
+### 1.2 Seams between milestones
+
+Five items of an early milestone name something built later. Each is split like this, so that no milestone waits for
+the next.
+
+| Item | Part that arrives later | Until then | Closed by |
+|---|---|---|---|
+| `LED-002` acceptance 4: editing re-runs matching | Matching to bills (`ENG-008`) | Editing re-runs the duplicate guard | WPK-021 |
+| `CAP-012` acceptance 9: no imported row raises a prompt | The prompts, insights and notifications | `is_history` is set at import and tested. Nothing exists that could prompt | WPK-030, by `guard_history_inert` |
+| `ENG-027` rule 14: typical values are recomputed | `ENG-016` | Category words learn at once. Typical values are computed from the stored rows when milestone B starts | WPK-023 |
+| `ENG-027` rule 15: the user records recurring bills | `OBL-001` | The import report says bills come later | WPK-021 |
+| `OBL-001` acceptance 3: ending a series creates a proof entry | The proof ledger (`COA-002`) | The end date and last price are stored. Entries are created from them when the ledger arrives | WPK-032 |
+
+In the same way `SET-001` ends on the balances until safe-to-spend exists, and Settings shows only the sections whose
+feature is there.
+
+### 1.3 Hours against what was ruled
+
+| Phase | Ruled | Planned | Decision |
+|---|---|---|---|
+| **Foundations + MVP-1** | 562 / 958 / 1641 | 662 / 1125 / 1916 | `DCN-015`, open: which figure to plan against |
+| **MVP-2** | 94 / 170 / 285 | 87 / 151 / 260 | Within `DCN-005` |
+
+Of the planned total, Foundations is 112 / 184 / 306 and step 1 is 550 / 941 / 1610.
+
+| Pace | Checkpoint A1 | End of step 1 | End of step 2 |
+|---|---|---|---|
+| 10 focused hours a week | about 45 weeks | about 113 weeks | about 128 weeks |
+| 35 focused hours a week | about 13 weeks | about 32 weeks | about 36 weeks |
+
+Two warnings on these figures. The research estimated notification capture and receipts with ready-made packages.
+Reading their source showed that capture needs a service of our own and that the iPhone reader may too
+([06-architecture.md](06-architecture.md) §6). The hours of WPK-017 and WPK-024 have not been raised for it, so read
+their pessimistic figure first. And at ten hours a week, step 1 takes about two years: the milestones matter more than
+the total.
+
+## 2. Work packages
+
+Each requirement, engine, insight, suggestion, question and guardrail of a build phase belongs to exactly one package,
+and the checker proves it. A guard test is written by the package that lists its guardrail.
+
+**Done, for every package:** its acceptance criteria are tests that pass; the simulated household still passes; the
+screens it adds exist in French and English with their empty and learning states; nothing was added to the list of
+packages, permissions or hosts without its row in [06-architecture.md](06-architecture.md); and the user has used it
+on a real phone.
+
+### Foundations
+
+### WPK-001 — Toolchain, builds and iPhone signing
+- **Phase:** Foundations
+- **Hours:** 18 / 32 / 54
+- **Requirements:** FND-001
+
+Builds: the repository layout of [06-architecture.md](06-architecture.md) §4, the two commands of §11, the build
+server, the pins and the checks that hold them, the Android signing key, a first install on an iPhone.
+
+Done when: a clean checkout builds and tests with one command, a build with another Flutter version is refused, and an
+empty app starts on both phones.
+
+### WPK-002 — Stack proof and ramp-up
+- **Phase:** Foundations
+- **Hours:** 44 / 72 / 118
+- **Requirements:** FND-007
+
+Builds: a throwaway app that joins the encrypted database, one migration, the daily task and a reminder. Learning Dart
+and Flutter is counted here.
+
+Done when: the go or no-go of `FND-007` is written down with the versions used. Its code is deleted afterwards.
+
+### WPK-003 — Money type, currency table, amount parsing
+- **Phase:** Foundations
+- **Hours:** 16 / 26 / 44
+- **Requirements:** FND-002, FND-004, FND-005, FND-006, ENG-002, ENG-004
+
+Builds: the money type, the generated currency table, display and parsing of amounts, conversion and rounding.
+
+Done when: every vector of `ENG-002` and `ENG-004` passes, and no type in the package can turn an amount into a
+floating-point number.
+
+### WPK-004 — Encrypted database
+- **Phase:** Foundations
+- **Hours:** 16 / 24 / 40
+- **Requirements:** FND-003
+
+Builds: the Foundations tables, the key and its start-up states, the migration harness, the schema export.
+
+Done when: the five start-up states of [06-architecture.md](06-architecture.md) §5.2 each have a test, and the "kill
+switch" test notices a changed column.
+
+### WPK-005 — App shell in French and English
+- **Phase:** Foundations
+- **Hours:** 12 / 20 / 32
+- **Requirements:** FND-008
+
+Builds: the four tabs, the add button, themes, translation files, the right-to-left test locale.
+
+Done when: no visible text is hard-coded, and every empty screen renders in three locales without overflow.
+
+### WPK-006 — Reader comparison and Money Manager files
+- **Phase:** Foundations
+- **Hours:** 6 / 10 / 18
+- **Requirements:** none of its own
+
+Builds: two short measurements before their features are planned in detail: which receipt reader to use, and what a
+real Money Manager file looks like.
+
+Done when: `VER-010` and `VER-011` are closed. Serves `CAP-007` and `CAP-013`, which are built in milestone A. Waits
+for files only the user has (§6).
+
+### Milestone A
+
+### WPK-010 — Ledger
+- **Phase:** MVP-1
+- **Milestone:** A
+- **Hours:** 40 / 60 / 90
+- **Requirements:** LED-001, LED-002, LED-003, LED-004, LED-005, LED-007, LED-008, ENG-001
+
+Builds: accounts, transactions, categories with the seeded list, splits, transfers, payees, tags, balances, and the
+one write path.
+
+Done when: a month of invented transactions gives the right balance on every account at every date.
+
+### WPK-011 — Currencies
+- **Phase:** MVP-1
+- **Milestone:** A
+- **Hours:** 22 / 36 / 60
+- **Requirements:** CUR-001, CUR-002, CUR-003, CUR-004, CUR-005, CUR-006, LED-006, ENG-003, ENG-013
+
+Builds: pockets, the rate adapter and its cache, estimated then realised purchases, transfers between currencies, the
+conversion-cost view.
+
+Done when: every vector of `ENG-003` and `ENG-013` passes, and the app is fully usable with the network off.
+
+### WPK-012 — Quick add
+- **Phase:** MVP-1
+- **Milestone:** A
+- **Hours:** 12 / 20 / 32
+- **Requirements:** CAP-001
+
+Builds: the keypad first, category chips, drafts that survive the app being killed.
+
+Done when: a typical purchase is saved in three taps after the amount.
+
+### WPK-013 — Search, reconciliation, cash, money expected back, coverage
+- **Phase:** MVP-1
+- **Milestone:** A
+- **Hours:** 12 / 22 / 36
+- **Requirements:** LED-009, LED-010, LED-011, CAP-006, ENG-007
+
+Builds: search, reconciling an account, counting cash, money expected back, how complete each account is.
+
+Done when: a search over 20,000 rows answers in under half a second.
+
+### WPK-014 — File import and the duplicate guard
+- **Phase:** MVP-1
+- **Milestone:** A
+- **Hours:** 22 / 34 / 56
+- **Requirements:** CAP-002, CAP-003, ENG-006, ENG-015
+
+Builds: CSV and Excel reading, the mapping screen, saved profiles, the duplicate guard used by every way in.
+
+Done when: the same file imported twice changes nothing, and a payment typed by hand then imported stays one payment.
+
+### WPK-015 — Moving in from another money manager
+- **Phase:** MVP-1
+- **Milestone:** A
+- **Hours:** 20 / 34 / 58
+- **Requirements:** CAP-012, CAP-013, ENG-027
+
+Builds: the three-step import from another money manager, its ready-made preset for Money Manager, undo of a whole
+import.
+
+Done when: the user's own export comes in, both balances match the old app, and undo leaves no trace.
+
+### WPK-016 — Categorisation, category words, starter list
+- **Phase:** MVP-1
+- **Milestone:** A
+- **Hours:** 24 / 40 / 66
+- **Requirements:** RUL-001, RUL-002, RUL-004, ENG-005, ENG-026
+
+Builds: rules, payee history, category words, the starter list in its generic, French and Tunisian packs, learning
+from corrections.
+
+Done when: every vector of `ENG-005` and `ENG-026` passes, and "why this category?" always has an answer.
+
+### WPK-017 — Receipts
+- **Phase:** MVP-1
+- **Milestone:** A
+- **Hours:** 46 / 74 / 122
+- **Requirements:** CAP-007, CAP-011, ENG-025
+
+Builds: photo, preparation, the reader chosen by `VER-010`, reading of the lines, the review screen, item lines, the
+kept photo.
+
+Done when: every vector of `ENG-025` passes, and a receipt for a payment already recorded is attached to it.
+
+### WPK-018 — Trust core and export
+- **Phase:** MVP-1
+- **Milestone:** A
+- **Hours:** 26 / 44 / 70
+- **Requirements:** TRU-001, TRU-002, TRU-003, TRU-004, TRU-005, TRU-006, TRU-007, ENG-014, ENG-028, GRD-011, GRD-015
+
+Builds: App lock, the backup file, restore, export, screen privacy, delete everything, the ledger check, the network
+door and its two tests.
+
+Done when: a backup made on one phone opens on the other, and `guard_no_network` and `guard_no_paid_service` fail on
+their deliberate violations.
+
+### WPK-019 — Onboarding, settings, empty states, accessibility
+- **Phase:** MVP-1
+- **Milestone:** A
+- **Hours:** 20 / 34 / 56
+- **Requirements:** SET-001, SET-002, SET-003, SET-004
+
+Builds: first run, Settings, empty and learning states, accessibility.
+
+Done when: someone who has never seen the app reaches a first safe-to-spend figure in under two minutes. Until
+milestone B, first run ends on the balances instead.
+
+### Milestone B
+
+### WPK-020 — Budgets and pace
+- **Phase:** MVP-1
+- **Milestone:** B
+- **Hours:** 24 / 38 / 64
+- **Requirements:** BUD-001, BUD-002, BUD-003, BUD-004, BUD-005, ENG-011
+
+Builds: budget lines, periods, carry-over, pace, the combined view.
+
+Done when: every vector of `ENG-011` passes.
+
+### WPK-021 — Bills, subscriptions and income
+- **Phase:** MVP-1
+- **Milestone:** B
+- **Hours:** 24 / 38 / 62
+- **Requirements:** OBL-001, OBL-002, OBL-004, OBL-005, OBL-006, ENG-008
+
+Builds: bills, subscriptions, income, matching, price changes, trials and notice periods, the upcoming list.
+
+Done when: every vector of `ENG-008` passes. A subscription in dollars raises no price alert when only the rate moved.
+
+### WPK-022 — Reminders
+- **Phase:** MVP-1
+- **Milestone:** B
+- **Hours:** 14 / 22 / 36
+- **Requirements:** OBL-003, ENG-012
+
+Builds: the scheduler, permissions, the "You may have missed" card.
+
+Done when: every vector of `ENG-012` passes, and reminders fire on both phones with the app closed.
+
+### WPK-023 — Foresight
+- **Phase:** MVP-1
+- **Milestone:** B
+- **Hours:** 44 / 74 / 120
+- **Requirements:** FOR-001, FOR-002, FOR-003, FOR-004, ENG-009, ENG-010, ENG-016
+
+Builds: typical values, safe-to-spend, the 45-day horizon with its low point, the shortfall warning.
+
+Done when: every vector of `ENG-009`, `ENG-010` and `ENG-016` passes, and each figure opens onto what was subtracted.
+
+### WPK-024 — Notification capture on Android
+- **Phase:** MVP-1
+- **Milestone:** B
+- **Hours:** 26 / 44 / 80
+- **Requirements:** CAP-004, CAP-005
+
+Builds: the capture service of [06-architecture.md](06-architecture.md) §6.1, templates, the confirmation list.
+
+Done when: `VER-002`, `VER-003` and `VER-004` are closed on the user's own bank app. The first day goes to `VER-002`:
+if the text is hidden, the package stops there.
+
+### Milestone C
+
+### WPK-030 — Fact registry and guardrail tests
+- **Phase:** MVP-1
+- **Milestone:** C
+- **Hours:** 20 / 32 / 52
+- **Requirements:** ENG-017, GRD-001, GRD-002, GRD-003, GRD-004, GRD-005, GRD-006, GRD-012, GRD-013, GRD-014, GRD-016
+
+Builds: the registry through which every figure reaches a text, the templates in French and English, and ten of the
+guard tests.
+
+Done when: each guard rejects its deliberate violation.
+
+### WPK-031 — Insights
+- **Phase:** MVP-1
+- **Milestone:** C
+- **Hours:** 20 / 34 / 56
+- **Requirements:** COA-004, INS-001, INS-002, INS-003, INS-004, INS-005, INS-006, INS-007, INS-008, INS-009, INS-010,
+  INS-011
+
+Builds: the insight feed and the eleven insights of step 1.
+
+Done when: each insight is shown, silent and "learning" on the three fixtures made for it.
+
+### WPK-032 — Suggestions and proof
+- **Phase:** MVP-1
+- **Milestone:** C
+- **Hours:** 28 / 46 / 76
+- **Requirements:** COA-001, COA-002, COA-003, ENG-018, ENG-019, SUG-001, SUG-002, SUG-003, SUG-004, SUG-005, SUG-006,
+  SUG-007, SUG-008, GRD-007, GRD-009, GRD-010
+
+Builds: the suggestion life cycle, the weekly limit, muting, the eight suggestions of step 1, the proof ledger.
+
+Done when: every vector of `ENG-018` and `ENG-019` passes. "Saved" appears only on verified rows.
+
+### WPK-033 — Can I afford it?
+- **Phase:** MVP-1
+- **Milestone:** C
+- **Hours:** 8 / 14 / 24
+- **Requirements:** ASK-001, QRY-001
+
+Builds: one amount, one date, and what it changes.
+
+Done when: the answer equals the horizon recomputed with the purchase in it.
+
+### WPK-034 — Worth-it
+- **Phase:** MVP-1
+- **Milestone:** C
+- **Hours:** 12 / 20 / 32
+- **Requirements:** WTH-001, WTH-002, GRD-008
+
+Builds: the weekly review, ratings, "is this subscription used?".
+
+Done when: at most five purchases a week are asked about, all of them discretionary and none of them history.
+
+### Across step 1
+
+### WPK-040 — Non-functional requirements
+- **Phase:** MVP-1
+- **Milestone:** A, B and C
+- **Hours:** 14 / 24 / 40
+- **Requirements:** NFR-001, NFR-002, NFR-003, NFR-004, NFR-005, NFR-006
+
+Builds: the speed, offline, crash and battery tests on a real phone, the list of vectors without a test, the simulated
+household of [06-architecture.md](06-architecture.md) §10.2.
+
+Done when: each target of `NFR-001` to `NFR-006` has a measured figure next to it. A part of this package is done in
+each milestone.
+
+### WPK-041 — Hardening of step 1
+- **Phase:** MVP-1
+- **Milestone:** A, B and C
+- **Hours:** 72 / 157 / 322
+- **Requirements:** none of its own
+
+Builds: time set aside for what use brings up: bugs, awkward screens, odd files. It carries no requirement of its own,
+so that nobody mistakes it for scope.
+
+Done when: thirty days of daily use in a row with no lost data and no open bug on money. It is spent across the three
+milestones.
+
+### Step 2
+
+It needs about a month of the user's own data, so it starts after milestone C.
+
+### WPK-050 — Detection of recurring charges
+- **Phase:** MVP-2
+- **Hours:** 14 / 22 / 36
+- **Requirements:** OBL-007, ENG-020, INS-012, SUG-009
+
+Builds: finding recurring charges in the user's own history and offering to track them.
+
+Done when: every vector of `ENG-020` passes, and `VER-009` is closed for detection.
+
+### WPK-051 — Budget proposals
+- **Phase:** MVP-2
+- **Hours:** 10 / 16 / 28
+- **Requirements:** BUD-006, ENG-021, SUG-010, SUG-011
+
+Builds: a proposed limit from past periods, and the two suggestions that use it.
+
+Done when: every vector of `ENG-021` passes, and `VER-009` is closed for proposals.
+
+### WPK-052 — Month in review
+- **Phase:** MVP-2
+- **Hours:** 12 / 20 / 32
+- **Requirements:** COA-005, INS-013
+
+Builds: one page per currency at the end of a period.
+
+Done when: every figure on the page opens its rows.
+
+### WPK-053 — Goals
+- **Phase:** MVP-2
+- **Hours:** 12 / 20 / 32
+- **Requirements:** COA-006, ENG-024, INS-016, SUG-012
+
+Builds: a target, a date, a savings series and the date it would be reached.
+
+Done when: every vector of `ENG-024` passes.
+
+### WPK-054 — Question patterns
+- **Phase:** MVP-2
+- **Hours:** 18 / 30 / 50
+- **Requirements:** ASK-002, ENG-022, QRY-002, QRY-003, QRY-004, QRY-005, QRY-006, QRY-007, QRY-008
+
+Builds: the question patterns in French and English, the editable chips, the answer with its rows.
+
+Done when: every vector of `ENG-022` passes. A question outside the patterns gets an honest "I cannot answer that
+yet".
+
+### WPK-055 — Value by category and own price index
+- **Phase:** MVP-2
+- **Hours:** 10 / 18 / 30
+- **Requirements:** WTH-003, WTH-004, ENG-023, INS-014, INS-015, SUG-013
+
+Builds: what the ratings say per category, and what the user's own recurring charges did over a year.
+
+Done when: every vector of `ENG-023` passes.
+
+### WPK-056 — Hardening of step 2
+- **Phase:** MVP-2
+- **Hours:** 11 / 25 / 52
+- **Requirements:** none of its own
+
+Builds: the same reserve as `WPK-041`, for step 2.
+
+Done when: thirty days of daily use with step 2 switched on.
+
+## 3. Facts still to confirm
+
+Every marker for an unconfirmed fact in the other chapters points here. A task closes when its exit is written down
+with the date, the phone and the versions. A "no" closes it as well as a "yes": the last sentence of each task says
+what follows.
+
+### VER-001 — Encryption, migration, daily task and reminder work together
+- **Phase:** Foundations
+- **Exit:** On one Android phone and one iPhone, a single app opens the encrypted database from the interface and from
+  the daily task, migrates it once with its rows intact, and shows a reminder with the app closed. A plain SQLite tool
+  cannot open the file. Package WPK-002.
+
+The encryption part already passes on Linux; that is no proof for a phone. If no: the first two rows of
+[06-architecture.md](06-architecture.md) §12.
+
+### VER-002 — A bank's notification can be read
+- **Phase:** MVP-1
+- **Exit:** On the user's phone, ten real payment notifications from each bank app they ticked reach the queue. For
+  each one it is written down whether amount, currency and payee are present, shortened or hidden by the system.
+  Package WPK-024.
+
+If no: capture is not offered for that bank, and file import carries it.
+
+### VER-003 — Capture survives real life
+- **Phase:** MVP-1
+- **Exit:** Over 7 days, with the app closed from the task switcher every evening and the phone restarted twice, the
+  number of payments in the queue equals the number in the bank app. Package WPK-024.
+
+If no: the user is told which battery setting to change, and the count of missed days is shown in the capture
+settings.
+
+### VER-004 — A template made by the user works
+- **Phase:** MVP-1
+- **Exit:** The user marks the amount, the payee and the reference in one real message, and the next five messages of
+  the same kind are read without help. Package WPK-024.
+
+If no: templates come only with the app, added from messages the user pastes.
+
+### VER-005 — The daily rates are the bank's rates
+- **Phase:** MVP-1
+- **Exit:** On ten working days in a row, fetched from a phone, the euro, dollar and yen rates equal the figures
+  printed by the Tunisian central bank divided by their unit, and each missing day is explained: no table that day, or
+  a gap in the service. Package WPK-011.
+
+Checked once, on 2026-12-21, for the euro and the yen of 18 December: equal. No row came back for 17 December. If no:
+the bank-page adapter of [06-architecture.md](06-architecture.md) §7 is built.
+
+### VER-006 — Reminders fire
+- **Phase:** MVP-1
+- **Exit:** With 70 wanted reminders, 48 are waiting on each phone and the rest follow at the next opening. Over 7
+  days with the app closed, every reminder due is seen within 15 minutes of its time on Android with the permission
+  granted, and on iPhone. The delay without the permission is measured and written in the settings text. Package
+  WPK-022.
+
+If no: the "Exact reminders" row of [06-architecture.md](06-architecture.md) §12.
+
+### VER-007 — The two minimum systems are real
+- **Phase:** Foundations
+- **Exit:** A release build with every pinned package installs and opens on Android 7.0 (an emulator is enough) and on
+  an iPhone or simulator with iOS 15.0. The build refuses a lower number. Package WPK-001.
+
+If no: the minimum goes up and the table in [06-architecture.md](06-architecture.md) §3 is corrected.
+
+### VER-008 — The daily refresh runs on iPhone
+- **Phase:** MVP-1
+- **Exit:** Over 14 days of normal use, the number of runs, their time of day and their length are written down, and
+  each run finished in under 10 seconds. Package WPK-040.
+
+There is no failing result: the app is right without it. The figure decides what the settings text may promise.
+
+### VER-009 — Detection and proposals fit a real history
+- **Phase:** MVP-2
+- **Exit:** On the user's own year of data, at least 8 of 10 proposed series are real, no known monthly bill is
+  missed, and the user would accept at least half of the proposed limits as they are. The windows of `ENG-020` and the
+  floors of `ENG-021` are adjusted once, then frozen with these results. Packages WPK-050 and WPK-051.
+
+If no after one adjustment: the feature proposes less, with stricter floors, rather than more.
+
+### VER-010 — A reader is good enough
+- **Phase:** Foundations
+- **Exit:** On 20 real receipts, at least 8 of them Tunisian and at least 4 with Arabic text, each candidate reader is
+  scored on total, date, shop and time taken, on the phone it is meant for. The Android one builds and runs on
+  Android, and the iPhone one on an iPhone. A reader is accepted with at least 14 totals right, no wrong total shown
+  as certain, and under 5 seconds a receipt on a mid-range phone. Package WPK-006.
+
+The photos stay in the ignored `samples/` folder. If no: the receipt-reader row of
+[06-architecture.md](06-architecture.md) §12.
+
+### VER-011 — A real Money Manager file is understood
+- **Phase:** Foundations
+- **Exit:** One real Excel export and one real backup are opened. Written down: the header names in the phone's
+  language, how a transfer, a second currency, a sub-category and a deleted account appear, and which of the two files
+  loses less. The ready-made preset is corrected to match. An invented file with the same layout is committed as the
+  test. Package WPK-006.
+
+If the layout cannot be recognised: the column mapper is the way in, and the preset is dropped.
+
+### VER-012 — The floors for category words are right
+- **Phase:** MVP-1
+- **Exit:** On the user's imported history, the last 200 expenses are categorised from the ones before them. At the
+  chosen floors at least 85 % of the categories applied are right. The share applied and the share only proposed are
+  written down, and the floors are frozen. Package WPK-016.
+
+If no: the floors go up until 85 % holds, and more is proposed instead of applied.
+
+## 4. Risks
+
+Ordered by what would hurt most. The research registers (06 §5 and 07 §9.4) hold the wider list.
+
+| Risk | How it would show | What the plan does |
+|---|---|---|
+| The build never ends: the scope is wide and the pace is a side project's | Milestone A passes 1.3 times its likely hours | Stop and cut from the end of the milestone, never extend. A1 comes first because it is useful alone |
+| An amount is stored wrong, silently: three decimals for the dinar, none for the yen, a rate divided twice | A balance differs from the bank by a factor of 10 or 1000 | One currency table, one parser, one money type, vectors that break when the division is removed or doubled, weekly comparison with the old app |
+| The stack does not hold on a phone | `VER-001` fails | Proven before any feature, with a named fallback |
+| Reminders do not fire on some phones | `VER-006` fails, or the "You may have missed" card fills up | Scheduled ahead, compared at each opening, never claimed as delivered |
+| Native code costs more than planned: capture, and perhaps the iPhone reader | WPK-024 or WPK-017 passes its likely figure | Both can stop halfway: file import and quick add with a photo already work |
+| Receipts read badly, Arabic above all | `VER-010` | Total first, empty rather than wrong, the photo kept |
+| The rate service stops or its terms change | No new rate for 7 days | Stored rates, typed rates, two other sources behind the same interface |
+| No Mac at hand for the iPhone | The iPhone build is red for more than a week | Hosted macOS builds are free for a public repository, but installing on the phone every 7 days needs a Mac or a paid account (§5) |
+| Suggestions annoy instead of help | Several types muted in the first month | At most three a week, muted after three refusals, judged on shortfalls avoided (`DCN-011`) |
+| Private data reaches the public repository | A real file in a change | An ignored folder, a check on the build server, invented test files only |
+| French rules applied to Tunisian spending | A French reference on a dinar expense | Country on every payee and rule from the first version (`GRD-014`) |
+
+## 5. What only the user can settle
+
+| Question | Why it matters | Recommendation |
+|---|---|---|
+| `DCN-015`: which hours to plan against | The packages add up to 167 likely hours more than was accepted | Commit to Ground and milestone A only, about 582 likely hours, and rule on B and C with the app in hand. The scope stays as it is |
+| How the iPhone app is installed | A free Apple account means a new install from a Mac every 7 days. A paid one is a yearly cost, against `DCN-021` as written | Free account until the end of milestone A, with Android as the daily phone, then decide |
+| Real files for `VER-010` and `VER-011` | WPK-006 cannot start without them | One export, one backup and 20 receipt photos, kept in `samples/`, never committed |
+| `DCN-017`: licence and legal form | Needed before anyone else uses or contributes to the code | Does not block the build |
+| The decisions marked Default in [00-product.md](00-product.md), and the table below | They are the author's picks | Read §6 once. Silence is not a yes |
+
+## 6. Defaults to ratify
+
+Small choices made while writing, each stated in its item and listed here once. **Setting** means the user can change
+it in the app, in Settings or on the item itself. **Fixed** means it is built in; changing it means changing this
+spec. Arithmetic, legal facts and limits of the phones are not listed.
+
+### Getting expenses in
+
+| Choice | Value | Item | Change |
+|---|---|---|---|
+| Quick add opens on | The keypad, last used account and currency | CAP-001 | Fixed; the account is one tap away |
+| Undo | 10 seconds | LED-002, ENG-018 | Fixed |
+| Same payment, date window | From 1 day before to 3 days after, equal amount, among rows within 10 days | ENG-006 | Fixed |
+| Two rows are one transfer | Opposite amounts within 3 days | ENG-006 | Fixed |
+| Files | UTF-8 then Windows-1252; semicolon, comma or tab; first sheet with a header; 10 lines shown | ENG-015 | Setting, on the mapping screen |
+| Imported category | Nature "essential", so it is never questioned until the user says so | CAP-012, ENG-027 | Setting, per category |
+| Balance before an import | The day before the first row | ENG-027 | Fixed |
+| Receipt photo | Kept, as a copy of at most 1600 pixels on its long side | CAP-007, DCN-026 | Keeping it is a setting; the size is fixed |
+| Receipt total | Certainty 9500 when the lines add up, 7000 when not, 6000 when deduced; empty below 6000 | ENG-025 | Fixed, checked by VER-010 |
+| Receipt word lists | Total words, excluded words, payment words, per language | ENG-025 | Fixed, shipped as data |
+| Receipt date and shop | Not older than 2 years; shop looked for in the first 6 lines | ENG-025 | Fixed |
+| Capture queue | 200 records, oldest dropped and counted | 06 §6.1 | Fixed |
+| Apps read | None until ticked | CAP-004 | Setting |
+
+### Categories
+
+| Choice | Value | Item | Change |
+|---|---|---|---|
+| Starting list and the nature of each | The table of [02-data-model.md](02-data-model.md) §12.1 | LED-003 | Setting, per category |
+| Payee history | Last 12 months, at least 2 confirmed, 70 % in one category | ENG-005 | Fixed |
+| Words | At least 3 letters, seen twice, in at most 5 categories; applied at 60 % with 3 hits | ENG-026 | Fixed, checked by VER-012. Learned words can be forgotten |
+| Starter list | Used only when the user's own words say nothing, reported at 5000 | ENG-026 | Fixed |
+| "Always use this category?" | Asked at the second same correction, once | RUL-002 | Fixed |
+| Proposals shown | 3 | RUL-004 | Fixed |
+
+### Currencies and rates
+
+| Choice | Value | Item | Change |
+|---|---|---|---|
+| Rate source | `api.frankfurter.dev`; central bank of Tunisia for the dinar, European Central Bank for its currencies, blended for the rest | ENG-002, 06 §7 | Fixed; a rate can be typed |
+| Fetch | Once a day; missing dates in one request that starts 10 days early | ENG-013 | Fixed |
+| Age of a carried rate | No limit, but its date is always shown | ENG-002 | Fixed |
+| Amounts converted for display | Off; each currency stays apart | CUR-004 | Setting |
+| Planning rate | The period's average | BUD-005 | Setting |
+
+### Bills and reminders
+
+| Choice | Value | Item | Change |
+|---|---|---|---|
+| Occurrences created ahead | 90 days | ENG-008 | Fixed |
+| Payment matches a bill | From 5 days before to 10 days after | ENG-008 | Fixed |
+| Amount may differ by | 30 %, any amount for a variable bill | ENG-008 | Setting, per bill |
+| Missed | After 5 days | ENG-008 | Fixed |
+| Price change shown | From 2 % or one unit of its currency | ENG-008 | Fixed |
+| Reminder time, quiet hours | 09:00; 22:00 to 08:00 | ENG-012 | Setting |
+| Bill paid by hand | 3 days before and on the day | ENG-012 | Setting, per bill |
+| Automatic charge | No reminder; the day before if asked | ENG-012 | Setting, per bill |
+| Trial, cancel-by date, planned end | 3 and 1 days; 7 and 1 days; 3 days before | ENG-012 | Fixed; each kind can be switched off |
+| Reminders prepared | 60 days ahead, 48 handed to the phone | ENG-012 | Fixed, checked by VER-006 |
+| Amounts in notifications | Hidden | TRU-004 | Setting |
+| Notifications | Bills, trials, cancel-by dates, missed payments, shortfall and captured payments on; pace off | DCN-012 | Setting, one switch each |
+
+### Foresight and budgets
+
+| Choice | Value | Item | Change |
+|---|---|---|---|
+| Horizon | 45 days | ENG-010 | Fixed |
+| No income planned | 30 days | ENG-009 | Fixed |
+| Buffer | 0 | ENG-009 | Setting, per pocket |
+| "Careful" | Less than half of a typical day's variable spending | ENG-009 | Fixed |
+| Range drawn after | 28 days of data | ENG-010 | Fixed |
+| Shortfall warning | Low point within 10 days, once | FOR-004 | Fixed; can be switched off |
+| Typical week | Last 8 full weeks, at least 4 weeks and 20 purchases | ENG-016 | Fixed |
+| Typical category, typical payee | 3 full periods; 6 payments | ENG-016 | Fixed |
+| Unusual amount | 3.5 scaled deviations from the median, or 50 % when all others are alike | ENG-016 | Fixed |
+| New budget | Monthly, from day 1, no carry-over | BUD-002, BUD-004 | Setting |
+| Pace | Last 3 periods; silent in the first quarter; "runs out" from 3 days before the end | ENG-011 | Fixed |
+
+### Coach, questions and worth-it
+
+| Choice | Value | Item | Change |
+|---|---|---|---|
+| New suggestions | At most 3 a week; one with a date within 7 days is not counted | ENG-018 | Fixed; each type has a switch |
+| After "not now" | 90 days, or sooner when the impact moved by 20 % | ENG-018 | Fixed |
+| Muted type | After 3 refusals in a row, for 90 days, with undo | ENG-018 | Setting |
+| Proof | First due date plus 10 days; counted and watched for 12 months; variable bills from their last 6 payments | ENG-019 | Fixed |
+| Exchange-rate effect, double charge | From 3 %; within 48 hours | INS-005, INS-008 | Fixed |
+| Incomplete picture | Coverage under 80 %, more than 10 uncategorised, 30 days without a cash count | INS-011 | Fixed |
+| Subscriptions together, week ahead | From 2; next 7 days | INS-009, INS-010 | Fixed |
+| Suggestion lead times | Trial 3 days; cancel-by 14 days; unused after 2 months; money expected back after 30 days, snoozed for 14; yearly charge 2 to 6 months ahead from a tenth of monthly spending | SUG-001, SUG-002, SUG-004, SUG-007, SUG-008 | Fixed |
+| History | Recorded more than 14 days after its date | GRD-016, DCN-027 | Fixed |
+| Worth-it question | A week later, from 20 units of the purchase's currency, 5 a week, on the first day of the week | WTH-001 | Fixed; can be switched off |
+| Subscription check | Once a month | WTH-002 | Fixed; can be switched off per subscription |
+
+### Step 2
+
+| Choice | Value | Item | Change |
+|---|---|---|---|
+| Detection history | 14 months, 3 payments, or 2 a year apart | ENG-020 | Fixed, checked by VER-009 |
+| Detection rhythms, in days | 6 to 8, 13 to 15, 28 to 32, 89 to 93, 360 to 370; a gap may stray by 4, or 2 for weekly | ENG-020 | Fixed, checked by VER-009 |
+| Detection amounts | Fixed within 2 %, variable within 35 % | ENG-020 | Fixed, checked by VER-009 |
+| Detection certainty | 6000, 7500, 9000 for 3, 4, 5 payments; 1500 less when variable; 5000 for two yearly ones; offered from 6000 | ENG-020, SUG-009 | Fixed |
+| Proposed limit | Median of 6 periods, at least 3 with spending, rounded up to 5, or to 10 above 200 | ENG-021 | The user edits it before accepting |
+| Limit too low, too high | Passed 3 times in 4; under 70 % 3 times in 4 | ENG-021 | Fixed |
+| Proposal repeated | After 3 periods | ENG-021 | Fixed |
+| Question without a period | The current budget period; 3 choices when unsure; five largest | ENG-022, QRY-007 | Fixed |
+| Price index | Paid in the last 35 days against 11 to 13 months earlier, 3 series; 6 months otherwise | ENG-023 | Fixed |
+| Value by category, regretted payee | 8 ratings; 5 ratings in 90 days with 60 % regret | INS-014, SUG-013 | Fixed |
+
+### Trust and appearance
+
+| Choice | Value | Item | Change |
+|---|---|---|---|
+| App lock | Off; then after 1 minute | TRU-001 | Setting |
+| Wrong PIN | 5 tries, then 30 seconds, doubling to 15 minutes | TRU-001 | Fixed |
+| Hide amounts | Off | TRU-004 | Setting |
+| Backup reminder | After 14 days | TRU-002 | Fixed |
+| Backup passphrase | At least 10 characters | 06 §10.1 | Fixed |
+| Photos | In a backup, yes; in an export, no | TRU-002, TRU-003 | Setting, asked each time |
+| Deleted rows | Purged after 90 days | 02 §12 | Fixed |
+| Language, theme | The phone's | FND-008 | Language is a setting; the theme follows the phone |
+| Week starts on | Monday | SET-002 | Setting |
+| Tabs | Home, Transactions, Plan, Insights, with the add button in the middle | SCR-001 | Fixed |
+| Home | Nearest low point first, then three insights | SCR-002 | Fixed |

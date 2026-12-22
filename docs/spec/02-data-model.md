@@ -162,7 +162,7 @@ the user can add their own.* Source: research 07 §6.
 | `home_currency` | TEXT(3) | no | References `Currency.code` |
 | `reporting_currency` | TEXT(3) | no | Default for combined views; switchable per view without writing anything |
 | `digits_style` | TEXT | no | `latin` or `arabic_indic` |
-| `week_start` | INTEGER | no | 1 = Monday … 7 = Sunday |
+| `week_start` | INTEGER | no | 1 = Monday (the default) … 7 = Sunday |
 | `current_country` | TEXT(2) | no | Chosen by the user or taken from the last transaction's jurisdiction. Never from location tracking |
 
 ## 4. Ledger
@@ -348,9 +348,9 @@ from a project server, because the Tunisian central bank's terms allow personal 
 | `published_date` | TEXT | no | The date printed on the source's own table |
 | `base` | TEXT(3) | no | |
 | `quote` | TEXT(3) | no | |
-| `rate` | TEXT | no | Units of `quote` for **one** unit of `base`, already divided by the published unit |
-| `published_value` | TEXT | no | The figure exactly as published, kept for audit |
-| `published_unit` | INTEGER | no | 1, 10, 100 or 1000 as published |
+| `rate` | TEXT | no | Units of `quote` for **one** unit of `base`, already divided by the published unit where there is one |
+| `published_value` | TEXT | yes | The figure exactly as printed in the source's own table, kept for audit. Null when the rate came from a service that already gives it per one unit |
+| `published_unit` | INTEGER | yes | 1, 10, 100 or 1000 as printed. Null together with `published_value` |
 | `provider` | TEXT | no | `bct`, `ecb`, `blend`, `user` |
 | `rate_kind` | TEXT | no | `reference_interbank`, `reference_cash`, `indicative`, `derived`, `user` |
 | `fetched_at` | INTEGER | no | |
@@ -584,7 +584,7 @@ the same category replaces it. A budget is never copied month by month.*
 | `effective_from` | TEXT | no | First day of the first period this limit applies to |
 | `limit_minor` | INTEGER | no | |
 | `count_basis` | TEXT | no | `account_amount` (what left the account, the default) or `original_amount` (what the merchant charged) |
-| `rollover_policy` | TEXT | no | `none`, `carry_surplus`, `carry_both` |
+| `rollover_policy` | TEXT | no | `none` (the default), `carry_surplus`, `carry_both` |
 | `origin` | TEXT | no | `user`, or `proposed` when it came from an accepted budget proposal |
 
 Unique: `(budget_id, category_id, currency, effective_from)`.
@@ -609,7 +609,7 @@ contributions.* Source: research 04 §6, 07 §3.b.
 | `expected_amount_minor` | INTEGER | no | In `charge_currency`. Unsigned |
 | `baseline_amount_minor` | INTEGER | no | The price the user last accepted, in `charge_currency` |
 | `is_amount_variable` | INTEGER | no | 1 for bills that differ each time (energy, water) |
-| `amount_tolerance_bp` | INTEGER | no | How far an occurrence may differ and still match |
+| `amount_tolerance_bp` | INTEGER | no | How far an occurrence may differ and still match. 3000 (30 %) by default, wide enough for a price rise to match its own bill |
 | `rrule` | TEXT | no | Recurrence rule in RFC 5545 form, e.g. `FREQ=MONTHLY;BYMONTHDAY=5` |
 | `anchor_date` | TEXT | no | First known occurrence |
 | `status` | TEXT | no | `active`, `trial`, `paused`, `ended` |
@@ -619,7 +619,7 @@ contributions.* Source: research 04 §6, 07 §3.b.
 | `commitment_ends_on` | TEXT | yes | |
 | `is_autopay` | INTEGER | no | 1 = charged automatically; 0 = the user must pay it |
 | `is_income_guaranteed` | INTEGER | no | Only guaranteed income counts in safe-to-spend |
-| `reminder_lead_days` | INTEGER | no | |
+| `reminder_lead_days` | INTEGER | no | 3 by default |
 | `origin` | TEXT | no | `user` or `detected` |
 | `detection_confidence_bp` | INTEGER | yes | |
 | `ended_on` | TEXT | yes | |
@@ -669,7 +669,7 @@ It is both the schedule and the audit log behind "was any reminder missed?".* So
 | `target_type` | TEXT | no | |
 | `target_id` | TEXT | no | |
 | `fire_at` | INTEGER | no | |
-| `state` | TEXT | no | `scheduled`, `delivered`, `opened`, `cancelled`, `missed` |
+| `state` | TEXT | no | `scheduled`, `delivered` (seen in the notification tray, or reported as swiped away), `opened`, `cancelled`, `missed` (its time passed and the app has no trace of it, which does not prove it was never shown) |
 | `checked_at` | INTEGER | yes | When the app last compared this row with what the system actually delivered |
 
 ## 9. Intelligence
@@ -843,6 +843,28 @@ A cache: dropped and rebuilt at will.*
    older version; it never touches `CategoryWord`, `ImportProfile` or `ImportAlias`, which are the user's.
 6. Soft-deleted rows are kept for 90 days on a single device, then purged. Once sync exists (v2) the purge waits
    for the server's confirmation.
+
+### 12.1 Seeded categories
+
+The list a new user starts with. It is data, fully editable (`LED-003`), and a default to ratify
+([07-delivery.md](07-delivery.md)). The nature matters more than the name: only `discretionary` categories are
+ever questioned (`GRD-008`). The key is the English path in lower case, e.g. `food.groceries`; French names ship
+beside it.
+
+| Group (kind) | Categories and their nature |
+|---|---|
+| Housing (expense) | Rent or mortgage, Building charges, Home insurance: `fixed`. Energy, Water, Repairs: `essential`. Furniture and decoration: `discretionary` |
+| Food (expense) | Groceries, Bakery: `essential`. Restaurants, Coffee: `discretionary` |
+| Transport (expense) | Public transport, Fuel, Parking and tolls, Car upkeep: `essential`. Car insurance: `fixed`. Taxi: `discretionary` |
+| Health (expense) | Pharmacy, Doctor, Health insurance: `essential` |
+| Phone and internet (expense) | Phone, Internet: `fixed` |
+| Family (expense) | Childcare, School: `essential`. Money sent to family: `essential`. Gifts: `discretionary` |
+| Personal (expense) | Clothes, Care, Household goods: `essential`. Pets: `essential` |
+| Leisure (expense) | Streaming and apps, Outings, Sport, Books and games, Travel: `discretionary` |
+| Money (expense) | Bank fees, Taxes and duties, Loan payments: `fixed`. FX and fees (system): `essential` |
+| Other (expense) | Untracked cash (system), Uncategorised (system): `essential` |
+| Income (income) | Salary, Refunds and benefits, Other income: `essential` |
+| Transfer (transfer) | Transfer (system): `essential` |
 
 ## 13. Tables that arrive later (outline)
 

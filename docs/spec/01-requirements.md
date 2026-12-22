@@ -92,7 +92,8 @@ later are at feature level: a title, a phase and a short description.
 - **Phase:** Foundations
 - **Data:** `Member.locale`
 - **Android:** The four tabs and the add button of [05-ux.md](05-ux.md) exist with empty states. The interface
-  is in French and English and follows the system setting, with a choice in Settings.
+  is in French and English and follows the system setting, with a choice in Settings. The light or dark theme
+  follows the system setting too.
 - **iOS:** Same, with the platform's own back gesture and safe areas.
 - **Acceptance:**
   1. Every visible string comes from a translation file; a test fails on a hard-coded string in a widget.
@@ -573,7 +574,8 @@ later are at feature level: a title, a phase and a short description.
 ### BUD-002 — Budget periods
 - **Phase:** MVP-1
 - **Data:** `Budget.period`, `Budget.start_day`
-- **Android:** Monthly from any day 1 to 28, weekly, or from payday to payday.
+- **Android:** Monthly from any day 1 to 28, weekly, or from payday to payday. A new budget starts as monthly
+  from day 1.
 - **iOS:** Same
 - **Acceptance:**
   1. A pay-cycle budget starts on the day the guaranteed income series is due.
@@ -668,7 +670,9 @@ later are at feature level: a title, a phase and a short description.
 - **Acceptance:**
   1. Every test vector of `ENG-012` passes.
   2. After a restart or a time-zone change, the scheduled set equals the wanted set.
-  3. A reminder that should have fired and has no delivery record appears in "You may have missed".
+  3. A reminder whose time has passed, that the user did not open and that is no longer in the notification tray,
+     appears in "You may have missed" while its bill, trial or date is still open. The card says the reminder may
+     have been missed, never that it was.
   4. Amounts are hidden in reminder text unless the user turned them on.
   5. Without notification permission the app shows the same items in an in-app list and says reminders are off.
 - **Source:** research 03 §4.2, 06 risk R7
@@ -915,8 +919,9 @@ later are at feature level: a title, a phase and a short description.
 ### WTH-001 — Was it worth it?
 - **Phase:** MVP-1
 - **Data:** `Rating`
-- **Android:** A week after a discretionary purchase above a threshold, the app asks once: worth it, okay, or
-  regret. Questions are gathered into one weekly review.
+- **Android:** A week after a discretionary purchase of at least 20 major units of its own currency (20,00 EUR,
+  20,000 TND), the app asks once: worth it, okay, or regret. Questions are gathered into one weekly review, which
+  opens on the first day of the user's week.
 - **iOS:** Same
 - **Acceptance:**
   1. At most 5 purchases are asked about per week, the largest first.
@@ -967,11 +972,12 @@ later are at feature level: a title, a phase and a short description.
 ### TRU-001 — App lock
 - **Phase:** MVP-1
 - **Data:** `Setting`
-- **Android:** Fingerprint or face unlock, with a PIN as a fallback, and a lock delay the user chooses.
+- **Android:** Fingerprint or face unlock, with a PIN as a fallback, and a lock delay the user chooses. The lock is
+  off until the user turns it on; the delay then starts at 1 minute.
 - **iOS:** Same, with Face ID or Touch ID.
 - **Acceptance:**
   1. The app shows no amount in the task switcher.
-  2. After 5 wrong PINs the app waits, with a growing delay.
+  2. After 5 wrong PINs the app waits 30 seconds. Each further wrong PIN doubles the wait, up to 15 minutes.
   3. The lock protects the screen; the database key stays in the system keystore.
 - **Source:** research 05 §2.2
 
@@ -1011,8 +1017,8 @@ later are at feature level: a title, a phase and a short description.
 ### TRU-004 — Privacy on screen
 - **Phase:** MVP-1
 - **Data:** `Setting`
-- **Android:** A "hide amounts" switch, amounts left out of notifications by default, and screenshots blocked
-  while the option is on.
+- **Android:** A "hide amounts" switch, off at first; amounts left out of notifications by default; and screenshots
+  blocked while the option is on.
 - **iOS:** Same, except that screenshots cannot be blocked; the app blurs in the task switcher instead.
 - **Acceptance:**
   1. With "hide amounts" on, no figure is readable until tapped.

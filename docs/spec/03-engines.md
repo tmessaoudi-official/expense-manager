@@ -50,7 +50,8 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      rate derived through EUR or TND, labelled "derived"; failing that, `unconverted`.
   5. Pinned providers: any pair that includes TND uses the Tunisian central bank's interbank average; pairs among
      the currencies the European Central Bank publishes use it; anything else uses the blended rate, always labelled
-     "indicative".
+     "indicative". The European Central Bank publishes rates against the euro only, so a pair without the euro is
+     the ratio of its two euro rates, computed here and labelled "derived".
   6. An `unconverted` amount is left out of converted totals and carries a visible badge. It is never treated as
      converted at 1.
   7. A converted figure is a display value. It is labelled with its basis and is never written to a transaction.
@@ -339,13 +340,16 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      before; a cancel-by date, 7 days and 1 day before; a planned cancellation (`Series.planned_end_on`), 3 days
      before; a missed occurrence, once; an expected shortfall, once per pocket and low point, when `ENG-010`
      reports `shortfall expected` with the low point within 10 days.
-  4. Reminders fire at the user's reminder time (default 09:00 local). One falling in quiet hours moves to their end.
+  4. Reminders fire at the user's reminder time (default 09:00 local). Quiet hours are 22:00 to 08:00 unless
+     changed. A reminder falling inside them moves to their end.
   5. Compare the wanted set with `ScheduledNotification`: cancel what is no longer wanted, add what is new, leave
      the rest.
   6. Only the nearest 48 are handed to the system at once; the rest follow at the next recompute
      [VERIFY: VER-006].
-  7. On app open, any row whose time has passed and that the system does not report as delivered or opened is
-     marked `missed` and shown in an in-app "You may have missed" card.
+  7. On app open, a row whose time has passed is `opened` when the user tapped it and `delivered` when it is still
+     in the notification tray or when the system reported that it was swiped away. Any other is marked `missed`:
+     that report can be absent, so the lack of a trace does not prove that the reminder never fired. The "You may have missed" card lists the `missed` rows whose bill, trial or date
+     is still open; one already paid, skipped or cancelled is left out.
   8. Amounts are left out of the notification text unless the user turned them on.
   9. On Android the scheduler uses exact alarms where the system allows them and tells the user when it does not
      [VERIFY: VER-006].
@@ -354,7 +358,8 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   2. Marking it paid on the 8th cancels the one on the 10th.
   3. Changing the time zone by +7 hours keeps both at 09:00 local.
   4. 70 wanted reminders → 48 scheduled; after 10 have fired and the app recomputes → the next 10 are scheduled.
-  5. A row with a passed time and no delivery record → `missed`, shown once in the card.
+  5. A row with a passed time, not in the tray and never opened → `missed`. Its bill is unpaid → shown once in the
+     card. Its bill is already marked paid → not shown.
 - **Source:** research 03 §4.2, 06 R7
 
 ## 4. Foresight
@@ -479,9 +484,15 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      retried at the next app start, not in a loop.
   3. Each row keeps the source's own table date as `published_date`. A request for a day with no publication
      stores the previous table under the requested `rate_date` with `is_carried_forward = 1`.
-  4. The published figure and unit are stored as given; `rate` is the figure divided by the unit
-     [VERIFY: VER-005].
+  4. An adapter that reads a source's own table stores the figure and its unit as printed, and `rate` is the
+     figure divided by the unit. An adapter whose service already gives the rate per one unit stores it unchanged
+     and leaves `published_value` and `published_unit` null; it is never divided a second time
+     [VERIFY: VER-005]. The rate is read from the response text as a decimal, never through a float.
   5. Dates of imported transactions with no rate are back-filled in one range request per provider and currency.
+     A range answer leaves out the days with no publication, so the request starts 10 days earlier than the first
+     date needed and the engine carries the previous rate forward itself.
+     Rates are asked for as one unit of the foreign currency in TND, or one euro in the other currency: the
+     opposite direction comes back as a rounded inverse, which `ENG-002` rule 2 forbids.
   6. With no network on first use the user may type a rate, or amounts stay `unconverted`.
   7. Each provider is an adapter behind one interface; a provider can be replaced without touching `ENG-002`.
   8. The rates screen names the sources. Rates are fetched by the device for the user's own budgeting and are
@@ -489,11 +500,16 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   9. When a rate arrives for a date that had `unconverted` amounts, their display values refresh by themselves.
 - **Test vectors:**
   1. A provider response of "1000 JPY = 18,9938" → `published_value` 18.9938, `published_unit` 1000, `rate`
-     0.0189938. A test that removes the division must fail.
+     0.0189938. A test that removes the division must fail. The division is a pure function kept in step 1, so
+     that an adapter reading a printed table can be added without new rules.
   2. A request for a Saturday answered with Thursday's table → `published_date` Thursday,
      `is_carried_forward` = 1.
   3. Offline for 5 days → conversions use the last stored rate and show "rate of" its date.
   4. A pair with no provider → no row; amounts stay `unconverted`.
+  5. A service response of 0.0190967 TND for one JPY → `rate` 0.0190967, `published_value` and `published_unit`
+     null. A test that divides it by 1000 must fail.
+  6. A range answer holding Friday the 18th and nothing after it, asked for Sunday the 20th → `published_date` the
+     18th, `rate_date` the 20th, `is_carried_forward` = 1.
 - **Source:** research 07 §2, §4
 
 ### ENG-014 — Integrity check

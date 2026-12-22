@@ -198,15 +198,15 @@ it) or **Open** (needs a ruling; the spec says what it assumes meanwhile).
 
 ### DCN-015 — Hours of Foundations plus step 1
 - **Status:** Open
-- **Ruling:** Three figures exist and they do not agree. (1) `DCN-005` first put step 1 at 412 / 710 / 1217
-  hours. (2) On 2026-11-29 the user accepted about 562 / 958 / 1641 for Foundations plus step 1, after receipts,
-  category suggestion and the money-manager import were added (`DCN-022`, `DCN-023`); that figure was a rebuilt
-  total of 465 / 792 / 1351 plus the new work. (3) The work packages of [07-delivery.md](07-delivery.md), each
-  taken from the research's own item hours, add up to HOURS_F_MVP1. The gap between (2) and (3) is in the earlier
-  scope, not in the new work: the breakdown behind 792 was lost with the session that produced it, and the
-  itemised packages count onboarding, settings, the non-functional tests and the guardrail tests separately.
-  The scope is unchanged by this decision. What is open is which figure to plan against, or what to move to
-  step 2. Every figure is an estimate with no measured baseline.
+- **Ruling:** Three figures exist and they do not agree. (1) `DCN-005` first put step 1 at 412 / 710 / 1217 hours.
+  (2) On 2026-11-29 the user accepted about 562 / 958 / 1641 for Foundations plus step 1, after receipts, category
+  suggestion and the money-manager import were added (`DCN-022`, `DCN-023`); that figure was a rebuilt total of 465
+  / 792 / 1351 plus the new work. (3) The work packages of [07-delivery.md](07-delivery.md), each taken from the
+  research's own item hours, add up to 662 / 1125 / 1916 hours. The gap between (2) and (3) is in the earlier scope,
+  not in the new work: the breakdown behind 792 was lost with the session that produced it, and the itemised
+  packages count onboarding, settings, the non-functional tests and the guardrail tests separately. The scope is
+  unchanged by this decision. What is open is which figure to plan against, or what to move to step 2. Every figure
+  is an estimate with no measured baseline.
 
 ### DCN-016 — Backup before sync exists
 - **Status:** Default
