@@ -7,8 +7,9 @@ Tunisia; EUR and TND). No app code yet.
 
 - Read `docs/plans/expense-manager.plan.md`, section "Handoff — resume here", then "Needs input": the next
   steps are listed there in order.
-- The spec is `docs/spec/` (its README first). Checker: `python3 tools/spec_lint.py`; it exits 1 while findings
-  remain (the plan records the current count).
+- The spec is `docs/spec/` (its README first), complete since 2026-12-21. Checker: `python3 tools/spec_lint.py`;
+  it must print 0 findings before a commit that touches the spec. After changing the checker, run
+  `python3 tools/test_spec_lint.py`: each rule needs a deliberate break there.
 
 ## Rules for every session
 

@@ -1,5 +1,9 @@
 # 03 — Technology Stack Research
 
+> **The specification wins (2026-12-21).** What gets built is in [`docs/spec/`](../spec/README.md). This file is
+> the evidence behind it, dated and no longer updated. Versions: [06-architecture](../spec/06-architecture.md) §2.
+> The cloud model proposed below is ruled out (`DCN-021`).
+
 > Dimension: TECHNOLOGY STACK for an expense manager + reminder + tracker app.
 > Research date: 2026-11-01. Mobile-first, open to web; personal use first, built to become a commercial product.
 >

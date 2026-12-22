@@ -1,5 +1,9 @@
 # 07 — France ↔ Tunisia and multi-currency (synthesis)
 
+> **The specification wins (2026-12-21).** What gets built is in [`docs/spec/`](../spec/README.md). This file is
+> the evidence behind it, dated and no longer updated. Currency rules: [03-engines](../spec/03-engines.md);
+> tables: [02-data-model](../spec/02-data-model.md).
+
 > **Where this file conflicts with 04-product.md or 06-roadmap.md, this file wins.**
 >
 > Synthesis of 07a-tnd-mechanics.md, 07b-tunisia-capture.md and 07c-multicurrency-design.md, with the

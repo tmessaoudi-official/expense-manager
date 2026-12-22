@@ -1,5 +1,9 @@
 # 06 — Feasibility, Effort Estimate & Roadmap (synthesis)
 
+> **The specification wins (2026-12-21).** What gets built is in [`docs/spec/`](../spec/README.md). This file is
+> the evidence behind it, dated and no longer updated. Hours, milestones and risks:
+> [07-delivery](../spec/07-delivery.md).
+
 > **Superseded in part (2026-11-01):** for multi-currency, France ⇄ Tunisia and the revised hours, `07-cross-border.md` wins where it conflicts with this file.
 
 > Research dimension 6: the synthesis of 01-market, 02-bank-sync, 03-tech-stack, 04-product and 05-compliance,

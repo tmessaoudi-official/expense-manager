@@ -1,5 +1,9 @@
 # 04 — Product & Feature Design
 
+> **The specification wins (2026-12-21).** What gets built is in [`docs/spec/`](../spec/README.md). This file is
+> the evidence behind it, dated and no longer updated. Features and phases:
+> [01-requirements](../spec/01-requirements.md) and [00-product](../spec/00-product.md).
+
 > **Superseded in part (2026-11-01):** for multi-currency, France ⇄ Tunisia and the revised hours, `07-cross-border.md` wins where it conflicts with this file.
 
 > Research dimension: **product and feature design** for an expense manager + reminder + tracker.

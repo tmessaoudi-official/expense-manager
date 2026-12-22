@@ -13,7 +13,7 @@ promise. No discount is taken for working with a coding assistant.
 
 | Milestone | What the user has | Packages | Hours | Exit |
 |---|---|---|---|---|
-| Ground | Two installed empty apps and a proven stack | WPK-001 to WPK-006 | 112 / 184 / 306 | A written "go", `VER-001` and `VER-007` closed |
+| Ground | Two installed empty apps and a proven stack | WPK-001 to WPK-006 | 112 / 184 / 306 | A written "go"; `VER-001`, `VER-007`, `VER-010` and `VER-011` closed |
 | A, the notebook that knows you | Every expense in, by hand, by photo, by file, with years of history from the old app already sorted | WPK-010 to WPK-019 | 244 / 398 / 646 | The user's own export is in, both balances match the old app, and the old app is not opened for 14 days |
 | B, the look ahead | Bills, budgets, and a first screen that shows the next 45 days | WPK-020 to WPK-024 | 132 / 216 / 362 | One full month in which no bill came as a surprise and no wanted reminder was lost |
 | C, the coach | Facts worth knowing, at most three suggestions a week, and proof when one worked | WPK-030 to WPK-034 | 88 / 146 / 240 | Thirty days of daily use, the `NFR` targets measured, no open bug on money |
