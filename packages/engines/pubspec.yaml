@@ -1,0 +1,12 @@
+name: engines
+description: Money, currencies, parsing, every ENG item, the fact registry and the templates. Plain Dart.
+publish_to: none
+resolution: workspace
+environment:
+  sdk: 3.14.3
+dependencies:
+  decimal: 3.2.7
+  intl: 0.20.3
+  rrule: 0.2.18
+dev_dependencies:
+  test: 1.32.0

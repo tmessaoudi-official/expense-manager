@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Builds the iPhone app unsigned, so without an Apple account (docs/spec/06-architecture.md §11). Needs a Mac.
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
+[ "$(uname)" = Darwin ] || die "The iPhone build needs a Mac."
+
+(cd app && flutter build ios --release --no-codesign)
+
+wanted=$(sed -n 's/^| iPhone | iOS \([0-9.]*\) .*/\1/p' docs/spec/06-architecture.md)
+built=$(plutil -extract MinimumOSVersion raw app/build/ios/iphoneos/Runner.app/Info.plist)
+[ "$built" = "$wanted" ] || die "The app asks for iOS $built, not $wanted."
+echo "The iPhone app is built for iOS $built and later"
+# Flutter may rewrite the Xcode project while building. What it changed belongs in the repository.
+git diff --exit-code -- app/ios || die "The build changed the project files above. Commit them."

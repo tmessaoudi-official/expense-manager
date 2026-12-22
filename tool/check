@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Runs what the build server runs. `tool/check` does everything a Linux machine can do.
+# `tool/check code` stops before the Android build; `tool/check android` does only that.
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
+[ -x "$flutter_home/bin/flutter" ] || die "Flutter $flutter_version is not installed. Run tool/setup first."
+
+step() {
+  echo
+  echo "== $*"
+  "$@"
+}
+
+within() {
+  echo
+  echo "== $1: ${*:2}"
+  (cd "$1" && "${@:2}")
+}
+
+code() {
+  step dart format --output=none --set-exit-if-changed .
+  step flutter analyze --fatal-infos
+  step dart run tool/check_deps.dart
+  step dart run tool/check_platforms.dart
+  step dart run tool/check_private_files.dart
+  step python3 tools/spec_lint.py
+  step python3 tools/test_spec_lint.py
+  step dart test
+  within packages/store dart test
+  within app flutter test
+}
+
+android() {
+  [ -n "${ANDROID_HOME:-}" ] || die "ANDROID_HOME is not set: the Android build needs the Android SDK."
+  local aapt2
+  aapt2=$(find "$ANDROID_HOME/build-tools" -name aapt2 | sort -V | tail -n 1)
+  [ -n "$aapt2" ] || die "No build-tools in $ANDROID_HOME."
+  within app flutter build apk --debug
+  within app flutter build apk --release
+  step dart run tool/check_apk.dart "$aapt2" app/build/app/outputs/flutter-apk/app-release.apk release
+}
+
+case "${1:-all}" in
+  code) code ;;
+  android) android ;;
+  all)
+    code
+    android
+    ;;
+  *) die "Usage: tool/check [code|android]" ;;
+esac

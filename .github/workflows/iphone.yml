@@ -1,0 +1,34 @@
+name: iphone
+
+on:
+  push:
+    paths:
+      - .github/workflows/iphone.yml
+      - app/ios/**
+      - '**/pubspec.yaml'
+      - pubspec.lock
+      - tool/build_iphone
+      - tool/env.sh
+      - tool/setup
+  schedule:
+    - cron: '17 1 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: iphone-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: xcodebuild -version
+      - run: tool/setup
+      - run: tool/build_iphone

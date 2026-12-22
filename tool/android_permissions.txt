@@ -1,0 +1,3 @@
+# Every permission of the release package (docs/spec/06-architecture.md §7, item 6).
+# `tool/check_apk.dart` fails on one more and on one less. `<app>` stands for the application id.
+android.permission.INTERNET                                  # exchange rates

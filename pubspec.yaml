@@ -1,0 +1,19 @@
+# The workspace root. It holds the three packages of docs/spec/06-architecture.md §4 and the checks of `tool/`.
+# Every version is exact. `tool/check_deps.dart` compares them with the table of 06 §2.
+name: expense_manager_workspace
+publish_to: none
+environment:
+  sdk: 3.14.3
+  flutter: 3.50.3
+workspace:
+  - app
+  - packages/engines
+  - packages/store
+dev_dependencies:
+  test: 1.32.0
+  very_good_analysis: 11.1.0
+# Read from the workspace root only. SQLite without the cipher opens silently, so this line is what encrypts.
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlite3mc

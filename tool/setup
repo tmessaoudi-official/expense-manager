@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Installs everything the project pins. Safe to run again.
+# It needs git, curl, unzip, Java 17 or newer and, for the Android build, the Android SDK (ANDROID_HOME).
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
+
+if [ ! -d "$flutter_home/.git" ]; then
+  echo "Downloading Flutter $flutter_version into $flutter_home"
+  git -c advice.detachedHead=false clone --quiet --depth 1 --branch "$flutter_version" \
+    https://github.com/flutter/flutter.git "$flutter_home"
+fi
+found=$(git -C "$flutter_home" rev-parse HEAD)
+[ "$found" = "$flutter_commit" ] ||
+  die "Flutter in $flutter_home is at $found, not at the pinned $flutter_commit. Delete that folder and run again."
+
+flutter --version
+flutter pub get --enforce-lockfile
+
+if [ -z "${ANDROID_HOME:-}" ]; then
+  echo "ANDROID_HOME is not set: 'tool/check code' works, the Android build does not." >&2
+fi

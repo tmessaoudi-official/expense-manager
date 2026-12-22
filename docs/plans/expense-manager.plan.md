@@ -58,6 +58,9 @@
 - [2026-12-22 00:21] AGREED: DCN-025 accepted: a category is filled in only above a floor of evidence; below it the app offers choices and applies nothing.
 - [2026-12-22 00:21] AGREED: (ratified ASSUMED) The card 'You may have missed' lists an open item whose reminder passed, until it is settled or the card is closed (OBL-003).
 - [2026-12-22 00:21] AGREED: DCN-013 accepted: on iPhone, automatic capture through Shortcuts waits until v1.
+- [2026-12-22 00:36] ASSUMED (review): The Material widgets come from material_ui 1.14.0 — because Flutter 3.50.3 marks its built-in copy as deprecated and names this package (read in its source). Alternatives: the deprecated copy.
+- [2026-12-22 00:36] ASSUMED (review): Application id io.github.tmessaoudiofficial.expense_manager, the one Flutter's own command derives from the repository owner — because a build needs one and it can change freely until the first install that holds real data. The user confirms it before the signing key is used. Alternatives: a domain the user owns.
+- [2026-12-22 00:36] ASSUMED (review): Without the user's signing key a release build gets another application id (.nokey), and a debug build gets .debug — because a real app signed with a throwaway key could never be updated, and removing it would erase the database. Alternatives: refuse to build.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.

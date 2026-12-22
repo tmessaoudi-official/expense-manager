@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Installs a package on an emulator, starts it and keeps a picture of the screen.
+# Usage: tool/start_on_emulator <api level> <package file> <picture to write>
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
+level=$1 apk=$2 picture=$3
+tools=$ANDROID_HOME/cmdline-tools/latest/bin
+adb=$ANDROID_HOME/platform-tools/adb
+image="system-images;android-$level;default;x86_64"
+
+"$tools/sdkmanager" --install emulator "$image" >/dev/null
+echo no | "$tools/avdmanager" create avd --force --name "minimum$level" --package "$image" >/dev/null
+"$ANDROID_HOME/emulator/emulator" -avd "minimum$level" -no-window -no-audio -no-boot-anim -no-snapshot \
+  -gpu swiftshader_indirect >emulator.log 2>&1 &
+emulator=$!
+trap 'kill "$emulator"' EXIT
+
+timeout 60 "$adb" wait-for-device
+# shellcheck disable=SC2016
+timeout 300 "$adb" shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+echo "Android $("$adb" shell getprop ro.build.version.release) is up"
+
+aapt2=$(find "$ANDROID_HOME/build-tools" -name aapt2 | sort -V | tail -n 1)
+name=$("$aapt2" dump packagename "$apk")
+"$adb" install "$apk"
+"$adb" logcat -c
+"$adb" shell am start -W -n "$name/io.github.tmessaoudiofficial.expense_manager.MainActivity"
+# The first frame of a software-drawn emulator is slow. The app must still be there after it.
+sleep 20
+"$adb" exec-out screencap -p >"$picture"
+"$adb" logcat -d >logcat.txt
+if grep -E "FATAL EXCEPTION|E/flutter|Fatal signal" logcat.txt; then die "The app failed to start."; fi
+[ -n "$("$adb" shell "ps | grep $name")" ] || die "The app is not running 20 seconds after its start."
+echo "$name runs on Android API level $level"

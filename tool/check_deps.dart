@@ -1,0 +1,178 @@
+/// Compares every `pubspec.yaml` with the table of 06-architecture.md §2, and
+/// holds the boundary between the three packages (§4).
+library;
+
+import 'dart:io';
+
+const architecture = 'docs/spec/06-architecture.md';
+const pubspecPaths = [
+  'pubspec.yaml',
+  'app/pubspec.yaml',
+  'packages/engines/pubspec.yaml',
+  'packages/store/pubspec.yaml',
+];
+
+/// The packages of this repository. They have no version of their own.
+const _own = {'engines', 'store', 'expense_manager'};
+
+/// The packages that come with Flutter, let through where Flutter is allowed.
+const _flutterSdk = {'flutter', 'flutter_localizations', 'flutter_test'};
+
+/// What a package may not name, neither to run nor to test.
+const Map<String, Set<String>> _banned = {
+  'engines': {
+    ..._flutterSdk,
+    'drift',
+    'drift_dev',
+    'drift_flutter',
+    'sqlite3',
+    'http',
+    'store',
+    'expense_manager',
+  },
+  'store': {'http', 'expense_manager'},
+};
+
+class Pins {
+  new({required this.flutter, required this.dart, required this.packages});
+
+  final String flutter;
+  final String dart;
+  final Map<String, String> packages;
+}
+
+/// Reads the pinned versions from the first table of [chapter].
+Pins readPins(String chapter) {
+  final rows = chapter
+      .split('\n')
+      .skipWhile((line) => !line.startsWith('| Part | Package and version'))
+      .takeWhile((line) => line.startsWith('|'))
+      .skip(2)
+      .map((line) => line.split('|')[2]);
+  String? flutter;
+  String? dart;
+  final packages = <String, String>{};
+  for (final cell in rows) {
+    for (final match in RegExp(
+      r'([A-Za-z][A-Za-z0-9_ ]*?) (\d+\.\d+\.\d+)',
+    ).allMatches(cell)) {
+      final name = match[1]!.trim();
+      final version = match[2]!;
+      if (name == 'Flutter') {
+        flutter = version;
+      } else if (name == 'Dart') {
+        dart = version;
+      } else if (RegExp(r'^[a-z][a-z0-9_]*$').hasMatch(name)) {
+        packages[name] = version;
+      }
+    }
+  }
+  if (flutter == null || dart == null || packages.isEmpty) {
+    throw const FormatException(
+      'The table of pinned versions was not found in $architecture §2',
+    );
+  }
+  return Pins(flutter: flutter, dart: dart, packages: packages);
+}
+
+/// The top-level sections of a pubspec: section, then name, then value. A value
+/// spread over several lines is joined into one.
+Map<String, Map<String, String>> _sections(String pubspec) {
+  final sections = <String, Map<String, String>>{};
+  var section = '';
+  var name = '';
+  for (final raw in pubspec.split('\n')) {
+    final line = raw.replaceFirst(RegExp(r'(^|\s)#.*$'), '').trimRight();
+    if (line.isEmpty) continue;
+    final indent = line.length - line.trimLeft().length;
+    final text = line.trim();
+    final colon = text.indexOf(':');
+    if (indent == 0) {
+      section = colon < 0 ? text : text.substring(0, colon);
+      sections[section] = {};
+      if (colon >= 0) sections[section]![''] = text.substring(colon + 1).trim();
+    } else if (indent == 2 && colon > 0) {
+      name = text.substring(0, colon);
+      sections[section]![name] = text.substring(colon + 1).trim();
+    } else {
+      sections[section]![name] = '${sections[section]![name] ?? ''} $text'
+          .trim();
+    }
+  }
+  return sections;
+}
+
+List<String> checkDeps({
+  required Pins pins,
+  required Map<String, String> pubspecs,
+}) {
+  final problems = <String>[];
+  final used = <String>{};
+  pubspecs.forEach((path, content) {
+    final sections = _sections(content);
+    final self = sections['name']?[''] ?? '';
+    final environment = sections['environment'] ?? {};
+    if (environment['sdk'] != pins.dart) {
+      problems.add('$path: sdk must be ${pins.dart}');
+    }
+    final needsFlutter = (sections['dependencies'] ?? {}).containsKey(
+      'flutter',
+    );
+    if ((needsFlutter || environment.containsKey('flutter')) &&
+        environment['flutter'] != pins.flutter) {
+      problems.add('$path: flutter must be ${pins.flutter}');
+    }
+    for (final section in sections.keys) {
+      if (section.startsWith('dependency_overrides')) {
+        problems.add('$path: dependency_overrides hides the real version');
+      }
+    }
+    for (final section in ['dependencies', 'dev_dependencies']) {
+      (sections[section] ?? {}).forEach((name, value) {
+        if (name.isEmpty) {
+          if (value.isNotEmpty) {
+            problems.add('$path: write $section one package per line');
+          }
+          return;
+        }
+        if (_banned[self]?.contains(name) ?? false) {
+          problems.add('$path: $self may not depend on $name');
+        } else if (_own.contains(name)) {
+          if (value != 'any') problems.add('$path: $name must be "any"');
+        } else if (_flutterSdk.contains(name)) {
+          if (value != 'sdk: flutter') {
+            problems.add('$path: $name must come from the Flutter SDK');
+          }
+        } else if (!pins.packages.containsKey(name)) {
+          problems.add('$path: $name is not in the table of $architecture §2');
+        } else {
+          used.add(name);
+          if (value != pins.packages[name]) {
+            problems.add('$path: $name must be ${pins.packages[name]}');
+          }
+        }
+      });
+    }
+  });
+  for (final name in pins.packages.keys) {
+    if (!used.contains(name)) {
+      problems.add('$name is in the table and in no pubspec');
+    }
+  }
+  return problems;
+}
+
+List<String> checkProject(String root) => checkDeps(
+  pins: readPins(File('$root/$architecture').readAsStringSync()),
+  pubspecs: {
+    for (final path in pubspecPaths)
+      path: File('$root/$path').readAsStringSync(),
+  },
+);
+
+void main() {
+  final problems = checkProject(Directory.current.path)
+    ..forEach(stderr.writeln);
+  stdout.writeln('check_deps: ${problems.length} problem(s)');
+  if (problems.isNotEmpty) exitCode = 1;
+}

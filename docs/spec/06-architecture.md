@@ -29,6 +29,7 @@ not that they work together on a phone: that is `VER-001`.
 | Android build | Gradle 9.5.0, Android Gradle plugin 9.3.1, Kotlin 2.4.20, Java 17 | The versions `flutter create` writes for this Flutter | - |
 | Database | drift 2.36.0, drift_flutter 0.3.1, sqlite3 3.9.3 | Tables, queries, migrations, encryption (§5) | ✓ |
 | State and navigation | flutter_riverpod 3.5.0, riverpod_annotation 4.0.8, go_router 18.2.1 | | ✓ |
+| Interface | material_ui 1.14.0 | The Material widgets. Flutter 3.50.3 marks its built-in copy as deprecated and names this package instead [Verified: read in its source, 2026-12-22] | ✓ |
 | Reminders | flutter_local_notifications 23.2.0, timezone 0.11.2 | `ENG-012` | ✓ |
 | Background | workmanager 0.10.10 | One daily task, and one short job on demand (§8) | ✓ |
 | Receipts | image_picker 1.2.4, image 4.13.1, tesseract_ocr 0.6.0 (Android candidate) | `CAP-007`; see §6.2 | ✓ |
