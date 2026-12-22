@@ -1,0 +1,139 @@
+import 'package:decimal/decimal.dart';
+import 'package:engines/engines.dart';
+import 'package:test/test.dart';
+
+Money _m(int minor, String code) => Money(minor, Currency.of(code));
+
+final _day = Day(2026, 12, 18);
+
+final _reference = FxRate(
+  base: Currency.of('EUR'),
+  quote: Currency.of('TND'),
+  value: Decimal.parse('3.3565'),
+  day: _day,
+  provider: FxProvider.bct,
+);
+
+void main() {
+  test('eng_003_v_1', () {
+    final cost = costOfTransfer(
+      sent: _m(50000, 'EUR'),
+      received: _m(1650000, 'TND'),
+      reference: _reference,
+      day: _day,
+    ) as KnownCost;
+    expect(cost.reference, _m(1678250, 'TND'));
+    expect(cost.amount, _m(28250, 'TND'));
+    expect(cost.basisPoints, 168);
+  });
+
+  test('eng_003_v_2', () {
+    final cost = costOfPayment(
+      amount: _m(-3055, 'EUR'),
+      original: _m(-100000, 'TND'),
+      reference: _reference,
+      day: _day,
+    ) as KnownCost;
+    expect(cost.reference, _m(2979, 'EUR'));
+    expect(cost.amount, _m(76, 'EUR'));
+    expect(cost.basisPoints, 255);
+  });
+
+  test('eng_003_v_3', () {
+    final cost = costOfPayment(
+      amount: _m(-3055, 'EUR'),
+      original: _m(-100000, 'TND'),
+      reference: null,
+      day: _day,
+    );
+    expect(cost, isA<UnknownCost>());
+  });
+
+  test('better than the reference is a gain, not hidden', () {
+    final cost = costOfTransfer(
+      sent: _m(50000, 'EUR'),
+      received: _m(1700000, 'TND'),
+      reference: _reference,
+      day: _day,
+    ) as KnownCost;
+    expect(cost.amount, _m(-21750, 'TND'));
+    expect(cost.basisPoints, -130);
+  });
+
+  test('money back in another currency costs what is missing from it', () {
+    final cost = costOfPayment(
+      amount: _m(2900, 'EUR'),
+      original: _m(100000, 'TND'),
+      reference: _reference,
+      day: _day,
+    ) as KnownCost;
+    expect(cost.amount, _m(79, 'EUR'));
+  });
+
+  test('fees of the same currency join the total, the others stand apart', () {
+    final cost = costOfTransfer(
+      sent: _m(50000, 'EUR'),
+      received: _m(1650000, 'TND'),
+      reference: _reference,
+      day: _day,
+      fees: [_m(1000, 'TND'), _m(250, 'EUR')],
+    ) as KnownCost;
+    expect(cost.total, _m(29250, 'TND'));
+    expect(cost.otherFees, [_m(250, 'EUR')]);
+    // The share is that of the rate alone.
+    expect(cost.basisPoints, 168);
+  });
+
+  test('fees are known even when the cost is not', () {
+    final cost = costOfTransfer(
+      sent: _m(50000, 'EUR'),
+      received: _m(1650000, 'TND'),
+      reference: null,
+      day: _day,
+      fees: [_m(250, 'EUR')],
+    );
+    expect(cost, isA<UnknownCost>());
+    expect(cost.otherFees, [_m(250, 'EUR')]);
+  });
+
+  test('a yardstick older than the conversion says its age', () {
+    final cost = costOfTransfer(
+      sent: _m(50000, 'EUR'),
+      received: _m(1650000, 'TND'),
+      reference: _reference,
+      day: _day.addDays(3),
+    ) as KnownCost;
+    expect(cost.rate.ageInDays, 3);
+  });
+
+  test('a reference too small to compare gives no share', () {
+    final cost = costOfPayment(
+      amount: _m(-1, 'EUR'),
+      original: _m(-1, 'TND'),
+      reference: _reference,
+      day: _day,
+    ) as KnownCost;
+    expect(cost.amount, _m(1, 'EUR'));
+    expect(cost.basisPoints, isNull);
+  });
+
+  test('the rate got is what arrived divided by what left', () {
+    expect(
+      realisedRate(from: _m(50000, 'EUR'), to: _m(1650000, 'TND')),
+      Decimal.parse('3.3'),
+    );
+    expect(
+      realisedRate(from: _m(-3055, 'EUR'), to: _m(-100000, 'TND')),
+      Decimal.parse('3.273322422'),
+    );
+    // Ten digits that count, however small the rate is.
+    expect(
+      realisedRate(from: _m(100000, 'IDR'), to: _m(55, 'EUR')),
+      Decimal.parse('0.00055'),
+    );
+    expect(
+      realisedRate(from: _m(300000, 'IDR'), to: _m(17, 'EUR')),
+      Decimal.parse('0.00005666666667'),
+    );
+  });
+}

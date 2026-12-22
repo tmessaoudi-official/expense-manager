@@ -3,6 +3,8 @@
 library;
 
 export 'src/fx/conversion.dart';
+export 'src/fx/cost.dart';
+export 'src/fx/rate_feed.dart';
 export 'src/ledger/balances.dart';
 export 'src/ledger/entry.dart';
 export 'src/ledger/kinds.dart';

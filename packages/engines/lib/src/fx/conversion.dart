@@ -1,5 +1,6 @@
 import 'package:decimal/decimal.dart';
 
+import 'package:engines/src/fx/published_currencies.dart';
 import 'package:engines/src/money/currency.dart';
 import 'package:engines/src/money/exact.dart';
 import 'package:engines/src/money/money.dart';
@@ -9,6 +10,10 @@ import 'package:engines/src/time/day.dart';
 /// Bank, a blend of several, or the user.
 enum FxProvider { bct, ecb, blend, user }
 
+/// What a rate is. A [derived] one was computed from two others and is only
+/// kept as the yardstick of a conversion: nothing is converted with it.
+enum RateKind { referenceInterbank, referenceCash, indicative, derived, user }
+
 /// A stored rate: units of [quote] for one unit of [base].
 final class FxRate {
   new({
@@ -17,17 +22,45 @@ final class FxRate {
     required this.value,
     required this.day,
     required this.provider,
-  }) {
+    RateKind? kind,
+    this.id,
+  }) : kind =
+           kind ??
+           switch (provider) {
+             FxProvider.bct || FxProvider.ecb => RateKind.referenceInterbank,
+             FxProvider.blend => RateKind.indicative,
+             FxProvider.user => RateKind.user,
+           } {
     if (value <= Decimal.zero) {
       throw ArgumentError.value(value, 'value', 'a rate is above zero');
     }
   }
 
+  /// A rate computed from two others, to be kept beside a conversion.
+  factory derived(
+    AppliedRate rate, {
+    required Currency from,
+    required Currency to,
+  }) => FxRate(
+    base: from,
+    quote: to,
+    value: significant(rate._numerator, rate._denominator),
+    day: rate.day,
+    provider: rate.provider,
+    kind: RateKind.derived,
+  );
+
+  /// Null until it is stored.
+  final String? id;
+
   final Currency base;
   final Currency quote;
   final Decimal value;
+
+  /// The day printed on the table it comes from.
   final Day day;
   final FxProvider provider;
+  final RateKind kind;
 
   bool _links(Currency a, Currency b) =>
       (base.code == a.code && quote.code == b.code) ||
@@ -45,12 +78,33 @@ final class AppliedRate {
     required this.provider,
     required this.isDerived,
     required this.isIndicative,
+    this.id,
   });
+
+  /// [rate] as the yardstick of a conversion made on [day].
+  factory of(FxRate rate, {required Currency from, required Day day}) {
+    final value = rate.value.toRational();
+    final forward = rate.base.code == from.code;
+    return AppliedRate._(
+      numerator: forward ? value.numerator : value.denominator,
+      denominator: forward ? value.denominator : value.numerator,
+      day: rate.day,
+      ageInDays: day.daysSince(rate.day),
+      provider: rate.provider,
+      isDerived: rate.kind == RateKind.derived,
+      isIndicative: rate.provider == FxProvider.blend,
+      id: rate.id,
+    );
+  }
 
   /// Units of the target for one unit of the source.
   final BigInt _numerator;
   final BigInt _denominator;
 
+  /// The stored rate it is, null when it was computed from two.
+  final String? id;
+
+  /// The day of the table it comes from.
   final Day day;
   final int ageInDays;
   final FxProvider provider;
@@ -63,6 +117,9 @@ final class AppliedRate {
 
   bool get isCarriedForward => ageInDays > 0;
 
+  /// Units of the target for one unit of the source.
+  Decimal get value => significant(_numerator, _denominator);
+
   AppliedRate _then(AppliedRate next) => AppliedRate._(
     numerator: _numerator * next._numerator,
     denominator: _denominator * next._denominator,
@@ -73,7 +130,8 @@ final class AppliedRate {
     isIndicative: isIndicative || next.isIndicative,
   );
 
-  Money _apply(Money source, Currency target) {
+  /// [source] in the currency the rate leads to.
+  Money apply(Money source, Currency target) {
     final numerator =
         BigInt.from(source.minor) *
         _numerator *
@@ -119,55 +177,48 @@ Conversion convert(
     day: day,
   );
   if (rate == null) return Unconverted(source);
-  return Converted(rate._apply(source, target), rate);
+  return Converted(rate.apply(source, target), rate);
 }
 
 const _euro = 'EUR';
 const _dinar = 'TND';
 
-/// The rate of `ENG-002` rules 4 and 5, or null.
+/// The rate of `ENG-002` rules 4 and 5, or null. One the user typed fills a gap
+/// and nothing else.
 AppliedRate? selectRate({
   required Currency from,
   required Currency to,
   required Iterable<FxRate> rates,
   required Day day,
 }) {
-  // Taken from every rate: a currency does not stop being an official one on
-  // the days its rate is missing, and a blend never takes the official place.
-  final official = {
-    _euro,
+  final known = [
     for (final rate in rates)
-      if (rate.provider == FxProvider.ecb) ...{rate.base.code, rate.quote.code},
-  };
-  final known = rates.where((rate) => rate.day <= day).toList();
-  final own = _pinned(from, to, known, day, official);
+      if (rate.day <= day && rate.kind != RateKind.derived) rate,
+  ];
+  final own = _pinned(from, to, known, day);
   if (own != null) return own;
   for (final through in [_euro, _dinar]) {
     if (from.code == through || to.code == through) continue;
     final middle = Currency.of(through);
     final derived = _through(middle, known, (rates) {
-      final first = _pinned(from, middle, rates, day, official);
-      final second = _pinned(middle, to, rates, day, official);
+      final first = _pinned(from, middle, rates, day);
+      final second = _pinned(middle, to, rates, day);
       return (first, second);
     });
     if (derived != null) return derived;
   }
-  return null;
+  return _latest(from, to, known, FxProvider.user, day);
 }
 
 /// The rate of the pair's own provider: the day itself, else the latest before.
-AppliedRate? _pinned(
-  Currency a,
-  Currency b,
-  List<FxRate> rates,
-  Day day,
-  Set<String> official,
-) {
+AppliedRate? _pinned(Currency a, Currency b, List<FxRate> rates, Day day) {
   final codes = {a.code, b.code};
   if (codes.contains(_dinar)) {
     return _latest(a, b, rates, FxProvider.bct, day);
   }
-  if (!official.containsAll(codes)) {
+  // A currency does not stop being an official one on the days its rate is
+  // missing: a blend never takes the official place.
+  if (!codes.every((code) => code == _euro || euroRates.contains(code))) {
     return _latest(a, b, rates, FxProvider.blend, day);
   }
   if (codes.contains(_euro)) return _latest(a, b, rates, FxProvider.ecb, day);
@@ -218,16 +269,5 @@ AppliedRate? _latest(
       best = rate;
     }
   }
-  if (best == null) return null;
-  final value = best.value.toRational();
-  final forward = best.base.code == from.code;
-  return AppliedRate._(
-    numerator: forward ? value.numerator : value.denominator,
-    denominator: forward ? value.denominator : value.numerator,
-    day: best.day,
-    ageInDays: day.daysSince(best.day),
-    provider: provider,
-    isDerived: false,
-    isIndicative: provider == FxProvider.blend,
-  );
+  return best == null ? null : AppliedRate.of(best, from: from, day: day);
 }
