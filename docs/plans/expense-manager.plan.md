@@ -85,6 +85,10 @@
 - [2026-12-22 01:41] ASSUMED (review): The recovery screen offers try again and start over; restoring a backup joins it with TRU-002 — because backups are not built yet. Alternatives: wait.
 - [2026-12-22 01:50] ASSUMED (review): A database without tables is opened as new only while the file first_run is beside it; otherwise it goes to the recovery screen — because an emptied file was silently replaced by an empty ledger (review, 2026-12-22). Alternatives: treat every empty file as a first run.
 - [2026-12-22 01:50] ASSUMED (review): Errors of the database keep SQLite's code and drop its text — because the text repeats names, amounts and the key itself. Alternatives: keep the text in debug builds.
+- [2026-12-22 02:03] ASSUMED (review): ENG-004 rule 1: beside the amount only a plain word or nothing is understood; another currency, a leftover minor unit, a joiner, a multiplier, a calculation mark, a fraction, an unknown sign or a spelled currency before its number make it ambiguous — because a second review found 14 kinds of texts read wrongly as certain. Alternatives: list each bad case.
+- [2026-12-22 02:03] ASSUMED (review): ENG-004 rule 5: '15 DT 500' is certain only when the text holds nothing else; 'taxi 15 DT 500' is echoed — because 'Table 4 DT 450' has the same shape. Alternatives: certain after any words.
+- [2026-12-22 02:03] ASSUMED (review): ENG-004 rules 6, 9 and 12: '1 demi 4 €' keeps its price; a number that starts with a zero has no thousands; a year or minutes never carry decimals or a currency; the first letter of a name is not a unit — because everyday texts gave no amount or half of one. Alternatives: refuse them.
+- [2026-12-22 02:03] ASSUMED (review): The signs ₺ ₽ ₴ ₹ ₩ ₪ zł and Kč name their currency — because an unknown sign was read as the account's currency. Alternatives: refuse them.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -179,14 +183,35 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 | 12 | Sabotage check + repoint old files | S | done | 23afb31 | README.md, docs/research/** |
 | 13 | 6C certification + verification guide | S | done | 30535c2 | - |
 | 14 | Pass 2b: amend 00 to 04 for the 2026-11-29 20:49 rulings (no paid AI, receipts, migration import) | M | done | caf8631 | docs/spec/** |
+| 15 | WPK-001 Toolchain and builds | M | doing | f51ceed | tool/**, .github/** |
+| 16 | WPK-002 Stack proof on emulators | M | doing | 719401e | app/proof/** |
+| 17 | WPK-003 Money, currencies, amount reader | L | doing | a356874 | packages/engines/** |
+| 18 | WPK-004 Encrypted database | L | doing | b9decc7 | packages/store/** |
+| 19 | WPK-005 App shell, French and English | L | doing | fc88f0b | app/** |
+| 20 | WPK-010 Ledger | L | todo | - | - |
 <!-- /progress-block -->
+
+Rows 15 to 19 are built and their acceptance tests pass on the build server. They stay "doing" because 07 §2 calls a
+package done only when the user has used it on a real phone, and because of what "Needs input" lists.
+
 ### Blocked
 ### Needs input
-Every open choice was answered on 2026-12-22 and is logged above. One thing is left, and only the user can do it:
+Only the user can do these. None of them stops the next package.
 
+- **Android signing key.** Nobody else should make it. Without it a release carries another identity (`.nokey`) and
+  must not hold real data. The two places where it is kept are the user's choice (06 §11.4).
+- **The application id**, today `io.github.tmessaoudiofficial.expense_manager`. It can change freely until the first
+  install that holds real data, and never after.
+- **A first install on the user's Android phone**: closes `VER-001` and rows 15 to 19. The emulators of the build
+  server prove less than a real phone does.
 - **Files from the user's phone**, kept in `samples/`, never committed: a Money Manager `.xlsx` export and
   `.mmbak` backup (`VER-011`), and 20 real receipts, at least 8 Tunisian and 4 with Arabic text (`VER-010`).
-  `WPK-006` waits for them; `WPK-001` to `WPK-005` do not.
+  `WPK-006` waits for them.
+- **The `ASSUMED (review)` entries of 2026-12-22** in the Decisions Log: rewrite each to `AGREED` or `REJECTED`.
+- **`.claude/push-batch`** is still 1; the repository now has a build server.
+
+Known gap, no code yet: on iPhone the database must be excluded from backups (06 §5.2). Nothing is installed on an
+iPhone before step 1 ends (`DCN-029`).
 
 ### Needs research
 - Commercial aggregator quotes; Play stance on notification-listener access; Drift+PowerSync+SQLite3MC triple (Phase 0 spike).
@@ -213,7 +238,28 @@ Every open choice was answered on 2026-12-22 and is logged above. One thing is l
   `CLAUDE.md` now exists (`ad742cb`: resume pointer and cloud paragraph). Run `/discover-expertise` now
   that the spec is committed; it may extend that file.
 
-### Handoff — resume here (written 2026-12-21, cloud session)
+### Handoff — resume here (written 2026-12-22, cloud session)
+
+**What exists.** The three packages of 06 §4. `packages/engines`: money, the currency table generated from CLDR,
+display (`FND-005`), the amount reader (`ENG-004`), conversion (`ENG-002`). `packages/store`: seven tables, opening
+with its start-up states, migrations and their harness. `app`: four empty tabs, settings with the language, the
+start-up and recovery screens. `tool/check code` runs everything a Linux machine can.
+
+**What the build server proves at every change.** Formats, lint, the project's own checks, every test; a release for
+Android that starts on an Android 7.0 and an Android 16 emulator, whose database is unreadable without its key, opens
+again after a restart, and leads to the recovery screen when the key is lost; and a build for iPhone.
+
+**What nobody has proven.** Anything on a real phone. A migration between two versions that really shipped: the tests
+use invented next versions (`FND-003` acceptance 2). Anything on an iPhone.
+
+**How the amount reader was checked.** Three rounds of texts written to break it. Its 414 examples are in
+`packages/engines/test/fixtures/amounts.txt`; the last 150 were recorded from its own answers after reading them one
+by one, so they guard against change and prove nothing by themselves.
+
+**Next steps, in order.** The verdict of the stack proof (`FND-007`, row 16), then `WPK-010` and the rest of milestone
+A in the order of 07 §2, one tested slice per commit.
+
+### Handoff of 2026-12-21 (history: its steps are done)
 
 The spec is complete: `docs/spec/` 00 to 07, 296 items, checker at 0 findings. There is still no app code.
 

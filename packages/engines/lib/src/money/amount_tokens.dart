@@ -135,8 +135,14 @@ final _time = RegExp(
 final _dateRun = RegExp('[\\d/:.,$_anyDash]+');
 final _quantity = RegExp(
   r'\s*(?:kg|g|gr|mg|kilos?|l|cl|ml|litres?|liters?|km|cm|mm|kwh|h|min|mn|'
-  // "45 H&M", "30 L'Oréal" and "12 G. Dupont" are shops.
-  r"pcs|pieces?|كغ|كلغ|لتر)(?![\p{L}\p{N}]|\s*&|['\u2019]|\.\s?\p{L})",
+  r'pcs|pieces?|كغ|كلغ|لتر)(?![\p{L}\p{N}])',
+  unicode: true,
+);
+
+/// A letter after a number that starts a name and is no unit: "45 H&M",
+/// "30 L'Oréal", "12 G. Dupont". But "500 g. bio" is half a kilo.
+final _name = RegExp(
+  "\\s*(?:\\p{L}(?:&|['\u2019])|\\p{Lu}(?:\\s*&|\\.\\s?\\p{Lu}))",
   unicode: true,
 );
 final _month = RegExp(
@@ -218,7 +224,9 @@ final class _Tokenizer {
     final notMoney =
         (time == null || _hasUnitAt(time.end) ? null : time) ??
         _percent.matchAsPrefix(_folded, end) ??
-        _quantity.matchAsPrefix(_folded, end);
+        (_name.matchAsPrefix(_text, end) == null
+            ? _quantity.matchAsPrefix(_folded, end)
+            : null);
     if (notMoney != null) return OtherToken(at, notMoney.end);
     if (_has(RegExp('[%\u066a]'), at - 1)) return OtherToken(at, end);
     if (RegExp(r'^\d{1,2}$').hasMatch(number)) {

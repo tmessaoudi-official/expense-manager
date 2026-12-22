@@ -53,25 +53,23 @@ jobs:
             ~/.gradle/caches/modules-2
             ~/.gradle/wrapper
           key: gradle-${{ hashFiles('pubspec.lock', 'app/android/**/*.kts', 'app/android/gradle/**') }}-${{ github.run_id }}-${{ github.run_attempt }}
-      - name: Build the throwaway app of the stack proof
-        run: |
-          cp app/build/app/outputs/flutter-apk/app-release.apk app-release.apk
-          source tool/env.sh
-          cp app/android/proof/AndroidManifest.xml app/android/app/src/main/AndroidManifest.xml
-          cd app && flutter build apk --release --target proof/main.dart
-          mv build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/proof.apk
-          mv ../app-release.apk build/app/outputs/flutter-apk/app-release.apk
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: proof
-          path: app/build/app/outputs/flutter-apk/proof.apk
-          retention-days: 7
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android-release-without-key
           path: app/build/app/outputs/flutter-apk/app-release.apk
           retention-days: 7
           if-no-files-found: error
+      - name: Build the throwaway app of the stack proof
+        run: |
+          source tool/env.sh
+          cp app/android/proof/AndroidManifest.xml app/android/app/src/main/AndroidManifest.xml
+          cd app && flutter build apk --release --target proof/main.dart
+          mv build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/proof.apk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: proof
+          path: app/build/app/outputs/flutter-apk/proof.apk
+          retention-days: 7
 
   # The release is started on the oldest supported Android and on a current one.
   start:

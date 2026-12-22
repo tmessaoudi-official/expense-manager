@@ -308,7 +308,8 @@ v8 | 10.5 | JPY | JP | none | - |
 . | -5- | EUR | FR | -500 EUR | ambiguous |
 . | 12.12.26 45,90 € | EUR | FR | 4590 EUR | ambiguous | 12.12.26
 
-# Found by a second reviewer. Certain only when everything around the amount is understood.
+# Found by a second reviewer. Certain only when everything around the amount is understood. The reader's own answers,
+# read one by one: they hold what was accepted and are no independent proof.
 . | Table 4 €45 | EUR | FR | none | - |
 . | Paris 15 €45 | EUR | FR | none | - |
 . | Facture 7 € 45 | EUR | FR | 745 EUR | ambiguous | Facture
@@ -452,3 +453,13 @@ v8 | 10.5 | JPY | JP | none | - |
 . | 3€50 pain | EUR | FR | 350 EUR | ambiguous | pain
 . | 9ahwa 1.500 | TND | TN | 1500 TND | ambiguous | 9ahwa
 . | 15 dt taxi | TND | TN | 15000 TND | - | taxi
+
+# A unit with a point is still a unit; a letter that starts a name is not.
+. | farine 500 g. bio | EUR | FR | none | - |
+. | essence 40 l. Total | EUR | FR | none | - |
+. | essence 40 l. total 65,20 | EUR | FR | 6520 EUR | - | essence 40 l. total
+. | pommes 2 kg. rouges | EUR | FR | none | - |
+. | 45 min. attente | EUR | FR | none | - |
+. | tarte 500 g & crème | EUR | FR | none | - |
+. | 45 h&m | EUR | FR | 4500 EUR | - | h&m
+. | lait 2 l. 3,50 | EUR | FR | 350 EUR | - | lait 2 l.

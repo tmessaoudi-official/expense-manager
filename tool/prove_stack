@@ -8,23 +8,34 @@ if [ "$level" -ge 33 ]; then "$adb" shell pm grant "$name" android.permission.PO
 if [ "$level" -ge 31 ]; then "$adb" shell appops set "$name" SCHEDULE_EXACT_ALARM allow; fi
 
 start_and_expect "PROOF 1 READY"
+# Each answer goes to a file first: "grep -q" stops reading early, which fails the whole pipe.
+is_running() {
+  "$adb" shell ps -A >processes.txt 2>/dev/null || true
+  # Android 7 takes "-A" for a name and prints nothing but the heading.
+  [ "$(wc -l <processes.txt)" -gt 5 ] || "$adb" shell ps >processes.txt
+  grep -q "$name" processes.txt
+}
+is_running || die "The running app was not found, so its end could not be either."
 "$adb" shell input keyevent KEYCODE_HOME
 for _ in $(seq 15); do
   "$adb" shell am kill "$name"
-  [ -n "$("$adb" shell pidof "$name" || true)" ] || break
+  is_running || break
   sleep 1
 done
-[ -z "$("$adb" shell pidof "$name" || true)" ] || die "The app is still running."
-"$adb" shell ls "$data/files" | grep -q proof_task && die "The task ran before the app was closed."
+if is_running; then die "The app is still running."; fi
+"$adb" shell ls "$data/files" >files.txt
+if grep -q proof_task files.txt; then die "The task ran before the app was closed."; fi
 echo "The app is closed. Waiting for the task and the reminder."
 
 task= reminder=
 for i in $(seq 60); do
-  if [ -z "$task" ] && "$adb" shell ls "$data/files" | grep -q proof_task; then
+  "$adb" shell ls "$data/files" >files.txt
+  "$adb" shell dumpsys notification --noredact >tray.txt
+  if [ -z "$task" ] && grep -q proof_task files.txt; then
     task=$("$adb" shell cat "$data/files/proof_task")
     echo "After $((i * 5)) s the task said: $task"
   fi
-  if [ -z "$reminder" ] && "$adb" shell dumpsys notification --noredact | grep -q "Proof reminder"; then
+  if [ -z "$reminder" ] && grep -q "Proof reminder" tray.txt; then
     reminder=shown
     echo "After $((i * 5)) s the reminder was in the tray"
   fi
