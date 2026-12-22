@@ -43,7 +43,7 @@ void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   final schemas = exportedSchemas();
   String samples(int version) =>
-      File('test/samples/v$version.sql').readAsStringSync();
+      File('test/ledgers/v$version.sql').readAsStringSync();
 
   test('every version up to the current one is exported', () {
     expect(

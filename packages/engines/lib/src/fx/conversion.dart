@@ -132,15 +132,22 @@ AppliedRate? selectRate({
   required Iterable<FxRate> rates,
   required Day day,
 }) {
+  // Taken from every rate: a currency does not stop being an official one on
+  // the days its rate is missing, and a blend never takes the official place.
+  final official = {
+    _euro,
+    for (final rate in rates)
+      if (rate.provider == FxProvider.ecb) ...{rate.base.code, rate.quote.code},
+  };
   final known = rates.where((rate) => rate.day <= day).toList();
-  final own = _pinned(from, to, known, day);
+  final own = _pinned(from, to, known, day, official);
   if (own != null) return own;
   for (final through in [_euro, _dinar]) {
     if (from.code == through || to.code == through) continue;
     final middle = Currency.of(through);
     final derived = _through(middle, known, (rates) {
-      final first = _pinned(from, middle, rates, day);
-      final second = _pinned(middle, to, rates, day);
+      final first = _pinned(from, middle, rates, day, official);
+      final second = _pinned(middle, to, rates, day, official);
       return (first, second);
     });
     if (derived != null) return derived;
@@ -149,19 +156,18 @@ AppliedRate? selectRate({
 }
 
 /// The rate of the pair's own provider: the day itself, else the latest before.
-AppliedRate? _pinned(Currency a, Currency b, List<FxRate> rates, Day day) {
+AppliedRate? _pinned(
+  Currency a,
+  Currency b,
+  List<FxRate> rates,
+  Day day,
+  Set<String> official,
+) {
   final codes = {a.code, b.code};
   if (codes.contains(_dinar)) {
     return _latest(a, b, rates, FxProvider.bct, day);
   }
-  bool published(Currency currency) =>
-      currency.code == _euro ||
-      rates.any(
-        (rate) =>
-            rate.provider == FxProvider.ecb &&
-            rate._links(currency, Currency.of(_euro)),
-      );
-  if (!published(a) || !published(b)) {
+  if (!official.containsAll(codes)) {
     return _latest(a, b, rates, FxProvider.blend, day);
   }
   if (codes.contains(_euro)) return _latest(a, b, rates, FxProvider.ecb, day);
@@ -204,7 +210,13 @@ AppliedRate? _latest(
   FxRate? best;
   for (final rate in rates) {
     if (rate.provider != provider || !rate._links(from, to)) continue;
-    if (best == null || rate.day > best.day) best = rate;
+    // Of one day, the rate stored in the direction asked: the opposite one may
+    // have been rounded.
+    if (best == null ||
+        rate.day > best.day ||
+        rate.day == best.day && rate.base.code == from.code) {
+      best = rate;
+    }
   }
   if (best == null) return null;
   final value = best.value.toRational();

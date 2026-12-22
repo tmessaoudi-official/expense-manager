@@ -33,7 +33,7 @@ v8 | 10.5 | JPY | JP | none | - |
 . | 12 $ | CAD | CA | 1200 CAD | - |
 . | 12 $ | EUR | FR | 1200 USD | - |
 . | 12 CHF | EUR | FR | 1200 CHF | - |
-. | TOTAL ALL 12,50 | EUR | FR | 1250 EUR | - | TOTAL ALL
+. | TOTAL ALL 12,50 | EUR | FR | 1250 EUR | ambiguous | TOTAL ALL
 
 # Words for the small unit.
 . | 1 500 millimes | - | TN | 1500 TND | - |
@@ -71,7 +71,7 @@ v8 | 10.5 | JPY | JP | none | - |
 . | ,50 | EUR | FR | 50 EUR | - |
 . | .500 | TND | TN | 500 TND | ambiguous |
 . | TOTAL.....12,50 | EUR | FR | 1250 EUR | - | TOTAL.....
-. | Café,12 | EUR | FR | 1200 EUR | - | Café,
+. | Café,12 | EUR | FR | 1200 EUR | ambiguous | Café,
 
 # Arabic digits and separators.
 . | ١٤٫٥٠٠ | TND | TN | 14500 TND | - |
@@ -96,3 +96,205 @@ v8 | 10.5 | JPY | JP | none | - |
 . | 2 cafés 5,00 | EUR | FR | none | - |
 . | 5 € + 3 € | - | FR | none | - |
 . | 99999999999999999999 | EUR | FR | none | - |
+
+# A number after the currency is the small part only when nothing else owns it.
+. | Achat 45,900 TND 125 AV BOURGUIBA | TND | TN | 45900 TND | ambiguous | Achat 125 AV BOURGUIBA
+. | huile 12,500 DT 750 ml | TND | TN | 12500 TND | ambiguous | huile 750 ml
+. | 1.500 DT 250 millimes | TND | TN | none | - |
+. | 45,900 DT 500 | TND | TN | 45900 TND | ambiguous | 500
+. | 45,90 € 2 cafés | EUR | FR | 4590 EUR | ambiguous | 2 cafés
+. | resto 30 € 15 mars | EUR | FR | 3000 EUR | - | resto 15 mars
+. | 20 € 12 décembre 2026 | EUR | FR | 2000 EUR | - | 12 décembre 2026
+. | 20 € 10 personnes | EUR | FR | 2010 EUR | ambiguous | personnes
+. | 5 € 2 cafés | EUR | FR | 500 EUR | ambiguous | 2 cafés
+. | 40 € 25 L | EUR | FR | 4000 EUR | - | 25 L
+. | PRLV SEPA 25 EUR 10 JANV | EUR | FR | 2500 EUR | - | PRLV SEPA 10 JANV
+. | viande 25 DT 500 g | TND | TN | 25000 TND | - | viande 500 g
+. | RETRAIT DAB 200 TND 125 AV BOURGUIBA | TND | TN | none | - |
+. | 12 DT 100 km | TND | TN | 12000 TND | - | 100 km
+. | taxi 15 DT 500 | TND | TN | 15500 TND | - | taxi
+. | 15 DT 500 taxi | TND | TN | 15500 TND | ambiguous | taxi
+. | 15 TND 500 | TND | TN | 15500 TND | ambiguous |
+. | VISA 4321 EUR 45 | EUR | FR | none | - |
+. | Carte 4321 TND 120,000 | TND | TN | none | - |
+. | Carte 4321 DT 120 | TND | TN | 4321120 TND | ambiguous | Carte
+. | USD 100 EUR 92 | EUR | FR | none | - |
+. | TND 50 EUR 15 | EUR | FR | none | - |
+. | $5 € | EUR | FR | none | - |
+. | € 5 € | EUR | FR | 500 EUR | - |
+. | € 12 50 | EUR | FR | 1200 EUR | ambiguous | 50
+
+# The two parts joined by a word or a mark.
+. | 15 DT et 500 | TND | TN | 15500 TND | ambiguous |
+. | 15 dinars et 500 | TND | TN | 15500 TND | ambiguous |
+. | 15 دينار و 500 | TND | TN | 15500 TND | ambiguous |
+. | ١٥ دينار و٥٠٠ مليم | TND | TN | 15500 TND | - |
+. | 15 DT, 500 millimes | TND | TN | 15500 TND | - |
+. | 15 DT,500 | TND | TN | 15500 TND | ambiguous |
+. | 15DT.500 | TND | TN | 15500 TND | ambiguous |
+. | 15 DT.5 | TND | TN | 15500 TND | ambiguous |
+. | 3 euros et 50 | EUR | FR | 350 EUR | ambiguous |
+. | 3 € et 2 cafés | EUR | FR | 300 EUR | ambiguous | et 2 cafés
+. | 3 euros et demi | EUR | FR | none | - |
+. | 15 دينار ونصف | TND | TN | none | - |
+. | 3 € 500 millimes | TND | TN | none | - |
+. | 3 DT 50 centimes | TND | TN | none | - |
+
+# A number glued to a word: the whole number, never its decimals alone.
+. | taxi12,500 | TND | TN | 12500 TND | ambiguous | taxi
+. | 9ahwa2.500 | TND | TN | 2500 TND | ambiguous | 9ahwa
+. | cafe2.500 DT | TND | TN | 2500 TND | ambiguous | cafe
+. | TOTAL12,50 | EUR | FR | 1250 EUR | ambiguous | TOTAL
+. | CB12,50€ | EUR | FR | 1250 EUR | ambiguous | CB
+. | TOTAL1 234,50 | EUR | FR | 23450 EUR | ambiguous | TOTAL1
+. | ☕️2,50 € | EUR | FR | 250 EUR | - | ☕️
+. | B12 2.500 | TND | TN | 2500 TND | ambiguous | B12
+. | b20dt | TND | TN | none | - |
+
+# Marks that are not separators here.
+. | 14،500 د.ت | TND | TN | 14500 TND | ambiguous |
+. | 12،50 € | EUR | FR | 1250 EUR | - |
+. | 14, 500 DT | TND | TN | none | - |
+. | 14. 500 DT | TND | TN | none | - |
+. | 12;50 € | EUR | FR | none | - |
+. | 12·50 € | EUR | FR | none | - |
+. | 12 ,50 € | EUR | FR | none | - |
+. | 12 , 50 € | EUR | FR | none | - |
+. | 14_500 DT | TND | TN | none | - |
+. | ٫٥٠٠ د.ت | TND | TN | 500 TND | - |
+. | 5 0000 € | EUR | FR | none | - |
+. | 1 500 000 0 € | EUR | FR | none | - |
+. | 1 2345 DT | TND | TN | 2345000 TND | ambiguous | 1
+. | 20,- | EUR | FR | 2000 EUR | - |
+
+# Everyday spellings of the small unit.
+. | 50 cts | EUR | FR | 50 EUR | ambiguous |
+. | 50 ct | EUR | FR | 50 EUR | ambiguous |
+. | 50 cent | EUR | FR | 50 EUR | ambiguous |
+. | 50 c | EUR | FR | 50 EUR | ambiguous |
+. | 3 € 50 cts | EUR | FR | 350 EUR | ambiguous |
+. | 500 mill | TND | TN | 500 TND | ambiguous |
+. | 500 mlm | TND | TN | 500 TND | ambiguous |
+. | 500 milim | TND | TN | 500 TND | ambiguous |
+. | 500 ملاليم | TND | TN | 500 TND | - |
+. | 500 ملّيم | TND | TN | 500 TND | - |
+. | 50 centimes | CHF | CH | 50 CHF | - |
+. | 50 centimes | MAD | MA | 50 MAD | - |
+. | C5 12,50 | EUR | FR | 1250 EUR | - | C5
+
+# Thousands and millions in words are not read.
+. | 3 mille dinars | TND | TN | none | - |
+. | 5 آلاف دينار | TND | TN | none | - |
+. | 2 millions | TND | TN | none | - |
+. | 1.5 k dinars | TND | TN | none | - |
+. | 15 k€ | EUR | FR | none | - |
+. | 15k | EUR | FR | none | - |
+. | 2 M€ | EUR | FR | none | - |
+. | Mille feuille 4,50 | EUR | FR | 450 EUR | - | Mille feuille
+
+# Not amounts.
+. | remise 50 % | TND | TN | none | - |
+. | remise 50 % | EUR | FR | none | - |
+. | - 5 % | TND | TN | none | - |
+. | ٥٠٪ | TND | TN | none | - |
+. | 50 pour cent | EUR | FR | none | - |
+. | remise 10 % 25,00 € | EUR | FR | 2500 EUR | - | remise 10 %
+. | 2.5 kg | TND | TN | none | - |
+. | 12 h 30 | EUR | FR | none | - |
+. | 10-15 DT | TND | TN | none | - |
+. | 10–15 DT | TND | TN | none | - |
+. | 10 - 15 DT | TND | TN | 15000 TND | ambiguous | 10 -
+
+# Signs, wherever the statement puts them.
+. | EUR -45,90 | EUR | FR | -4590 EUR | - |
+. | EUR-45,90 | EUR | FR | -4590 EUR | - |
+. | TND -14.500 | TND | TN | -14500 TND | ambiguous |
+. | 45,90- EUR | EUR | FR | -4590 EUR | - |
+. | 45,90 -€ | EUR | FR | -4590 EUR | - |
+. | –45,90 € | EUR | FR | -4590 EUR | - |
+. | —45,90 € | EUR | FR | -4590 EUR | - |
+. | ‐45,90 € | EUR | FR | -4590 EUR | - |
+. | ‑45,90 € | EUR | FR | -4590 EUR | - |
+. | －45,90 | EUR | FR | -4590 EUR | - |
+. | (45,90) | EUR | FR | -4590 EUR | ambiguous |
+. | (45,90) € | EUR | FR | -4590 EUR | ambiguous |
+. | Pain (2,50) | EUR | FR | 250 EUR | ambiguous | Pain ( )
+. | CARREFOUR -45,90 € | EUR | FR | -4590 EUR | - | CARREFOUR
+. | 45,90- CARREFOUR | EUR | FR | -4590 EUR | - | CARREFOUR
+. | Remboursement: -20 DT | TND | TN | -20000 TND | - | Remboursement:
+. | Carrefour - 45,90 € | EUR | FR | 4590 EUR | ambiguous | Carrefour -
+. | 20 DT - taxi | TND | TN | 20000 TND | - | - taxi
+. | - taxi 20 DT | TND | TN | 20000 TND | - | - taxi
+. | +20 DT | TND | TN | 20000 TND | - |
+. | 5 DT + 3 | TND | TN | 5000 TND | ambiguous | + 3
+. | 2 x 5 DT | TND | TN | 5000 TND | ambiguous | 2 x
+. | 12,50 € x2 | EUR | FR | 1250 EUR | ambiguous | x2
+
+# Codes and names of currencies, as people type them.
+. | 20 usd | TND | TN | 2000 USD | - |
+. | 20 Usd | EUR | FR | 2000 USD | - |
+. | 20 gbp | TND | TN | 2000 GBP | - |
+. | 20 sek | TND | TN | 2000 SEK | ambiguous |
+. | SEK 20 | TND | TN | 2000 SEK | ambiguous |
+. | 20 دينارا | EUR | FR | 20000 TND | - |
+. | 20 دينارًا | EUR | FR | 20000 TND | - |
+. | 20 دولار | TND | TN | 2000 USD | - |
+. | 20 أورو | TND | TN | 2000 EUR | - |
+. | 20 D.T | EUR | FR | 20000 TND | - |
+. | 20 D.T. | EUR | FR | 20000 TND | - |
+. | 300 DA | EUR | FR | 30000 DZD | ambiguous |
+. | 300 DH | EUR | FR | 30000 MAD | ambiguous |
+. | 5000 F CFA | EUR | FR | 5000 XOF | ambiguous |
+. | 20 د.ج | TND | TN | 2000 DZD | - |
+. | 20 dinars algériens | TND | TN | 2000 DZD | - |
+. | 20 dinars algeriens | TND | TN | 2000 DZD | - |
+. | 20 Swiss francs | TND | TN | 2000 CHF | - |
+. | 20 dirhams | TND | TN | none | - |
+. | 20 dirhams | MAD | MA | 2000 MAD | - |
+. | 100 francs | TND | TN | none | - |
+. | 100 francs | CHF | CH | 10000 CHF | - |
+. | 12 livres | TND | TN | none | - |
+. | livre 25,00 | EUR | FR | 2500 EUR | ambiguous | livre
+
+# A code that is also a word.
+. | PEINTURE MUR 45,50 | EUR | FR | 4550 EUR | ambiguous | PEINTURE MUR
+. | CARTE AMD 199,00 | EUR | FR | 19900 EUR | ambiguous | CARTE AMD
+. | CAFE MUR 2.500 | TND | TN | 2500 TND | ambiguous | CAFE MUR
+. | SAR LE BON 20 | EUR | FR | 2000 EUR | - | SAR LE BON
+. | 45,50 MAD | EUR | FR | 4550 MAD | ambiguous |
+. | ALL 12 | ALL | AL | 1200 ALL | - |
+. | ALL 12 | - | AL | 1200 ALL | ambiguous | ALL
+. | 3 pen 12,000 | TND | TN | none | - |
+. | Montant SEK : 14,50 | EUR | FR | 1450 EUR | ambiguous | Montant SEK :
+
+# One currency named twice, or two.
+. | Total en euros EUR : 14,50 | TND | TN | 1450 EUR | - | Total en :
+. | Montant EUR (EUR): 14,50 | TND | TN | 1450 EUR | - | Montant ( ):
+. | EUR USD 14,50 | TND | TN | 1450 USD | - | EUR
+. | EUR ou USD : 14,50 | TND | TN | none | - |
+
+# A shared word follows the template, then the account, never the country.
+. | 12 dinars | - | DZ | 12000 TND | - |
+. | 12 $ | - | CA | 1200 USD | - |
+. | 50 cents | - | US | 50 EUR | - |
+. | ¥100 | CNY | CN | 10000 CNY | - |
+. | ¥100 | EUR | FR | 100 JPY | - |
+. | £100 | EGP | EG | 10000 EGP | - |
+. | $100 | MXN | MX | 10000 MXN | - |
+. | 100 dollars | JMD | JM | 10000 JMD | - |
+
+# Found by a reviewer after the rest.
+. | 15 dinars w 500 | TND | TN | 15500 TND | ambiguous |
+. | 15 kDT | TND | TN | none | - |
+. | 15 kEUR | EUR | FR | none | - |
+. | k7 audio 12,50 | EUR | FR | 1250 EUR | - | k7 audio
+. | 20 د ت | EUR | FR | 20000 TND | - |
+. | 15€,50 | EUR | FR | 1550 EUR | ambiguous |
+. | 15 €,50 | EUR | FR | 1550 EUR | ambiguous |
+. | €,50 | EUR | FR | 50 EUR | - |
+. | 12½ € | EUR | FR | none | - |
+. | -MUR 12,50 | EUR | FR | -1250 EUR | ambiguous | -MUR
+. | 5 د.أ. | TND | TN | 5000 JOD | - |
+. | 5 د.إ | TND | TN | 500 AED | - |
+. | -5- | EUR | FR | -500 EUR | ambiguous |
+. | 12.12.26 45,90 € | EUR | FR | 4590 EUR | ambiguous | 12.12.26

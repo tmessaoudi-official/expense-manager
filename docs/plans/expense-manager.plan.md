@@ -72,6 +72,10 @@
 - [2026-12-22 01:14] ASSUMED (review): Database version 1 may change in place until the first install on the user's phone — because no real data exists before that. Alternatives: a new version for every change from today.
 - [2026-12-22 01:15] ASSUMED (review): The start of the release is tested on Android 7.0 and Android 16 emulators — because one proves the minimum and the other a current phone. Alternatives: Android 7.0 only.
 - [2026-12-22 01:15] ASSUMED (review): A database file named ledger.* without its database means a half-finished restore and goes to recovery, never to a new key — because a wrong first run would hide the user's data. Alternatives: only the restore marker counts.
+- [2026-12-22 01:25] ASSUMED (review): The amount reader is certain only when it understood everything beside the number; the rest is echoed in words or gives no amount (ENG-004 rules rewritten) — because the review found 21 texts read silently 100 or 1000 times wrong. Alternatives: guess the likeliest reading.
+- [2026-12-22 01:25] ASSUMED (review): dirham, franc, livre and riyal without an account in one of them give no amount — because no reading is the usual one, and 100 francs means 100 millimes to some people in Tunisia. Alternatives: MAD, CHF, GBP, SAR.
+- [2026-12-22 01:25] ASSUMED (review): A shared currency word follows the capture template, then the account, never the country — because ENG-004 rule 2 already said so and the code did otherwise. Alternatives: let the country decide.
+- [2026-12-22 01:25] ASSUMED (review): Thousands and millions in words (3 mille dinars, 15 k€) are not read in version 1 — because a wrong multiplier is a 1000-times error and typing 3000 is short. Alternatives: support them.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.

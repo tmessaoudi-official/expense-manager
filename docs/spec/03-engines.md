@@ -108,38 +108,53 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
 - **Outputs:** `(amount_minor, currency, is_ambiguous)` and the text that is left, or "no amount". Never a float. A
   malformed amount gives "no amount" too.
 - **Rules:**
-  1. Split the text into tokens. A digit inside a word made of letters is a letter: in `9ahwa 2.500` only `2.500`
-     is a number.
-  2. Decide the currency **first**, in this order: a currency word or symbol in the text (`DT`, `TND`, `د.ت`,
-     `€`, `EUR`, …); the template's fixed currency; the account's currency; the main currency of the user's current
-     country. Never from the phone's locale alone. A word shared by several currencies (`dinar`, `$`, `cents`) means
-     the one the template or the account holds when it is one of them; otherwise the Tunisian dinar, the US dollar
-     and the euro. A code that is also a word on a receipt (`ALL`, `TOP`, `PEN`, …) counts only when the account
-     holds it.
-  3. A minor-unit word wins: `500 millimes` or `مليم` gives 500 minor units of TND; `50 centimes` gives 50 of EUR.
-     Nothing is multiplied again afterwards.
-  4. The form "major, currency word, minor" is read as two parts: `15 DT 500` → 15500; `15 € 50` → 1550. A minor
-     part longer than the currency's exponent is rejected. A shorter one counts minor units, `15 DT 50` → 15050, and
-     is ambiguous unless its unit is spelled out: `15 DT 50 millimes`.
-  5. Two different separator characters in one number: the last one is the decimal separator, the others group
-     thousands.
-  6. One separator character used several times groups thousands.
-  7. One separator used once, followed by `k` digits, for a currency of exponent `e`: if `k` = 3 and `e` = 3 it is
-     the **decimal** separator; if `k` = 3 and `e` is 0 or 2 it groups thousands; if `k` ≤ `e` and `k` ≠ 3 it is
-     the decimal separator and the number is padded; any other case is rejected. Nothing before the separator means
-     zero: `.50` is 0,50.
-  8. A space or a narrow no-break space between digits always groups thousands. Every group holds three digits,
-     whatever the separator: `1.23.456` is rejected, and in `2 12,50` the 2 is another number.
-  9. The result is ambiguous when rule 7 decided on `k` = 3, unless the text came from the app's own keypad. An
-     ambiguous parse is echoed in words before saving: "14,500 DT = 14 dinars 500 millimes".
+  1. The answer is certain only when everything beside the number was understood. Otherwise it is **ambiguous**, and
+     echoed in words before saving ("14,500 DT = 14 dinars 500 millimes"), or "no amount". It never guesses. An
+     amount typed on the app's own keypad is never ambiguous.
+  2. Split the text into tokens. A digit inside a word made of letters is a letter: in `9ahwa 2.500` only `2.500` is a
+     number. A number stuck to a word is taken whole and is ambiguous: `taxi12,500` is 12.500, never 500. When a
+     number is refused, no part of it is read as an amount.
+  3. Decide the currency **first**, in this order: a currency word, symbol or code in the text (`DT`, `د.ت`, `€`,
+     `usd`, …), beside the number or, when there is only one, elsewhere; the template's fixed currency; the account's
+     currency; the main currency of the user's current country. Never from the phone's locale alone. Case, accents and
+     Arabic vowel signs do not count.
+     - A word shared by several currencies means the one the template holds, else the one the account holds, else the
+       usual one: `dinar` TND, `dollar` and `$` USD, `£` GBP, `¥` JPY. `dirham`, `franc`, `livre` and `riyal` have no
+       usual one: no amount. The country never decides.
+     - A code other than EUR, TND, USD, GBP and CHF is ambiguous unless the account holds it. One that is also a word
+       on a receipt (`MUR`, `PEN`, `TOP`, …) is left to the text when it stands before the number.
+     - Two different currencies, each beside a number or both elsewhere: no amount.
+  4. A minor-unit word wins: `500 millimes` or `مليم` gives 500 minor units of TND; `50 centimes` or `50 cents` gives
+     50 of the account's currency when it has two decimals, else of EUR. Nothing is multiplied again afterwards. A
+     short form (`cts`, `c`, `mlm`) is ambiguous.
+  5. The form "major, currency word, minor" is read as two parts: `15 DT 500` → 15500; `15 € 50` → 1550. The major
+     part has no decimals. The minor part ends the text or is followed by its unit. Longer than the currency's
+     exponent, it is rejected; shorter, it counts minor units: `15 DT 50` → 15050. The result is ambiguous when it is
+     short and its unit is not spelled out, when `et`, `و`, a comma or a point joins it, when another word
+     follows, and after a code: `VISA 4321 EUR 45` gives no amount. A unit that is not the currency's
+     (`3 DT 50 centimes`) gives no amount.
+  6. A multiplier (`mille`, `millions`, `k€`, `ألف`) or a fraction (`et demi`, `نصف`) after the number: no amount.
+  7. Two different separator characters in one number: the last one is the decimal separator, the others group
+     thousands. One separator character used several times groups thousands.
+  8. One separator used once, followed by `k` digits, for a currency of exponent `e`: if `k` = 3 and `e` = 3 it is
+     the **decimal** separator; if `k` = 3 and `e` is 0 or 2 it groups thousands; both are ambiguous. If `k` ≤ `e` and
+     `k` ≠ 3 it is the decimal separator and the number is padded; any other case is rejected. Nothing before the
+     separator means zero: `.50` is 0,50.
+  9. A space of any width between digits always groups thousands. Every group holds three digits, whatever the
+     separator: `1.23.456` and `5 0000` are rejected, and in `2 12,50` the 2 is another number. Two numbers held
+     together by anything else (`12;50`, `14, 500`) are rejected together.
   10. Arabic-Indic digits are accepted and mapped to Latin digits before parsing. Their own separators have one
-      meaning each and are never ambiguous: `٫` is decimal and `٬` groups thousands.
-  11. Several numbers: one that carries a currency wins over those that do not. When two could still be the amount,
-      the answer is "no amount". It never guesses.
-  12. A date, a time, a percentage and a quantity glued to its unit (`12/03`, `12:30`, `50%`, `2.5kg`) are not
+      meaning each: `٫` is decimal and `٬` groups thousands. The Arabic comma between digits is a comma.
+  11. Several numbers: one that carries a certain currency wins over the others, and is ambiguous when it touches
+      another number or a calculation (`2 x 5 DT`). When two could still be the amount, the answer is "no amount".
+  12. A date, a time, a percentage and a quantity with its unit (`12/03`, `15 mars`, `12:30`, `50 %`, `2.5 kg`) are not
       amounts.
-  13. A minus sign right before the amount at the start of the text, or right after it at the end, makes it negative.
-  14. Everything `FND-005` displays is read back as the same amount, except in the currencies that hide decimals.
+  13. A minus sign, whatever dash is printed, makes the amount negative when it opens or ends the text, stands between
+      the number and its currency, or touches the amount with a space on its other side: `CARREFOUR -45,90 €`. A dash
+      between two spaces before the amount is not a sign, and makes it ambiguous. An amount alone in brackets is
+      negative and ambiguous.
+  14. Everything `FND-005` displays is read back as the same amount in an account of the same currency, except in the
+      currencies that hide decimals.
 - **Test vectors:**
   1. `14,500` with TND, `fr-TN` → 14500, ambiguous.
   2. `14,500` with USD, `en-US` → 1450000, ambiguous.

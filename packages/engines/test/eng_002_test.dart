@@ -186,4 +186,42 @@ void main() {
       expect(() => _rate('EUR', 'TND', '-1'), throwsArgumentError);
     });
   });
+
+  test('the stored direction is used before the opposite one', () {
+    final direct = _rate('EUR', 'TND', '3.3565');
+    final opposite = _rate('TND', 'EUR', '0.2979');
+    for (final rates in [
+      [direct, opposite],
+      [opposite, direct],
+    ]) {
+      expect(_minor(_convert(_m(100000, 'EUR'), 'TND', rates)), 3356500);
+      expect(_minor(_convert(_m(1000000, 'TND'), 'EUR', rates)), 29790);
+    }
+    // A newer rate still wins, whatever its direction.
+    final older = _rate('EUR', 'TND', '3', day: '2026-12-17');
+    expect(
+      _minor(_convert(_m(100000, 'EUR'), 'TND', [older, opposite])),
+      3356831,
+    );
+  });
+
+  test('a blended rate never stands in for a missing official one', () {
+    final dollar = _rate(
+      'EUR',
+      'USD',
+      '1.2',
+      day: '2026-12-10',
+      provider: FxProvider.ecb,
+    );
+    final yen = _rate('EUR', 'JPY', '180', provider: FxProvider.ecb);
+    final blend = _rate(
+      'EUR',
+      'JPY',
+      '100',
+      day: '2026-12-10',
+      provider: FxProvider.blend,
+    );
+    final result = _convert(_m(10000, 'USD'), 'JPY', [dollar, yen, blend]);
+    expect(result, isA<Unconverted>());
+  });
 }

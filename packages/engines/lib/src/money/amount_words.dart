@@ -11,7 +11,7 @@ const _names = {
 };
 
 /// Repeats an amount with the name of each unit, so that a wrong reading can be
-/// heard: "14 dinars 500 millimes" (`ENG-004` rule 9). French, else English.
+/// heard: "14 dinars 500 millimes" (`ENG-004` rule 1). French, else English.
 String echoInWords(Money money, {required String locale}) {
   final language = locale.split(RegExp('[-_]')).first == 'fr' ? 'fr' : 'en';
   final currency = money.currency;

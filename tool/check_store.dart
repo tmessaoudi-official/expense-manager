@@ -4,7 +4,7 @@
 ///
 /// `--write` regenerates both. Until the first install on a real phone, version
 /// 1 is changed in place. After it, a changed table needs a new version number,
-/// its migration and its samples in `packages/store/test/samples`.
+/// its migration and its samples in `packages/store/test/ledgers`.
 library;
 
 import 'dart:io';

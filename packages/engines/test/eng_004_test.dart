@@ -89,6 +89,14 @@ void main() {
     expect(found.isAmbiguous, isFalse);
   });
 
+  test('a long hostile text takes no time', () {
+    for (final part in ['1.', '1 234 ', '٫1', 'dt ', '1-', '12;', '(-']) {
+      final watch = Stopwatch()..start();
+      parseAmount('${part * 20000}1a', country: 'TN');
+      expect(watch.elapsed, lessThan(const Duration(seconds: 2)), reason: part);
+    }
+  });
+
   test('a country with no known currency and no other clue gives nothing', () {
     expect(parseAmount('14', country: 'ZZ'), isNull);
   });
@@ -121,7 +129,7 @@ void main() {
 
     test('in an account of another currency too', () {
       for (final locale in supportedLocales) {
-        for (final code in ['TND', 'EUR', 'JPY', 'GBP', 'CHF', 'MAD', 'XOF']) {
+        for (final code in ['TND', 'EUR', 'JPY', 'GBP', 'CHF', 'CAD', 'KWD']) {
           final money = Money(-1234500, Currency.of(code));
           check(money, locale, DigitsStyle.latin, Currency.of('SEK'));
         }

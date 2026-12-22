@@ -53,7 +53,7 @@ final _known = [
   ),
   RegExp(r'^packages/engines/data/(currencies\.(json|sha256)|LICENSE-CLDR)$'),
   RegExp(r'^packages/store/drift_schemas/drift_schema_v\d+\.json$'),
-  RegExp(r'^packages/store/test/samples/v\d+\.sql$'),
+  RegExp(r'^packages/store/test/ledgers/v\d+\.sql$'),
 ];
 
 /// Why [path] may not be committed, or null when it may. [bytes] is the start
