@@ -307,6 +307,27 @@ void main() {
       expect(await store.rates.held(now), isEmpty);
     });
 
+    test('no table holds are asked once too', () async {
+      network.answer = ratesOf({}, []);
+      final one = refresher();
+      await one.refresh();
+      await one.refresh();
+      expect(network.asked, hasLength(1));
+    });
+
+    test('are asked once by two who want them at the same time', () async {
+      network.answer = ratesOf({'EURTND': '3.3353'}, ['2026-12-18']);
+      final one = refresher();
+      await (one.refresh(), one.refresh()).wait;
+      expect(network.asked, hasLength(1));
+    });
+
+    test('are given up without an error when the ledger closes', () async {
+      final one = refresher();
+      await store.close();
+      await expectLater(one.refresh(), completes);
+    });
+
     test('of a currency being typed come at once, back to its day', () async {
       network.answer = ratesOf(
         {'EURTND': '3.3', 'USDTND': '3', 'EURUSD': '1.1'},
