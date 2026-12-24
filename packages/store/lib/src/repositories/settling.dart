@@ -17,10 +17,6 @@ final class Settling {
   final Change _change;
   final _rates = <Day, List<FxRate>>{};
 
-  /// A rate can be published again for a month. Later than that, only a table
-  /// that was missing changes anything.
-  static const _corrections = 30;
-
   /// [ids] and their fees, when they wait for a rate or rest on one.
   Future<void> entries(List<String> ids) async {
     final table = _db.transactionTable;
@@ -36,24 +32,28 @@ final class Settling {
     }
   }
 
-  /// Everything the rates that just came in can change.
+  /// Everything the rates that just came in can change, however old it is: a
+  /// table between the one it rests on and its own day, that one included.
+  /// Before a rate the user typed, or one made of two, any table of the pair
+  /// comes first, an older one too.
   Future<void> all() async {
-    final since = _change.today.addDays(-_corrections);
+    const fresh =
+        // Worked out once. Without the word it is, for each row.
+        'WITH fresh AS MATERIALIZED (SELECT DISTINCT published_date AS day '
+        'FROM fx_rate '
+        "WHERE fetched_at = ?1 AND rate_kind <> 'derived') ";
     const waiting =
-        '(r.id IS NULL OR t.date >= ?1 '
-        // What the user typed gives way to a table, whenever that comes.
-        "OR r.provider = 'user' "
-        'OR EXISTS (SELECT 1 FROM fx_rate n '
-        'WHERE n.rate_date > r.published_date AND n.rate_date <= t.date '
-        'AND n.published_date > r.published_date '
-        "AND n.rate_kind <> 'derived'))";
+        '(r.id IS NULL OR EXISTS (SELECT 1 FROM fresh WHERE day <= t.date '
+        "AND (day >= r.published_date OR r.provider = 'user' "
+        "OR r.rate_kind = 'derived')))";
+    final now = [Variable(_change.at.millisecondsSinceEpoch)];
     final purchases = await _db
         .customSelect(
-          'SELECT t.* FROM "transaction" t '
+          '${fresh}SELECT t.* FROM "transaction" t '
           'LEFT JOIN fx_rate r ON r.id = t.reference_rate_id '
           "WHERE t.deleted_at IS NULL AND t.fx_status <> 'none' "
           'AND $waiting',
-          variables: [Variable('$since')],
+          variables: now,
         )
         .asyncMap(_db.transactionTable.mapFromRow)
         .get();
@@ -62,13 +62,13 @@ final class Settling {
     }
     final conversions = await _db
         .customSelect(
-          'SELECT x.id, x.reference_rate_id AS reference, t.date, '
+          '${fresh}SELECT x.id, x.reference_rate_id AS reference, t.date, '
           't.currency AS sent, i.currency AS arrived '
           'FROM conversion x JOIN "transaction" t ON t.id = x.leg_out_id '
           'JOIN "transaction" i ON i.id = x.leg_in_id '
           'LEFT JOIN fx_rate r ON r.id = x.reference_rate_id '
           'WHERE x.deleted_at IS NULL AND $waiting',
-          variables: [Variable('$since')],
+          variables: now,
         )
         .get();
     for (final row in conversions) {

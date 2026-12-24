@@ -126,7 +126,9 @@ extension Rates on StoreDatabase {
     final rows = await customSelect(
       'WITH known AS (SELECT * FROM fx_rate WHERE rate_date <= ?1 '
       "AND published_date <= ?1 AND rate_kind <> 'derived'), "
-      'latest AS (SELECT DISTINCT max(published_date) AS day FROM known '
+      // Worked out once. Without the word it is, for each row.
+      'latest AS MATERIALIZED (SELECT DISTINCT max(published_date) AS day '
+      'FROM known '
       'GROUP BY provider, base, quote) '
       'SELECT * FROM known r WHERE EXISTS (SELECT 1 FROM latest l '
       "WHERE r.published_date BETWEEN date(l.day, '-15 days') AND l.day)",

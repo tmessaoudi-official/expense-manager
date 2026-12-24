@@ -509,18 +509,45 @@ void main() {
       expect(await held(id), (-3030, FxProvider.bct));
     });
 
-    test('follows a rate that is published again within a month', () async {
+    test('follows a rate that is published again, however late', () async {
+      Change years(int minute) => Change(
+        at: DateTime.utc(2028, 1, 1, 0, minute),
+        today: Day(2028, 1, 1),
+        newId: changeAt(0).newId,
+      );
       final id = await save(waiting(day: 2));
       await store.rates.keep([rate('EUR', 'TND', '3.3565', 2)], changeAt(3));
-      await store.rates.keep(
-        [rate('EUR', 'TND', '3.3', 2)],
-        Change(
-          at: DateTime.utc(2027),
-          today: december(2).addDays(30),
-          newId: changeAt(0).newId,
+      await store.rates.keep([rate('EUR', 'TND', '3.3', 2)], years(1));
+      expect(await held(id), (-3030, FxProvider.bct));
+
+      // Two rates make the one of a purchase in dollars paid in dinars.
+      final joined = await save(
+        Payment(
+          accountId: tunis,
+          day: december(5),
+          amount: Money.zero(tnd),
+          splits: [Split(amount: Money.zero(tnd))],
+          foreign: ForeignAmount(
+            original: Money(-1500, usd),
+            status: FxStatus.unconverted,
+          ),
         ),
       );
-      expect(await held(id), (-3030, FxProvider.bct));
+      Future<int> amount() async =>
+          ((await store.entries.read(joined))! as Payment).amount.minor;
+      FxRate dollars(String value) =>
+          rate('EUR', 'USD', value, 5, provider: FxProvider.ecb).rate;
+      Future<void> keep(FxRate rate, int minute) => store.rates.keep([
+        DatedRate(day: december(5), rate: rate),
+      ], years(minute));
+      await keep(rate('EUR', 'TND', '3', 5).rate, 2);
+      await keep(dollars('1.5'), 3);
+      expect(await amount(), -30000);
+      await keep(dollars('1.25'), 4);
+      expect(await amount(), -36000);
+      // A table of the pair itself comes first, though it is older.
+      await store.rates.keep([rate('USD', 'TND', '2.5', 4)], years(5));
+      expect(await amount(), -37500);
     });
 
     test('follows the rate of its day however late it comes', () async {
@@ -737,6 +764,39 @@ void main() {
       await store.rates.keep(rates, changeAt(1));
       expect(trips.count, lessThan(20));
       expect(await column('SELECT count(*) FROM fx_rate'), [3000]);
+
+      // And they do not slow down what comes after them. Each limit is far
+      // above what it takes, and far below a query that starts again for each
+      // row: half a second for one day, and more for each purchase.
+      Future<int> time(Future<void> Function() work) async {
+        final watch = Stopwatch()..start();
+        await work();
+        return watch.elapsedMilliseconds;
+      }
+
+      const oneDay = 100;
+      expect(
+        await time(() => store.rates.on(first.addDays(2999))),
+        lessThan(oneDay),
+      );
+      await store.entries.save([
+        for (var day = 0; day < 3000; day++)
+          Payment(
+            accountId: paris,
+            day: first.addDays(day),
+            amount: Money.zero(eur),
+            splits: [Split(amount: Money.zero(eur))],
+            foreign: ForeignAmount(
+              original: Money(-3300, tnd),
+              status: FxStatus.unconverted,
+            ),
+          ),
+      ], changeAt(2));
+      await store.rates.keep(rates, changeAt(3));
+      expect(
+        await time(() => store.rates.keep([rates.last], changeAt(4))),
+        lessThan(oneDay),
+      );
     });
 
     test('typed the other way round replace each other', () async {
