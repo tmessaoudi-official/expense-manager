@@ -125,6 +125,11 @@
 - [2026-12-23 21:18] ASSUMED (review): the list of conversions opened from a form does not open entries - because an entry opened over itself lost what was corrected. Alternatives: close the first form; refuse only the same entry.
 - [2026-12-23 21:18] ASSUMED (review): the hint of a wrong rate gives no example - because an example is right in one direction only. Alternatives: an example for each direction.
 - [2026-12-23 21:18] ASSUMED (review): the panel's reviewers ran on opus - source: the certify skill's default. Alternatives: the session's model.
+- [2026-12-23 21:24] ASSUMED (review): a search reads a column that holds the folded text of the entry - because the same search over 50,000 rows took 47 ms with it and 440 to 680 ms without (measured 2026-12-23). Alternatives: fold at each search; a full-text index.
+- [2026-12-23 21:24] ASSUMED (review): the total of a search is the signed sum of what it found, one for each currency, shown only while something is looked for, with how many are estimated or left out - because LED-009 asks for a total and CUR-001 forbids a silent one. Alternatives: spent and received apart.
+- [2026-12-23 21:24] ASSUMED (review): several words must all be there, in any order - because it is what a phone's search does. Alternatives: the words as a phrase.
+- [2026-12-23 21:24] ASSUMED (review): an amount is looked for in whole units, in the currency of the account or of the purchase - because the user remembers either (LED-009). Alternatives: the account's only.
+- [2026-12-23 21:24] ASSUMED (review): the states are called 'pas encore sur un relevé', 'confirmée', 'rapprochée' - because the spec's words are for code. Alternatives: a term chosen by the user.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
