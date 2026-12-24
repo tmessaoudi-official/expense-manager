@@ -130,6 +130,11 @@
 - [2026-12-23 21:24] ASSUMED (review): several words must all be there, in any order - because it is what a phone's search does. Alternatives: the words as a phrase.
 - [2026-12-23 21:24] ASSUMED (review): an amount is looked for in whole units, in the currency of the account or of the purchase - because the user remembers either (LED-009). Alternatives: the account's only.
 - [2026-12-23 21:24] ASSUMED (review): the states are called 'pas encore sur un relevé', 'confirmée', 'rapprochée' - because the spec's words are for code. Alternatives: a term chosen by the user.
+- [2026-12-23 22:42] AGREED: The first install on the user's Android phone is the trial version of the build server (.nokey, invented data); the signing key comes later.
+- [2026-12-23 22:42] AGREED: A purchase older than its account corrects the opening balance by itself, so the balance the user typed stays true on its day (Needs input, "Solde actuel").
+- [2026-12-23 22:42] AGREED: The form of a typed rate proposes the day of the oldest purchase that waits; a rate still never serves a day before its own (Needs input).
+- [2026-12-23 22:42] AGREED: While the newest table is older than the last working day, the app asks again at each start, at most every three hours (TD-14).
+- [2026-12-23 22:57] AGREED: Android 17: the user asked for it ("I need android 17 !"). The app was compiled against it already; it now targets it too (API 37), and the build server starts it on Android 7, 16 and 17 (image 37.2, the newest).
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.

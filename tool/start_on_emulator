@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Installs a package on an emulator, starts it, and checks the encrypted database with the phone's own key storage.
 # Keeps pictures of the screen.
-# Usage: tool/start_on_emulator <api level> <package file> <picture to write>
+# Usage: tool/start_on_emulator <api level, such as 24 or 37.2> <package file> <picture to write>
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/emulator.sh"
 
@@ -43,7 +43,7 @@ if ! [[ $job =~ ^[0-9]+$ ]]; then
 fi
 # Since Android 14 the task is kept under a name of the package that asks for it.
 space=()
-if [ "$level" -ge 34 ]; then space=(-n androidx.work.systemjobscheduler); fi
+if [ "${level%%.*}" -ge 34 ]; then space=(-n androidx.work.systemjobscheduler); fi
 "$adb" shell su shell cmd jobscheduler run -f "${space[@]}" "$name" "$job" # Android 7 refuses it to root
 # The phone has daily tasks of its own, which end well too.
 done_well="Worker result SUCCESS.*dev\.fluttercommunity\.workmanager"

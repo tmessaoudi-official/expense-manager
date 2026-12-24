@@ -85,7 +85,8 @@ one in a Gradle file.
 real build [VERIFY: VER-007].
 
 1. The app compiles against Android API level **37**, because flutter_local_notifications 23.2.0 needs it. That is
-   above Flutter's default of 36 and must be set by hand, with core library desugaring switched on.
+   above Flutter's default of 36 and must be set by hand, with core library desugaring switched on. It was made for
+   Android 17, and targets API level **37** (user ruling 2026-12-23).
 2. The two minimums are written as numbers in the Gradle file and in the Xcode project. A test compares them with the
    table above, so `NFR-005` cannot drift.
 3. Notification capture does not work on Android phones the system marks as low on memory, up to Android 10, nor in a
@@ -446,7 +447,7 @@ twice, a trip across time zones, a month with three paydays. So next to them run
 | Guards | The table below | Every change |
 | Household | §10.2: 400 days with a fixed seed on every change, 50 random seeds every night | Both |
 | Screens | Every screen in French, English and a right-to-left test locale with longer texts, on a 320-point phone, at normal and double text size: no overflow and no cut word. Contrast, tap sizes and spoken names in both themes. The list of screens is `app/test/ui/screens.dart` | Every change |
-| On an Android emulator | The release starts on Android 7.0 and 16 with the system's own key storage; its database is unreadable without the key, opens again after a restart, and a lost key leads to the recovery screen: `tool/start_on_emulator` | Every push |
+| On an Android emulator | The release starts on Android 7.0, 16 and 17 with the system's own key storage; its database is unreadable without the key, opens again after a restart, and a lost key leads to the recovery screen: `tool/start_on_emulator` | Every push |
 | On an Android phone | Encryption, reminders with the app closed, capture after a restart, restore of a backup | Before each milestone |
 | On an iPhone | `VER-008` and `VER-014` | After step 1 (`DCN-029`) |
 

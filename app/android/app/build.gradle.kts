@@ -25,7 +25,7 @@ android {
     defaultConfig {
         applicationId = "io.github.tmessaoudiofficial.expense_manager"
         minSdk = 24
-        targetSdk = 36
+        targetSdk = 37
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }

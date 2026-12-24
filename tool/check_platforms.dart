@@ -170,6 +170,12 @@ List<String> checkPlatforms(Map<String, String> sources) {
   );
   expectOnly(
     appGradle,
+    r'\btargetSdk(?:Version)?\s*(?:=|\()\s*([^\n)]+)',
+    _read(r'and targets API level \*\*(\d+)\*\*', chapter, 'The target level'),
+    'targetSdk is the one the spec names',
+  );
+  expectOnly(
+    appGradle,
     r'^\s*isCoreLibraryDesugaringEnabled = (.+)$',
     'true',
     'desugaring must be on',

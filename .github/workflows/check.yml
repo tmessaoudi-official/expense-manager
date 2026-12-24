@@ -60,7 +60,7 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
-  # The release is started on the oldest supported Android and on a current one.
+  # The release is started on the oldest supported Android and on the two current ones.
   start:
     needs: android
     runs-on: ubuntu-24.04
@@ -68,7 +68,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        level: [24, 36]
+        level: ['24', '36', '37.2']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

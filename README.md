@@ -36,7 +36,7 @@ tool/check
 
 runs everything the build server runs. `tool/check code` leaves the Android package out.
 
-The build server starts the package on Android 7 and on Android 16 at every change, and builds for iPhone. It has no
+The build server starts the package on Android 7, 16 and 17 at every change, and builds for iPhone. It has no
 signing key, so its package has another identity, `.nokey`, and never replaces a real one.
 
 No licence is granted for now: all rights reserved. Commits on `master` are GPG-signed.

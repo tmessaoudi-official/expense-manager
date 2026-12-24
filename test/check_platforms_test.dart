@@ -40,6 +40,10 @@ void main() {
       contains(contains('compileSdk')),
     );
     expect(
+      withChange(appGradle, 'targetSdk = 37', 'targetSdk = 36'),
+      contains(contains('targetSdk')),
+    );
+    expect(
       withChange(
         appGradle,
         'isCoreLibraryDesugaringEnabled = true',
