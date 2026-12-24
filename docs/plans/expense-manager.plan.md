@@ -246,7 +246,7 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 | 20 | WPK-010 Ledger | L | doing | a18067f | packages/store/**, app/lib/ui/** |
 | 21 | WPK-012 Quick add | M | doing | a18067f | app/lib/ledger/**, app/lib/ui/entry/** |
 | 22 | WPK-011 Currencies | L | doing | be9112f | packages/engines/lib/src/fx/**, app/lib/rates/**, app/lib/ui/rates/** |
-| 23 | WPK-013 Search, reconciling, cash, money expected back | L | doing | 39982a5 | packages/store/**, app/lib/ui/accounts/** |
+| 23 | WPK-013 Search, reconciling, cash, money expected back | L | doing | c30178f | packages/store/**, app/lib/ui/accounts/** |
 <!-- /progress-block -->
 
 Rows 15 to 21 are built and their acceptance tests pass on the build server. Rows 22 and 23 are built in part: what
@@ -312,37 +312,37 @@ sources (now `.claude/rules/expertise-*.md`), then tried to break the code. All 
 
 | Finding | What was wrong | Closed by |
 |---|---|---|
-| LM-1 to LM-4, LM-12, LM-13, FA-1, FA-3, FA-5, SS-2, UX-1, UX-2, TD-1 | an estimate stayed on an old, mistyped or later rate; a typed rate outlived the official one | `463845e`, `27585b5` |
-| FA-2, FA-4, FA-6, FA-7, FA-9, FA-13, LM-14 | the entry form saved a fee nobody saw, lost a bank amount, dropped changes | `6cb00db` |
-| LM-5, LM-6, SS-1, SS-3, SS-4, FA-10, FA-11, FA-14, TD-12 | when rates are asked, how long, how much, and how fast they are kept | `27585b5`, `2fbe53a` |
-| LM-7, LM-8 | a fee changed on its own was overwritten by its transfer | `9415a36` |
-| LM-10, UX-3, UX-4, UX-6 to UX-10, UX-14 to UX-16 | words that were not true: direction of a rate, cost, source, place of the money | `d400de9`, `56a4e67` |
-| LM-11, FA-8, FA-12, UX-5, UX-11, UX-12, UX-17 | text size, contrast, undo, silent limits | `34679c9` |
+| LM-1 to LM-4, LM-12, LM-13, FA-1, FA-3, FA-5, SS-2, UX-1, UX-2, TD-1 | an estimate stayed on an old, mistyped or later rate; a typed rate outlived the official one | `c2b6482`, `089faff` |
+| FA-2, FA-4, FA-6, FA-7, FA-9, FA-13, LM-14 | the entry form saved a fee nobody saw, lost a bank amount, dropped changes | `920358c` |
+| LM-5, LM-6, SS-1, SS-3, SS-4, FA-10, FA-11, FA-14, TD-12 | when rates are asked, how long, how much, and how fast they are kept | `089faff`, `c484c9b` |
+| LM-7, LM-8 | a fee changed on its own was overwritten by its transfer | `b3c0f27` |
+| LM-10, UX-3, UX-4, UX-6 to UX-10, UX-14 to UX-16 | words that were not true: direction of a rate, cost, source, place of the money | `cf44c2c`, `fdb4ec9` |
+| LM-11, FA-8, FA-12, UX-5, UX-11, UX-12, UX-17 | text size, contrast, undo, silent limits | `41d4e02` |
 | LM-9 | the parts of a purchase abroad come back as amounts nobody typed | the commit "each part of a purchase abroad keeps what was typed" |
-| SS-5 to SS-9, LM-15, UX-13, FA-16 to FA-18, TD-2 to TD-11, TD-13, TD-15 | tests and checks that let a break through | `d06fc9e` to `0387e5b`; 206 of 214 deliberate breaks are caught, the other 8 change nothing anyone can see |
+| SS-5 to SS-9, LM-15, UX-13, FA-16 to FA-18, TD-2 to TD-11, TD-13, TD-15 | tests and checks that let a break through | `7573b30` to `2fe311c`; 206 of 214 deliberate breaks are caught, the other 8 change nothing anyone can see |
 | FA-15 | the list of entries reads its rows again at each page (481 ms at 5,000 rows) | open: with the search of `WPK-013` |
 | TD-10, Android libraries | no fingerprint (`gradle/verification-metadata.xml`): needs a machine with the Android SDK | open |
 | TD-14 | the day the Tunisian table comes out | `ENG-013` rule 2, ruling of 2026-12-23 22:42 |
 
 Closing them showed two more. An estimate stopped following a rate corrected after thirty days, though the spec says
-"however late" (`92dbfde`). And finding the rates of one day took half a second once seven years of them were stored
-(`92dbfde`: 2 ms).
+"however late" (`17be01a`). And finding the rates of one day took half a second once seven years of them were stored
+(`17be01a`: 2 ms).
 
-Two mistakes of this session: `d400de9` to `34679c9` were red on the build server, because the text check was not run
-before them (closed by `56a4e67`); and the message of `34679c9` names `NFR-004` for what is accessibility, `SET-004`.
+Two mistakes of this session: `cf44c2c` to `41d4e02` were red on the build server, because the text check was not run
+before them (closed by `fdb4ec9`); and the message of `41d4e02` names `NFR-004` for what is accessibility, `SET-004`.
 The findings of the expertise tool: `tracked-dump-file` is `packages/store/test/ledgers/v1.sql`, invented rows;
 `ci-no-tests` is wrong, the workflow runs `tool/check`.
 
-### Panel of 2026-12-23 (25 findings on `05fda77`, all confirmed by a second reader)
+### Panel of 2026-12-23 (25 findings on `37dc0aa`, all confirmed by a second reader)
 
 Three reviewers, one for each lens of `.claude/rules/expertise-core.md`, then one who tried to refute each finding and
 could refute none. All are fixed, each with a test that was red before and a deliberate break that turns it red again.
 
 | Lens | Found | Fixed in |
 |---|---|---|
-| Money and storage | 7: a table that is corrected left its Saturday wrong; fees in another currency kept the rate of the old day, were lost while they waited for a rate, or stayed when their transfer was deleted; a blended rate corrected after a week was not asked for again | `bf07df7` |
-| The app and its races | 5: an undo that deleted a corrected entry; an exchange opened over itself; an entry offered twice after a stop; the daily task without a time limit, and restarted at each opening of an iPhone | `b61f5ed` |
-| Screens, words, tests | 13: a rate cut at large text; the page of contacts not saying that it asks while the app is closed; a button no screen reader could press; checks that let a tracker, another download address or an empty test through | `b61f5ed`, `4aba805` |
+| Money and storage | 7: a table that is corrected left its Saturday wrong; fees in another currency kept the rate of the old day, were lost while they waited for a rate, or stayed when their transfer was deleted; a blended rate corrected after a week was not asked for again | `6fe08d4` |
+| The app and its races | 5: an undo that deleted a corrected entry; an exchange opened over itself; an entry offered twice after a stop; the daily task without a time limit, and restarted at each opening of an iPhone | `32bf79e` |
+| Screens, words, tests | 13: a rate cut at large text; the page of contacts not saying that it asks while the app is closed; a button no screen reader could press; checks that let a tracker, another download address or an empty test through | `32bf79e`, `1ddd35c` |
 
 One break is caught by nothing, on purpose: writing the amount of a fee that nobody typed is undone at once by the
 settling that follows. Not proven: the 30 seconds and the kept task on a real iPhone (`VER-008`); how often the service
@@ -352,11 +352,11 @@ corrects a blended rate.
 
 The two worst came from the repairs of the first round: an iPhone never got its daily task, because the test's stand-in
 answered a question the real package refuses; and correcting an entry took away the undo of another one. Fixed in
-`2fb0acf`, `7574fe9`, `55e23f8`. Of 29 deliberate breaks 23 are caught.
+`3e94c29`, `bd70615`, `3a2fbd3`. Of 29 deliberate breaks 23 are caught.
 
 ### Panel of 2026-12-23, third round (11 findings on the repairs of the second)
 
-Again the worst came from a repair: once a new transfer was turned round, its old undo deleted it. Fixed in `60c54ab`:
+Again the worst came from a repair: once a new transfer was turned round, its old undo deleted it. Fixed in `3ac4ee9`:
 S3-1, S3-2, S3-3, S3-6 and the three on the undo and the draft (confirmed by a second reader). The review was stopped
 there, at the user's request to get a version to test; its second reader had not read the S3 findings. Still open:
 
@@ -382,7 +382,7 @@ app contacts. `tool/check code` runs everything a Linux machine can: 1,853 tests
 typed rate of "Needs input". Done since: the check that refuses sums of two currencies (`CUR-001` acceptance 3), the
 country of a purchase (`CUR-006`), and the daily fetch while the app is closed, seen to run on the emulators of Android 7
 and 16 and built for iPhone. Two rounds of review tried to break it: the audit and the panel above. Not measured: the
-daily task in ten seconds (`ENG-013`, `NFR-006` acceptance 1). The message of `34679c9` names `NFR-004` for `SET-004`.
+daily task in ten seconds (`ENG-013`, `NFR-006` acceptance 1). The message of `41d4e02` names `NFR-004` for `SET-004`.
 
 **What the build server proves at every change.** Formats, lint, the project's own checks, every test; a release for
 Android that starts on Android 7.0, 16 and 17 emulators, whose database is unreadable without its key, opens
@@ -411,7 +411,7 @@ then the rows of `packages/store/test/ledgers/v1.sql` by hand: its tests name th
 **Waiting for the user (2026-12-23, late).** They test the trial version (`.nokey`, invented data, build of the last
 commit of this branch) on their Android 17 phone. Nothing new is built until they answer. Their remarks come first.
 
-**The start on Android 17 is red, by the emulator's fault.** The version the user has (`b4d3ac7`, run 51454545716)
+**The start on Android 17 is red, by the emulator's fault.** The version the user has (`30f40fe`, run 51454545716)
 passed every step of the app on both images (37.0, 37.2): first screen, encrypted file, daily task, second start, lost
 key. The last check then found crashes, none of them the app's: the image's graphics driver (`mapper.ranchu`) stops
 whatever reads the screen, `screencap` and Android's own `system_server`, on `!hasReadColorBufferDma`. When the system
