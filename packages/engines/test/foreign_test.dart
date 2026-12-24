@@ -90,6 +90,25 @@ void main() {
     expect(typed.amount, Money(-2500, eur));
     expect(typed.foreign.source, FxSource.user);
 
+    final yen = Currency.of('JPY');
+    final joined = estimate(
+      Money(-1000, yen),
+      tnd,
+      rates: [
+        rate('3.2', FxProvider.bct),
+        FxRate(
+          base: eur,
+          quote: yen,
+          value: Decimal.fromInt(160),
+          day: day,
+          provider: FxProvider.ecb,
+        ),
+      ],
+      day: day,
+    );
+    expect(joined.amount, Money(-20000, tnd));
+    expect(joined.foreign.source, FxSource.derived);
+
     final none = estimate(paid, eur, rates: const [], day: day);
     expect(none.amount, Money.zero(eur));
     expect(none.foreign.status, FxStatus.unconverted);

@@ -115,6 +115,8 @@ void main() {
         expect(carried.day, Day.parse('2026-12-18'));
         expect(carried.ageInDays, 2);
         expect(carried.isCarriedForward, isTrue);
+        final yesterday = find('EUR', 'TND', rates, day: '2026-12-19')!;
+        expect(yesterday.isCarriedForward, isTrue);
       },
     );
 
@@ -174,6 +176,28 @@ void main() {
       final viaDinar = [_rate('LYD', 'TND', '0.5'), _rate('SAR', 'TND', '0.8')];
       expect(find('SAR', 'LYD', viaDinar)!.isDerived, isTrue);
       expect(_minor(_convert(_m(100, 'SAR'), 'LYD', viaDinar)), 1600);
+
+      // Both ways are open, and they disagree.
+      final both = [
+        _rate('EUR', 'SAR', '4', provider: FxProvider.blend),
+        _rate('EUR', 'LYD', '8', provider: FxProvider.blend),
+        ...viaDinar,
+      ];
+      expect(_minor(_convert(_m(100, 'SAR'), 'LYD', both)), 2000);
+    });
+
+    test('a rate of two banks is not told as the rate of one', () {
+      final rates = [
+        _rate('EUR', 'TRY', '40', provider: FxProvider.ecb),
+        _rate('EUR', 'TND', '3.2'),
+      ];
+      for (final (from, to) in [('TRY', 'TND'), ('TND', 'TRY')]) {
+        final found = find(from, to, rates)!;
+        expect(found.provider, FxProvider.blend);
+        expect(found.isDerived, isTrue);
+        // Both are official.
+        expect(found.isIndicative, isFalse);
+      }
     });
 
     test('the same currency needs no rate', () {

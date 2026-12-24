@@ -1,4 +1,5 @@
 import 'package:engines/engines.dart';
+import 'package:engines/src/fx/published_currencies.dart';
 import 'package:test/test.dart';
 
 Money _m(int minor, String code) => Money(minor, Currency.of(code));
@@ -213,6 +214,28 @@ void main() {
 
     test('one currency needs no rate', () {
       expect(plan('EUR'), isEmpty);
+      expect(plan('TND'), isEmpty);
+    });
+
+    // Copied from docs/research/07a-tnd-mechanics.md: the interbank table of
+    // the Tunisian bank (§3.1) and the reference file of the European one of
+    // 2026-10-30 (§3.4).
+    test('each bank is asked for the currencies it quotes, no more, no '
+        'less', () {
+      expect(
+        euroRates,
+        'USD JPY CZK DKK GBP HUF PLN RON SEK CHF ISK NOK TRY AUD BRL CAD CNY '
+                'HKD IDR ILS INR KRW MXN MYR NZD PHP SGD THB ZAR'
+            .split(' ')
+            .toSet(),
+      );
+      expect(
+        dinarRates,
+        'DZD SAR CAD DKK USD GBP JPY MAD NOK SEK CHF KWD AED EUR LYD MRU BHD '
+                'QAR CNY OMR'
+            .split(' ')
+            .toSet(),
+      );
     });
 
     test('one unit of the foreign currency in dinars, one euro in the '
@@ -275,10 +298,13 @@ void main() {
       DateTime fetchedAt, {
       String oldest = '2026-12-04',
       String newest = '2026-12-18',
+      FxProvider provider = FxProvider.bct,
+      String base = 'EUR',
+      String quote = 'TND',
     }) => HeldRates(
-      provider: FxProvider.bct,
-      base: Currency.of('EUR'),
-      quote: Currency.of('TND'),
+      provider: provider,
+      base: Currency.of(base),
+      quote: Currency.of(quote),
       oldest: _d(oldest),
       newest: _d(newest),
       fetchedAt: fetchedAt,
@@ -302,6 +328,36 @@ void main() {
       expect(at(DateTime.utc(2026, 12, 21, 17), friday), hasLength(1));
     });
 
+    test('from four in the afternoon on', () {
+      final hour = DateTime.utc(2026, 12, 22, 16);
+      expect(
+        lastPublication(hour.subtract(const Duration(minutes: 1))),
+        DateTime.utc(2026, 12, 21, 16),
+      );
+      expect(lastPublication(hour), hour);
+    });
+
+    test('again for a pair, whatever is held of another one or from another '
+        'source', () {
+      final evening = DateTime.utc(2026, 12, 22, 17);
+      final asked = plan(
+        'EUR TND USD GBP',
+        held: [
+          held(evening, provider: FxProvider.blend),
+          held(evening, base: 'USD'),
+          held(evening, provider: FxProvider.ecb, quote: 'GBP'),
+        ],
+      );
+      expect(
+        asked.map((r) => '$r'),
+        unorderedEquals([
+          'bct EUR>TND 2026-12-05..2026-12-22',
+          'bct GBP>TND 2026-12-05..2026-12-22',
+          'ecb EUR>USD 2026-12-05..2026-12-22',
+        ]),
+      );
+    });
+
     test('from a week before the last one held, for tables that come late', () {
       final asked = plan('EUR TND', held: [held(DateTime.utc(2026, 12, 18))]);
       expect('${asked.single}', 'bct EUR>TND 2026-12-11..2026-12-22');
@@ -322,6 +378,14 @@ void main() {
           since: '1998-03-02',
           held: [held(evening, oldest: '2004-12-23')],
         ),
+        isEmpty,
+      );
+    });
+
+    test('the first day held is not asked again', () {
+      final evening = DateTime.utc(2026, 12, 22, 17);
+      expect(
+        plan('EUR TND', held: [held(evening, oldest: '2026-12-15')]),
         isEmpty,
       );
     });
