@@ -578,8 +578,14 @@ abstract class AppLocalizations {
   /// Under it, when the total is different.
   ///
   /// In fr, this message translates to:
-  /// **'{amount} en tout, épargne, dettes et argent bloqué compris'**
+  /// **'{amount} en tout, épargne et dettes comprises'**
   String pocketTotal(String amount);
+
+  /// The same, when an account of this currency is blocked.
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} en tout, épargne, dettes et argent bloqué compris'**
+  String pocketTotalBlocked(String amount);
 
   /// None of the money is convertible.
   ///

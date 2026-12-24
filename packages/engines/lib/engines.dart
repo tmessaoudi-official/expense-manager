@@ -26,6 +26,7 @@ export 'src/money/currency_format.dart'
         DigitsStyle,
         SymbolPosition,
         formatMoney,
+        groupDigits,
         supportedLocales;
 export 'src/money/money.dart';
 export 'src/money/typed_amount.dart';

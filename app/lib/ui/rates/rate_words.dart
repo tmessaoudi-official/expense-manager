@@ -29,12 +29,7 @@ extension RateWords on BuildContext {
     // Four digits after the point tell a dinar rate; a large rate needs none,
     // and a tiny one needs more.
     final written = value >= Decimal.fromInt(1000)
-        ? value
-              .toStringAsFixed(0)
-              .replaceAll(
-                RegExp(r'(?<=\d)(?=(?:\d{3})+$)'),
-                format.groupSeparator,
-              )
+        ? groupDigits(value.toStringAsFixed(0), format.groupSeparator)
         : value
               .toStringAsFixed(value < Decimal.parse('0.01') ? 8 : 4)
               .replaceAll('.', format.decimalSeparator);

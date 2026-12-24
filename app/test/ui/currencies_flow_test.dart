@@ -372,9 +372,34 @@ void main() {
       await showApp(tester, ledger: fillTunis);
       expect(find.text('Tout reste en Tunisie'), findsOneWidget);
       expect(
-        says('1 500,000 TND en tout, épargne, dettes et argent bloqué compris'),
+        says('1 500,000 TND en tout, épargne et dettes comprises'),
         findsOneWidget,
       );
+    });
+
+    testWidgets('is told when some of it is blocked', (tester) async {
+      await showApp(
+        tester,
+        ledger: (store) async {
+          await fillTunis(store);
+          await store.accounts.save(
+            Account(
+              name: 'Compte bloqué',
+              type: AccountType.current,
+              country: 'TN',
+              opening: Money(200000, tnd),
+              openingDay: Day(2026, 12, 1),
+              convertibility: Convertibility.blocked,
+            ),
+            testChange(),
+          );
+        },
+      );
+      expect(
+        says('1 700,000 TND en tout, épargne, dettes et argent bloqué compris'),
+        findsOneWidget,
+      );
+      expect(says('épargne et dettes comprises'), findsNothing);
     });
   });
 

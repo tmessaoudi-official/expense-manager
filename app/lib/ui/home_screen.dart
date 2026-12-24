@@ -72,7 +72,20 @@ class HomeView extends ConsumerWidget {
                         ),
                         if (pocket.total != pocket.spendable)
                           Text(
-                            texts.pocketTotal(context.money(pocket.total)),
+                            accounts.any(
+                                  (held) =>
+                                      !held.account.isArchived &&
+                                      held.balance.currency.code ==
+                                          pocket.currency.code &&
+                                      held.account.convertibility ==
+                                          Convertibility.blocked,
+                                )
+                                ? texts.pocketTotalBlocked(
+                                    context.money(pocket.total),
+                                  )
+                                : texts.pocketTotal(
+                                    context.money(pocket.total),
+                                  ),
                             style: theme.textTheme.bodyMedium,
                           ),
                         if (pocket.hasLocalOnly)

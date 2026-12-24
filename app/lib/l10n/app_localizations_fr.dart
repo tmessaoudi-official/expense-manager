@@ -277,6 +277,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String pocketTotal(String amount) {
+    return '$amount en tout, épargne et dettes comprises';
+  }
+
+  @override
+  String pocketTotalBlocked(String amount) {
     return '$amount en tout, épargne, dettes et argent bloqué compris';
   }
 

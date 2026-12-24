@@ -348,9 +348,18 @@
       }
     }
   },
-  "pocketTotal": "{amount} en tout, épargne, dettes et argent bloqué compris",
+  "pocketTotal": "{amount} en tout, épargne et dettes comprises",
   "@pocketTotal": {
     "description": "Under it, when the total is different.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "pocketTotalBlocked": "{amount} en tout, épargne, dettes et argent bloqué compris",
+  "@pocketTotalBlocked": {
+    "description": "The same, when an account of this currency is blocked.",
     "placeholders": {
       "amount": {
         "type": "String"
