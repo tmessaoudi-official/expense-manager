@@ -28,8 +28,15 @@ aapt2=$(find "$ANDROID_HOME/build-tools" -name aapt2 | sort -V | tail -n 1)
 name=$("$aapt2" dump packagename "$apk")
 "$adb" install "$apk"
 "$adb" logcat -c
-"$adb" root >/dev/null
-"$adb" wait-for-device
+# The daemon starts again as root, and can close the connection that asked for it ("unable to connect for root: closed",
+# once in some thirty starts). What counts is who answers afterwards, so that is what is waited for.
+for _ in $(seq 10); do
+  "$adb" root >/dev/null || true
+  "$adb" wait-for-device
+  if [ "$("$adb" shell id -u)" = 0 ]; then break; fi
+  sleep 1
+done
+[ "$("$adb" shell id -u)" = 0 ] || die "The emulator gives no access to the files of the app."
 data=/data/data/$name
 
 # Starts the app from nothing and waits until the screen says $1. The words come from the screen reader's view.
