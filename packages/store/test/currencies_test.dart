@@ -420,6 +420,132 @@ void main() {
         await store.rates.keep([rate('EUR', 'TND', '3.4', 18)], changeAt(6));
         expect((await row()).amount, Money(-500, eur));
       });
+
+      ForeignAmount dinars(FxStatus status) =>
+          ForeignAmount(original: Money(-10000, tnd), status: status);
+
+      Future<(int, FxStatus, Day?)> held() async {
+        final Payment(:amount, :foreign) = await row();
+        return (amount.minor, foreign!.status, foreign.reference?.day);
+      }
+
+      test('one estimated takes the rate of the day its transfer moves to, '
+          'or waits for it', () async {
+        await store.rates.keep([
+          rate('EUR', 'TND', '3', 10),
+          rate('EUR', 'TND', '4', 18),
+        ], changeAt(3));
+        await change(foreign: dinars(FxStatus.estimated));
+        expect(await held(), (-250, FxStatus.estimated, december(18)));
+        Future<void> moveTo(int day) async {
+          final fees = (await store.entries.read(id))!.fees;
+          await save(transfer(id: id, day: day, fees: fees));
+        }
+
+        await moveTo(12);
+        expect(await held(), (-333, FxStatus.estimated, december(10)));
+        // No table had come out yet.
+        await moveTo(5);
+        expect(await held(), (0, FxStatus.unconverted, null));
+        await store.rates.keep([rate('EUR', 'TND', '5', 4)], changeAt(4));
+        expect(await held(), (-200, FxStatus.estimated, december(4)));
+      });
+
+      test('one realised is measured against the day its transfer moves '
+          'to', () async {
+        await store.rates.keep([
+          rate('EUR', 'TND', '3', 10),
+          rate('EUR', 'TND', '4', 18),
+        ], changeAt(3));
+        await change(foreign: dinars(FxStatus.realised));
+        expect(await held(), (-250, FxStatus.realised, december(18)));
+        final fees = (await store.entries.read(id))!.fees;
+        await save(transfer(id: id, day: 12, fees: fees));
+        expect(await held(), (-250, FxStatus.realised, december(10)));
+        await save(transfer(id: id, day: 5, fees: fees));
+        expect(await held(), (-250, FxStatus.realised, null));
+      });
+
+      test('one that waits for a rate follows its transfer, turned round '
+          'too', () async {
+        await change(minor: 0, foreign: dinars(FxStatus.unconverted));
+        for (final day in [12, 13]) {
+          final read = (await store.entries.read(id))!;
+          expect(read.fees.single.isWaiting, isTrue);
+          expect(read.problems, isEmpty);
+          id = await save(
+            transfer(
+              id: id,
+              day: day,
+              from: day == 12 ? tunis : paris,
+              to: day == 12 ? paris : tunis,
+              sent: day == 12 ? Money(1650000, tnd) : null,
+              received: day == 12 ? Money(50000, eur) : null,
+              fees: read.fees,
+            ),
+          );
+          final Payment(day: found, :feeOfId) = await row();
+          expect((found, feeOfId), (december(day), id));
+        }
+        await store.rates.keep([rate('EUR', 'TND', '4', 13)], changeAt(5));
+        expect(await held(), (-250, FxStatus.estimated, december(13)));
+        expect((await store.entries.read(id))!.fees.single.id, fee.id);
+      });
+
+      test('one that waits is not lost when its rate comes while the '
+          'transfer is open', () async {
+        await change(minor: 0, foreign: dinars(FxStatus.unconverted));
+        final open = (await store.entries.read(id))!.fees;
+        await store.rates.keep([rate('EUR', 'TND', '4', 18)], changeAt(4));
+        await touchTransfer(fees: open);
+        expect(await held(), (-250, FxStatus.estimated, december(18)));
+        // Taken off by the user, it goes.
+        await touchTransfer(fees: []);
+        expect(await store.entries.read(fee.id!), isNull);
+      });
+
+      test('a rate that comes while its transfer is open is not something '
+          'the user typed', () async {
+        await store.rates.keep([rate('EUR', 'TND', '3', 18)], changeAt(3));
+        await change(foreign: dinars(FxStatus.estimated));
+        final open = (await store.entries.read(id))!.fees.single;
+        await store.rates.keep([rate('EUR', 'TND', '4', 18)], changeAt(4));
+        await touchTransfer(fees: [open]);
+        expect(await held(), (-250, FxStatus.estimated, december(18)));
+      });
+
+      test('what was taken for it goes with the transfer too, and comes '
+          'back', () async {
+        await save(
+          Payment(
+            id: fee.id,
+            accountId: paris,
+            day: december(18),
+            amount: Money(-300, eur),
+            splits: [Split(amount: Money(-300, eur))],
+            feeOfId: id,
+            fees: [Fee(accountId: livret, amount: Money(100, eur))],
+          ),
+        );
+        expect(await balances(), {
+          'Paris': -50300,
+          'Livret': -100,
+          'Tunis': 1650000,
+        });
+        await save(
+          transfer(id: id, day: 12, fees: (await store.entries.read(id))!.fees),
+        );
+        expect(await column('SELECT DISTINCT date FROM "transaction"'), [
+          '2026-12-12',
+        ]);
+        await store.entries.delete(id, changeAt(6));
+        expect(await balances(), {'Paris': 0, 'Livret': 0, 'Tunis': 0});
+        await store.entries.bringBack(id, changeAt(7));
+        expect((await balances())['Livret'], -100);
+        // Taken off the transfer.
+        await save(transfer(id: id));
+        expect((await balances())['Livret'], 0);
+      });
     });
   });
 
@@ -633,6 +759,36 @@ void main() {
       }
     });
 
+    test('follows a table that is corrected on the days it was carried to, '
+        'whatever the days asked for', () async {
+      // Asked on Saturday the 19th: Friday's table, with a slip.
+      await store.rates.keep([
+        rate('EUR', 'TND', '3.93', 18),
+        rate('EUR', 'TND', '3.93', 18, asked: 19),
+      ], changeAt(1));
+      final id = await save(waiting(day: 19));
+      final measured = await save(transfer(day: 20));
+      expect(await held(id), (-2545, FxProvider.bct));
+      // Asked on Monday: the row of the 19th is not part of the answer.
+      await store.rates.keep([
+        rate('EUR', 'TND', '3.39', 18),
+        rate('EUR', 'TND', '3.4', 21),
+      ], changeAt(3));
+      expect(await held(id), (-2950, FxProvider.bct));
+      expect(await held(await save(waiting(day: 20))), (-2950, FxProvider.bct));
+      final read = (await store.entries.read(measured))! as Transfer;
+      expect(read.reference!.value, Decimal.parse('3.39'));
+      // The other way round: the answer only holds the day asked for.
+      await store.rates.keep([
+        rate('EUR', 'TND', '3.5', 21, asked: 22),
+      ], changeAt(4));
+      expect(await held(await save(waiting(day: 21))), (-2857, FxProvider.bct));
+      expect(await column('SELECT DISTINCT rate FROM fx_rate ORDER BY rate'), [
+        '3.39',
+        '3.5',
+      ]);
+    });
+
     test('is converted as it is saved when a rate came in meanwhile', () async {
       await store.rates.keep([rate('EUR', 'TND', '3.3565', 18)], changeAt(1));
       final id = await save(waiting());
@@ -647,6 +803,23 @@ void main() {
       await store.rates.keep([rate('EUR', 'TND', '3.3565', 18)], changeAt(4));
       await store.entries.bringBack(id, changeAt(5));
       expect(await held(id), (-2979, FxProvider.bct));
+    });
+
+    test('or a transfer that is brought back takes the yardstick that came '
+        'in meanwhile', () async {
+      final sent = await save(transfer());
+      final paid = await save(abroad(minor: -2900, status: FxStatus.realised));
+      await store.entries.delete(sent, changeAt(3));
+      await store.entries.delete(paid, changeAt(3));
+      await store.rates.keep([rate('EUR', 'TND', '3.3565', 18)], changeAt(4));
+      await store.entries.bringBack(sent, changeAt(5));
+      await store.entries.bringBack(paid, changeAt(5));
+      final [transferred, bought] = [
+        for (final id in [sent, paid]) (await store.entries.read(id))!,
+      ];
+      expect((transferred as Transfer).reference?.day, december(18));
+      expect((bought as Payment).foreign!.reference?.day, december(18));
+      expect(bought.amount, Money(-2900, eur));
     });
 
     test('is not written again by a rate that changes nothing', () async {

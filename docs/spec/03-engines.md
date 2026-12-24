@@ -531,14 +531,16 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   2. One fetch per provider per day, after its publication time, when the device is online. A failed fetch is
      retried at the next app start, not in a loop.
   3. Each row keeps the source's own table date as `published_date`. A request for a day with no publication
-     stores the previous table under the requested `rate_date` with `is_carried_forward = 1`.
+     stores the previous table under the requested `rate_date` with `is_carried_forward = 1`. A table is one:
+     when it comes again with another figure, every day it was carried to takes that figure in the same write.
   4. An adapter that reads a source's own table stores the figure and its unit as printed, and `rate` is the
      figure divided by the unit. An adapter whose service already gives the rate per one unit stores it unchanged
      and leaves `published_value` and `published_unit` null; it is never divided a second time
      [VERIFY: VER-005]. The rate is read from the response text as a decimal, never through a float.
   5. Dates of imported transactions with no rate are back-filled in one range request per provider and currency.
      A range answer leaves out the days with no publication, so the request starts 10 days earlier than the first
-     date needed and the engine carries the previous rate forward itself.
+     date needed and the engine carries the previous rate forward itself. Later questions start 7 days before the
+     last table held, and 31 days before for a blend: the service works a blend out again for a month.
      Rates are asked for as one unit of the foreign currency in TND, or one euro in the other currency: the
      opposite direction comes back as a rounded inverse, which `ENG-002` rule 2 forbids.
   6. With no network on first use the user may type a rate, or amounts stay `unconverted`.

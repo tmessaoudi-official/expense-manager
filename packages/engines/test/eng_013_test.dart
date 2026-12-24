@@ -363,6 +363,20 @@ void main() {
       expect('${asked.single}', 'bct EUR>TND 2026-12-11..2026-12-22');
     });
 
+    test('a blend is asked again for a month: its past can change', () {
+      final asked = plan(
+        'EUR AED',
+        held: [
+          held(
+            DateTime.utc(2026, 12, 18),
+            provider: FxProvider.blend,
+            quote: 'AED',
+          ),
+        ],
+      );
+      expect('${asked.single}', 'blend EUR>AED 2026-11-17..2026-12-22');
+    });
+
     test('for a day to come nothing later than today is asked', () {
       expect(
         '${plan('EUR TND', since: '2027-01-20').single}',

@@ -525,5 +525,37 @@ void main() {
       expect(fees(form.copyWith(fee: typed(300))), [('f2', 300), ('f1', 5000)]);
       expect(fees(form.copyWith(fee: const TypedAmount())), [('f1', 5000)]);
     });
+
+    test('a fee says what it was, and one without a rate stays as it '
+        'is', () {
+      Fee read(String id, int minor) => Fee(
+        id: id,
+        accountId: 'courant',
+        amount: Money(minor, eur),
+        read: Money(minor, eur),
+      );
+      final form = EntryForm.of(
+        Transfer(
+          id: 't',
+          fromId: 'courant',
+          toId: 'livret',
+          day: today,
+          sent: Money(10000, eur),
+          received: Money(10000, eur),
+          fees: [read('f1', 0), read('f2', 250)],
+        ),
+      );
+      expect(form.fee, typed(250));
+      List<(String?, int, int?)> fees(EntryForm form) => [
+        for (final fee in saved(form).fees)
+          (fee.id, fee.amount.minor, fee.read?.minor),
+      ];
+      expect(fees(form), [('f2', 250, 250), ('f1', 0, 0)]);
+      expect(fees(form.copyWith(fee: typed(300))), [
+        ('f2', 300, 250),
+        ('f1', 0, 0),
+      ]);
+      expect(fees(form.copyWith(fee: const TypedAmount())), [('f1', 0, 0)]);
+    });
   });
 }

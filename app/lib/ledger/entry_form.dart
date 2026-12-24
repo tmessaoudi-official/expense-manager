@@ -154,9 +154,11 @@ final class EntryForm {
     }
   }
 
-  /// The fee the form shows: the first one taken from this account.
-  static Fee? _firstFee(Entry? entry, String accountId) =>
-      entry?.fees.where((fee) => fee.accountId == accountId).firstOrNull;
+  /// The fee the form shows: the first one taken from this account. One without
+  /// a rate yet has nothing to show, and is kept as it is.
+  static Fee? _firstFee(Entry? entry, String accountId) => entry?.fees
+      .where((fee) => fee.accountId == accountId && !fee.isWaiting)
+      .firstOrNull;
 
   static TypedAmount _feeOf(Entry entry, String accountId) =>
       switch (_firstFee(entry, accountId)) {
@@ -421,7 +423,12 @@ final class EntryForm {
     final money = fee.money(account.currency);
     return [
       if (!money.isZero)
-        Fee(id: before?.id, accountId: account.id!, amount: money),
+        Fee(
+          id: before?.id,
+          accountId: account.id!,
+          amount: money,
+          read: before?.read,
+        ),
       for (final other in saved?.fees ?? const <Fee>[])
         if (other != before) other,
     ];

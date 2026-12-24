@@ -68,6 +68,16 @@ void main() {
     expect(of(-1), {EntryProblem.nothing});
   });
 
+  test('a fee that was read at zero waits for its rate', () {
+    Fee read(int minor) =>
+        Fee(accountId: 'a', amount: Money.zero(eur), read: Money(minor, eur));
+    expect(read(0).isWaiting, isTrue);
+    expect(payment(fees: [read(0)]).problems, isEmpty);
+    // Wiped by the user.
+    expect(read(5).isWaiting, isFalse);
+    expect(payment(fees: [read(5)]).problems, {EntryProblem.nothing});
+  });
+
   test('an estimate says where its rate is from', () {
     final paid = Money(-100000, tnd);
     final found = estimate(

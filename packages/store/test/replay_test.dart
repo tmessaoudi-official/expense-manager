@@ -13,9 +13,11 @@ import 'ledger.dart';
 /// plain list of movements that shares nothing with the code of the app. Every
 /// balance, category and estimate must agree at every step.
 ///
-/// Rates come late and out of order, as they do.
+/// Rates come late, out of order and corrected, as they do.
 const _operations = 300;
-const _seeds = 2;
+
+/// The sixth meets a table corrected after it was carried to another day.
+const _seeds = [1, 2, 6];
 
 /// Money that comes or goes on a day.
 class Move {
@@ -23,6 +25,10 @@ class Move {
   String account;
   int day;
   int minor;
+
+  /// What a fee in another currency was, in its own.
+  String? code;
+  int? typed;
 }
 
 class Model {
@@ -74,6 +80,20 @@ const exps = {'EUR': 2, 'TND': 3, 'USD': 2, 'JPY': 0, 'GBP': 2};
 class Tables {
   final Map<String, Map<int, int>> of = {};
 
+  /// Typed by the user: a pair in alphabetical order -> day -> (base, rate).
+  final Map<String, Map<int, (String, int)>> user = {};
+
+  static String pair(String a, String b) => ([a, b]..sort()).join();
+
+  (BigInt, BigInt)? _typed(String a, String b, int day) {
+    final t = user[pair(a, b)] ?? {};
+    final days = t.keys.where((d) => d <= day).toList()..sort();
+    if (days.isEmpty) return null;
+    final (base, value) = t[days.last]!;
+    final (v, m) = (BigInt.from(value), BigInt.from(1000000));
+    return base == a ? (v, m) : (m, v);
+  }
+
   (BigInt, BigInt)? _direct(String a, String b, int day, String key, bool fwd) {
     final t = of[key];
     if (t == null) return null;
@@ -117,7 +137,7 @@ class Tables {
       final found = _cross(a, b, via, day);
       if (found != null) return found;
     }
-    return null;
+    return _typed(a, b, day);
   }
 
   int? convert(int minor, String a, String b, int day) {
@@ -132,7 +152,7 @@ class Tables {
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
-  for (var seed = 1; seed <= _seeds; seed++) {
+  for (final seed in _seeds) {
     test(
       'a random history gives what a naive ledger gives ($seed)',
       () => replay(seed),
@@ -209,12 +229,13 @@ Future<void> replay(int seed) async {
       for (final MapEntry(key: id, value: move) in before.fees.entries)
         if (r.nextInt(4) != 0)
           () {
-            final keep = r.nextBool();
+            final keep = move.minor == 0 || r.nextBool();
             final a = keep ? move.account : pick(accounts);
             return Fee(
               id: id,
               accountId: a,
               amount: money(keep ? -move.minor : 1 + r.nextInt(900), codes[a]!),
+              read: money(-move.minor, codes[move.account]!),
             );
           }(),
     for (var i = r.nextInt(3); i > 1; i--)
@@ -224,12 +245,43 @@ Future<void> replay(int seed) async {
       }(),
   ];
 
+  /// What [fee] comes to on [day], when it is in another currency.
+  int worth(Move fee, int day) =>
+      tables.convert(fee.typed!, fee.code!, codes[fee.account]!, day) ?? 0;
+
   Future<void> readFees(Model m, List<Fee> asked) async {
-    final read = (await store.entries.read(m.id))!;
-    expect(read.fees, hasLength(asked.length), reason: log.last);
-    final left = [...asked];
+    final old = m.fees;
     m.fees = {};
+    final left = <Fee>[];
+    for (final fee in asked) {
+      final before = old[fee.id];
+      if (before?.typed == null ||
+          before!.account != fee.accountId ||
+          before.minor != -fee.amount.minor) {
+        left.add(fee);
+      } else {
+        // Not typed again: it is still what it was in its own currency.
+        m.fees[fee.id!] = before;
+      }
+    }
+    for (final fee in m.fees.values) {
+      fee
+        ..day = m.day
+        ..minor = worth(fee, m.day);
+    }
+    final read = (await store.entries.read(m.id))!;
+    for (final MapEntry(key: id, value: fee) in m.fees.entries) {
+      expect(
+        [
+          for (final one in read.fees)
+            if (one.id == id) one.amount.minor,
+        ],
+        [-fee.minor],
+        reason: 'fee $id in ${fee.code}, after ${log.last}',
+      );
+    }
     for (final fee in read.fees) {
+      if (m.fees.containsKey(fee.id)) continue;
       final i = left.indexWhere(
         (f) =>
             (f.id == null || f.id == fee.id) &&
@@ -240,6 +292,7 @@ Future<void> replay(int seed) async {
       left.removeAt(i);
       m.fees[fee.id!] = Move(fee.accountId, m.day, -fee.amount.minor);
     }
+    expect(left, isEmpty, reason: 'fees of ${log.last}');
   }
 
   Future<void> pay(Model? before) async {
@@ -391,6 +444,12 @@ Future<void> replay(int seed) async {
     // Estimates follow the rate of their day; the parts are read back and
     // checked for their sum below.
     for (final m in all) {
+      if (m.deleted) continue;
+      for (final fee in m.fees.values) {
+        if (fee.typed != null) fee.minor = worth(fee, m.day);
+      }
+    }
+    for (final m in all) {
       if (m.deleted || m.originalCode == null || m.realised) continue;
       final now = tables.convert(
         m.originalMinor!,
@@ -427,33 +486,142 @@ Future<void> replay(int seed) async {
     }
   }
 
+  FxRate rateOf(String base, String quote, int value, int day, FxProvider by) =>
+      FxRate(
+        base: Currency.of(base),
+        quote: Currency.of(quote),
+        value: Decimal.parse(
+          '${value ~/ 1000000}.${'${value % 1000000}'.padLeft(6, '0')}',
+        ),
+        day: d(day),
+        provider: by,
+      );
+
+  Future<void> typedRate() async {
+    var (a, b) = pick([
+      ('EUR', 'TND'), ('USD', 'TND'), ('EUR', 'USD'), //
+      ('JPY', 'USD'), ('GBP', 'JPY'), ('JPY', 'TND'),
+    ]);
+    if (r.nextBool()) (a, b) = (b, a);
+    final day = 1 + r.nextInt(22);
+    final value = 18000 + r.nextInt(4000000);
+    (tables.user[Tables.pair(a, b)] ??= {})[day] = (a, value);
+    log.add('typed $a>$b d$day $value');
+    await store.rates.type(
+      rateOf(a, b, value, day, FxProvider.user),
+      changeAt(minute++),
+    );
+    await settle();
+  }
+
+  /// An answer of the service: new tables, some corrected, and the last one
+  /// again for the day of the question.
   Future<void> table() async {
     final key = pick([
       'EUR>TND', 'USD>TND', 'JPY>TND', 'GBP>TND', //
       'EUR>USD', 'EUR>JPY', 'EUR>GBP',
     ]);
-    final day = 1 + r.nextInt(22);
     final known = tables.of.putIfAbsent(key, () => {});
-    if (known.containsKey(day)) return;
-    final value = 18000 + r.nextInt(4000000);
-    known[day] = value;
+    for (var i = r.nextInt(3); i >= 0; i--) {
+      known[1 + r.nextInt(22)] = 18000 + r.nextInt(4000000);
+    }
     final [base, quote] = key.split('>');
-    log.add('rate $key d$day $value');
+    final days = known.keys.toList()..sort();
+    final asked = days.last + r.nextInt(3);
+    log.add('rate $key $known asked d$asked');
+    final by = quote == 'TND' ? FxProvider.bct : FxProvider.ecb;
     await store.rates.keep([
-      DatedRate(
-        day: d(day),
-        rate: FxRate(
-          base: Currency.of(base),
-          quote: Currency.of(quote),
-          value: Decimal.parse(
-            '${value ~/ 1000000}.${'${value % 1000000}'.padLeft(6, '0')}',
-          ),
+      for (final day in {...days, asked})
+        DatedRate(
           day: d(day),
-          provider: quote == 'TND' ? FxProvider.bct : FxProvider.ecb,
+          rate: rateOf(
+            base,
+            quote,
+            known[min(day, days.last)]!,
+            min(day, days.last),
+            by,
+          ),
         ),
-      ),
     ], changeAt(minute++));
     await settle();
+  }
+
+  /// A fee is opened on its own: it was taken in another currency.
+  Future<void> feeAbroad(Model m) async {
+    final id = pick(m.fees.keys.toList());
+    final fee = m.fees[id]!;
+    final into = codes[fee.account]!;
+    final code = pick([
+      for (final c in exps.keys)
+        if (c != into) c,
+    ]);
+    final typed = -(2000 + r.nextInt(900000));
+    final found = estimate(
+      money(typed, code),
+      Currency.of(into),
+      rates: await store.rates.on(d(m.day)),
+      day: d(m.day),
+    );
+    final shares = found.amount.isZero
+        ? <int>[]
+        : parts(typed, 1 + r.nextInt(3));
+    log.add('fee abroad $id $typed $code>$into d${m.day}');
+    await store.entries.save([
+      Payment(
+        id: id,
+        accountId: fee.account,
+        day: d(m.day),
+        amount: found.amount,
+        foreign: found.foreign,
+        feeOfId: m.id,
+        splits: shares.length < 2
+            ? [Split(amount: found.amount, categoryId: feeCategory)]
+            : rescale([
+                for (final share in shares)
+                  Split(
+                    amount: money(share, into),
+                    original: money(share, code),
+                    categoryId: feeCategory,
+                  ),
+              ], found.amount),
+      ),
+    ], changeAt(minute++));
+    fee
+      ..code = code
+      ..typed = typed;
+    fee.minor = worth(fee, m.day);
+  }
+
+  /// The rate each purchase abroad and each conversion is measured against.
+  Future<void> yardsticks() async {
+    for (final m in all) {
+      if (m.deleted) continue;
+      final (from, to, reference) = switch (await store.entries.read(m.id)) {
+        Payment(:final amount, :final foreign?) => (
+          foreign.original.currency,
+          amount.currency,
+          foreign.reference,
+        ),
+        Transfer(:final sent, :final received, :final reference)
+            when sent.currency.code != received.currency.code =>
+          (sent.currency, received.currency, reference),
+        _ => (null, null, null),
+      };
+      if (from == null) continue;
+      final wanted = tables.rate(from.code, to!.code, m.day);
+      final has = reference == null
+          ? null
+          : AppliedRate.of(reference, from: from, day: d(m.day)).value;
+      final why =
+          '${m.kind} ${from.code}>${to.code} d${m.day} is measured against '
+          '$has of ${reference?.day}, wants $wanted after ${log.last}';
+      expect(has == null, wanted == null, reason: why);
+      if (has == null) continue;
+      // A stored rate of two others keeps so many figures and no more.
+      final ratio =
+          has.toDouble() * wanted!.$2.toDouble() / wanted.$1.toDouble();
+      expect(ratio, closeTo(1, 1e-6), reason: why);
+    }
   }
 
   Future<void> check(Iterable<int> days) async {
@@ -622,6 +790,17 @@ Future<void> replay(int seed) async {
       log.add('delete fee $fee');
       await store.entries.delete(fee, changeAt(minute++));
       m.fees.remove(fee);
+    } else if (x < 93) {
+      final paying = [
+        for (final m in live)
+          if (m.fees.isNotEmpty) m,
+      ];
+      if (paying.isEmpty) continue;
+      what = 'fee abroad';
+      await feeAbroad(pick(paying));
+    } else if (x < 95) {
+      what = 'typed rate';
+      await typedRate();
     } else {
       what = 'rate';
       await table();
@@ -631,10 +810,12 @@ Future<void> replay(int seed) async {
     if (i % 25 == 0) {
       await check([for (var n = 1; n <= 22; n++) n]);
       await deep();
+      await yardsticks();
     }
   }
+  await yardsticks();
   await check([for (var n = 1; n <= 22; n++) n]);
   await deep();
   // A history without one of these proves less than it says.
-  expect(counts.keys, hasLength(8), reason: '$counts');
+  expect(counts.keys, hasLength(10), reason: '$counts');
 }

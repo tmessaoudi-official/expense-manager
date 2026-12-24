@@ -81,8 +81,24 @@ final class RateRepository {
   Future<void> keep(List<DatedRate> rates, Change change) =>
       _db.transaction(() async {
         await _db.putRates(rates, change);
+        await _correct(change);
         await Settling(_db, change).all();
       });
+
+  /// A table is one, whatever the days it stands for. When it comes again with
+  /// another figure, the days it was carried to follow.
+  Future<void> _correct(Change change) => _db.customUpdate(
+    'UPDATE fx_rate AS o SET rate = n.rate, '
+    'published_value = n.published_value, published_unit = n.published_unit, '
+    'fetched_at = n.fetched_at '
+    'FROM fx_rate AS n WHERE n.fetched_at = ?1 AND o.fetched_at <> ?1 '
+    "AND n.rate_kind <> 'derived' AND o.rate_kind = n.rate_kind "
+    'AND o.provider = n.provider AND o.base = n.base AND o.quote = n.quote '
+    'AND o.published_date = n.published_date AND o.rate <> n.rate',
+    variables: [Variable(change.at.millisecondsSinceEpoch)],
+    updates: {_rates},
+    updateKind: UpdateKind.update,
+  );
 
   /// Keeps a rate the user typed for a day. It fills a gap (`ENG-013` rule 6).
   /// The last one typed for a day counts, whichever way round it was.

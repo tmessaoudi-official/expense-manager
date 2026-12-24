@@ -86,8 +86,9 @@ Decimal perUnit(Decimal printed, int unit) {
 /// once it must be there, in winter and in summer.
 const _publicationHour = 16;
 
-/// A table can come out late and leave a hole that is filled afterwards.
-const _overlap = 7;
+/// A table can come out late and leave a hole that is filled afterwards. A
+/// blend is worked out again for a month.
+int _overlap(FxProvider provider) => provider == FxProvider.blend ? 31 : 7;
 
 /// The longest silence of a central bank, holidays included.
 const _margin = 10;
@@ -126,7 +127,7 @@ List<RateRequest> ratesToAsk({
     if (known == null || known.oldest > first) {
       from = first.addDays(-_margin);
     } else if (known.fetchedAt.isBefore(published)) {
-      from = known.newest.addDays(-_overlap);
+      from = known.newest.addDays(-_overlap(provider));
     } else {
       continue;
     }

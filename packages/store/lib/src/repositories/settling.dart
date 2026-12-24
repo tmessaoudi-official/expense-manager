@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 import 'package:engines/engines.dart';
 import 'package:store/src/change.dart';
@@ -17,19 +19,23 @@ final class Settling {
   final Change _change;
   final _rates = <Day, List<FxRate>>{};
 
-  /// [ids] and their fees, when they wait for a rate or rest on one.
-  Future<void> entries(List<String> ids) async {
+  /// [ids], and what was taken for them: each rests on the rate of its day.
+  Future<void> entries(Iterable<String> ids) async {
+    final all = [...ids, ...await _db.feesUnder(ids)];
     final table = _db.transactionTable;
-    final query = _db.select(table)
+    final purchases = _db.select(table)
       ..where(
         (row) =>
-            (row.id.isIn(ids) | row.feeOfId.isIn(ids)) &
+            row.id.isIn(all) &
             row.deletedAt.isNull() &
-            row.fxStatus.isInValues([FxStatus.unconverted, FxStatus.estimated]),
+            row.fxStatus.equalsValue(FxStatus.none).not(),
       );
-    for (final row in await query.get()) {
+    for (final row in await purchases.get()) {
       await _purchase(row);
     }
+    await _conversions('x.leg_out_id IN (SELECT value FROM json_each(?1))', [
+      Variable(jsonEncode(all)),
+    ]);
   }
 
   /// Everything the rates that just came in can change, however old it is: a
@@ -60,15 +66,23 @@ final class Settling {
     for (final row in purchases) {
       await _purchase(row);
     }
+    await _conversions(waiting, now, fresh);
+  }
+
+  Future<void> _conversions(
+    String where,
+    List<Variable> variables, [
+    String known = '',
+  ]) async {
     final conversions = await _db
         .customSelect(
-          '${fresh}SELECT x.id, x.reference_rate_id AS reference, t.date, '
+          '${known}SELECT x.id, x.reference_rate_id AS reference, t.date, '
           't.currency AS sent, i.currency AS arrived '
           'FROM conversion x JOIN "transaction" t ON t.id = x.leg_out_id '
           'JOIN "transaction" i ON i.id = x.leg_in_id '
           'LEFT JOIN fx_rate r ON r.id = x.reference_rate_id '
-          'WHERE x.deleted_at IS NULL AND $waiting',
-          variables: now,
+          'WHERE x.deleted_at IS NULL AND $where',
+          variables: variables,
         )
         .get();
     for (final row in conversions) {
@@ -77,13 +91,13 @@ final class Settling {
         row.read<String>('arrived'),
         Day.parse(row.read<String>('date')),
       );
-      if (found == null || found.id == row.read<String?>('reference')) continue;
+      if (found?.id == row.read<String?>('reference')) continue;
       final id = row.read<String>('id');
       await (_db.update(
         _db.conversionTable,
       )..where((other) => other.id.equals(id))).write(
         ConversionTableCompanion(
-          referenceRateId: Value(found.id),
+          referenceRateId: Value(found?.id),
           updatedAt: Value(_change.at),
         ),
       );
@@ -108,7 +122,8 @@ final class Settling {
       row.currency,
       row.date,
     );
-    if (found == null) return;
+    // It never rested on a rate that is kept here: there is none to follow.
+    if (found == null && row.referenceRateId == null) return;
     final isRealised = row.fxStatus == FxStatus.realised;
     final (:amount, :foreign, rate: _) = estimate(
       Money(row.originalAmountMinor!, Currency.of(row.originalCurrency!)),
@@ -118,17 +133,17 @@ final class Settling {
     );
     // The stored rate keeps its identifier when its value is replaced, so the
     // identifier alone does not say whether anything moved.
-    if (found.id == row.referenceRateId &&
+    if (found?.id == row.referenceRateId &&
         (isRealised ||
             (amount.minor == row.amountMinor &&
                 foreign.status == row.fxStatus &&
                 foreign.source == row.fxSource &&
-                '${foreign.rate}' == row.fxRate &&
+                foreign.rate?.toString() == row.fxRate &&
                 foreign.rateDay == row.fxRateDate))) {
       return;
     }
     var values = TransactionTableCompanion(
-      referenceRateId: Value(found.id),
+      referenceRateId: Value(found?.id),
       updatedAt: Value(_change.at),
     );
     if (!isRealised) {
@@ -136,7 +151,7 @@ final class Settling {
         amountMinor: Value(amount.minor),
         fxStatus: Value(foreign.status),
         fxSource: Value(foreign.source),
-        fxRate: Value('${foreign.rate}'),
+        fxRate: Value(foreign.rate?.toString()),
         fxRateDate: Value(foreign.rateDay),
       );
       if (amount.minor != row.amountMinor) {
@@ -155,6 +170,26 @@ final class Settling {
 }
 
 extension Parts on StoreDatabase {
+  /// What was taken for [ids], and in turn for that: shown, or hidden at [was].
+  Future<Set<String>> feesUnder(Iterable<String> ids, {DateTime? was}) async {
+    final table = transactionTable;
+    final found = <String>{};
+    var above = ids.toList();
+    while (above.isNotEmpty) {
+      final query = selectOnly(table)
+        ..addColumns([table.id])
+        ..where(
+          table.feeOfId.isIn(above) &
+              table.deletedAt.equalsNullable(was?.millisecondsSinceEpoch),
+        );
+      above = [
+        for (final row in await query.get())
+          if (found.add(row.read(table.id)!)) row.read(table.id)!,
+      ];
+    }
+    return found;
+  }
+
   /// The parts of [transaction] once its amount is [total], see [rescale].
   /// [original] is the currency they were typed in, null when there is none any
   /// more.

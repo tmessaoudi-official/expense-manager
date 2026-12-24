@@ -65,24 +65,36 @@ sealed class Entry {
   Set<EntryProblem> get problems;
 
   Set<EntryProblem> get _feeProblems => {
-    for (final Fee(:amount) in fees)
+    for (final Fee(:amount, :isWaiting) in fees)
       if (_isTooLarge(amount))
         EntryProblem.tooLarge
-      else if (amount.minor <= 0)
+      else if (amount.minor <= 0 && !isWaiting)
         EntryProblem.nothing,
   };
 }
 
 /// Money taken for an [Entry], beside it.
 final class Fee {
-  const new({required this.accountId, required this.amount, this.id});
+  const new({
+    required this.accountId,
+    required this.amount,
+    this.id,
+    this.read,
+  });
 
   /// Null until it is saved.
   final String? id;
   final String accountId;
 
-  /// Above zero.
+  /// Above zero, unless it [isWaiting].
   final Money amount;
+
+  /// What it was when it was read. An [amount] equal to it was not typed again,
+  /// even when a rate moved the stored one since.
+  final Money? read;
+
+  /// It is in another currency and has no rate yet: it comes to nothing so far.
+  bool get isWaiting => amount.isZero && read == amount;
 }
 
 /// One part of a payment, in one category.

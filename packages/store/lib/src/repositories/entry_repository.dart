@@ -109,13 +109,13 @@ final class EntryRepository {
         // The form may have been filled before the rates of the day came in.
         await Settling(_db, change).entries([
           for (final (index, entry) in entries.indexed)
-            if (entry case Payment(foreign: _?)) ids[index],
+            if (entry case Payment(foreign: _?) || Entry(id: _?)) ids[index],
         ]);
         return ids;
       });
 
   /// Hides the entry from every figure. A transfer goes with both its rows, and
-  /// a purchase with its fees (docs/spec/02-data-model.md §1.2).
+  /// each with what was taken for it (docs/spec/02-data-model.md §1.2).
   Future<void> delete(String id, Change change) => _db.transaction(() async {
     final row = await _live(id);
     if (row == null) return;
@@ -138,6 +138,7 @@ final class EntryRepository {
     required DateTime at,
   }) async {
     final legs = [row.id, ?row.transferPeerId];
+    final fees = await _db.feesUnder(legs, was: was);
     await (_db.update(_db.conversionTable)..where(
           (other) =>
               other.legOutId.isIn(legs) &
@@ -151,7 +152,7 @@ final class EntryRepository {
         );
     await (_db.update(_rows)..where(
           (other) =>
-              (other.id.isIn(legs) | other.feeOfId.isIn(legs)) &
+              other.id.isIn([...legs, ...fees]) &
               other.deletedAt.equalsNullable(was?.millisecondsSinceEpoch),
         ))
         .write(
@@ -242,8 +243,14 @@ final class EntryRepository {
     ];
   }
 
-  /// What was taken on top. A row the user turned into money given back still
-  /// goes with its parent, and is no fee.
+  /// A fee of its entry: money taken, or that will be once there is a rate. A
+  /// row the user turned into money given back still goes with its entry, and
+  /// is none.
+  static Expression<bool> _isFee($TransactionTableTable row) =>
+      row.amountMinor.isSmallerThanValue(0) |
+      (row.amountMinor.equals(0) &
+          row.originalAmountMinor.isSmallerThanValue(0));
+
   Future<Map<String, List<Fee>>> _feesOf(List<String> ids) async {
     final found = <String, List<Fee>>{};
     for (final row in await _in(
@@ -254,7 +261,7 @@ final class EntryRepository {
                   (row) =>
                       row.feeOfId.isIn(some) &
                       row.deletedAt.isNull() &
-                      row.amountMinor.isSmallerThanValue(0),
+                      _isFee(row),
                 )
                 ..orderBy([(row) => OrderingTerm(expression: row.createdAt)]))
               .get(),
@@ -266,6 +273,7 @@ final class EntryRepository {
               id: row.id,
               accountId: row.accountId,
               amount: -Money(row.amountMinor, Currency.of(row.currency)),
+              read: -Money(row.amountMinor, Currency.of(row.currency)),
             ),
           );
     }
@@ -618,7 +626,7 @@ final class _Writer {
         (row) =>
             row.feeOfId.isIn(before) &
             row.deletedAt.isNull() &
-            row.amountMinor.isSmallerThanValue(0),
+            EntryRepository._isFee(row),
       );
     final known = {
       if (before.isNotEmpty)
@@ -655,8 +663,11 @@ final class _Writer {
       // It is an entry of its own, and may have been changed there: only what
       // was typed here is written.
       final isTyped =
-          row.amountMinor != amount.minor || row.accountId != fee.accountId;
-      if (isTyped) {
+          fee.amount.minor != (fee.read?.minor ?? -row.amountMinor) ||
+          row.accountId != fee.accountId;
+      if (!isTyped) {
+        values = values.copyWith(amountMinor: const Value.absent());
+      } else {
         values = values.copyWith(
           originalAmountMinor: const Value(null),
           originalCurrency: const Value(null),
@@ -670,16 +681,24 @@ final class _Writer {
       }
       await _update(row, values);
     }
-    for (final row in known.values) {
-      await (_db.update(
-        table,
-      )..where((other) => other.id.equals(row.id))).write(
-        TransactionTableCompanion(
-          deletedAt: Value(_change.at),
-          updatedAt: Value(_change.at),
-        ),
-      );
-    }
+    final gone = [...known.keys, ...await _db.feesUnder(known.keys)];
+    await (_db.update(table)..where((row) => row.id.isIn(gone))).write(
+      TransactionTableCompanion(
+        deletedAt: Value(_change.at),
+        updatedAt: Value(_change.at),
+      ),
+    );
+    await _follow(entry.day, [for (final fee in entry.fees) ?fee.id]);
+  }
+
+  /// What was taken for a fee is of the day of the fee.
+  Future<void> _follow(Day day, List<String> fees) async {
+    final under = await _db.feesUnder(fees);
+    await (_db.update(
+      _db.transactionTable,
+    )..where((row) => row.id.isIn(under))).write(
+      TransactionTableCompanion(date: Value(day), updatedAt: Value(_change.at)),
+    );
   }
 
   void _check(Entry entry) {
