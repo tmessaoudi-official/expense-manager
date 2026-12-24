@@ -193,6 +193,32 @@ void main() {
       );
     });
 
+    test('gets a yardstick of two rates that come late, in its own '
+        'direction', () async {
+      final yen = Currency.of('JPY');
+      final id = await save(
+        transfer(
+          from: await account('New York', usd),
+          to: await account('Tokyo', yen),
+          sent: Money(1000, usd),
+          received: Money(1450, yen),
+        ),
+      );
+      // The second time they change nothing, and nothing is written.
+      for (final minute in [3, 9]) {
+        await store.rates.keep([
+          rate('EUR', 'USD', '1.2', 18, provider: FxProvider.ecb),
+          rate('EUR', 'JPY', '180', 18, provider: FxProvider.ecb),
+        ], changeAt(minute));
+      }
+      final FxRate(:base, :quote, :value) =
+          ((await store.entries.read(id))! as Transfer).reference!;
+      expect((base, quote, value), (usd, yen, Decimal.fromInt(150)));
+      expect(await column('SELECT updated_at FROM conversion'), [
+        changeAt(3).at.millisecondsSinceEpoch,
+      ]);
+    });
+
     test('has one conversion through every change, and none without two '
         'currencies', () async {
       Transfer inEuros(String id) =>
@@ -483,6 +509,20 @@ void main() {
       expect(await held(id), (-3030, FxProvider.bct));
     });
 
+    test('follows a rate that is published again within a month', () async {
+      final id = await save(waiting(day: 2));
+      await store.rates.keep([rate('EUR', 'TND', '3.3565', 2)], changeAt(3));
+      await store.rates.keep(
+        [rate('EUR', 'TND', '3.3', 2)],
+        Change(
+          at: DateTime.utc(2027),
+          today: december(2).addDays(30),
+          newId: changeAt(0).newId,
+        ),
+      );
+      expect(await held(id), (-3030, FxProvider.bct));
+    });
+
     test('follows the rate of its day however late it comes', () async {
       final empty = await save(waiting(day: 2));
       final unmeasured = await save(transfer(day: 3));
@@ -553,6 +593,17 @@ void main() {
       expect(read.foreign!.reference!.value, Decimal.parse('3.3565'));
     });
 
+    test('that is realised is measured against the rate of its own '
+        'day', () async {
+      await store.rates.keep([
+        rate('EUR', 'TND', '3.3565', 18),
+        rate('EUR', 'TND', '3.4', 21),
+      ], changeAt(1));
+      final id = await save(abroad(status: FxStatus.realised));
+      final read = (await store.entries.read(id))! as Payment;
+      expect(read.foreign!.reference!.day, december(18));
+    });
+
     test('becomes an ordinary one', () async {
       final id = await save(abroad());
       await save(
@@ -596,6 +647,12 @@ void main() {
         rate('EUR', 'TND', '3.33', 18),
         rate('EUR', 'TND', '3.33', 18, asked: 21),
       ], changeAt(1));
+      expect(
+        await column(
+          'SELECT is_carried_forward FROM fx_rate ORDER BY rate_date',
+        ),
+        [0, 1],
+      );
       final id = await column(
         'SELECT id FROM fx_rate WHERE rate_date = '
         "'2026-12-21'",
@@ -643,6 +700,21 @@ void main() {
         day: december(21),
       );
       expect((found!.day, found.value), (december(1), Decimal.fromInt(2)));
+    });
+
+    test('of two banks are joined over the longest silence of one', () async {
+      await store.rates.keep([
+        for (final day in [6, 16]) rate('EUR', 'TND', '3', day),
+        for (final day in [6, 17])
+          rate('EUR', 'USD', '1.5', day, provider: FxProvider.ecb),
+      ], changeAt(1));
+      final found = selectRate(
+        from: usd,
+        to: tnd,
+        rates: await store.rates.on(december(17)),
+        day: december(17),
+      );
+      expect(found!.day, december(6));
     });
 
     test('of years come in one go', () async {
@@ -737,6 +809,43 @@ void main() {
       final needed = await store.rates.needed(today);
       expect(needed.currencies, {eur, tnd, usd});
       expect(needed.since, december(3));
+    });
+
+    test('needed start at the first transfer between two currencies, while it '
+        'is one', () async {
+      final id = await save(transfer(day: 5));
+      expect((await store.rates.needed(today)).since, december(5));
+      await save(
+        transfer(id: id, day: 5, to: livret, received: Money(50000, eur)),
+      );
+      expect((await store.rates.needed(today)).since, today);
+    });
+
+    test('needed include the currency everything is seen in', () async {
+      await store.identity.reportIn(usd, changeAt(1));
+      expect((await store.rates.needed(today)).currencies, {eur, tnd, usd});
+    });
+
+    test('needed forget what is deleted', () async {
+      final id = await save(
+        Payment(
+          accountId: paris,
+          day: december(3),
+          amount: Money(-100, eur),
+          splits: [Split(amount: Money(-100, eur))],
+          foreign: ForeignAmount(
+            original: Money(-120, usd),
+            status: FxStatus.realised,
+          ),
+        ),
+      );
+      await store.entries.delete(id, changeAt(3));
+      await db.customStatement(
+        "UPDATE account SET deleted_at = 1 WHERE name = 'Tunis'",
+      );
+      final needed = await store.rates.needed(today);
+      expect(needed.currencies, {eur});
+      expect(needed.since, today);
     });
 
     test('that apply on a day are the latest tables before it, enough of them '
