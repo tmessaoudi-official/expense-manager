@@ -1494,5 +1494,172 @@
   "contactsWho": "Comme pour toute adresse sur internet, ce service voit l’adresse de votre connexion.",
   "@contactsWho": {
     "description": "Under it."
+  },
+  "clearSearch": "Effacer la recherche",
+  "@clearSearch": {
+    "description": "Empties the search field, or the whole search when nothing was found."
+  },
+  "filterButton": "Filtrer",
+  "@filterButton": {
+    "description": "Opens the page of filters, and its title."
+  },
+  "removeFilter": "Retirer : {filter}",
+  "@removeFilter": {
+    "description": "Read aloud. Takes one filter away.",
+    "placeholders": {
+      "filter": {
+        "type": "String"
+      }
+    }
+  },
+  "foundCount": "{count, plural, one{Une opération} other{{count} opérations}}",
+  "@foundCount": {
+    "description": "Above what a search found, over its totals.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "foundNone": "Aucune opération pour : {filter}",
+  "@foundNone": {
+    "description": "What was searched, its parts separated by dots.",
+    "placeholders": {
+      "filter": {
+        "type": "String"
+      }
+    }
+  },
+  "filterShow": "Voir les opérations",
+  "@filterShow": {
+    "description": "Applies the filters."
+  },
+  "filterDays": "Dates",
+  "@filterDays": {
+    "description": "Title of a part of the filters."
+  },
+  "periodMonth": "Ce mois-ci",
+  "@periodMonth": {
+    "description": "A period to filter by."
+  },
+  "periodLastMonth": "Le mois dernier",
+  "@periodLastMonth": {
+    "description": "A period to filter by."
+  },
+  "periodYear": "Cette année",
+  "@periodYear": {
+    "description": "A period to filter by."
+  },
+  "dayFirst": "Premier jour",
+  "@dayFirst": {
+    "description": "Button that asks for the first day of a period."
+  },
+  "dayLast": "Dernier jour",
+  "@dayLast": {
+    "description": "Button that asks for the last day of a period."
+  },
+  "daysBetween": "Du {from} au {to}",
+  "@daysBetween": {
+    "description": "A period, its days included.",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "daysSince": "Depuis le {day}",
+  "@daysSince": {
+    "description": "A period without an end.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "daysUntil": "Jusqu’au {day}",
+  "@daysUntil": {
+    "description": "A period without a start.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "filterAmountHelp": "Sans signe, dans n’importe quelle devise.",
+  "@filterAmountHelp": {
+    "description": "Above the two amounts to filter by."
+  },
+  "amountLeast": "Au moins",
+  "@amountLeast": {
+    "description": "Field: the smallest amount looked for."
+  },
+  "amountMost": "Au plus",
+  "@amountMost": {
+    "description": "Field: the largest amount looked for."
+  },
+  "amountBetween": "De {least} à {most}",
+  "@amountBetween": {
+    "description": "A range of amounts, without a currency.",
+    "placeholders": {
+      "least": {
+        "type": "String"
+      },
+      "most": {
+        "type": "String"
+      }
+    }
+  },
+  "amountFrom": "{amount} ou plus",
+  "@amountFrom": {
+    "description": "A range of amounts, without a currency.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "amountUpTo": "{amount} ou moins",
+  "@amountUpTo": {
+    "description": "A range of amounts, without a currency.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "filterAmountWrong": "Un nombre, par exemple 12,50",
+  "@filterAmountWrong": {
+    "description": "Under a field that holds something else."
+  },
+  "gapFilterAmount": "Corrigez le montant",
+  "@gapFilterAmount": {
+    "description": "On the button that applies the filters, while it is off."
+  },
+  "filterAccount": "Compte",
+  "@filterAccount": {
+    "description": "Title of a part of the filters."
+  },
+  "filterCategory": "Catégorie",
+  "@filterCategory": {
+    "description": "Title of a part of the filters."
+  },
+  "filterStatus": "État",
+  "@filterStatus": {
+    "description": "Title of a part of the filters: what the bank confirmed."
+  },
+  "statusPending": "Pas encore sur un relevé",
+  "@statusPending": {
+    "description": "Of a transaction no statement showed yet."
+  },
+  "statusCleared": "Confirmée",
+  "@statusCleared": {
+    "description": "Of a transaction a statement or the user confirmed."
+  },
+  "statusReconciled": "Rapprochée",
+  "@statusReconciled": {
+    "description": "Of a transaction inside a statement whose balance agreed."
   }
 }

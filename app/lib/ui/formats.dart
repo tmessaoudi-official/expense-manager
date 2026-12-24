@@ -61,11 +61,24 @@ extension Formats on BuildContext {
   String shortDay(Day day, {required Day today}) {
     if (day == today) return texts.today;
     if (day == today.addDays(-1)) return texts.yesterday;
+    return dayInside(day, today: today);
+  }
+
+  /// The same in the middle of a sentence, where "today" would not fit.
+  String dayInside(Day day, {required Day today}) {
     final date = DateTime(day.year, day.month, day.day);
     return day.year == today.year
         ? DateFormat.MMMd(language).format(date)
         : DateFormat.yMMMd(language).format(date);
   }
+
+  /// A number that is not an amount of money, with the point of the language.
+  String number(Decimal value) => together(
+    '$value'.replaceFirst(
+      '.',
+      NumberFormat.decimalPattern(language).symbols.DECIMAL_SEP,
+    ),
+  );
 
   String currencyName(Currency currency) =>
       toBeginningOfSentenceCase(currencyInside(currency));

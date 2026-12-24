@@ -1906,6 +1906,180 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Comme pour toute adresse sur internet, ce service voit l’adresse de votre connexion.'**
   String get contactsWho;
+
+  /// Empties the search field, or the whole search when nothing was found.
+  ///
+  /// In fr, this message translates to:
+  /// **'Effacer la recherche'**
+  String get clearSearch;
+
+  /// Opens the page of filters, and its title.
+  ///
+  /// In fr, this message translates to:
+  /// **'Filtrer'**
+  String get filterButton;
+
+  /// Read aloud. Takes one filter away.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirer : {filter}'**
+  String removeFilter(String filter);
+
+  /// Above what a search found, over its totals.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{Une opération} other{{count} opérations}}'**
+  String foundCount(int count);
+
+  /// What was searched, its parts separated by dots.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune opération pour : {filter}'**
+  String foundNone(String filter);
+
+  /// Applies the filters.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir les opérations'**
+  String get filterShow;
+
+  /// Title of a part of the filters.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dates'**
+  String get filterDays;
+
+  /// A period to filter by.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce mois-ci'**
+  String get periodMonth;
+
+  /// A period to filter by.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le mois dernier'**
+  String get periodLastMonth;
+
+  /// A period to filter by.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette année'**
+  String get periodYear;
+
+  /// Button that asks for the first day of a period.
+  ///
+  /// In fr, this message translates to:
+  /// **'Premier jour'**
+  String get dayFirst;
+
+  /// Button that asks for the last day of a period.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dernier jour'**
+  String get dayLast;
+
+  /// A period, its days included.
+  ///
+  /// In fr, this message translates to:
+  /// **'Du {from} au {to}'**
+  String daysBetween(String from, String to);
+
+  /// A period without an end.
+  ///
+  /// In fr, this message translates to:
+  /// **'Depuis le {day}'**
+  String daysSince(String day);
+
+  /// A period without a start.
+  ///
+  /// In fr, this message translates to:
+  /// **'Jusqu’au {day}'**
+  String daysUntil(String day);
+
+  /// Above the two amounts to filter by.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sans signe, dans n’importe quelle devise.'**
+  String get filterAmountHelp;
+
+  /// Field: the smallest amount looked for.
+  ///
+  /// In fr, this message translates to:
+  /// **'Au moins'**
+  String get amountLeast;
+
+  /// Field: the largest amount looked for.
+  ///
+  /// In fr, this message translates to:
+  /// **'Au plus'**
+  String get amountMost;
+
+  /// A range of amounts, without a currency.
+  ///
+  /// In fr, this message translates to:
+  /// **'De {least} à {most}'**
+  String amountBetween(String least, String most);
+
+  /// A range of amounts, without a currency.
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} ou plus'**
+  String amountFrom(String amount);
+
+  /// A range of amounts, without a currency.
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} ou moins'**
+  String amountUpTo(String amount);
+
+  /// Under a field that holds something else.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un nombre, par exemple 12,50'**
+  String get filterAmountWrong;
+
+  /// On the button that applies the filters, while it is off.
+  ///
+  /// In fr, this message translates to:
+  /// **'Corrigez le montant'**
+  String get gapFilterAmount;
+
+  /// Title of a part of the filters.
+  ///
+  /// In fr, this message translates to:
+  /// **'Compte'**
+  String get filterAccount;
+
+  /// Title of a part of the filters.
+  ///
+  /// In fr, this message translates to:
+  /// **'Catégorie'**
+  String get filterCategory;
+
+  /// Title of a part of the filters: what the bank confirmed.
+  ///
+  /// In fr, this message translates to:
+  /// **'État'**
+  String get filterStatus;
+
+  /// Of a transaction no statement showed yet.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas encore sur un relevé'**
+  String get statusPending;
+
+  /// Of a transaction a statement or the user confirmed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Confirmée'**
+  String get statusCleared;
+
+  /// Of a transaction inside a statement whose balance agreed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rapprochée'**
+  String get statusReconciled;
 }
 
 class _AppLocalizationsDelegate

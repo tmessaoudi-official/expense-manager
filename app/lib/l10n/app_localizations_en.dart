@@ -1072,4 +1072,115 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get contactsWho =>
       'As with any address on the internet, this service sees the address of your connection.';
+
+  @override
+  String get clearSearch => 'Clear the search';
+
+  @override
+  String get filterButton => 'Filter';
+
+  @override
+  String removeFilter(String filter) {
+    return 'Remove: $filter';
+  }
+
+  @override
+  String foundCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count transactions',
+      one: 'One transaction',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String foundNone(String filter) {
+    return 'No transaction for: $filter';
+  }
+
+  @override
+  String get filterShow => 'Show the transactions';
+
+  @override
+  String get filterDays => 'Dates';
+
+  @override
+  String get periodMonth => 'This month';
+
+  @override
+  String get periodLastMonth => 'Last month';
+
+  @override
+  String get periodYear => 'This year';
+
+  @override
+  String get dayFirst => 'First day';
+
+  @override
+  String get dayLast => 'Last day';
+
+  @override
+  String daysBetween(String from, String to) {
+    return '$from to $to';
+  }
+
+  @override
+  String daysSince(String day) {
+    return 'Since $day';
+  }
+
+  @override
+  String daysUntil(String day) {
+    return 'Until $day';
+  }
+
+  @override
+  String get filterAmountHelp => 'Without a sign, in any currency.';
+
+  @override
+  String get amountLeast => 'At least';
+
+  @override
+  String get amountMost => 'At most';
+
+  @override
+  String amountBetween(String least, String most) {
+    return '$least to $most';
+  }
+
+  @override
+  String amountFrom(String amount) {
+    return '$amount or more';
+  }
+
+  @override
+  String amountUpTo(String amount) {
+    return '$amount or less';
+  }
+
+  @override
+  String get filterAmountWrong => 'A number, for example 12.50';
+
+  @override
+  String get gapFilterAmount => 'Correct the amount';
+
+  @override
+  String get filterAccount => 'Account';
+
+  @override
+  String get filterCategory => 'Category';
+
+  @override
+  String get filterStatus => 'State';
+
+  @override
+  String get statusPending => 'Not on a statement yet';
+
+  @override
+  String get statusCleared => 'Confirmed';
+
+  @override
+  String get statusReconciled => 'Reconciled';
 }

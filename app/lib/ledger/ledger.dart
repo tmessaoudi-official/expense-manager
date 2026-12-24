@@ -86,6 +86,19 @@ final entriesProvider = StreamProvider.autoDispose
       retry: _never,
     );
 
+typedef EntrySearch = ({int limit, EntryFilter filter});
+
+/// What a search finds (`LED-009`).
+// The type of a family is not exported.
+// ignore: specify_nonobvious_property_types
+final foundProvider = StreamProvider.autoDispose.family<Found, EntrySearch>(
+  (ref, search) => ref
+      .watch(storeProvider)
+      .entries
+      .watchFound(search.filter, limit: search.limit),
+  retry: _never,
+);
+
 /// What the first categories offered are chosen from.
 const EntryList recentEntries = (limit: 200, accountId: null);
 

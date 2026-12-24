@@ -70,6 +70,17 @@ Future<void> Function(WidgetTester) _path(List<Object> steps) =>
       }
     };
 
+/// Looks for [text] among the transactions, and for the amounts from 1 on.
+Future<void> _search(WidgetTester tester, String text) async {
+  await _path([_transactions, Icons.tune, TextField])(tester);
+  await tester.enterText(find.byType(TextField).first, '1');
+  await tapAndSettle(tester, find.byType(FilledButton));
+  await tester.enterText(find.byType(TextField), text);
+  await tester.pump(const Duration(milliseconds: 300));
+  await letLedgerWork(tester);
+  await tester.pumpAndSettle();
+}
+
 const IconData _profile = Icons.account_circle_outlined;
 const IconData _transactions = Icons.receipt_long_outlined;
 
@@ -114,6 +125,19 @@ final List<ScreenUnderTest> _currencyScreens = [
 final List<ScreenUnderTest> _ledgerScreens = [
   _filled('home, filled', []),
   _filled('transactions, filled', [_transactions]),
+  _filled('filters', [_transactions, Icons.tune]),
+  (
+    name: 'transactions, found',
+    view: StartView.ready,
+    ledger: fillTravels,
+    open: (tester) => _search(tester, 'dar'),
+  ),
+  (
+    name: 'transactions, nothing found',
+    view: StartView.ready,
+    ledger: fillLedger,
+    open: (tester) => _search(tester, 'introuvable'),
+  ),
   _filled('new entry', [Icons.add]),
   _filled('new entry, more', [Icons.add, Icons.expand_more]),
   _filled('categories to pick', [Icons.add, Icons.apps]),

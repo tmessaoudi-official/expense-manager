@@ -1077,4 +1077,115 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get contactsWho =>
       'Comme pour toute adresse sur internet, ce service voit l’adresse de votre connexion.';
+
+  @override
+  String get clearSearch => 'Effacer la recherche';
+
+  @override
+  String get filterButton => 'Filtrer';
+
+  @override
+  String removeFilter(String filter) {
+    return 'Retirer : $filter';
+  }
+
+  @override
+  String foundCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count opérations',
+      one: 'Une opération',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String foundNone(String filter) {
+    return 'Aucune opération pour : $filter';
+  }
+
+  @override
+  String get filterShow => 'Voir les opérations';
+
+  @override
+  String get filterDays => 'Dates';
+
+  @override
+  String get periodMonth => 'Ce mois-ci';
+
+  @override
+  String get periodLastMonth => 'Le mois dernier';
+
+  @override
+  String get periodYear => 'Cette année';
+
+  @override
+  String get dayFirst => 'Premier jour';
+
+  @override
+  String get dayLast => 'Dernier jour';
+
+  @override
+  String daysBetween(String from, String to) {
+    return 'Du $from au $to';
+  }
+
+  @override
+  String daysSince(String day) {
+    return 'Depuis le $day';
+  }
+
+  @override
+  String daysUntil(String day) {
+    return 'Jusqu’au $day';
+  }
+
+  @override
+  String get filterAmountHelp => 'Sans signe, dans n’importe quelle devise.';
+
+  @override
+  String get amountLeast => 'Au moins';
+
+  @override
+  String get amountMost => 'Au plus';
+
+  @override
+  String amountBetween(String least, String most) {
+    return 'De $least à $most';
+  }
+
+  @override
+  String amountFrom(String amount) {
+    return '$amount ou plus';
+  }
+
+  @override
+  String amountUpTo(String amount) {
+    return '$amount ou moins';
+  }
+
+  @override
+  String get filterAmountWrong => 'Un nombre, par exemple 12,50';
+
+  @override
+  String get gapFilterAmount => 'Corrigez le montant';
+
+  @override
+  String get filterAccount => 'Compte';
+
+  @override
+  String get filterCategory => 'Catégorie';
+
+  @override
+  String get filterStatus => 'État';
+
+  @override
+  String get statusPending => 'Pas encore sur un relevé';
+
+  @override
+  String get statusCleared => 'Confirmée';
+
+  @override
+  String get statusReconciled => 'Rapprochée';
 }

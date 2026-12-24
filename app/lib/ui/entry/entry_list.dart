@@ -14,11 +14,23 @@ import 'package:store/store.dart';
 /// The entries under the day they happened, the newest first (`SCR-006`). It
 /// reads more as the user goes down.
 class EntryListView extends ConsumerStatefulWidget {
-  const new({this.accountId, this.header, super.key});
+  const new({
+    this.accountId,
+    this.header,
+    this.filter = const EntryFilter(),
+    this.whenNoneFound,
+    super.key,
+  });
 
   /// Null for every account.
   final String? accountId;
   final Widget? header;
+
+  /// Shows what it finds instead, with what that comes to.
+  final EntryFilter filter;
+
+  /// Under the header when the [filter] finds nothing: it goes with one.
+  final Widget? whenNoneFound;
 
   @override
   ConsumerState<EntryListView> createState() => _EntryListViewState();
@@ -32,8 +44,36 @@ class _EntryListViewState extends ConsumerState<EntryListView> {
   /// What was shown before more was asked for, so that the list never blinks.
   List<Entry>? _last;
 
+  /// What [_last] answers: for a moment, still the filter before this one.
+  EntryFilter _answered = const EntryFilter();
+
+  /// Null when nothing was looked for.
+  Found? _found;
+
   /// Deleted here, and hidden before the ledger says so.
   final Set<String> _gone = {};
+
+  @override
+  void didUpdateWidget(EntryListView old) {
+    super.didUpdateWidget(old);
+    if (old.filter != widget.filter) _limit = _page;
+  }
+
+  /// The entries to show, or the error met.
+  AsyncValue<List<Entry>> _read() {
+    if (widget.filter.isEmpty) {
+      final list = ref.watch(
+        entriesProvider((limit: _limit, accountId: widget.accountId)),
+      );
+      if (list.hasValue) _found = null;
+      return list;
+    }
+    final search = ref.watch(
+      foundProvider((limit: _limit, filter: widget.filter)),
+    );
+    if (search.value case final found?) _found = found;
+    return search.whenData((found) => found.entries);
+  }
 
   Future<void> _delete(Entry entry) async {
     setState(() => _gone.add(entry.id!));
@@ -46,11 +86,10 @@ class _EntryListViewState extends ConsumerState<EntryListView> {
   @override
   Widget build(BuildContext context) {
     final texts = context.texts;
-    final list = ref.watch(
-      entriesProvider((limit: _limit, accountId: widget.accountId)),
-    );
+    final list = _read();
     if (list.value case final entries?) {
       _last = entries;
+      _answered = widget.filter;
       _gone.retainAll([for (final entry in entries) entry.id]);
     }
     final entries = [
@@ -60,18 +99,25 @@ class _EntryListViewState extends ConsumerState<EntryListView> {
     if (list.hasError) return Message(sentence: texts.notRead);
     if (_last == null) return const SizedBox.shrink();
     final today = ref.watch(todayProvider);
-    final rows = <Object>[?widget.header];
+    final rows = <Object>[
+      ?widget.header,
+      if (_found case final found? when found.count > 0) FoundSummary(found),
+    ];
     for (final (index, entry) in entries.indexed) {
       if (index == 0 || entries[index - 1].day != entry.day) {
         rows.add(entry.day);
       }
       rows.add(entry);
     }
-    if (entries.isEmpty) {
+    if (entries.isEmpty && !(_answered.isEmpty && widget.filter.isEmpty)) {
+      // Still a list: the field being typed in keeps its place.
+      if (_answered == widget.filter) rows.add(widget.whenNoneFound!);
+    } else if (entries.isEmpty) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ?widget.header,
+          // Nothing to look for in an empty ledger.
+          if (widget.accountId != null) ?widget.header,
           Expanded(
             child: Message(
               sentence: texts.transactionsEmpty,
@@ -88,6 +134,7 @@ class _EntryListViewState extends ConsumerState<EntryListView> {
     }
     return ListView.builder(
       padding: const EdgeInsets.only(bottom: 24),
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       itemCount: rows.length,
       itemBuilder: (context, index) {
         if (index > rows.length - 20 && _last!.length == _limit) {
@@ -121,6 +168,47 @@ class _EntryListViewState extends ConsumerState<EntryListView> {
           final header => header as Widget,
         };
       },
+    );
+  }
+}
+
+/// How many entries a search found, and what they come to in each currency.
+class FoundSummary extends StatelessWidget {
+  const new(this.found, {super.key});
+
+  final Found found;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = context.texts;
+    final style = Theme.of(context).textTheme.titleMedium;
+    int count(int Function(FilterTotal) of) =>
+        found.totals.fold(0, (sum, one) => sum + of(one));
+    final (estimated, unconverted) = (
+      count((one) => one.estimated),
+      count((one) => one.unconverted),
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // A screen reader says it when it changes.
+          Semantics(
+            liveRegion: true,
+            child: Text(texts.foundCount(found.count)),
+          ),
+          Wrap(
+            spacing: 24,
+            children: [
+              for (final one in found.totals)
+                MoneyText(one.total, withSign: true, style: style),
+            ],
+          ),
+          if (estimated > 0) Text(texts.holdsEstimates(estimated)),
+          if (unconverted > 0) Text(texts.holdsUnconverted(unconverted)),
+        ],
+      ),
     );
   }
 }

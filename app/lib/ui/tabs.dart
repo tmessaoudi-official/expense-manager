@@ -1,6 +1,6 @@
 import 'package:expense_manager/l10n/app_localizations.dart';
-import 'package:expense_manager/ui/entry/entry_list.dart';
 import 'package:expense_manager/ui/entry/entry_screen.dart';
+import 'package:expense_manager/ui/entry/transactions_view.dart';
 import 'package:expense_manager/ui/home_screen.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/message.dart';
@@ -54,7 +54,7 @@ class TabScreen extends StatelessWidget {
       ),
       body: switch (tab) {
         AppTab.home => const HomeView(),
-        AppTab.transactions => const EntryListView(),
+        AppTab.transactions => const TransactionsView(),
         AppTab.plan => Message(sentence: texts.planEmpty),
         AppTab.insights => _Empty(
           texts.insightsEmpty,

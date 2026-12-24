@@ -45,6 +45,7 @@ void main() {
       'colourOrange',
       'colourIndigo',
       'rateIs',
+      'filterDays',
     };
     expect({
       for (final key in french.keys)
