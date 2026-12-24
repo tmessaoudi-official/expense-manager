@@ -1,6 +1,6 @@
 import 'dart:io';
-import 'dart:typed_data';
 
+import 'package:drift/drift.dart' hide isNull;
 import 'package:sqlite3/sqlite3.dart';
 import 'package:store/src/database.dart';
 import 'package:store/src/opening/cipher.dart';
@@ -93,6 +93,14 @@ void main() {
       final opening = await open(folder, vault) as StoreOpened;
       expect(opening.isFirstRun, isTrue);
       expect(vault.written, [keyOf(1)]);
+    });
+
+    test('creates nothing when the phone keeps the old key', () async {
+      vault
+        ..reading = KeyFound(keyOf(7))
+        ..forgets = true;
+      expect(await open(folder, vault), recovery(RecoveryReason.keyNotKept));
+      expect(folder.listSync(), isEmpty);
     });
 
     for (final name in [
@@ -316,6 +324,71 @@ void main() {
       StoreDatabase(db).customSelect('SELECT 1').get(),
       throwsA(isA<FileDoesNotOpen>()),
     );
+  });
+
+  group('no value of the user is in the error of', () {
+    const secret = 'Amina, 1 250 EUR';
+    // It is not JSON, and the message of SQLite repeats it.
+    const refused = 'SELECT json(?)';
+    late StoreDatabase db;
+    setUp(() async {
+      db = StoreDatabase(
+        openEncrypted(
+          file(database),
+          keyOf(1),
+          newestVersion: StoreDatabase.newestVersion,
+          mayMigrate: true,
+          mayCreate: true,
+        ),
+      );
+      addTearDown(db.close);
+      await db.customSelect('SELECT 1').get();
+    });
+
+    for (final (name, run) in <(String, Future<void> Function(QueryExecutor))>[
+      ('a select', (db) => db.runSelect(refused, [secret])),
+      ('an insert', (db) => db.runInsert(refused, [secret])),
+      ('an update', (db) => db.runUpdate(refused, [secret])),
+      ('a delete', (db) => db.runDelete(refused, [secret])),
+      ('another statement', (db) => db.runCustom(refused, [secret])),
+      (
+        'a batch',
+        (db) => db.runBatched(
+          BatchedStatements(
+            [refused],
+            [
+              ArgumentsForBatchedStatement(0, [secret]),
+            ],
+          ),
+        ),
+      ),
+    ]) {
+      test(name, () async {
+        await expectLater(
+          run(db.executor),
+          throwsA(
+            isA<StoreFailure>()
+                .having((error) => error.code, 'code', 1)
+                .having((error) => '$error', 'text', isNot(contains(secret))),
+          ),
+        );
+      });
+    }
+
+    test('the end of a transaction', () async {
+      await expectLater(
+        db.transaction(() async {
+          await db.customStatement('PRAGMA defer_foreign_keys = ON');
+          await db.customStatement(
+            'INSERT INTO payee (id, household_id, display_name, created_at, '
+            "updated_at) VALUES ('${owner.id}', '${owner.householdId}', ?, 0, "
+            '0)',
+            [secret],
+          );
+        }),
+        throwsA(isA<StoreFailure>().having((error) => error.code, 'code', 787)),
+      );
+    });
   });
 
   test('every connection is set up the same way', () async {
