@@ -77,11 +77,14 @@ void main() {
     );
   });
 
-  test('refuses a Gradle download with no checksum', () {
-    expect(
-      withChange(gradleWrapper, 'distributionSha256Sum=', '#'),
-      contains(contains('checksum')),
-    );
+  test('refuses a Gradle download with no checksum, or half of one', () {
+    for (final other in ['#', 'distributionSha256Sum=\n#']) {
+      expect(
+        withChange(gradleWrapper, 'distributionSha256Sum=', other),
+        contains(contains('checksum')),
+        reason: other,
+      );
+    }
   });
 
   test('refuses a system backup of the app data', () {
@@ -137,6 +140,24 @@ void main() {
       withChange(backupRules, 'device-transfer>', 'other>'),
       contains(contains('device-transfer')),
     );
+    for (final (from, to) in [
+      ('<exclude domain="file" />', '<exclude domain="file" path="cache"/>'),
+      ('<exclude domain="external" />', ''),
+      ('<exclude domain="device_file" />', ''),
+      (
+        '<exclude domain="root" />',
+        '<exclude domain="root" /><include domain="file" path="ledger" />',
+      ),
+      ('<cloud-backup>', '<cloud-backup></cloud-backup><cloud-backup>'),
+    ]) {
+      expect(withChange(backupRules, from, to), isNotEmpty, reason: to);
+    }
+  });
+
+  test('refuses another program in place of the Gradle wrapper', () {
+    final jar = File(gradleWrapperJar).readAsBytesSync();
+    expect(checkWrapper(jar), isEmpty);
+    expect(checkWrapper([...jar, 0]), hasLength(1));
   });
 
   test('refuses a native library that the specification does not name', () {
@@ -153,6 +174,35 @@ void main() {
         contains(contains(library)),
         reason: library,
       );
+    }
+  });
+
+  test('refuses a native library written in any other way', () {
+    for (final line in [
+      'implementation(group = "com.a", name = "b", version = "1.0")',
+      'implementation(platform("com.google.firebase:firebase-bom"))',
+      'implementation(libs.firebase)',
+      'implementation(files("libs/a.aar"))',
+      'if (true) { implementation(libs.firebase) }',
+    ]) {
+      expect(
+        withChange(appGradle, 'dependencies {', 'dependencies {\n    $line'),
+        contains(contains('write each library')),
+        reason: line,
+      );
+    }
+    for (final path in [appGradle, rootGradle, gradleSettings]) {
+      for (final line in [
+        'buildscript { dependencies { classpath(libs.google) } }',
+        'dependencies.add("implementation", libs.firebase)',
+      ]) {
+        final changed = {...files, path: '${files[path]}\n$line\n'};
+        expect(
+          checkPlatforms(changed),
+          contains(contains('write each library')),
+          reason: '$path: $line',
+        );
+      }
     }
   });
 

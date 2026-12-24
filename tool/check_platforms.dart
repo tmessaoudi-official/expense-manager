@@ -4,10 +4,19 @@ library;
 
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
+
 const spec = 'docs/spec/06-architecture.md';
 const appGradle = 'app/android/app/build.gradle.kts';
 const gradleSettings = 'app/android/settings.gradle.kts';
+const rootGradle = 'app/android/build.gradle.kts';
 const gradleWrapper = 'app/android/gradle/wrapper/gradle-wrapper.properties';
+const gradleWrapperJar = 'app/android/gradle/wrapper/gradle-wrapper.jar';
+
+/// What Gradle publishes for the wrapper of the version of §2, at
+/// services.gradle.org/distributions/gradle-9.5.0-wrapper.jar.sha256.
+const _wrapperSha256 =
+    '497c8c2a7e5031f6aa847f88104aa80a93532ec32ee17bdb8d1d2f67a194a9c7';
 const manifest = 'app/android/app/src/main/AndroidManifest.xml';
 const backupRules =
     'app/android/app/src/main/res/xml/data_extraction_rules.xml';
@@ -16,6 +25,7 @@ const List<String> platformFiles = [
   spec,
   appGradle,
   gradleSettings,
+  rootGradle,
   gradleWrapper,
   manifest,
   backupRules,
@@ -47,6 +57,51 @@ String _withoutComments(String path, String text) => switch (path) {
   ),
   _ => text,
 };
+
+/// Everything Android could copy to a cloud or to another phone.
+const _domains = {
+  'root', 'file', 'database', 'sharedpref', 'external', //
+  'device_root', 'device_file', 'device_database', 'device_sharedpref',
+};
+
+/// Whether [section] leaves out every domain, whole, and lets nothing in.
+bool _leavesOutAll(String section) {
+  final tags = {
+    for (final tag in RegExp('<[^>]*>').allMatches(section))
+      tag[0]!.replaceAll(RegExp(r'\s+(?=/>)'), ''),
+  };
+  final wanted = {for (final d in _domains) '<exclude domain="$d"/>'};
+  return tags.length == wanted.length && tags.containsAll(wanted);
+}
+
+/// The lines of every `dependencies` block of a Gradle file, and the places
+/// that name one without opening it.
+Iterable<String> _dependencies(String gradle) sync* {
+  for (final match in RegExp(
+    r'\bdependencies\b\s*(\{|.*)',
+  ).allMatches(gradle)) {
+    if (match[1] != '{') {
+      yield match[0]!;
+      continue;
+    }
+    var end = match.end;
+    for (var depth = 1; depth > 0 && end < gradle.length; end++) {
+      if (gradle[end] == '{') depth++;
+      if (gradle[end] == '}') depth--;
+    }
+    yield* gradle
+        .substring(match.end, end - 1)
+        .split('\n')
+        .map((line) => line.trim())
+        .where((line) => line.isNotEmpty);
+  }
+}
+
+/// The wrapper is a program that runs on every machine that builds.
+List<String> checkWrapper(List<int> jar) => [
+  if ('${sha256.convert(jar)}' != _wrapperSha256)
+    '$gradleWrapperJar is not the one Gradle publishes',
+];
 
 List<String> checkPlatforms(Map<String, String> sources) {
   final files = sources.map(
@@ -138,21 +193,28 @@ List<String> checkPlatforms(Map<String, String> sources) {
     'the transfer to a new phone must be ruled out too',
   );
   for (final way in ['cloud-backup', 'device-transfer']) {
-    final rules = RegExp('<$way>([\\s\\S]*?)</$way>')
-        .firstMatch(files[backupRules]!)?[1];
-    for (final domain in ['root', 'file', 'database', 'sharedpref']) {
-      if (rules == null || !rules.contains('<exclude domain="$domain"')) {
-        problems.add('$backupRules: $way must leave out $domain');
-      }
+    final sections = RegExp('<$way>([\\s\\S]*?)</$way>')
+        .allMatches(files[backupRules]!)
+        .toList();
+    if (sections.length != 1 || !_leavesOutAll(sections.single[1]!)) {
+      problems.add('$backupRules: $way must leave out each domain, whole');
     }
   }
-  for (final match in RegExp(
-    r'''["']([\w.-]+:[\w.-]+):([^"']+)["']''',
-  ).allMatches(files[appGradle]!)) {
-    if (!chapter.contains('${match[1]}:${match[2]}')) {
-      problems.add(
-        '$appGradle: ${match[0]} is not in $spec §2, native libraries',
-      );
+  for (final path in [appGradle, rootGradle, gradleSettings]) {
+    for (final match in RegExp(
+      r'''["']([\w.-]+:[\w.-]+):([^"']+)["']''',
+    ).allMatches(files[path]!)) {
+      if (!chapter.contains('${match[1]}:${match[2]}')) {
+        problems.add('$path: ${match[0]} is not in $spec §2, native libraries');
+      }
+    }
+    for (final line in _dependencies(files[path]!)) {
+      if (!RegExp(r'^\w+\("[\w.-]+:[\w.-]+:[\w.+-]+"\)$').hasMatch(line)) {
+        problems.add(
+          '$path: $line: write each library as kind("group:name:version"), '
+          'on its own line',
+        );
+      }
     }
   }
   for (final type in ['debug', 'profile', 'release']) {
@@ -174,9 +236,12 @@ List<String> checkPlatforms(Map<String, String> sources) {
 }
 
 void main() {
-  final problems = checkPlatforms({
-    for (final path in platformFiles) path: File(path).readAsStringSync(),
-  })..forEach(stderr.writeln);
+  final problems = [
+    ...checkPlatforms({
+      for (final path in platformFiles) path: File(path).readAsStringSync(),
+    }),
+    ...checkWrapper(File(gradleWrapperJar).readAsBytesSync()),
+  ]..forEach(stderr.writeln);
   stdout.writeln('check_platforms: ${problems.length} problem(s)');
   if (problems.isNotEmpty) exitCode = 1;
 }
