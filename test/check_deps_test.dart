@@ -190,6 +190,34 @@ packages:
     );
   });
 
+  test('reads the members of the workspace from its own list', () {
+    const root = 'environment:\n  flutter: 3.50.3\n';
+    const members = ['pubspec.yaml', 'app/pubspec.yaml', 'x/y/pubspec.yaml'];
+    expect(pubspecPaths('${root}workspace:\n  - app\n  - x/y\n'), members);
+    expect(pubspecPaths('${root}workspace: [app, x/y]\n'), members);
+  });
+
+  test('refuses a package that nobody said what it may depend on', () {
+    expect(
+      checkDeps(
+        pins: readPins(_table),
+        locked: const {},
+        pubspecs: {
+          'app/pubspec.yaml': _app,
+          'packages/extra/pubspec.yaml':
+              'name: extra\nenvironment:\n  sdk: 3.14.3\n',
+        },
+      ),
+      ['packages/extra/pubspec.yaml: extra is a new package: $newPackage'],
+    );
+  });
+
+  test('refuses a package of this repository with a version', () {
+    expect(_check(app: _app.replaceFirst('engines: any', 'engines: 1.0.0')), [
+      'app/pubspec.yaml: engines must be "any"',
+    ]);
+  });
+
   test('fails loudly when the table cannot be found', () {
     expect(() => readPins('no table here'), throwsFormatException);
   });

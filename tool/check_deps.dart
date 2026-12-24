@@ -5,11 +5,14 @@ library;
 import 'dart:io';
 
 const architecture = 'docs/spec/06-architecture.md';
-const pubspecPaths = [
+
+/// The pubspec of the workspace, [root], and the one of each of its members.
+List<String> pubspecPaths(String root) => [
   'pubspec.yaml',
-  'app/pubspec.yaml',
-  'packages/engines/pubspec.yaml',
-  'packages/store/pubspec.yaml',
+  for (final member in RegExp(
+    r'[^\s,\[\]-][^\s,\[\]]*',
+  ).allMatches(_sections(root)['workspace']?[''] ?? ''))
+    '${member[0]}/pubspec.yaml',
 ];
 
 /// The packages of this repository. They have no version of their own.
@@ -18,7 +21,12 @@ const _own = {'engines', 'store', 'expense_manager'};
 /// The packages that come with Flutter, let through where Flutter is allowed.
 const _flutterSdk = {'flutter', 'flutter_localizations', 'flutter_test'};
 
-/// All a package may name, to run or to test. `app` may name anything.
+/// These may name anything that is in the table.
+const _free = {'expense_manager', 'expense_manager_workspace'};
+
+const newPackage = 'say in tool/check_deps.dart what it may depend on';
+
+/// All the other packages may name, to run or to test.
 const Map<String, Set<String>> _allowed = {
   'engines': {'decimal', 'intl', 'rrule', 'timezone', 'crypto', 'test'},
   'store': {
@@ -84,6 +92,7 @@ Map<String, Map<String, String>> _sections(String pubspec) {
     if (indent == 0) {
       section = colon < 0 ? text : text.substring(0, colon);
       sections[section] = {};
+      name = '';
       if (colon >= 0) sections[section]![''] = text.substring(colon + 1).trim();
     } else if (indent == 2 && colon > 0) {
       name = text.substring(0, colon);
@@ -126,6 +135,9 @@ List<String> checkDeps({
   pubspecs.forEach((path, content) {
     final sections = _sections(content);
     final self = sections['name']?[''] ?? '';
+    if (!_free.contains(self) && !_allowed.containsKey(self)) {
+      problems.add('$path: $self is a new package: $newPackage');
+    }
     final environment = sections['environment'] ?? {};
     if (environment['sdk'] != pins.dart) {
       problems.add('$path: sdk must be ${pins.dart}');
@@ -177,20 +189,22 @@ List<String> checkDeps({
   return problems;
 }
 
-List<String> checkProject(String root) => checkDeps(
-  pins: readPins(File('$root/$architecture').readAsStringSync()),
-  pubspecs: {
-    for (final path in pubspecPaths)
-      path: File('$root/$path').readAsStringSync(),
-  },
-  locked: readLock(File('$root/pubspec.lock').readAsStringSync()),
-  overrideFiles: [
-    for (final path in pubspecPaths)
-      if (path.replaceFirst('pubspec.yaml', 'pubspec_overrides.yaml')
-          case final file when File('$root/$file').existsSync())
-        file,
-  ],
-);
+List<String> checkProject(String root) {
+  final paths = pubspecPaths(File('$root/pubspec.yaml').readAsStringSync());
+  return checkDeps(
+    pins: readPins(File('$root/$architecture').readAsStringSync()),
+    pubspecs: {
+      for (final path in paths) path: File('$root/$path').readAsStringSync(),
+    },
+    locked: readLock(File('$root/pubspec.lock').readAsStringSync()),
+    overrideFiles: [
+      for (final path in paths)
+        if (path.replaceFirst('pubspec.yaml', 'pubspec_overrides.yaml')
+            case final file when File('$root/$file').existsSync())
+          file,
+    ],
+  );
+}
 
 void main() {
   final problems = checkProject(Directory.current.path)
