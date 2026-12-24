@@ -25,6 +25,7 @@ code() {
   step dart run tool/check_private_files.dart
   step dart run tool/check_network.dart
   step dart run tool/check_engine_code.dart
+  step dart run tool/check_one_currency.dart
   step dart run tool/check_vectors.dart
   step dart run tool/check_tables.dart
   step dart run tool/check_store.dart

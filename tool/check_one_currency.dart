@@ -1,0 +1,260 @@
+/// Refuses code that adds amounts without looking at their currency, outside
+/// the money type and the conversion engine (`CUR-001` acceptance 3).
+///
+/// Two `Money` of different currencies already refuse to be added when the
+/// code runs. The silent way is to add their minor units, in Dart or in the
+/// database, so that is what is looked for. A value passed through a function
+/// or a field of another name is not followed.
+library;
+
+import 'dart:io';
+
+import 'package:analyzer/dart/analysis/utilities.dart';
+import 'package:analyzer/dart/ast/ast.dart';
+import 'package:analyzer/dart/ast/token.dart';
+import 'package:analyzer/dart/ast/visitor.dart';
+
+const folders = ['packages/engines/lib', 'packages/store/lib', 'app/lib'];
+
+/// Where minor units may be added: the type that compares the currencies, and
+/// the engine that converts them.
+const allowed = [
+  'packages/engines/lib/src/money/money.dart',
+  'packages/engines/lib/src/fx/',
+];
+
+/// Written at the end of a line that adds amounts known to share a currency.
+const exemption = '// one currency:';
+
+const _message =
+    'amounts are added without their currency: add Money, or end the line with '
+    '"$exemption <reason>"';
+
+final _reason = RegExp('${RegExp.escape(exemption)} *[^ ]');
+final _amountName = RegExp(r'(^m|M)inor$');
+final _sumInSql = RegExp(
+  r'\b(sum|total|avg)\s*\([^)]*minor\b|\bminor\s*[-+]|_minor\s*[-+]|'
+  r'[-+]\s*(\w+\.)?\w*_?minor\b',
+  caseSensitive: false,
+);
+
+List<String> checkOneCurrency(String path, String source) {
+  if (allowed.any(path.startsWith)) return const [];
+  final parsed = parseString(content: source, path: path);
+  final names = _Names();
+  parsed.unit.accept(names);
+  final visitor = _Visitor(names.found);
+  parsed.unit.accept(visitor);
+  final lines = source.split('\n');
+  final problems = <int>{
+    for (final offset in visitor.found)
+      parsed.lineInfo.getLocation(offset).lineNumber,
+  }.where((line) => !_reason.hasMatch(lines[line - 1])).toList()..sort();
+  return [for (final line in problems) '$path:$line: $_message'];
+}
+
+/// Whether [node] is the bare number of an amount. [names] are the variables
+/// that hold one.
+bool _isAmount(Expression? node, Set<String> names) {
+  bool isAmount(Expression? part) => _isAmount(part, names);
+  bool named(String name) => _amountName.hasMatch(name) || names.contains(name);
+  return switch (node) {
+    SimpleIdentifier(:final name) => named(name),
+    PrefixedIdentifier(:final identifier) => _amountName.hasMatch(
+      identifier.name,
+    ),
+    PropertyAccess(:final propertyName) => _amountName.hasMatch(
+      propertyName.name,
+    ),
+    ParenthesizedExpression(:final expression) => isAmount(expression),
+    PostfixExpression(:final operand) => isAmount(operand),
+    PrefixExpression(:final operand) => isAmount(operand),
+    ConditionalExpression(:final thenExpression, :final elseExpression) =>
+      isAmount(thenExpression) || isAmount(elseExpression),
+    BinaryExpression(:final leftOperand, :final operator, :final rightOperand)
+        when _carries.contains(operator.type) =>
+      isAmount(leftOperand) || isAmount(rightOperand),
+    MethodInvocation(:final target, :final methodName, :final argumentList) =>
+      methodName.name == 'abs' && isAmount(target) ||
+          '$target.${methodName.name}' == 'BigInt.from' &&
+              argumentList.arguments.any(
+                (one) => one is Expression && isAmount(one),
+              ),
+    _ => false,
+  };
+}
+
+/// What leaves an amount an amount.
+const Set<TokenType> _carries = {
+  TokenType.QUESTION_QUESTION, TokenType.STAR, //
+  TokenType.TILDE_SLASH, TokenType.PERCENT,
+};
+const Set<TokenType> _adds = {TokenType.PLUS, TokenType.MINUS};
+
+/// The variables that are given the bare number of an amount.
+final class _Names extends RecursiveAstVisitor<void> {
+  final Set<String> found = {};
+
+  @override
+  void visitVariableDeclaration(VariableDeclaration node) {
+    if (_isAmount(node.initializer, found)) found.add(node.name.lexeme);
+    super.visitVariableDeclaration(node);
+  }
+}
+
+final class _Visitor extends RecursiveAstVisitor<void> {
+  new(this._names);
+
+  final Set<String> _names;
+  final List<int> found = [];
+
+  @override
+  void visitBinaryExpression(BinaryExpression node) {
+    if (_adds.contains(node.operator.type) &&
+        (_isAmount(node.leftOperand, _names) ||
+            _isAmount(node.rightOperand, _names))) {
+      found.add(node.operator.offset);
+    }
+    super.visitBinaryExpression(node);
+  }
+
+  @override
+  void visitAssignmentExpression(AssignmentExpression node) {
+    final adds =
+        node.operator.type == TokenType.PLUS_EQ ||
+        node.operator.type == TokenType.MINUS_EQ;
+    if (adds &&
+        (_isAmount(node.leftHandSide, _names) ||
+            _isAmount(node.rightHandSide, _names))) {
+      found.add(node.operator.offset);
+    }
+    super.visitAssignmentExpression(node);
+  }
+
+  @override
+  void visitMethodInvocation(MethodInvocation node) {
+    final target = node.target;
+    final holds = _isAmount(target, _names) || _Amounts.anyIn(target, _names);
+    final adds = switch (node.methodName.name) {
+      'sum' || 'total' => true,
+      'reduce' || 'fold' => _Adds.anyIn(node.argumentList),
+      _ => false,
+    };
+    if (holds && adds) found.add(node.methodName.offset);
+    super.visitMethodInvocation(node);
+  }
+
+  @override
+  void visitPropertyAccess(PropertyAccess node) {
+    if (node.propertyName.name == 'sum' &&
+        _Amounts.anyIn(node.target, _names)) {
+      found.add(node.propertyName.offset);
+    }
+    super.visitPropertyAccess(node);
+  }
+
+  void _text(StringLiteral node, String? text) {
+    if (text != null && _sumInSql.hasMatch(text)) found.add(node.offset);
+  }
+
+  @override
+  void visitSimpleStringLiteral(SimpleStringLiteral node) {
+    if (node.parent is! AdjacentStrings) _text(node, node.value);
+    super.visitSimpleStringLiteral(node);
+  }
+
+  @override
+  void visitStringInterpolation(StringInterpolation node) {
+    if (node.parent is! AdjacentStrings) _text(node, _plain(node));
+    super.visitStringInterpolation(node);
+  }
+
+  @override
+  void visitAdjacentStrings(AdjacentStrings node) {
+    _text(node, node.strings.map(_plain).join());
+    super.visitAdjacentStrings(node);
+  }
+}
+
+/// The words of a text, with a space for what is filled in later.
+String _plain(StringLiteral node) => switch (node) {
+  SimpleStringLiteral(:final value) => value,
+  StringInterpolation(:final elements) => [
+    for (final part in elements)
+      if (part is InterpolationString) part.value else ' ',
+  ].join(),
+  AdjacentStrings(:final strings) => strings.map(_plain).join(),
+};
+
+/// A list of bare amounts: made by a closure, or written out.
+final class _Amounts extends RecursiveAstVisitor<void> {
+  new(this._names);
+
+  static bool anyIn(AstNode? node, Set<String> names) {
+    final visitor = _Amounts(names);
+    node?.accept(visitor);
+    return visitor._found;
+  }
+
+  final Set<String> _names;
+  bool _found = false;
+
+  @override
+  void visitExpressionFunctionBody(ExpressionFunctionBody node) {
+    _found = _found || _isAmount(node.expression, _names);
+    super.visitExpressionFunctionBody(node);
+  }
+
+  @override
+  void visitForElement(ForElement node) {
+    final body = node.body;
+    _found = _found || body is Expression && _isAmount(body, _names);
+    super.visitForElement(node);
+  }
+
+  @override
+  void visitListLiteral(ListLiteral node) {
+    _found =
+        _found ||
+        node.elements.any((one) => one is Expression && _isAmount(one, _names));
+    super.visitListLiteral(node);
+  }
+}
+
+final class _Adds extends RecursiveAstVisitor<void> {
+  static bool anyIn(AstNode node) {
+    final visitor = _Adds();
+    node.accept(visitor);
+    return visitor._found;
+  }
+
+  bool _found = false;
+
+  @override
+  void visitBinaryExpression(BinaryExpression node) {
+    _found = _found || _adds.contains(node.operator.type);
+    super.visitBinaryExpression(node);
+  }
+}
+
+void main() {
+  final files = [
+    for (final folder in folders)
+      ...Directory(folder)
+          .listSync(recursive: true)
+          .whereType<File>()
+          .where(
+            (file) =>
+                file.path.endsWith('.dart') && !file.path.endsWith('.g.dart'),
+          ),
+  ];
+  final problems = [
+    for (final file in files)
+      ...checkOneCurrency(file.path, file.readAsStringSync()),
+  ]..forEach(stderr.writeln);
+  stdout.writeln(
+    'check_one_currency: ${problems.length} problem(s) in '
+    '${files.length} files',
+  );
+  if (problems.isNotEmpty || files.isEmpty) exitCode = 1;
+}

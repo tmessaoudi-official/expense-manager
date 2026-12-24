@@ -212,7 +212,7 @@ final class AccountRepository {
   Future<Map<String, ({DayTotal total, int estimated, int unconverted})>>
   _movedUntil(Day day) async {
     final table = _db.transactionTable;
-    final sum = table.amountMinor.sum();
+    final sum = table.amountMinor.sum(); // one currency: grouped by it below
     Expression<int> count(FxStatus status) =>
         table.id.count(filter: table.fxStatus.equalsValue(status));
     final estimated = count(FxStatus.estimated);

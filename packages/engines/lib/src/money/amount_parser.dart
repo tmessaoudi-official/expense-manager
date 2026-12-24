@@ -471,7 +471,7 @@ final class _Reader {
 }
 
 _Reading _twoParts(_Reading major, String small, int places) => (
-  minor: major.minor + BigInt.parse(small),
+  minor: major.minor + BigInt.parse(small), // one currency: one typed number
   isAmbiguous: major.isAmbiguous,
   hasDecimals: true,
 );

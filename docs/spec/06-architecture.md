@@ -104,6 +104,7 @@ app                Flutter: screens, state, platform channels, network; depends 
 | `engines` depends on neither Flutter, drift nor http (`NFR-003`) | Its `pubspec.yaml`, checked by `tool/check_deps.dart` |
 | Engines take `today`, "now", the time zone and new identifiers as inputs. They never read the clock | A lint that bans `DateTime.now` outside `app` |
 | Money is a value type: minor units and a currency. It has no conversion to `double` | The type has no such member; a lint bans `double` in `engines` for amounts and rates |
+| Two currencies are never added outside the conversion engine (`CUR-001` acceptance 3) | `Money` refuses it when the code runs. `tool/check_one_currency.dart` refuses code, in Dart or in a query, that adds the bare minor units |
 | Only `store` writes to the database. A change that touches several rows is one transaction (`NFR-004`) | Repositories are the only public surface of `store` |
 | Only one file in `app` creates a network client | §7 |
 | A screen shows engine results and holds no calculation of its own | Review, and golden tests that feed fixed results |
