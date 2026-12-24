@@ -54,26 +54,22 @@ void main() {
       phone: const Size(412, 1600),
       ledger: (store) async {
         await fillTravels(store);
-        for (final (name, convertibility) in [
-          ('Ancien bloqué', Convertibility.blocked),
-        ]) {
-          await store.accounts.archive(
-            await store.accounts.save(
-              Account(
-                name: name,
-                type: AccountType.current,
-                country: 'TN',
-                opening: Money(5000, Currency.of('TND')),
-                openingDay: Day(2026, 12, 1),
-                convertibility: convertibility,
-              ),
-              testChange(),
-            ),
-            testChange(),
-          );
-        }
+        final old = await store.accounts.save(
+          Account(
+            name: 'Ancien bloqué',
+            type: AccountType.current,
+            country: 'FR',
+            // Beside the savings: their total is told, and what it holds.
+            opening: Money(5000, Currency.of('EUR')),
+            openingDay: Day(2026, 12, 1),
+            convertibility: Convertibility.blocked,
+          ),
+          testChange(),
+        );
+        await store.accounts.archive(old, testChange());
       },
     );
+    expect(says('en tout, épargne et dettes comprises'), findsOneWidget);
     expect(says('bloqué'), findsNothing);
   });
 

@@ -299,7 +299,8 @@ void main() {
     });
 
     test('are asked again once a clock that ran ahead is set right', () async {
-      network.answer = ratesOf({'EURTND': '3.3353'}, ['2026-12-18']);
+      // No table comes, so it is the same question each time.
+      network.answer = ratesOf({}, []);
       final open = refresher();
       for (final (hour, questions) in [(22, 1), (17, 2), (18, 2)]) {
         now = DateTime.utc(2026, 12, 22, hour);
