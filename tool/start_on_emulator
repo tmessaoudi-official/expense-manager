@@ -24,6 +24,32 @@ echo "The database starts with $first"
 start_and_expect "Add an account to see what you can spend."
 [ "$(header)" = "$first" ] || die "The second start made a new database."
 
+# The daily task, with the app closed. The system would run it in a day, so the clock moves on and it is asked now.
+"$adb" shell input keyevent KEYCODE_HOME
+for _ in $(seq 15); do
+  "$adb" shell am kill "$name" # unlike "force-stop", it leaves the task in place
+  [ -n "$("$adb" shell pidof "$name" || true)" ] || break
+  sleep 1
+done
+[ -z "$("$adb" shell pidof "$name" || true)" ] || die "The app is still running."
+journal=$data/files/ledger/ledger.db-wal
+"$adb" shell ls "$journal" >/dev/null || die "The killed app left no journal, so its absence would prove nothing."
+"$adb" shell settings put global auto_time 0
+"$adb" shell "date $(date -u -d '+2 days' +%m%d%H%M%Y.%S)" >/dev/null
+job=$("$adb" shell dumpsys jobscheduler | grep -oE "JOB #u0a[0-9]+/[0-9]+: [0-9a-f]+ $name/" | head -n 1 |
+  sed -E 's|.*/([0-9]+): .*|\1|')
+[ -n "$job" ] || die "The app asked for no daily task."
+"$adb" shell cmd jobscheduler run -f "$name" "$job"
+for _ in $(seq 30); do
+  if "$adb" logcat -d -v brief | grep -q "Worker result SUCCESS"; then break; fi
+  sleep 2
+done
+"$adb" logcat -d -v brief >logcat.txt
+grep -q "Worker result SUCCESS" logcat.txt || die "The daily task did not end well."
+# Who closes the ledger last tidies its journal away: the task read the key, opened the ledger and closed it.
+if "$adb" shell ls "$journal" >/dev/null 2>&1; then die "The daily task did not open the ledger."; fi
+echo "The daily task ran with the app closed"
+
 # Without the key, the app says so and leaves the file alone.
 "$adb" shell am force-stop "$name"
 "$adb" shell rm -r "$data/shared_prefs"

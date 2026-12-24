@@ -1,0 +1,137 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/platform/rate_client.dart';
+import 'package:expense_manager/start/daily.dart';
+import 'package:expense_manager/start/start.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:store/store.dart';
+
+import '../ledger_fixture.dart';
+import '../phone.dart';
+import '../rates/network.dart';
+
+final class _Vault implements KeyVault {
+  KeyReading reading = const KeyAbsent();
+  bool isBroken = false;
+
+  @override
+  Future<KeyReading> read() async =>
+      isBroken ? throw StateError('Livret 5200') : reading;
+
+  @override
+  Future<void> write(Uint8List key) async => reading = KeyFound(key);
+}
+
+/// What the system does once a day with the app closed
+/// (docs/spec/06-architecture.md §8). A real encrypted file, as on a phone.
+void main() {
+  late Directory folder;
+  late _Vault vault;
+  late RecordingNetwork network;
+
+  setUp(() {
+    folder = Directory.systemTemp.createTempSync('daily');
+    vault = _Vault();
+    network = RecordingNetwork();
+  });
+  tearDown(() => folder.deleteSync(recursive: true));
+
+  ProviderContainer phone({bool isInBackground = false}) => ProviderContainer(
+    overrides: [
+      ledgerFolderProvider.overrideWithValue(Future.syncValue(folder)),
+      keyVaultProvider.overrideWithValue(vault),
+      networkProvider.overrideWithValue(network),
+      clockProvider.overrideWithValue(() => testNow),
+      if (isInBackground) openerProvider.overrideWithValue(Opener.background),
+    ],
+  );
+
+  /// Opens the ledger as the app does, and closes it again.
+  Future<void> inTheApp(Future<void> Function(Store) use) async {
+    final app = phone();
+    final opening = await app.read(openingProvider.future) as StoreOpened;
+    await use(opening.store);
+    await opening.store.close();
+    app.dispose();
+  }
+
+  Future<void> theDay() => runDailyTask(phone(isInBackground: true));
+
+  test('the missing rates are there before the app is opened', () async {
+    await inTheApp(fillLedger);
+    network.answer = ratesOf({'EURTND': '3.3512'}, ['2026-12-21']);
+    await theDay();
+    expect(network.asked, isNotEmpty);
+    await inTheApp((store) async {
+      final rates = await store.rates.watchOn(testDay).first;
+      expect([for (final rate in rates) '${rate.value}'], contains('3.3512'));
+    });
+  });
+
+  test('without a connection the day ends quietly', () async {
+    await inTheApp(fillLedger);
+    await theDay();
+    expect(network.asked, hasLength(1));
+  });
+
+  test('nothing is created before the app was opened once', () async {
+    await theDay();
+    expect(folder.listSync(), isEmpty);
+    expect(vault.reading, isA<KeyAbsent>());
+    expect(network.asked, isEmpty);
+  });
+
+  test('a phone still locked is left alone', () async {
+    await inTheApp(fillLedger);
+    vault.reading = const KeyLocked();
+    await theDay();
+    expect(network.asked, isEmpty);
+  });
+
+  test('a failure tells the system nothing of the ledger', () async {
+    vault.isBroken = true;
+    await expectLater(
+      theDay(),
+      throwsA(
+        isA<DailyTaskFailed>().having(
+          (failure) => '$failure',
+          'words',
+          isNot(contains('Livret')),
+        ),
+      ),
+    );
+  });
+
+  test('the ledger is closed when the day ends', () async {
+    await inTheApp(fillLedger);
+    await theDay();
+    // The last one that closes a ledger tidies its journal away.
+    expect(File('${folder.path}/ledger.db-wal').existsSync(), isFalse);
+  });
+
+  test('an iPhone is told of the same task three times', () {
+    // The system stops an app that asks for a task it did not announce.
+    final announced = File('ios/Runner/Info.plist').readAsStringSync();
+    expect(
+      announced,
+      matches(
+        r'<key>BGTaskSchedulerPermittedIdentifiers</key>\s*<array>\s*'
+        '<string>$dailyTaskName</string>',
+      ),
+    );
+    expect(
+      announced,
+      matches(
+        r'<key>UIBackgroundModes</key>\s*<array>\s*'
+        r'<string>fetch</string>\s*</array>',
+      ),
+    );
+    expect(
+      File('ios/Runner/AppDelegate.swift').readAsStringSync(),
+      contains('withIdentifier: "$dailyTaskName"'),
+    );
+  });
+}

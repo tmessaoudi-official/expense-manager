@@ -16,6 +16,9 @@ final ledgerFolderProvider = Provider<Future<Directory>>((ref) async {
 
 final keyVaultProvider = Provider<KeyVault>((ref) => const SecureKeyVault());
 
+/// The daily task says that it is not the app.
+final openerProvider = Provider<Opener>((ref) => Opener.app);
+
 /// The opening of the ledger (docs/spec/06-architecture.md §5.2). It is never
 /// repeated on its own: the user asks for another try.
 final openingProvider = AsyncNotifierProvider<Opening, StoreOpening>(
@@ -30,6 +33,7 @@ final class Opening extends AsyncNotifier<StoreOpening> {
       folder: await ref.watch(ledgerFolderProvider),
       vault: ref.watch(keyVaultProvider),
       newKey: _newKey,
+      opener: ref.watch(openerProvider),
     );
     if (opening is StoreOpened) ref.onDispose(opening.store.close);
     return opening;
