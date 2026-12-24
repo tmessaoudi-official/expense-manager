@@ -501,4 +501,40 @@ void main() {
     );
     handle.dispose();
   });
+
+  testWidgets('what was changed is not lost to a copy', (tester) async {
+    await showApp(tester, ledger: fillTravels);
+    await tapAndSettle(tester, find.byIcon(Icons.receipt_long_outlined));
+    await tapAndSettle(tester, find.text('Épicerie Barbès'));
+    await tester.tap(find.byIcon(Icons.backspace_outlined));
+    await tester.pump();
+    await tapAndSettle(tester, find.byTooltip('Dupliquer'));
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await tapAndSettle(tester, find.text('Annuler'));
+    expect(find.text('Opération'), findsOneWidget);
+    await tapAndSettle(tester, find.byTooltip('Dupliquer'));
+    await tapAndSettle(tester, find.text('Quitter'));
+    expect(find.byTooltip('Dupliquer'), findsNothing);
+  });
+
+  testWidgets('a note and how it was converted are two fields', (tester) async {
+    await showApp(tester, ledger: fillTravels);
+    await tapAndSettle(tester, find.byTooltip('Ajouter'));
+    await type(tester, '100');
+    await tapAndSettle(tester, find.text('Virement'));
+    await tapAndSettle(tester, find.textContaining('Vers quel compte'));
+    await tapAndSettle(tester, find.text('Compte à Tunis').last);
+    await findAndTap(tester, find.text('Plus'));
+    final fields = find.byType(EditableText);
+    for (final index in [0, 1]) {
+      await findAndTap(tester, fields.at(index));
+      expect(
+        [
+          for (final field in tester.widgetList<EditableText>(fields))
+            field.focusNode.hasFocus,
+        ],
+        [index == 0, index == 1],
+      );
+    }
+  });
 }

@@ -312,11 +312,13 @@ final class EntryForm {
           ? FormGap.other
           : null;
     }
-    if (parts.isEmpty) return null;
-    if (!leftToAssign(typedIn).isZero) return FormGap.parts;
-    // What nobody knows cannot be divided.
-    return isForeignOn(account) &&
-            settledOn(account, rates: rates, day: day ?? today!).amount.isZero
+    if (parts.isNotEmpty && !leftToAssign(typedIn).isZero) return FormGap.parts;
+    if (!isForeignOn(account)) return null;
+    final settled = settledOn(account, rates: rates, day: day ?? today!);
+    // What nobody knows cannot be divided, and less than a cent is not a
+    // payment: the bank says what it took.
+    return settled.amount.isZero &&
+            (parts.isNotEmpty || settled.foreign.status != FxStatus.unconverted)
         ? FormGap.other
         : null;
   }
@@ -477,11 +479,13 @@ final class EntryForm {
 
   /// The money is on [account]: only the decimals it has are kept, and what the
   /// bank took is not known any more.
-  EntryForm withAccount(Account account) => copyWith(
-    accountId: account.id,
-    fee: fee.fitted(account.currency),
-    other: kind == EntryKind.transfer ? other : const TypedAmount(),
-  ).withCurrency(currency ?? account.currency, account);
+  EntryForm withAccount(Account account) => account.id == accountId
+      ? this
+      : copyWith(
+          accountId: account.id,
+          fee: fee.fitted(account.currency),
+          other: kind == EntryKind.transfer ? other : const TypedAmount(),
+        ).withCurrency(currency ?? account.currency, account);
 
   /// The other account of a transfer. What arrived in another currency than the
   /// one of [before] has to be typed again.
@@ -492,13 +496,16 @@ final class EntryForm {
         : const TypedAmount(),
   );
 
-  /// The amount is in [currency]. The one of the [account] is no other one.
+  /// The amount is in [currency]. The one of the [account] is no other one:
+  /// what the bank took and its fee are then neither shown nor kept.
   EntryForm withCurrency(Currency currency, Account account) {
-    final isSame = currency.code == account.currency.code;
-    final typedIn = kind == EntryKind.transfer ? account.currency : currency;
+    final isTransfer = kind == EntryKind.transfer;
+    final isPlain = !isTransfer && currency.code == account.currency.code;
+    final typedIn = isTransfer ? account.currency : currency;
     return copyWith(
-      currency: () => isSame || kind == EntryKind.transfer ? null : currency,
-      other: isSame && kind != EntryKind.transfer ? const TypedAmount() : null,
+      currency: () => isPlain || isTransfer ? null : currency,
+      other: isPlain ? const TypedAmount() : null,
+      fee: isPlain ? const TypedAmount() : null,
       amount: amount.fitted(typedIn),
       parts: [
         for (final part in parts) part.withAmount(part.amount.fitted(typedIn)),

@@ -80,7 +80,7 @@ void main() {
     expect(find.text('under'), findsOneWidget);
   });
 
-  testWidgets('back while it saves closes the form, and nothing under it', (
+  testWidgets('back while it saves waits, and closes nothing under it', (
     tester,
   ) async {
     await open(tester);
@@ -89,10 +89,24 @@ void main() {
     await tester.tap(find.text('save'));
     await tester.pump();
     await back(tester);
-    expect(find.text('under'), findsOneWidget);
+    expect(find.text('the form'), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
     saving.complete();
     await tester.pumpAndSettle();
     expect(find.text('under'), findsOneWidget);
+  });
+
+  testWidgets('back while it saves loses nothing when that fails', (
+    tester,
+  ) async {
+    await open(tester);
+    await tester.tap(find.text('save'));
+    await tester.pump();
+    await back(tester);
+    saving.completeError(StateError('no room'));
+    await tester.pumpAndSettle();
+    expect(find.text('the form'), findsOneWidget);
+    expect(find.byType(SnackBar), findsOneWidget);
   });
 
   testWidgets('a form with another page over it closes alone', (tester) async {

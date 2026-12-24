@@ -446,6 +446,33 @@ void main() {
       expect(moved.currency, isNull);
     });
 
+    test('a fee goes with the other currency it was taken for', () {
+      final courant = accounts['courant']!;
+      final paid = abroad.copyWith(fee: typed(300));
+      expect(paid.withCurrency(tnd, courant).fee, typed(300));
+      expect(saved(paid.withCurrency(eur, courant)).fees, isEmpty);
+      expect(saved(paid.withAccount(accounts['livret']!)).fees, hasLength(1));
+      expect(exchange.withCurrency(eur, courant).fee, typed(250));
+    });
+
+    test('the same account again changes nothing', () {
+      final told = abroad.copyWith(other: typed(5123), fee: typed(300));
+      expect(told.withAccount(accounts['courant']!), same(told));
+    });
+
+    test('too little to be a cent waits for what the bank took', () {
+      final tiny = abroad.copyWith(amount: typed(10, tnd), currency: () => tnd);
+      expect(tiny.gap(accounts, rates: rates, today: today), FormGap.other);
+      // Nothing is known yet: it is saved, and says so.
+      expect(tiny.gap(accounts, today: today), isNull);
+      expect(
+        tiny
+            .copyWith(other: typed(1))
+            .gap(accounts, rates: rates, today: today),
+        isNull,
+      );
+    });
+
     test('a draft brings all of it back', () {
       final draft = EntryForm.read(
         abroad

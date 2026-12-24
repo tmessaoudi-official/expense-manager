@@ -51,7 +51,8 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
   final _note = TextEditingController();
   final _method = TextEditingController();
   final _payeeFocus = FocusNode();
-  final _otherFocus = FocusNode();
+  final _noteFocus = FocusNode();
+  final _methodFocus = FocusNode();
 
   bool get _isNew => widget.form?.saved == null;
 
@@ -62,7 +63,8 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
   void initState() {
     super.initState();
     _payeeFocus.addListener(_focusChanged);
-    _otherFocus.addListener(_focusChanged);
+    _noteFocus.addListener(_focusChanged);
+    _methodFocus.addListener(_focusChanged);
     if (widget.form case final form?) {
       _start(form);
     } else {
@@ -76,7 +78,8 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     _note.dispose();
     _method.dispose();
     _payeeFocus.dispose();
-    _otherFocus.dispose();
+    _noteFocus.dispose();
+    _methodFocus.dispose();
     super.dispose();
   }
 
@@ -292,7 +295,9 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     final account = known[current.accountId]!;
     // The keyboard can close and leave the field as it was.
     final isTyping =
-        (_payeeFocus.hasFocus || _otherFocus.hasFocus) &&
+        (_payeeFocus.hasFocus ||
+            _noteFocus.hasFocus ||
+            _methodFocus.hasFocus) &&
         MediaQuery.viewInsetsOf(context).bottom > 0;
     final today = ref.watch(todayProvider);
     final day = current.day ?? today;
@@ -430,8 +435,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     IconButton(
       tooltip: context.texts.duplicate,
       icon: const Icon(Icons.copy_outlined),
-      onPressed: () =>
-          replaceForm(context, EntryScreen(form: form.duplicate())),
+      onPressed: isSaving ? null : () => _duplicate(form),
     ),
     IconButton(
       tooltip: context.texts.delete,
@@ -440,6 +444,12 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     ),
     const SizedBox(width: 8),
   ];
+
+  /// The copy takes what was changed with it, and the entry itself does not.
+  Future<void> _duplicate(EntryForm form) async {
+    if (!await mayLeave() || !mounted) return;
+    await replaceForm(context, EntryScreen(form: form.duplicate()));
+  }
 
   Widget _amount(BuildContext context, EntryForm form, Currency currency) =>
       Semantics(
@@ -864,7 +874,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
         const SizedBox(height: 8),
         TextField(
           controller: _note,
-          focusNode: _otherFocus,
+          focusNode: _noteFocus,
           textCapitalization: TextCapitalization.sentences,
           minLines: 1,
           maxLines: 4,
@@ -875,7 +885,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
           const SizedBox(height: 8),
           TextField(
             controller: _method,
-            focusNode: _otherFocus,
+            focusNode: _methodFocus,
             textCapitalization: TextCapitalization.sentences,
             decoration: InputDecoration(labelText: texts.exchangeMethod),
             onChanged: (method) => _change(_form!.copyWith(method: method)),

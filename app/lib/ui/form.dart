@@ -38,20 +38,26 @@ mixin SavingForm<T extends ConsumerStatefulWidget> on ConsumerState<T> {
 
   /// Around the whole form.
   Widget guarded(Widget form, {bool asks = true}) => PopScope(
-    canPop: !asks || !_isTouched || _isSaving,
+    canPop: !_isSaving && (!asks || !_isTouched),
     onPopInvokedWithResult: (didPop, _) async {
-      if (didPop) return;
+      // It closes by itself once saved. When that fails, the user is still here
+      // to read it, and what they typed too.
+      if (didPop || _isSaving) return;
       final navigator = Navigator.of(context);
-      final isSure = await confirm(
+      if (await mayLeave() && mounted) navigator.pop();
+    },
+    child: form,
+  );
+
+  /// Asks before what was typed is dropped.
+  Future<bool> mayLeave() async =>
+      !_isTouched ||
+      await confirm(
         context,
         title: context.texts.leaveTitle,
         body: context.texts.leaveBody,
         action: context.texts.leave,
       );
-      if (isSure && mounted) navigator.pop();
-    },
-    child: form,
-  );
 }
 
 /// The name of a part of a form.
