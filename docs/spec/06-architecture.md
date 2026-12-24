@@ -47,7 +47,8 @@ Not installed yet: home_widget 0.11.0 for v1; powersync 2.6.5 and drift_sqlite_a
 receipt reader, tesseract_ocr 0.6.0, for the reason given in §6.2.
 
 **Native libraries named by the app itself:** `com.android.tools:desugar_jdk_libs:2.1.5` (§3). The others come with
-the packages above. `tool/check_platforms.dart` fails on one that is not written here.
+the packages above. `tool/check_platforms.dart` fails on one that is not written here, and on any other way of naming
+one in a Gradle file.
 
 **Not used, and why**
 
@@ -64,9 +65,11 @@ the packages above. `tool/check_platforms.dart` fails on one that is not written
    SDK version 3.50.3, version solving failed" [Verified: tried with one different Flutter and one different Dart
    version; both refused].
 2. `pubspec.lock` is committed, and the build server installs with the option that refuses a changed lock file.
-3. The Gradle wrapper carries its checksum. The iPhone build records the Xcode version it ran with.
-4. `tool/check_deps.dart` reads the direct dependencies and fails on a package outside the table above; the packages
-   that come with the Flutter SDK are let through. Adding a package means adding a row here, with its use, in the same
+3. The Gradle wrapper carries the checksum of the Gradle it downloads, and `tool/check_platforms.dart` compares the
+   wrapper itself with the checksum Gradle publishes. The Android libraries that come with the packages have none yet.
+   The iPhone build records the Xcode version it ran with.
+4. `tool/check_deps.dart` reads the direct dependencies of every member of the workspace and fails on a package
+   outside the table above; the packages that come with the Flutter SDK are let through. Adding a package means adding a row here, with its use, in the same
    change.
 5. The pins are re-read once at the start of Foundations, then moved only on purpose, one group at a time, with the
    whole test suite.
@@ -103,11 +106,11 @@ app                Flutter: screens, state, platform channels, network; depends 
 |---|---|
 | `engines` depends on neither Flutter, drift nor http (`NFR-003`) | Its `pubspec.yaml`, checked by `tool/check_deps.dart` |
 | Engines take `today`, "now", the time zone and new identifiers as inputs. They never read the clock | A lint that bans `DateTime.now` outside `app` |
-| Money is a value type: minor units and a currency. It has no conversion to `double` | The type has no such member; a lint bans `double` in `engines` for amounts and rates |
+| Money is a value type: minor units and a currency. It has no conversion to `double` | The type has no such member. `tool/check_engine_code.dart` bans floating point in `engines` and `store`, queries included |
 | Two currencies are never added outside the conversion engine (`CUR-001` acceptance 3) | `Money` refuses it when the code runs. `tool/check_one_currency.dart` refuses code, in Dart or in a query, that adds the bare minor units |
 | Only `store` writes to the database. A change that touches several rows is one transaction (`NFR-004`) | Repositories are the only public surface of `store` |
 | Only one file in `app` creates a network client | §7 |
-| A screen shows engine results and holds no calculation of its own | Review, and golden tests that feed fixed results |
+| A screen shows engine results and holds no calculation of its own | Review, and golden tests that feed fixed results. `tool/check_engine_code.dart` refuses to multiply, divide or turn into a `double` an amount in `app` |
 
 **Inside `app`.** `platform/` holds what talks to the phone, `start/` the opening of the ledger and the language,
 `ui/` the screens, `l10n/` the texts. A provider opens the ledger once; the screens see one of the states of §5.2 and
@@ -459,7 +462,8 @@ Each guardrail has one named test. The work package that writes it is in [07-del
 | `guard_discretionary_only` | GRD-008 | `guard_history_inert` | GRD-016 |
 
 A guard that never failed proves nothing. Each one ships with a deliberate violation in its test files, and the build
-requires the guard to reject it.
+requires the guard to reject it. One test runs every check of `tool/` in a copy of the repository with a violation in
+each place it reads, and requires each to stop the build.
 
 ## 11. Build and release
 
