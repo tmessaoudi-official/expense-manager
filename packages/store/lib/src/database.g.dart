@@ -7927,6 +7927,17 @@ class $TransactionTableTable extends TransactionTable
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _searchTextMeta = const VerificationMeta(
+    'searchText',
+  );
+  @override
+  late final GeneratedColumn<String> searchText = GeneratedColumn<String>(
+    'search_text',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   late final GeneratedColumnWithTypeConverter<EntryStatus, String> status =
       GeneratedColumn<String>(
@@ -8094,6 +8105,7 @@ class $TransactionTableTable extends TransactionTable
     payeeId,
     descriptionRaw,
     note,
+    searchText,
     status,
     source,
     isHistory,
@@ -8219,6 +8231,12 @@ class $TransactionTableTable extends TransactionTable
       context.handle(
         _noteMeta,
         note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('search_text')) {
+      context.handle(
+        _searchTextMeta,
+        searchText.isAcceptableOrUnknown(data['search_text']!, _searchTextMeta),
       );
     }
     if (data.containsKey('is_history')) {
@@ -8415,6 +8433,10 @@ class $TransactionTableTable extends TransactionTable
         DriftSqlType.string,
         data['${effectivePrefix}note'],
       ),
+      searchText: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}search_text'],
+      ),
       status: $TransactionTableTable.$converterstatus.fromSql(
         attachedDatabase.typeMapping.read(
           DriftSqlType.string,
@@ -8527,6 +8549,10 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
   final String? payeeId;
   final String? descriptionRaw;
   final String? note;
+
+  /// The note and the bank's text as `foldName` writes them: folding 20,000
+  /// rows at each letter typed takes ten times as long as reading them.
+  final String? searchText;
   final EntryStatus status;
   final EntrySource source;
   final bool isHistory;
@@ -8564,6 +8590,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     this.payeeId,
     this.descriptionRaw,
     this.note,
+    this.searchText,
     required this.status,
     required this.source,
     required this.isHistory,
@@ -8653,6 +8680,9 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     if (!nullToAbsent || note != null) {
       map['note'] = Variable<String>(note);
     }
+    if (!nullToAbsent || searchText != null) {
+      map['search_text'] = Variable<String>(searchText);
+    }
     {
       map['status'] = Variable<String>(
         $TransactionTableTable.$converterstatus.toSql(status),
@@ -8739,6 +8769,9 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           ? const Value.absent()
           : Value(descriptionRaw),
       note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      searchText: searchText == null && nullToAbsent
+          ? const Value.absent()
+          : Value(searchText),
       status: Value(status),
       source: Value(source),
       isHistory: Value(isHistory),
@@ -8797,6 +8830,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       payeeId: serializer.fromJson<String?>(json['payeeId']),
       descriptionRaw: serializer.fromJson<String?>(json['descriptionRaw']),
       note: serializer.fromJson<String?>(json['note']),
+      searchText: serializer.fromJson<String?>(json['searchText']),
       status: serializer.fromJson<EntryStatus>(json['status']),
       source: serializer.fromJson<EntrySource>(json['source']),
       isHistory: serializer.fromJson<bool>(json['isHistory']),
@@ -8840,6 +8874,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       'payeeId': serializer.toJson<String?>(payeeId),
       'descriptionRaw': serializer.toJson<String?>(descriptionRaw),
       'note': serializer.toJson<String?>(note),
+      'searchText': serializer.toJson<String?>(searchText),
       'status': serializer.toJson<EntryStatus>(status),
       'source': serializer.toJson<EntrySource>(source),
       'isHistory': serializer.toJson<bool>(isHistory),
@@ -8879,6 +8914,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     Value<String?> payeeId = const Value.absent(),
     Value<String?> descriptionRaw = const Value.absent(),
     Value<String?> note = const Value.absent(),
+    Value<String?> searchText = const Value.absent(),
     EntryStatus? status,
     EntrySource? source,
     bool? isHistory,
@@ -8921,6 +8957,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
         ? descriptionRaw.value
         : this.descriptionRaw,
     note: note.present ? note.value : this.note,
+    searchText: searchText.present ? searchText.value : this.searchText,
     status: status ?? this.status,
     source: source ?? this.source,
     isHistory: isHistory ?? this.isHistory,
@@ -8983,6 +9020,9 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           ? data.descriptionRaw.value
           : this.descriptionRaw,
       note: data.note.present ? data.note.value : this.note,
+      searchText: data.searchText.present
+          ? data.searchText.value
+          : this.searchText,
       status: data.status.present ? data.status.value : this.status,
       source: data.source.present ? data.source.value : this.source,
       isHistory: data.isHistory.present ? data.isHistory.value : this.isHistory,
@@ -9038,6 +9078,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           ..write('payeeId: $payeeId, ')
           ..write('descriptionRaw: $descriptionRaw, ')
           ..write('note: $note, ')
+          ..write('searchText: $searchText, ')
           ..write('status: $status, ')
           ..write('source: $source, ')
           ..write('isHistory: $isHistory, ')
@@ -9077,6 +9118,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     payeeId,
     descriptionRaw,
     note,
+    searchText,
     status,
     source,
     isHistory,
@@ -9115,6 +9157,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           other.payeeId == this.payeeId &&
           other.descriptionRaw == this.descriptionRaw &&
           other.note == this.note &&
+          other.searchText == this.searchText &&
           other.status == this.status &&
           other.source == this.source &&
           other.isHistory == this.isHistory &&
@@ -9151,6 +9194,7 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
   final Value<String?> payeeId;
   final Value<String?> descriptionRaw;
   final Value<String?> note;
+  final Value<String?> searchText;
   final Value<EntryStatus> status;
   final Value<EntrySource> source;
   final Value<bool> isHistory;
@@ -9186,6 +9230,7 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
     this.payeeId = const Value.absent(),
     this.descriptionRaw = const Value.absent(),
     this.note = const Value.absent(),
+    this.searchText = const Value.absent(),
     this.status = const Value.absent(),
     this.source = const Value.absent(),
     this.isHistory = const Value.absent(),
@@ -9222,6 +9267,7 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
     this.payeeId = const Value.absent(),
     this.descriptionRaw = const Value.absent(),
     this.note = const Value.absent(),
+    this.searchText = const Value.absent(),
     required EntryStatus status,
     required EntrySource source,
     required bool isHistory,
@@ -9270,6 +9316,7 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
     Expression<String>? payeeId,
     Expression<String>? descriptionRaw,
     Expression<String>? note,
+    Expression<String>? searchText,
     Expression<String>? status,
     Expression<String>? source,
     Expression<bool>? isHistory,
@@ -9307,6 +9354,7 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
       if (payeeId != null) 'payee_id': payeeId,
       if (descriptionRaw != null) 'description_raw': descriptionRaw,
       if (note != null) 'note': note,
+      if (searchText != null) 'search_text': searchText,
       if (status != null) 'status': status,
       if (source != null) 'source': source,
       if (isHistory != null) 'is_history': isHistory,
@@ -9347,6 +9395,7 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
     Value<String?>? payeeId,
     Value<String?>? descriptionRaw,
     Value<String?>? note,
+    Value<String?>? searchText,
     Value<EntryStatus>? status,
     Value<EntrySource>? source,
     Value<bool>? isHistory,
@@ -9383,6 +9432,7 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
       payeeId: payeeId ?? this.payeeId,
       descriptionRaw: descriptionRaw ?? this.descriptionRaw,
       note: note ?? this.note,
+      searchText: searchText ?? this.searchText,
       status: status ?? this.status,
       source: source ?? this.source,
       isHistory: isHistory ?? this.isHistory,
@@ -9486,6 +9536,9 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
     if (note.present) {
       map['note'] = Variable<String>(note.value);
     }
+    if (searchText.present) {
+      map['search_text'] = Variable<String>(searchText.value);
+    }
     if (status.present) {
       map['status'] = Variable<String>(
         $TransactionTableTable.$converterstatus.toSql(status.value),
@@ -9558,6 +9611,7 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
           ..write('payeeId: $payeeId, ')
           ..write('descriptionRaw: $descriptionRaw, ')
           ..write('note: $note, ')
+          ..write('searchText: $searchText, ')
           ..write('status: $status, ')
           ..write('source: $source, ')
           ..write('isHistory: $isHistory, ')

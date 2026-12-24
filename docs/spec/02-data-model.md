@@ -263,6 +263,7 @@ Index: `(household_id, pattern)`.
 | `payee_id` | TEXT | yes | References `Payee.id` |
 | `description_raw` | TEXT | yes | Text exactly as received from an import or a notification |
 | `note` | TEXT | yes | |
+| `search_text` | TEXT | yes | `note` and `description_raw` without case, accents or extra spaces, written with them in one statement. Null when both are. Search reads it (`LED-009`) and nothing shows it |
 | `status` | TEXT | no | `pending` (recorded, not yet seen on a statement), `cleared` (seen or confirmed), `reconciled` (inside a reconciled statement). All three count in the balance |
 | `source` | TEXT | no | `manual`, `import`, `migration`, `notification`, `sms_notification`, `receipt`, `voice`, `share`, `pdf_statement`, `bank`. `migration` = a row brought in from another money manager (`ENG-027`) |
 | `is_history` | INTEGER | no | 1 when the row was recorded more than 14 days after its `date`. Set once at creation and never changed. A history row counts in every figure and is never the subject of a prompt, insight, suggestion or notification (`GRD-016`) |

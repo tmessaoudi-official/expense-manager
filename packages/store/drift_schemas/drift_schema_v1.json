@@ -2882,6 +2882,16 @@
             "dsl_features": []
           },
           {
+            "name": "search_text",
+            "getter_name": "searchText",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
             "name": "status",
             "getter_name": "status",
             "moor_type": "string",
@@ -4628,7 +4638,7 @@
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TABLE IF NOT EXISTS \"transaction\" (\"household_id\" TEXT NOT NULL REFERENCES household (id), \"id\" TEXT NOT NULL CHECK(LENGTH(\"id\") = 36 AND \"id\" = LOWER(\"id\")), \"created_at\" INTEGER NOT NULL, \"updated_at\" INTEGER NOT NULL, \"deleted_at\" INTEGER NULL, \"account_id\" TEXT NOT NULL REFERENCES account (id), \"date\" TEXT NOT NULL CHECK(\"date\" LIKE '____-__-__'), \"occurred_at\" INTEGER NULL, \"booked_on\" TEXT NULL CHECK(\"booked_on\" LIKE '____-__-__'), \"amount_minor\" INTEGER NOT NULL, \"currency\" TEXT NOT NULL REFERENCES currency (code), \"original_amount_minor\" INTEGER NULL, \"original_currency\" TEXT NULL REFERENCES currency (code), \"fx_rate\" TEXT NULL, \"fx_source\" TEXT NULL CHECK(\"fx_source\" IN ('statement', 'network', 'reference', 'derived', 'user')), \"fx_status\" TEXT NOT NULL CHECK(\"fx_status\" IN ('none', 'estimated', 'realised', 'unconverted')), \"fx_rate_date\" TEXT NULL CHECK(\"fx_rate_date\" LIKE '____-__-__'), \"reference_rate_id\" TEXT NULL, \"fee_of_id\" TEXT NULL REFERENCES \"transaction\" (id), \"payee_id\" TEXT NULL REFERENCES payee (id), \"description_raw\" TEXT NULL, \"note\" TEXT NULL, \"status\" TEXT NOT NULL CHECK(\"status\" IN ('pending', 'cleared', 'reconciled')), \"source\" TEXT NOT NULL CHECK(\"source\" IN ('manual', 'import', 'migration', 'notification', 'sms_notification', 'receipt', 'voice', 'share', 'pdf_statement', 'bank')), \"is_history\" INTEGER NOT NULL CHECK (\"is_history\" IN (0, 1)), \"import_batch_id\" TEXT NULL, \"import_hash\" TEXT NULL, \"external_ref\" TEXT NULL, \"balance_after_minor\" INTEGER NULL, \"transfer_peer_id\" TEXT NULL REFERENCES \"transaction\" (id) DEFERRABLE INITIALLY DEFERRED, \"jurisdiction_override\" TEXT NULL CHECK(LENGTH(\"jurisdiction_override\") = 2), \"is_reimbursable\" INTEGER NOT NULL CHECK (\"is_reimbursable\" IN (0, 1)), \"reimbursed_transaction_id\" TEXT NULL REFERENCES \"transaction\" (id), PRIMARY KEY (\"id\"), CHECK ((fx_status = 'none') = (original_currency IS NULL)), CHECK (transfer_peer_id IS NULL OR fee_of_id IS NULL)) STRICT;"
+          "sql": "CREATE TABLE IF NOT EXISTS \"transaction\" (\"household_id\" TEXT NOT NULL REFERENCES household (id), \"id\" TEXT NOT NULL CHECK(LENGTH(\"id\") = 36 AND \"id\" = LOWER(\"id\")), \"created_at\" INTEGER NOT NULL, \"updated_at\" INTEGER NOT NULL, \"deleted_at\" INTEGER NULL, \"account_id\" TEXT NOT NULL REFERENCES account (id), \"date\" TEXT NOT NULL CHECK(\"date\" LIKE '____-__-__'), \"occurred_at\" INTEGER NULL, \"booked_on\" TEXT NULL CHECK(\"booked_on\" LIKE '____-__-__'), \"amount_minor\" INTEGER NOT NULL, \"currency\" TEXT NOT NULL REFERENCES currency (code), \"original_amount_minor\" INTEGER NULL, \"original_currency\" TEXT NULL REFERENCES currency (code), \"fx_rate\" TEXT NULL, \"fx_source\" TEXT NULL CHECK(\"fx_source\" IN ('statement', 'network', 'reference', 'derived', 'user')), \"fx_status\" TEXT NOT NULL CHECK(\"fx_status\" IN ('none', 'estimated', 'realised', 'unconverted')), \"fx_rate_date\" TEXT NULL CHECK(\"fx_rate_date\" LIKE '____-__-__'), \"reference_rate_id\" TEXT NULL, \"fee_of_id\" TEXT NULL REFERENCES \"transaction\" (id), \"payee_id\" TEXT NULL REFERENCES payee (id), \"description_raw\" TEXT NULL, \"note\" TEXT NULL, \"search_text\" TEXT NULL, \"status\" TEXT NOT NULL CHECK(\"status\" IN ('pending', 'cleared', 'reconciled')), \"source\" TEXT NOT NULL CHECK(\"source\" IN ('manual', 'import', 'migration', 'notification', 'sms_notification', 'receipt', 'voice', 'share', 'pdf_statement', 'bank')), \"is_history\" INTEGER NOT NULL CHECK (\"is_history\" IN (0, 1)), \"import_batch_id\" TEXT NULL, \"import_hash\" TEXT NULL, \"external_ref\" TEXT NULL, \"balance_after_minor\" INTEGER NULL, \"transfer_peer_id\" TEXT NULL REFERENCES \"transaction\" (id) DEFERRABLE INITIALLY DEFERRED, \"jurisdiction_override\" TEXT NULL CHECK(LENGTH(\"jurisdiction_override\") = 2), \"is_reimbursable\" INTEGER NOT NULL CHECK (\"is_reimbursable\" IN (0, 1)), \"reimbursed_transaction_id\" TEXT NULL REFERENCES \"transaction\" (id), PRIMARY KEY (\"id\"), CHECK ((fx_status = 'none') = (original_currency IS NULL)), CHECK (transfer_peer_id IS NULL OR fee_of_id IS NULL)) STRICT;"
         }
       ]
     },

@@ -26,15 +26,20 @@ Decimal turned(Decimal rate) {
   return significant(exact.denominator, exact.numerator);
 }
 
-/// Reads a rate as the user types it: digits, and one point or comma. Null for
-/// anything else, and for zero.
-Decimal? parseRate(String text) {
+/// Reads a rate as the user types it. Null for zero, which is no rate.
+Decimal? parseRate(String text) => switch (parseNumber(text)) {
+  final value? when value > Decimal.zero => value,
+  _ => null,
+};
+
+/// Reads a number without a sign as the user types it: digits, and one point or
+/// comma. Null for anything else.
+Decimal? parseNumber(String text) {
   final written = String.fromCharCodes([
     for (final rune in text.trim().runes) _latin(rune),
   ]).replaceAll(',', '.');
   if (!RegExp(r'^\d{1,12}(\.\d{1,10})?$').hasMatch(written)) return null;
-  final value = Decimal.parse(written);
-  return value > Decimal.zero ? value : null;
+  return Decimal.parse(written);
 }
 
 /// Arabic and Persian digits, and the Arabic decimal separator.

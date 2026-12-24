@@ -1,0 +1,211 @@
+import 'dart:convert';
+
+import 'package:drift/drift.dart';
+import 'package:engines/engines.dart';
+import 'package:store/src/database.dart';
+
+/// What a row is found by, besides its payee: null when it has neither text.
+String? searchTextOf({required String? note, required String? rawText}) {
+  final text = [
+    for (final part in [note, rawText])
+      if (part != null) foldName(part),
+  ].where((part) => part.isNotEmpty).join('\n');
+  return text.isEmpty ? null : text;
+}
+
+typedef FoundRows = ({
+  List<String> ids,
+  int count,
+  List<FilterTotal> totals, //
+});
+
+/// The rows an [EntryFilter] asks for (`LED-009`).
+extension Search on StoreDatabase {
+  /// The identifiers of the first [limit] entries, newest first; how many there
+  /// are; and what all of them come to, in each currency of the accounts.
+  Future<FoundRows> search(EntryFilter filter, {required int limit}) async {
+    final hits = await _hits(filter);
+    // A transfer is one entry. It is shown by the row that left, unless only
+    // the one that arrived was asked for.
+    final page = await customSelect(
+      '''
+WITH hit AS MATERIALIZED (${hits.sql})
+SELECT id, count(*) OVER () AS n FROM hit
+WHERE peer IS NULL OR amount < 0 OR peer NOT IN (SELECT id FROM hit)
+ORDER BY date DESC, created_at DESC, id DESC LIMIT ?''',
+      variables: [...hits.values, Variable(limit)],
+    ).get();
+    return (
+      ids: [for (final row in page) row.read<String>('id')],
+      count: page.isEmpty ? 0 : page.first.read<int>('n'),
+      totals: page.isEmpty
+          ? const <FilterTotal>[]
+          : await _totals(filter, hits),
+    );
+  }
+
+  Future<List<FilterTotal>> _totals(EntryFilter filter, _Condition hits) async {
+    // Of a divided purchase, only the parts of the category that is asked for.
+    final parts = filter.categoryId == null ? null : _isIn(filter.categoryId!);
+    final sum = parts == null
+        ? 'amount'
+        : '(SELECT sum(s.amount_minor) ' // one currency: that of its row
+              'FROM transaction_split s '
+              'WHERE s.transaction_id = hit.id AND s.deleted_at IS NULL '
+              'AND ${parts.sql})';
+    final rows = await customSelect(
+      """
+WITH hit AS MATERIALIZED (${hits.sql})
+SELECT currency, sum($sum) AS total, sum(fx_status = 'estimated') AS estimated,
+  sum(fx_status = 'unconverted') AS unconverted
+FROM hit GROUP BY currency ORDER BY currency""",
+      variables: [...hits.values, ...?parts?.values],
+    ).get();
+    return [
+      for (final row in rows)
+        FilterTotal(
+          total: Money(
+            row.read<int>('total'),
+            Currency.of(row.read<String>('currency')),
+          ),
+          estimated: row.read<int>('estimated'),
+          unconverted: row.read<int>('unconverted'),
+        ),
+    ];
+  }
+
+  /// One pass over the table. A plus sign keeps an index out of it: an account
+  /// can hold every row, and fetching them one by one takes four times as long.
+  Future<_Condition> _hits(EntryFilter filter) async {
+    final conditions = [
+      const _Condition('t.deleted_at IS NULL'),
+      for (final word in filter.words)
+        _Condition(
+          '(instr(t.search_text, ?) > 0 '
+          'OR t.payee_id IN (SELECT value FROM json_each(?)))',
+          [Variable(word), Variable(await _payeesWith(word))],
+        ),
+      if (filter.from case final day?)
+        _Condition('t.date >= ?', [Variable('$day')]),
+      if (filter.to case final day?)
+        _Condition('t.date <= ?', [Variable('$day')]),
+      if (filter.accountId case final id?)
+        _Condition('+t.account_id = ?', [Variable(id)]),
+      if (filter.status case final status?)
+        _Condition('+t.status = ?', [
+          Variable(transactionTable.status.converter.toSql(status)),
+        ]),
+      if (filter.tag case final tag?)
+        _Condition(
+          't.id IN (SELECT l.transaction_id FROM transaction_tag l '
+          'JOIN tag g ON g.id = l.tag_id '
+          'WHERE l.deleted_at IS NULL AND g.name = ?)',
+          [Variable(tag)],
+        ),
+      if (filter.categoryId case final id?) _hasPartIn(_isIn(id)),
+      ?_amount(filter),
+    ];
+    return _Condition(
+      'SELECT t.id, t.date, t.created_at, t.transfer_peer_id AS peer, '
+      't.currency, t.fx_status, t.amount_minor AS amount '
+      'FROM "transaction" t WHERE '
+      '${conditions.map((one) => one.sql).join(' AND ')}',
+      [for (final one in conditions) ...one.values],
+    );
+  }
+
+  /// There are hundreds of payees for thousands of rows: their names are folded
+  /// here, and no copy of them can be forgotten when one is renamed.
+  Future<String> _payeesWith(String word) async {
+    final query = selectOnly(payeeTable)
+      ..addColumns([payeeTable.id, payeeTable.displayName]);
+    return jsonEncode([
+      for (final row in await query.get())
+        if (foldName(row.read(payeeTable.displayName)!).contains(word))
+          row.read(payeeTable.id),
+    ]);
+  }
+
+  _Condition _hasPartIn(_Condition category) => _Condition(
+    't.id IN (SELECT s.transaction_id FROM transaction_split s '
+    'WHERE s.deleted_at IS NULL AND ${category.sql})',
+    category.values,
+  );
+
+  /// A part without a category belongs to the one that says so.
+  _Condition _isIn(String categoryId) => _Condition(
+    '(s.category_id IN (SELECT id FROM category WHERE id = ? OR parent_id = ?) '
+    'OR s.category_id IS NULL AND EXISTS (SELECT 1 FROM category '
+    "WHERE id = ? AND system_key = 'uncategorised'))",
+    [Variable(categoryId), Variable(categoryId), Variable(categoryId)],
+  );
+
+  /// What the account paid, or what the merchant charged.
+  _Condition? _amount(EntryFilter filter) {
+    if (filter.least == null && filter.most == null) {
+      final code = filter.currency?.code;
+      return code == null
+          ? null
+          : _Condition('(t.currency = ? OR t.original_currency = ?)', [
+              Variable(code),
+              Variable(code),
+            ]);
+    }
+    final paid = _side(filter, 't.currency', 't.amount_minor');
+    final charged = _side(
+      filter,
+      't.original_currency',
+      't.original_amount_minor',
+    );
+    // Without a rate, the account has paid nothing that is known.
+    return _Condition(
+      "(t.fx_status <> 'unconverted' AND ${paid.sql} OR ${charged.sql})",
+      [...paid.values, ...charged.values],
+    );
+  }
+
+  _Condition _side(EntryFilter filter, String currency, String amount) {
+    final code = filter.currency?.code;
+    return _Condition(
+      [
+        '$currency IS NOT NULL',
+        if (code != null) '$currency = ?',
+        if (filter.least case final least?)
+          'abs($amount) >= ${_minor(currency, (e) => least.shift(e).ceil())}',
+        if (filter.most case final most?)
+          'abs($amount) <= ${_minor(currency, (e) => most.shift(e).floor())}',
+      ].join(' AND '),
+      [if (code != null) Variable(code)],
+    );
+  }
+
+  /// A bound in the minor units of each row's own currency.
+  String _minor(String currency, Decimal Function(int exponent) bound) {
+    String number(int exponent) {
+      final value = bound(exponent).toBigInt();
+      final largest = BigInt.from(largestAmount) + BigInt.one;
+      return '${value > largest ? largest : value}';
+    }
+
+    final others = <int, List<String>>{};
+    for (final one in Currency.all) {
+      if (one.storageExponent != 2) {
+        others.putIfAbsent(one.storageExponent, () => []).add("'${one.code}'");
+      }
+    }
+    return [
+      'CASE',
+      for (final MapEntry(:key, :value) in others.entries)
+        'WHEN $currency IN (${value.join(', ')}) THEN ${number(key)}',
+      'ELSE ${number(2)} END',
+    ].join(' ');
+  }
+}
+
+/// A piece of SQL with the values of its question marks.
+final class _Condition {
+  const new(this.sql, [this.values = const []]);
+
+  final String sql;
+  final List<Variable> values;
+}

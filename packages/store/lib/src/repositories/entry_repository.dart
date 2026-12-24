@@ -3,6 +3,7 @@ import 'package:engines/engines.dart';
 import 'package:store/src/change.dart';
 import 'package:store/src/database.dart';
 import 'package:store/src/repositories/rate_repository.dart';
+import 'package:store/src/repositories/search.dart';
 import 'package:store/src/repositories/settling.dart';
 
 /// An entry that cannot be saved. The forms find out before; this is the last
@@ -15,6 +16,18 @@ final class EntryRefused implements Exception {
   @override
   String toString() =>
       'EntryRefused: ${problems.map((problem) => problem.name).join(', ')}';
+}
+
+/// What a filter found (`LED-009`): the first [entries], and the [count] and
+/// the [totals] of all of them.
+final class Found {
+  const new({required this.entries, required this.count, required this.totals});
+
+  final List<Entry> entries;
+  final int count;
+
+  /// One for each currency, never one of them all.
+  final List<FilterTotal> totals;
 }
 
 /// The transactions (`LED-002`, `LED-004`, `LED-005`, `LED-008`). A transfer is
@@ -51,6 +64,26 @@ final class EntryRepository {
           ])
           ..limit(limit);
         return await _entries(await query.get());
+      });
+
+  /// The first [limit] entries of the [filter], newest first, with what all of
+  /// them come to.
+  Stream<Found> watchFound(EntryFilter filter, {required int limit}) =>
+      _db.watching({..._read, _db.categoryTable}, () async {
+        final (:ids, :count, :totals) = await _db.search(filter, limit: limit);
+        final rows = {
+          for (final row in await _in(
+            ids,
+            (some) =>
+                (_db.select(_rows)..where((row) => row.id.isIn(some))).get(),
+          ))
+            row.id: row,
+        };
+        return Found(
+          entries: await _entries([for (final id in ids) rows[id]!]),
+          count: count,
+          totals: totals,
+        );
       });
 
   Set<TableInfo<Table, Object?>> get _read => {
@@ -748,9 +781,24 @@ final class _Writer {
     return row;
   }
 
+  /// [values] with the text the row is found by, as it will be.
+  TransactionTableCompanion _findable(
+    TransactionTableCompanion values, [
+    TransactionRow? before,
+  ]) => values.copyWith(
+    searchText: Value(
+      searchTextOf(
+        note: values.note.present ? values.note.value : before?.note,
+        rawText: values.descriptionRaw.present
+            ? values.descriptionRaw.value
+            : before?.descriptionRaw,
+      ),
+    ),
+  );
+
   void _insert(String id, Entry entry, TransactionTableCompanion values) =>
       _newRows.add(
-        values.copyWith(
+        _findable(values).copyWith(
           id: Value(id),
           householdId: Value(_household),
           createdAt: Value(_change.at),
@@ -765,8 +813,9 @@ final class _Writer {
 
   Future<void> _update(
     TransactionRow before,
-    TransactionTableCompanion values,
+    TransactionTableCompanion changes,
   ) {
+    final values = _findable(changes, before);
     // What a bank said about a row is worth nothing on another account.
     final moved = before.accountId != values.accountId.value;
     return (_db.update(

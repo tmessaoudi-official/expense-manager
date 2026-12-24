@@ -50,6 +50,10 @@ class Model {
   int? received;
   Map<String, Move> fees = {};
   bool deleted = false;
+  // what it is found by
+  String? note;
+  String? payee;
+  Set<String> tags = {};
 
   Iterable<Move> moves() sync* {
     if (deleted) return;
@@ -62,6 +66,16 @@ class Model {
     yield* fees.values;
   }
 }
+
+/// One line of an account, as a search sees it.
+typedef Line = ({
+  String id,
+  Move move,
+  String text,
+  Set<String> tags,
+  List<(String?, int)> splits,
+  ({String code, int minor, bool realised})? foreign,
+});
 
 BigInt roundEven(BigInt number, BigInt d) {
   // By hand: floor, then look at the rest.
@@ -203,10 +217,27 @@ Future<void> replay(int seed) async {
               )
               .getSingle())
           .read<String>('id');
+  // How a note is written, and how it is looked for.
+  const notes = [null, 'Café du port', 'PAIN  et café', 'l’œuf'];
+  const looked = {
+    'café': 'caf',
+    'pain et': 'pain et',
+    'oeuf': 'œuf',
+    'p3': 'p3',
+  };
+  final parentOf = {
+    for (final row
+        in await db
+            .customSelect('SELECT id, parent_id AS p FROM category')
+            .get())
+      row.read<String>('id'): row.readNullable<String>('p'),
+  };
   final tables = Tables();
   final all = <Model>[];
   var minute = 1;
   final log = <String>[];
+  // How many searches found something, and how many nothing.
+  final looks = {true: 0, false: 0};
   T pick<T>(List<T> list) => list[r.nextInt(list.length)];
   Money money(int minor, String code) => Money(minor, Currency.of(code));
 
@@ -355,6 +386,9 @@ Future<void> replay(int seed) async {
         if (r.nextInt(5) == 0) null else pick(categories),
     ];
     final fees = someFees(before);
+    final note = pick(notes);
+    final payee = 'p${r.nextInt(5)}';
+    final tags = {for (var i = r.nextInt(3); i > 0; i--) 't${r.nextInt(4)}'};
     log.add('pay ${before?.id} $a $code d$day $minor $cut $originalCode');
     final id = (await store.entries.save([
       Payment(
@@ -372,8 +406,9 @@ Future<void> replay(int seed) async {
         ],
         foreign: abroad,
         fees: fees,
-        payee: 'p${r.nextInt(5)}',
-        tags: {for (var i = r.nextInt(3); i > 0; i--) 't${r.nextInt(4)}'},
+        payee: payee,
+        note: note,
+        tags: tags,
       ),
     ], changeAt(minute++))).single;
     final m = before ?? Model(id, 'pay');
@@ -386,7 +421,10 @@ Future<void> replay(int seed) async {
       ..typed = typed
       ..originalCode = originalCode
       ..originalMinor = original
-      ..realised = realised;
+      ..realised = realised
+      ..note = note
+      ..payee = payee
+      ..tags = tags;
     await readFees(m, fees);
   }
 
@@ -412,6 +450,7 @@ Future<void> replay(int seed) async {
     final day = 1 + r.nextInt(22);
     final arrival = r.nextInt(4) == 0 ? min(22, day + 1 + r.nextInt(3)) : null;
     final fees = someFees(before);
+    final note = pick(notes);
     log.add(
       'move ${before?.id} $from>$to $a>$b d$day/$arrival $sent>$received',
     );
@@ -425,6 +464,7 @@ Future<void> replay(int seed) async {
         sent: money(sent, a),
         received: money(received, b),
         fees: fees,
+        note: note,
       ),
     ], changeAt(minute++))).single;
     final m = before ?? Model(id, 'move');
@@ -436,7 +476,8 @@ Future<void> replay(int seed) async {
       ..day = day
       ..arrivalDay = arrival
       ..minor = sent
-      ..received = received;
+      ..received = received
+      ..note = note;
     await readFees(m, fees);
   }
 
@@ -656,6 +697,150 @@ Future<void> replay(int seed) async {
     }
   }
 
+  /// Looks for something at random, and by hand in a plain list of lines.
+  Future<void> look() async {
+    T? some<T>(T Function() make) => r.nextInt(4) == 0 ? make() : null;
+    final text = some(() => pick(looked.keys.toList()));
+    final from = some(() => 1 + r.nextInt(15));
+    final to = some(() => 8 + r.nextInt(15));
+    final least = some(() => r.nextInt(300));
+    final most = some(() => r.nextInt(3000));
+    final account = some(() => pick(accounts));
+    final category = some(
+      () => pick([
+        ...categories,
+        feeCategory,
+        for (final id in categories) ?parentOf[id],
+      ]),
+    );
+    final tag = some(() => 't${r.nextInt(4)}');
+    final code = some(() => pick(exps.keys.toList()));
+
+    final lines = <Line>[
+      for (final m in all)
+        if (!m.deleted) ...[
+          for (final move in m.moves().take(m.kind == 'pay' ? 1 : 2))
+            (
+              id: m.id,
+              move: move,
+              text: '${m.note ?? ''} ${m.payee ?? ''}'.toLowerCase(),
+              tags: m.tags,
+              splits: m.splits,
+              foreign: m.originalCode == null
+                  ? null
+                  : (
+                      code: m.originalCode!,
+                      minor: m.originalMinor!,
+                      realised: m.realised,
+                    ),
+            ),
+          for (final MapEntry(:key, :value) in m.fees.entries)
+            (
+              id: key,
+              move: value,
+              text: '',
+              tags: const {},
+              splits: [(feeCategory, value.minor)],
+              foreign: value.code == null
+                  ? null
+                  : (code: value.code!, minor: value.typed!, realised: false),
+            ),
+        ],
+    ];
+    bool isWaiting(Line line) => switch (line.foreign) {
+      final foreign? =>
+        !foreign.realised &&
+            tables.convert(
+                  foreign.minor,
+                  foreign.code,
+                  codes[line.move.account]!,
+                  line.move.day,
+                ) ==
+                null,
+      null => false,
+    };
+    bool isIn(String? id) =>
+        id != null && (id == category || parentOf[id] == category);
+    bool side(String own, int minor) {
+      var unit = 1;
+      for (var i = 0; i < exps[own]!; i++) {
+        unit *= 10;
+      }
+      return (code == null || own == code) &&
+          (least == null || minor.abs() >= least * unit) &&
+          (most == null || minor.abs() <= most * unit);
+    }
+
+    final hits = [
+      for (final line in lines)
+        if ((text == null ||
+                looked[text]!.split(' ').every(line.text.contains)) &&
+            (from == null || line.move.day >= from) &&
+            (to == null || line.move.day <= to) &&
+            (account == null || line.move.account == account) &&
+            (tag == null || line.tags.contains(tag)) &&
+            (category == null || line.splits.any((s) => isIn(s.$1))) &&
+            ((side(codes[line.move.account]!, line.move.minor) &&
+                    // Waiting for a rate, it has no amount in the account.
+                    (!isWaiting(line) || least == null && most == null)) ||
+                (line.foreign != null &&
+                    side(line.foreign!.code, line.foreign!.minor))))
+          line,
+    ];
+    final totals = <String, (int, int, int)>{};
+    for (final line in hits) {
+      final own = codes[line.move.account]!;
+      final (total, estimated, waiting) = totals[own] ?? (0, 0, 0);
+      final isLate = isWaiting(line);
+      totals[own] = (
+        total +
+            (category == null
+                ? line.move.minor
+                : [
+                    for (final s in line.splits)
+                      if (isIn(s.$1)) s.$2,
+                  ].fold(0, (a, b) => a + b)),
+        estimated +
+            (line.foreign != null && !line.foreign!.realised && !isLate
+                ? 1
+                : 0),
+        waiting + (isLate ? 1 : 0),
+      );
+    }
+    final filter = EntryFilter(
+      text: text ?? '',
+      from: from == null ? null : d(from),
+      to: to == null ? null : d(to),
+      least: least == null ? null : Decimal.fromInt(least),
+      most: most == null ? null : Decimal.fromInt(most),
+      accountId: account,
+      categoryId: category,
+      tag: tag,
+      currency: code == null ? null : Currency.of(code),
+    );
+    final found = await store.entries.watchFound(filter, limit: 100000).first;
+    final why =
+        'seed $seed: $text d$from-$to $least-$most $account $category $tag '
+        '$code after ${log.last}';
+    final ids = {for (final line in hits) line.id};
+    expect({for (final e in found.entries) e.id}, ids, reason: why);
+    expect(found.entries, hasLength(ids.length), reason: why);
+    expect(found.count, ids.length, reason: why);
+    expect(
+      {
+        for (final one in found.totals)
+          one.total.currency.code: (
+            one.total.minor,
+            one.estimated,
+            one.unconverted,
+          ),
+      },
+      totals,
+      reason: why,
+    );
+    looks[ids.isEmpty] = looks[ids.isEmpty]! + 1;
+  }
+
   Future<void> deep() async {
     Future<List<QueryRow>> q(String sql) => db.customSelect(sql).get();
     expect(
@@ -807,6 +992,7 @@ Future<void> replay(int seed) async {
     }
     counts[what] = (counts[what] ?? 0) + 1;
     await check([1 + r.nextInt(22), 22]);
+    await look();
     if (i % 25 == 0) {
       await check([for (var n = 1; n <= 22; n++) n]);
       await deep();
@@ -818,4 +1004,5 @@ Future<void> replay(int seed) async {
   await deep();
   // A history without one of these proves less than it says.
   expect(counts.keys, hasLength(10), reason: '$counts');
+  expect(looks[false], greaterThan(_operations ~/ 4), reason: '$looks');
 }

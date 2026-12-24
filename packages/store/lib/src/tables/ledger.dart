@@ -177,6 +177,10 @@ class TransactionTable extends SyncedTable {
   TextColumn get payeeId => text().nullable().references(PayeeTable, #id)();
   TextColumn get descriptionRaw => text().nullable()();
   TextColumn get note => text().nullable()();
+
+  /// The note and the bank's text as `foldName` writes them: folding 20,000
+  /// rows at each letter typed takes ten times as long as reading them.
+  TextColumn get searchText => text().nullable()();
   TextColumn get status => text()
       .check(status.isIn(const ['pending', 'cleared', 'reconciled']))
       .map(const EnumConverter(EntryStatus.values))();
