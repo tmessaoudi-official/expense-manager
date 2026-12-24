@@ -108,6 +108,14 @@
 - [2026-12-22 05:58] ASSUMED (review): The switch that shows all accounts in one currency is off, on the accounts screen only, and stays as it was left; the rates, their age and what is left out stand beside the total - because CUR-001 asks for off by default and for the label. Alternatives: a total on the home screen.
 - [2026-12-22 05:58] ASSUMED (review): A rate can be typed on a transfer to fill the amount that arrives, never on a purchase - because what a purchase cost is read on the statement. Alternatives: a rate on both.
 - [2026-12-22 05:58] ASSUMED (review): Rates are asked when the app comes to the front and when a currency comes into use, not while it is closed; a new table is looked for after 16:00 UTC - because both banks have published by then in winter and in summer, and it needs no background task yet. Alternatives: a daily task.
+- [2026-12-23 16:43] ASSUMED (review): Certification schedule: advisor() at every 3C and 6C gate, plus one three-lens reviewer panel at each milestone end on a frozen commit — because the user asked on 2026-12-23 to check the expertise domains and the lenses/panels; advisor() agrees. Alternatives: advisor only (the ruling of 2026-11-29, for that run).
+- [2026-12-23 18:32] ASSUMED (review): An undo stays until the next message when a screen reader is on, and ten seconds otherwise - because WCAG 2.2.1 counts ten seconds as a time limit, and advisor() agrees. Alternatives: ten seconds for everyone.
+- [2026-12-23 18:32] ASSUMED (review): A rate is asked for in the direction people say it (one euro is so many dinars), read back the other way round, and never for a currency in itself - because the audit typed 3,35 the wrong way and 100 dinars became 335 euros. Alternatives: a warning only.
+- [2026-12-23 18:32] ASSUMED (review): A rate made of the figures of two sources is called "Taux indicatif, calculé à partir de deux autres" - because no bank gave it (ENG-002 rule 5 keeps "indicative" for a blend; ours says it of any mix, which is the careful side). Alternatives: naming both banks, which needs a column.
+- [2026-12-23 18:32] ASSUMED (review): Rates that cannot be read count as none: the purchase can be saved and waits for a rate - because a grey button without a word was the other choice. Alternatives: a message and no save.
+- [2026-12-23 18:32] ASSUMED (review): No rate is asked for before 3 January 2005, the first Tunisian table - because each start asked again for years that do not exist. Alternatives: none kept.
+- [2026-12-23 18:32] ASSUMED (review): The back key waits while an entry is being saved, and a fee typed in another currency goes away when the currency does - because what the form shows is what is saved. Alternatives: a message.
+- [2026-12-23 18:32] ASSUMED (review): The five expertise files are .claude/rules/expertise-*.md and their questions are the lenses of each review - because the user asked for the expertise domains and lenses to be checked on 2026-12-23; reviewers run on opus (table of the certify skill). Alternatives: the default lenses.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -244,6 +252,14 @@ Only the user can do these. None of them stops the next package.
 Known gap, no code yet: on iPhone the database must be excluded from backups (06 §5.2). Nothing is installed on an
 iPhone before step 1 ends (`DCN-029`).
 
+- **How often to ask for the Tunisian table** (audit TD-14). The app looks for a new table once, after 16:00 UTC. On 23
+  December at 16:40 UTC the service still gave the Tunisian table of the 21st, so the app would see the next one a day
+  late. Two ways out: ask again at each start while the newest table is older than the last working day, at most every
+  three hours (recommended: it stays free, and one address), or accept the day of delay.
+- **Reusable expertise.** The five expertise files belong to this project. "Exact money and exchange rates", "privacy of a
+  phone app" and "money screens in French" could become `domain-*` packs for other projects: say yes and they are written.
+- **The words changed on 2026-12-23**, in 07-delivery "Defaults to ratify".
+
 ### Needs research
 - Commercial aggregator quotes; Play stance on notification-listener access; Drift+PowerSync+SQLite3MC triple (Phase 0 spike).
 - Money Manager (Realbyte) export: column layout, how transfers and currencies are written, and the header names
@@ -268,6 +284,30 @@ iPhone before step 1 ends (`DCN-029`).
 - The project expertise index is stale (it says "stack: generic" and predates the spec) and a project
   `CLAUDE.md` now exists (`ad742cb`: resume pointer and cloud paragraph). Run `/discover-expertise` now
   that the spec is committed; it may extend that file.
+
+### Audit of 2026-12-23 (74 findings by five experts on `4a2af23`)
+
+The user asked to check that everything is right and follows good practice. Each expert first wrote a standard with its
+sources (now `.claude/rules/expertise-*.md`), then tried to break the code. All but one finding was shown by a run.
+
+| Finding | What was wrong | Closed by |
+|---|---|---|
+| LM-1 to LM-4, LM-12, LM-13, FA-1, FA-3, FA-5, SS-2, UX-1, UX-2, TD-1 | an estimate stayed on an old, mistyped or later rate; a typed rate outlived the official one | `463845e`, `27585b5` |
+| FA-2, FA-4, FA-6, FA-7, FA-9, FA-13, LM-14 | the entry form saved a fee nobody saw, lost a bank amount, dropped changes | `6cb00db` |
+| LM-5, LM-6, SS-1, SS-3, SS-4, FA-10, FA-11, FA-14, TD-12 | when rates are asked, how long, how much, and how fast they are kept | `27585b5`, `2fbe53a` |
+| LM-7, LM-8 | a fee changed on its own was overwritten by its transfer | `9415a36` |
+| LM-10, UX-3, UX-4, UX-6 to UX-10, UX-14 to UX-16 | words that were not true: direction of a rate, cost, source, place of the money | `d400de9`, `56a4e67` |
+| LM-11, FA-8, FA-12, UX-5, UX-11, UX-12, UX-17 | text size, contrast, undo, silent limits | `34679c9` |
+| LM-9 | the parts of a purchase abroad come back as amounts nobody typed | open: needs a column |
+| SS-5 to SS-9, LM-15, UX-13, FA-16 to FA-18, TD-2 to TD-11, TD-13, TD-15 | tests and checks that let a break through | in work |
+| FA-15 | the list of entries reads its rows again at each page (481 ms at 5,000 rows) | open: with the search of `WPK-013` |
+| TD-10, Android libraries | no fingerprint (`gradle/verification-metadata.xml`): needs a machine with the Android SDK | open |
+| TD-14 | the day the Tunisian table comes out | "Needs input" |
+
+Two mistakes of this session: `d400de9` to `34679c9` were red on the build server, because the text check was not run
+before them (closed by `56a4e67`); and the message of `34679c9` names `NFR-004` for what is accessibility, `SET-004`.
+The findings of the expertise tool: `tracked-dump-file` is `packages/store/test/ledgers/v1.sql`, invented rows;
+`ci-no-tests` is wrong, the workflow runs `tool/check`.
 
 ### Handoff — resume here (written 2026-12-22, cloud session)
 

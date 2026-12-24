@@ -126,7 +126,7 @@ later are at feature level: a title, a phase and a short description.
   payee, category, note and tags.
 - **iOS:** Same
 - **Acceptance:**
-  1. Deleting shows an undo for 10 seconds and is a soft delete.
+  1. Deleting shows an undo for 10 seconds, or until the next message when a screen reader is on, and is a soft delete.
   2. A refund is a positive amount in an expense category and lowers that category's spending.
   3. Every saved transaction that is not a transfer leg has splits that add up to its amount (invariant 1).
   4. Editing an amount re-runs matching (`ENG-006`, `ENG-008`) and refreshes every figure that depends on it.
