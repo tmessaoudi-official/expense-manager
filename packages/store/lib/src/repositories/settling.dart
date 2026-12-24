@@ -21,13 +21,13 @@ final class Settling {
   /// that was missing changes anything.
   static const _corrections = 30;
 
-  /// [ids], when they wait for a rate or rest on one.
+  /// [ids] and their fees, when they wait for a rate or rest on one.
   Future<void> entries(List<String> ids) async {
     final table = _db.transactionTable;
     final query = _db.select(table)
       ..where(
         (row) =>
-            row.id.isIn(ids) &
+            (row.id.isIn(ids) | row.feeOfId.isIn(ids)) &
             row.deletedAt.isNull() &
             row.fxStatus.isInValues([FxStatus.unconverted, FxStatus.estimated]),
       );
@@ -139,16 +139,25 @@ final class Settling {
         fxRate: Value('${foreign.rate}'),
         fxRateDate: Value(foreign.rateDay),
       );
-      if (amount.minor != row.amountMinor) await _rescale(row.id, amount);
+      if (amount.minor != row.amountMinor) {
+        await _db.rescaleSplits(row.id, amount, _change);
+      }
     }
     await (_db.update(
       _db.transactionTable,
     )..where((other) => other.id.equals(row.id))).write(values);
   }
+}
 
-  Future<void> _rescale(String transaction, Money total) async {
-    final table = _db.transactionSplitTable;
-    final query = _db.select(table)
+extension Parts on StoreDatabase {
+  /// The parts of [transaction] once its amount is [total], see [rescale].
+  Future<void> rescaleSplits(
+    String transaction,
+    Money total,
+    Change change,
+  ) async {
+    final table = transactionSplitTable;
+    final query = select(table)
       ..where(
         (row) => row.transactionId.equals(transaction) & row.deletedAt.isNull(),
       )
@@ -159,12 +168,10 @@ final class Settling {
         Split(amount: Money(row.amountMinor, total.currency)),
     ], total);
     for (final (index, row) in rows.indexed) {
-      await (_db.update(
-        table,
-      )..where((other) => other.id.equals(row.id))).write(
+      await (update(table)..where((other) => other.id.equals(row.id))).write(
         TransactionSplitTableCompanion(
           amountMinor: Value(parts[index].amount.minor),
-          updatedAt: Value(_change.at),
+          updatedAt: Value(change.at),
         ),
       );
     }

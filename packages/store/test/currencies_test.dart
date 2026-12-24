@@ -285,6 +285,89 @@ void main() {
       await store.entries.delete(id, changeAt(9));
       expect((await balances())['Paris'], 0);
     });
+
+    group('and its fee, once the fee was changed on its own:', () {
+      late String id;
+      late Fee fee;
+
+      setUp(() async {
+        id = await save(
+          transfer(
+            fees: [Fee(accountId: paris, amount: Money(250, eur))],
+          ),
+        );
+        fee = (await store.entries.read(id))!.fees.single;
+      });
+
+      Future<Payment> row() async =>
+          (await store.entries.read(fee.id!))! as Payment;
+
+      Future<void> change({
+        int minor = -250,
+        String? category,
+        ForeignAmount? foreign,
+      }) => save(
+        Payment(
+          id: fee.id,
+          accountId: paris,
+          day: december(18),
+          amount: Money(minor, eur),
+          splits: [Split(amount: Money(minor, eur), categoryId: category)],
+          feeOfId: id,
+          foreign: foreign,
+        ),
+      );
+
+      Future<void> touchTransfer({List<Fee>? fees}) async {
+        final kept = fees ?? (await store.entries.read(id))!.fees;
+        await save(transfer(id: id, method: 'au guichet', fees: kept));
+      }
+
+      test('its category stays', () async {
+        final other = (await store.categories.watch().first)
+            .firstWhere((one) => one.kind == CategoryKind.expense)
+            .id!;
+        await change(category: other);
+        await touchTransfer();
+        expect((await row()).splits.single.categoryId, other);
+        await touchTransfer(
+          fees: [Fee(id: fee.id, accountId: paris, amount: Money(300, eur))],
+        );
+        final split = (await row()).splits.single;
+        expect((split.categoryId, split.amount), (other, Money(-300, eur)));
+      });
+
+      test('money given back is no fee, and stays given back', () async {
+        await change(minor: 250);
+        final read = (await store.entries.read(id))!;
+        expect(read.fees, isEmpty);
+        expect(read.problems, isEmpty);
+        await touchTransfer();
+        expect((await row()).amount, Money(250, eur));
+        // It still goes with the transfer.
+        await store.entries.delete(id, changeAt(9));
+        expect((await balances())['Paris'], 0);
+      });
+
+      test('one taken in dinars stays so, until another amount is '
+          'typed', () async {
+        await change(
+          minor: -298,
+          foreign: ForeignAmount(
+            original: Money(-10000, tnd),
+            status: FxStatus.estimated,
+          ),
+        );
+        await touchTransfer();
+        expect((await row()).foreign!.original, Money(-10000, tnd));
+        await touchTransfer(
+          fees: [Fee(id: fee.id, accountId: paris, amount: Money(500, eur))],
+        );
+        expect((await row()).foreign, isNull);
+        await store.rates.keep([rate('EUR', 'TND', '3.4', 18)], changeAt(6));
+        expect((await row()).amount, Money(-500, eur));
+      });
+    });
   });
 
   group('a purchase in another currency', () {

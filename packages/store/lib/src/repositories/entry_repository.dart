@@ -242,6 +242,8 @@ final class EntryRepository {
     ];
   }
 
+  /// What was taken on top. A row the user turned into money given back still
+  /// goes with its parent, and is no fee.
   Future<Map<String, List<Fee>>> _feesOf(List<String> ids) async {
     final found = <String, List<Fee>>{};
     for (final row in await _in(
@@ -249,7 +251,10 @@ final class EntryRepository {
       (some) =>
           (_db.select(_rows)
                 ..where(
-                  (row) => row.feeOfId.isIn(some) & row.deletedAt.isNull(),
+                  (row) =>
+                      row.feeOfId.isIn(some) &
+                      row.deletedAt.isNull() &
+                      row.amountMinor.isSmallerThanValue(0),
                 )
                 ..orderBy([(row) => OrderingTerm(expression: row.createdAt)]))
               .get(),
@@ -605,7 +610,12 @@ final class _Writer {
   ) async {
     final table = _db.transactionTable;
     final query = _db.select(table)
-      ..where((row) => row.feeOfId.isIn(before) & row.deletedAt.isNull());
+      ..where(
+        (row) =>
+            row.feeOfId.isIn(before) &
+            row.deletedAt.isNull() &
+            row.amountMinor.isSmallerThanValue(0),
+      );
     final known = {
       if (before.isNotEmpty)
         for (final row in await query.get()) row.id: row,
@@ -614,7 +624,7 @@ final class _Writer {
       _money(fee.accountId, fee.amount);
       final row = known.remove(fee.id);
       final amount = -fee.amount;
-      final values = TransactionTableCompanion(
+      var values = TransactionTableCompanion(
         accountId: Value(fee.accountId),
         date: Value(entry.day),
         amountMinor: Value(amount.minor),
@@ -622,23 +632,39 @@ final class _Writer {
         feeOfId: Value(parent),
         updatedAt: Value(_change.at),
       );
-      final id = row?.id ?? _change.newId();
       if (row == null) {
+        final id = _change.newId();
         _insert(
           id,
           entry,
           values.copyWith(status: const Value(EntryStatus.pending)),
         );
-      } else {
-        await _update(row, values);
+        await _writeSplits(id, [
+          Split(
+            amount: amount,
+            categoryId: _feeCategory,
+            source: CategorySource.user,
+          ),
+        ], isNew: true);
+        continue;
       }
-      await _writeSplits(id, [
-        Split(
-          amount: amount,
-          categoryId: _feeCategory,
-          source: CategorySource.user,
-        ),
-      ], isNew: row == null);
+      // It is an entry of its own, and may have been changed there: only what
+      // was typed here is written.
+      final isTyped =
+          row.amountMinor != amount.minor || row.accountId != fee.accountId;
+      if (isTyped) {
+        values = values.copyWith(
+          originalAmountMinor: const Value(null),
+          originalCurrency: const Value(null),
+          fxStatus: const Value(FxStatus.none),
+          fxSource: const Value(null),
+          fxRate: const Value(null),
+          fxRateDate: const Value(null),
+          referenceRateId: const Value(null),
+        );
+        await _db.rescaleSplits(row.id, amount, _change);
+      }
+      await _update(row, values);
     }
     for (final row in known.values) {
       await (_db.update(
