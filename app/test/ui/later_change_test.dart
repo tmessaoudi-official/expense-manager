@@ -34,6 +34,50 @@ void main() {
     });
   }
 
+  testWidgets('the undo of a new transfer is gone once it was turned round', (
+    tester,
+  ) async {
+    final store = await showApp(tester, ledger: fillLedger);
+    await tapAndSettle(tester, find.text('Opérations'));
+    await add(tester);
+    await tapAndSettle(tester, find.text('Virement').last);
+    await type(tester, '77');
+    await tapAndSettle(tester, find.textContaining('Vers quel compte'));
+    await tapAndSettle(tester, find.text('Espèces').last);
+    await save(tester);
+    expect(find.text('Annuler'), findsOneWidget);
+    // The wrong way round. The ledger then knows it by its other row.
+    await tapAndSettle(tester, says('Compte courant vers Espèces').first);
+    await tapAndSettle(tester, says('De : Compte courant'));
+    await tapAndSettle(tester, find.text('Espèces').last);
+    await tapAndSettle(tester, find.byType(ActionChip).at(1));
+    await tapAndSettle(tester, find.text('Compte courant').last);
+    await save(tester);
+    expect(says('Espèces vers Compte courant'), findsOneWidget);
+    expect(find.text('Annuler'), findsNothing);
+    expect((await newest<Transfer>(tester, store)).sent.minor, 7700);
+  });
+
+  testWidgets('an undo that is over is not taken back a second time', (
+    tester,
+  ) async {
+    final store = await showApp(tester, ledger: fillLedger);
+    await tapAndSettle(tester, find.text('Opérations'));
+    await add(tester);
+    await type(tester, '9');
+    await tester.enterText(find.byType(TextField), 'Zorro');
+    await tester.pumpAndSettle();
+    await save(tester);
+    await tester.pump(const Duration(seconds: 11));
+    await tester.pumpAndSettle();
+    expect(find.text('Annuler'), findsNothing);
+    await tapAndSettle(tester, find.text('Zorro'));
+    await type(tester, '5');
+    await save(tester);
+    expect(find.text('Enregistrer'), findsNothing);
+    expect((await newest<Payment>(tester, store)).amount.minor, -9500);
+  });
+
   testWidgets('an exchange cannot be opened over itself', (tester) async {
     await showApp(tester, ledger: fillTravels, phone: const Size(412, 1600));
     await tapAndSettle(tester, find.text('Opérations'));

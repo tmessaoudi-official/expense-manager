@@ -31,6 +31,7 @@ class LedgerTile extends StatelessWidget {
   static const _picture = 56.0;
   static const _between = 16.0;
   static const _arrow = 24.0;
+  static const _smallest = 0.75;
 
   @override
   Widget build(BuildContext context) =>
@@ -99,6 +100,8 @@ class LedgerTile extends StatelessWidget {
     return longest;
   }
 
+  /// Small enough for its longest word to hold on one line. A link or a number
+  /// that is longer still is cut: letters no one can read say less.
   static Text _fitted(
     BuildContext context,
     String text,
@@ -106,13 +109,16 @@ class LedgerTile extends StatelessWidget {
     double room,
   ) {
     final longest = _longestIn(context, text, style);
-    if (longest <= room) return Text(text);
-    final scale = MediaQuery.textScalerOf(context).scale(10) / 10;
+    final smaller = room / longest;
+    if (smaller >= 1 || smaller < _smallest) return Text(text);
+    // Android enlarges large letters less than small ones.
+    final size = style?.fontSize ?? 14;
+    final scale = MediaQuery.textScalerOf(context).scale(size) / size;
     return Text(
       text,
       // The space between the letters would not shrink with them.
       style: const TextStyle(letterSpacing: 0),
-      textScaler: TextScaler.linear(scale * room / longest),
+      textScaler: TextScaler.linear(scale * smaller),
     );
   }
 }

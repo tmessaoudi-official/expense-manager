@@ -196,6 +196,8 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
   };
 
   Future<void> _save(Map<String, Account> accounts, List<FxRate> rates) async {
+    // A second tap that came before a frame: the first one is at work.
+    if (isSaving) return;
     final form = _form!;
     final messenger = undoMessenger(context);
     final texts = context.texts;
@@ -231,7 +233,9 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
       return;
     }
     if (!isNew) {
-      withdrawUndo(messenger, id);
+      // By the name it was offered under: a transfer that is turned round takes
+      // that of its other row.
+      withdrawUndo(messenger, form.saved!.id!);
     } else {
       memory.rememberUse(form).ignore();
       offerUndo(

@@ -337,6 +337,62 @@ void main() {
       );
     });
 
+    testWidgets('leaves no draft when it is saved with two taps', (
+      tester,
+    ) async {
+      final store = await showApp(tester, ledger: fillLedger);
+      final before = (await entries(tester, store)).length;
+      await tapAndSettle(tester, find.byTooltip('Ajouter'));
+      await type(tester, '9');
+      await letLedgerWork(tester);
+      // Before a frame turned the button off.
+      await tester.tap(find.text('Enregistrer'));
+      await tester.tap(find.text('Enregistrer'));
+      await letLedgerWork(tester);
+      await tester.pumpAndSettle();
+      expect(await readLedger(tester, store.settings.read('entry.draft')), '');
+      expect(await entries(tester, store), hasLength(before + 1));
+    });
+
+    testWidgets('keeps what was typed while it failed to be saved', (
+      tester,
+    ) async {
+      final store = await showApp(tester, ledger: fillLedger);
+      await tapAndSettle(tester, find.byTooltip('Ajouter'));
+      await type(tester, '9');
+      await tapAndSettle(tester, find.text('Café').last);
+      await letLedgerWork(tester);
+      // Its category goes while it waits, so it is refused.
+      final other = Completer<void>();
+      unawaited(
+        store.together(() async {
+          await store.settings.write('a', 'b', now: testNow);
+          await other.future;
+          final categories = await store.categories.watch().first;
+          String of(String key) =>
+              categories.singleWhere((one) => one.nameKey == key).id!;
+          await store.categories.merge(
+            from: of('food.coffee'),
+            into: of('food.restaurants'),
+            change: testChange(),
+          );
+        }),
+      );
+      await letLedgerWork(tester);
+      await tester.tap(find.text('Enregistrer'));
+      await tester.pump();
+      await type(tester, '5');
+      other.complete();
+      await letLedgerWork(tester);
+      await tester.pump(const Duration(seconds: 1));
+      await letLedgerWork(tester);
+      expect(find.text('Enregistrer'), findsOneWidget);
+      expect(
+        await readLedger(tester, store.settings.read('entry.draft')),
+        contains('"95"'),
+      );
+    });
+
     testWidgets('to forget the draft, the entry is saved all the same', (
       tester,
     ) async {

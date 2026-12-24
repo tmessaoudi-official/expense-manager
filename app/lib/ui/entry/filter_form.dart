@@ -167,9 +167,9 @@ class _FilterFormState extends ConsumerState<FilterForm> {
   Widget build(BuildContext context) {
     final texts = context.texts;
     final today = ref.watch(todayProvider);
-    // What is chosen is offered, even once nothing carries it.
-    final tags = {...?ref.watch(tagNamesProvider).value, ?_filter.tag};
+    final tags = ref.watch(tagNamesProvider).value ?? const [];
     final accounts = ref.watch(accountsProvider).value ?? const [];
+    // The one that is chosen is offered, even once nothing is in it.
     final currencies = {
       ...?ref.watch(currenciesInUseProvider).value,
       ?_filter.currency,

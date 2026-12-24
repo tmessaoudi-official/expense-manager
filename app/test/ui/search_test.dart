@@ -387,6 +387,24 @@ void main() {
     });
   });
 
+  testWidgets('a currency nothing is in any more is still offered while it is '
+      'chosen', (tester) async {
+    final store = await open(tester, fillTravels);
+    await filter(tester);
+    await findAndTap(tester, chip('Franc CFA (BCEAO)'));
+    await apply(tester);
+    expect(shown(tester), ['Taxi Yoff']);
+    final ride = (await entries(
+      tester,
+      store,
+    )).whereType<Payment>().firstWhere((entry) => entry.payee == 'Taxi Yoff');
+    await tester.runAsync(() => store.entries.delete(ride.id!, testChange()));
+    await letLedgerWork(tester);
+    await tester.pumpAndSettle();
+    await filter(tester);
+    expect(chip('Franc CFA (BCEAO)'), findsOneWidget);
+  });
+
   testWidgets('a category merged into another is no filter any more', (
     tester,
   ) async {
@@ -420,10 +438,10 @@ void main() {
     await tapAndSettle(tester, find.text('Ce mois-ci'));
     await apply(tester);
     await tester.enterText(field, 'dar');
-    await tapAndSettle(
-      tester,
-      find.byTooltip('Retirer\u00a0: Du 1 déc. au 31 déc.'),
-    );
+    // At once: before the pause that follows the typing is over.
+    await tester.tap(find.byTooltip('Retirer\u00a0: Du 1 déc. au 31 déc.'));
+    await letLedgerWork(tester);
+    await tester.pumpAndSettle();
     expect(find.byType(InputChip), findsNothing);
     expect(shown(tester), ['Dar El Marsa']);
   });
