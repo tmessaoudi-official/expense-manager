@@ -1,0 +1,19 @@
+# The tables that are built. `tool/check_tables.dart` compares each with 02-data-model.md, and misses one that is gone.
+currency
+currency_format
+parameter_value
+rule_pack
+household
+member
+setting
+pocket_setting
+account
+category
+payee
+payee_alias
+transaction
+transaction_split
+tag
+transaction_tag
+conversion
+fx_rate

@@ -1,16 +1,18 @@
 /// Compares the exported tables with the ones docs/spec/02-data-model.md
 /// describes: the same columns, kinds, empty values, lists of values, primary
 /// keys and links, all strict, and the sync columns of §1.2 on every table
-/// marked "Synced: yes" (`FND-003`, acceptance 4). The indexes too. A table
-/// the code does not have yet is not a problem.
+/// marked "Synced: yes" (`FND-003`, acceptance 4). The indexes and what is
+/// unique too. `tool/built_tables.txt` lists the tables the code has.
 library;
 
 import 'dart:convert';
 import 'dart:io';
 
 import 'check_store.dart' show readSchemas, schemas;
+import 'check_vectors.dart' show readBuilt;
 
 const spec = 'docs/spec/02-data-model.md';
+const builtList = 'tool/built_tables.txt';
 
 /// One column: its kind, whether it may be empty, its list of values, whether
 /// it is in the primary key, and the column it points to.
@@ -160,6 +162,75 @@ List<String> compareIndexes({
   ],
 ];
 
+/// The same columns in another order are the same rule.
+String _group(Iterable<String> columns) =>
+    (columns.map((name) => name.replaceAll('"', '').trim()).toList()..sort())
+        .join(', ');
+
+/// "Unique: `(rate_date, base)`." under a table, or in the note of a column
+/// "Unique with `series_id`" and "Unique per household". Where the note goes on
+/// with ", without regard to case", `store` holds the rule and SQLite cannot.
+Map<String, Set<String>> describedUnique(String markdown) => {
+  for (final section in markdown.split('### Entity: ').skip(1))
+    tableNameOf(section.split('\n').first.trim()): {
+      for (final rule in RegExp(
+        r'^Unique: `\(([^)]+)\)`',
+        multiLine: true,
+      ).allMatches(section))
+        _group(rule[1]!.split(',')),
+      for (final note in RegExp(
+        r'^\| `(\w+)` \|.*\bUnique (?:with `(\w+)`|per household(?!,))',
+        multiLine: true,
+      ).allMatches(section))
+        _group([note[1]!, note[2] ?? 'household_id']),
+    },
+};
+
+Map<String, Set<String>> exportedUnique(String schema) {
+  final unique = <String, Set<String>>{};
+  _statements(schema).forEach((name, sql) {
+    final index = RegExp(r'^CREATE UNIQUE INDEX \w+ ON "?(\w+)"? \(([^)]*)\)')
+        .firstMatch(sql);
+    unique.putIfAbsent(index?[1] ?? name, () => {}).addAll([
+      if (index != null) _group(index[2]!.split(',')),
+      for (final rule in RegExp(r'\bUNIQUE \(([^)]*)\)').allMatches(sql))
+        _group(rule[1]!.split(',')),
+      for (final column in RegExp(
+        r'"(\w+)" (?:TEXT|INTEGER)[^,]*\bUNIQUE\b(?! \()',
+      ).allMatches(sql))
+        column[1]!,
+    ]);
+  });
+  return unique;
+}
+
+List<String> compareUnique({
+  required Map<String, Set<String>> described,
+  required Map<String, Set<String>> exported,
+  required Iterable<String> tables,
+}) => [
+  for (final table in tables)
+    if ((described[table] ?? {}, exported[table] ?? {}) case (
+      final wanted,
+      final found,
+    )) ...[
+      for (final columns in wanted.difference(found))
+        '$table may hold ($columns) twice',
+      for (final columns in found.difference(wanted))
+        '$table wants ($columns) unique, unlike $spec',
+    ],
+];
+
+List<String> compareBuilt({
+  required Set<String> listed,
+  required Set<String> exported,
+}) => [
+  for (final table in listed.difference(exported))
+    '$table is in $builtList and has no table',
+  for (final table in exported.difference(listed))
+    '$table is built: add it to $builtList',
+];
+
 Map<String, Column> _columns(String createTable) {
   final key = RegExp(r'PRIMARY KEY \(([^)]*)\)').firstMatch(createTable);
   final keys = {
@@ -242,7 +313,16 @@ void main() {
       exported: exportedIndexes(versions[newest]!),
       tables: exported.keys,
     ),
+    ...compareUnique(
+      described: describedUnique(chapter),
+      exported: exportedUnique(versions[newest]!),
+      tables: exported.keys,
+    ),
     ...looseTables(versions[newest]!),
+    ...compareBuilt(
+      listed: readBuilt(File(builtList).readAsStringSync()),
+      exported: exported.keys.toSet(),
+    ),
   ]..forEach(stderr.writeln);
   stdout.writeln(
     'check_tables: ${problems.length} problem(s), '

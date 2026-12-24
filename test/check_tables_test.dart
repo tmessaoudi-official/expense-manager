@@ -103,6 +103,55 @@ void main() {
     );
   });
 
+  test('reads what is unique from a line, and from the note of a column', () {
+    final unique = describedUnique(chapter);
+    expect(unique['fx_rate'], {'base, provider, quote, rate_date, rate_kind'});
+    expect(unique['transaction_tag'], {'tag_id, transaction_id'});
+    expect(unique['pocket_setting'], {'currency, household_id'});
+    // `store` compares the names: SQLite cannot.
+    expect(unique['tag'], isEmpty);
+  });
+
+  test('refuses a rule of uniqueness that is lost, or that is not asked', () {
+    List<String> check(String from, String to) {
+      expect(schema, contains(from), reason: 'the break must land');
+      return compareUnique(
+        described: describedUnique(chapter),
+        exported: exportedUnique(schema.replaceFirst(from, to)),
+        tables: exportedTables(schema).keys,
+      );
+    }
+
+    expect(check('fx_rate', 'fx_rate'), isEmpty);
+    const rule =
+        r'UNIQUE (\"rate_date\", \"base\", \"quote\", \"provider\", '
+        r'\"rate_kind\")';
+    expect(check(rule, 'CHECK (1)'), [
+      'fx_rate may hold (base, provider, quote, rate_date, rate_kind) twice',
+    ]);
+    expect(check(rule, '$rule, ${r'UNIQUE (\"rate\")'}'), [
+      'fx_rate wants (rate) unique, unlike $spec',
+    ]);
+    // The other two ways drift writes one.
+    const rate = r'\"rate\" TEXT NOT NULL';
+    expect(check(rate, '$rate UNIQUE'), hasLength(1));
+    expect(
+      check('CREATE INDEX payee_alias', 'CREATE UNIQUE INDEX payee_alias'),
+      hasLength(1),
+    );
+  });
+
+  test('refuses a built table that is gone, and a new one nobody listed', () {
+    final tables = exportedTables(schema).keys.toSet();
+    expect(compareBuilt(listed: tables, exported: tables), isEmpty);
+    expect(compareBuilt(listed: tables, exported: tables.difference({'tag'})), [
+      'tag is in $builtList and has no table',
+    ]);
+    expect(compareBuilt(listed: {}, exported: {'tag'}), [
+      'tag is built: add it to $builtList',
+    ]);
+  });
+
   test('reads a list whose values are explained', () {
     Set<String> values(String table, String column) =>
         described[table]![column]!.values;
