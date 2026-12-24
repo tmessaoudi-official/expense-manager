@@ -4,7 +4,7 @@ library;
 
 import 'dart:io';
 
-const gradleWrapperJar = 'app/android/gradle/wrapper/gradle-wrapper.jar';
+import 'check_platforms.dart' show gradleWrapperJar;
 
 /// The only folders that may hold images, spreadsheets and databases. What is
 /// in a fixtures folder is invented.
@@ -39,10 +39,13 @@ final _known = [
     r'^(pubspec\.lock|\.gitignore|app/\.metadata|'
     r'app/(ios|android)/\.gitignore)$',
   ),
-  RegExp(r'^\.claude/[\w.-]+$'),
+  RegExp(r'^\.claude/push-batch$'),
   RegExp(r'^\.github/workflows/\w+\.yml$'),
   RegExp(r'^docs/[\w./-]+\.html$'),
-  RegExp(r'^tool/\w+(\.txt)?$'),
+  RegExp(
+    '^tool/(check|setup|build_iphone|start_on_emulator|'
+    r'(android_permissions|built_engines|built_tables)\.txt)$',
+  ),
   RegExp(r'^app/lib/l10n/\w+\.arb$'),
   RegExp(
     r'^app/android/([\w./-]+\.(xml|properties)|gradlew(\.bat)?|\.gitignore)$',

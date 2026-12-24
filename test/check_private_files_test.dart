@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:test/test.dart';
 
+import '../tool/check_platforms.dart' show gradleWrapperJar;
 import '../tool/check_private_files.dart';
 
 List<int> _text(String s) => utf8.encode(s);
@@ -33,6 +34,8 @@ void main() {
     expect(checkFile('notes', _png), isNotNull);
     expect(checkFile('a.md', _text('SQLite format 3\u0000')), isNotNull);
     expect(checkFile('a.md', _text('%PDF-1.7')), isNotNull);
+    expect(checkFile('a.md', _text('GIF89a')), isNotNull);
+    expect(checkFile('a.md', [0xD0, 0xCF, 0x11, 0xE0, 0xA1]), isNotNull);
     expect(checkFile('a.dart', [0xFF, 0xD8, 0xFF, 0xE0]), isNotNull);
   });
 
@@ -76,6 +79,7 @@ void main() {
       'ledger.db-wal', 'export.csv.gz', 'releve.csv.bak', 'releve.qfx', //
       'releve.xml', 'releve_bnp.txt', 'photo.avif', 'IMG_0001', 'scan.dat',
       'export.json', 'packages/engines/data/export.json', 'docs/releve.txt',
+      'tool/releve.txt', 'tool/releve', '.claude/releve.txt',
     ]) {
       expect(checkFile(name, _text('x')), isNotNull, reason: name);
     }
