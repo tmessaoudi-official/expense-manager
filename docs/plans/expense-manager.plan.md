@@ -142,7 +142,7 @@
 - [2026-12-23 23:10] ASSUMED (review): Changing or deleting a confirmed entry asks when it is saved or deleted, not when it is opened — because LED-010 acceptance 3 is about edits. Alternatives: ask at opening.
 - [2026-12-23 23:10] ASSUMED (review): An opening balance nobody gave is not corrected by older purchases, and one found from a statement is dated before the first entry — because the ruling of 22:42 protects a balance that was typed, and none was. Alternatives: treat zero as typed.
 - [2026-12-23 23:10] ASSUMED (review): What is older than the opening day is not on the list of a statement, and no statement can close before that day — because the opening balance holds it already (ENG-001 rule 1). Alternatives: list it, ticking it would change nothing.
-- [2026-12-23 23:10] ASSUMED (review): The build server tries both images of Android 17 (37.0 and 37.2) until one starts reliably — because the first run did not answer in 60 s and said nothing. Alternatives: only the newest.
+- [2026-12-23 23:10] ASSUMED (review): The build server tries both images of Android 17 (37.0 and 37.2) — because the first run did not answer in 60 s and said nothing. Alternatives: only the newest.
 - [2026-12-23 23:23] AGREED: Stop building: the user asked for the version they can test, with everything implemented, and no more work until they have tested it.
 
 ## Formal Plan
