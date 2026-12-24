@@ -320,7 +320,68 @@ void main() {
       final id = await pay(-500);
       await pay(-50, category: other);
       expect(await ids(EntryFilter(categoryId: none.id)), [id]);
+      // Nor is it forgotten in the group that holds that one.
+      final part = await pay(-900, parts: [(-200, null), (-700, other)]);
+      final group = await find(EntryFilter(categoryId: none.parentId));
+      expect([for (final entry in group.entries) entry.id], [part, id]);
+      expect(totals(group), {'EUR': -700});
+      expect(await ids(EntryFilter(categoryId: other)), isNot(contains(id)));
     });
+  });
+
+  test('a bound finer than the currency lets nothing more in', () async {
+    await pay(-50, account: tokyo, currency: jpy);
+    Future<int> count({String? least, String? most}) async => (await find(
+      EntryFilter(
+        least: least == null ? null : Decimal.parse(least),
+        most: most == null ? null : Decimal.parse(most),
+      ),
+    )).count;
+    expect(await count(most: '49.5'), 0);
+    expect(await count(most: '50.5'), 1);
+    expect(await count(least: '50.5'), 0);
+    expect(await count(least: '49.5'), 1);
+  });
+
+  test('a fee keeps its words when what it belongs to is saved', () async {
+    final id = await save(
+      Payment(
+        accountId: paris,
+        day: december(10),
+        amount: Money(-1000, eur),
+        splits: [Split(amount: Money(-1000, eur))],
+        fees: [Fee(accountId: paris, amount: Money(50, eur))],
+      ),
+    );
+    Future<Payment> read(String id) async =>
+        (await store.entries.read(id))! as Payment;
+    final fee = await read((await read(id)).fees.single.id!);
+    await save(
+      Payment(
+        id: fee.id,
+        accountId: fee.accountId,
+        day: fee.day,
+        amount: fee.amount,
+        splits: fee.splits,
+        feeOfId: fee.feeOfId,
+        note: 'commission Visa',
+        rawText: 'FRAIS CB',
+      ),
+    );
+    final whole = await read(id);
+    await save(
+      Payment(
+        id: whole.id,
+        accountId: whole.accountId,
+        day: whole.day,
+        amount: whole.amount,
+        splits: whole.splits,
+        fees: whole.fees,
+        note: 'x',
+      ),
+    );
+    expect(await ids(const EntryFilter(text: 'visa')), [fee.id]);
+    expect(await ids(const EntryFilter(text: 'frais')), [fee.id]);
   });
 
   test('a tag and a status', () async {

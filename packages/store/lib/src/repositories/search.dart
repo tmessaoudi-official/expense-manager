@@ -132,12 +132,13 @@ FROM hit GROUP BY currency ORDER BY currency""",
     category.values,
   );
 
-  /// A part without a category belongs to the one that says so.
+  /// A part without a category belongs to the one that says so, and to its
+  /// group.
   _Condition _isIn(String categoryId) => _Condition(
     '(s.category_id IN (SELECT id FROM category WHERE id = ? OR parent_id = ?) '
     'OR s.category_id IS NULL AND EXISTS (SELECT 1 FROM category '
-    "WHERE id = ? AND system_key = 'uncategorised'))",
-    [Variable(categoryId), Variable(categoryId), Variable(categoryId)],
+    "WHERE system_key = 'uncategorised' AND (id = ? OR parent_id = ?)))",
+    List.filled(4, Variable(categoryId)),
   );
 
   /// What the account paid, or what the merchant charged.

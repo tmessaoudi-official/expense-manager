@@ -232,6 +232,14 @@ Future<void> replay(int seed) async {
             .get())
       row.read<String>('id'): row.readNullable<String>('p'),
   };
+  // What an entry without a category is in.
+  final none =
+      (await db
+              .customSelect(
+                "SELECT id FROM category WHERE system_key = 'uncategorised'",
+              )
+              .getSingle())
+          .read<String>('id');
   final tables = Tables();
   final all = <Model>[];
   var minute = 1;
@@ -710,6 +718,8 @@ Future<void> replay(int seed) async {
       () => pick([
         ...categories,
         feeCategory,
+        none,
+        parentOf[none]!,
         for (final id in categories) ?parentOf[id],
       ]),
     );
@@ -759,8 +769,9 @@ Future<void> replay(int seed) async {
                 null,
       null => false,
     };
+    // Without one, it is in the category that says so.
     bool isIn(String? id) =>
-        id != null && (id == category || parentOf[id] == category);
+        (id ?? none) == category || parentOf[id ?? none] == category;
     bool side(String own, int minor) {
       var unit = 1;
       for (var i = 0; i < exps[own]!; i++) {

@@ -402,6 +402,17 @@ void main() {
         expect((await balances())['Paris'], 0);
       });
 
+      test('money given back that waits for a rate is no fee', () async {
+        await change(
+          minor: 0,
+          foreign: ForeignAmount(
+            original: Money(500, Currency.of('USD')),
+            status: FxStatus.unconverted,
+          ),
+        );
+        expect((await store.entries.read(id))!.fees, isEmpty);
+      });
+
       test('one taken in dinars stays so, until another amount is '
           'typed', () async {
         await change(
