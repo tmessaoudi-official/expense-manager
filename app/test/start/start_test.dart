@@ -132,4 +132,23 @@ void main() {
     container.listen(startViewProvider, (_, _) {});
     expect(await viewOf(container), StartView.failed);
   });
+
+  // No start can tell a key that was guessed from one that was not.
+  test('only the secure generator of the phone makes a key', () {
+    for (final folder in [
+      'lib',
+      '../packages/engines/lib',
+      '../packages/store/lib',
+    ]) {
+      final files = Directory(folder).listSync(recursive: true);
+      for (final file in files.whereType<File>()) {
+        if (!file.path.endsWith('.dart')) continue;
+        expect(
+          file.readAsStringSync(),
+          isNot(contains(RegExp(r'\bRandom\('))),
+          reason: file.path,
+        );
+      }
+    }
+  });
 }
