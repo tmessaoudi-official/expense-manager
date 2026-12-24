@@ -22,11 +22,21 @@ const Map<String, String> rateSources = {
   'api.frankfurter.dev': 'reference rates of the central banks',
 };
 
-/// What opens a connection, in Dart and in Flutter.
+/// What opens a connection: all of `dart:io`, then Flutter.
 const _ways = {
   'HttpClient', 'HttpServer', 'Socket', 'SecureSocket', 'RawSocket', //
-  'RawSecureSocket', 'RawDatagramSocket', 'ServerSocket', 'WebSocket',
-  'InternetAddress', 'NetworkImage', 'NetworkAssetBundle',
+  'RawSecureSocket', 'RawDatagramSocket', 'RawSynchronousSocket',
+  'ServerSocket', 'RawServerSocket', 'SecureServerSocket',
+  'RawSecureServerSocket', 'WebSocket', 'InternetAddress', 'Process',
+  'NetworkImage', 'NetworkAssetBundle', 'assetNetwork', 'memoryNetwork',
+};
+
+/// The only package that may, and what it offers beside its client: each of
+/// these makes a client of its own.
+const _http = 'package:http/http.dart';
+const _httpFunctions = {
+  'get', 'post', 'put', 'patch', 'delete', 'head', 'read', 'readBytes', //
+  'runWithClient',
 };
 
 /// Parts of the names of packages that upload, or that cost money.
@@ -48,14 +58,13 @@ final _keys = RegExp(
 
 List<String> checkCode(String path, String source) {
   final parsed = parseString(content: source, path: path);
-  final visitor = _Visitor();
+  final visitor = _Visitor(atTheDoor: path == door);
   parsed.unit.accept(visitor);
   String line(int offset) =>
       '${parsed.lineInfo.getLocation(offset).lineNumber}';
   return [
     for (final (offset, what) in visitor.found)
-      if (path != door || !visitor.isHttp(what))
-        '$path:${line(offset)}: $what opens a connection: only $door may',
+      '$path:${line(offset)}: $what opens a connection: only $door may, once',
     if (path == door)
       for (final host in visitor.hosts)
         if (!rateSources.containsKey(host))
@@ -79,22 +88,36 @@ List<String> checkManifest(String path, String text) => [
 ];
 
 final class _Visitor extends RecursiveAstVisitor<void> {
+  new({required this.atTheDoor});
+
+  final bool atTheDoor;
   final List<(int, String)> found = [];
   final Set<String> hosts = {};
-
-  bool isHttp(String what) => what == 'package:http';
 
   void _name(int offset, String name) {
     if (_ways.contains(name)) found.add((offset, name));
   }
 
-  @override
-  void visitImportDirective(ImportDirective node) {
-    if (node.uri.stringValue?.startsWith('package:http/') ?? false) {
-      found.add((node.offset, 'package:http'));
+  void _directive(NamespaceDirective node, {required bool isAllowed}) {
+    for (final uri in [
+      node.uri.stringValue,
+      for (final other in node.configurations) other.uri.stringValue,
+    ]) {
+      if ((uri?.startsWith('package:http/') ?? false) &&
+          !(isAllowed && uri == _http)) {
+        found.add((node.offset, '$uri'));
+      }
     }
-    super.visitImportDirective(node);
   }
+
+  // Without a prefix, so that the names below are recognised.
+  @override
+  void visitImportDirective(ImportDirective node) =>
+      _directive(node, isAllowed: atTheDoor && node.prefix == null);
+
+  @override
+  void visitExportDirective(ExportDirective node) =>
+      _directive(node, isAllowed: false);
 
   @override
   void visitNamedType(NamedType node) {
@@ -105,30 +128,75 @@ final class _Visitor extends RecursiveAstVisitor<void> {
   @override
   void visitSimpleIdentifier(SimpleIdentifier node) {
     _name(node.offset, node.name);
+    final owner = switch (node.parent) {
+      MethodInvocation(:final target, :final methodName)
+          when methodName == node =>
+        target,
+      PrefixedIdentifier(:final prefix, :final identifier)
+          when identifier == node =>
+        prefix,
+      PropertyAccess(:final target, :final propertyName)
+          when propertyName == node =>
+        target,
+      _ => null,
+    };
+    if (node.name == 'network' &&
+        ('$owner'.endsWith('Image') || node.parent is DotShorthandInvocation)) {
+      found.add((node.offset, 'Image.network'));
+    }
+    if (atTheDoor && owner == null) {
+      if (node.name == 'Client') _client(node);
+      if (_httpFunctions.contains(node.name)) {
+        found.add((node.offset, '${node.name}()'));
+      }
+    }
     super.visitSimpleIdentifier(node);
   }
 
   @override
-  void visitMethodInvocation(MethodInvocation node) {
-    if (node.methodName.name == 'network' && '${node.target}' == 'Image') {
+  void visitConstructorName(ConstructorName node) {
+    if ('$node'.endsWith('Image.network')) {
       found.add((node.offset, 'Image.network'));
+    }
+    if (atTheDoor && node.type.name.lexeme == 'Client') _client(node);
+    super.visitConstructorName(node);
+  }
+
+  void _client(AstNode node) {
+    final variables = node
+        .thisOrAncestorOfType<TopLevelVariableDeclaration>()
+        ?.variables
+        .variables;
+    if (variables?.first.name.lexeme != 'networkProvider') {
+      found.add((node.offset, 'a second Client'));
+    }
+  }
+
+  /// A request that is sent without a client makes one.
+  @override
+  void visitMethodInvocation(MethodInvocation node) {
+    if (atTheDoor &&
+        node.methodName.name == 'send' &&
+        node.argumentList.arguments.isEmpty) {
+      found.add((node.methodName.offset, 'send()'));
     }
     super.visitMethodInvocation(node);
   }
 
-  @override
-  void visitConstructorName(ConstructorName node) {
-    if ('$node' == 'Image.network') found.add((node.offset, 'Image.network'));
-    super.visitConstructorName(node);
+  void _host(String text) {
+    final isAddress = text.contains('//');
+    final host = Uri.tryParse(isAddress ? text : '//$text')?.host ?? '';
+    if (isAddress && host.isNotEmpty ||
+        RegExp(r'^[a-z0-9-]+(\.[a-z0-9-]+)+$').hasMatch(host)) {
+      hosts.add(host);
+    }
   }
 
   @override
-  void visitSimpleStringLiteral(SimpleStringLiteral node) {
-    final text = node.value.replaceFirst(RegExp('^https?://'), '');
-    final host = text.split('/').first;
-    if (RegExp(r'^[a-z0-9-]+(\.[a-z0-9-]+)+$').hasMatch(host)) hosts.add(host);
-    super.visitSimpleStringLiteral(node);
-  }
+  void visitSimpleStringLiteral(SimpleStringLiteral node) => _host(node.value);
+
+  @override
+  void visitInterpolationString(InterpolationString node) => _host(node.value);
 }
 
 void main() {

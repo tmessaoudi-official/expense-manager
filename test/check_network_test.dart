@@ -14,19 +14,81 @@ void main() {
       "final picture = Image.network('https://a.b/c.png');",
       "final picture = NetworkImage('https://a.b/c.png');",
       'HttpClient? client;',
+      "final s = RawSynchronousSocket.connectSync('a.b', 443);",
+      "final s = SecureServerSocket.bind('a.b', 443, context);",
+      "export 'package:http/http.dart';",
+      "import 'a.dart' if (dart.library.io) 'package:http/http.dart';",
+      "final p = FadeInImage.assetNetwork(placeholder: a, image: 'b');",
+      "final p = FadeInImage.memoryNetwork(placeholder: a, image: 'b');",
+      "final p = const FadeInImage.assetNetwork(placeholder: a, image: 'b');",
+      "final p = m.Image.network('https://a.b/c.png');",
+      "final p = const Image.network('https://a.b/c.png');",
+      "final p = const m.Image.network('https://a.b/c.png');",
+      'final pictures = addresses.map(Image.network);',
+      'final pictures = addresses.map(m.Image.network);',
+      "Image p = .network('https://a.b/c.png');",
     ]) {
       expect(checkCode('app/lib/ui/a.dart', code), hasLength(1), reason: code);
     }
+    for (final name in [
+      'HttpServer', 'SecureSocket', 'RawSocket', 'RawSecureSocket', //
+      'RawDatagramSocket', 'ServerSocket', 'RawServerSocket',
+      'RawSecureServerSocket', 'InternetAddress', 'Process',
+      'NetworkAssetBundle',
+    ]) {
+      expect(
+        checkCode('app/lib/ui/a.dart', 'final x = $name.start(a);'),
+        hasLength(1),
+        reason: name,
+      );
+    }
+    expect(checkCode('app/lib/ui/a.dart', 'final x = a.network;'), isEmpty);
     expect(checkCode('app/lib/ui/a.dart', "import 'dart:io';"), isEmpty);
     // Not even there without the package that is meant for it.
     expect(checkCode(door, 'final client = HttpClient();'), hasLength(1));
     expect(checkCode(door, "import 'package:http/http.dart';"), isEmpty);
   });
 
+  test('guard_no_network: the one file has one client, behind its door', () {
+    const provider =
+        'final networkProvider = Provider((ref) { '
+        'final client = Client(); return Door(client); });';
+    expect(checkCode(door, provider), isEmpty);
+    expect(checkCode(door, 'final Client _client;'), isEmpty);
+    expect(checkCode(door, 'f() => _client.send(request);'), isEmpty);
+    expect(checkCode(door, "f() => ref.read('a');"), isEmpty);
+    for (final code in [
+      'final other = Client();',
+      'final other = new Client();',
+      'final other = Client.new;',
+      'f() => get(address);',
+      'f() => post(address, body: amount);',
+      "f() => Request('GET', address).send();",
+      "export 'package:http/http.dart';",
+      "import 'package:http/io_client.dart';",
+      "import 'package:http/http.dart' as web;",
+    ]) {
+      expect(checkCode(door, code), hasLength(1), reason: code);
+    }
+  });
+
   test('guard_no_paid_service: only sources of rates', () {
     expect(checkCode(door, "const host = 'api.frankfurter.dev';"), isEmpty);
-    for (final host in ['api.openai.com', 'https://a.example.com/v1']) {
-      expect(checkCode(door, "const host = '$host';"), hasLength(1));
+    for (final host in [
+      'api.openai.com',
+      'https://a.example.com/v1',
+      'https://example.com:8443/collect',
+      'https://example.com?a=1',
+      r'https://example.com?a=$amount',
+      'https://me@example.com',
+      'https://localhost/',
+      '10.0.0.1:80',
+    ]) {
+      expect(
+        checkCode(door, "final host = '$host';"),
+        hasLength(1),
+        reason: host,
+      );
     }
   });
 
