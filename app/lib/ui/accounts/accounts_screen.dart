@@ -5,6 +5,7 @@ import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/rates/rates.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/accounts/account_form.dart';
+import 'package:expense_manager/ui/accounts/reconcile_screen.dart';
 import 'package:expense_manager/ui/entry/entry_list.dart';
 import 'package:expense_manager/ui/entry/pickers.dart';
 import 'package:expense_manager/ui/formats.dart';
@@ -236,7 +237,7 @@ class _Combined extends StatelessWidget {
   }
 }
 
-class AccountTile extends StatelessWidget {
+class AccountTile extends ConsumerWidget {
   const new(this.held, {this.worth, super.key});
 
   final AccountBalance held;
@@ -245,9 +246,10 @@ class AccountTile extends StatelessWidget {
   final Conversion? worth;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final texts = context.texts;
     final AccountBalance(:account, :balance) = held;
+    final today = ref.watch(todayProvider);
     return LedgerTile(
       leading: LookBadge(
         icon: accountIcon(account.type),
@@ -268,6 +270,11 @@ class AccountTile extends StatelessWidget {
           _ => const <String>[],
         },
         ...doubtsOf(texts, [held]),
+        if (held.statement case (:final day, balance: _))
+          if (held.agrees)
+            texts.accountReconciledOn(context.dayInside(day, today: today))
+          else
+            texts.accountReconciledNoMore(context.dayInside(day, today: today)),
       ].join(' · '),
       money: balance,
       onTap: () => openPage(context, AccountScreen(account.id!)),
@@ -321,6 +328,21 @@ class AccountScreen extends ConsumerWidget {
                 TextButton(
                   onPressed: () => openAccountForm(context, held.account),
                   child: Text(texts.accountOpeningSet),
+                ),
+              if (held.statement case (:final day, :final balance)) ...[
+                Text(
+                  texts.accountStatement(
+                    context.dayInside(day, today: ref.watch(todayProvider)),
+                    context.money(balance),
+                  ),
+                ),
+                if (!held.agrees) Text(texts.accountStatementBroken),
+              ],
+              if (held.account.type != AccountType.cash)
+                TextButton.icon(
+                  icon: const Icon(Icons.fact_check_outlined),
+                  label: Text(texts.reconcileAction),
+                  onPressed: () => openReconciling(context, id),
                 ),
             ],
           ),

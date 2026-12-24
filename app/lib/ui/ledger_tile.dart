@@ -12,6 +12,7 @@ class LedgerTile extends StatelessWidget {
     required this.onTap,
     this.money,
     this.leading,
+    this.leadingWidth = 40,
     this.subtitle,
     this.withSign = false,
     this.moneyColour,
@@ -19,6 +20,7 @@ class LedgerTile extends StatelessWidget {
   });
 
   final Widget? leading;
+  final double leadingWidth;
   final String title;
   final String? subtitle;
   final Money? money;
@@ -26,9 +28,8 @@ class LedgerTile extends StatelessWidget {
   final Color? moneyColour;
   final VoidCallback onTap;
 
-  /// The margins of a line, and the space around its picture.
+  /// The margins of a line, and the space between its parts.
   static const _around = 40.0;
-  static const _picture = 56.0;
   static const _between = 16.0;
   static const _arrow = 24.0;
   static const _smallest = 0.75;
@@ -52,7 +53,8 @@ class LedgerTile extends StatelessWidget {
             withSign: withSign,
             style: style?.copyWith(color: moneyColour),
           );
-    final under = width - _around - (leading == null ? 0 : _picture);
+    final under =
+        width - _around - (leading == null ? 0 : leadingWidth + _between);
     final beside =
         under - _between - (amount == null ? _arrow : amount.widthIn(context));
     final hasRoom =

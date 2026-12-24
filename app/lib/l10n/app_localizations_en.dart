@@ -1183,4 +1183,114 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get statusReconciled => 'Reconciled';
+
+  @override
+  String get reconcileAction => 'Check against a statement';
+
+  @override
+  String get reconcileTitle => 'Reconcile';
+
+  @override
+  String get statementDay => 'Date of the statement';
+
+  @override
+  String get statementBalance => 'Balance on the statement';
+
+  @override
+  String get statementNegative => 'This balance is below zero';
+
+  @override
+  String get statementAgrees => 'Everything agrees.';
+
+  @override
+  String statementLess(String amount) {
+    return 'The statement has $amount less than the app.';
+  }
+
+  @override
+  String statementMore(String amount) {
+    return 'The statement has $amount more than the app.';
+  }
+
+  @override
+  String get statementLines => 'To look for on the statement';
+
+  @override
+  String get statementLinesHelp =>
+      'Untick what the statement does not show yet.';
+
+  @override
+  String get statementClues => 'What could explain it';
+
+  @override
+  String get clueTwice => 'entered twice?';
+
+  @override
+  String get clueOtherSide => 'the wrong way round?';
+
+  @override
+  String get clueDayAfter => 'dated after the statement';
+
+  @override
+  String get clueNotYet => 'not on the statement yet?';
+
+  @override
+  String get isOnStatement => 'On the statement';
+
+  @override
+  String get gapStatement => 'Enter the balance of the statement';
+
+  @override
+  String gapDifference(String amount) {
+    return '$amount still does not match';
+  }
+
+  @override
+  String reconcileConfirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Confirm $count transactions',
+      one: 'Confirm one transaction',
+      zero: 'Save this statement',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String openingToAgree(String amount) {
+    return 'Set the opening balance to $amount';
+  }
+
+  @override
+  String accountStatement(String day, String amount) {
+    return 'Statement of $day: $amount';
+  }
+
+  @override
+  String get accountStatementBroken =>
+      'Something changed since, and no longer agrees with this statement.';
+
+  @override
+  String accountReconciledOn(String day) {
+    return 'statement of $day';
+  }
+
+  @override
+  String accountReconciledNoMore(String day) {
+    return 'no longer agrees with the statement of $day';
+  }
+
+  @override
+  String get reconciledNotice => 'Confirmed by a statement';
+
+  @override
+  String get reconciledAsk => 'Change what the statement confirms?';
+
+  @override
+  String get reconciledAskBody =>
+      'A statement confirms this transaction. After this change, the account may no longer agree with it.';
+
+  @override
+  String get reconciledChange => 'Change';
 }

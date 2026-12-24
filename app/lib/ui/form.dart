@@ -1,6 +1,11 @@
+import 'package:engines/engines.dart';
+import 'package:expense_manager/l10n/app_localizations.dart';
+import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:store/store.dart';
 
 /// What every form does: it saves once however often it is tapped, closes
 /// itself and nothing under it, and asks before it drops what was typed.
@@ -17,13 +22,20 @@ mixin SavingForm<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     _isTouched = true;
   });
 
-  /// Runs [change], then closes the form. False when it is still open.
-  Future<bool> saveAndClose(Future<void> Function() change) async {
+  /// Runs [change], then closes the form. False when it is still open. [asks]
+  /// comes before, and keeps it open with a no.
+  Future<bool> saveAndClose(
+    Future<void> Function() change, {
+    Future<bool> Function()? asks,
+  }) async {
     if (_isSaving) return false;
     final navigator = Navigator.of(context);
     final route = ModalRoute.of(context)!;
     setState(() => _isSaving = true);
-    final isSaved = await tryToSave(context, change);
+    final isSaved =
+        (asks == null || await asks()) &&
+        mounted &&
+        await tryToSave(context, change);
     if (!isSaved) {
       if (mounted) setState(() => _isSaving = false);
       return false;
@@ -124,7 +136,11 @@ Future<bool> confirm(
     await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(title),
+        // Large already, it grows less with the text size of the phone.
+        title: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.4,
+          child: Text(title),
+        ),
         content: SingleChildScrollView(child: Text(body)),
         actions: [
           TextButton(
@@ -139,6 +155,77 @@ Future<bool> confirm(
       ),
     ) ??
     false;
+
+/// Asks before an entry that a statement confirmed is changed. With a yes, the
+/// ledger is told that it was asked.
+typedef Agreement = ({bool isGiven, bool evenReconciled});
+
+Future<Agreement> agreeToChange(
+  BuildContext context,
+  EntryRepository entries,
+  String id,
+) async {
+  final bool isReconciled;
+  try {
+    isReconciled = await entries.isReconciled(id);
+  } on StoreFailure {
+    // The change itself meets it too, and says so.
+    return (isGiven: true, evenReconciled: false);
+  }
+  if (!isReconciled) return (isGiven: true, evenReconciled: false);
+  if (!context.mounted) return (isGiven: false, evenReconciled: false);
+  final texts = context.texts;
+  final isGiven = await confirm(
+    context,
+    title: texts.reconciledAsk,
+    body: texts.reconciledAskBody,
+    action: texts.reconciledChange,
+  );
+  return (isGiven: isGiven, evenReconciled: isGiven);
+}
+
+/// Deletes an entry and offers to bring it back. False when it is still there.
+Future<bool> deleteEntry(
+  BuildContext context,
+  WidgetRef ref,
+  Entry entry,
+) async {
+  final messenger = undoMessenger(context);
+  final texts = context.texts;
+  // Read now: the row that asked may be gone when the user changes their mind.
+  final (entries, change) = (
+    ref.read(storeProvider).entries,
+    ref.read(changeProvider),
+  );
+  final agreed = await agreeToChange(context, entries, entry.id!);
+  if (!agreed.isGiven || !context.mounted) return false;
+  if (!await tryToSave(
+    context,
+    () => entries.delete(
+      entry.id!,
+      change(),
+      evenReconciled: agreed.evenReconciled,
+    ),
+  )) {
+    return false;
+  }
+  offerUndoOfDelete(messenger, texts, entries, change, entry);
+  return true;
+}
+
+void offerUndoOfDelete(
+  ScaffoldMessengerState messenger,
+  AppLocalizations texts,
+  EntryRepository entries,
+  Change Function() change,
+  Entry entry,
+) => offerUndo(
+  messenger,
+  texts,
+  done: texts.entryDeleted,
+  entryId: entry.id,
+  onUndo: () => entries.bringBack(entry.id!, change()),
+);
 
 /// Chips side by side. Their words are [ChipText]: they grow with the text size
 /// of the phone, and take a second line when one is not enough.

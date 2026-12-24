@@ -2080,6 +2080,174 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Rapprochée'**
   String get statusReconciled;
+
+  /// Button on an account: compares it with a statement of the bank.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rapprocher d’un relevé'**
+  String get reconcileAction;
+
+  /// Title of the page that compares an account with a statement.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rapprochement'**
+  String get reconcileTitle;
+
+  /// Label of the closing day of a statement.
+  ///
+  /// In fr, this message translates to:
+  /// **'Date du relevé'**
+  String get statementDay;
+
+  /// Label of the closing balance of a statement.
+  ///
+  /// In fr, this message translates to:
+  /// **'Solde écrit sur le relevé'**
+  String get statementBalance;
+
+  /// Switch under the balance of a statement.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce solde est négatif'**
+  String get statementNegative;
+
+  /// The balance of the statement is the one of the app.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout correspond.'**
+  String get statementAgrees;
+
+  /// The balance of the statement is lower.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le relevé a {amount} de moins que l’application.'**
+  String statementLess(String amount);
+
+  /// The balance of the statement is higher.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le relevé a {amount} de plus que l’application.'**
+  String statementMore(String amount);
+
+  /// Title of the transactions no statement confirmed yet.
+  ///
+  /// In fr, this message translates to:
+  /// **'À vérifier sur le relevé'**
+  String get statementLines;
+
+  /// Under the title of the transactions to look for.
+  ///
+  /// In fr, this message translates to:
+  /// **'Décochez ce que le relevé ne montre pas encore.'**
+  String get statementLinesHelp;
+
+  /// Title of the transactions that could explain a difference.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce qui peut l’expliquer'**
+  String get statementClues;
+
+  /// Beside a transaction, in a list of details.
+  ///
+  /// In fr, this message translates to:
+  /// **'saisie deux fois ?'**
+  String get clueTwice;
+
+  /// Beside a transaction whose double is the difference, in a list of details.
+  ///
+  /// In fr, this message translates to:
+  /// **'dans le mauvais sens ?'**
+  String get clueOtherSide;
+
+  /// Beside a transaction, in a list of details.
+  ///
+  /// In fr, this message translates to:
+  /// **'datée après le relevé'**
+  String get clueDayAfter;
+
+  /// Beside a transaction, in a list of details.
+  ///
+  /// In fr, this message translates to:
+  /// **'pas encore sur le relevé ?'**
+  String get clueNotYet;
+
+  /// A screen reader says it of the box beside a transaction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sur le relevé'**
+  String get isOnStatement;
+
+  /// On the button that confirms a statement, while it is off.
+  ///
+  /// In fr, this message translates to:
+  /// **'Entrez le solde du relevé'**
+  String get gapStatement;
+
+  /// On the button that confirms a statement, while it is off.
+  ///
+  /// In fr, this message translates to:
+  /// **'Il reste un écart de {amount}'**
+  String gapDifference(String amount);
+
+  /// Button that confirms the transactions of a statement.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{Enregistrer ce relevé} one{Confirmer une opération} other{Confirmer {count} opérations}}'**
+  String reconcileConfirm(int count);
+
+  /// Button, when the opening balance of the account was never given: it closes the difference.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mettre le solde de départ à {amount}'**
+  String openingToAgree(String amount);
+
+  /// The last statement the account agreed with.
+  ///
+  /// In fr, this message translates to:
+  /// **'Relevé du {day} : {amount}'**
+  String accountStatement(String day, String amount);
+
+  /// Under the last statement of an account.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quelque chose a changé depuis, et ne correspond plus à ce relevé.'**
+  String get accountStatementBroken;
+
+  /// The last statement an account agreed with, in a list of details.
+  ///
+  /// In fr, this message translates to:
+  /// **'relevé du {day}'**
+  String accountReconciledOn(String day);
+
+  /// In a list of details about an account.
+  ///
+  /// In fr, this message translates to:
+  /// **'ne correspond plus au relevé du {day}'**
+  String accountReconciledNoMore(String day);
+
+  /// On a transaction that is on a reconciled statement.
+  ///
+  /// In fr, this message translates to:
+  /// **'Confirmée par un relevé'**
+  String get reconciledNotice;
+
+  /// Title of a question.
+  ///
+  /// In fr, this message translates to:
+  /// **'Changer ce que le relevé confirme ?'**
+  String get reconciledAsk;
+
+  /// Asked before a reconciled transaction is changed or deleted.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un relevé confirme cette opération. Après ce changement, le compte peut ne plus lui correspondre.'**
+  String get reconciledAskBody;
+
+  /// Button that agrees to change a reconciled transaction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Changer'**
+  String get reconciledChange;
 }
 
 class _AppLocalizationsDelegate

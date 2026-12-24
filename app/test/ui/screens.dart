@@ -1,4 +1,5 @@
 import 'package:expense_manager/start/start.dart';
+import 'package:expense_manager/ui/entry/keypad.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:store/store.dart';
@@ -39,6 +40,16 @@ Future<void> Function(WidgetTester) _path(List<Object> steps) =>
           final IconData icon => find.byIcon(icon),
           final Type type => find.byType(type),
           (typed: final String _) => find.byType(TextField),
+          (last: final Type type) => find.byType(type).last,
+          (key: final String key) => find.descendant(
+            of: find.byType(Keypad),
+            matching: find.byWidgetPredicate(
+              // The point is the one of the language.
+              (widget) =>
+                  widget is Text &&
+                  (widget.data == key || key == ',' && widget.data == '.'),
+            ),
+          ),
           _ => find.text(step as String),
         };
         // A list builds what is near only.
@@ -80,6 +91,14 @@ Future<void> _search(WidgetTester tester, String text) async {
   await letLedgerWork(tester);
   await tester.pumpAndSettle();
 }
+
+const _statement = <Object>['Compte courant', Icons.fact_check_outlined];
+
+/// An amount typed in the sheet that asks for one.
+List<Object> _keys(String amount) => [
+  for (final key in amount.split('')) (key: key),
+  (last: FilledButton),
+];
 
 const IconData _profile = Icons.account_circle_outlined;
 const IconData _transactions = Icons.receipt_long_outlined;
@@ -150,6 +169,35 @@ final List<ScreenUnderTest> _ledgerScreens = [
   _filled('parts', [_transactions, 'Le Marché du coin', Icons.call_split]),
   _filled('accounts', [_profile, Icons.account_balance_outlined]),
   _filled('an account', [Icons.account_balance_outlined]),
+  _filled('a statement', _statement),
+  _filled('a statement of nobody', [
+    'Compte à Tunis',
+    Icons.fact_check_outlined,
+  ], ledger: fillUnnamed),
+  _filled('a statement that agrees', [
+    ..._statement,
+    Icons.chevron_right,
+    ..._keys('3937,75'),
+  ]),
+  _filled('a statement that differs', [
+    ..._statement,
+    Icons.chevron_right,
+    ..._keys('3969,90'),
+  ]),
+  _filled('an account with a statement', [
+    ..._statement,
+    Icons.chevron_right,
+    ..._keys('3937,75'),
+    FilledButton,
+  ]),
+  _filled('an expense on a statement', [
+    ..._statement,
+    Icons.chevron_right,
+    ..._keys('3937,75'),
+    FilledButton,
+    'Épicerie Barbès',
+    FilledButton,
+  ]),
   _filled('new account', [_profile, Icons.account_balance_outlined, Icons.add]),
   _filled('new account, currency', [
     _profile,

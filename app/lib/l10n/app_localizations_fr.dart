@@ -1188,4 +1188,114 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get statusReconciled => 'Rapprochée';
+
+  @override
+  String get reconcileAction => 'Rapprocher d’un relevé';
+
+  @override
+  String get reconcileTitle => 'Rapprochement';
+
+  @override
+  String get statementDay => 'Date du relevé';
+
+  @override
+  String get statementBalance => 'Solde écrit sur le relevé';
+
+  @override
+  String get statementNegative => 'Ce solde est négatif';
+
+  @override
+  String get statementAgrees => 'Tout correspond.';
+
+  @override
+  String statementLess(String amount) {
+    return 'Le relevé a $amount de moins que l’application.';
+  }
+
+  @override
+  String statementMore(String amount) {
+    return 'Le relevé a $amount de plus que l’application.';
+  }
+
+  @override
+  String get statementLines => 'À vérifier sur le relevé';
+
+  @override
+  String get statementLinesHelp =>
+      'Décochez ce que le relevé ne montre pas encore.';
+
+  @override
+  String get statementClues => 'Ce qui peut l’expliquer';
+
+  @override
+  String get clueTwice => 'saisie deux fois ?';
+
+  @override
+  String get clueOtherSide => 'dans le mauvais sens ?';
+
+  @override
+  String get clueDayAfter => 'datée après le relevé';
+
+  @override
+  String get clueNotYet => 'pas encore sur le relevé ?';
+
+  @override
+  String get isOnStatement => 'Sur le relevé';
+
+  @override
+  String get gapStatement => 'Entrez le solde du relevé';
+
+  @override
+  String gapDifference(String amount) {
+    return 'Il reste un écart de $amount';
+  }
+
+  @override
+  String reconcileConfirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Confirmer $count opérations',
+      one: 'Confirmer une opération',
+      zero: 'Enregistrer ce relevé',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String openingToAgree(String amount) {
+    return 'Mettre le solde de départ à $amount';
+  }
+
+  @override
+  String accountStatement(String day, String amount) {
+    return 'Relevé du $day : $amount';
+  }
+
+  @override
+  String get accountStatementBroken =>
+      'Quelque chose a changé depuis, et ne correspond plus à ce relevé.';
+
+  @override
+  String accountReconciledOn(String day) {
+    return 'relevé du $day';
+  }
+
+  @override
+  String accountReconciledNoMore(String day) {
+    return 'ne correspond plus au relevé du $day';
+  }
+
+  @override
+  String get reconciledNotice => 'Confirmée par un relevé';
+
+  @override
+  String get reconciledAsk => 'Changer ce que le relevé confirme ?';
+
+  @override
+  String get reconciledAskBody =>
+      'Un relevé confirme cette opération. Après ce changement, le compte peut ne plus lui correspondre.';
+
+  @override
+  String get reconciledChange => 'Changer';
 }

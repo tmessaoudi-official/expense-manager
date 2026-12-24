@@ -220,7 +220,9 @@ later are at feature level: a title, a phase and a short description.
 - **Acceptance:**
   1. Nothing is adjusted without the user's action.
   2. A cash difference creates one transaction in "Untracked cash" (`ENG-007` rule 5).
-  3. Reconciled transactions ask for confirmation before they can be edited.
+  3. Reconciled transactions ask for confirmation before they can be edited. The question comes when the change is
+     saved, or the transaction deleted: reading one asks nothing.
+  4. A transaction the statement does not show yet can be left out: it stays open, and waits for the next statement.
 - **Source:** research 07 §6
 
 ### LED-011 — Money expected back

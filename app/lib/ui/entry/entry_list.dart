@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ui/entry/entry_screen.dart';
+import 'package:expense_manager/ui/form.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/look.dart';
@@ -233,9 +234,21 @@ class _Bin extends StatelessWidget {
 }
 
 class EntryTile extends ConsumerWidget {
-  const new(this.entry, {this.accountId, super.key});
+  const new(
+    this.entry, {
+    this.accountId,
+    this.box,
+    this.first = const [],
+    super.key,
+  });
 
   final Entry entry;
+
+  /// A box to tick, in the place of its picture.
+  final Checkbox? box;
+
+  /// What is said of it before anything else.
+  final List<String> first;
 
   /// The account whose list this is: its name is not repeated, and a transfer
   /// is seen from it.
@@ -306,9 +319,10 @@ class EntryTile extends ConsumerWidget {
     };
     final note = entry.note;
     return LedgerTile(
-      leading: LookBadge(icon: icon, colour: colour),
+      leading: box ?? LookBadge(icon: icon, colour: colour),
+      leadingWidth: box == null ? 40 : 48,
       title: title,
-      subtitle: [...details, ?note].join(' · '),
+      subtitle: [...first, ...details, ?note].join(' · '),
       money: money,
       withSign: isIn,
       moneyColour: isIn ? LookColour.green.on(theme.brightness) : null,

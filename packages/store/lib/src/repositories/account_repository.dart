@@ -51,7 +51,7 @@ final class AccountBalance {
     this.estimated = 0,
     this.unconverted = 0,
     this.statement,
-    this.agrees = true,
+    this._confirmed,
   });
 
   final Account account;
@@ -65,8 +65,16 @@ final class AccountBalance {
   /// The last closing balance the ledger agreed with (`LED-010`).
   final ({Day day, Money balance})? statement;
 
-  /// False once what that [statement] confirmed was changed.
-  final bool agrees;
+  final Money? _confirmed;
+
+  /// The opening balance and what statements confirmed since.
+  Money get confirmed => _confirmed ?? account.opening;
+
+  /// False once what the last [statement] confirmed was changed.
+  bool get agrees => switch (statement) {
+    (day: _, :final balance) => balance == confirmed,
+    null => true,
+  };
 }
 
 typedef _Moved = ({
@@ -120,10 +128,10 @@ final class AccountRepository {
     estimated: moved?.estimated ?? 0,
     unconverted: moved?.unconverted ?? 0,
     statement: statement,
-    agrees:
-        statement == null ||
-        account.opening + (moved?.reconciled ?? Money.zero(account.currency)) ==
-            statement.balance,
+    confirmed: switch (moved) {
+      final moved? => account.opening + moved.reconciled,
+      null => null,
+    },
   );
 
   ({Day day, Money balance})? _statement(AccountRow row) =>
@@ -317,13 +325,12 @@ final class AccountRepository {
         table.id.count(filter: table.fxStatus.equalsValue(status));
     final estimated = count(FxStatus.estimated);
     final unconverted = count(FxStatus.unconverted);
-    final reconciled = table.amountMinor.sum(
-      filter: table.status.equalsValue(EntryStatus.reconciled),
-    );
+    final isSure = table.status.equalsValue(EntryStatus.reconciled);
+    final sure = table.amountMinor.sum(filter: isSure); // one currency: as sum
     final query = _db.selectOnly(table)
       ..addColumns([
         table.accountId, table.currency, sum, estimated, unconverted,
-        reconciled, //
+        sure, //
       ])
       ..where(
         table.deletedAt.isNull() & table.date.isSmallerOrEqualValue('$day'),
@@ -339,7 +346,7 @@ final class AccountRepository {
           estimated: row.read(estimated)!,
           unconverted: row.read(unconverted)!,
           reconciled: Money(
-            row.read(reconciled) ?? 0,
+            row.read(sure) ?? 0,
             Currency.of(row.read(table.currency)!),
           ),
         ),

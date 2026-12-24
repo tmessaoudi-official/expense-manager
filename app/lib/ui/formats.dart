@@ -2,10 +2,7 @@ import 'dart:async';
 
 import 'package:engines/engines.dart';
 import 'package:expense_manager/l10n/app_localizations.dart';
-import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/places.dart';
-import 'package:expense_manager/start/start.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:material_ui/material_ui.dart';
 import 'package:store/store.dart';
@@ -228,37 +225,3 @@ void withdrawUndo(ScaffoldMessengerState messenger, String entryId) {
     close();
   }
 }
-
-/// Deletes an entry and offers to bring it back. False when it is still there.
-Future<bool> deleteEntry(
-  BuildContext context,
-  WidgetRef ref,
-  Entry entry,
-) async {
-  final messenger = undoMessenger(context);
-  final texts = context.texts;
-  // Read now: the row that asked may be gone when the user changes their mind.
-  final (entries, change) = (
-    ref.read(storeProvider).entries,
-    ref.read(changeProvider),
-  );
-  if (!await tryToSave(context, () => entries.delete(entry.id!, change()))) {
-    return false;
-  }
-  offerUndoOfDelete(messenger, texts, entries, change, entry);
-  return true;
-}
-
-void offerUndoOfDelete(
-  ScaffoldMessengerState messenger,
-  AppLocalizations texts,
-  EntryRepository entries,
-  Change Function() change,
-  Entry entry,
-) => offerUndo(
-  messenger,
-  texts,
-  done: texts.entryDeleted,
-  entryId: entry.id,
-  onUndo: () => entries.bringBack(entry.id!, change()),
-);

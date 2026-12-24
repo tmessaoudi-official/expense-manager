@@ -1661,5 +1661,160 @@
   "statusReconciled": "Rapprochée",
   "@statusReconciled": {
     "description": "Of a transaction inside a statement whose balance agreed."
+  },
+  "reconcileAction": "Rapprocher d’un relevé",
+  "@reconcileAction": {
+    "description": "Button on an account: compares it with a statement of the bank."
+  },
+  "reconcileTitle": "Rapprochement",
+  "@reconcileTitle": {
+    "description": "Title of the page that compares an account with a statement."
+  },
+  "statementDay": "Date du relevé",
+  "@statementDay": {
+    "description": "Label of the closing day of a statement."
+  },
+  "statementBalance": "Solde écrit sur le relevé",
+  "@statementBalance": {
+    "description": "Label of the closing balance of a statement."
+  },
+  "statementNegative": "Ce solde est négatif",
+  "@statementNegative": {
+    "description": "Switch under the balance of a statement."
+  },
+  "statementAgrees": "Tout correspond.",
+  "@statementAgrees": {
+    "description": "The balance of the statement is the one of the app."
+  },
+  "statementLess": "Le relevé a {amount} de moins que l’application.",
+  "@statementLess": {
+    "description": "The balance of the statement is lower.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "statementMore": "Le relevé a {amount} de plus que l’application.",
+  "@statementMore": {
+    "description": "The balance of the statement is higher.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "statementLines": "À vérifier sur le relevé",
+  "@statementLines": {
+    "description": "Title of the transactions no statement confirmed yet."
+  },
+  "statementLinesHelp": "Décochez ce que le relevé ne montre pas encore.",
+  "@statementLinesHelp": {
+    "description": "Under the title of the transactions to look for."
+  },
+  "statementClues": "Ce qui peut l’expliquer",
+  "@statementClues": {
+    "description": "Title of the transactions that could explain a difference."
+  },
+  "clueTwice": "saisie deux fois ?",
+  "@clueTwice": {
+    "description": "Beside a transaction, in a list of details."
+  },
+  "clueOtherSide": "dans le mauvais sens ?",
+  "@clueOtherSide": {
+    "description": "Beside a transaction whose double is the difference, in a list of details."
+  },
+  "clueDayAfter": "datée après le relevé",
+  "@clueDayAfter": {
+    "description": "Beside a transaction, in a list of details."
+  },
+  "clueNotYet": "pas encore sur le relevé ?",
+  "@clueNotYet": {
+    "description": "Beside a transaction, in a list of details."
+  },
+  "isOnStatement": "Sur le relevé",
+  "@isOnStatement": {
+    "description": "A screen reader says it of the box beside a transaction."
+  },
+  "gapStatement": "Entrez le solde du relevé",
+  "@gapStatement": {
+    "description": "On the button that confirms a statement, while it is off."
+  },
+  "gapDifference": "Il reste un écart de {amount}",
+  "@gapDifference": {
+    "description": "On the button that confirms a statement, while it is off.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "reconcileConfirm": "{count, plural, =0{Enregistrer ce relevé} one{Confirmer une opération} other{Confirmer {count} opérations}}",
+  "@reconcileConfirm": {
+    "description": "Button that confirms the transactions of a statement.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "openingToAgree": "Mettre le solde de départ à {amount}",
+  "@openingToAgree": {
+    "description": "Button, when the opening balance of the account was never given: it closes the difference.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "accountStatement": "Relevé du {day} : {amount}",
+  "@accountStatement": {
+    "description": "The last statement the account agreed with.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "accountStatementBroken": "Quelque chose a changé depuis, et ne correspond plus à ce relevé.",
+  "@accountStatementBroken": {
+    "description": "Under the last statement of an account."
+  },
+  "accountReconciledOn": "relevé du {day}",
+  "@accountReconciledOn": {
+    "description": "The last statement an account agreed with, in a list of details.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "accountReconciledNoMore": "ne correspond plus au relevé du {day}",
+  "@accountReconciledNoMore": {
+    "description": "In a list of details about an account.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "reconciledNotice": "Confirmée par un relevé",
+  "@reconciledNotice": {
+    "description": "On a transaction that is on a reconciled statement."
+  },
+  "reconciledAsk": "Changer ce que le relevé confirme ?",
+  "@reconciledAsk": {
+    "description": "Title of a question."
+  },
+  "reconciledAskBody": "Un relevé confirme cette opération. Après ce changement, le compte peut ne plus lui correspondre.",
+  "@reconciledAskBody": {
+    "description": "Asked before a reconciled transaction is changed or deleted."
+  },
+  "reconciledChange": "Changer",
+  "@reconciledChange": {
+    "description": "Button that agrees to change a reconciled transaction."
   }
 }

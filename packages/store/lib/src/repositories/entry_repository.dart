@@ -28,7 +28,8 @@ final class EntryReconciled implements Exception {
 }
 
 /// A transaction that no statement confirmed, and the entry it belongs to.
-typedef Open = ({OpenLine line, Entry entry});
+/// While it waits for a rate, what it took is not known.
+typedef Open = ({OpenLine line, Entry entry, bool isWaiting});
 
 /// What a filter found (`LED-009`): the first [entries], and the [count] and
 /// the [totals] of all of them.
@@ -128,6 +129,7 @@ final class EntryRepository {
             amount: Money(row.amountMinor, Currency.of(row.currency)),
           ),
           entry: entries[index],
+          isWaiting: row.fxStatus == FxStatus.unconverted,
         ),
     ];
     return (

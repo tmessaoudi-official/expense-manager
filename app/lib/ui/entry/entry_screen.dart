@@ -214,11 +214,27 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     );
     late final String id;
     final (isNew, hasDraft) = (_isNew, _hasDraft);
+    var evenReconciled = false;
     final isSaved = await saveAndClose(
+      asks: isNew
+          ? null
+          : () async {
+              final agreed = await agreeToChange(
+                context,
+                store.entries,
+                entry.id!,
+              );
+              evenReconciled = agreed.evenReconciled;
+              return agreed.isGiven;
+            },
       // Together: an app stopped between the two would offer the entry again
       // as a draft, and it would be saved twice.
       () => store.together(() async {
-        [id] = await store.entries.save([entry], change());
+        [id] = await store.entries.save(
+          [entry],
+          change(),
+          evenReconciled: evenReconciled,
+        );
         if (!hasDraft) return;
         try {
           await memory.forget();
@@ -255,7 +271,16 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
       ref.read(storeProvider).entries,
       ref.read(changeProvider),
     );
-    if (await saveAndClose(() => entries.delete(entry.id!, change()))) {
+    var evenReconciled = false;
+    final isDeleted = await saveAndClose(
+      () => entries.delete(entry.id!, change(), evenReconciled: evenReconciled),
+      asks: () async {
+        final agreed = await agreeToChange(context, entries, entry.id!);
+        evenReconciled = agreed.evenReconciled;
+        return agreed.isGiven;
+      },
+    );
+    if (isDeleted) {
       offerUndoOfDelete(messenger, texts, entries, change, entry);
     }
   }
@@ -340,6 +365,9 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
       padding: const EdgeInsets.symmetric(horizontal: 16),
       children: [
         if (_isDraft) _DraftNotice(onStartOver: _startOver),
+        if (current.saved?.id case final id?
+            when ref.watch(isReconciledProvider(id)).value ?? false)
+          Text(context.texts.reconciledNotice),
         if (_isNew || current.kind != EntryKind.transfer)
           _KindChoice(
             kind: current.kind,

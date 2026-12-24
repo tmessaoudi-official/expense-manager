@@ -99,6 +99,28 @@ final foundProvider = StreamProvider.autoDispose.family<Found, EntrySearch>(
   retry: _never,
 );
 
+/// Whether a statement holds the entry (`LED-010`).
+// The type of a family is not exported.
+// ignore: specify_nonobvious_property_types
+final isReconciledProvider = FutureProvider.autoDispose.family<bool, String>(
+  (ref, id) => ref.watch(storeProvider).entries.isReconciled(id),
+  retry: _never,
+);
+
+typedef Statement = ({String accountId, Day day});
+
+/// What no statement confirmed yet on an account until a day.
+// The type of a family is not exported.
+// ignore: specify_nonobvious_property_types
+final openLinesProvider = StreamProvider.autoDispose
+    .family<({List<Open> lines, List<Open> later}), Statement>(
+      (ref, statement) => ref
+          .watch(storeProvider)
+          .entries
+          .watchOpen(statement.accountId, until: statement.day),
+      retry: _never,
+    );
+
 /// What the first categories offered are chosen from.
 const EntryList recentEntries = (limit: 200, accountId: null);
 
