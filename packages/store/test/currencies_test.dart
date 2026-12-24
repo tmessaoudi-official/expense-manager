@@ -580,7 +580,7 @@ void main() {
           splits: [Split(amount: Money(-100, eur))],
         ),
       );
-      final listed = await store.entries.watchConversions().first;
+      final listed = await store.entries.watchConversions(limit: 100).first;
       expect(listed, hasLength(2));
     });
   });

@@ -12,13 +12,27 @@ import 'package:material_ui/material_ui.dart';
 /// Every transfer between two currencies and every purchase in another one,
 /// with its cost, the latest first (`CUR-005`). It compares each with a rate of
 /// its own day, never with one another.
-class ConversionsScreen extends ConsumerWidget {
+class ConversionsScreen extends ConsumerStatefulWidget {
   const new({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ConversionsScreen> createState() => _ConversionsScreenState();
+}
+
+class _ConversionsScreenState extends ConsumerState<ConversionsScreen> {
+  static const _page = 100;
+
+  int _limit = _page;
+
+  /// What was shown before more was asked for, so that the list never blinks.
+  AsyncValue<List<Entry>>? _last;
+
+  @override
+  Widget build(BuildContext context) {
     final texts = context.texts;
-    final all = ref.watch(conversionsProvider);
+    final read = ref.watch(conversionsProvider(_limit));
+    final all = read.isLoading ? _last ?? read : read;
+    _last = all;
     return Scaffold(
       appBar: AppBar(title: PageTitle(texts.conversionsTitle)),
       body: switch (all) {
@@ -28,12 +42,21 @@ class ConversionsScreen extends ConsumerWidget {
         AsyncValue(:final value?) => ListView.builder(
           padding: const EdgeInsets.only(bottom: 24),
           itemCount: value.length + 1,
-          itemBuilder: (context, index) => index == 0
-              ? Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                  child: Text(texts.conversionsHelp),
-                )
-              : _ConversionTile(value[index - 1]),
+          itemBuilder: (context, index) {
+            if (index > value.length - 20 && value.length == _limit) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted && value.length == _limit) {
+                  setState(() => _limit += _page);
+                }
+              });
+            }
+            return index == 0
+                ? Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    child: Text(texts.conversionsHelp),
+                  )
+                : _ConversionTile(value[index - 1]);
+          },
         ),
         AsyncValue(hasError: true) => Message(sentence: texts.notRead),
         _ => const SizedBox.shrink(),

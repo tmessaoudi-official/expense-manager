@@ -99,8 +99,16 @@ class SaveBar extends StatelessWidget {
     child: SizedBox(
       width: double.infinity,
       child: FilledButton(
+        // The words of a button that is off are too pale to be an instruction.
+        style: label == null
+            ? null
+            : FilledButton.styleFrom(
+                disabledForegroundColor: Theme.of(context)
+                    .colorScheme
+                    .onSurface,
+              ),
         onPressed: onSave,
-        child: Text(label ?? context.texts.save),
+        child: Text(label ?? context.texts.save, textAlign: TextAlign.center),
       ),
     ),
   );
@@ -132,20 +140,60 @@ Future<bool> confirm(
     ) ??
     false;
 
-/// Chips side by side. They hold one line each, so their text grows less than
-/// the rest with the text size of the phone.
+/// Chips side by side. Their words are [ChipText]: they grow with the text size
+/// of the phone, and take a second line when one is not enough.
 class Chips extends StatelessWidget {
   const new({required this.children, super.key});
+
+  /// What stands beside the words in a chip.
+  static const _icon = BoxConstraints.tightFor(width: 20);
 
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => MediaQuery.withClampedTextScaling(
-    maxScaleFactor: 1.35,
-    child: Wrap(
-      spacing: 8,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: children,
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, room) => ChipTheme(
+      // Left alone, an icon takes as much width as the chip is high.
+      data: ChipTheme.of(
+        context,
+      ).copyWith(avatarBoxConstraints: _icon, deleteIconBoxConstraints: _icon),
+      child: _Room(
+        // Without an icon and the space around the words.
+        width: room.maxWidth - 60,
+        child: Wrap(
+          spacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: children,
+        ),
+      ),
     ),
+  );
+}
+
+/// The width the words of a chip have at most.
+class _Room extends InheritedWidget {
+  const new({required this.width, required super.child});
+
+  final double width;
+
+  @override
+  bool updateShouldNotify(_Room old) => width != old.width;
+}
+
+/// The words of a chip. A chip measures them as if they had its whole width,
+/// then hides the lines that do not fit: they are given the width they have.
+class ChipText extends StatelessWidget {
+  const new(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: BoxConstraints(
+      maxWidth:
+          context.dependOnInheritedWidgetOfExactType<_Room>()?.width ??
+          double.infinity,
+    ),
+    child: Text(text, softWrap: true, maxLines: 4),
   );
 }

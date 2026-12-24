@@ -345,7 +345,7 @@ class _TagSheetState extends State<_TagSheet> {
                             !taken.contains(foldName(tag)),
                       )
                       .take(12))
-                ActionChip(label: Text(tag), onPressed: () => pick(tag)),
+                ActionChip(label: ChipText(tag), onPressed: () => pick(tag)),
             ],
           ),
           const SizedBox(height: 16),

@@ -13,11 +13,19 @@ final ratesProvider = StreamProvider.autoDispose.family<List<FxRate>, Day>(
   retry: (_, _) => null,
 );
 
-/// The transfers between two currencies and the purchases abroad.
+extension KnownRates on AsyncValue<List<FxRate>> {
+  /// Null while they are read. When they cannot be, none is known: what was
+  /// typed can still be saved.
+  List<FxRate>? get known => value ?? (hasError ? const [] : null);
+}
+
+/// The transfers between two currencies and the purchases abroad, as many as
+/// asked for.
 // The type of a provider that goes away is not exported.
 // ignore: specify_nonobvious_property_types
-final conversionsProvider = StreamProvider.autoDispose<List<Entry>>(
-  (ref) => ref.watch(storeProvider).entries.watchConversions(),
+final conversionsProvider = StreamProvider.autoDispose.family<List<Entry>, int>(
+  (ref, limit) =>
+      ref.watch(storeProvider).entries.watchConversions(limit: limit),
   retry: (_, _) => null,
 );
 

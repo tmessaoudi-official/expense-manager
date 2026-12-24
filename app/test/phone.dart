@@ -154,6 +154,12 @@ void expectNothingCut(WidgetTester tester) {
   )) {
     final words = text.text.toPlainText();
     expect(text.didExceedMaxLines, isFalse, reason: 'cut: "$words"');
+    // Some boxes fade the lines they have no room for, and say nothing.
+    expect(
+      text.getMaxIntrinsicHeight(text.size.width),
+      lessThanOrEqualTo(text.size.height + 0.5),
+      reason: 'a line is missing: "$words"',
+    );
     expect(
       text.getMinIntrinsicWidth(double.infinity),
       lessThanOrEqualTo(text.size.width + 0.5),

@@ -309,7 +309,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     final isForeign = current.isForeignOn(account);
     // Null while they are read: an estimate waits for them.
     final rates = isExchange || isForeign
-        ? ref.watch(ratesProvider(day)).value
+        ? ref.watch(ratesProvider(day)).known
         : const <FxRate>[];
     final gap = current.gap(accounts, rates: rates ?? const [], today: today);
     final typedIn = current.currencyOn(account);
@@ -634,7 +634,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
                 : accountIcon(from.type).icon,
             size: 18,
           ),
-          label: Text(
+          label: ChipText(
             from == null
                 ? texts.gapAccount
                 : isTransfer
@@ -658,7 +658,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
               to == null ? Icons.south_east : accountIcon(to.type).icon,
               size: 18,
             ),
-            label: Text(
+            label: ChipText(
               to == null ? texts.pickDestination : texts.toAccount(to.name),
             ),
             onPressed: () async {
@@ -682,7 +682,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
             button: true,
             child: ActionChip(
               avatar: const Icon(Icons.currency_exchange, size: 18),
-              label: Text(form.currencyOn(from).code),
+              label: ChipText(form.currencyOn(from).code),
               onPressed: () async {
                 final picked = await pickCurrency(
                   context,
@@ -696,7 +696,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
           ),
         ActionChip(
           avatar: const Icon(Icons.event_outlined, size: 18),
-          label: Text(context.shortDay(form.day ?? today, today: today)),
+          label: ChipText(context.shortDay(form.day ?? today, today: today)),
           onPressed: () async {
             final day = form.day ?? today;
             final picked = await showDatePicker(
@@ -754,7 +754,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
                     .on(Theme.of(context).brightness),
               ),
               showCheckmark: false,
-              label: Text(
+              label: ChipText(
                 id == form.categoryId && form.isGuess
                     ? texts.suggested(category.nameIn(context.language))
                     : category.nameIn(context.language),
@@ -769,7 +769,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
             ),
         ActionChip(
           avatar: const Icon(Icons.apps, size: 18),
-          label: Text(texts.allCategories),
+          label: ChipText(texts.allCategories),
           onPressed: () async {
             final picked = await pickCategory(
               context,
@@ -838,7 +838,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
             children: [
               for (final name in known.take(3))
                 ActionChip(
-                  label: Text(name),
+                  label: ChipText(name),
                   onPressed: () {
                     _payee.text = name;
                     _payeeChanged(name);
@@ -900,7 +900,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
             if (form.kind == EntryKind.transfer || form.isForeignOn(account))
               ActionChip(
                 avatar: const Icon(Icons.toll_outlined, size: 18),
-                label: Text(
+                label: ChipText(
                   fee.isZero ? texts.feeAdd : texts.feesAre(context.money(fee)),
                 ),
                 onPressed: () async {
@@ -916,7 +916,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
             if (form.kind != EntryKind.transfer)
               ActionChip(
                 avatar: const Icon(Icons.place_outlined, size: 18),
-                label: Text(texts.spentIn(context.placeName(place))),
+                label: ChipText(texts.spentIn(context.placeName(place))),
                 onPressed: () async {
                   final picked = await pickPlace(context, selected: place);
                   if (picked == null) return;
@@ -932,14 +932,14 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
               ),
             for (final tag in form.tags)
               InputChip(
-                label: Text(tag),
+                label: ChipText(tag),
                 deleteButtonTooltipMessage: texts.removeTag(tag),
                 onDeleted: () =>
                     _change(form.copyWith(tags: {...form.tags}..remove(tag))),
               ),
             ActionChip(
               avatar: const Icon(Icons.sell_outlined, size: 18),
-              label: Text(texts.addTag),
+              label: ChipText(texts.addTag),
               onPressed: () async {
                 final tag = await pickTag(
                   context,
@@ -954,7 +954,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
             if (form.kind != EntryKind.transfer && form.parts.isEmpty)
               ActionChip(
                 avatar: const Icon(Icons.call_split, size: 18),
-                label: Text(texts.divide),
+                label: ChipText(texts.divide),
                 onPressed: form.amount.money(currency).isZero
                     ? null
                     : () => _divide(form, currency),
@@ -1047,7 +1047,7 @@ class _KindChoice extends StatelessWidget {
           if (withTransfer) (EntryKind.transfer, texts.kindTransfer),
         ])
           ChoiceChip(
-            label: Text(name),
+            label: ChipText(name),
             showCheckmark: false,
             selected: value == kind,
             onSelected: (_) {

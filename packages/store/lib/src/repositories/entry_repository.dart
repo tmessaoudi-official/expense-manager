@@ -65,7 +65,7 @@ final class EntryRepository {
 
   /// The transfers between two currencies and the purchases in another one,
   /// newest first (`CUR-005`).
-  Stream<List<Entry>> watchConversions({int limit = 200}) =>
+  Stream<List<Entry>> watchConversions({required int limit}) =>
       _db.watching(_read, () async {
         final out = _db.conversionTable;
         final legs = _db.selectOnly(out)

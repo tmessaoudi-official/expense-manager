@@ -83,7 +83,7 @@ class _List extends ConsumerWidget {
         common != null &&
         pockets.any((pocket) => pocket.currency.code != common.code);
     final rates = canCombine && ref.watch(seesAllInOneProvider)
-        ? ref.watch(ratesProvider(today)).value
+        ? ref.watch(ratesProvider(today)).known
         : null;
     return CustomScrollView(
       slivers: [
