@@ -29,6 +29,14 @@ class Move {
   /// What a fee in another currency was, in its own.
   String? code;
   int? typed;
+
+  /// Its amount is the one of the bank, and no rate moves it.
+  bool realised = false;
+
+  /// A statement confirmed it.
+  bool held = false;
+
+  bool get follows => typed != null && !realised;
 }
 
 class Model {
@@ -50,6 +58,9 @@ class Model {
   int? received;
   Map<String, Move> fees = {};
   bool deleted = false;
+  // which of its rows a statement confirmed
+  bool heldOut = false;
+  bool heldIn = false;
   // what it is found by
   String? note;
   String? payee;
@@ -58,10 +69,10 @@ class Model {
   Iterable<Move> moves() sync* {
     if (deleted) return;
     if (kind == 'pay') {
-      yield Move(account, day, minor);
+      yield Move(account, day, minor)..held = heldOut;
     } else {
-      yield Move(account, day, -minor);
-      yield Move(to!, arrivalDay ?? day, received!);
+      yield Move(account, day, -minor)..held = heldOut;
+      yield Move(to!, arrivalDay ?? day, received!)..held = heldIn;
     }
     yield* fees.values;
   }
@@ -184,6 +195,8 @@ Future<void> replay(int seed) async {
   Day d(int n) => Day(2026, 12, n);
   final codes = <String, String>{}; // account -> currency
   final opening = <String, int>{};
+  // The last statement of each account: its day and its balance.
+  final statements = <String, (int, int)>{};
   for (final code in ['EUR', 'EUR', 'TND', 'TND', 'USD', 'JPY']) {
     final o = r.nextInt(200000) - 50000;
     final id = await store.accounts.save(
@@ -284,6 +297,25 @@ Future<void> replay(int seed) async {
       }(),
   ];
 
+  /// Whether a row that was [held] still is, once it holds [now] on [day].
+  bool stays(
+    bool held,
+    String was,
+    int minor,
+    String account,
+    int now,
+    int day,
+  ) => held && was == account && minor == now && day <= statements[account]!.$1;
+
+  bool isHeld(Model? m) => m != null && m.moves().any((move) => move.held);
+
+  /// A change of what a statement confirmed is refused until it is agreed to.
+  Future<void> refused(bool isHeld, Future<void> Function() change) async {
+    if (isHeld) {
+      await expectLater(change(), throwsA(isA<EntryReconciled>()));
+    }
+  }
+
   /// What [fee] comes to on [day], when it is in another currency.
   int worth(Move fee, int day) =>
       tables.convert(fee.typed!, fee.code!, codes[fee.account]!, day) ?? 0;
@@ -294,8 +326,9 @@ Future<void> replay(int seed) async {
     final left = <Fee>[];
     for (final fee in asked) {
       final before = old[fee.id];
-      if (before?.typed == null ||
-          before!.account != fee.accountId ||
+      if (before == null ||
+          !before.follows ||
+          before.account != fee.accountId ||
           before.minor != -fee.amount.minor) {
         left.add(fee);
       } else {
@@ -329,7 +362,16 @@ Future<void> replay(int seed) async {
       );
       expect(i, isNot(-1), reason: 'fee ${log.last}');
       left.removeAt(i);
-      m.fees[fee.id!] = Move(fee.accountId, m.day, -fee.amount.minor);
+      final was = old[fee.id];
+      final now = Move(fee.accountId, m.day, -fee.amount.minor);
+      if (was != null && was.account == now.account && was.minor == now.minor) {
+        now
+          ..code = was.code
+          ..typed = was.typed
+          ..realised = was.realised
+          ..held = was.held && m.day <= statements[now.account]!.$1;
+      }
+      m.fees[fee.id!] = now;
     }
     expect(left, isEmpty, reason: 'fees of ${log.last}');
   }
@@ -398,29 +440,42 @@ Future<void> replay(int seed) async {
     final payee = 'p${r.nextInt(5)}';
     final tags = {for (var i = r.nextInt(3); i > 0; i--) 't${r.nextInt(4)}'};
     log.add('pay ${before?.id} $a $code d$day $minor $cut $originalCode');
-    final id = (await store.entries.save([
-      Payment(
-        id: before?.id,
-        accountId: a,
-        day: d(day),
-        amount: money(minor, code),
-        splits: [
-          for (final (i, part) in cut.indexed)
-            Split(
-              amount: money(part, code),
-              original: typed.isEmpty ? null : money(typed[i], originalCode!),
-              categoryId: cats[i],
-            ),
-        ],
-        foreign: abroad,
-        fees: fees,
-        payee: payee,
-        note: note,
-        tags: tags,
-      ),
-    ], changeAt(minute++))).single;
+    final entry = Payment(
+      id: before?.id,
+      accountId: a,
+      day: d(day),
+      amount: money(minor, code),
+      splits: [
+        for (final (i, part) in cut.indexed)
+          Split(
+            amount: money(part, code),
+            original: typed.isEmpty ? null : money(typed[i], originalCode!),
+            categoryId: cats[i],
+          ),
+      ],
+      foreign: abroad,
+      fees: fees,
+      payee: payee,
+      note: note,
+      tags: tags,
+    );
+    await refused(
+      isHeld(before),
+      () => store.entries.save([entry], changeAt(minute++)),
+    );
+    final id = (await store.entries.save(
+      [entry],
+      changeAt(minute++),
+      evenReconciled: isHeld(before),
+    )).single;
     final m = before ?? Model(id, 'pay');
-    if (before == null) all.add(m);
+    if (before == null) {
+      all.add(m);
+    } else {
+      m.heldOut =
+          stays(m.heldOut, m.account, m.minor, a, minor, day) &&
+          (!foreign || realised);
+    }
     m
       ..account = a
       ..day = day
@@ -462,21 +517,41 @@ Future<void> replay(int seed) async {
     log.add(
       'move ${before?.id} $from>$to $a>$b d$day/$arrival $sent>$received',
     );
-    final id = (await store.entries.save([
-      Transfer(
-        id: before?.id,
-        fromId: from,
-        toId: to,
-        day: d(day),
-        arrivalDay: arrival == null ? null : d(arrival),
-        sent: money(sent, a),
-        received: money(received, b),
-        fees: fees,
-        note: note,
-      ),
-    ], changeAt(minute++))).single;
+    final entry = Transfer(
+      id: before?.id,
+      fromId: from,
+      toId: to,
+      day: d(day),
+      arrivalDay: arrival == null ? null : d(arrival),
+      sent: money(sent, a),
+      received: money(received, b),
+      fees: fees,
+      note: note,
+    );
+    await refused(
+      isHeld(before),
+      () => store.entries.save([entry], changeAt(minute++)),
+    );
+    final id = (await store.entries.save(
+      [entry],
+      changeAt(minute++),
+      evenReconciled: isHeld(before),
+    )).single;
     final m = before ?? Model(id, 'move');
-    if (before == null) all.add(m);
+    if (before == null) {
+      all.add(m);
+    } else {
+      m
+        ..heldOut = stays(m.heldOut, m.account, m.minor, from, sent, day)
+        ..heldIn = stays(
+          m.heldIn,
+          m.to!,
+          m.received!,
+          to,
+          received,
+          arrival ?? day, //
+        );
+    }
     m
       ..id = id
       ..account = from
@@ -495,7 +570,7 @@ Future<void> replay(int seed) async {
     for (final m in all) {
       if (m.deleted) continue;
       for (final fee in m.fees.values) {
-        if (fee.typed != null) fee.minor = worth(fee, m.day);
+        if (fee.follows) fee.minor = worth(fee, m.day);
       }
     }
     for (final m in all) {
@@ -615,30 +690,178 @@ Future<void> replay(int seed) async {
         ? <int>[]
         : parts(typed, 1 + r.nextInt(3));
     log.add('fee abroad $id $typed $code>$into d${m.day}');
-    await store.entries.save([
-      Payment(
-        id: id,
-        accountId: fee.account,
-        day: d(m.day),
-        amount: found.amount,
-        foreign: found.foreign,
-        feeOfId: m.id,
-        splits: shares.length < 2
-            ? [Split(amount: found.amount, categoryId: feeCategory)]
-            : rescale([
-                for (final share in shares)
-                  Split(
-                    amount: money(share, into),
-                    original: money(share, code),
-                    categoryId: feeCategory,
-                  ),
-              ], found.amount),
-      ),
-    ], changeAt(minute++));
+    final entry = Payment(
+      id: id,
+      accountId: fee.account,
+      day: d(m.day),
+      amount: found.amount,
+      foreign: found.foreign,
+      feeOfId: m.id,
+      splits: shares.length < 2
+          ? [Split(amount: found.amount, categoryId: feeCategory)]
+          : rescale([
+              for (final share in shares)
+                Split(
+                  amount: money(share, into),
+                  original: money(share, code),
+                  categoryId: feeCategory,
+                ),
+            ], found.amount),
+    );
+    await refused(
+      fee.held,
+      () => store.entries.save([entry], changeAt(minute++)),
+    );
+    await store.entries.save(
+      [entry],
+      changeAt(minute++),
+      evenReconciled: fee.held,
+    );
     fee
+      ..held = false
+      ..realised = false
       ..code = code
       ..typed = typed;
     fee.minor = worth(fee, m.day);
+  }
+
+  /// A statement comes in. What it holds is confirmed when it agrees, less what
+  /// the user says is not on it.
+  Future<void> reconcile() async {
+    final a = pick(accounts);
+    final day = min(22, (statements[a]?.$1 ?? 0) + 1 + r.nextInt(6));
+    var stated = opening[a]!;
+    final confirms = <void Function()>[];
+    final open = await store.entries.watchOpen(a, until: d(day)).first;
+    final without = {
+      for (final one in open.lines)
+        if (r.nextInt(5) == 0) one.line.id,
+    };
+    final left = [
+      for (final one in open.lines)
+        if (without.contains(one.line.id)) one.line.amount.minor,
+    ];
+    for (final m in all) {
+      if (m.deleted) continue;
+      void row(
+        String account,
+        int on,
+        int minor, {
+        required bool held,
+        required bool isWaiting,
+        required void Function() confirm,
+      }) {
+        if (account != a || on > day) return;
+        stated += minor;
+        if (!held && !isWaiting) confirms.add(confirm);
+      }
+
+      bool waits(String? code, int? typed, {required bool realised}) =>
+          code != null &&
+          !realised &&
+          tables.convert(typed!, code, codes[a]!, m.day) == null;
+      // Which rows were left out is asked of the store: by hand, only what they
+      // come to is known.
+      final isOut =
+          m.kind == 'pay' && without.contains(m.id) ||
+          m.kind == 'move' &&
+              open.lines.any(
+                (one) =>
+                    without.contains(one.line.id) &&
+                    one.entry.id == m.id &&
+                    one.line.amount.isNegative,
+              );
+      final isInOut = open.lines.any(
+        (one) =>
+            without.contains(one.line.id) &&
+            one.entry.id == m.id &&
+            !one.line.amount.isNegative,
+      );
+      row(
+        m.account,
+        m.day,
+        m.kind == 'pay' ? m.minor : -m.minor,
+        held: m.heldOut || isOut,
+        isWaiting:
+            m.kind == 'pay' &&
+            waits(m.originalCode, m.originalMinor, realised: m.realised),
+        confirm: () => m
+          ..heldOut = true
+          ..realised = m.originalCode != null,
+      );
+      if (m.kind == 'move') {
+        row(
+          m.to!,
+          m.arrivalDay ?? m.day,
+          m.received!,
+          held: m.heldIn || isInOut,
+          isWaiting: false,
+          confirm: () => m.heldIn = true,
+        );
+      }
+      for (final MapEntry(key: id, value: fee) in m.fees.entries) {
+        row(
+          fee.account,
+          m.day,
+          fee.minor,
+          held: fee.held || without.contains(id),
+          isWaiting: waits(fee.code, fee.typed, realised: fee.realised),
+          confirm: () => fee
+            ..held = true
+            ..realised = fee.code != null,
+        );
+      }
+    }
+    for (final minor in left) {
+      stated -= minor;
+    }
+    log.add('reconcile $a d$day $stated without $without');
+    Future<int> say(int minor) async => (await store.accounts.reconcile(
+      a,
+      day: d(day),
+      stated: money(minor, codes[a]!),
+      without: without,
+      change: changeAt(minute++),
+    )).minor;
+    expect(await say(stated + 7), 7, reason: log.last);
+    expect(await say(stated), 0, reason: 'seed $seed ${log.last}');
+    statements[a] = (day, stated);
+    for (final confirm in confirms) {
+      confirm();
+    }
+  }
+
+  /// What is confirmed, and whether it still is what each statement said.
+  Future<void> statementsHold() async {
+    for (final h in await store.accounts.watchBalances(d(22)).first) {
+      final id = h.account.id!;
+      final mine = [
+        for (final m in all)
+          for (final move in m.moves())
+            if (move.account == id) move,
+      ];
+      final why = 'seed $seed ${h.account.name} after ${log.last}';
+      expect(h.statement?.day, switch (statements[id]) {
+        (final day, _) => d(day),
+        null => null,
+      });
+      if (statements[id] case (_, final said)) {
+        final held = [
+          for (final move in mine)
+            if (move.held) move.minor,
+        ].fold(opening[id]!, (a, b) => a + b);
+        expect(h.agrees, held == said, reason: why);
+      }
+      final open = await store.entries.watchOpen(id, until: d(22)).first;
+      expect(
+        [for (final one in open.lines) one.line.amount.minor]..sort(),
+        [
+          for (final move in mine)
+            if (!move.held) move.minor,
+        ]..sort(),
+        reason: why,
+      );
+    }
   }
 
   /// The rate each purchase abroad and each conversion is measured against.
@@ -753,7 +976,11 @@ Future<void> replay(int seed) async {
               splits: [(feeCategory, value.minor)],
               foreign: value.code == null
                   ? null
-                  : (code: value.code!, minor: value.typed!, realised: false),
+                  : (
+                      code: value.code!,
+                      minor: value.typed!,
+                      realised: value.realised,
+                    ),
             ),
         ],
     ];
@@ -953,7 +1180,7 @@ Future<void> replay(int seed) async {
       for (final m in all)
         if (m.deleted) m,
     ];
-    final x = r.nextInt(100);
+    final x = r.nextInt(108);
     String what;
     if (x < 25 || live.isEmpty) {
       what = 'create payment';
@@ -969,7 +1196,13 @@ Future<void> replay(int seed) async {
       final m = pick(live);
       what = 'delete';
       log.add('delete ${m.id}');
-      await store.entries.delete(m.id, changeAt(minute++));
+      final held = isHeld(m);
+      await refused(held, () => store.entries.delete(m.id, changeAt(minute++)));
+      await store.entries.delete(
+        m.id,
+        changeAt(minute++),
+        evenReconciled: held,
+      );
       m.deleted = true;
     } else if (x < 87 && gone.isNotEmpty) {
       final m = pick(gone);
@@ -984,7 +1217,9 @@ Future<void> replay(int seed) async {
       what = 'delete fee';
       final fee = pick(m.fees.keys.toList());
       log.add('delete fee $fee');
-      await store.entries.delete(fee, changeAt(minute++));
+      final held = m.fees[fee]!.held;
+      await refused(held, () => store.entries.delete(fee, changeAt(minute++)));
+      await store.entries.delete(fee, changeAt(minute++), evenReconciled: held);
       m.fees.remove(fee);
     } else if (x < 93) {
       final paying = [
@@ -997,6 +1232,9 @@ Future<void> replay(int seed) async {
     } else if (x < 95) {
       what = 'typed rate';
       await typedRate();
+    } else if (x >= 100) {
+      what = 'reconcile';
+      await reconcile();
     } else {
       what = 'rate';
       await table();
@@ -1004,6 +1242,7 @@ Future<void> replay(int seed) async {
     counts[what] = (counts[what] ?? 0) + 1;
     await check([1 + r.nextInt(22), 22]);
     await look();
+    await statementsHold();
     if (i % 25 == 0) {
       await check([for (var n = 1; n <= 22; n++) n]);
       await deep();
@@ -1014,6 +1253,6 @@ Future<void> replay(int seed) async {
   await check([for (var n = 1; n <= 22; n++) n]);
   await deep();
   // A history without one of these proves less than it says.
-  expect(counts.keys, hasLength(10), reason: '$counts');
+  expect(counts.keys, hasLength(11), reason: '$counts');
   expect(looks[false], greaterThan(_operations ~/ 4), reason: '$looks');
 }

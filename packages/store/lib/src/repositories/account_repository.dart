@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:engines/engines.dart';
 import 'package:store/src/change.dart';
 import 'package:store/src/database.dart';
+import 'package:store/src/repositories/settling.dart';
 
 /// Where money is held: a bank account, a card, a drawer (`LED-001`).
 final class Account {
@@ -49,6 +50,8 @@ final class AccountBalance {
     required this.balance,
     this.estimated = 0,
     this.unconverted = 0,
+    this.statement,
+    this.agrees = true,
   });
 
   final Account account;
@@ -58,7 +61,20 @@ final class AccountBalance {
   /// how many are not in it because no rate is known (`CUR-003`).
   final int estimated;
   final int unconverted;
+
+  /// The last closing balance the ledger agreed with (`LED-010`).
+  final ({Day day, Money balance})? statement;
+
+  /// False once what that [statement] confirmed was changed.
+  final bool agrees;
 }
+
+typedef _Moved = ({
+  DayTotal total,
+  int estimated,
+  int unconverted,
+  Money reconciled,
+});
 
 /// The currency of an account that has a transaction cannot change.
 final class CurrencyIsFixed implements Exception {
@@ -85,18 +101,103 @@ final class AccountRepository {
         final moved = await _movedUntil(day);
         return [
           for (final row in await _rows())
-            AccountBalance(
-              account: _of(row),
-              balance: balanceOn(
-                day,
-                opening: _of(row).opening,
-                movements: [?moved[row.id]?.total],
-              ),
-              estimated: moved[row.id]?.estimated ?? 0,
-              unconverted: moved[row.id]?.unconverted ?? 0,
-            ),
+            _balance(_of(row), day, moved[row.id], _statement(row)),
         ];
       });
+
+  AccountBalance _balance(
+    Account account,
+    Day day,
+    _Moved? moved,
+    ({Day day, Money balance})? statement,
+  ) => AccountBalance(
+    account: account,
+    balance: balanceOn(
+      day,
+      opening: account.opening,
+      movements: [?moved?.total],
+    ),
+    estimated: moved?.estimated ?? 0,
+    unconverted: moved?.unconverted ?? 0,
+    statement: statement,
+    agrees:
+        statement == null ||
+        account.opening + (moved?.reconciled ?? Money.zero(account.currency)) ==
+            statement.balance,
+  );
+
+  ({Day day, Money balance})? _statement(AccountRow row) =>
+      switch ((row.lastReconciledOn, row.lastReconciledBalanceMinor)) {
+        (final day?, final minor?) => (
+          day: day,
+          balance: Money(minor, Currency.of(row.currency)),
+        ),
+        _ => null,
+      };
+
+  /// Compares the ledger at the end of [day] with what the bank [stated], and
+  /// gives the gap. When there is none, everything up to that day is confirmed.
+  /// Otherwise nothing changes (`ENG-007` rules 3 and 4).
+  ///
+  /// [without] are the transactions the user says are not on the statement yet.
+  /// A purchase without a rate is never confirmed: what it took is not known.
+  Future<Money> reconcile(
+    String id, {
+    required Day day,
+    required Money stated,
+    required Change change,
+    Set<String> without = const {},
+  }) => _db.transaction(() async {
+    final row = await _row(id);
+    final last = row.lastReconciledOn;
+    if (day > change.today || (last != null && day < last)) {
+      throw ArgumentError.value(day, 'day', 'after $last and not to come');
+    }
+    final table = _db.transactionTable;
+    final query = _db.select(table)
+      ..where(
+        (other) =>
+            other.accountId.equals(id) &
+            other.deletedAt.isNull() &
+            other.date.isSmallerOrEqualValue('$day'),
+      );
+    final held = [
+      for (final other in await query.get())
+        if (other.status == EntryStatus.reconciled ||
+            !without.contains(other.id))
+          other,
+    ];
+    final gap = gapBetween(
+      stated: stated,
+      computed: balanceOn(
+        day,
+        opening: _of(row).opening,
+        movements: [
+          for (final other in held)
+            DayTotal(
+              other.date,
+              Money(other.amountMinor, Currency.of(other.currency)),
+            ),
+        ],
+      ),
+    );
+    if (!gap.isZero) return gap;
+    await Settling(_db, change).confirm([
+      for (final other in held)
+        if (other.status != EntryStatus.reconciled &&
+            other.fxStatus != FxStatus.unconverted)
+          other,
+    ]);
+    await _change(
+      id,
+      AccountTableCompanion(
+        lastReconciledOn: Value(day),
+        lastReconciledBalanceMinor: Value(stated.minor),
+        updatedAt: Value(change.at),
+      ),
+    );
+    return gap;
+  });
 
   /// Once it has a transaction, deleted ones included: an undo brings them back
   /// in the currency they had.
@@ -209,17 +310,20 @@ final class AccountRepository {
   }
 
   /// What moved on each account up to [day], as one total.
-  Future<Map<String, ({DayTotal total, int estimated, int unconverted})>>
-  _movedUntil(Day day) async {
+  Future<Map<String, _Moved>> _movedUntil(Day day) async {
     final table = _db.transactionTable;
     final sum = table.amountMinor.sum(); // one currency: grouped by it below
     Expression<int> count(FxStatus status) =>
         table.id.count(filter: table.fxStatus.equalsValue(status));
     final estimated = count(FxStatus.estimated);
     final unconverted = count(FxStatus.unconverted);
+    final reconciled = table.amountMinor.sum(
+      filter: table.status.equalsValue(EntryStatus.reconciled),
+    );
     final query = _db.selectOnly(table)
       ..addColumns([
-        table.accountId, table.currency, sum, estimated, unconverted, //
+        table.accountId, table.currency, sum, estimated, unconverted,
+        reconciled, //
       ])
       ..where(
         table.deletedAt.isNull() & table.date.isSmallerOrEqualValue('$day'),
@@ -234,6 +338,10 @@ final class AccountRepository {
           ),
           estimated: row.read(estimated)!,
           unconverted: row.read(unconverted)!,
+          reconciled: Money(
+            row.read(reconciled) ?? 0,
+            Currency.of(row.read(table.currency)!),
+          ),
         ),
     };
   }

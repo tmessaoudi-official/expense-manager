@@ -273,12 +273,21 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   1. Coverage of a batch = the sum of absolute amounts of its lines that matched a transaction already present,
      divided by the sum of absolute amounts of all its lines.
   2. An account's coverage is that of its latest batch, shown beside the account with the batch date.
-  3. Reconciling compares the computed balance on the closing date with the stated closing balance. A difference
-     is shown with the unmatched lines of the period. Nothing is adjusted without the user's action.
+  3. Reconciling compares the computed balance on the closing date with the stated closing balance. The difference is
+     the stated one less the computed one. It is shown with the unmatched lines of the period, and the user leaves out
+     those the statement does not hold yet. Nothing is adjusted without the user's action.
   4. On agreement, transactions up to the closing date become `reconciled` and the account stores
-     `last_reconciled_on` and `last_reconciled_balance_minor`.
+     `last_reconciled_on` and `last_reconciled_balance_minor`. A line left out stays as it was, and so does a purchase
+     without a rate, whose amount is not known. An estimated purchase becomes `realised`: no rate moves it any more.
+     The closing date is not to come, nor before the last one.
   5. For a cash account the same idea is a count: the user types what they hold; a difference creates one
      transaction in "Untracked cash" and a `CashCount` row.
+  6. A single line can explain the difference: the statement does not hold it yet; another one of the same amount is
+     within three days of it; its double is the difference, so it is on the wrong side; it is dated within seven days
+     after the closing date. Each is a proposal, never a correction.
+  7. A `reconciled` transaction whose amount or account changes, whose day passes the last closing date, or which is
+     estimated again, goes back to `pending`. The stored date and balance stay: they are what the bank said. When the
+     opening balance and the `reconciled` transactions no longer come to it, the account says so.
 - **Test vectors:**
   1. A statement of 10 lines totalling 500,00 in absolute value, of which lines worth 350,00 were already present
      → coverage 7000.

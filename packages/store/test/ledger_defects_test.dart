@@ -215,14 +215,14 @@ void main() {
       await db.customStatement(
         'UPDATE "transaction" SET status = ?, external_ref = ? '
         'WHERE account_id = ?',
-        ['reconciled', 'REF', here],
+        ['cleared', 'REF', here],
       );
     });
 
     test('turned round leaves each account what its bank said', () async {
       await save(between(there, here, id: id));
       expect(await legs(), {
-        here: '100 reconciled REF',
+        here: '100 cleared REF',
         there: '-100 pending null',
       });
     });

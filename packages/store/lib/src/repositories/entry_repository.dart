@@ -18,6 +18,18 @@ final class EntryRefused implements Exception {
       'EntryRefused: ${problems.map((problem) => problem.name).join(', ')}';
 }
 
+/// The change touches a transaction that a statement confirmed, and the user
+/// did not agree to it (`LED-010`).
+final class EntryReconciled implements Exception {
+  const new();
+
+  @override
+  String toString() => 'EntryReconciled';
+}
+
+/// A transaction that no statement confirmed, and the entry it belongs to.
+typedef Open = ({OpenLine line, Entry entry});
+
 /// What a filter found (`LED-009`): the first [entries], and the [count] and
 /// the [totals] of all of them.
 final class Found {
@@ -86,6 +98,81 @@ final class EntryRepository {
         );
       });
 
+  /// What no statement confirmed on an account [until] a closing day, and what
+  /// is dated in the week after it, both newest first (`LED-010`).
+  Stream<({List<Open> lines, List<Open> later})> watchOpen(
+    String accountId, {
+    required Day until,
+  }) => _db.watching(_read, () async {
+    final query = _db.select(_rows)
+      ..where(
+        (row) =>
+            row.accountId.equals(accountId) &
+            row.deletedAt.isNull() &
+            row.status.equalsValue(EntryStatus.reconciled).not() &
+            row.date.isSmallerOrEqualValue('${until.addDays(7)}'),
+      )
+      ..orderBy([
+        (row) => OrderingTerm.desc(row.date),
+        (row) => OrderingTerm.desc(row.createdAt),
+        (row) => OrderingTerm.desc(row.id),
+      ]);
+    final rows = await query.get();
+    final entries = await _entries(rows);
+    final all = [
+      for (final (index, row) in rows.indexed)
+        (
+          line: OpenLine(
+            id: row.id,
+            day: row.date,
+            amount: Money(row.amountMinor, Currency.of(row.currency)),
+          ),
+          entry: entries[index],
+        ),
+    ];
+    return (
+      lines: [
+        for (final one in all)
+          if (one.line.day <= until) one,
+      ],
+      later: [
+        for (final one in all)
+          if (one.line.day > until) one,
+      ],
+    );
+  });
+
+  /// Whether a statement holds the entry, or a part of it: a leg of a transfer,
+  /// what was taken for it.
+  Future<bool> isReconciled(String id) =>
+      _db.transaction(() => _isOnStatement([id]));
+
+  Future<bool> _isOnStatement(List<String> ids) async {
+    if (ids.isEmpty) return false;
+    final rows = await _in(
+      ids,
+      (some) => (_db.select(_rows)..where((row) => row.id.isIn(some))).get(),
+    );
+    final legs = [
+      for (final row in rows) ...[row.id, ?row.transferPeerId],
+    ];
+    final all = [...legs, ...await _db.feesUnder(legs)];
+    final held = await _in(
+      all,
+      (some) =>
+          (_db.select(_rows)
+                ..where(
+                  (row) =>
+                      row.id.isIn(some) &
+                      row.deletedAt.isNull() &
+                      row.status.equalsValue(EntryStatus.reconciled),
+                )
+                ..limit(1))
+              .get(),
+    );
+    return held.isNotEmpty;
+  }
+
   Set<TableInfo<Table, Object?>> get _read => {
     _rows,
     _splits,
@@ -127,31 +214,49 @@ final class EntryRepository {
 
   /// The one way in: typed, imported, scanned or captured, every entry is
   /// written here, and all of [entries] or none. Returns their identifiers.
-  Future<List<String>> save(List<Entry> entries, Change change) =>
-      _db.transaction(() async {
-        final writer = _Writer(_db, change, await _db.household());
-        await writer.prepare();
-        final ids = [
-          for (final entry in entries)
-            switch (entry) {
-              Payment() => await writer.payment(entry),
-              Transfer() => await writer.transfer(entry),
-            },
-        ];
-        await writer.finish();
-        // The form may have been filled before the rates of the day came in.
-        await Settling(_db, change).entries([
-          for (final (index, entry) in entries.indexed)
-            if (entry case Payment(foreign: _?) || Entry(id: _?)) ids[index],
-        ]);
-        return ids;
-      });
+  ///
+  /// An entry that [isReconciled] is refused with [EntryReconciled] until the
+  /// user agreed to change it [evenReconciled].
+  Future<List<String>> save(
+    List<Entry> entries,
+    Change change, {
+    bool evenReconciled = false,
+  }) => _db.transaction(() async {
+    if (!evenReconciled &&
+        await _isOnStatement([for (final entry in entries) ?entry.id])) {
+      throw const EntryReconciled();
+    }
+    final writer = _Writer(_db, change, await _db.household());
+    await writer.prepare();
+    final ids = [
+      for (final entry in entries)
+        switch (entry) {
+          Payment() => await writer.payment(entry),
+          Transfer() => await writer.transfer(entry),
+        },
+    ];
+    await writer.finish();
+    // The form may have been filled before the rates of the day came in.
+    await Settling(_db, change).entries([
+      for (final (index, entry) in entries.indexed)
+        if (entry case Payment(foreign: _?) || Entry(id: _?)) ids[index],
+    ]);
+    return ids;
+  });
 
   /// Hides the entry from every figure. A transfer goes with both its rows, and
-  /// each with what was taken for it (docs/spec/02-data-model.md §1.2).
-  Future<void> delete(String id, Change change) => _db.transaction(() async {
+  /// each with what was taken for it (docs/spec/02-data-model.md §1.2). Like
+  /// [save], it asks for more when the entry [isReconciled].
+  Future<void> delete(
+    String id,
+    Change change, {
+    bool evenReconciled = false,
+  }) => _db.transaction(() async {
     final row = await _live(id);
     if (row == null) return;
+    if (!evenReconciled && await _isOnStatement([id])) {
+      throw const EntryReconciled();
+    }
     await _mark(row, was: null, becomes: change.at, at: change.at);
   });
 
@@ -727,11 +832,17 @@ final class _Writer {
   /// What was taken for a fee is of the day of the fee.
   Future<void> _follow(Day day, List<String> fees) async {
     final under = await _db.feesUnder(fees);
-    await (_db.update(
-      _db.transactionTable,
-    )..where((row) => row.id.isIn(under))).write(
-      TransactionTableCompanion(date: Value(day), updatedAt: Value(_change.at)),
-    );
+    final query = _db.select(_db.transactionTable)
+      ..where((row) => row.id.isIn(under));
+    for (final row in await query.get()) {
+      await _update(
+        row,
+        TransactionTableCompanion(
+          date: Value(day),
+          updatedAt: Value(_change.at),
+        ),
+      );
+    }
   }
 
   void _check(Entry entry) {
@@ -805,6 +916,10 @@ final class _Writer {
           fxStatus: values.fxStatus.present
               ? values.fxStatus
               : const Value(FxStatus.none),
+          // Only a balance that agrees says so.
+          status: values.status.value == EntryStatus.reconciled
+              ? const Value(EntryStatus.pending)
+              : values.status,
           source: Value(entry.source),
           isHistory: Value(isHistory(entry.day, recordedOn: _change.today)),
           isReimbursable: const Value(false),
@@ -815,9 +930,23 @@ final class _Writer {
     TransactionRow before,
     TransactionTableCompanion changes,
   ) {
-    final values = _findable(changes, before);
     // What a bank said about a row is worth nothing on another account.
-    final moved = before.accountId != values.accountId.value;
+    final moved =
+        changes.accountId.present &&
+        before.accountId != changes.accountId.value;
+    final isReconciled = before.status == EntryStatus.reconciled;
+    final values = _findable(changes, before).copyWith(
+      status: isReconciled
+          ? Value(
+              _isStillOnStatement(before, changes)
+                  ? EntryStatus.reconciled
+                  : EntryStatus.pending,
+            )
+          : changes.status.present &&
+                changes.status.value == EntryStatus.reconciled
+          ? Value(before.status)
+          : changes.status,
+    );
     return (_db.update(
       _db.transactionTable,
     )..where((row) => row.id.equals(before.id))).write(
@@ -831,6 +960,22 @@ final class _Writer {
             )
           : values,
     );
+  }
+
+  /// The statement held an amount, up to a day. A note or a category is not on
+  /// it.
+  bool _isStillOnStatement(
+    TransactionRow before,
+    TransactionTableCompanion changes,
+  ) {
+    final last = _accounts[before.accountId]!.lastReconciledOn;
+    return (!changes.amountMinor.present ||
+            changes.amountMinor.value == before.amountMinor) &&
+        (!changes.fxStatus.present ||
+            changes.fxStatus.value == FxStatus.none ||
+            changes.fxStatus.value == FxStatus.realised) &&
+        last != null &&
+        changes.date.value <= last;
   }
 
   /// Keeps the rows that are there, in order, so that a part keeps its

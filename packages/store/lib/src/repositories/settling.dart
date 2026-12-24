@@ -69,6 +69,45 @@ final class Settling {
     await _conversions(waiting, now, fresh);
   }
 
+  /// A statement holds [rows]. What was estimated of them is what the bank
+  /// took: no rate moves it any more.
+  Future<void> confirm(List<TransactionRow> rows) async {
+    final table = _db.transactionTable;
+    final now = Value(_change.at);
+    for (var i = 0; i < rows.length; i += 900) {
+      await (_db.update(table)..where(
+            (row) =>
+                row.id.isIn([for (final one in rows.skip(i).take(900)) one.id]),
+          ))
+          .write(
+            TransactionTableCompanion(
+              status: const Value(EntryStatus.reconciled),
+              updatedAt: now,
+            ),
+          );
+    }
+    for (final row in rows) {
+      if (row.fxStatus != FxStatus.estimated) continue;
+      final rate = realisedRate(
+        from: Money(
+          row.originalAmountMinor!,
+          Currency.of(row.originalCurrency!),
+        ),
+        to: Money(row.amountMinor, Currency.of(row.currency)),
+      );
+      await (_db.update(
+        table,
+      )..where((other) => other.id.equals(row.id))).write(
+        TransactionTableCompanion(
+          fxStatus: const Value(FxStatus.realised),
+          fxSource: const Value(FxSource.statement),
+          fxRate: Value('$rate'),
+          fxRateDate: const Value(null),
+        ),
+      );
+    }
+  }
+
   Future<void> _conversions(
     String where,
     List<Variable> variables, [
