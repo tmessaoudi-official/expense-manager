@@ -411,6 +411,13 @@ then the rows of `packages/store/test/ledgers/v1.sql` by hand: its tests name th
 **Waiting for the user (2026-12-23, late).** They test the trial version (`.nokey`, invented data, build of the last
 commit of this branch) on their Android 17 phone. Nothing new is built until they answer. Their remarks come first.
 
+**The start on Android 17 is red, by the emulator's fault.** The version the user has (`b4d3ac7`, run 51454545716)
+passed every step of the app on both images (37.0, 37.2): first screen, encrypted file, daily task, second start, lost
+key. The last check then found crashes, none of them the app's: the image's graphics driver (`mapper.ranchu`) stops
+whatever reads the screen, `screencap` and Android's own `system_server`, on `!hasReadColorBufferDma`. When the system
+restarts at a bad moment the app's second start fails too (run 51456501221). `-feature -ReadColorBufferDma` is refused
+as a bad name. To try next: another way of drawing (`-gpu`), then no picture on 37 and a crash check on the app alone.
+
 **Next steps, in order.** The open findings of the third round; a panel on the statement page. `WPK-013` in slices:
 search (`LED-009`) and reconciling (`LED-010`) are built; counting cash (`ENG-007` rule 5), money expected back (`LED-011`), then coverage (`CAP-006`), whose figures wait for `WPK-014`. Then the rest of
 milestone A in the order of 07 §2, one tested slice per commit, and a panel at each milestone end.

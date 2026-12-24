@@ -13,9 +13,7 @@ export ANDROID_AVD_HOME
 echo no | "$tools/avdmanager" create avd --force --name "minimum$level" --package "$image" >/dev/null
 # Android 17 asks for 4 GB. A machine made from no model of phone is given 96 MB, and its kernel stops for want of more.
 needs=()
-# Its driver also stops whatever reads the screen when the emulator offers this other way of reading it:
-# "Assertion failed: !rcEnc->featureInfo()->hasReadColorBufferDma".
-if [ "${level%%.*}" -ge 37 ]; then needs=(-memory 4096 -feature -ReadColorBufferDma); fi
+if [ "${level%%.*}" -ge 37 ]; then needs=(-memory 4096); fi
 "$ANDROID_HOME/emulator/emulator" -avd "minimum$level" "${needs[@]}" -no-window -no-audio -no-boot-anim -no-snapshot -show-kernel \
   -gpu swiftshader_indirect >emulator.log 2>&1 &
 emulator=$!
