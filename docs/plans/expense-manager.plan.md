@@ -135,6 +135,15 @@
 - [2026-12-23 22:42] AGREED: The form of a typed rate proposes the day of the oldest purchase that waits; a rate still never serves a day before its own (Needs input).
 - [2026-12-23 22:42] AGREED: While the newest table is older than the last working day, the app asks again at each start, at most every three hours (TD-14).
 - [2026-12-23 22:57] AGREED: Android 17: the user asked for it ("I need android 17 !"). The app was compiled against it already; it now targets it too (API 37), and the build server starts it on Android 7, 16 and 17 (image 37.2, the newest).
+- [2026-12-23 23:10] ASSUMED (review): On a statement, the user unticks what it does not show; those stay open for the next one — because LED-010 acceptance 1 forbids any adjustment the user did not ask for. Alternatives: only show the difference.
+- [2026-12-23 23:10] ASSUMED (review): A purchase abroad on a statement that agrees becomes realised: no rate moves it any more — because CUR-003 calls the bank's figure a fact. Alternatives: keep it estimated.
+- [2026-12-23 23:10] ASSUMED (review): A purchase that waits for a rate is never confirmed by a statement — because its amount is not known (test: never confirmed at zero). Alternatives: confirm it at zero.
+- [2026-12-23 23:10] ASSUMED (review): An account whose confirmed entries no longer come to its statement keeps the statement and says so — because what the bank said is a fact; also in Needs input. Alternatives: forget the statement.
+- [2026-12-23 23:10] ASSUMED (review): Changing or deleting a confirmed entry asks when it is saved or deleted, not when it is opened — because LED-010 acceptance 3 is about edits. Alternatives: ask at opening.
+- [2026-12-23 23:10] ASSUMED (review): An opening balance nobody gave is not corrected by older purchases, and one found from a statement is dated before the first entry — because the ruling of 22:42 protects a balance that was typed, and none was. Alternatives: treat zero as typed.
+- [2026-12-23 23:10] ASSUMED (review): What is older than the opening day is not on the list of a statement, and no statement can close before that day — because the opening balance holds it already (ENG-001 rule 1). Alternatives: list it, ticking it would change nothing.
+- [2026-12-23 23:10] ASSUMED (review): The build server tries both images of Android 17 (37.0 and 37.2) until one starts reliably — because the first run did not answer in 60 s and said nothing. Alternatives: only the newest.
+- [2026-12-23 23:23] AGREED: Stop building: the user asked for the version they can test, with everything implemented, and no more work until they have tested it.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -237,10 +246,11 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 | 20 | WPK-010 Ledger | L | doing | a18067f | packages/store/**, app/lib/ui/** |
 | 21 | WPK-012 Quick add | M | doing | a18067f | app/lib/ledger/**, app/lib/ui/entry/** |
 | 22 | WPK-011 Currencies | L | doing | be9112f | packages/engines/lib/src/fx/**, app/lib/rates/**, app/lib/ui/rates/** |
+| 23 | WPK-013 Search, reconciling, cash, money expected back | L | doing | 39982a5 | packages/store/**, app/lib/ui/accounts/** |
 <!-- /progress-block -->
 
-Rows 15 to 21 are built and their acceptance tests pass on the build server. Row 22 is built in part: what it
-still lacks is in the Handoff. They stay "doing" because 07 §2 calls a
+Rows 15 to 21 are built and their acceptance tests pass on the build server. Rows 22 and 23 are built in part: what
+they still lack is in the Handoff. They stay "doing" because 07 §2 calls a
 package done only when the user has used it on a real phone, and because of what "Needs input" lists.
 
 ### Blocked
@@ -258,26 +268,17 @@ Only the user can do these. None of them stops the next package.
   `WPK-006` waits for them.
 - **The `ASSUMED (review)` entries of 2026-12-22** in the Decisions Log: rewrite each to `AGREED` or `REJECTED`.
 - **`.claude/push-batch`** is still 1; the repository now has a build server.
-- **What "Solde actuel" means when an older purchase is added after it.** On 22 December the account is created with
-  100 €, as the bank shows. The user then adds a 10 € purchase of the 21st, which the bank had already counted: the
-  app shows 90 €. The rule is the one of `ENG-001`; the words promise something else. Three ways out: leave it and
-  explain it in one line, correct the starting balance when an entry is older than it, or ask at that moment. The
-  second is recommended: the balance the user typed was true on its day, and stays true.
-- **What a rate typed by hand applies to.** Today it only fills a gap, and only from its own day on. A purchase of
-  yesterday that waits for a rate still waits after one is typed today, and the app does not say why. Two ways out: the
-  form proposes the day of the oldest purchase that waits (recommended), or the rate also serves the days before it.
 - **The picture of the app** on the home screen of the phone is still Flutter's own: a drawing, or a go to make one.
 
 Known gap, no code yet: on iPhone the database must be excluded from backups (06 §5.2). Nothing is installed on an
 iPhone before step 1 ends (`DCN-029`).
 
-- **How often to ask for the Tunisian table** (audit TD-14). The app looks for a new table once, after 16:00 UTC. On 23
-  December at 16:40 UTC the service still gave the Tunisian table of the 21st, so the app would see the next one a day
-  late. Two ways out: ask again at each start while the newest table is older than the last working day, at most every
-  three hours (recommended: it stays free, and one address), or accept the day of delay.
 - **Reusable expertise.** The five expertise files belong to this project. "Exact money and exchange rates", "privacy of a
   phone app" and "money screens in French" could become `domain-*` packs for other projects: say yes and they are written.
 - **The words changed on 2026-12-23**, in 07-delivery "Defaults to ratify".
+- **When something a statement confirmed is changed afterwards**, the app keeps the day and the balance of the statement
+  and says that the account no longer agrees with it (`ENG-007` rule 7). The other way is to forget the statement.
+  The first is built: what the bank said stays true.
 
 ### Needs research
 - Commercial aggregator quotes; Play stance on notification-listener access; Drift+PowerSync+SQLite3MC triple (Phase 0 spike).
@@ -321,7 +322,7 @@ sources (now `.claude/rules/expertise-*.md`), then tried to break the code. All 
 | SS-5 to SS-9, LM-15, UX-13, FA-16 to FA-18, TD-2 to TD-11, TD-13, TD-15 | tests and checks that let a break through | `d06fc9e` to `0387e5b`; 206 of 214 deliberate breaks are caught, the other 8 change nothing anyone can see |
 | FA-15 | the list of entries reads its rows again at each page (481 ms at 5,000 rows) | open: with the search of `WPK-013` |
 | TD-10, Android libraries | no fingerprint (`gradle/verification-metadata.xml`): needs a machine with the Android SDK | open |
-| TD-14 | the day the Tunisian table comes out | "Needs input" |
+| TD-14 | the day the Tunisian table comes out | `ENG-013` rule 2, ruling of 2026-12-23 22:42 |
 
 Closing them showed two more. An estimate stopped following a rate corrected after thirty days, though the spec says
 "however late" (`92dbfde`). And finding the rates of one day took half a second once seven years of them were stored
@@ -347,6 +348,25 @@ One break is caught by nothing, on purpose: writing the amount of a fee that nob
 settling that follows. Not proven: the 30 seconds and the kept task on a real iPhone (`VER-008`); how often the service
 corrects a blended rate.
 
+### Panel of 2026-12-23, second round (15 findings on the search and the first repairs, all confirmed)
+
+The two worst came from the repairs of the first round: an iPhone never got its daily task, because the test's stand-in
+answered a question the real package refuses; and correcting an entry took away the undo of another one. Fixed in
+`2fb0acf`, `7574fe9`, `55e23f8`. Of 29 deliberate breaks 23 are caught.
+
+### Panel of 2026-12-23, third round (11 findings on the repairs of the second)
+
+Again the worst came from a repair: once a new transfer was turned round, its old undo deleted it. Fixed in `60c54ab`:
+S3-1, S3-2, S3-3, S3-6 and the three on the undo and the draft (confirmed by a second reader). The review was stopped
+there, at the user's request to get a version to test; its second reader had not read the S3 findings. Still open:
+
+- S3-4: `tool/check_platforms.dart` reads three Gradle files by name. A `build.gradle` beside them, or `buildSrc`, passes.
+- S3-5: `tool/check_one_currency.dart` does not follow patterns in `if`, `switch` and `for`, nor `Money.new`.
+- S3-7: a line measures normal letters where the phone draws bold ones, and not the notch of a phone held sideways.
+- S3-8: with Windows line ends, a backslash hides the checksum of the Gradle wrapper from Java.
+
+The round before the certificate of this step is still to run, on the statement page and the three rules of 22:42.
+
 ### Handoff — resume here (written 2026-12-22, brought up to date 2026-12-23, cloud session)
 
 **What exists.** The three packages of 06 §4. `packages/engines`: money, the currency table generated from CLDR,
@@ -356,7 +376,7 @@ migrations and their harness, and one repository for each thing the user keeps: 
 tags, settings, the owner, the rates. `app`: home with one card for each currency, the list of entries, one page to add, change,
 repeat, delete and divide an entry, accounts, categories, payees, the language, the start-up and recovery screens;
 transfers between two currencies, purchases in another one, the rates, what conversions cost, and the list of what the
-app contacts. `tool/check code` runs everything a Linux machine can: 1,635 tests on 2026-12-23.
+app contacts. `tool/check code` runs everything a Linux machine can: 1,853 tests on 2026-12-23.
 
 **What `WPK-011` still lacks.** The bank's line replacing an estimate (`CUR-003` acceptance 2, with `WPK-014`), and the
 typed rate of "Needs input". Done since: the check that refuses sums of two currencies (`CUR-001` acceptance 3), the
@@ -365,7 +385,7 @@ and 16 and built for iPhone. Two rounds of review tried to break it: the audit a
 daily task in ten seconds (`ENG-013`, `NFR-006` acceptance 1). The message of `34679c9` names `NFR-004` for `SET-004`.
 
 **What the build server proves at every change.** Formats, lint, the project's own checks, every test; a release for
-Android that starts on an Android 7.0 and an Android 16 emulator, whose database is unreadable without its key, opens
+Android that starts on Android 7.0, 16 and 17 emulators, whose database is unreadable without its key, opens
 again after a restart, and leads to the recovery screen when the key is lost; and a build for iPhone.
 
 **What nobody has proven.** Anything on a real phone: the stack proof holds on emulators only (`VER-001`). A migration
@@ -388,8 +408,11 @@ fixed. Run it in parts: `--total-shards 3 --shard-index 0`. Pictures of every sc
 **After a table changes** (allowed in place until the first install on a phone): `dart run tool/check_store.dart --write`,
 then the rows of `packages/store/test/ledgers/v1.sql` by hand: its tests name the table or column that is missing.
 
-**Next steps, in order.** `WPK-013` in slices: search (`LED-009`), reconciling (`LED-010`), counting cash (`ENG-007`
-rule 5), money expected back (`LED-011`), then coverage (`CAP-006`), whose figures wait for `WPK-014`. Then the rest of
+**Waiting for the user (2026-12-23, late).** They test the trial version (`.nokey`, invented data, build of the last
+commit of this branch) on their Android 17 phone. Nothing new is built until they answer. Their remarks come first.
+
+**Next steps, in order.** The open findings of the third round; a panel on the statement page. `WPK-013` in slices:
+search (`LED-009`) and reconciling (`LED-010`) are built; counting cash (`ENG-007` rule 5), money expected back (`LED-011`), then coverage (`CAP-006`), whose figures wait for `WPK-014`. Then the rest of
 milestone A in the order of 07 §2, one tested slice per commit, and a panel at each milestone end.
 
 ### Handoff of 2026-12-21 (history: its steps are done)
