@@ -3,6 +3,7 @@ import 'package:expense_manager/platform/rate_client.dart';
 import 'package:expense_manager/ui/entry/entry_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:store/store.dart';
 
 import '../ledger_fixture.dart';
 import '../phone.dart';
