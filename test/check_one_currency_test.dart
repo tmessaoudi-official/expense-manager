@@ -105,6 +105,13 @@ void main() {
       'final a = Money(sent.minor.abs(), eur);',
       'f() => [for (final one in all) Money(one.minor, into)];',
       'final a = new Money(sent.minor, eur);',
+      // Through a name, a pattern, or the short way to write it.
+      'f(a) { final minor = a.minor; return Money(minor, eur); }',
+      'f(a) { final minor = -a.minor.abs(); return Money(minor, eur); }',
+      'f(a) { final Money(:minor) = a; return Money(-minor, eur); }',
+      'f(a) { final Money(minor: m) = a; return Money(m, eur); }',
+      'Money f(a) => .new(a.minor, eur);',
+      'f(a, b) { final c = b.currency; return Money(a.minor, c); }',
     ]) {
       expect(
         checkOneCurrency('app/lib/a.dart', line),
@@ -116,9 +123,15 @@ void main() {
       'final a = Money(-sent.minor, sent.currency);',
       'final a = Money(one.balance.minor.abs(), one.balance.currency);',
       'final a = Money(typed, eur);',
-      'final a = Money(sent.minor, eur); // one currency: read above',
+      'f(a) { final c = a.currency; return Money(a.minor.abs(), c); }',
+      'f(a) { final Money(minor: m, currency: c) = a; return Money(-m, c); }',
     ]) {
       expect(checkOneCurrency('app/lib/a.dart', line), isEmpty, reason: line);
     }
+    // The same name for two amounts says nothing of either.
+    const twice =
+        'f(a) { final minor = a.minor; return Money(minor, a.currency); } '
+        'g(b) { final minor = b.minor; return Money(minor, b.currency); }';
+    expect(checkOneCurrency('app/lib/a.dart', twice), isEmpty);
   });
 }

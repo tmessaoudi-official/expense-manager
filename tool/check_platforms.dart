@@ -109,6 +109,12 @@ Iterable<String> _linesIn(String name, String gradle) sync* {
   }
 }
 
+const _wrapperNames = {
+  'distributionBase', 'distributionPath', 'distributionSha256Sum', //
+  'distributionUrl', 'networkTimeout', 'retries', 'retryBackOffMs', //
+  'validateDistributionUrl', 'zipStoreBase', 'zipStorePath', //
+};
+
 /// The wrapper is a program that runs on every machine that builds.
 List<String> checkWrapper(List<int> jar) => [
   if ('${sha256.convert(jar)}' != _wrapperSha256)
@@ -181,6 +187,16 @@ List<String> checkPlatforms(Map<String, String> sources) {
     gradle,
     'Gradle must be $gradle, from services.gradle.org',
   );
+  // Java takes the last of two, whatever stands between a name and its value,
+  // and goes on with the next line after a backslash.
+  final names = <String>{};
+  for (final line in files[gradleWrapper]!.split('\n')) {
+    if (line.trim().isEmpty) continue;
+    final name = RegExp(r'^(\w+)=(?:.*[^\\])?$').firstMatch(line)?[1];
+    if (!_wrapperNames.contains(name) || !names.add(name!)) {
+      problems.add('$gradleWrapper: $line: one line name=value for each name');
+    }
+  }
   expectOnly(
     gradleSettings,
     r'id\("com\.android\.application"\) version "(.+?)"',
@@ -235,6 +251,11 @@ List<String> checkPlatforms(Map<String, String> sources) {
       r'\bpluginManager\b|\bbuildscript\b|\bversionCatalogs\b',
     ).allMatches(files[path]!.replaceAll('Properties().apply {', ''))) {
       problems.add('$path: ${other[0]}: name a build plugin under plugins {');
+    }
+    for (final other in RegExp(
+      r'\bget(?:Repositories|Dependencies)\b',
+    ).allMatches(files[path]!)) {
+      problems.add('$path: ${other[0]}: name each one under its own block');
     }
     for (final line in _linesIn('repositories', files[path]!)) {
       if (!_repositories.contains(line)) {

@@ -4,8 +4,9 @@
 /// Two `Money` of different currencies already refuse to be added when the
 /// code runs. The silent way is to add their minor units, in Dart or in the
 /// database, so that is what is looked for; or to give the minor units of one
-/// amount another currency. A value passed through a function
-/// or a field of another name is not followed.
+/// amount another currency. A variable is followed when its name means one
+/// amount in the whole file. A value passed through a function or a field of
+/// another name is not.
 library;
 
 import 'dart:io';
@@ -42,7 +43,7 @@ final _sumInSql = RegExp(
 List<String> checkOneCurrency(String path, String source) {
   if (allowed.any(path.startsWith)) return const [];
   final parsed = parseString(content: source, path: path);
-  final visitor = _Visitor(amountNames(parsed.unit));
+  final visitor = _Visitor(amountNames(parsed.unit), _Followed.of(parsed.unit));
   parsed.unit.accept(visitor);
   final lines = source.split('\n');
   final problems = <int>{
@@ -108,9 +109,10 @@ final class _Names extends RecursiveAstVisitor<void> {
 }
 
 final class _Visitor extends RecursiveAstVisitor<void> with WholeTexts {
-  new(this._names);
+  new(this._names, this._followed);
 
   final Set<String> _names;
+  final Map<String, String> _followed;
   final List<int> found = [];
 
   /// Where the figure of one amount is given a currency that is not its own.
@@ -120,10 +122,26 @@ final class _Visitor extends RecursiveAstVisitor<void> with WholeTexts {
     final arguments = list.arguments;
     if (arguments.length != 2) return;
     final (figure, currency) = (arguments.first, arguments.last);
-    final owner = _Owner.of(figure);
-    if (owner != null && '$currency' != '$owner.currency') {
-      relabelled.add(offset);
+    final owner = _Owner.of(figure, _followed);
+    final given = _followed['$currency'] ?? '$currency';
+    if (owner != null && given != '$owner.currency') relabelled.add(offset);
+  }
+
+  @override
+  void visitDotShorthandInvocation(DotShorthandInvocation node) {
+    // Of whatever type: only an amount is made of a `minor` and a currency.
+    if (node.memberName.name == 'new') _money(node.offset, node.argumentList);
+    super.visitDotShorthandInvocation(node);
+  }
+
+  @override
+  void visitDotShorthandConstructorInvocation(
+    DotShorthandConstructorInvocation node,
+  ) {
+    if (node.constructorName.name == 'new') {
+      _money(node.offset, node.argumentList);
     }
+    super.visitDotShorthandConstructorInvocation(node);
   }
 
   @override
@@ -188,15 +206,73 @@ final class _Visitor extends RecursiveAstVisitor<void> with WholeTexts {
   }
 }
 
+/// The variables that hold the figure or the currency of one amount: `minor` is
+/// `a.minor`.
+final class _Followed extends RecursiveAstVisitor<void> {
+  static Map<String, String> of(AstNode node) {
+    final visitor = _Followed();
+    node.accept(visitor);
+    return {
+      for (final MapEntry(:key, :value) in visitor._found.entries)
+        if (value.length == 1) key: value.single,
+    };
+  }
+
+  final Map<String, Set<String>> _found = {};
+
+  void _add(String name, String value) => (_found[name] ??= {}).add(value);
+
+  @override
+  void visitVariableDeclaration(VariableDeclaration node) {
+    final value = node.initializer;
+    final owner = isAmount(value, const {})
+        ? _Owner.of(value!, const {})
+        : null;
+    _add(node.name.lexeme, owner == null ? '$value' : '$owner.minor');
+    super.visitVariableDeclaration(node);
+  }
+
+  @override
+  void visitFormalParameterList(FormalParameterList node) {
+    for (final one in node.parameters) {
+      if (one.name case final name?) _add(name.lexeme, 'given');
+    }
+    super.visitFormalParameterList(node);
+  }
+
+  @override
+  void visitPatternVariableDeclaration(PatternVariableDeclaration node) {
+    if (node.pattern case ObjectPattern(:final fields)) {
+      for (final field in fields) {
+        if (field.pattern case DeclaredVariablePattern(:final name)) {
+          _add(name.lexeme, '${node.expression}.${field.effectiveName}');
+        }
+      }
+    }
+    super.visitPatternVariableDeclaration(node);
+  }
+}
+
 /// The amount whose `minor` a figure is made of: `a.b` for `-a.b.minor.abs()`.
 final class _Owner extends RecursiveAstVisitor<void> {
-  static String? of(AstNode node) {
-    final visitor = _Owner();
+  new(this._followed);
+
+  static String? of(AstNode node, Map<String, String> followed) {
+    final visitor = _Owner(followed);
     node.accept(visitor);
     return visitor._owner;
   }
 
+  final Map<String, String> _followed;
   String? _owner;
+
+  @override
+  void visitSimpleIdentifier(SimpleIdentifier node) {
+    if (_followed[node.name] case final value? when value.endsWith('.minor')) {
+      _owner ??= value.substring(0, value.length - '.minor'.length);
+    }
+    super.visitSimpleIdentifier(node);
+  }
 
   @override
   void visitPropertyAccess(PropertyAccess node) {
