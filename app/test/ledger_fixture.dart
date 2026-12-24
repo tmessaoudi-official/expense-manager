@@ -138,6 +138,25 @@ Future<void> fillLedger(Store store) async {
   ], change);
 }
 
+/// One purchase in each category, where nobody wrote who was paid. Dinars are
+/// the widest amounts, and a category has the longest words.
+Future<void> fillUnnamed(Store store) async {
+  await fillLedger(store);
+  final amount = Money(-38750, Currency.of('TND'));
+  final account = (await store.accounts.watch().first).singleWhere(
+    (account) => account.currency == amount.currency,
+  );
+  await store.entries.save([
+    for (final category in await store.categories.watch().first)
+      Payment(
+        accountId: account.id!,
+        day: testDay,
+        amount: amount,
+        splits: [Split(amount: amount, categoryId: category.id)],
+      ),
+  ], testChange());
+}
+
 /// The same life, once it has several currencies. The rates are invented.
 Future<void> fillTravels(Store store) async {
   await fillLedger(store);

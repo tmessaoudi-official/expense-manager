@@ -182,6 +182,26 @@ void main() {
     expect(await entries(tester, store), hasLength(before + 1));
   });
 
+  testWidgets('correcting one entry leaves the undo of another', (
+    tester,
+  ) async {
+    final store = await showApp(tester, ledger: fillLedger);
+    await tapAndSettle(tester, find.text('Opérations'));
+    await tester.fling(
+      find.widgetWithText(EntryTile, 'Dar El Marsa'),
+      const Offset(400, 0),
+      999,
+    );
+    await tester.pumpAndSettle();
+    await letLedgerWork(tester);
+    await tapAndSettle(tester, find.text('Épicerie Barbès'));
+    await tester.tap(find.byIcon(Icons.backspace_outlined));
+    await tester.pump();
+    await save(tester);
+    await tapAndSettle(tester, find.text('Annuler'));
+    expect(await entries(tester, store), hasLength(6));
+  });
+
   testWidgets('the undo goes away after ten seconds', (tester) async {
     await showApp(tester, ledger: fillLedger);
     await tapAndSettle(tester, find.text('Opérations'));

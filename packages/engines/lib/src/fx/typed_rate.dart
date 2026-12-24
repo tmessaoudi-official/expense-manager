@@ -34,13 +34,20 @@ Decimal? parseRate(String text) => switch (parseNumber(text)) {
 
 /// Reads a number without a sign as the user types it: digits, and one point or
 /// comma. Null for anything else.
-Decimal? parseNumber(String text) {
+///
+/// In a language that [commaPartsThousands], "1,000" is a thousand.
+Decimal? parseNumber(String text, {bool commaPartsThousands = false}) {
+  if (commaPartsThousands && _parted.hasMatch(text.trim())) {
+    return parseNumber(text.replaceAll(',', ''));
+  }
   final written = String.fromCharCodes([
     for (final rune in text.trim().runes) _latin(rune),
   ]).replaceAll(',', '.');
   if (!RegExp(r'^\d{1,12}(\.\d{1,10})?$').hasMatch(written)) return null;
   return Decimal.parse(written);
 }
+
+final _parted = RegExp(r'^\d{1,3}(,\d{3})+(\.\d+)?$');
 
 /// Arabic and Persian digits, and the Arabic decimal separator.
 int _latin(int rune) => switch (rune) {

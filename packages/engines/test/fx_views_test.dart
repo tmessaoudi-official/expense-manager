@@ -68,4 +68,24 @@ void main() {
       expect(parseRate(text), isNull, reason: text);
     }
   });
+
+  test('a comma parts the thousands where the language writes them so', () {
+    for (final (text, value) in [
+      ('1,000', '1000'),
+      ('1,234.50', '1234.5'),
+      ('12,345,678', '12345678'),
+      // It parts nothing: it is the point of another language.
+      ('12,5', '12.5'),
+      ('1234,567', '1234.567'),
+      ('0,5', '0.5'),
+    ]) {
+      expect(
+        '${parseNumber(text, commaPartsThousands: true)}',
+        value,
+        reason: text,
+      );
+    }
+    expect('${parseNumber('1,000')}', '1');
+    expect(parseNumber('1,000,5', commaPartsThousands: true), isNull);
+  });
 }

@@ -4,7 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 /// A line of a list that ends with an amount, or an arrow when it has none.
 /// With large text, or when the amount would leave the words less than half of
-/// the room, it goes under them: they would be broken in the middle.
+/// the room or less than the longest of them needs, it goes under them. A word
+/// that is still too long shrinks. None is broken in the middle.
 class LedgerTile extends StatelessWidget {
   const new({
     required this.title,
@@ -26,9 +27,10 @@ class LedgerTile extends StatelessWidget {
   final VoidCallback onTap;
 
   /// The margins of a line, and the space around its picture.
-  static const _around = 32.0;
+  static const _around = 40.0;
   static const _picture = 56.0;
   static const _between = 16.0;
+  static const _arrow = 24.0;
 
   @override
   Widget build(BuildContext context) =>
@@ -36,7 +38,12 @@ class LedgerTile extends StatelessWidget {
 
   Widget _build(BuildContext context, double width) {
     final (subtitle, money) = (this.subtitle, this.money);
-    final style = Theme.of(context).textTheme.titleMedium;
+    final TextTheme(
+      titleMedium: style,
+      bodyLarge: ofTitle,
+      bodyMedium: ofSubtitle,
+    ) = Theme.of(context)
+        .textTheme;
     final amount = money == null
         ? null
         : MoneyText(
@@ -44,27 +51,68 @@ class LedgerTile extends StatelessWidget {
             withSign: withSign,
             style: style?.copyWith(color: moneyColour),
           );
-    final room = width - _around - (leading == null ? 0 : _picture) - _between;
+    final under = width - _around - (leading == null ? 0 : _picture);
+    final beside =
+        under - _between - (amount == null ? _arrow : amount.widthIn(context));
     final hasRoom =
         MediaQuery.textScalerOf(context).scale(10) <= 13 &&
-        (amount == null || amount.widthIn(context) <= room / 2);
+        (amount == null || beside >= (under - _between) / 2) &&
+        beside >= _longestIn(context, title, ofTitle) &&
+        beside >= _longestIn(context, subtitle ?? '', ofSubtitle);
+    final room = hasRoom ? beside : under;
+    final words = subtitle == null
+        ? null
+        : _fitted(context, subtitle, ofSubtitle, room);
     return Material(
       type: MaterialType.transparency,
       child: ListTile(
         leading: leading,
-        title: Text(title),
+        title: _fitted(context, title, ofTitle, room),
         subtitle: hasRoom || amount == null
-            ? (subtitle == null ? null : Text(subtitle))
+            ? words
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (subtitle != null) Text(subtitle),
+                  ?words,
                   FittedBox(fit: BoxFit.scaleDown, child: amount),
                 ],
               ),
         trailing: hasRoom ? amount ?? const Icon(Icons.chevron_right) : null,
         onTap: onTap,
       ),
+    );
+  }
+
+  /// The room the longest word of [text] needs.
+  static double _longestIn(
+    BuildContext context,
+    String text,
+    TextStyle? style,
+  ) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final longest = painter.minIntrinsicWidth;
+    painter.dispose();
+    return longest;
+  }
+
+  static Text _fitted(
+    BuildContext context,
+    String text,
+    TextStyle? style,
+    double room,
+  ) {
+    final longest = _longestIn(context, text, style);
+    if (longest <= room) return Text(text);
+    final scale = MediaQuery.textScalerOf(context).scale(10) / 10;
+    return Text(
+      text,
+      // The space between the letters would not shrink with them.
+      style: const TextStyle(letterSpacing: 0),
+      textScaler: TextScaler.linear(scale * room / longest),
     );
   }
 }

@@ -129,8 +129,12 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
 
   void _change(EntryForm form) {
     touch(() => _form = form);
-    if (_hasDraft) ref.read(entryMemoryProvider).keep(form).ignore();
+    // While it is being saved, a draft would come after the entry.
+    if (_hasDraft && !isSaving) _keep(form);
   }
+
+  void _keep(EntryForm form) =>
+      ref.read(entryMemoryProvider).keep(form).ignore();
 
   void _startOver() {
     final EntryForm(:accountId, :currency) = _form!;
@@ -222,15 +226,19 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
         } catch (_) {}
       }),
     );
-    if (!isSaved) return;
-    // What is still offered there may undo what this one was before.
-    messenger.clearSnackBars();
-    if (isNew) {
+    if (!isSaved) {
+      if (_hasDraft && mounted) _keep(_form!);
+      return;
+    }
+    if (!isNew) {
+      withdrawUndo(messenger, id);
+    } else {
       memory.rememberUse(form).ignore();
       offerUndo(
         messenger,
         texts,
         done: texts.entrySaved,
+        entryId: id,
         onUndo: () => store.entries.delete(id, change()),
       );
     }

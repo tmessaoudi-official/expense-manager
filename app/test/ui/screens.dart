@@ -125,6 +125,7 @@ final List<ScreenUnderTest> _currencyScreens = [
 final List<ScreenUnderTest> _ledgerScreens = [
   _filled('home, filled', []),
   _filled('transactions, filled', [_transactions]),
+  _filled('purchases from nobody', [_transactions], ledger: fillUnnamed),
   _filled('filters', [_transactions, Icons.tune]),
   (
     name: 'transactions, found',

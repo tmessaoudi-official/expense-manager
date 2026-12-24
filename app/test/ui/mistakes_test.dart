@@ -308,6 +308,35 @@ void main() {
       expect(await draft(), isEmpty);
     });
 
+    testWidgets('is not kept as a draft by a key pressed too late', (
+      tester,
+    ) async {
+      final store = await showApp(tester, ledger: fillLedger);
+      await tapAndSettle(tester, find.byTooltip('Ajouter'));
+      await type(tester, '9');
+      await letLedgerWork(tester);
+      // Another write is under way, and the entry waits behind it.
+      final other = Completer<void>();
+      unawaited(
+        store.together(() async {
+          await store.settings.write('a', 'b', now: testNow);
+          await other.future;
+        }),
+      );
+      await letLedgerWork(tester);
+      await tester.tap(find.text('Enregistrer'));
+      await tester.pump();
+      await type(tester, '5');
+      other.complete();
+      await letLedgerWork(tester);
+      await tester.pumpAndSettle();
+      expect(await readLedger(tester, store.settings.read('entry.draft')), '');
+      expect(
+        (await newest<Payment>(tester, store)).amount,
+        Money(-900, Currency.of('EUR')),
+      );
+    });
+
     testWidgets('to forget the draft, the entry is saved all the same', (
       tester,
     ) async {

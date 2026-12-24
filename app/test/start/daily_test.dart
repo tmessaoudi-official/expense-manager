@@ -29,24 +29,22 @@ final class _Vault implements KeyVault {
 }
 
 final class _System implements Workmanager {
-  new({required this.isWaiting});
-
-  final bool isWaiting;
   int asked = 0;
 
   @override
   Object? noSuchMethod(Invocation invocation) {
     switch (invocation.memberName) {
-      case #isScheduledByUniqueName:
-        return Future.syncValue(
-          isWaiting && invocation.positionalArguments.single == dailyTaskName,
-        );
+      case #initialize:
+        break;
       case #registerPeriodicTask:
         asked++;
         expect(
           invocation.namedArguments[#existingWorkPolicy],
           ExistingPeriodicWorkPolicy.keep,
         );
+      default:
+        // An iPhone refuses most of what an Android phone answers.
+        throw UnsupportedError('${invocation.memberName}');
     }
     return Future<void>.value();
   }
@@ -155,18 +153,12 @@ void main() {
   group('the system', () {
     tearDown(() => debugDefaultTargetPlatformOverride = null);
 
-    for (final (platform, isWaiting, asked) in [
-      (TargetPlatform.iOS, true, 0),
-      (TargetPlatform.iOS, false, 1),
-      // It keeps the one that waits by itself.
-      (TargetPlatform.android, true, 1),
-    ]) {
-      test('$platform is asked $asked times when one '
-          '${isWaiting ? 'waits' : 'does not wait'}', () async {
+    for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+      test('$platform is asked once at each start', () async {
         debugDefaultTargetPlatformOverride = platform;
-        final system = _System(isWaiting: isWaiting);
+        final system = _System();
         await askForDailyTask(system);
-        expect(system.asked, asked);
+        expect(system.asked, 1);
       });
     }
   });

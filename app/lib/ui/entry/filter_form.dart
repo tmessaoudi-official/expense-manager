@@ -125,10 +125,12 @@ class _FilterFormState extends ConsumerState<FilterForm> {
   void _change(EntryFilter filter) => setState(() => _filter = filter);
 
   /// Without the spaces and the marks a number is written with.
-  static Decimal? _number(TextEditingController field) =>
-      parseNumber(field.text.replaceAll(RegExp('[\\s\u2066\u2069]'), ''));
+  Decimal? _number(TextEditingController field) => parseNumber(
+    field.text.replaceAll(RegExp('[\\s\u2066\u2069]'), ''),
+    commaPartsThousands: context.language == 'en', // not shown: a code
+  );
 
-  static bool _isWrong(TextEditingController field) =>
+  bool _isWrong(TextEditingController field) =>
       field.text.trim().isNotEmpty && _number(field) == null;
 
   void _show() {
@@ -165,10 +167,13 @@ class _FilterFormState extends ConsumerState<FilterForm> {
   Widget build(BuildContext context) {
     final texts = context.texts;
     final today = ref.watch(todayProvider);
-    final tags = ref.watch(tagNamesProvider).value ?? const [];
+    // What is chosen is offered, even once nothing carries it.
+    final tags = {...?ref.watch(tagNamesProvider).value, ?_filter.tag};
     final accounts = ref.watch(accountsProvider).value ?? const [];
-    final currencies = {...?ref.watch(currenciesInUseProvider).value}.toList()
-      ..sort((a, b) => a.code.compareTo(b.code));
+    final currencies = {
+      ...?ref.watch(currenciesInUseProvider).value,
+      ?_filter.currency,
+    }.toList()..sort((a, b) => a.code.compareTo(b.code));
     final isWrong = _isWrong(_least) || _isWrong(_most);
     return Scaffold(
       appBar: AppBar(title: PageTitle(texts.filterButton)),
@@ -200,7 +205,7 @@ class _FilterFormState extends ConsumerState<FilterForm> {
               (tag) => _filter.copyWith(tag: () => tag),
             ),
           ],
-          if (currencies.length > 1) ...[
+          if (currencies.length > 1 || _filter.currency != null) ...[
             FormTitle(texts.accountCurrency),
             _choices(
               {for (final one in currencies) one: context.currencyName(one)},
@@ -307,6 +312,7 @@ class _FilterFormState extends ConsumerState<FilterForm> {
               context,
               kinds: const [CategoryKind.expense, CategoryKind.income],
               selected: _filter.categoryId,
+              isToFind: true,
             );
             if (picked == null || !mounted) return;
             _change(_filter.copyWith(categoryId: () => picked));

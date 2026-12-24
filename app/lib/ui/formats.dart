@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:engines/engines.dart';
 import 'package:expense_manager/l10n/app_localizations.dart';
 import 'package:expense_manager/ledger/ledger.dart';
@@ -179,11 +181,14 @@ Future<bool> tryToSave(
 /// Offers to undo what was just done, for ten seconds (docs/spec/05-ux.md §1).
 /// With a screen reader it stays until something takes its place: hearing it,
 /// then finding it, takes longer.
+///
+/// [entryId] is the entry it would change: see [withdrawUndo].
 void offerUndo(
   ScaffoldMessengerState messenger,
   AppLocalizations texts, {
   required String done,
   required Future<void> Function() onUndo,
+  String? entryId,
 }) {
   Future<void> undo() async {
     try {
@@ -195,16 +200,33 @@ void offerUndo(
     }
   }
 
-  messenger
-    ..clearSnackBars()
-    ..showSnackBar(
-      SnackBar(
-        content: Text(done),
-        duration: const Duration(seconds: 10),
-        persist: MediaQuery.accessibleNavigationOf(messenger.context),
-        action: SnackBarAction(label: texts.undo, onPressed: undo),
-      ),
-    );
+  messenger.clearSnackBars();
+  final shown = messenger.showSnackBar(
+    SnackBar(
+      content: Text(done),
+      duration: const Duration(seconds: 10),
+      persist: MediaQuery.accessibleNavigationOf(messenger.context),
+      action: SnackBarAction(label: texts.undo, onPressed: undo),
+    ),
+  );
+  if (entryId == null) return;
+  final offer = _offers[messenger] = (entryId: entryId, close: shown.close);
+  unawaited(
+    shown.closed.then((_) {
+      if (_offers[messenger] == offer) _offers[messenger] = null;
+    }),
+  );
+}
+
+final _offers = Expando<({String entryId, VoidCallback close})>();
+
+/// Takes back the undo of what an entry was before it was changed. That of
+/// another entry stays.
+void withdrawUndo(ScaffoldMessengerState messenger, String entryId) {
+  if (_offers[messenger] case (entryId: final about, :final close)
+      when about == entryId) {
+    close();
+  }
 }
 
 /// Deletes an entry and offers to bring it back. False when it is still there.
@@ -237,5 +259,6 @@ void offerUndoOfDelete(
   messenger,
   texts,
   done: texts.entryDeleted,
+  entryId: entry.id,
   onUndo: () => entries.bringBack(entry.id!, change()),
 );

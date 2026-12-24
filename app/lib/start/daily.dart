@@ -1,6 +1,5 @@
 import 'package:expense_manager/rates/rates.dart';
 import 'package:expense_manager/start/start.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:store/store.dart';
 import 'package:workmanager/workmanager.dart';
@@ -14,11 +13,6 @@ const dailyTaskName = 'io.github.tmessaoudiofficial.expenseManager.daily';
 Future<void> askForDailyTask([Workmanager? workmanager]) async {
   final system = workmanager ?? Workmanager();
   await system.initialize(_inBackground);
-  // An iPhone does not know "keep": what waits would start its day again.
-  if (defaultTargetPlatform == TargetPlatform.iOS &&
-      await system.isScheduledByUniqueName(dailyTaskName)) {
-    return;
-  }
   await system.registerPeriodicTask(
     dailyTaskName,
     dailyTaskName,
@@ -26,7 +20,8 @@ Future<void> askForDailyTask([Workmanager? workmanager]) async {
     // The app has just done today's work itself.
     initialDelay: const Duration(days: 1),
     constraints: Constraints(networkType: NetworkType.connected),
-    // Kept as it is: asked again at each start, it would never come round.
+    // Kept as it is on Android. An iPhone counts the day again from here: the
+    // app has just done its work, and cannot ask what waits.
     existingWorkPolicy: ExistingPeriodicWorkPolicy.keep,
   );
 }

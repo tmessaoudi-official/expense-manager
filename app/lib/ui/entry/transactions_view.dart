@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:engines/engines.dart';
+import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ui/entry/entry_list.dart';
 import 'package:expense_manager/ui/entry/filter_form.dart';
 import 'package:expense_manager/ui/form.dart';
@@ -49,21 +50,36 @@ class _TransactionsViewState extends ConsumerState<TransactionsView> {
     _look(const EntryFilter());
   }
 
-  void _openFilters() => unawaited(
-    openPage(
-      context,
-      FilterForm(
-        // What was typed a moment ago is not forgotten.
-        filter: _filter.copyWith(text: _text.text),
-        onChosen: _look,
+  void _openFilters() {
+    // The keyboard would come back over what is found.
+    FocusScope.of(context).unfocus();
+    unawaited(
+      openPage(
+        context,
+        FilterForm(filter: _asTyped(_filter), onChosen: _look),
+        isForm: true,
       ),
-      isForm: true,
-    ),
-  );
+    );
+  }
+
+  /// What was typed a moment ago is not forgotten.
+  EntryFilter _asTyped(EntryFilter filter) => filter.copyWith(text: _text.text);
+
+  /// Without a category that was merged into another one since.
+  EntryFilter _held(EntryFilter filter) {
+    final categories = ref.watch(categoriesProvider).value;
+    final id = filter.categoryId;
+    return id == null ||
+            categories == null ||
+            categories.any((category) => category.id == id)
+        ? filter
+        : filter.copyWith(categoryId: () => null);
+  }
 
   @override
   Widget build(BuildContext context) {
     final texts = context.texts;
+    _filter = _held(_filter);
     final chosen = filterWords(context, ref, _filter);
     return EntryListView(
       filter: _filter,
@@ -113,7 +129,7 @@ class _TransactionsViewState extends ConsumerState<TransactionsView> {
                         label: ChipText(words),
                         deleteButtonTooltipMessage: texts.removeFilter(words),
                         onPressed: _openFilters,
-                        onDeleted: () => _look(without),
+                        onDeleted: () => _look(_asTyped(without)),
                       ),
                   ],
                 ),

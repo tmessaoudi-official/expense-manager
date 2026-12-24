@@ -9,13 +9,18 @@ import '../phone.dart';
 import 'screens.dart';
 import 'steps.dart';
 
+const _ofTheBounds = {
+  '2027', '31 déc.', '1 déc.', '30 nov.', 'Pharmacie', '1 janv.', '2025', //
+};
+
 /// `SCR-006` and `LED-009`, as the user meets them.
 void main() {
   Future<Store> open(
     WidgetTester tester, [
     Future<void> Function(Store) ledger = fillLedger,
+    Size phone = ordinaryPhone,
   ]) async {
-    final store = await showApp(tester, ledger: ledger);
+    final store = await showApp(tester, ledger: ledger, phone: phone);
     await tapAndSettle(tester, find.byIcon(Icons.receipt_long_outlined));
     return store;
   }
@@ -269,6 +274,214 @@ void main() {
       await tester.pumpAndSettle();
     }
     expect(find.text('Pain 230'), findsOneWidget);
+  });
+
+  group('each way to filter', () {
+    for (final (choice, words, found) in [
+      ('voyage', 'voyage', ['Dar El Marsa']),
+      ('Confirmée', 'Confirmée', ['Pharmacie']),
+      ('Dinar tunisien', 'Dinar tunisien', ['Dar El Marsa']),
+      ('Ce mois-ci', 'Du 1 déc. au 31 déc.', ['31 déc.', '1 déc.']),
+      ('Le mois dernier', 'Du 1 nov. au 30 nov.', ['30 nov.', 'Pharmacie']),
+      (
+        'Cette année',
+        'Du 1 janv. au 31 déc.',
+        ['31 déc.', '1 déc.', '30 nov.', 'Pharmacie', '1 janv.'],
+      ),
+    ]) {
+      testWidgets('"$choice" finds what it says, and a second tap takes it '
+          'back', (tester) async {
+        await open(tester, (store) async {
+          await fillLedger(store);
+          final account = (await store.accounts.watch().first).first;
+          final cent = Money(-100, account.currency);
+          await store.entries.save([
+            for (final (day, payee, status) in [
+              (Day(2027, 1, 1), '2027', EntryStatus.pending),
+              (Day(2026, 12, 31), '31 déc.', EntryStatus.pending),
+              (Day(2026, 12, 1), '1 déc.', EntryStatus.pending),
+              (Day(2026, 11, 30), '30 nov.', EntryStatus.pending),
+              (Day(2026, 11, 1), 'Pharmacie', EntryStatus.cleared),
+              (Day(2026, 1, 1), '1 janv.', EntryStatus.pending),
+              (Day(2025, 12, 31), '2025', EntryStatus.pending),
+            ])
+              Payment(
+                accountId: account.id!,
+                day: day,
+                amount: cent,
+                splits: [Split(amount: cent)],
+                payee: payee,
+                status: status,
+              ),
+          ], testChange());
+        }, longPhone);
+        // Those of the fixture are all of December.
+        final others = {
+          for (final title in shown(tester))
+            if (title != 'Dar El Marsa' && !_ofTheBounds.contains(title)) title,
+        };
+        await filter(tester);
+        await findAndTap(tester, chip(choice));
+        await apply(tester);
+        expect(chip(words), findsOneWidget);
+        expect([
+          for (final title in shown(tester))
+            if (!others.contains(title) &&
+                (title != 'Dar El Marsa' || found.contains(title)))
+              title,
+        ], found);
+
+        // The chip leads back to the page, where it is still chosen.
+        await tapAndSettle(tester, chip(words));
+        await findAndTap(tester, chip(choice));
+        await apply(tester);
+        expect(find.byType(InputChip), findsNothing);
+        expect(find.byType(FoundSummary), findsNothing);
+      });
+    }
+
+    testWidgets('one day, or one amount, is said once', (tester) async {
+      await open(tester);
+      await filter(tester);
+      await tester.enterText(field.at(0), '38,75');
+      await tester.enterText(field.at(1), '38,75');
+      for (final field in ['Premier jour', 'Dernier jour']) {
+        await tapAndSettle(tester, find.text(field));
+        await tapAndSettle(tester, find.text('20'));
+        await tapAndSettle(tester, find.text('OK'));
+      }
+      await apply(tester);
+      expect(shown(tester), ['Dar El Marsa']);
+      expect(chip('20 déc.'), findsOneWidget);
+      expect(chip('38,75'), findsOneWidget);
+      // What was typed is there again.
+      await filter(tester);
+      expect(
+        [
+          for (final one in tester.widgetList<TextField>(field))
+            one.controller!.text,
+        ],
+        ['38,75', '38,75'],
+      );
+    });
+
+    testWidgets('a category of income, or one archived since', (tester) async {
+      await open(tester, (store) async {
+        await fillLedger(store);
+        final categories = await store.categories.watch().first;
+        await store.categories.archive(
+          categories.singleWhere((one) => one.nameKey == 'food.coffee').id!,
+          testChange(),
+        );
+      });
+      for (final (before, category, found) in [
+        ('Toutes les catégories', 'Salaire', 'Salaire'),
+        ('Salaire', 'Café', 'Café'),
+      ]) {
+        await filter(tester);
+        await findAndTap(tester, chip(before));
+        await pickInList(tester, category);
+        await apply(tester);
+        expect(shown(tester), [found]);
+      }
+    });
+  });
+
+  testWidgets('a category merged into another is no filter any more', (
+    tester,
+  ) async {
+    final store = await open(tester);
+    await filter(tester);
+    await findAndTap(tester, chip('Toutes les catégories'));
+    await pickInList(tester, 'Restaurants');
+    await apply(tester);
+    expect(shown(tester), ['Dar El Marsa']);
+    await tester.runAsync(() async {
+      final categories = await store.categories.watch().first;
+      String of(String key) =>
+          categories.singleWhere((one) => one.nameKey == key).id!;
+      await store.categories.merge(
+        from: of('food.restaurants'),
+        into: of('food.coffee'),
+        change: testChange(),
+      );
+    });
+    await letLedgerWork(tester);
+    await tester.pumpAndSettle();
+    expect(find.byType(InputChip), findsNothing);
+    expect(shown(tester), hasLength(6));
+  });
+
+  testWidgets('what was typed a moment ago outlives a filter taken away', (
+    tester,
+  ) async {
+    await open(tester);
+    await filter(tester);
+    await tapAndSettle(tester, find.text('Ce mois-ci'));
+    await apply(tester);
+    await tester.enterText(field, 'dar');
+    await tapAndSettle(
+      tester,
+      find.byTooltip('Retirer\u00a0: Du 1 déc. au 31 déc.'),
+    );
+    expect(find.byType(InputChip), findsNothing);
+    expect(shown(tester), ['Dar El Marsa']);
+  });
+
+  testWidgets('the cross of the text leaves the filters, and the key of the '
+      'keyboard does not wait', (tester) async {
+    await open(tester);
+    await filter(tester);
+    await tapAndSettle(tester, find.text('Ce mois-ci'));
+    await apply(tester);
+    await tester.enterText(field, 'dar');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pump();
+    await letLedgerWork(tester);
+    expect(shown(tester), ['Dar El Marsa']);
+    await tapAndSettle(tester, find.byTooltip('Effacer la recherche'));
+    expect(shown(tester), hasLength(6));
+    expect(chip('Du 1 déc. au 31 déc.'), findsOneWidget);
+  });
+
+  testWidgets('the keyboard does not come back over what was found', (
+    tester,
+  ) async {
+    await open(tester);
+    await tester.showKeyboard(field);
+    await look(tester, 'dar');
+    expect(tester.testTextInput.isVisible, isTrue);
+    await filter(tester);
+    await tapAndSettle(tester, find.text('Ce mois-ci'));
+    await apply(tester);
+    expect(tester.testTextInput.isVisible, isFalse);
+  });
+
+  testWidgets('a screen reader is told what was found, and when nothing '
+      'was', (tester) async {
+    await open(tester);
+    await look(tester, 'dar');
+    bool isSaid(Finder finder) =>
+        tester.getSemantics(finder).flagsCollection.isLiveRegion;
+    expect(isSaid(find.text('Une opération')), isTrue);
+    await look(tester, 'zzz');
+    expect(isSaid(find.textContaining('Aucune opération pour')), isTrue);
+  });
+
+  testWidgets('an amount is read as the language writes it', (tester) async {
+    await showApp(tester, ledger: fillLedger, language: TestLanguage.english);
+    await tapAndSettle(tester, find.byIcon(Icons.receipt_long_outlined));
+    for (final (typed, words) in [
+      ('1,000', '1000 or more'),
+      ('1,234.50', '1234.5 or more'),
+      ('12,5', '12.5 or more'),
+    ]) {
+      await tapAndSettle(tester, find.byTooltip('Filter'));
+      await tester.enterText(field.at(0), typed);
+      await tester.pump();
+      await tapAndSettle(tester, find.text('Show the transactions'));
+      expect(chip(words), findsOneWidget, reason: typed);
+    }
   });
 
   testWidgets('an empty ledger has nothing to look for', (tester) async {

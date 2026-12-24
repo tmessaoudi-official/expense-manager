@@ -93,15 +93,22 @@ Future<Place?> pickPlace(BuildContext context, {required Place selected}) =>
       ),
     );
 
-/// The identifier of the category picked among [kinds], or null.
+/// The identifier of the category picked among [kinds], or null. [isToFind] is
+/// for entries that are there already: some are in an archived one.
 Future<String?> pickCategory(
   BuildContext context, {
   required List<CategoryKind> kinds,
   String? selected,
   Set<String> without = const {},
+  bool isToFind = false,
 }) => _sheet(
   context,
-  _CategorySheet(kinds: kinds, selected: selected, without: without),
+  _CategorySheet(
+    kinds: kinds,
+    selected: selected,
+    without: without,
+    isToFind: isToFind,
+  ),
 );
 
 class _CategorySheet extends ConsumerStatefulWidget {
@@ -109,11 +116,13 @@ class _CategorySheet extends ConsumerStatefulWidget {
     required this.kinds,
     required this.selected,
     required this.without,
+    required this.isToFind,
   });
 
   final List<CategoryKind> kinds;
   final String? selected;
   final Set<String> without;
+  final bool isToFind;
 
   @override
   ConsumerState<_CategorySheet> createState() => _CategorySheetState();
@@ -125,9 +134,8 @@ class _CategorySheetState extends ConsumerState<_CategorySheet> {
   @override
   Widget build(BuildContext context) {
     final language = context.language;
-    final all = categoriesToPick(
-      ref.watch(categoriesProvider).value ?? const [],
-    );
+    final held = ref.watch(categoriesProvider).value ?? const [];
+    final all = widget.isToFind ? held : categoriesToPick(held);
     final wanted = foldName(_search);
     final shown = [
       for (final kind in widget.kinds)

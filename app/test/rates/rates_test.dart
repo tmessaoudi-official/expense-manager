@@ -272,6 +272,18 @@ void main() {
       );
     });
 
+    test('share the time that was given', () async {
+      await buyIn(['TND', 'USD']);
+      const slow = Duration(milliseconds: 200);
+      network.answer = (_) => Future.delayed(slow, () => Response('[]', 200));
+      final one = refresher();
+      await one.refresh(within: slow * 1.5);
+      expect(network.asked, hasLength(2));
+      // The second one was cut, so it is asked again.
+      await one.refresh();
+      expect(network.asked.length, greaterThan(2));
+    });
+
     test('of one bank are asked when another one answers '
         'nonsense', () async {
       await buyIn(['TND', 'USD']);
