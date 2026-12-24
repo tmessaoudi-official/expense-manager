@@ -282,6 +282,7 @@
   "rateQuote": "In",
   "rateValue": "Rate",
   "rateDay": "Day",
+  "rateDayWaiting": "That of the oldest purchase waiting for this rate",
   "commonCurrency": "Common currency",
   "commonCurrencyHelp": "To see everything together. Your amounts do not change.",
   "sourceBct": "Central Bank of Tunisia",

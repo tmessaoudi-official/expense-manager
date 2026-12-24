@@ -102,8 +102,9 @@ void main() {
       await tapAndSettle(tester, find.text('OK'));
     }
 
+    // Tomorrow cannot be touched: the day proposed stays.
     await pickDay('23');
-    expect(find.text('Aujourd’hui'), findsOneWidget);
+    expect(find.text('Hier'), findsOneWidget);
     await pickDay('20');
     expect(find.text('Dimanche 20 décembre'), findsOneWidget);
     await save(tester);

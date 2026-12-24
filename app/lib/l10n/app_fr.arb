@@ -1416,6 +1416,10 @@
   "@rateDay": {
     "description": "Label of the day of a rate."
   },
+  "rateDayWaiting": "Celui du plus ancien achat qui attend ce taux",
+  "@rateDayWaiting": {
+    "description": "Under the day the form proposes: a rate converts nothing dated before its own day."
+  },
   "commonCurrency": "Devise commune",
   "@commonCurrency": {
     "description": "The currency everything can be seen in (CUR-004)."

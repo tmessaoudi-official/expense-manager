@@ -1013,6 +1013,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get rateDay => 'Jour';
 
   @override
+  String get rateDayWaiting => 'Celui du plus ancien achat qui attend ce taux';
+
+  @override
   String get commonCurrency => 'Devise commune';
 
   @override

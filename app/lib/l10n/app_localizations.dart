@@ -1787,6 +1787,12 @@ abstract class AppLocalizations {
   /// **'Jour'**
   String get rateDay;
 
+  /// Under the day the form proposes: a rate converts nothing dated before its own day.
+  ///
+  /// In fr, this message translates to:
+  /// **'Celui du plus ancien achat qui attend ce taux'**
+  String get rateDayWaiting;
+
   /// The currency everything can be seen in (CUR-004).
   ///
   /// In fr, this message translates to:

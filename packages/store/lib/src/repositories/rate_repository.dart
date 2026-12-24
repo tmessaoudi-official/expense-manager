@@ -40,6 +40,21 @@ final class RateRepository {
         );
       });
 
+  /// The day of the oldest purchase that waits for a rate between the two.
+  Future<Day?> oldestWaiting(Currency one, Currency other) async {
+    final row = await _db
+        .customSelect(
+          'SELECT min(date) AS day FROM "transaction" '
+          "WHERE deleted_at IS NULL AND fx_status = 'unconverted' "
+          'AND (original_currency = ?1 AND currency = ?2 '
+          'OR original_currency = ?2 AND currency = ?1)',
+          variables: [Variable(one.code), Variable(other.code)],
+        )
+        .getSingle();
+    final day = row.read<String?>('day');
+    return day == null ? null : Day.parse(day);
+  }
+
   /// What was fetched so far, one line for each pair. A fetch later than [now]
   /// was made while the clock was wrong, and does not count as one.
   Future<List<HeldRates>> held(DateTime now) async {

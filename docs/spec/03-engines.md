@@ -545,7 +545,9 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
 - **Rules:**
   1. Conversions read `FxRate` only. The network fills the table and is never consulted while converting.
   2. One fetch per provider per day, after its publication time, when the device is online. A failed fetch is
-     retried at the next app start, not in a loop.
+     retried at the next app start, not in a loop. The Tunisian bank's table can come out in the evening or the day
+     after: while the newest one held is older than the last working day, it is asked for again at each start, at most
+     once in three hours. A holiday looks the same, and costs a few questions.
   3. Each row keeps the source's own table date as `published_date`. A request for a day with no publication
      stores the previous table under the requested `rate_date` with `is_carried_forward = 1`. A table is one:
      when it comes again with another figure, every day it was carried to takes that figure in the same write.
@@ -559,7 +561,9 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      last table held, and 31 days before for a blend: the service works a blend out again for a month.
      Rates are asked for as one unit of the foreign currency in TND, or one euro in the other currency: the
      opposite direction comes back as a rounded inverse, which `ENG-002` rule 2 forbids.
-  6. With no network on first use the user may type a rate, or amounts stay `unconverted`.
+  6. With no network on first use the user may type a rate, or amounts stay `unconverted`. The form proposes the day of
+     the oldest purchase that waits for a rate of the same two currencies, and says so: a rate never serves a day
+     before its own (`ENG-002` rule 4).
   7. Each provider is an adapter behind one interface; a provider can be replaced without touching `ENG-002`.
   8. The rates screen names the sources. Rates are fetched by the device for the user's own budgeting and are
      never uploaded or shared.
@@ -578,6 +582,9 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      null. A test that divides it by 1000 must fail.
   6. A range answer holding Friday the 18th and nothing after it, asked for Sunday the 20th → `published_date` the
      18th, `rate_date` the 20th, `is_carried_forward` = 1.
+  7. Wednesday 19:00 UTC, the newest dinar table held is Tuesday's, asked for at 17:00 → not asked again. At 20:00 →
+     asked again. Once Wednesday's is held → not before Thursday's is due. A euro table held in the same way → not
+     asked again on Wednesday.
 - **Source:** research 07 §2, §4
 
 ### ENG-014 — Integrity check

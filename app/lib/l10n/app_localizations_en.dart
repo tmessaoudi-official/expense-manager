@@ -1008,6 +1008,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rateDay => 'Day';
 
   @override
+  String get rateDayWaiting =>
+      'That of the oldest purchase waiting for this rate';
+
+  @override
   String get commonCurrency => 'Common currency';
 
   @override

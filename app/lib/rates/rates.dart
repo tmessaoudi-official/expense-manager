@@ -43,6 +43,17 @@ final currenciesInUseProvider = FutureProvider.autoDispose<Set<Currency>>((
   return needed.currencies;
 }, retry: (_, _) => null);
 
+/// The day of the oldest purchase that waits for a rate of these two
+/// currencies, whichever way round.
+// The type of a family is not exported.
+// ignore: specify_nonobvious_property_types
+final oldestWaitingProvider = FutureProvider.autoDispose
+    .family<Day?, (Currency, Currency)>(
+      (ref, pair) =>
+          ref.watch(storeProvider).rates.oldestWaiting(pair.$1, pair.$2),
+      retry: (_, _) => null,
+    );
+
 /// Preferences of this phone.
 final settingsProvider = StreamProvider<Map<String, String>>(
   (ref) => ref.watch(storeProvider).settings.watchAll(),
@@ -98,7 +109,7 @@ final class RateRefresher {
   final Change Function() _change;
 
   /// When each question was answered since the app started. It is asked again
-  /// once new tables are out, and not before.
+  /// once new tables are due, and not before.
   final Map<String, DateTime> _answered = {};
   Future<void> _last = Future.value();
 
@@ -125,7 +136,7 @@ final class RateRefresher {
     );
     for (final request in asked) {
       if (_answered['$request'] case final before?
-          when !before.isBefore(lastPublication(now)) && !before.isAfter(now)) {
+          when isStillAnswered(request.provider, answered: before, now: now)) {
         continue;
       }
       final left = within == null

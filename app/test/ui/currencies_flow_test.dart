@@ -208,7 +208,8 @@ void main() {
     expect(says('Ensemble'), findsNothing);
   });
 
-  testWidgets('a typed rate fills a gap, from its own day on', (tester) async {
+  testWidgets('a typed rate fills a gap, from the day of the oldest that '
+      'waits', (tester) async {
     final store = await showApp(tester, ledger: fillTravels);
     await tapAndSettle(tester, find.byIcon(Icons.account_circle_outlined));
     await tapAndSettle(tester, find.byIcon(Icons.currency_exchange));
@@ -220,6 +221,11 @@ void main() {
       expect(find.text(source), findsOneWidget);
     }
     await tapAndSettle(tester, find.text('Aucun taux connu'));
+    // The ride was yesterday.
+    expect(
+      says('Hier\nCelui du plus ancien achat qui attend ce taux'),
+      findsOneWidget,
+    );
     await tester.enterText(find.byType(TextField), '655,957');
     await tester.pump();
     await save(tester);
@@ -228,8 +234,7 @@ void main() {
       tester,
       store,
     )).whereType<Payment>().firstWhere((entry) => entry.payee == 'Taxi Yoff');
-    // Typed for today, and the ride was yesterday.
-    expect(taxi.foreign!.status, FxStatus.unconverted);
+    expect(taxi.foreign!.status, FxStatus.estimated);
   });
 
   testWidgets('the common currency can change, and no amount does', (
@@ -292,6 +297,7 @@ void main() {
       await tapAndSettle(tester, find.byIcon(Icons.currency_exchange));
       await tapAndSettle(tester, find.text('Aucun taux connu'));
       expect(find.text('Pour 1 EUR, en TND'), findsOneWidget);
+      expect(find.text('Aujourd’hui'), findsOneWidget);
       await tester.enterText(find.byType(TextField), '3,35');
       await tester.pumpAndSettle();
       expect(says('soit 1 TND = 0,2985 €'), findsOneWidget);

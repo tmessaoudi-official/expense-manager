@@ -217,9 +217,13 @@ class _RateFormState extends ConsumerState<RateForm> with SavingForm {
   Widget build(BuildContext context) {
     final texts = context.texts;
     final today = ref.watch(todayProvider);
-    final day = _day ?? today;
     final value = parseRate(_text.text);
     final (:base, :quote) = _pair;
+    // A rate serves no day before its own.
+    final waiting = _day == null
+        ? ref.watch(oldestWaitingProvider((base, quote))).value
+        : null;
+    final day = _day ?? waiting ?? today;
     Widget currency(
       String label,
       Currency currency,
@@ -269,7 +273,12 @@ class _RateFormState extends ConsumerState<RateForm> with SavingForm {
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       title: Text(texts.rateDay),
-                      subtitle: Text(context.day(day, today: today)),
+                      subtitle: Text(
+                        [
+                          context.day(day, today: today),
+                          if (waiting != null) texts.rateDayWaiting,
+                        ].join('\n'),
+                      ),
                       trailing: const Icon(Icons.event_outlined),
                       onTap: () async {
                         final picked = await showDatePicker(

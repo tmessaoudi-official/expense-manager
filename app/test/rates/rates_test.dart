@@ -303,6 +303,9 @@ void main() {
         (22, 9, 30, 2),
         (22, 17, 0, 3),
         (22, 17, 30, 3),
+        // The table is late.
+        (22, 19, 59, 3),
+        (22, 20, 0, 4),
       ]) {
         now = DateTime.utc(2026, 12, day, hour, minute);
         await open.refresh();

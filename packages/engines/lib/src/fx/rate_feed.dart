@@ -90,6 +90,26 @@ const _publicationHour = 16;
 /// blend is worked out again for a month.
 int _overlap(FxProvider provider) => provider == FxProvider.blend ? 31 : 7;
 
+/// The table of the last working day is not out, and it was not just looked
+/// for. Only the Tunisian bank is late, by an evening or a day.
+bool _isLate(HeldRates known, DateTime published, DateTime now) =>
+    known.provider == FxProvider.bct &&
+    known.newest < Day(published.year, published.month, published.day) &&
+    now.difference(known.fetchedAt) >= _patience;
+
+const _patience = Duration(hours: 3);
+
+/// Whether what [provider] was asked at [answered] has nothing new to say yet.
+/// A moment to come is one the clock got wrong.
+bool isStillAnswered(
+  FxProvider provider, {
+  required DateTime answered,
+  required DateTime now,
+}) =>
+    !answered.isAfter(now) &&
+    !answered.isBefore(lastPublication(now)) &&
+    (provider != FxProvider.bct || now.difference(answered) < _patience);
+
 /// The longest silence of a central bank, holidays included.
 const _margin = 10;
 
@@ -126,7 +146,8 @@ List<RateRequest> ratesToAsk({
     final Day from;
     if (known == null || known.oldest > first) {
       from = first.addDays(-_margin);
-    } else if (known.fetchedAt.isBefore(published)) {
+    } else if (known.fetchedAt.isBefore(published) ||
+        _isLate(known, published, now)) {
       from = known.newest.addDays(-_overlap(provider));
     } else {
       continue;

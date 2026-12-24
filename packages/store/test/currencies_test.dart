@@ -594,6 +594,34 @@ void main() {
       );
     }
 
+    test('the oldest that waits for a rate between two currencies', () async {
+      Future<String> buy(int day, int minor, FxStatus status, String code) =>
+          save(
+            Payment(
+              accountId: paris,
+              day: december(day),
+              amount: Money(minor, eur),
+              splits: [Split(amount: Money(minor, eur))],
+              foreign: ForeignAmount(
+                original: Money(-9000, Currency.of(code)),
+                status: status,
+              ),
+            ),
+          );
+      Future<Day?> oldest(Currency one, Currency other) =>
+          store.rates.oldestWaiting(one, other);
+      expect(await oldest(eur, tnd), isNull);
+      await buy(3, -2700, FxStatus.realised, 'TND');
+      await buy(4, 0, FxStatus.unconverted, 'USD');
+      final deleted = await buy(5, 0, FxStatus.unconverted, 'TND');
+      await store.entries.delete(deleted, changeAt(3));
+      await buy(9, 0, FxStatus.unconverted, 'TND');
+      await buy(7, 0, FxStatus.unconverted, 'TND');
+      expect(await oldest(eur, tnd), december(7));
+      expect(await oldest(tnd, eur), december(7));
+      expect(await oldest(tnd, usd), isNull);
+    });
+
     test('keeps what the merchant charged beside what the account '
         'paid', () async {
       final id = await save(abroad());

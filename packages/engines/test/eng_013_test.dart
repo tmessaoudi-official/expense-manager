@@ -96,6 +96,44 @@ void main() {
     expect(row.printedUnit, isNull);
   });
 
+  test('eng_013_v_7', () {
+    // The 16th is a Wednesday.
+    List<FxProvider> asked(
+      DateTime now, {
+      FxProvider provider = FxProvider.bct,
+      String newest = '2026-12-15',
+      int at = 17,
+    }) => [
+      for (final request in ratesToAsk(
+        inUse: {
+          Currency.of('EUR'),
+          Currency.of(provider == FxProvider.bct ? 'TND' : 'USD'),
+        },
+        held: [
+          HeldRates(
+            provider: provider,
+            base: Currency.of('EUR'),
+            quote: Currency.of(provider == FxProvider.bct ? 'TND' : 'USD'),
+            oldest: _d('2026-12-01'),
+            newest: _d(newest),
+            fetchedAt: DateTime.utc(2026, 12, 16, at),
+          ),
+        ],
+        since: _d('2026-12-01'),
+        now: now,
+        today: Day(now.year, now.month, now.day),
+      ))
+        request.provider,
+    ];
+    DateTime on(int day, int hour) => DateTime.utc(2026, 12, day, hour);
+    expect(asked(on(16, 19)), isEmpty);
+    expect(asked(on(16, 20)), [FxProvider.bct]);
+    expect(asked(on(17, 10)), [FxProvider.bct]);
+    expect(asked(on(17, 10), newest: '2026-12-16'), isEmpty);
+    expect(asked(on(17, 16), newest: '2026-12-16'), [FxProvider.bct]);
+    expect(asked(on(16, 23), provider: FxProvider.ecb), isEmpty);
+  });
+
   test('eng_013_v_6', () {
     final rows = readRates(
       _ask('EUR', ['TND'], from: '2026-12-10', to: '2026-12-20'),
@@ -311,8 +349,11 @@ void main() {
     );
 
     test('once a day, after the hour of publication', () {
-      List<RateRequest> at(DateTime now, DateTime fetched) =>
-          plan('EUR TND', held: [held(fetched)], now: now);
+      List<RateRequest> at(DateTime now, DateTime fetched) => plan(
+        'EUR USD',
+        held: [held(fetched, provider: FxProvider.ecb, quote: 'USD')],
+        now: now,
+      );
       final tuesdayNoon = DateTime.utc(2026, 12, 22, 12);
       final tuesdayEvening = DateTime.utc(2026, 12, 22, 18);
       final mondayEvening = DateTime.utc(2026, 12, 21, 18);
