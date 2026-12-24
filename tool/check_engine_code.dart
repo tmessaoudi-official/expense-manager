@@ -1,7 +1,9 @@
 /// Keeps floating point, fixed decimal counts and the clock out of the engines
-/// and the store, and floating point out of the code that receives a rate
-/// (`FND-002` acceptance 2, 06-architecture.md §4). It reads the code with
-/// Dart's own parser, so the way a line is written does not matter.
+/// and the store, their queries included; floating point out of the code that
+/// receives a rate; and calculations on an amount out of the app (`FND-002`
+/// acceptance 2, 06-architecture.md §4). It reads the code with Dart's own
+/// parser, so the way a line is written does not matter. The type of a value is
+/// not known here, only names are.
 library;
 
 import 'dart:io';
@@ -11,8 +13,13 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 
+import 'check_one_currency.dart' show WholeTexts, amountNames, isAmount;
+
 const folders = ['packages/engines/lib', 'packages/store/lib'];
 const appFolder = 'app/lib';
+
+/// The one place that decodes JSON: it quotes the figures first.
+const rateFeed = 'packages/engines/lib/src/fx/rate_feed.dart';
 
 /// Written at the end of a line whose 100 or 1000 has nothing to do with money.
 const exemption = '// not money:';
@@ -22,14 +29,34 @@ const _fixedDecimals =
     'a fixed number of decimals: ask the currency, or end the line with '
     '"$exemption <reason>"';
 const _clock = 'the clock: take the day or the moment as an input';
+const _calculation = 'a calculation on an amount: ask an engine for the result';
 
-const _floatNames = {
-  'double', 'num', 'toDouble', 'Float32List', 'Float64List', //
-  'RealColumn', 'real',
+const _toFloat = {
+  'toDouble', 'roundToDouble', 'floorToDouble', 'ceilToDouble', //
+  'truncateToDouble',
 };
+const Set<String> _floatNames = {
+  ..._toFloat, 'double', 'num', 'Float32List', 'Float64List', //
+  'RealColumn', 'real', 'sqrt',
+};
+const _jsonNames = {'jsonDecode', 'JsonDecoder'};
 const _clockNames = {
   'Stopwatch', 'currentDateAndTime', 'currentDate', 'currentTimestamp', //
 };
+
+final _query = RegExp(
+  r'^\s*(?:select|insert|update|delete|create|alter|with|check)\b',
+  caseSensitive: false,
+);
+final _floatInSql = RegExp(
+  r'/|\d\.\d|\b(?:real|float|double)\b|\b(?:avg|total|round)\s*\(',
+  caseSensitive: false,
+);
+final _clockInSql = RegExp(
+  r"'now'|\bcurrent_(?:date|time|timestamp)\b|"
+  r'\b(?:date|time|datetime|julianday|unixepoch)\s*\(\s*\)',
+  caseSensitive: false,
+);
 
 List<String> checkEngineCode(
   String path,
@@ -37,7 +64,7 @@ List<String> checkEngineCode(
   bool onlyFloatingPoint = false,
 }) {
   final parsed = parseString(content: source, path: path);
-  final visitor = _Visitor();
+  final visitor = _Visitor(readsJson: path == rateFeed);
   parsed.unit.accept(visitor);
   final lines = source.split('\n');
   final problems = <int, String>{};
@@ -53,11 +80,75 @@ List<String> checkEngineCode(
   ];
 }
 
-final class _Visitor extends RecursiveAstVisitor<void> {
+/// A screen divides a width, never an amount.
+List<String> checkAppCode(String path, String source) {
+  final parsed = parseString(content: source, path: path);
+  final visitor = _AppVisitor(amountNames(parsed.unit));
+  parsed.unit.accept(visitor);
+  final lines = source.split('\n');
+  return [
+    for (final (offset, what) in visitor.found)
+      if (parsed.lineInfo.getLocation(offset).lineNumber case final line
+          when !lines[line - 1].contains(exemption))
+        '$path:$line: $what',
+  ];
+}
+
+final class _AppVisitor extends RecursiveAstVisitor<void> {
+  new(this._amounts);
+
+  static const Set<TokenType> _operators = {
+    TokenType.SLASH, TokenType.TILDE_SLASH, //
+    TokenType.PERCENT, TokenType.STAR,
+    TokenType.SLASH_EQ, TokenType.TILDE_SLASH_EQ,
+    TokenType.PERCENT_EQ, TokenType.STAR_EQ,
+  };
+
+  final Set<String> _amounts;
+  final List<(int, String)> found = [];
+
+  void _operation(Expression left, Token operator, Expression right) {
+    if (_operators.contains(operator.type) &&
+        (isAmount(left, _amounts) || isAmount(right, _amounts))) {
+      found.add((operator.offset, _calculation));
+    }
+  }
+
+  @override
+  void visitBinaryExpression(BinaryExpression node) {
+    _operation(node.leftOperand, node.operator, node.rightOperand);
+    super.visitBinaryExpression(node);
+  }
+
+  @override
+  void visitAssignmentExpression(AssignmentExpression node) {
+    _operation(node.leftHandSide, node.operator, node.rightHandSide);
+    super.visitAssignmentExpression(node);
+  }
+
+  @override
+  void visitSimpleIdentifier(SimpleIdentifier node) {
+    final parent = node.parent;
+    final isParser =
+        parent is MethodInvocation &&
+        {'double', 'num'}.contains('${parent.target}') &&
+        {'parse', 'tryParse'}.contains(node.name);
+    if (isParser || _toFloat.contains(node.name)) {
+      found.add((node.offset, _floatingPoint));
+    }
+    super.visitSimpleIdentifier(node);
+  }
+}
+
+final class _Visitor extends RecursiveAstVisitor<void> with WholeTexts {
+  new({required this.readsJson});
+
+  final bool readsJson;
   final List<(int, String)> found = [];
 
   void _name(Token token) {
-    if (_floatNames.contains(token.lexeme)) {
+    if (_floatNames.contains(token.lexeme) ||
+        !readsJson && _jsonNames.contains(token.lexeme)) {
       found.add((token.offset, _floatingPoint));
     } else if (_clockNames.contains(token.lexeme)) {
       found.add((token.offset, _clock));
@@ -107,6 +198,31 @@ final class _Visitor extends RecursiveAstVisitor<void> {
     super.visitDotShorthandInvocation(node);
   }
 
+  /// `pow` of two arguments is the one that gives a fraction.
+  @override
+  void visitMethodInvocation(MethodInvocation node) {
+    final isPower =
+        node.methodName.name == 'pow' && node.argumentList.arguments.length > 1;
+    final isJson =
+        node.methodName.name == 'decode' && '${node.target}'.endsWith('json');
+    if (isPower || isJson) found.add((node.offset, _floatingPoint));
+    super.visitMethodInvocation(node);
+  }
+
+  @override
+  void text(StringLiteral node, String text) {
+    final user = switch (node.parent?.parent) {
+      MethodInvocation(:final methodName) => methodName.name,
+      InstanceCreationExpression(:final constructorName) => '$constructorName',
+      _ => '',
+    };
+    if (!_query.hasMatch(text) && !user.toLowerCase().startsWith('custom')) {
+      return;
+    }
+    if (_floatInSql.hasMatch(text)) found.add((node.offset, _floatingPoint));
+    if (_clockInSql.hasMatch(text)) found.add((node.offset, _clock));
+  }
+
   @override
   void visitDoubleLiteral(DoubleLiteral node) =>
       found.add((node.offset, _floatingPoint));
@@ -144,9 +260,11 @@ Iterable<File> _dartFiles(String folder) => Directory(folder)
 
 void main() {
   final files = [for (final folder in folders) ..._dartFiles(folder)];
+  final app = _dartFiles(appFolder).toList();
   // A rate arrives as a number inside JSON, where the network client is.
-  final network = _dartFiles(appFolder)
-      .where((file) => file.readAsStringSync().contains('package:http/'));
+  final network = app.where(
+    (file) => file.readAsStringSync().contains('package:http/'),
+  );
   final problems = [
     for (final file in files)
       ...checkEngineCode(file.path, file.readAsStringSync()),
@@ -156,10 +274,11 @@ void main() {
         file.readAsStringSync(),
         onlyFloatingPoint: true,
       ),
+    for (final file in app) ...checkAppCode(file.path, file.readAsStringSync()),
   ]..forEach(stderr.writeln);
   stdout.writeln(
     'check_engine_code: ${problems.length} problem(s) in '
-    '${files.length} files',
+    '${files.length + app.length} files',
   );
   if (problems.isNotEmpty || files.isEmpty) exitCode = 1;
 }

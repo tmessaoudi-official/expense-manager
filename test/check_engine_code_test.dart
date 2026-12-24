@@ -29,8 +29,75 @@ void main() {
       'final rate = .5;',
       r"final s = '${m['a'] / 3}';",
       "final rate = (json['rate'] as num);",
+      'final x = minor.roundToDouble().round();',
+      'final x = minor.floorToDouble().round();',
+      'final x = minor.ceilToDouble().round();',
+      'final x = minor.truncateToDouble().round();',
+      'final x = pow(10, -2);',
+      'final x = sqrt(minor);',
+      'final x = jsonDecode(answer);',
+      'final x = const JsonDecoder().convert(answer);',
+      'final x = json.decode(answer);',
     ]) {
       expect(_check(line), hasLength(1), reason: line);
+    }
+    expect(_check('final x = BigInt.from(10).pow(2);'), isEmpty);
+    expect(checkEngineCode(rateFeed, 'final x = jsonDecode(a);'), isEmpty);
+  });
+
+  test('refuses floating point and the clock in a query', () {
+    for (final line in [
+      r"db.customSelect('SELECT sum(x) / ${n} FROM t');",
+      "db.customSelect('SELECT x * 0.01 FROM t');",
+      "db.customSelect('SELECT CAST(x AS '\n'real) FROM t');",
+      "db.customSelect('SELECT avg(x) FROM t');",
+      "db.customSelect('SELECT round(x) FROM t');",
+      "db.customStatement('CREATE TABLE t (x REAL)');",
+      "const query = 'SELECT x / 100 FROM t';",
+      "final x = CustomExpression<int>('x / 3');",
+      "final x = const CustomExpression<int>('x / 3');",
+      '''db.customSelect("SELECT date('now')");''',
+      '''db.customSelect("SELECT strftime('%s', 'NOW')");''',
+      "db.customSelect('SELECT date()');",
+      "db.customSelect('SELECT unixepoch( )');",
+      "db.customStatement('INSERT INTO t VALUES (CURRENT_TIMESTAMP)');",
+    ]) {
+      expect(_check(line), hasLength(1), reason: line);
+    }
+    for (final line in [
+      '''db.customSelect("SELECT date(l.day, '-15 days') FROM l");''',
+      "db.customStatement('PRAGMA user_version = 2');",
+      "const text = 'a/b, now';",
+      "final key = ref['selection/3.5'];",
+    ]) {
+      expect(_check(line), isEmpty, reason: line);
+    }
+  });
+
+  test('refuses a calculation on an amount in the app', () {
+    List<String> check(String line) =>
+        checkAppCode('a.dart', 'void f() {\n$line\n}');
+    for (final line in [
+      'final shown = amount.minor / 100;',
+      'final shown = amount.minor ~/ 1000;',
+      'final shown = amount.minor % 100;',
+      'final shown = amount.minor * 0.01;',
+      'final m = amount.minor; final shown = m / 100;',
+      'amountMinor /= 100;',
+      'final shown = rate.value.toDouble();',
+      r"final shown = double.parse('$rate');",
+      r"final shown = double.tryParse('$rate');",
+      r"final shown = num.parse('$rate');",
+    ]) {
+      expect(check(line), hasLength(1), reason: line);
+    }
+    for (final line in [
+      'final width = room.maxWidth / 2;',
+      'final double size = double.infinity;',
+      'final isIn = amount.minor > 0;',
+      'final x = count.toDouble(); // not money: a width',
+    ]) {
+      expect(check(line), isEmpty, reason: line);
     }
   });
 

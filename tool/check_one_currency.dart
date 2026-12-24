@@ -41,9 +41,7 @@ final _sumInSql = RegExp(
 List<String> checkOneCurrency(String path, String source) {
   if (allowed.any(path.startsWith)) return const [];
   final parsed = parseString(content: source, path: path);
-  final names = _Names();
-  parsed.unit.accept(names);
-  final visitor = _Visitor(names.found);
+  final visitor = _Visitor(amountNames(parsed.unit));
   parsed.unit.accept(visitor);
   final lines = source.split('\n');
   final problems = <int>{
@@ -55,8 +53,8 @@ List<String> checkOneCurrency(String path, String source) {
 
 /// Whether [node] is the bare number of an amount. [names] are the variables
 /// that hold one.
-bool _isAmount(Expression? node, Set<String> names) {
-  bool isAmount(Expression? part) => _isAmount(part, names);
+bool isAmount(Expression? node, Set<String> names) {
+  bool holds(Expression? part) => isAmount(part, names);
   bool named(String name) => _amountName.hasMatch(name) || names.contains(name);
   return switch (node) {
     SimpleIdentifier(:final name) => named(name),
@@ -66,19 +64,19 @@ bool _isAmount(Expression? node, Set<String> names) {
     PropertyAccess(:final propertyName) => _amountName.hasMatch(
       propertyName.name,
     ),
-    ParenthesizedExpression(:final expression) => isAmount(expression),
-    PostfixExpression(:final operand) => isAmount(operand),
-    PrefixExpression(:final operand) => isAmount(operand),
+    ParenthesizedExpression(:final expression) => holds(expression),
+    PostfixExpression(:final operand) => holds(operand),
+    PrefixExpression(:final operand) => holds(operand),
     ConditionalExpression(:final thenExpression, :final elseExpression) =>
-      isAmount(thenExpression) || isAmount(elseExpression),
+      holds(thenExpression) || holds(elseExpression),
     BinaryExpression(:final leftOperand, :final operator, :final rightOperand)
         when _carries.contains(operator.type) =>
-      isAmount(leftOperand) || isAmount(rightOperand),
+      holds(leftOperand) || holds(rightOperand),
     MethodInvocation(:final target, :final methodName, :final argumentList) =>
-      methodName.name == 'abs' && isAmount(target) ||
+      methodName.name == 'abs' && holds(target) ||
           '$target.${methodName.name}' == 'BigInt.from' &&
               argumentList.arguments.any(
-                (one) => one is Expression && isAmount(one),
+                (one) => one is Expression && holds(one),
               ),
     _ => false,
   };
@@ -91,18 +89,24 @@ const Set<TokenType> _carries = {
 };
 const Set<TokenType> _adds = {TokenType.PLUS, TokenType.MINUS};
 
-/// The variables that are given the bare number of an amount.
+/// The variables of [node] that are given the bare number of an amount.
+Set<String> amountNames(AstNode node) {
+  final names = _Names();
+  node.accept(names);
+  return names.found;
+}
+
 final class _Names extends RecursiveAstVisitor<void> {
   final Set<String> found = {};
 
   @override
   void visitVariableDeclaration(VariableDeclaration node) {
-    if (_isAmount(node.initializer, found)) found.add(node.name.lexeme);
+    if (isAmount(node.initializer, found)) found.add(node.name.lexeme);
     super.visitVariableDeclaration(node);
   }
 }
 
-final class _Visitor extends RecursiveAstVisitor<void> {
+final class _Visitor extends RecursiveAstVisitor<void> with WholeTexts {
   new(this._names);
 
   final Set<String> _names;
@@ -111,8 +115,8 @@ final class _Visitor extends RecursiveAstVisitor<void> {
   @override
   void visitBinaryExpression(BinaryExpression node) {
     if (_adds.contains(node.operator.type) &&
-        (_isAmount(node.leftOperand, _names) ||
-            _isAmount(node.rightOperand, _names))) {
+        (isAmount(node.leftOperand, _names) ||
+            isAmount(node.rightOperand, _names))) {
       found.add(node.operator.offset);
     }
     super.visitBinaryExpression(node);
@@ -124,8 +128,8 @@ final class _Visitor extends RecursiveAstVisitor<void> {
         node.operator.type == TokenType.PLUS_EQ ||
         node.operator.type == TokenType.MINUS_EQ;
     if (adds &&
-        (_isAmount(node.leftHandSide, _names) ||
-            _isAmount(node.rightHandSide, _names))) {
+        (isAmount(node.leftHandSide, _names) ||
+            isAmount(node.rightHandSide, _names))) {
       found.add(node.operator.offset);
     }
     super.visitAssignmentExpression(node);
@@ -134,7 +138,7 @@ final class _Visitor extends RecursiveAstVisitor<void> {
   @override
   void visitMethodInvocation(MethodInvocation node) {
     final target = node.target;
-    final holds = _isAmount(target, _names) || _Amounts.anyIn(target, _names);
+    final holds = isAmount(target, _names) || _Amounts.anyIn(target, _names);
     final adds = switch (node.methodName.name) {
       'sum' || 'total' => true,
       'reduce' || 'fold' => _Adds.anyIn(node.argumentList),
@@ -153,25 +157,35 @@ final class _Visitor extends RecursiveAstVisitor<void> {
     super.visitPropertyAccess(node);
   }
 
-  void _text(StringLiteral node, String? text) {
-    if (text != null && _sumInSql.hasMatch(text)) found.add(node.offset);
+  @override
+  void text(StringLiteral node, String text) {
+    if (_sumInSql.hasMatch(text)) found.add(node.offset);
+  }
+}
+
+/// Gives each text once, its parts joined, as the database gets a query.
+mixin WholeTexts on RecursiveAstVisitor<void> {
+  void text(StringLiteral node, String text);
+
+  void _whole(StringLiteral node) {
+    if (node.parent is! AdjacentStrings) text(node, _plain(node));
   }
 
   @override
   void visitSimpleStringLiteral(SimpleStringLiteral node) {
-    if (node.parent is! AdjacentStrings) _text(node, node.value);
+    _whole(node);
     super.visitSimpleStringLiteral(node);
   }
 
   @override
   void visitStringInterpolation(StringInterpolation node) {
-    if (node.parent is! AdjacentStrings) _text(node, _plain(node));
+    _whole(node);
     super.visitStringInterpolation(node);
   }
 
   @override
   void visitAdjacentStrings(AdjacentStrings node) {
-    _text(node, node.strings.map(_plain).join());
+    _whole(node);
     super.visitAdjacentStrings(node);
   }
 }
@@ -201,14 +215,14 @@ final class _Amounts extends RecursiveAstVisitor<void> {
 
   @override
   void visitExpressionFunctionBody(ExpressionFunctionBody node) {
-    _found = _found || _isAmount(node.expression, _names);
+    _found = _found || isAmount(node.expression, _names);
     super.visitExpressionFunctionBody(node);
   }
 
   @override
   void visitForElement(ForElement node) {
     final body = node.body;
-    _found = _found || body is Expression && _isAmount(body, _names);
+    _found = _found || body is Expression && isAmount(body, _names);
     super.visitForElement(node);
   }
 
@@ -216,7 +230,7 @@ final class _Amounts extends RecursiveAstVisitor<void> {
   void visitListLiteral(ListLiteral node) {
     _found =
         _found ||
-        node.elements.any((one) => one is Expression && _isAmount(one, _names));
+        node.elements.any((one) => one is Expression && isAmount(one, _names));
     super.visitListLiteral(node);
   }
 }
