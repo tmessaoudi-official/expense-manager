@@ -118,6 +118,13 @@
 - [2026-12-23 18:32] ASSUMED (review): The five expertise files are .claude/rules/expertise-*.md and their questions are the lenses of each review - because the user asked for the expertise domains and lenses to be checked on 2026-12-23; reviewers run on opus (table of the certify skill). Alternatives: the default lenses.
 - [2026-12-23 19:17] ASSUMED (review): Each part of a divided purchase in another currency keeps what was typed, in a column of its own (original_amount_minor), and its amount is worked out from it at each new rate - because 60 and 40 dinars came back as 59,986 and 40,014; advisor() agrees. It rests on "version 1 may change in place until the first install". Alternatives: working the parts back from the rounded amounts.
 - [2026-12-23 19:17] ASSUMED (review): The daily task runs once a day at a time the system picks, first a day after the first start, and a run that fails is not repeated before the next start or the next day - because ENG-013 rule 2 refuses a loop and the app has just done the work itself. Alternatives: a fixed hour after the tables come out.
+- [2026-12-23 21:18] ASSUMED (review): a fee in another currency whose rate is not known yet is kept at zero beside its transfer and named, not refused - because the ledger's rule for a purchase without a rate is the same (LED-006). Alternatives: refuse to save it; ask for the amount in the account.
+- [2026-12-23 21:18] ASSUMED (review): when a central bank's table is corrected, every day that carried it is corrected in the same write - because ENG-013 rule 9 says every estimate follows its rate. Alternatives: leave carried days out when reading.
+- [2026-12-23 21:18] ASSUMED (review): a blended rate is asked for again over 31 days, a bank's over 7 - because the service says a blend may change for a month. Alternatives: 7 days for both; from the oldest open estimate.
+- [2026-12-23 21:18] ASSUMED (review): the daily task stops waiting after 20 seconds in all - because an iPhone gives 30 (06 paragraph 8). Alternatives: a limit for each question only.
+- [2026-12-23 21:18] ASSUMED (review): the list of conversions opened from a form does not open entries - because an entry opened over itself lost what was corrected. Alternatives: close the first form; refuse only the same entry.
+- [2026-12-23 21:18] ASSUMED (review): the hint of a wrong rate gives no example - because an example is right in one direction only. Alternatives: an example for each direction.
+- [2026-12-23 21:18] ASSUMED (review): the panel's reviewers ran on opus - source: the certify skill's default. Alternatives: the session's model.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -315,7 +322,22 @@ before them (closed by `56a4e67`); and the message of `34679c9` names `NFR-004` 
 The findings of the expertise tool: `tracked-dump-file` is `packages/store/test/ledgers/v1.sql`, invented rows;
 `ci-no-tests` is wrong, the workflow runs `tool/check`.
 
-### Handoff — resume here (written 2026-12-22, cloud session)
+### Panel of 2026-12-23 (25 findings on `05fda77`, all confirmed by a second reader)
+
+Three reviewers, one for each lens of `.claude/rules/expertise-core.md`, then one who tried to refute each finding and
+could refute none. All are fixed, each with a test that was red before and a deliberate break that turns it red again.
+
+| Lens | Found | Fixed in |
+|---|---|---|
+| Money and storage | 7: a table that is corrected left its Saturday wrong; fees in another currency kept the rate of the old day, were lost while they waited for a rate, or stayed when their transfer was deleted; a blended rate corrected after a week was not asked for again | `bf07df7` |
+| The app and its races | 5: an undo that deleted a corrected entry; an exchange opened over itself; an entry offered twice after a stop; the daily task without a time limit, and restarted at each opening of an iPhone | `b61f5ed` |
+| Screens, words, tests | 13: a rate cut at large text; the page of contacts not saying that it asks while the app is closed; a button no screen reader could press; checks that let a tracker, another download address or an empty test through | `b61f5ed`, `4aba805` |
+
+One break is caught by nothing, on purpose: writing the amount of a fee that nobody typed is undone at once by the
+settling that follows. Not proven: the 30 seconds and the kept task on a real iPhone (`VER-008`); how often the service
+corrects a blended rate.
+
+### Handoff — resume here (written 2026-12-22, brought up to date 2026-12-23, cloud session)
 
 **What exists.** The three packages of 06 §4. `packages/engines`: money, the currency table generated from CLDR,
 display (`FND-005`), the amount reader (`ENG-004`), conversion (`ENG-002`), balances (`ENG-001`), what an entry is and
@@ -324,14 +346,13 @@ migrations and their harness, and one repository for each thing the user keeps: 
 tags, settings, the owner, the rates. `app`: home with one card for each currency, the list of entries, one page to add, change,
 repeat, delete and divide an entry, accounts, categories, payees, the language, the start-up and recovery screens;
 transfers between two currencies, purchases in another one, the rates, what conversions cost, and the list of what the
-app contacts. `tool/check code` runs everything a Linux machine can: 1,264 tests on 2026-12-22.
+app contacts. `tool/check code` runs everything a Linux machine can: 1,635 tests on 2026-12-23.
 
-**What `WPK-011` still lacks.** The bank's line replacing an estimate (`CUR-003` acceptance 2, with `WPK-014`); a check
-that refuses sums of two currencies in the code (`CUR-001` acceptance 3: today such a sum is an error when it runs);
-the daily fetch while the app is closed (the pattern is in `3c2cf86`; today rates are asked when the app comes to the
-front); `CUR-006`; and the typed rate of "Needs input". Its screens were checked by their own tests and by eye. Nobody
-has yet tried to break them, nor broken their code on purpose to see the tests fail, as was done for `WPK-010` and
-`WPK-012` (35 findings, all but two fixed in `a18067f`).
+**What `WPK-011` still lacks.** The bank's line replacing an estimate (`CUR-003` acceptance 2, with `WPK-014`), and the
+typed rate of "Needs input". Done since: the check that refuses sums of two currencies (`CUR-001` acceptance 3), the
+country of a purchase (`CUR-006`), and the daily fetch while the app is closed, seen to run on the emulators of Android 7
+and 16 and built for iPhone. Two rounds of review tried to break it: the audit and the panel above. Not measured: the
+daily task in ten seconds (`ENG-013`, `NFR-006` acceptance 1). The message of `34679c9` names `NFR-004` for `SET-004`.
 
 **What the build server proves at every change.** Formats, lint, the project's own checks, every test; a release for
 Android that starts on an Android 7.0 and an Android 16 emulator, whose database is unreadable without its key, opens
@@ -357,8 +378,9 @@ fixed. Run it in parts: `--total-shards 3 --shard-index 0`. Pictures of every sc
 **After a table changes** (allowed in place until the first install on a phone): `dart run tool/check_store.dart --write`,
 then the rows of `packages/store/test/ledgers/v1.sql` by hand: its tests name the table or column that is missing.
 
-**Next steps, in order.** A review of the currency screens that tries to break them, then what `WPK-011` still lacks.
-Then `WPK-013` and the rest of milestone A in the order of 07 §2, one tested slice per commit.
+**Next steps, in order.** `WPK-013` in slices: search (`LED-009`), reconciling (`LED-010`), counting cash (`ENG-007`
+rule 5), money expected back (`LED-011`), then coverage (`CAP-006`), whose figures wait for `WPK-014`. Then the rest of
+milestone A in the order of 07 §2, one tested slice per commit, and a panel at each milestone end.
 
 ### Handoff of 2026-12-21 (history: its steps are done)
 
