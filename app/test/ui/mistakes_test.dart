@@ -439,7 +439,7 @@ void main() {
       await save(tester);
       await tapAndSettle(tester, find.text('Voiture'));
       await tapAndSettle(tester, find.text('Renseigner le solde de départ'));
-      await tapAndSettle(tester, find.text('Solde de départ'));
+      await tapAndSettle(tester, find.textContaining('Solde de départ, le '));
       await type(tester, '20000');
       await tapAndSettle(tester, find.text('OK'));
       await save(tester);

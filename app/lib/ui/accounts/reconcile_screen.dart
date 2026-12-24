@@ -46,10 +46,12 @@ class _ReconcileScreenState extends ConsumerState<ReconcileScreen>
 
   Future<void> _pickDay(Day day, Day? last, Day today) async {
     DateTime dateOf(Day day) => DateTime(day.year, day.month, day.day);
+    // The clock may have been ahead when the last one was written.
+    final first = last == null || last <= day ? last : day;
     final picked = await showDatePicker(
       context: context,
       initialDate: dateOf(day),
-      firstDate: last == null ? DateTime(1990) : dateOf(last),
+      firstDate: first == null ? DateTime(1990) : dateOf(first),
       lastDate: dateOf(today),
     );
     if (picked != null && mounted) touch(() => _day = dayOf(picked));
@@ -80,25 +82,12 @@ class _ReconcileScreenState extends ConsumerState<ReconcileScreen>
     if (!gap.isZero) throw const _LedgerMoved();
   });
 
-  Future<void> _setOpening(Account account, Money opening) => tryToSave(
+  Future<void> _setOpening(Money opening) => tryToSave(
     context,
     () => ref
         .read(storeProvider)
         .accounts
-        .save(
-          Account(
-            id: account.id,
-            name: account.name,
-            type: account.type,
-            country: account.country,
-            opening: opening,
-            openingDay: account.openingDay,
-            convertibility: account.convertibility,
-            isOnBudget: account.isOnBudget,
-            institution: account.institution,
-          ),
-          ref.read(changeProvider)(),
-        ),
+        .startFrom(widget.accountId, opening, ref.read(changeProvider)()),
   );
 
   @override
@@ -179,8 +168,11 @@ class _ReconcileScreenState extends ConsumerState<ReconcileScreen>
                           title: Text(texts.statementDay),
                           subtitle: Text(context.day(day, today: today)),
                           trailing: const Icon(Icons.event_outlined),
-                          onTap: () =>
-                              _pickDay(day, held.statement?.day, today),
+                          onTap: () => _pickDay(
+                            day,
+                            held.statement?.day ?? held.account.since,
+                            today,
+                          ),
                         ),
                         ListTile(
                           title: Text(texts.statementBalance),
@@ -218,10 +210,8 @@ class _ReconcileScreenState extends ConsumerState<ReconcileScreen>
                             child: Align(
                               alignment: AlignmentDirectional.centerStart,
                               child: TextButton(
-                                onPressed: () => _setOpening(
-                                  held.account,
-                                  held.account.opening + gap,
-                                ),
+                                onPressed: () =>
+                                    _setOpening(held.account.opening + gap),
                                 child: Text(
                                   texts.openingToAgree(
                                     context.money(held.account.opening + gap),

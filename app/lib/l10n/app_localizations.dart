@@ -1097,11 +1097,11 @@ abstract class AppLocalizations {
   /// **'Écrit ainsi par la banque'**
   String get payeeAliases;
 
-  /// The same, once the account exists.
+  /// The same, once the account exists: what was on it when that day began.
   ///
   /// In fr, this message translates to:
-  /// **'Solde de départ'**
-  String get accountOpeningBefore;
+  /// **'Solde de départ, le {day}'**
+  String accountOpeningBefore(String day);
 
   /// Title when a form with changes is closed.
   ///

@@ -11,14 +11,26 @@ final class DayTotal {
   final Money amount;
 }
 
-/// The balance at the end of [day] (`ENG-001` rule 1).
+/// The balance at the end of [day] (`ENG-001` rule 1). [opening] was on the
+/// account when the day [since] began: what is older is in it already. Null
+/// when nobody gave it, and then everything counts.
 Money balanceOn(
   Day day, {
   required Money opening,
+  required Day? since,
   required Iterable<DayTotal> movements,
-}) => movements
-    .where((movement) => movement.day <= day)
-    .fold(opening, (total, movement) => total + movement.amount);
+}) {
+  var balance = opening;
+  for (final movement in movements) {
+    final isOlder = since != null && movement.day < since;
+    if (movement.day <= day) {
+      if (!isOlder) balance += movement.amount;
+    } else if (isOlder) {
+      balance -= movement.amount;
+    }
+  }
+  return balance;
+}
 
 /// An account with its balance on the day asked for.
 final class AccountState {

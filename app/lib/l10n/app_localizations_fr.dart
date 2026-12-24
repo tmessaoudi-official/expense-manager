@@ -577,7 +577,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get payeeAliases => 'Écrit ainsi par la banque';
 
   @override
-  String get accountOpeningBefore => 'Solde de départ';
+  String accountOpeningBefore(String day) {
+    return 'Solde de départ, le $day';
+  }
 
   @override
   String get leaveTitle => 'Quitter sans enregistrer ?';

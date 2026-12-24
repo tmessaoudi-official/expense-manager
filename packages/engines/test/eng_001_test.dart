@@ -24,13 +24,34 @@ void main() {
     DayTotal(march(2), Money(-1450, eur)),
     DayTotal(march(4), Money(-500, eur)),
   ];
-  Money on(int day) =>
-      balanceOn(march(day), opening: Money(10000, eur), movements: movements);
+  Money on(int day) => balanceOn(
+    march(day),
+    opening: Money(10000, eur),
+    since: march(1),
+    movements: movements,
+  );
 
   test('eng_001_v_1', () {
     expect(on(3), Money(8550, eur));
     expect(on(4), Money(8050, eur));
     expect(on(1), Money(10000, eur));
+  });
+
+  test('eng_001_v_4', () {
+    Money on(int day, {bool isKnown = true}) => balanceOn(
+      march(day),
+      opening: Money(isKnown ? 10000 : 0, eur),
+      since: isKnown ? march(10) : null,
+      movements: [
+        DayTotal(march(5), Money(-1450, eur)),
+        DayTotal(march(12), Money(-500, eur)),
+      ],
+    );
+    expect(on(10), Money(10000, eur));
+    expect(on(12), Money(9500, eur));
+    expect(on(5), Money(10000, eur));
+    expect(on(4), Money(11450, eur));
+    expect(on(12, isKnown: false), Money(-1950, eur));
   });
 
   test('eng_001_v_2', () {
@@ -81,6 +102,7 @@ void main() {
       () => balanceOn(
         march(9),
         opening: Money(1, tnd),
+        since: null,
         movements: [DayTotal(march(1), Money(1, eur))],
       ),
       throwsA(isA<CurrencyMismatch>()),

@@ -794,9 +794,15 @@
   "@payeeAliases": {
     "description": "Above the texts of the bank."
   },
-  "accountOpeningBefore": "Solde de départ",
+  "accountOpeningBefore": "Solde de départ, le {day}",
   "@accountOpeningBefore": {
-    "description": "The same, once the account exists."
+    "description": "The same, once the account exists: what was on it when that day began.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "1 déc."
+      }
+    }
   },
   "leaveTitle": "Quitter sans enregistrer ?",
   "@leaveTitle": {

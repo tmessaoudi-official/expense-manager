@@ -196,7 +196,7 @@ void main() {
       account: 'Nouveau',
       ledger: (store) async {
         await fillLedger(store);
-        await store.accounts.save(
+        final id = await store.accounts.save(
           Account(
             name: 'Nouveau',
             type: AccountType.current,
@@ -207,10 +207,19 @@ void main() {
           ),
           testChange(),
         );
+        // Older than the account, and on the statement all the same.
+        await store.entries.save([
+          Payment(
+            accountId: id,
+            day: Day(2026, 11, 28),
+            amount: Money(1000, Currency.of('EUR')),
+            splits: [Split(amount: Money(1000, Currency.of('EUR')))],
+          ),
+        ], testChange());
       },
     );
     await state(tester, '250');
-    await tapAndSettle(tester, says('Mettre le solde de départ à 250,00 €'));
+    await tapAndSettle(tester, says('Mettre le solde de départ à 240,00 €'));
     expect(find.text('Tout correspond.'), findsOneWidget);
     expect(says('Mettre le solde de départ'), findsNothing);
   });

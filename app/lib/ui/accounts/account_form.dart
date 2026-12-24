@@ -90,9 +90,12 @@ class _AccountFormState extends ConsumerState<AccountForm> with SavingForm {
     });
   }
 
-  String get _openingName => widget.account == null
-      ? context.texts.accountOpening
-      : context.texts.accountOpeningBefore;
+  String get _openingName => switch (widget.account) {
+    null => context.texts.accountOpening,
+    Account(:final openingDay) => context.texts.accountOpeningBefore(
+      context.dayInside(openingDay, today: ref.read(todayProvider)),
+    ),
+  };
 
   Future<void> _typeOpening() async {
     final typed = await askAmount(

@@ -247,6 +247,55 @@ void main() {
     });
   });
 
+  test(
+    'what is older than the account is in the balance that was typed',
+    () async {
+      // The account starts on the 1st, with 1 000,00 on it.
+      final before = (await _held()).balance;
+      final older = await _pay(-500, -4);
+      expect((await _held()).balance, before);
+      expect(
+        (await _store.accounts.watchBalances(_day(-5)).first).first.balance,
+        _euros(100500),
+      );
+      expect(await _open(10), isNot(contains(older)));
+
+      // A statement says nothing of it, and is still agreed with.
+      expect(await _reconcile(10, before.minor), _euros(0));
+      expect(await _status(older), EntryStatus.pending);
+      await _pay(-900, -3);
+      expect((await _held()).agrees, isTrue);
+
+      // Before that day there is nothing to compare with.
+      await expectLater(_reconcile(-1, 0), throwsArgumentError);
+    },
+  );
+
+  test('a balance given later is the one before everything', () async {
+    final id = await _store.accounts.save(
+      Account(
+        name: 'Nouveau',
+        type: AccountType.current,
+        country: 'FR',
+        opening: _euros(0),
+        openingDay: _day(8),
+        isOpeningKnown: false,
+      ),
+      _change(),
+    );
+    Future<AccountBalance> held() async =>
+        (await _store.accounts.watchBalances(_day(20)).first).firstWhere(
+          (held) => held.account.id == id,
+        );
+    await _pay(-300, 5, account: id);
+    await _pay(-200, 9, account: id);
+    expect((await held()).balance, _euros(-500));
+    await _store.accounts.startFrom(id, _euros(1000), _change());
+    final AccountBalance(:account, :balance) = await held();
+    expect((account.since, account.opening), (_day(5), _euros(1000)));
+    expect(balance, _euros(500));
+  });
+
   test('no way in can say by itself that a statement holds it', () async {
     final id = (await _store.entries.save([
       Payment(

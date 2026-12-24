@@ -167,7 +167,7 @@
   "payeeNoUsualCategory": "The one used last time",
   "payeeForgetCategory": "Stop suggesting it",
   "payeeAliases": "Written like this by the bank",
-  "accountOpeningBefore": "Opening balance",
+  "accountOpeningBefore": "Opening balance, on {day}",
   "leaveTitle": "Leave without saving?",
   "leaveBody": "What you changed will be lost.",
   "leave": "Leave",

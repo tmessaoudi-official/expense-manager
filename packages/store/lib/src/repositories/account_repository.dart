@@ -28,7 +28,8 @@ final class Account {
   /// Of the institution, or where the cash is spent.
   final String country;
 
-  /// What was on it at the end of the day before anything was recorded.
+  /// What was on it when [openingDay] began. What is older is in it already
+  /// (`ENG-001` rule 1).
   final Money opening;
   final Day openingDay;
 
@@ -41,6 +42,9 @@ final class Account {
   final bool isArchived;
 
   Currency get currency => opening.currency;
+
+  /// The day [opening] is of. Null while nobody gave it.
+  Day? get since => isOpeningKnown ? openingDay : null;
 }
 
 /// An account and what is on it.
@@ -81,7 +85,7 @@ typedef _Moved = ({
   DayTotal total,
   int estimated,
   int unconverted,
-  Money reconciled,
+  DayTotal reconciled,
 });
 
 /// The currency of an account that has a transaction cannot change.
@@ -120,18 +124,22 @@ final class AccountRepository {
     ({Day day, Money balance})? statement,
   ) => AccountBalance(
     account: account,
-    balance: balanceOn(
-      day,
-      opening: account.opening,
-      movements: [?moved?.total],
-    ),
+    balance: _balanceOn(day, account, [?moved?.total]),
     estimated: moved?.estimated ?? 0,
     unconverted: moved?.unconverted ?? 0,
     statement: statement,
-    confirmed: switch (moved) {
-      final moved? => account.opening + moved.reconciled,
-      null => null,
-    },
+    confirmed: _balanceOn(day, account, [?moved?.reconciled]),
+  );
+
+  static Money _balanceOn(
+    Day day,
+    Account account,
+    Iterable<DayTotal> movements,
+  ) => balanceOn(
+    day,
+    opening: account.opening,
+    since: account.since,
+    movements: movements,
   );
 
   ({Day day, Money balance})? _statement(AccountRow row) =>
@@ -157,7 +165,8 @@ final class AccountRepository {
     Set<String> without = const {},
   }) => _db.transaction(() async {
     final row = await _row(id);
-    final last = row.lastReconciledOn;
+    final account = _of(row);
+    final last = row.lastReconciledOn ?? account.since;
     if (day > change.today || (last != null && day < last)) {
       throw ArgumentError.value(day, 'day', 'after $last and not to come');
     }
@@ -167,6 +176,7 @@ final class AccountRepository {
         (other) =>
             other.accountId.equals(id) &
             other.deletedAt.isNull() &
+            _db.isOpenedWith(other).not() &
             other.date.isSmallerOrEqualValue('$day'),
       );
     final held = [
@@ -177,17 +187,13 @@ final class AccountRepository {
     ];
     final gap = gapBetween(
       stated: stated,
-      computed: balanceOn(
-        day,
-        opening: _of(row).opening,
-        movements: [
-          for (final other in held)
-            DayTotal(
-              other.date,
-              Money(other.amountMinor, Currency.of(other.currency)),
-            ),
-        ],
-      ),
+      computed: _balanceOn(day, account, [
+        for (final other in held)
+          DayTotal(
+            other.date,
+            Money(other.amountMinor, Currency.of(other.currency)),
+          ),
+      ]),
     );
     if (!gap.isZero) return gap;
     await Settling(_db, change).confirm([
@@ -223,9 +229,7 @@ final class AccountRepository {
         if (!account.currency.isAccountable) {
           throw ArgumentError.value(account.currency, 'currency');
         }
-        if (account.opening.minor.abs() > largestAmount) {
-          throw ArgumentError.value(account.opening.minor, 'opening');
-        }
+        _checkOpening(account.opening);
         final household = await _db.household();
         final id = account.id ?? change.newId();
         final values = AccountTableCompanion(
@@ -264,6 +268,34 @@ final class AccountRepository {
         return id;
       });
 
+  /// Gives the account the balance nobody had typed: what it held before the
+  /// first thing recorded on it.
+  Future<void> startFrom(String id, Money opening, Change change) =>
+      _db.transaction(() async {
+        _checkOpening(opening);
+        final account = _of(await _row(id));
+        final table = _db.transactionTable;
+        final first = table.date.min();
+        final query = _db.selectOnly(table)
+          ..addColumns([first])
+          ..where(table.accountId.equals(id) & table.deletedAt.isNull());
+        final day = switch ((await query.getSingle()).read(first)) {
+          final day? => Day.parse(day),
+          null => account.openingDay,
+        };
+        await _change(
+          id,
+          AccountTableCompanion(
+            openingBalanceMinor: Value(opening.minor),
+            openingDate: Value(
+              day < account.openingDay ? day : account.openingDay,
+            ),
+            isOpeningKnown: const Value(true),
+            updatedAt: Value(change.at),
+          ),
+        );
+      });
+
   /// Hides the account from every list it could be picked from, and keeps its
   /// history.
   Future<void> archive(String id, Change change) => _change(
@@ -296,6 +328,12 @@ final class AccountRepository {
         }
       });
 
+  void _checkOpening(Money opening) {
+    if (opening.minor.abs() > largestAmount) {
+      throw ArgumentError.value(opening.minor, 'opening');
+    }
+  }
+
   Future<List<AccountRow>> _rows() {
     final query = _db.select(_accounts)
       ..where((row) => row.deletedAt.isNull())
@@ -317,7 +355,8 @@ final class AccountRepository {
     }
   }
 
-  /// What moved on each account up to [day], as one total.
+  /// What moved on each account between the day its opening balance is of and
+  /// [day], as one total.
   Future<Map<String, _Moved>> _movedUntil(Day day) async {
     final table = _db.transactionTable;
     final sum = table.amountMinor.sum(); // one currency: grouped by it below
@@ -327,27 +366,39 @@ final class AccountRepository {
     final unconverted = count(FxStatus.unconverted);
     final isSure = table.status.equalsValue(EntryStatus.reconciled);
     final sure = table.amountMinor.sum(filter: isSure); // one currency: as sum
-    final query = _db.selectOnly(table)
-      ..addColumns([
-        table.accountId, table.currency, sum, estimated, unconverted,
-        sure, //
-      ])
-      ..where(
-        table.deletedAt.isNull() & table.date.isSmallerOrEqualValue('$day'),
-      )
-      ..groupBy([table.accountId, table.currency]);
+    // All on the same side of the opening day, so any of them says which.
+    final last = table.date.max();
+    final isOlder =
+        _accounts.isOpeningKnown &
+        table.date.isSmallerThan(_accounts.openingDate);
+    final query =
+        _db.selectOnly(table).join([
+            innerJoin(_accounts, _accounts.id.equalsExp(table.accountId)),
+          ])
+          ..addColumns([
+            table.accountId, table.currency, sum, estimated, unconverted,
+            sure, last, //
+          ])
+          ..where(
+            table.deletedAt.isNull() &
+                table.date
+                    .isSmallerOrEqualValue('$day')
+                    .equalsExp(isOlder)
+                    .not(),
+          )
+          ..groupBy([table.accountId, table.currency]);
     return {
       for (final row in await query.get())
         row.read(table.accountId)!: (
           total: DayTotal(
-            day,
+            Day.parse(row.read(last)!),
             Money(row.read(sum)!, Currency.of(row.read(table.currency)!)),
           ),
           estimated: row.read(estimated)!,
           unconverted: row.read(unconverted)!,
-          reconciled: Money(
-            row.read(sure) ?? 0,
-            Currency.of(row.read(table.currency)!),
+          reconciled: DayTotal(
+            Day.parse(row.read(last)!),
+            Money(row.read(sure) ?? 0, Currency.of(row.read(table.currency)!)),
           ),
         ),
     };
@@ -397,5 +448,18 @@ final class AccountRepository {
     isOnBudget: row.isOnBudget,
     institution: row.institutionName,
     isArchived: row.archivedAt != null,
+  );
+}
+
+extension Openings on StoreDatabase {
+  /// Whether [row] is older than the opening balance of its account, which then
+  /// holds it already (`ENG-001` rule 1).
+  Expression<bool> isOpenedWith($TransactionTableTable row) => existsQuery(
+    select(accountTable)..where(
+      (account) =>
+          account.id.equalsExp(row.accountId) &
+          account.isOpeningKnown &
+          row.date.isSmallerThan(account.openingDate),
+    ),
   );
 }

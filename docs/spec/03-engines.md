@@ -17,8 +17,12 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
 - **Inputs:** `Account`, `Transaction` rows that are not soft-deleted; a date `d`.
 - **Outputs:** the balance of one account on `d`; the spendable balance of one pocket on `d`.
 - **Rules:**
-  1. Account balance on `d` = `opening_balance_minor` + the sum of `amount_minor` of its transactions with
-     `date` ≤ `d`, whatever their status.
+  1. `opening_balance_minor` is what the account held when `opening_date` began. The balance on `d`, that day or
+     later = `opening_balance_minor` + the sum of `amount_minor` of its transactions dated from `opening_date` to `d`,
+     whatever their status. The balance on an earlier `d` = `opening_balance_minor` − the sum of those dated after
+     `d` and before `opening_date`. So a transaction older than the account changes no later balance: the one the
+     user typed already holds it. While `is_opening_known = 0` nothing was typed, and every transaction with
+     `date` ≤ `d` counts.
   2. A pocket is one currency. Its spendable balance = the sum of the balances of accounts in that currency with
      `is_on_budget = 1`, not archived, of type other than `loan`, and with convertibility other than `blocked`.
   3. Pockets are never added together. A combined figure exists only for display (`ENG-002`, rule 7).
@@ -29,6 +33,8 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   2. EUR current account 8050 (on budget) + EUR savings 500000 (off budget) + TND cash 120000 (on budget): EUR
      pocket = 8050; TND pocket = 120000.
   3. A soft-deleted transaction changes no balance.
+  4. Opening 100,00 EUR typed on 10 March; −14,50 dated 5 March; −5,00 on 12 March. Balance on 10 March = 10000, on
+     12 March = 9500, on 5 March = 10000, on 4 March = 11450. With no opening balance given, on 12 March = −1950.
 - **Source:** research 04 §6.3, 07 §5.3
 
 ### ENG-002 — Conversion and rounding
@@ -279,7 +285,8 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   4. On agreement, transactions up to the closing date become `reconciled` and the account stores
      `last_reconciled_on` and `last_reconciled_balance_minor`. A line left out stays as it was, and so does a purchase
      without a rate, whose amount is not known. An estimated purchase becomes `realised`: no rate moves it any more.
-     The closing date is not to come, nor before the last one.
+     The closing date is not to come, nor before the last one, nor before `opening_date` when the opening balance is
+     known. What is older than `opening_date` is not compared: the opening balance holds it (`ENG-001` rule 1).
   5. For a cash account the same idea is a count: the user types what they hold; a difference creates one
      transaction in "Untracked cash" and a `CashCount` row.
   6. A single line can explain the difference: the statement does not hold it yet; another one of the same amount is

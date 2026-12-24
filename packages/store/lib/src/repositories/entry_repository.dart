@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:engines/engines.dart';
 import 'package:store/src/change.dart';
 import 'package:store/src/database.dart';
+import 'package:store/src/repositories/account_repository.dart';
 import 'package:store/src/repositories/rate_repository.dart';
 import 'package:store/src/repositories/search.dart';
 import 'package:store/src/repositories/settling.dart';
@@ -100,15 +101,17 @@ final class EntryRepository {
       });
 
   /// What no statement confirmed on an account [until] a closing day, and what
-  /// is dated in the week after it, both newest first (`LED-010`).
+  /// is dated in the week after it, both newest first (`LED-010`). What the
+  /// opening balance holds is not among them.
   Stream<({List<Open> lines, List<Open> later})> watchOpen(
     String accountId, {
     required Day until,
-  }) => _db.watching(_read, () async {
+  }) => _db.watching({..._read, _db.accountTable}, () async {
     final query = _db.select(_rows)
       ..where(
         (row) =>
             row.accountId.equals(accountId) &
+            _db.isOpenedWith(row).not() &
             row.deletedAt.isNull() &
             row.status.equalsValue(EntryStatus.reconciled).not() &
             row.date.isSmallerOrEqualValue('${until.addDays(7)}'),

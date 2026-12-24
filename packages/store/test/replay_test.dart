@@ -195,22 +195,27 @@ Future<void> replay(int seed) async {
   Day d(int n) => Day(2026, 12, n);
   final codes = <String, String>{}; // account -> currency
   final opening = <String, int>{};
+  // The day the opening balance is of, null when nobody gave it.
+  final since = <String, int?>{};
   // The last statement of each account: its day and its balance.
   final statements = <String, (int, int)>{};
   for (final code in ['EUR', 'EUR', 'TND', 'TND', 'USD', 'JPY']) {
-    final o = r.nextInt(200000) - 50000;
+    final from = r.nextInt(5) == 0 ? null : 1 + r.nextInt(9);
+    final o = from == null ? 0 : r.nextInt(200000) - 50000;
     final id = await store.accounts.save(
       Account(
         name: 'a${codes.length}',
         type: AccountType.current,
         country: 'FR',
         opening: Money(o, Currency.of(code)),
-        openingDay: d(1),
+        openingDay: d(from ?? 9),
+        isOpeningKnown: from != null,
       ),
       changeAt(0),
     );
     codes[id] = code;
     opening[id] = o;
+    since[id] = from;
   }
   final accounts = codes.keys.toList();
   final categories = [
@@ -257,6 +262,9 @@ Future<void> replay(int seed) async {
   final all = <Model>[];
   var minute = 1;
   final log = <String>[];
+
+  /// What the opening balance of [account] holds already.
+  bool isOpenedWith(String account, int day) => day < (since[account] ?? 0);
   // How many searches found something, and how many nothing.
   final looks = {true: 0, false: 0};
   T pick<T>(List<T> list) => list[r.nextInt(list.length)];
@@ -729,7 +737,7 @@ Future<void> replay(int seed) async {
   /// the user says is not on it.
   Future<void> reconcile() async {
     final a = pick(accounts);
-    final day = min(22, (statements[a]?.$1 ?? 0) + 1 + r.nextInt(6));
+    final day = min(22, (statements[a]?.$1 ?? since[a] ?? 1) + r.nextInt(6));
     var stated = opening[a]!;
     final confirms = <void Function()>[];
     final open = await store.entries.watchOpen(a, until: d(day)).first;
@@ -751,7 +759,7 @@ Future<void> replay(int seed) async {
         required bool isWaiting,
         required void Function() confirm,
       }) {
-        if (account != a || on > day) return;
+        if (account != a || on > day || isOpenedWith(a, on)) return;
         stated += minor;
         if (!held && !isWaiting) confirms.add(confirm);
       }
@@ -838,7 +846,7 @@ Future<void> replay(int seed) async {
       final mine = [
         for (final m in all)
           for (final move in m.moves())
-            if (move.account == id) move,
+            if (move.account == id && !isOpenedWith(id, move.day)) move,
       ];
       final why = 'seed $seed ${h.account.name} after ${log.last}';
       expect(h.statement?.day, switch (statements[id]) {
@@ -915,9 +923,13 @@ Future<void> replay(int seed) async {
       final wanted = {...opening};
       for (final m in all) {
         for (final move in m.moves()) {
-          if (move.day <= day) {
-            wanted[move.account] = wanted[move.account]! + move.minor;
-          }
+          // What came before the balance that was typed is taken back out of
+          // it, one day after the other.
+          final way = switch (isOpenedWith(move.account, move.day)) {
+            true => move.day > day ? -1 : 0,
+            false => move.day <= day ? 1 : 0,
+          };
+          wanted[move.account] = wanted[move.account]! + way * move.minor;
         }
       }
       expect(
