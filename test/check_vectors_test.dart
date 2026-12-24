@@ -57,6 +57,54 @@ void main() {
     expect(_check("$_complete group('b', f, skip: true);"), hasLength(1));
   });
 
+  test('refuses the other ways to switch a test off', () {
+    for (final test in [
+      "test('b', () => markTestSkipped('later'));",
+      "test('b', f, solo: true);",
+      "test('b', f, testOn: 'browser');",
+      "test('b', f, onPlatform: {'vm': reason});",
+    ]) {
+      expect(_check('$_complete $test'), hasLength(1), reason: test);
+    }
+    for (final line in [
+      "@Skip('later')",
+      "@TestOn('browser')",
+      "@OnPlatform({'vm': reason})",
+    ]) {
+      expect(
+        checkVectors(
+          spec: _spec,
+          built: {'ENG-002'},
+          tests: {
+            'a_test.dart': '$line\nlibrary;\nvoid main() {\n$_complete\n}',
+          },
+        ),
+        hasLength(1),
+        reason: line,
+      );
+    }
+    expect(
+      checkVectors(
+        spec: _spec,
+        built: {'ENG-002'},
+        tests: {'a_test.dart': 'void main() {\n$_complete\n}'},
+        settings: ['app/dart_test.yaml'],
+      ),
+      hasLength(1),
+    );
+  });
+
+  test('a vector in a file that is not run has no test', () {
+    expect(
+      checkVectors(
+        spec: _spec,
+        built: {'ENG-002'},
+        tests: {'eng_002.dart': 'void main() {\n$_complete\n}'},
+      ),
+      hasLength(2),
+    );
+  });
+
   test('refuses a name that is put together', () {
     expect(_check("$_complete test('eng_002_v_\$n', f);"), hasLength(1));
   });

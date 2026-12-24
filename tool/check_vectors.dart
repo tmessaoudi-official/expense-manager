@@ -33,6 +33,12 @@ Set<String> readBuilt(String list) => {
     if (line.split('#').first.trim() case final id when id.isNotEmpty) id,
 };
 
+/// What keeps a test, a file or the others of a file from running.
+const _switches = {
+  'skip', 'solo', 'testOn', 'onPlatform', 'markTestSkipped', //
+  'Skip', 'TestOn', 'OnPlatform',
+};
+
 final class _Tests extends RecursiveAstVisitor<void> {
   final Set<String> names = {};
   final List<String> problems = [];
@@ -55,16 +61,26 @@ final class _Tests extends RecursiveAstVisitor<void> {
 
   @override
   void visitNamedArgument(NamedArgument node) {
-    if (node.name.lexeme == 'skip') {
-      problems.add('a test is skipped: repair it or remove it');
-    }
+    _switch(node.name.lexeme);
     super.visitNamedArgument(node);
   }
 
   @override
   void visitAnnotation(Annotation node) {
-    if (node.name.name == 'Skip') problems.add('a test file is skipped');
+    _switch(node.name.name);
     super.visitAnnotation(node);
+  }
+
+  @override
+  void visitSimpleIdentifier(SimpleIdentifier node) {
+    if (node.name == 'markTestSkipped') _switch(node.name);
+    super.visitSimpleIdentifier(node);
+  }
+
+  void _switch(String name) {
+    if (_switches.contains(name)) {
+      problems.add('"$name" keeps a test from running: repair it or remove it');
+    }
   }
 }
 
@@ -72,15 +88,19 @@ List<String> checkVectors({
   required String spec,
   required Set<String> built,
   required Map<String, String> tests,
+  List<String> settings = const [],
 }) {
   final vectors = readVectors(spec);
   if (vectors.isEmpty) throw const FormatException('No vector in $chapter');
-  final problems = <String>[];
+  final problems = [
+    for (final path in settings) '$path can keep tests from running',
+  ];
   final tested = <String>{};
   tests.forEach((path, source) {
     final visitor = _Tests();
     parseString(content: source, path: path).unit.accept(visitor);
-    tested.addAll(visitor.names);
+    // The runner opens no other file.
+    if (path.endsWith('_test.dart')) tested.addAll(visitor.names);
     problems.addAll(visitor.problems.map((problem) => '$path: $problem'));
   });
   final wanted = <String>{};
@@ -116,6 +136,12 @@ void main() {
           if (entry is File && entry.path.endsWith('.dart'))
             entry.path: entry.readAsStringSync(),
     },
+    settings: [
+      for (final folder in ['test', ...testFolders])
+        if (File('$folder/../dart_test.yaml') case final file
+            when file.existsSync())
+          file.path,
+    ],
   )..forEach(stderr.writeln);
   stdout.writeln(
     'check_vectors: ${problems.length} problem(s), ${built.length} of '
