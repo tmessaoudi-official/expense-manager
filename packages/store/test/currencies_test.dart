@@ -30,9 +30,47 @@ DatedRate rate(
   ),
 );
 
+/// Counts what is sent to the database.
+final class Trips extends QueryInterceptor {
+  int count = 0;
+
+  Future<T> _one<T>(Future<T> trip) {
+    count++;
+    return trip;
+  }
+
+  @override
+  Future<List<Map<String, Object?>>> runSelect(
+    QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) => _one(super.runSelect(executor, statement, args));
+
+  @override
+  Future<int> runInsert(
+    QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) => _one(super.runInsert(executor, statement, args));
+
+  @override
+  Future<int> runUpdate(
+    QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) => _one(super.runUpdate(executor, statement, args));
+
+  @override
+  Future<void> runBatched(
+    QueryExecutor executor,
+    BatchedStatements statements,
+  ) => _one(super.runBatched(executor, statements));
+}
+
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   late StoreDatabase db;
+  late Trips trips;
   late Store store;
   late String paris;
   late String livret;
@@ -54,7 +92,8 @@ void main() {
   );
 
   setUp(() async {
-    db = StoreDatabase(NativeDatabase.memory());
+    trips = Trips();
+    db = StoreDatabase(NativeDatabase.memory().interceptWith(trips));
     addTearDown(db.close);
     store = Store(db);
     await store.identity.createOwner(owner, changeAt(0));
@@ -491,13 +530,104 @@ void main() {
       expect(await column('SELECT is_carried_forward FROM fx_rate'), [0, 0]);
     });
 
+    test('of a later day are not those of the day before', () async {
+      // On the 21st the table of the 18th is still the latest.
+      await store.rates.keep([
+        rate('EUR', 'TND', '3.3', 18, asked: 21),
+        rate('EUR', 'TND', '3.3', 18),
+      ], changeAt(1));
+      expect(await store.rates.on(december(20)), hasLength(1));
+      final id = await save(transfer(day: 20));
+      await store.rates.keep([rate('EUR', 'TND', '3.4', 21)], changeAt(2));
+      final read = (await store.entries.read(id))! as Transfer;
+      expect(
+        (read.reference!.day, read.reference!.value),
+        (december(18), Decimal.parse('3.3')),
+      );
+    });
+
+    test('of two banks are joined however far apart their last tables '
+        'are', () async {
+      await store.rates.keep([
+        rate('EUR', 'TND', '3', 1),
+        for (final day in [1, 20])
+          rate('EUR', 'USD', '1.5', day, provider: FxProvider.ecb),
+      ], changeAt(1));
+      final found = selectRate(
+        from: usd,
+        to: tnd,
+        rates: await store.rates.on(december(21)),
+        day: december(21),
+      );
+      expect((found!.day, found.value), (december(1), Decimal.fromInt(2)));
+    });
+
+    test('of years come in one go', () async {
+      final first = Day(2018, 1, 1);
+      final rates = [
+        for (var day = 0; day < 3000; day++)
+          DatedRate(
+            day: first.addDays(day),
+            rate: FxRate(
+              base: eur,
+              quote: tnd,
+              value: Decimal.parse('3.3'),
+              day: first.addDays(day),
+              provider: FxProvider.bct,
+            ),
+          ),
+      ];
+      // Not one by one: each trip to the database keeps the screens waiting.
+      trips.count = 0;
+      await store.rates.keep(rates, changeAt(1));
+      expect(trips.count, lessThan(20));
+      expect(await column('SELECT count(*) FROM fx_rate'), [3000]);
+    });
+
+    test('typed the other way round replace each other', () async {
+      await store.rates.type(
+        rate('TND', 'EUR', '0.5', 20, provider: FxProvider.user).rate,
+        changeAt(1),
+      );
+      await store.rates.type(
+        rate('EUR', 'TND', '3.35', 20, provider: FxProvider.user).rate,
+        changeAt(2),
+      );
+      final id = await save(
+        Payment(
+          accountId: paris,
+          day: december(20),
+          amount: Money.zero(eur),
+          splits: [Split(amount: Money.zero(eur))],
+          foreign: ForeignAmount(
+            original: Money(-33500, tnd),
+            status: FxStatus.unconverted,
+          ),
+        ),
+      );
+      final read = (await store.entries.read(id))! as Payment;
+      expect(read.amount, Money(-1000, eur));
+    });
+
+    test('kept while the clock was ahead do not stop the next ones', () async {
+      final ahead = Change(
+        at: DateTime.utc(2027, 12, 22),
+        today: Day(2027, 12, 22),
+        newId: changeAt(0).newId,
+      );
+      await store.rates.keep([rate('EUR', 'TND', '3.33', 18)], ahead);
+      await store.rates.keep([rate('EUR', 'TND', '3.32', 17)], changeAt(1));
+      final held = (await store.rates.held(changeAt(5).at)).single;
+      expect(held.fetchedAt, changeAt(1).at);
+    });
+
     test('held say what is left to ask', () async {
       await store.rates.keep([
         rate('EUR', 'TND', '3.33', 16),
         rate('EUR', 'TND', '3.33', 18, asked: 21),
       ], changeAt(1));
       await store.rates.type(rate('EUR', 'TND', '3', 20).rate, changeAt(5));
-      final held = (await store.rates.held()).single;
+      final held = (await store.rates.held(changeAt(9).at)).single;
       expect(held.provider, FxProvider.bct);
       expect((held.oldest, held.newest), (december(16), december(18)));
       expect(held.fetchedAt, now.add(const Duration(minutes: 1)));

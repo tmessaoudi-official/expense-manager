@@ -40,12 +40,17 @@ final class RateRepository {
         );
       });
 
-  /// What was fetched so far, one line for each pair.
-  Future<List<HeldRates>> held() async {
+  /// What was fetched so far, one line for each pair. A fetch later than [now]
+  /// was made while the clock was wrong, and does not count as one.
+  Future<List<HeldRates>> held(DateTime now) async {
     final (oldest, newest, fetched) = (
       _rates.publishedDate.min(),
       _rates.publishedDate.max(),
-      _rates.fetchedAt.max(),
+      _rates.fetchedAt.max(
+        filter: _rates.fetchedAt.isSmallerOrEqualValue(
+          now.millisecondsSinceEpoch,
+        ),
+      ),
     );
     final query = _db.selectOnly(_rates)
       ..addColumns([
@@ -63,7 +68,7 @@ final class RateRepository {
           oldest: Day.parse(row.read(oldest)!),
           newest: Day.parse(row.read(newest)!),
           fetchedAt: DateTime.fromMillisecondsSinceEpoch(
-            row.read(fetched)!,
+            row.read(fetched) ?? 0,
             isUtc: true,
           ),
         ),
@@ -75,25 +80,34 @@ final class RateRepository {
   /// is settled with them.
   Future<void> keep(List<DatedRate> rates, Change change) =>
       _db.transaction(() async {
-        for (final rate in rates) {
-          await _db.putRate(rate, change);
-        }
+        await _db.putRates(rates, change);
         await Settling(_db, change).all();
       });
 
   /// Keeps a rate the user typed for a day. It fills a gap (`ENG-013` rule 6).
-  Future<void> type(FxRate rate, Change change) => keep([
-    DatedRate(
-      day: rate.day,
-      rate: FxRate(
-        base: rate.base,
-        quote: rate.quote,
-        value: rate.value,
+  /// The last one typed for a day counts, whichever way round it was.
+  Future<void> type(FxRate rate, Change change) => _db.transaction(() async {
+    await (_db.delete(_rates)..where(
+          (row) =>
+              row.rateDate.equalsValue(rate.day) &
+              row.provider.equalsValue(FxProvider.user) &
+              row.base.equals(rate.quote.code) &
+              row.quote.equals(rate.base.code),
+        ))
+        .go();
+    await keep([
+      DatedRate(
         day: rate.day,
-        provider: FxProvider.user,
+        rate: FxRate(
+          base: rate.base,
+          quote: rate.quote,
+          value: rate.value,
+          day: rate.day,
+          provider: FxProvider.user,
+        ),
       ),
-    ),
-  ], change);
+    ], change);
+  });
 
   /// What converts an amount of [day], for `convert` and `estimate`.
   Future<List<FxRate>> on(Day day) => _db.ratesOn(day);
@@ -103,18 +117,19 @@ final class RateRepository {
 }
 
 extension Rates on StoreDatabase {
-  /// The latest tables of each pair on or before [day]. A few of them: two
-  /// pairs are only joined on a day both have.
+  /// The latest tables of each pair on or before [day], and those of the days
+  /// where another pair stops: two pairs are only joined on a day both have.
+  ///
+  /// A row of a later day may hold a table from before [day] while its own is
+  /// not out. It is left alone: that row will change.
   Future<List<FxRate>> ratesOn(Day day) async {
     final rows = await customSelect(
-      'SELECT r.* FROM fx_rate r JOIN '
-      '(SELECT provider, base, quote, max(published_date) AS latest '
-      "FROM fx_rate WHERE published_date <= ?1 AND rate_kind <> 'derived' "
-      'GROUP BY provider, base, quote) l '
-      'ON r.provider = l.provider AND r.base = l.base AND r.quote = l.quote '
-      'WHERE r.published_date <= ?1 '
-      "AND r.published_date >= date(l.latest, '-15 days') "
-      "AND r.rate_kind <> 'derived'",
+      'WITH known AS (SELECT * FROM fx_rate WHERE rate_date <= ?1 '
+      "AND published_date <= ?1 AND rate_kind <> 'derived'), "
+      'latest AS (SELECT DISTINCT max(published_date) AS day FROM known '
+      'GROUP BY provider, base, quote) '
+      'SELECT * FROM known r WHERE EXISTS (SELECT 1 FROM latest l '
+      "WHERE r.published_date BETWEEN date(l.day, '-15 days') AND l.day)",
       variables: [Variable('$day')],
       readsFrom: {fxRateTable},
     ).asyncMap(fxRateTable.mapFromRow).get();
@@ -132,39 +147,42 @@ extension Rates on StoreDatabase {
   );
 
   /// Writes the rate of a day over the one that is there, which keeps its
-  /// identifier, unless that one is from a newer table. Returns the identifier.
-  Future<String> putRate(DatedRate dated, Change change) async {
-    final DatedRate(:day, :rate) = dated;
-    final query = select(fxRateTable)
-      ..where(
-        (row) =>
-            row.rateDate.equalsValue(day) &
-            row.base.equals(rate.base.code) &
-            row.quote.equals(rate.quote.code) &
-            row.provider.equalsValue(rate.provider) &
-            row.rateKind.equalsValue(rate.kind),
-      );
-    final before = await query.getSingleOrNull();
-    if (before != null && before.publishedDate > rate.day) return before.id;
-    final id = before?.id ?? change.newId();
-    await into(fxRateTable).insertOnConflictUpdate(
-      FxRateRow(
-        id: id,
-        rateDate: day,
-        publishedDate: rate.day,
-        base: rate.base.code,
-        quote: rate.quote.code,
-        rate: '${rate.value}',
-        publishedValue: dated.printedValue?.toString(),
-        publishedUnit: dated.printedUnit,
-        provider: rate.provider,
-        rateKind: rate.kind,
-        fetchedAt: change.at,
-        isCarriedForward: dated.isCarriedForward,
+  /// identifier, unless that one is from a newer table.
+  Future<void> putRates(List<DatedRate> rates, Change change) => batch(
+    (batch) => batch.insertAll(
+      fxRateTable,
+      [
+        for (final DatedRate(:day, :rate, :printedValue, :printedUnit) in rates)
+          FxRateRow(
+            id: change.newId(),
+            rateDate: day,
+            publishedDate: rate.day,
+            base: rate.base.code,
+            quote: rate.quote.code,
+            rate: '${rate.value}',
+            publishedValue: printedValue?.toString(),
+            publishedUnit: printedUnit,
+            provider: rate.provider,
+            rateKind: rate.kind,
+            fetchedAt: change.at,
+            isCarriedForward: rate.day != day,
+          ),
+      ],
+      onConflict: DoUpdate<$FxRateTableTable, FxRateRow>.withExcluded(
+        (before, row) => FxRateTableCompanion.custom(
+          publishedDate: row.publishedDate,
+          rate: row.rate,
+          publishedValue: row.publishedValue,
+          publishedUnit: row.publishedUnit,
+          fetchedAt: row.fetchedAt,
+          isCarriedForward: row.isCarriedForward,
+        ),
+        target: fxRateTable.uniqueKeys.single.toList(),
+        where: (before, row) =>
+            row.publishedDate.isBiggerOrEqual(before.publishedDate),
       ),
-    );
-    return id;
-  }
+    ),
+  );
 
   /// The stored rate a conversion of [day] is measured against, null when none
   /// is known. One that takes two rates is stored as one.
@@ -177,15 +195,18 @@ extension Rates on StoreDatabase {
   }) async {
     final rate = selectRate(from: from, to: to, rates: rates, day: day);
     if (rate == null) return null;
-    final id =
-        rate.id ??
-        await putRate(
-          DatedRate(
-            day: day,
-            rate: FxRate.derived(rate, from: from, to: to),
-          ),
-          change,
-        );
-    return (id: id, rate: rate);
+    if (rate.id case final id?) return (id: id, rate: rate);
+    final derived = FxRate.derived(rate, from: from, to: to);
+    await putRates([DatedRate(day: day, rate: derived)], change);
+    final query = select(fxRateTable)
+      ..where(
+        (row) =>
+            row.rateDate.equalsValue(day) &
+            row.base.equals(from.code) &
+            row.quote.equals(to.code) &
+            row.provider.equalsValue(derived.provider) &
+            row.rateKind.equalsValue(derived.kind),
+      );
+    return (id: (await query.getSingle()).id, rate: rate);
   }
 }

@@ -162,7 +162,7 @@ void main() {
       expect(network.asked, hasLength(1));
       network.answer = ratesOf({'EURTND': '3.3353'}, ['2026-12-18']);
       await first.refresh();
-      expect(await store.rates.held(), hasLength(1));
+      expect(await store.rates.held(now), hasLength(1));
     });
 
     test('nobody publishes are asked once', () async {
@@ -171,7 +171,7 @@ void main() {
       await one.refresh();
       await one.refresh();
       expect(network.asked, hasLength(1));
-      expect(await store.rates.held(), isEmpty);
+      expect(await store.rates.held(now), isEmpty);
     });
 
     test('of a currency being typed come at once, back to its day', () async {
@@ -187,7 +187,7 @@ void main() {
         for (final asked in network.asked) asked.queryParameters['from'],
       ], everyElement('2026-11-10'));
       expect(network.asked, hasLength(3));
-      expect(await store.rates.held(), hasLength(3));
+      expect(await store.rates.held(now), hasLength(3));
     });
 
     test('settle what was waiting for them', () async {

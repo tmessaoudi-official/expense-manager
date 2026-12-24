@@ -107,7 +107,7 @@ final class RateRefresher {
     final (:currencies, :since) = await _store.rates.needed(today);
     final asked = ratesToAsk(
       inUse: {...currencies, ?also},
-      held: await _store.rates.held(),
+      held: await _store.rates.held(now.toUtc()),
       since: day != null && day < since ? day : since,
       now: now.toUtc(),
       today: today,
