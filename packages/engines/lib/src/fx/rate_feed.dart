@@ -92,6 +92,10 @@ const _overlap = 7;
 /// The longest silence of a central bank, holidays included.
 const _margin = 10;
 
+/// The Tunisian bank's first table at the service is of 23 December 2004.
+/// Looking further back would ask for the whole history again and again.
+final _firstDay = Day(2005, 1, 3);
+
 /// What to ask the service now (`ENG-013` rules 2 and 5). [since] is the first
 /// day a rate is needed for.
 List<RateRequest> ratesToAsk({
@@ -101,7 +105,13 @@ List<RateRequest> ratesToAsk({
   required DateTime now,
   required Day today,
 }) {
-  final published = _lastPublication(now.toUtc());
+  final published = lastPublication(now);
+  // Nothing is published yet for a day to come.
+  final first = since > today
+      ? today
+      : since < _firstDay
+      ? _firstDay
+      : since;
   final requests = <String, RateRequest>{};
   for (final (:provider, :base, :quote) in _pairs(inUse)) {
     final known = held
@@ -113,8 +123,8 @@ List<RateRequest> ratesToAsk({
         )
         .firstOrNull;
     final Day from;
-    if (known == null || known.oldest > since) {
-      from = since.addDays(-_margin);
+    if (known == null || known.oldest > first) {
+      from = first.addDays(-_margin);
     } else if (known.fetchedAt.isBefore(published)) {
       from = known.newest.addDays(-_overlap);
     } else {
@@ -168,7 +178,10 @@ List<({FxProvider provider, Currency base, Currency quote})> _pairs(
   ];
 }
 
-DateTime _lastPublication(DateTime now) {
+/// When the last tables came out, seen from [at]. What was asked since then has
+/// nothing new to say.
+DateTime lastPublication(DateTime at) {
+  final now = at.toUtc();
   var moment = DateTime.utc(now.year, now.month, now.day, _publicationHour);
   while (moment.isAfter(now) || moment.weekday > DateTime.friday) {
     moment = moment.subtract(const Duration(days: 1));
@@ -199,6 +212,11 @@ List<DatedRate> readRates(RateRequest request, String answer) {
   ];
 }
 
+/// Short enough to be computed with: "1e1000000" is a number too.
+final _figure = RegExp(r'^\d{1,20}(\.\d{1,30})?([eE][+-]?\d{1,2})?$');
+final Decimal _least = Decimal.parse('1e-12');
+final Decimal _most = Decimal.parse('1e12');
+
 FxRate _read(RateRequest request, Object? row) {
   if (row case {
     'date': final String date,
@@ -207,13 +225,14 @@ FxRate _read(RateRequest request, Object? row) {
     'rate': final String rate,
   }) {
     final day = Day.parse(date);
-    final value = Decimal.tryParse(rate);
+    final value = _figure.hasMatch(rate) ? Decimal.parse(rate) : null;
     final asked = request.quotes.where((q) => q.code == quote).firstOrNull;
     if (base == request.base.code &&
         asked != null &&
         day <= request.to &&
         value != null &&
-        value > Decimal.zero) {
+        value >= _least &&
+        value <= _most) {
       return FxRate(
         base: request.base,
         quote: asked,

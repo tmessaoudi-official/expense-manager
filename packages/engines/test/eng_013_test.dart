@@ -153,6 +153,31 @@ void main() {
       }
     });
 
+    test('with an absurd rate is refused before it is computed', () {
+      final request = RateRequest(
+        provider: FxProvider.bct,
+        base: Currency.of('EUR'),
+        quotes: [Currency.of('TND')],
+        from: _d('2026-12-08'),
+        to: _d('2026-12-22'),
+      );
+      for (final rate in [
+        '1e1000000',
+        '1e30',
+        '1e-30',
+        '1${'0' * 5000}',
+        '0.${'3' * 5000}',
+      ]) {
+        expect(
+          () => readRates(
+            request,
+            '[{"date":"2026-12-18","base":"EUR","quote":"TND","rate":$rate}]',
+          ),
+          throwsFormatException,
+        );
+      }
+    });
+
     test('carries each currency forward by itself', () {
       final rows = readRates(
         _ask('EUR', ['USD', 'CHF'], provider: FxProvider.ecb),
@@ -280,6 +305,25 @@ void main() {
     test('from a week before the last one held, for tables that come late', () {
       final asked = plan('EUR TND', held: [held(DateTime.utc(2026, 12, 18))]);
       expect('${asked.single}', 'bct EUR>TND 2026-12-11..2026-12-22');
+    });
+
+    test('for a day to come nothing later than today is asked', () {
+      expect(
+        '${plan('EUR TND', since: '2027-01-20').single}',
+        'bct EUR>TND 2026-12-12..2026-12-22',
+      );
+    });
+
+    test('not again for days before the first table there is', () {
+      final evening = DateTime.utc(2026, 12, 22, 17);
+      expect(
+        plan(
+          'EUR TND',
+          since: '1998-03-02',
+          held: [held(evening, oldest: '2004-12-23')],
+        ),
+        isEmpty,
+      );
     });
 
     test('older days are asked at once, ten days early', () {

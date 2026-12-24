@@ -1,4 +1,8 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:engines/engines.dart';
+import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/platform/rate_client.dart';
 import 'package:expense_manager/rates/rates.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,6 +28,40 @@ RateRequest request({
   from: Day(2026, 12, 8),
   to: Day(2026, 12, 22),
 );
+
+/// Takes the question and never answers.
+final class _Silent extends BaseClient {
+  bool isCut = false;
+
+  @override
+  Future<StreamedResponse> send(BaseRequest request) {
+    final trigger = (request as Abortable).abortTrigger!;
+    unawaited(trigger.then((_) => isCut = true));
+    return Completer<StreamedResponse>().future;
+  }
+}
+
+/// Answers without an end.
+final class _Endless extends BaseClient {
+  int sent = 0;
+  bool isCut = false;
+
+  @override
+  Future<StreamedResponse> send(BaseRequest request) async {
+    Stream<List<int>> body() async* {
+      try {
+        while (sent < 64 << 20) {
+          sent += 1 << 20;
+          yield List.filled(1 << 20, 0x20);
+        }
+      } finally {
+        isCut = true;
+      }
+    }
+
+    return StreamedResponse(body(), 200);
+  }
+}
 
 void main() {
   group('the door', () {
@@ -83,8 +121,12 @@ void main() {
       Future<RateAnswer> answered(Future<Response> Function(Uri) answer) =>
           RateClient(RecordingNetwork()..answer = answer).ask(request());
       expect(
+        await answered((_) => throw const HandshakeException('who?')),
+        isA<NoConnection>(),
+      );
+      expect(
         await RateClient(RecordingNetwork()).ask(request()),
-        isA<NoAnswer>(),
+        isA<NoConnection>(),
       );
       for (final (status, body) in [
         (302, ''),
@@ -105,6 +147,26 @@ void main() {
         isA<NoProvider>(),
       );
     });
+
+    testWidgets('that stays silent is given up, and cut', (tester) async {
+      final network = _Silent();
+      RateAnswer? answer;
+      unawaited(
+        RateClient(network).ask(request()).then((given) => answer = given),
+      );
+      await tester.pump(const Duration(seconds: 19));
+      expect((answer, network.isCut), (null, false));
+      await tester.pump(const Duration(seconds: 2));
+      expect(answer, isA<NoConnection>());
+      expect(network.isCut, isTrue);
+    });
+
+    test('whose answer never ends is cut', () async {
+      final network = _Endless();
+      expect(await RateClient(network).ask(request()), isA<NoAnswer>());
+      expect(network.sent, lessThan(20 << 20));
+      expect(network.isCut, isTrue);
+    });
   });
 
   group('the rates', () {
@@ -116,7 +178,8 @@ void main() {
       store: store,
       client: RateClient(network),
       clock: () => now,
-      change: testChange,
+      change: () =>
+          Change(at: now.toUtc(), today: dayOf(now), newId: testChange().newId),
     );
 
     setUp(() async {
@@ -163,6 +226,76 @@ void main() {
       network.answer = ratesOf({'EURTND': '3.3353'}, ['2026-12-18']);
       await first.refresh();
       expect(await store.rates.held(now), hasLength(1));
+    });
+
+    Future<void> buyIn(List<String> codes) async {
+      final account =
+          (await store.accounts.watchBalances(testDay).first).first.account;
+      await store.entries.save([
+        for (final code in codes)
+          Payment(
+            accountId: account.id!,
+            day: Day(2026, 12, 18),
+            amount: Money.zero(eur),
+            splits: [Split(amount: Money.zero(eur))],
+            foreign: ForeignAmount(
+              original: Money(-33353, Currency.of(code)),
+              status: FxStatus.unconverted,
+            ),
+          ),
+      ], testChange());
+    }
+
+    test('are asked for once when there is no connection, whatever the '
+        'currencies', () async {
+      await buyIn(['USD', 'MAD', 'CHF']);
+      await refresher().refresh();
+      expect(network.asked, hasLength(1));
+    });
+
+    test('that came stay when a later question breaks', () async {
+      await buyIn(['TND', 'USD']);
+      final good = ratesOf({'EURTND': '3.3353'}, ['2026-12-18']);
+      network.answer = (address) async => network.asked.length > 1
+          // What a hotel does before one has signed in.
+          ? throw const HandshakeException('not who it says')
+          : await good(address);
+      await refresher().refresh();
+      expect(network.asked, hasLength(2));
+      final listed = await store.entries.watchLatest(limit: 99).first;
+      expect(
+        [
+          for (final entry in listed)
+            if (entry case Payment(:final foreign?)) foreign.status.name,
+        ]..sort(),
+        ['estimated', 'unconverted'],
+      );
+    });
+
+    test('of one bank are asked when another one answers '
+        'nonsense', () async {
+      await buyIn(['TND', 'USD']);
+      network.answer = (_) async => Response('busy', 503);
+      await refresher().refresh();
+      expect(network.asked, hasLength(3));
+    });
+
+    test('are asked again in the evening by an app that stayed '
+        'open', () async {
+      // In the morning the table of yesterday is not out yet.
+      network.answer = ratesOf({'EURTND': '3.3353'}, ['2026-12-18']);
+      final open = refresher();
+      for (final (day, hour, minute, questions) in [
+        (21, 9, 0, 1),
+        (22, 9, 0, 2),
+        (22, 9, 30, 2),
+        (22, 17, 0, 3),
+        (22, 17, 30, 3),
+      ]) {
+        now = DateTime.utc(2026, 12, day, hour, minute);
+        await open.refresh();
+        expect(network.asked, hasLength(questions), reason: '$now');
+      }
     });
 
     test('nobody publishes are asked once', () async {

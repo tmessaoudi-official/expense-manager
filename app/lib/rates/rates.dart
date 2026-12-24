@@ -89,8 +89,9 @@ final class RateRefresher {
   final DateTime Function() _clock;
   final Change Function() _change;
 
-  /// What was answered since the app started. It is not asked twice.
-  final Set<String> _answered = {};
+  /// When each question was answered since the app started. It is asked again
+  /// once new tables are out, and not before.
+  final Map<String, DateTime> _answered = {};
   Future<void> _last = Future.value();
 
   /// [also] is a currency of an entry that is still being typed, for [day].
@@ -113,16 +114,22 @@ final class RateRefresher {
       today: today,
     );
     for (final request in asked) {
-      if (_answered.contains('$request')) continue;
+      if (_answered['$request'] case final before?
+          when !before.isBefore(lastPublication(now)) && !before.isAfter(now)) {
+        continue;
+      }
       switch (await _client.ask(request)) {
         case Rates(:final rates):
           await _store.rates.keep(rates, _change());
-          _answered.add('$request');
+          _answered['$request'] = now;
         case NoProvider():
-          _answered.add('$request');
+          _answered['$request'] = now;
         case NoAnswer():
-          // No connection for one is no connection for the others.
+          // This one only: another bank may answer.
           break;
+        case NoConnection():
+          // Nor for the others. Each would be waited for in turn.
+          return;
       }
     }
   }

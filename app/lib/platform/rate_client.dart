@@ -1,4 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io' show IOException;
+import 'dart:typed_data' show BytesBuilder;
 
 import 'package:engines/engines.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -55,7 +58,12 @@ final class NoProvider extends RateAnswer {
   const new();
 }
 
-/// No connection, or an answer that makes no sense. Another day, perhaps.
+/// The service was not reached: the next question would not reach it either.
+final class NoConnection extends RateAnswer {
+  const new();
+}
+
+/// An answer that makes no sense. Another day, perhaps.
 final class NoAnswer extends RateAnswer {
   const new();
 }
@@ -67,21 +75,43 @@ final class RateClient {
 
   static const _patience = Duration(seconds: 20);
 
+  /// Twenty years of one bank are a third of a mebibyte.
+  static const int _room = 8 << 20;
+
   Future<RateAnswer> ask(RateRequest request) async {
+    // Waiting no longer does not stop a request: this does.
+    final cut = Completer<void>();
     try {
-      final answer = await _network.get(addressOf(request)).timeout(_patience);
-      return switch (answer.statusCode) {
-        200 => Rates(readRates(request, answer.body)),
+      final (:status, :body) = await _get(
+        AbortableRequest('GET', addressOf(request), abortTrigger: cut.future),
+      ).timeout(_patience);
+      return switch (status) {
+        200 => Rates(readRates(request, body)),
         422 => const NoProvider(),
         _ => const NoAnswer(),
       };
     } on ClientException {
-      return const NoAnswer();
+      return const NoConnection();
     } on TimeoutException {
-      return const NoAnswer();
+      return const NoConnection();
+    } on IOException {
+      // An encrypted connection that is refused is no ClientException.
+      return const NoConnection();
     } on FormatException {
       return const NoAnswer();
+    } finally {
+      cut.complete();
     }
+  }
+
+  Future<({int status, String body})> _get(BaseRequest request) async {
+    final answer = await _network.send(request);
+    final bytes = BytesBuilder(copy: false);
+    await for (final part in answer.stream) {
+      bytes.add(part);
+      if (bytes.length > _room) throw const FormatException('Far too long');
+    }
+    return (status: answer.statusCode, body: utf8.decode(bytes.takeBytes()));
   }
 
   /// Currencies, a provider and days: nothing else ever leaves the phone.
