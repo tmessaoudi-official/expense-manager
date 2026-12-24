@@ -43,6 +43,7 @@ void main() {
       'Text(texts.tabHome);',
       "read('language'); // not shown: the key of a setting",
       "// Text('Home')",
+      r"text.replaceAll(RegExp(r'(?<=\d)'), ' ');",
     ]) {
       expect(_check(line), isEmpty, reason: line);
     }

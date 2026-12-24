@@ -61,6 +61,12 @@ final class _Visitor extends RecursiveAstVisitor<void> {
   @override
   void visitPartOfDirective(PartOfDirective node) {}
 
+  /// A pattern looks for a text and shows none.
+  @override
+  void visitMethodInvocation(MethodInvocation node) {
+    if (node.methodName.name != 'RegExp') super.visitMethodInvocation(node);
+  }
+
   @override
   void visitSimpleStringLiteral(SimpleStringLiteral node) =>
       _text(node, node.value);
