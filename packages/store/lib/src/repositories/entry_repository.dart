@@ -333,6 +333,7 @@ final class EntryRepository {
       source: row.source,
       fees: fees,
       feeOfId: row.feeOfId,
+      country: row.jurisdictionOverride,
       foreign: row.originalCurrency == null
           ? null
           : ForeignAmount(
@@ -455,6 +456,7 @@ final class _Writer {
       payeeId: Value(await _payee(entry.payee)),
       descriptionRaw: Value(entry.rawText),
       status: Value(entry.status),
+      jurisdictionOverride: Value(_elsewhere(entry)),
       originalAmountMinor: Value(foreign?.original.minor),
       originalCurrency: Value(foreign?.original.currency.code),
       fxStatus: Value(foreign?.status ?? FxStatus.none),
@@ -666,6 +668,19 @@ final class _Writer {
       throw const EntryRefused({EntryProblem.mixedCurrencies});
     }
   }
+
+  /// The country of a purchase when it is not the one of its account, so that
+  /// the others follow an account whose country is corrected.
+  String? _elsewhere(Payment entry) {
+    final country = entry.country;
+    if (country == null) return null;
+    if (!_countryCode.hasMatch(country)) {
+      throw ArgumentError.value(country, 'country', 'two capital letters');
+    }
+    return country == _accounts[entry.accountId]!.jurisdiction ? null : country;
+  }
+
+  static final _countryCode = RegExp(r'^[A-Z]{2}$');
 
   TransactionTableCompanion _shared(Entry entry) => TransactionTableCompanion(
     note: Value(_text(entry.note)),

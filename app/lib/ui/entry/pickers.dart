@@ -73,6 +73,26 @@ Future<String?> pickAccount(
   ),
 );
 
+/// Where a purchase was made, or null when nothing was picked.
+Future<Place?> pickPlace(BuildContext context, {required Place selected}) =>
+    _sheet(
+      context,
+      ListView(
+        shrinkWrap: true,
+        children: [
+          for (final place in Place.values)
+            Builder(
+              builder: (context) => ListTile(
+                title: Text(context.placeName(place)),
+                selected: place == selected,
+                trailing: place == selected ? const Icon(Icons.check) : null,
+                onTap: () => Navigator.of(context).pop(place),
+              ),
+            ),
+        ],
+      ),
+    );
+
 /// The identifier of the category picked among [kinds], or null.
 Future<String?> pickCategory(
   BuildContext context, {

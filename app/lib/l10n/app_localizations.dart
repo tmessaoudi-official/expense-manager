@@ -479,6 +479,12 @@ abstract class AppLocalizations {
   /// **'Pays'**
   String get accountCountry;
 
+  /// Button of the form: the country a purchase was made in.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pays : {country}'**
+  String spentIn(String country);
+
   /// A country.
   ///
   /// In fr, this message translates to:

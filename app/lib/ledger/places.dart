@@ -1,11 +1,11 @@
 import 'package:engines/engines.dart';
 
 /// Where an account can be. The app knows something about France and Tunisia;
-/// any other country is "ZZ", the code ISO 3166 leaves to its users.
+/// any other country is [otherCountry].
 enum Place {
   france('FR'),
   tunisia('TN'),
-  other('ZZ');
+  other(otherCountry);
 
   new(this.code);
 

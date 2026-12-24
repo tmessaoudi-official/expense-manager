@@ -59,6 +59,7 @@ final class EntryForm {
     this.day,
     this.note = '',
     this.tags = const {},
+    this.country,
     this.saved,
   });
 
@@ -91,6 +92,7 @@ final class EntryForm {
                 ),
             ],
       payee: entry.payee ?? '',
+      country: entry.country,
       day: entry.day,
       note: entry.note ?? '',
       tags: entry.tags,
@@ -145,6 +147,7 @@ final class EntryForm {
         payee: json['payee']! as String,
         day: Day.parse(day) == today ? null : Day.parse(day),
         note: json['note']! as String,
+        country: json['country'] as String?,
         tags: {...(json['tags']! as List).cast<String>()},
       );
       // Whatever is wrong with it, an unreadable draft is no draft.
@@ -200,6 +203,9 @@ final class EntryForm {
   final String note;
   final Set<String> tags;
 
+  /// Where the money was spent, when the user said so (`CUR-006`).
+  final String? country;
+
   /// The entry being changed, null for a new one.
   final Entry? saved;
 
@@ -213,6 +219,7 @@ final class EntryForm {
       parts.isEmpty &&
       payee.trim().isEmpty &&
       note.trim().isEmpty &&
+      country == null &&
       tags.isEmpty;
 
   /// What [read] gives back. [today] is the day it is typed on.
@@ -235,6 +242,7 @@ final class EntryForm {
     'day': day?.toString(),
     'on': '$today',
     'note': note,
+    'country': country,
     'tags': [...tags],
   });
 
@@ -394,6 +402,7 @@ final class EntryForm {
       foreign: settled?.foreign,
       fees: fees,
       feeOfId: before?.feeOfId,
+      country: country,
       payee: payee,
       note: note,
       tags: tags,
@@ -545,6 +554,7 @@ final class EntryForm {
     Day? Function()? day,
     String? note,
     Set<String>? tags,
+    String? Function()? country,
   }) => EntryForm(
     kind: kind ?? this.kind,
     amount: amount ?? this.amount,
@@ -561,6 +571,7 @@ final class EntryForm {
     day: day == null ? this.day : day(),
     note: note ?? this.note,
     tags: tags ?? this.tags,
+    country: country == null ? this.country : country(),
     saved: saved,
   );
 
@@ -580,5 +591,6 @@ final class EntryForm {
     payee: payee,
     note: note,
     tags: tags,
+    country: country,
   );
 }

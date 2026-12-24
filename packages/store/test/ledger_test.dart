@@ -83,6 +83,44 @@ void main() {
       account.name: balance.minor,
   };
 
+  test('the country of a purchase is kept when it is not the one of its '
+      'account (CUR-006)', () async {
+    final paris = await account('Paris');
+    Future<(String?, Object?)> country(String id) async => (
+      (await store.entries.read(id))! is Payment
+          ? ((await store.entries.read(id))! as Payment).country
+          : null,
+      (await column(
+        'SELECT jurisdiction_override FROM "transaction" '
+        "WHERE id = '$id'",
+      )).single,
+    );
+    Payment paid(String? country, {String? id}) => Payment(
+      id: id,
+      accountId: paris,
+      day: march(3),
+      amount: Money(-1000, eur),
+      splits: [Split(amount: Money(-1000, eur))],
+      country: country,
+    );
+    final id = await save(paid('TN'));
+    expect(await country(id), ('TN', 'TN'));
+    // The country of the account is no other country: nothing is written, and
+    // the purchase follows the account.
+    await save(paid('FR', id: id), 3);
+    expect(await country(id), (null, null));
+    await save(paid('TN', id: id), 4);
+    await save(paid(null, id: id), 5);
+    expect(await country(id), (null, null));
+    for (final wrong in ['', 'F', 'FRA', 'fr']) {
+      await expectLater(
+        save(paid(wrong), 6),
+        throwsA(isA<ArgumentError>()),
+        reason: wrong,
+      );
+    }
+  });
+
   test('a month of invented transactions gives the right balance on every '
       'account at every date', () async {
     final ids = <String, String>{};

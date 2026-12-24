@@ -4,6 +4,7 @@ import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/entry_form.dart';
 import 'package:expense_manager/ledger/entry_memory.dart';
 import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/ledger/places.dart';
 import 'package:expense_manager/rates/rates.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/accounts/account_form.dart';
@@ -846,6 +847,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     final texts = context.texts;
     final currency = form.currencyOn(account);
     final fee = form.fee.money(account.currency);
+    final place = Place.of(form.country ?? account.country);
     if (!_showsMore) {
       return Align(
         alignment: AlignmentDirectional.centerStart,
@@ -896,6 +898,23 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
                     start: form.fee,
                   );
                   if (typed != null) _change(_form!.copyWith(fee: typed));
+                },
+              ),
+            if (form.kind != EntryKind.transfer)
+              ActionChip(
+                avatar: const Icon(Icons.place_outlined, size: 18),
+                label: Text(texts.spentIn(context.placeName(place))),
+                onPressed: () async {
+                  final picked = await pickPlace(context, selected: place);
+                  if (picked == null) return;
+                  _change(
+                    _form!.copyWith(
+                      // The one of the account is not another one.
+                      country: () => picked == Place.of(account.country)
+                          ? null
+                          : picked.code,
+                    ),
+                  );
                 },
               ),
             for (final tag in form.tags)

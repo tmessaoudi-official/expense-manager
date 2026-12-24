@@ -64,6 +64,7 @@
   "accountOnBudget": "Count in what I can spend",
   "accountOnBudgetHelp": "Turn it off for savings you do not touch.",
   "accountCountry": "Country",
+  "spentIn": "Country: {country}",
   "countryFrance": "France",
   "countryTunisia": "Tunisia",
   "countryOther": "Other",

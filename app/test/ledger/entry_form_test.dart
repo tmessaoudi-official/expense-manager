@@ -55,6 +55,28 @@ void main() {
     expect((entryOf(late) as Payment).occurredAt, isNull);
   });
 
+  test('the country of a purchase is kept, changed and drafted (CUR-006)', () {
+    final form = EntryForm(
+      kind: EntryKind.expense,
+      amount: typed(1450),
+      accountId: 'courant',
+      country: 'TN',
+    );
+    final spent = entryOf(form) as Payment;
+    expect(spent.country, 'TN');
+    expect(EntryForm.of(spent).country, 'TN');
+    expect(form.duplicate().country, 'TN');
+    expect(form.withAccount(accounts['dinars']!).country, 'TN');
+    final back = EntryForm.read(form.toDraft(today: today), today: today)!;
+    expect(back.country, 'TN');
+    expect(form.copyWith(country: () => null).country, isNull);
+    // A draft of the version before has none.
+    expect(
+      (entryOf(form.copyWith(country: () => null)) as Payment).country,
+      isNull,
+    );
+  });
+
   test('says what is missing, one thing at a time', () {
     var form = const EntryForm(kind: EntryKind.expense);
     expect(form.gap(accounts), FormGap.account);

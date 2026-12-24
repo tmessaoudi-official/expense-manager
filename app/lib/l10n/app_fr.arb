@@ -274,6 +274,15 @@
   "@accountCountry": {
     "description": "Above the countries of an account."
   },
+  "spentIn": "Pays : {country}",
+  "@spentIn": {
+    "description": "Button of the form: the country a purchase was made in.",
+    "placeholders": {
+      "country": {
+        "type": "String"
+      }
+    }
+  },
   "countryFrance": "France",
   "@countryFrance": {
     "description": "A country."

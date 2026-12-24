@@ -216,6 +216,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accountCountry => 'Country';
 
   @override
+  String spentIn(String country) {
+    return 'Country: $country';
+  }
+
+  @override
   String get countryFrance => 'France';
 
   @override

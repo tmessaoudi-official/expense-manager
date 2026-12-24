@@ -262,11 +262,7 @@ class _AccountFormState extends ConsumerState<AccountForm> with SavingForm {
                           for (final place in Place.values)
                             ChoiceChip(
                               showCheckmark: false,
-                              label: Text(switch (place) {
-                                Place.france => texts.countryFrance,
-                                Place.tunisia => texts.countryTunisia,
-                                Place.other => texts.countryOther,
-                              }),
+                              label: Text(context.placeName(place)),
                               selected: place == _where,
                               onSelected: (_) => touch(() => _place = place),
                             ),

@@ -124,6 +124,7 @@ final class Payment extends Entry {
     this.status = EntryStatus.pending,
     this.foreign,
     this.feeOfId,
+    this.country,
   });
 
   final String accountId;
@@ -145,6 +146,10 @@ final class Payment extends Entry {
 
   /// The entry this one is a fee of.
   final String? feeOfId;
+
+  /// Where the money was spent, as two letters. Null in the country of the
+  /// account (`CUR-006`).
+  final String? country;
 
   /// What the parts do not cover yet. The form saves at zero only.
   Money get leftToAssign => splits.fold(amount, (left, s) => left - s.amount);

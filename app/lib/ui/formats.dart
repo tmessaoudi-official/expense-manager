@@ -1,6 +1,7 @@
 import 'package:engines/engines.dart';
 import 'package:expense_manager/l10n/app_localizations.dart';
 import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/ledger/places.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
@@ -8,6 +9,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:store/store.dart';
 
 extension Formats on BuildContext {
+  String placeName(Place place) => switch (place) {
+    Place.france => texts.countryFrance,
+    Place.tunisia => texts.countryTunisia,
+    Place.other => texts.countryOther,
+  };
+
   AppLocalizations get texts => AppLocalizations.of(this);
 
   /// `fr` or `en`.

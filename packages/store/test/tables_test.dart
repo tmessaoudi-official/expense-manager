@@ -76,6 +76,21 @@ void main() {
     });
   });
 
+  test('the rule packs are there: France on, Tunisia empty and off', () async {
+    final packs = await db.select(db.rulePackTable).get();
+    expect(
+      {for (final pack in packs) pack.country: pack.isEnabled},
+      {'FR': true, 'TN': false},
+    );
+    expect(await column('SELECT count(*) FROM parameter_value'), [0]);
+    await db.customStatement('UPDATE rule_pack SET is_enabled = 1');
+    await refreshReferenceRows(db);
+    expect(
+      await column("SELECT is_enabled FROM rule_pack WHERE country = 'TN'"),
+      [0],
+    );
+  });
+
   group('the tables refuse', () {
     Future<void> refused(String sql) async {
       await expectLater(

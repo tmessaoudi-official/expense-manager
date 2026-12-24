@@ -111,6 +111,19 @@ void main() {
     );
   });
 
+  testWidgets('a purchase says in which country it was made', (tester) async {
+    final store = await showApp(tester, ledger: fillTravels);
+    await add(tester);
+    await type(tester, '12');
+    await tapAndSettle(tester, find.text('Plus'));
+    // The one of the account until the user says otherwise.
+    await tapAndSettle(tester, chip('Pays\u00a0: France'));
+    await tapAndSettle(tester, find.text('Tunisie'));
+    expect(chip('Pays\u00a0: Tunisie'), findsOneWidget);
+    await save(tester);
+    expect((await newest<Payment>(tester, store)).country, 'TN');
+  });
+
   testWidgets('without a rate the cost is unknown, never zero', (tester) async {
     await showApp(tester, ledger: fillLedger);
     await add(tester);

@@ -2,7 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:engines/engines.dart';
 import 'package:store/src/database.dart';
 
-/// Brings the currency tables to what this version of the app ships. A new app
+/// Brings the shipped tables to what this version of the app holds. A new app
 /// can bring a new list without any new table, so this runs at every opening. A
 /// currency that left the list stays: an account may still use it.
 Future<void> refreshReferenceRows(StoreDatabase db) async {
@@ -10,6 +10,8 @@ Future<void> refreshReferenceRows(StoreDatabase db) async {
   await _refresh(db, db.currencyTable, currencies, _currencies());
   final formats = await db.select(db.currencyFormatTable).get();
   await _refresh(db, db.currencyFormatTable, formats, _formats());
+  final packs = await db.select(db.rulePackTable).get();
+  await _refresh(db, db.rulePackTable, packs, _packs());
 }
 
 Future<void> _refresh<T extends Table, R extends Insertable<R>>(
@@ -39,6 +41,15 @@ Iterable<CurrencyRow> _currencies() => Currency.all.map(
     isAccountable: currency.isAccountable,
     isoListVersion: Currency.isoListVersion,
     cldrVersion: Currency.cldrVersion,
+  ),
+);
+
+Iterable<RulePackRow> _packs() => shippedRulePacks.map(
+  (pack) => RulePackRow(
+    country: pack.country,
+    version: pack.version,
+    validFrom: pack.validFrom,
+    isEnabled: pack.isEnabled,
   ),
 );
 
