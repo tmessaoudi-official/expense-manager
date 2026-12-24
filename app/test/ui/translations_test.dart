@@ -47,6 +47,18 @@ void main() {
     }
   });
 
+  // CUR-005 acceptance 2: no way to convert is ranked, and no day is advised.
+  test('no text says where or when to convert', () {
+    final advice = RegExp(
+      'le mieux|meilleur|moins cher|avantageux|bon moment|attend(?:ez|re)|'
+      r'\bbest\b|cheap|good time|when to|\bwait\b',
+      caseSensitive: false,
+    );
+    for (final text in [...french.values, ...english.values]) {
+      expect(text, isNot(contains(advice)));
+    }
+  });
+
   test('typography: curly apostrophes, and French spaces that hold', () {
     for (final text in [...french.values, ...english.values]) {
       expect(text, isNot(contains("'")));
