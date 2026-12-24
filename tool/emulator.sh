@@ -11,18 +11,20 @@ export ANDROID_AVD_HOME
 
 "$tools/sdkmanager" --install emulator "$image" >/dev/null
 echo no | "$tools/avdmanager" create avd --force --name "minimum$level" --package "$image" >/dev/null
-"$ANDROID_HOME/emulator/emulator" -avd "minimum$level" -no-window -no-audio -no-boot-anim -no-snapshot \
+"$ANDROID_HOME/emulator/emulator" -avd "minimum$level" -no-window -no-audio -no-boot-anim -no-snapshot -show-kernel \
   -gpu swiftshader_indirect >emulator.log 2>&1 &
 emulator=$!
 trap 'kill "$emulator" 2>/dev/null || true' EXIT # it may have stopped by itself, which is reported below
 
-if ! timeout 60 "$adb" wait-for-device; then
-  cat emulator.log
+if ! timeout 240 "$adb" wait-for-device; then
+  "$adb" devices -l
+  tail -n 200 emulator.log
   die "The emulator did not start."
 fi
+echo "The emulator answers after $SECONDS s"
 # shellcheck disable=SC2016
 timeout 300 "$adb" shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
-echo "Android $("$adb" shell getprop ro.build.version.release) is up"
+echo "Android $("$adb" shell getprop ro.build.version.release) is up after $SECONDS s"
 
 aapt2=$(find "$ANDROID_HOME/build-tools" -name aapt2 | sort -V | tail -n 1)
 name=$("$aapt2" dump packagename "$apk")
