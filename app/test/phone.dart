@@ -47,7 +47,8 @@ Change testChange() => Change(
 
 /// Shows the app as if the ledger were in the state [view]. An open one is in
 /// memory, and holds what [ledger] writes in it. The app killed and started
-/// again is given the [store] it had.
+/// again is given the [store] it had. The [clock] stands still unless the test
+/// moves it.
 Future<Store> showApp(
   WidgetTester tester, {
   StartView view = StartView.ready,
@@ -58,6 +59,7 @@ Future<Store> showApp(
   Future<void> Function(Store)? ledger,
   Store? store,
   RecordingNetwork? network,
+  DateTime Function()? clock,
   List<Override> overrides = const [],
 }) async {
   tester.view
@@ -94,7 +96,7 @@ Future<Store> showApp(
       overrides: [
         startViewProvider.overrideWithValue(view),
         storeProvider.overrideWithValue(opened),
-        clockProvider.overrideWithValue(() => testNow),
+        clockProvider.overrideWithValue(clock ?? () => testNow),
         networkProvider.overrideWithValue(network ?? RecordingNetwork()),
         languageProvider.overrideWith((ref) async* {
           yield Language.system;

@@ -54,3 +54,54 @@ Future<void> findAndTap(WidgetTester tester, Finder finder) async {
   );
   await tapAndSettle(tester, finder);
 }
+
+/// Whatever the spaces: those of an amount do not break.
+Finder says(String text) => find.byWidgetPredicate(
+  (widget) =>
+      widget is Text &&
+      (widget.data ?? '')
+          .replaceAll(RegExp('[\u00a0\u202f]'), ' ')
+          .contains(text),
+  description: 'a text that holds "$text"',
+);
+
+Future<void> add(WidgetTester tester) =>
+    tapAndSettle(tester, find.byTooltip('Ajouter'));
+
+Future<void> pick(WidgetTester tester, String currency) async {
+  await tapAndSettle(tester, chip('EUR'));
+  await pickInList(tester, currency);
+}
+
+/// Searches a currency where one is picked, and takes it.
+Future<void> pickInList(WidgetTester tester, String currency) async {
+  await tester.enterText(find.byType(TextField).last, currency);
+  await tester.pumpAndSettle();
+  await tapAndSettle(tester, find.text(currency).last);
+}
+
+/// Types in the sheet that asks for one amount.
+Future<void> answer(WidgetTester tester, String amount) async {
+  for (final key in amount.split('')) {
+    await tester.tap(find.text(key).last);
+    await tester.pump();
+  }
+  await tapAndSettle(tester, find.text('OK'));
+}
+
+Future<T> newest<T extends Entry>(WidgetTester tester, Store store) async =>
+    (await entries(tester, store)).whereType<T>().first;
+
+/// Opens a page of the settings by its picture.
+Future<void> openSetting(WidgetTester tester, IconData icon) async {
+  await tapAndSettle(tester, find.byIcon(Icons.account_circle_outlined));
+  await tapAndSettle(tester, find.byIcon(icon));
+}
+
+/// The lines of a tile, its title first, with ordinary spaces.
+List<String> linesOf(WidgetTester tester, Finder tile) => [
+  for (final text in tester.widgetList<Text>(
+    find.descendant(of: tile, matching: find.byType(Text)),
+  ))
+    ...?text.data?.replaceAll(RegExp('[\u00a0\u202f]'), ' ').split('\n'),
+];

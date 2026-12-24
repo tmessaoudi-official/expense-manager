@@ -3,7 +3,6 @@ import 'package:expense_manager/platform/rate_client.dart';
 import 'package:expense_manager/ui/entry/entry_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:store/store.dart';
 
 import '../ledger_fixture.dart';
 import '../phone.dart';
@@ -14,38 +13,6 @@ import 'steps.dart';
 final Currency eur = Currency.of('EUR');
 final Currency tnd = Currency.of('TND');
 final Currency usd = Currency.of('USD');
-
-/// Whatever the spaces: those of an amount do not break.
-Finder says(String text) => find.byWidgetPredicate(
-  (widget) =>
-      widget is Text &&
-      (widget.data ?? '')
-          .replaceAll(RegExp('[\u00a0\u202f]'), ' ')
-          .contains(text),
-  description: 'a text that holds "$text"',
-);
-
-Future<void> add(WidgetTester tester) =>
-    tapAndSettle(tester, find.byTooltip('Ajouter'));
-
-Future<void> pick(WidgetTester tester, String currency) async {
-  await tapAndSettle(tester, chip('EUR'));
-  await tester.enterText(find.byType(TextField).last, currency);
-  await tester.pumpAndSettle();
-  await tapAndSettle(tester, find.text(currency).last);
-}
-
-/// Types in the sheet that asks for one amount.
-Future<void> answer(WidgetTester tester, String amount) async {
-  for (final key in amount.split('')) {
-    await tester.tap(find.text(key).last);
-    await tester.pump();
-  }
-  await tapAndSettle(tester, find.text('OK'));
-}
-
-Future<T> newest<T extends Entry>(WidgetTester tester, Store store) async =>
-    (await entries(tester, store)).whereType<T>().first;
 
 void main() {
   testWidgets('dinars that arrive are typed, and the cost is told', (
