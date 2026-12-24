@@ -39,6 +39,10 @@ const Set<String> _floatNames = {
   ..._toFloat, 'double', 'num', 'Float32List', 'Float64List', //
   'RealColumn', 'real', 'sqrt',
 };
+const _rounders = {
+  'toStringAsFixed', 'toStringAsPrecision', 'toStringAsExponential', //
+  'round', 'floor', 'ceil', 'truncate', 'shift',
+};
 const _jsonNames = {'jsonDecode', 'JsonDecoder'};
 const _clockNames = {
   'Stopwatch', 'currentDateAndTime', 'currentDate', 'currentTimestamp', //
@@ -208,6 +212,25 @@ final class _Visitor extends RecursiveAstVisitor<void> with WholeTexts {
     if (isPower || isJson) found.add((node.offset, _floatingPoint));
     super.visitMethodInvocation(node);
   }
+
+  /// `toStringAsFixed(2)`, `round(scale: 3)`: the count is the currency's.
+  @override
+  void visitArgumentList(ArgumentList node) {
+    final parent = node.parent;
+    if (parent is MethodInvocation &&
+        _rounders.contains(parent.methodName.name) &&
+        node.arguments.any(_isWritten)) {
+      found.add((parent.methodName.offset, _fixedDecimals));
+    }
+    super.visitArgumentList(node);
+  }
+
+  static bool _isWritten(AstNode argument) => switch (argument) {
+    IntegerLiteral() => true,
+    NamedArgument(:final argumentExpression) => _isWritten(argumentExpression),
+    PrefixExpression(:final operand) => _isWritten(operand),
+    _ => false,
+  };
 
   @override
   void text(StringLiteral node, String text) {

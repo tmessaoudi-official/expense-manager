@@ -15,6 +15,9 @@ const testFolders = [
   'app/test', 'packages/engines/test', 'packages/store/test', //
 ];
 
+/// What is started by hand: it draws the screens, and checks nothing.
+const _programs = {'app/test/ui/pictures.dart'};
+
 /// The number of vectors of each engine.
 Map<String, int> readVectors(String spec) {
   final vectors = <String, int>{};
@@ -39,13 +42,25 @@ const _switches = {
   'Skip', 'TestOn', 'OnPlatform',
 };
 
+const _runners = {'test', 'testWidgets', 'group'};
+
 final class _Tests extends RecursiveAstVisitor<void> {
   final Set<String> names = {};
+  bool isProgram = false;
   final List<String> problems = [];
 
   @override
   void visitMethodInvocation(MethodInvocation node) {
     final arguments = node.argumentList.arguments;
+    if (_runners.contains(node.methodName.name)) {
+      for (final argument in arguments) {
+        if (argument
+            case FunctionExpression(body: BlockFunctionBody(:final block))
+            when block.statements.isEmpty) {
+          problems.add('${arguments.first} checks nothing');
+        }
+      }
+    }
     if (node.methodName.name == 'test' && arguments.isNotEmpty) {
       final name = arguments.first;
       if (name is StringInterpolation && '$name'.contains('eng_')) {
@@ -57,6 +72,12 @@ final class _Tests extends RecursiveAstVisitor<void> {
       }
     }
     super.visitMethodInvocation(node);
+  }
+
+  @override
+  void visitFunctionDeclaration(FunctionDeclaration node) {
+    if (node.name.lexeme == 'main') isProgram = true;
+    super.visitFunctionDeclaration(node);
   }
 
   @override
@@ -100,7 +121,11 @@ List<String> checkVectors({
     final visitor = _Tests();
     parseString(content: source, path: path).unit.accept(visitor);
     // The runner opens no other file.
-    if (path.endsWith('_test.dart')) tested.addAll(visitor.names);
+    if (path.endsWith('_test.dart')) {
+      tested.addAll(visitor.names);
+    } else if (visitor.isProgram && !_programs.contains(path)) {
+      problems.add('$path never runs: its name must end in _test.dart');
+    }
     problems.addAll(visitor.problems.map((problem) => '$path: $problem'));
   });
   final wanted = <String>{};

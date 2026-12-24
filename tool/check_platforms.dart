@@ -17,6 +17,20 @@ const gradleWrapperJar = 'app/android/gradle/wrapper/gradle-wrapper.jar';
 /// services.gradle.org/distributions/gradle-9.5.0-wrapper.jar.sha256.
 const _wrapperSha256 =
     '497c8c2a7e5031f6aa847f88104aa80a93532ec32ee17bdb8d1d2f67a194a9c7';
+
+/// What it publishes for that version itself, beside
+/// services.gradle.org/distributions/gradle-9.5.0-all.zip.
+const _gradleSha256 =
+    'a3c4ba4aca8f0075688b9c5b18939fd28e8cb4357c227da5c1d9f38343791439';
+
+/// A plugin runs while the app is built, and can put anything into it.
+const _plugins = {
+  'dev.flutter.flutter-plugin-loader', 'dev.flutter.flutter-gradle-plugin', //
+  'com.android.application', 'org.jetbrains.kotlin.android',
+};
+
+/// Where libraries and plugins may come from.
+const _repositories = {'google()', 'mavenCentral()', 'gradlePluginPortal()'};
 const manifest = 'app/android/app/src/main/AndroidManifest.xml';
 const backupRules =
     'app/android/app/src/main/res/xml/data_extraction_rules.xml';
@@ -74,12 +88,10 @@ bool _leavesOutAll(String section) {
   return tags.length == wanted.length && tags.containsAll(wanted);
 }
 
-/// The lines of every `dependencies` block of a Gradle file, and the places
-/// that name one without opening it.
-Iterable<String> _dependencies(String gradle) sync* {
-  for (final match in RegExp(
-    r'\bdependencies\b\s*(\{|.*)',
-  ).allMatches(gradle)) {
+/// The lines of every block called [name] of a Gradle file, and the places that
+/// name one without opening it.
+Iterable<String> _linesIn(String name, String gradle) sync* {
+  for (final match in RegExp('\\b$name\\b\\s*(\\{|.*)').allMatches(gradle)) {
     if (match[1] != '{') {
       yield match[0]!;
       continue;
@@ -164,9 +176,10 @@ List<String> checkPlatforms(Map<String, String> sources) {
   );
   expectOnly(
     gradleWrapper,
-    r'^distributionUrl=.*gradle-([\d.]+)-',
+    r'^distributionUrl=https\\://services\.gradle\.org/distributions/'
+        r'gradle-([\d.]+)-all\.zip$',
     gradle,
-    'Gradle must be $gradle',
+    'Gradle must be $gradle, from services.gradle.org',
   );
   expectOnly(
     gradleSettings,
@@ -208,7 +221,27 @@ List<String> checkPlatforms(Map<String, String> sources) {
         problems.add('$path: ${match[0]} is not in $spec §2, native libraries');
       }
     }
-    for (final line in _dependencies(files[path]!)) {
+    for (final line in _linesIn('plugins', files[path]!)) {
+      final id = RegExp(
+        r'^id\("([\w.-]+)"\)(?: version "[\d.]+")?(?: apply false)?$',
+      ).firstMatch(line)?[1];
+      if (!_plugins.contains(id)) {
+        problems.add('$path: $line: this build plugin is not a known one');
+      }
+    }
+    // The older way to bring one in, and lists written in another file.
+    for (final other in RegExp(
+      r'\bapply\s*(?:\(|\{|<|plugin|from)|\bapply\w*\(|'
+      r'\bpluginManager\b|\bbuildscript\b|\bversionCatalogs\b',
+    ).allMatches(files[path]!.replaceAll('Properties().apply {', ''))) {
+      problems.add('$path: ${other[0]}: name a build plugin under plugins {');
+    }
+    for (final line in _linesIn('repositories', files[path]!)) {
+      if (!_repositories.contains(line)) {
+        problems.add('$path: $line: this repository is not a known one');
+      }
+    }
+    for (final line in _linesIn('dependencies', files[path]!)) {
       if (!RegExp(r'^\w+\("[\w.-]+:[\w.-]+:[\w.+-]+"\)$').hasMatch(line)) {
         problems.add(
           '$path: $line: write each library as kind("group:name:version"), '
@@ -226,12 +259,12 @@ List<String> checkPlatforms(Map<String, String> sources) {
       problems.add('$appGradle: a $type build would replace the real app');
     }
   }
-  if (!RegExp(
-    r'^distributionSha256Sum=[0-9a-f]{64}$',
-    multiLine: true,
-  ).hasMatch(files[gradleWrapper]!)) {
-    problems.add('$gradleWrapper: the download has no checksum');
-  }
+  expectOnly(
+    gradleWrapper,
+    r'^distributionSha256Sum=(.*)$',
+    _gradleSha256,
+    'the download must have the checksum Gradle publishes',
+  );
   return problems;
 }
 

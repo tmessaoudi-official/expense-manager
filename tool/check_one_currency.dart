@@ -3,7 +3,8 @@
 ///
 /// Two `Money` of different currencies already refuse to be added when the
 /// code runs. The silent way is to add their minor units, in Dart or in the
-/// database, so that is what is looked for. A value passed through a function
+/// database, so that is what is looked for; or to give the minor units of one
+/// amount another currency. A value passed through a function
 /// or a field of another name is not followed.
 library;
 
@@ -27,8 +28,8 @@ const allowed = [
 const exemption = '// one currency:';
 
 const _message =
-    'amounts are added without their currency: add Money, or end the line with '
-    '"$exemption <reason>"';
+    'an amount is taken without its currency: add or convert Money, or end the '
+    'line with "$exemption <reason>"';
 
 final _reason = RegExp('${RegExp.escape(exemption)} *[^ ]');
 final _amountName = RegExp(r'(^m|M)inor$');
@@ -45,7 +46,7 @@ List<String> checkOneCurrency(String path, String source) {
   parsed.unit.accept(visitor);
   final lines = source.split('\n');
   final problems = <int>{
-    for (final offset in visitor.found)
+    for (final offset in [...visitor.found, ...visitor.relabelled])
       parsed.lineInfo.getLocation(offset).lineNumber,
   }.where((line) => !_reason.hasMatch(lines[line - 1])).toList()..sort();
   return [for (final line in problems) '$path:$line: $_message'];
@@ -112,6 +113,27 @@ final class _Visitor extends RecursiveAstVisitor<void> with WholeTexts {
   final Set<String> _names;
   final List<int> found = [];
 
+  /// Where the figure of one amount is given a currency that is not its own.
+  final List<int> relabelled = [];
+
+  void _money(int offset, ArgumentList list) {
+    final arguments = list.arguments;
+    if (arguments.length != 2) return;
+    final (figure, currency) = (arguments.first, arguments.last);
+    final owner = _Owner.of(figure);
+    if (owner != null && '$currency' != '$owner.currency') {
+      relabelled.add(offset);
+    }
+  }
+
+  @override
+  void visitInstanceCreationExpression(InstanceCreationExpression node) {
+    if (node.constructorName.type.name.lexeme == 'Money') {
+      _money(node.offset, node.argumentList);
+    }
+    super.visitInstanceCreationExpression(node);
+  }
+
   @override
   void visitBinaryExpression(BinaryExpression node) {
     if (_adds.contains(node.operator.type) &&
@@ -138,6 +160,9 @@ final class _Visitor extends RecursiveAstVisitor<void> with WholeTexts {
   @override
   void visitMethodInvocation(MethodInvocation node) {
     final target = node.target;
+    if (target == null && node.methodName.name == 'Money') {
+      _money(node.offset, node.argumentList);
+    }
     final holds = isAmount(target, _names) || _Amounts.anyIn(target, _names);
     final adds = switch (node.methodName.name) {
       'sum' || 'total' => true,
@@ -160,6 +185,29 @@ final class _Visitor extends RecursiveAstVisitor<void> with WholeTexts {
   @override
   void text(StringLiteral node, String text) {
     if (_sumInSql.hasMatch(text)) found.add(node.offset);
+  }
+}
+
+/// The amount whose `minor` a figure is made of: `a.b` for `-a.b.minor.abs()`.
+final class _Owner extends RecursiveAstVisitor<void> {
+  static String? of(AstNode node) {
+    final visitor = _Owner();
+    node.accept(visitor);
+    return visitor._owner;
+  }
+
+  String? _owner;
+
+  @override
+  void visitPropertyAccess(PropertyAccess node) {
+    if (node.propertyName.name == 'minor') _owner ??= '${node.target}';
+    super.visitPropertyAccess(node);
+  }
+
+  @override
+  void visitPrefixedIdentifier(PrefixedIdentifier node) {
+    if (node.identifier.name == 'minor') _owner ??= '${node.prefix}';
+    super.visitPrefixedIdentifier(node);
   }
 }
 

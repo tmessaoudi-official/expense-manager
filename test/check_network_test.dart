@@ -117,4 +117,25 @@ void main() {
       expect(checkManifest('a.xml', line), hasLength(1), reason: line);
     }
   });
+
+  test('guard_no_network: a client made through its settings is one too', () {
+    for (final code in [
+      'final a = HttpOverrides.current!.createHttpClient(null);',
+      'f() => HttpOverrides.runZoned(g);',
+      'final a = SecurityContext(withTrustedRoots: false);',
+    ]) {
+      expect(checkCode('app/lib/a.dart', code), isNotEmpty, reason: code);
+      expect(checkCode(door, code), isNotEmpty, reason: code);
+    }
+  });
+
+  test('no file of its own loosens the rules of Android', () {
+    expect(
+      checkManifest(
+        manifests.first,
+        '<application android:networkSecurityConfig="@xml/open" />',
+      ),
+      hasLength(1),
+    );
+  });
 }

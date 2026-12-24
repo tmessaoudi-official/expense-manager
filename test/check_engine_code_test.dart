@@ -165,4 +165,23 @@ void main() {
     const rate = "final rate = (json['rate'] as num).toDouble();";
     expect(_check(rate, onlyFloatingPoint: true), hasLength(1));
   });
+
+  test('refuses a count of decimals written by hand', () {
+    for (final line in [
+      'final a = value.toStringAsFixed(2);',
+      'final a = value.round(scale: 3);',
+      'final a = value.shift(-2);',
+      'final a = value.floor(scale: 2);',
+    ]) {
+      expect(_check(line), hasLength(1), reason: line);
+      expect(_check('$line // not money: a share'), isEmpty, reason: line);
+    }
+    for (final line in [
+      'final a = value.toStringAsFixed(currency.decimals);',
+      'final a = value.round(scale: decimals);',
+      'final a = value.round();',
+    ]) {
+      expect(_check(line), isEmpty, reason: line);
+    }
+  });
 }

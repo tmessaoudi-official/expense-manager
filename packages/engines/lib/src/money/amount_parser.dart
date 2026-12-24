@@ -70,11 +70,9 @@ ParsedAmount? parseAmount(
   if (amount == null || amount.minor > BigInt.from(0x7FFFFFFFFFFFFFFF)) {
     return null;
   }
+  final minor = amount.minor;
   return ParsedAmount(
-    Money(
-      checkedInt(candidate.isNegative ? -amount.minor : amount.minor),
-      currency,
-    ),
+    Money(checkedInt(candidate.isNegative ? -minor : minor), currency),
     isAmbiguous: (isAmbiguous || amount.isAmbiguous) && !fromKeypad,
     rest: _without(clean, [...candidate.tokens, ...words]),
   );

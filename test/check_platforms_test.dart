@@ -215,4 +215,70 @@ void main() {
       );
     }
   });
+
+  test('refuses a build plugin that nobody chose', () {
+    const last = 'id("com.android.application") version "9.3.1" apply false';
+    for (final (path, from, to) in [
+      (
+        gradleSettings,
+        last,
+        '$last\n    id("io.sentry.android.gradle") version "6.0.0"',
+      ),
+      (
+        gradleSettings,
+        last,
+        '$last\n    id("com.google.gms.google-services") version "4.4.4"',
+      ),
+      (gradleSettings, last, '$last\n    kotlin("jvm") version "2.4.20"'),
+      (gradleSettings, last, '$last\n    alias(libs.plugins.sentry)'),
+      (appGradle, 'dependencies {', 'apply(plugin = "a.b")\ndependencies {'),
+      (appGradle, 'dependencies {', 'apply { plugin("a.b") }\ndependencies {'),
+      (appGradle, 'dependencies {', 'pluginManager.a()\ndependencies {'),
+    ]) {
+      expect(
+        withChange(path, from, to),
+        contains(contains('build plugin')),
+        reason: to,
+      );
+    }
+  });
+
+  test('refuses another place to download from', () {
+    for (final path in [gradleSettings, rootGradle]) {
+      for (final other in [
+        'maven("http://example.net/maven")',
+        'maven { url = uri("https://example.net") }',
+        'mavenLocal()',
+        'flatDir { dirs("libs") }',
+      ]) {
+        expect(
+          withChange(path, 'google()', 'google()\n        $other'),
+          contains(contains('repository')),
+          reason: other,
+        );
+      }
+    }
+    for (final (from, to) in [
+      ('services.gradle.org', 'gradle.example.net'),
+      ('https', 'http'),
+      ('-all.zip', '-all.zip?a'),
+    ]) {
+      expect(
+        withChange(
+          gradleWrapper,
+          r'distributionUrl=https\://services.gradle.org/'
+          'distributions/gradle-9.5.0-all.zip',
+          r'distributionUrl=https\://'
+                  'services.gradle.org/distributions/gradle-9.5.0-all.zip'
+              .replaceAll(from, to),
+        ),
+        contains(contains('Gradle must be')),
+        reason: to,
+      );
+    }
+    expect(
+      withChange(gradleWrapper, 'Sum=a3c4ba4a', 'Sum=b3c4ba4a'),
+      contains(contains('checksum')),
+    );
+  });
 }

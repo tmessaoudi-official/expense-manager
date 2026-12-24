@@ -97,4 +97,28 @@ void main() {
       expect(_check(line, path: path), hasLength(1), reason: path);
     }
   });
+
+  test('refuses the figure of an amount under another currency', () {
+    for (final line in [
+      'final a = Money(one.balance.minor, into);',
+      'final a = Money(-sent.minor, received.currency);',
+      'final a = Money(sent.minor.abs(), eur);',
+      'f() => [for (final one in all) Money(one.minor, into)];',
+      'final a = new Money(sent.minor, eur);',
+    ]) {
+      expect(
+        checkOneCurrency('app/lib/a.dart', line),
+        hasLength(1),
+        reason: line,
+      );
+    }
+    for (final line in [
+      'final a = Money(-sent.minor, sent.currency);',
+      'final a = Money(one.balance.minor.abs(), one.balance.currency);',
+      'final a = Money(typed, eur);',
+      'final a = Money(sent.minor, eur); // one currency: read above',
+    ]) {
+      expect(checkOneCurrency('app/lib/a.dart', line), isEmpty, reason: line);
+    }
+  });
 }

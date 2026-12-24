@@ -101,8 +101,34 @@ void main() {
         built: {'ENG-002'},
         tests: {'eng_002.dart': 'void main() {\n$_complete\n}'},
       ),
-      hasLength(2),
+      hasLength(3),
     );
+  });
+
+  test('refuses a file of tests that the runner does not open', () {
+    List<String> withFile(String path, String source) => checkVectors(
+      spec: _spec,
+      built: {'ENG-002'},
+      tests: {'a_test.dart': 'void main() {\n$_complete\n}', path: source},
+    );
+    expect(
+      withFile('app/test/replay.dart', "void main() { test('a', f); }"),
+      contains(contains('never runs')),
+    );
+    expect(withFile('app/test/phone.dart', 'void help() {}'), isEmpty);
+    expect(withFile('app/test/ui/pictures.dart', 'void main() {}'), isEmpty);
+  });
+
+  test('refuses a test that checks nothing', () {
+    for (final test in [
+      "test('b', () {});",
+      "test('b', () async { /* later */ });",
+      "testWidgets('b', (tester) async {});",
+      "group('b', () {});",
+    ]) {
+      expect(_check('$_complete $test'), hasLength(1), reason: test);
+    }
+    expect(_check("$_complete test('b', () { f(() {}); });"), isEmpty);
   });
 
   test('refuses a name that is put together', () {

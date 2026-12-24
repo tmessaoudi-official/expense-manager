@@ -29,6 +29,7 @@ const _ways = {
   'ServerSocket', 'RawServerSocket', 'SecureServerSocket',
   'RawSecureServerSocket', 'WebSocket', 'InternetAddress', 'Process',
   'NetworkImage', 'NetworkAssetBundle', 'assetNetwork', 'memoryNetwork',
+  'HttpOverrides', 'createHttpClient', 'SecurityContext',
 };
 
 /// The only package that may, and what it offers beside its client: each of
@@ -52,7 +53,7 @@ const _unwanted = [
 final _keys = RegExp(
   r'(api[_.]?key|google_app_id|GADApplicationIdentifier|com\.google\.firebase|'
   r'com\.google\.android\.gms\.ads|sentry|NSAllowsArbitraryLoads|'
-  'usesCleartextTraffic="true")',
+  'usesCleartextTraffic="true"|networkSecurityConfig)',
   caseSensitive: false,
 );
 

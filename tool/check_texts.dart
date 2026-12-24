@@ -1,6 +1,7 @@
 /// Holds the texts of the app to the translation files (`FND-008`
-/// acceptance 1): no text is written in a file that builds widgets, and the
-/// generated code matches the translations. `--write` regenerates that code.
+/// acceptance 1): no text is written in a file that builds widgets, no
+/// sentence and no sign of a currency anywhere in the app, and the generated
+/// code matches the translations. `--write` regenerates that code.
 library;
 
 import 'dart:io';
@@ -20,15 +21,15 @@ final _widgets = RegExp(
   r'\.dart)',
 );
 
-/// The texts written in [source], when it can build widgets. A route is not a
+/// The texts written in [source]. A file that builds widgets has none; another
+/// one has keys and names for code, which are single words. A route is not a
 /// text: "/home".
 List<String> checkTexts(String path, String source) {
   final parsed = parseString(content: source, path: path);
   final buildsWidgets = parsed.unit.directives
       .whereType<UriBasedDirective>()
       .any((directive) => _widgets.hasMatch('${directive.uri}'));
-  if (!buildsWidgets && !path.contains('/ui/')) return [];
-  final visitor = _Visitor();
+  final visitor = _Visitor(showsAll: buildsWidgets || path.contains('/ui/'));
   parsed.unit.accept(visitor);
   final lines = source.split('\n');
   return [
@@ -40,13 +41,28 @@ List<String> checkTexts(String path, String source) {
 }
 
 final _letter = RegExp(r'\p{L}', unicode: true);
+
+/// Two words in a row, or a letter English does not have.
+final _sentence = RegExp(
+  r'\p{L}{2,}[ \u00a0]\p{L}|(?![A-Za-z])\p{L}',
+  unicode: true,
+);
+
+/// Where it goes and what is around it is the business of `CurrencyFormat`.
+final _currencySign = RegExp(r'\p{Sc}', unicode: true);
 final _route = RegExp(r'^/[a-z/:-]*$');
 
 final class _Visitor extends RecursiveAstVisitor<void> {
+  new({required this.showsAll});
+
+  final bool showsAll;
   final List<(int, String)> found = [];
 
   void _text(AstNode node, String text) {
-    if (_letter.hasMatch(text) && !_route.hasMatch(text)) {
+    final isShown = showsAll
+        ? _letter.hasMatch(text) && !_route.hasMatch(text)
+        : _sentence.hasMatch(text);
+    if (isShown || _currencySign.hasMatch(text)) {
       found.add((node.offset, text));
     }
   }

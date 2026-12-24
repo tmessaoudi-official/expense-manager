@@ -29,9 +29,9 @@ const _expected = {
     'Info.plist: sentry',
   ],
   'check_one_currency': [
-    'app/lib/ui/bad.dart:4: amounts',
-    'packages/engines/lib/ui/bad.dart:4: amounts',
-    'packages/store/lib/ui/bad.dart:4: amounts',
+    'app/lib/ui/bad.dart:4: an amount',
+    'packages/engines/lib/ui/bad.dart:4: an amount',
+    'packages/store/lib/ui/bad.dart:4: an amount',
   ],
   'check_platforms': ['minSdk is 24', 'gradle-wrapper.jar is not'],
   'check_private_files': ['tool/releve.txt: a new kind'],
