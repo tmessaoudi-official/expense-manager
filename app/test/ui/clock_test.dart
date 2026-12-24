@@ -1,0 +1,137 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:engines/engines.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Split;
+import 'package:store/store.dart';
+
+import '../ledger_fixture.dart';
+import '../phone.dart';
+import 'screens.dart';
+import 'steps.dart';
+
+final class _Vault implements KeyVault {
+  KeyReading _reading = const KeyAbsent();
+
+  @override
+  Future<KeyReading> read() async => _reading;
+
+  @override
+  Future<void> write(Uint8List key) async => _reading = KeyFound(key);
+}
+
+/// A phone is left open for days, and put away for hours.
+void main() {
+  late DateTime now;
+  setUp(() => now = DateTime(2026, 12, 22, 23, 59));
+
+  Future<Store> leaveOpen(WidgetTester tester, {Store? store}) => showApp(
+    tester,
+    ledger: store == null ? fillLedger : null,
+    store: store,
+    clock: () => now,
+  );
+
+  Future<void> comeBack(WidgetTester tester) async {
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await letLedgerWork(tester);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> expectNewDay(WidgetTester tester, Store store) async {
+    // The coffee of the 22nd.
+    expect(find.text('Aujourd’hui'), findsNothing);
+    expect(find.text('Hier'), findsOneWidget);
+    await add(tester);
+    await type(tester, '9');
+    await save(tester);
+    expect((await entries(tester, store)).first.day, Day(2026, 12, 23));
+  }
+
+  testWidgets('at midnight, today becomes yesterday', (tester) async {
+    final store = await leaveOpen(tester);
+    await tapAndSettle(tester, find.text('Opérations'));
+    expect(find.text('Aujourd’hui'), findsOneWidget);
+    now = DateTime(2026, 12, 23);
+    await tester.pump(const Duration(minutes: 1));
+    await letLedgerWork(tester);
+    await expectNewDay(tester, store);
+  });
+
+  // The clocks of a phone that sleeps stand still.
+  testWidgets('the day is looked up again when the app comes back', (
+    tester,
+  ) async {
+    final store = await leaveOpen(tester);
+    await tapAndSettle(tester, find.text('Opérations'));
+    now = DateTime(2026, 12, 23, 8);
+    await comeBack(tester);
+    await expectNewDay(tester, store);
+  });
+
+  testWidgets('what the background task wrote shows when the app comes back', (
+    tester,
+  ) async {
+    late Directory folder;
+    late Store store;
+    late Store background;
+    late String account;
+    final vault = _Vault();
+    Future<Store> open() async => (await openStore(
+      folder: folder,
+      vault: vault,
+      newKey: () => Uint8List(keyLength),
+    ) as StoreOpened).store;
+    await tester.runAsync(() async {
+      folder = await Directory.systemTemp.createTemp('clock');
+      store = await open();
+      await fillLedger(store);
+      background = await open();
+      final held = await background.accounts.watchBalances(testDay).first;
+      account = held.first.account.id!;
+    });
+
+    /// A ledger in a file answers later than one in memory.
+    Future<void> letFileWork() async {
+      for (var i = 0; i < 20; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump();
+      }
+    }
+
+    await leaveOpen(tester, store: store);
+    await letFileWork();
+    await tapAndSettle(tester, find.text('Opérations'));
+    await letFileWork();
+    expect(find.text('Épicerie Barbès'), findsOneWidget);
+    final amount = Money(-60000, Currency.of('EUR'));
+    await tester.runAsync(
+      () => background.entries.save([
+        Payment(
+          accountId: account,
+          day: testDay,
+          amount: amount,
+          splits: [Split(amount: amount)],
+          payee: 'Loyer',
+        ),
+      ], testChange()),
+    );
+    await letFileWork();
+    expect(find.text('Loyer'), findsNothing);
+    await comeBack(tester);
+    await letFileWork();
+    expect(find.text('Loyer'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.runAsync(() async {
+      await store.close();
+      await background.close();
+      await folder.delete(recursive: true);
+    });
+  });
+}
