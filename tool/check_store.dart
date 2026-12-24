@@ -57,11 +57,7 @@ Map<int, String> readSchemas(Directory folder) => {
 void main(List<String> arguments) {
   final write = arguments.contains('--write');
   void run(List<String> command) {
-    final result = Process.runSync(
-      Platform.resolvedExecutable,
-      command,
-      workingDirectory: store,
-    );
+    final result = Process.runSync('dart', command, workingDirectory: store);
     if (result.exitCode != 0) {
       stderr.write('${result.stdout}${result.stderr}');
       throw ProcessException('dart', command, 'failed', result.exitCode);
