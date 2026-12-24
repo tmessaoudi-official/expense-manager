@@ -126,4 +126,58 @@ void main() {
     expect(parts.first.categoryId, 'food');
     expect(rescale([part(0)], Money(-5, eur)).single.amount, Money(-5, eur));
   });
+
+  test('each new rate shares what was typed, not the last rounding', () {
+    Split part(int minor, int typed) =>
+        Split(amount: Money(minor, eur), original: Money(typed, tnd));
+    var parts = [part(-1800, -60000), part(-1200, -40000)];
+    for (final (total, wanted) in [
+      (0, [0, 0]),
+      (-1, [-1, 0]),
+      (-2979, [-1787, -1192]),
+      (-3000, [-1800, -1200]),
+    ]) {
+      parts = rescale(parts, Money(total, eur));
+      expect([for (final part in parts) part.amount.minor], wanted);
+      expect(
+        [for (final part in parts) part.original!.minor],
+        [-60000, -40000],
+      );
+    }
+  });
+
+  test('the parts that were typed add up to what was typed', () {
+    Set<EntryProblem> problems(
+      List<Money?> typed, {
+      ForeignAmount? foreign,
+      bool isAtHome = false,
+    }) => Payment(
+      accountId: 'a',
+      day: Day(2026, 12, 18),
+      amount: Money(-3000, eur),
+      splits: [
+        for (final (index, original) in typed.indexed)
+          Split(amount: Money(index == 0 ? -3000 : 0, eur), original: original),
+      ],
+      foreign: isAtHome
+          ? null
+          : ForeignAmount(
+              original: Money(-100000, tnd),
+              status: FxStatus.estimated,
+            ),
+    ).problems;
+    Money dinars(int minor) => Money(minor, tnd);
+    expect(problems([null]), isEmpty);
+    expect(problems([null, null], isAtHome: true), isEmpty);
+    expect(problems([dinars(-60000), dinars(-40000)]), isEmpty);
+    expect(problems([dinars(-100000), dinars(0)]), isEmpty);
+    const refused = {EntryProblem.badOriginal};
+    expect(problems([dinars(-100000)]), refused);
+    expect(problems([null, null]), refused);
+    expect(problems([dinars(-100000), null]), refused);
+    expect(problems([dinars(-60000), dinars(-30000)]), refused);
+    expect(problems([dinars(-140000), dinars(40000)]), refused);
+    expect(problems([Money(-60000, eur), Money(-40000, eur)]), refused);
+    expect(problems([dinars(-60000), dinars(-40000)], isAtHome: true), refused);
+  });
 }

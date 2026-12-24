@@ -89,6 +89,7 @@ final class Fee {
 final class Split {
   const new({
     required this.amount,
+    this.original,
     this.categoryId,
     this.memo,
     this.source = CategorySource.none,
@@ -96,14 +97,24 @@ final class Split {
 
   final Money amount;
 
+  /// What was typed for this part of a purchase in another currency. It stays,
+  /// and [amount] is its share of what the bank took. Null when the purchase
+  /// is whole, or in the currency of the account.
+  final Money? original;
+
   /// Null when the part has no category yet.
   final String? categoryId;
   final String? memo;
   final CategorySource source;
 
   /// The same part for another amount.
-  Split of(Money amount) =>
-      Split(amount: amount, categoryId: categoryId, memo: memo, source: source);
+  Split of(Money amount) => Split(
+    amount: amount,
+    original: original,
+    categoryId: categoryId,
+    memo: memo,
+    source: source,
+  );
 }
 
 /// An expense, an income or a refund.
@@ -154,6 +165,20 @@ final class Payment extends Entry {
   /// What the parts do not cover yet. The form saves at zero only.
   Money get leftToAssign => splits.fold(amount, (left, s) => left - s.amount);
 
+  /// The typed parts add up to what was typed, on its side.
+  bool get _areOriginalsRight {
+    final whole = foreign?.original;
+    final typed = [for (final split in splits) ?split.original];
+    if (whole == null || splits.length < 2) return typed.isEmpty;
+    return typed.length == splits.length &&
+        typed.every(
+          (part) =>
+              part.currency.code == whole.currency.code &&
+              (part.isZero || part.isNegative == whole.isNegative),
+        ) &&
+        typed.fold(whole, (left, part) => left - part).isZero;
+  }
+
   @override
   Set<EntryProblem> get problems {
     if (_isTooLarge(amount) || splits.any((s) => _isTooLarge(s.amount))) {
@@ -175,6 +200,7 @@ final class Payment extends Entry {
       }
       if (isWaiting && splits.length > 1) return {EntryProblem.partsNeedRate};
     }
+    if (!_areOriginalsRight) return {EntryProblem.badOriginal};
     return {
       ..._feeProblems,
       if (amount.isZero && !isWaiting) EntryProblem.nothing,

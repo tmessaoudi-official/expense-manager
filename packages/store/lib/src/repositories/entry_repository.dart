@@ -314,6 +314,10 @@ final class EntryRepository {
     FxRate? reference,
   ) {
     final currency = Currency.of(row.currency);
+    final typed = switch (row.originalCurrency) {
+      final code? => Currency.of(code),
+      null => null,
+    };
     return Payment(
       id: row.id,
       accountId: row.accountId,
@@ -323,6 +327,9 @@ final class EntryRepository {
         for (final split in splits)
           Split(
             amount: Money(split.amountMinor, currency),
+            original: split.originalAmountMinor == null
+                ? null
+                : Money(split.originalAmountMinor!, typed!),
             categoryId: split.categoryId,
             memo: split.memo,
             source: split.categorySource,
@@ -338,13 +345,10 @@ final class EntryRepository {
       fees: fees,
       feeOfId: row.feeOfId,
       country: row.jurisdictionOverride,
-      foreign: row.originalCurrency == null
+      foreign: typed == null
           ? null
           : ForeignAmount(
-              original: Money(
-                row.originalAmountMinor!,
-                Currency.of(row.originalCurrency!),
-              ),
+              original: Money(row.originalAmountMinor!, typed),
               status: row.fxStatus,
               source: row.fxSource,
               rate: row.fxRate == null ? null : Decimal.parse(row.fxRate!),
@@ -662,7 +666,7 @@ final class _Writer {
           fxRateDate: const Value(null),
           referenceRateId: const Value(null),
         );
-        await _db.rescaleSplits(row.id, amount, _change);
+        await _db.rescaleSplits(row.id, amount, _change, original: null);
       }
       await _update(row, values);
     }
@@ -779,6 +783,7 @@ final class _Writer {
       final values = TransactionSplitTableCompanion(
         categoryId: Value(split.categoryId),
         amountMinor: Value(split.amount.minor),
+        originalAmountMinor: Value(split.original?.minor),
         memo: Value(_text(split.memo)),
         categorySource: Value(
           split.categoryId == null ? CategorySource.none : split.source,

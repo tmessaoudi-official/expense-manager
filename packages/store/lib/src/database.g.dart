@@ -9677,6 +9677,16 @@ class $TransactionSplitTableTable extends TransactionSplitTable
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _originalAmountMinorMeta =
+      const VerificationMeta('originalAmountMinor');
+  @override
+  late final GeneratedColumn<int> originalAmountMinor = GeneratedColumn<int>(
+    'original_amount_minor',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _memoMeta = const VerificationMeta('memo');
   @override
   late final GeneratedColumn<String> memo = GeneratedColumn<String>(
@@ -9752,6 +9762,7 @@ class $TransactionSplitTableTable extends TransactionSplitTable
     transactionId,
     categoryId,
     amountMinor,
+    originalAmountMinor,
     memo,
     categorySource,
     confidenceBp,
@@ -9813,6 +9824,15 @@ class $TransactionSplitTableTable extends TransactionSplitTable
       );
     } else if (isInserting) {
       context.missing(_amountMinorMeta);
+    }
+    if (data.containsKey('original_amount_minor')) {
+      context.handle(
+        _originalAmountMinorMeta,
+        originalAmountMinor.isAcceptableOrUnknown(
+          data['original_amount_minor']!,
+          _originalAmountMinorMeta,
+        ),
+      );
     }
     if (data.containsKey('memo')) {
       context.handle(
@@ -9884,6 +9904,10 @@ class $TransactionSplitTableTable extends TransactionSplitTable
         DriftSqlType.int,
         data['${effectivePrefix}amount_minor'],
       )!,
+      originalAmountMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}original_amount_minor'],
+      ),
       memo: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}memo'],
@@ -9945,6 +9969,7 @@ class TransactionSplitRow extends DataClass
   final String transactionId;
   final String? categoryId;
   final int amountMinor;
+  final int? originalAmountMinor;
   final String? memo;
   final CategorySource categorySource;
   final int? confidenceBp;
@@ -9959,6 +9984,7 @@ class TransactionSplitRow extends DataClass
     required this.transactionId,
     this.categoryId,
     required this.amountMinor,
+    this.originalAmountMinor,
     this.memo,
     required this.categorySource,
     this.confidenceBp,
@@ -9990,6 +10016,9 @@ class TransactionSplitRow extends DataClass
       map['category_id'] = Variable<String>(categoryId);
     }
     map['amount_minor'] = Variable<int>(amountMinor);
+    if (!nullToAbsent || originalAmountMinor != null) {
+      map['original_amount_minor'] = Variable<int>(originalAmountMinor);
+    }
     if (!nullToAbsent || memo != null) {
       map['memo'] = Variable<String>(memo);
     }
@@ -10026,6 +10055,9 @@ class TransactionSplitRow extends DataClass
           ? const Value.absent()
           : Value(categoryId),
       amountMinor: Value(amountMinor),
+      originalAmountMinor: originalAmountMinor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(originalAmountMinor),
       memo: memo == null && nullToAbsent ? const Value.absent() : Value(memo),
       categorySource: Value(categorySource),
       confidenceBp: confidenceBp == null && nullToAbsent
@@ -10052,6 +10084,9 @@ class TransactionSplitRow extends DataClass
       transactionId: serializer.fromJson<String>(json['transactionId']),
       categoryId: serializer.fromJson<String?>(json['categoryId']),
       amountMinor: serializer.fromJson<int>(json['amountMinor']),
+      originalAmountMinor: serializer.fromJson<int?>(
+        json['originalAmountMinor'],
+      ),
       memo: serializer.fromJson<String?>(json['memo']),
       categorySource: serializer.fromJson<CategorySource>(
         json['categorySource'],
@@ -10073,6 +10108,7 @@ class TransactionSplitRow extends DataClass
       'transactionId': serializer.toJson<String>(transactionId),
       'categoryId': serializer.toJson<String?>(categoryId),
       'amountMinor': serializer.toJson<int>(amountMinor),
+      'originalAmountMinor': serializer.toJson<int?>(originalAmountMinor),
       'memo': serializer.toJson<String?>(memo),
       'categorySource': serializer.toJson<CategorySource>(categorySource),
       'confidenceBp': serializer.toJson<int?>(confidenceBp),
@@ -10090,6 +10126,7 @@ class TransactionSplitRow extends DataClass
     String? transactionId,
     Value<String?> categoryId = const Value.absent(),
     int? amountMinor,
+    Value<int?> originalAmountMinor = const Value.absent(),
     Value<String?> memo = const Value.absent(),
     CategorySource? categorySource,
     Value<int?> confidenceBp = const Value.absent(),
@@ -10104,6 +10141,9 @@ class TransactionSplitRow extends DataClass
     transactionId: transactionId ?? this.transactionId,
     categoryId: categoryId.present ? categoryId.value : this.categoryId,
     amountMinor: amountMinor ?? this.amountMinor,
+    originalAmountMinor: originalAmountMinor.present
+        ? originalAmountMinor.value
+        : this.originalAmountMinor,
     memo: memo.present ? memo.value : this.memo,
     categorySource: categorySource ?? this.categorySource,
     confidenceBp: confidenceBp.present ? confidenceBp.value : this.confidenceBp,
@@ -10128,6 +10168,9 @@ class TransactionSplitRow extends DataClass
       amountMinor: data.amountMinor.present
           ? data.amountMinor.value
           : this.amountMinor,
+      originalAmountMinor: data.originalAmountMinor.present
+          ? data.originalAmountMinor.value
+          : this.originalAmountMinor,
       memo: data.memo.present ? data.memo.value : this.memo,
       categorySource: data.categorySource.present
           ? data.categorySource.value
@@ -10153,6 +10196,7 @@ class TransactionSplitRow extends DataClass
           ..write('transactionId: $transactionId, ')
           ..write('categoryId: $categoryId, ')
           ..write('amountMinor: $amountMinor, ')
+          ..write('originalAmountMinor: $originalAmountMinor, ')
           ..write('memo: $memo, ')
           ..write('categorySource: $categorySource, ')
           ..write('confidenceBp: $confidenceBp, ')
@@ -10172,6 +10216,7 @@ class TransactionSplitRow extends DataClass
     transactionId,
     categoryId,
     amountMinor,
+    originalAmountMinor,
     memo,
     categorySource,
     confidenceBp,
@@ -10190,6 +10235,7 @@ class TransactionSplitRow extends DataClass
           other.transactionId == this.transactionId &&
           other.categoryId == this.categoryId &&
           other.amountMinor == this.amountMinor &&
+          other.originalAmountMinor == this.originalAmountMinor &&
           other.memo == this.memo &&
           other.categorySource == this.categorySource &&
           other.confidenceBp == this.confidenceBp &&
@@ -10207,6 +10253,7 @@ class TransactionSplitTableCompanion
   final Value<String> transactionId;
   final Value<String?> categoryId;
   final Value<int> amountMinor;
+  final Value<int?> originalAmountMinor;
   final Value<String?> memo;
   final Value<CategorySource> categorySource;
   final Value<int?> confidenceBp;
@@ -10222,6 +10269,7 @@ class TransactionSplitTableCompanion
     this.transactionId = const Value.absent(),
     this.categoryId = const Value.absent(),
     this.amountMinor = const Value.absent(),
+    this.originalAmountMinor = const Value.absent(),
     this.memo = const Value.absent(),
     this.categorySource = const Value.absent(),
     this.confidenceBp = const Value.absent(),
@@ -10238,6 +10286,7 @@ class TransactionSplitTableCompanion
     required String transactionId,
     this.categoryId = const Value.absent(),
     required int amountMinor,
+    this.originalAmountMinor = const Value.absent(),
     this.memo = const Value.absent(),
     required CategorySource categorySource,
     this.confidenceBp = const Value.absent(),
@@ -10261,6 +10310,7 @@ class TransactionSplitTableCompanion
     Expression<String>? transactionId,
     Expression<String>? categoryId,
     Expression<int>? amountMinor,
+    Expression<int>? originalAmountMinor,
     Expression<String>? memo,
     Expression<String>? categorySource,
     Expression<int>? confidenceBp,
@@ -10277,6 +10327,8 @@ class TransactionSplitTableCompanion
       if (transactionId != null) 'transaction_id': transactionId,
       if (categoryId != null) 'category_id': categoryId,
       if (amountMinor != null) 'amount_minor': amountMinor,
+      if (originalAmountMinor != null)
+        'original_amount_minor': originalAmountMinor,
       if (memo != null) 'memo': memo,
       if (categorySource != null) 'category_source': categorySource,
       if (confidenceBp != null) 'confidence_bp': confidenceBp,
@@ -10295,6 +10347,7 @@ class TransactionSplitTableCompanion
     Value<String>? transactionId,
     Value<String?>? categoryId,
     Value<int>? amountMinor,
+    Value<int?>? originalAmountMinor,
     Value<String?>? memo,
     Value<CategorySource>? categorySource,
     Value<int?>? confidenceBp,
@@ -10311,6 +10364,7 @@ class TransactionSplitTableCompanion
       transactionId: transactionId ?? this.transactionId,
       categoryId: categoryId ?? this.categoryId,
       amountMinor: amountMinor ?? this.amountMinor,
+      originalAmountMinor: originalAmountMinor ?? this.originalAmountMinor,
       memo: memo ?? this.memo,
       categorySource: categorySource ?? this.categorySource,
       confidenceBp: confidenceBp ?? this.confidenceBp,
@@ -10353,6 +10407,9 @@ class TransactionSplitTableCompanion
     if (amountMinor.present) {
       map['amount_minor'] = Variable<int>(amountMinor.value);
     }
+    if (originalAmountMinor.present) {
+      map['original_amount_minor'] = Variable<int>(originalAmountMinor.value);
+    }
     if (memo.present) {
       map['memo'] = Variable<String>(memo.value);
     }
@@ -10393,6 +10450,7 @@ class TransactionSplitTableCompanion
           ..write('transactionId: $transactionId, ')
           ..write('categoryId: $categoryId, ')
           ..write('amountMinor: $amountMinor, ')
+          ..write('originalAmountMinor: $originalAmountMinor, ')
           ..write('memo: $memo, ')
           ..write('categorySource: $categorySource, ')
           ..write('confidenceBp: $confidenceBp, ')

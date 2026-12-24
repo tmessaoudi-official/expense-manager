@@ -140,7 +140,12 @@ final class Settling {
         fxRateDate: Value(foreign.rateDay),
       );
       if (amount.minor != row.amountMinor) {
-        await _db.rescaleSplits(row.id, amount, _change);
+        await _db.rescaleSplits(
+          row.id,
+          amount,
+          _change,
+          original: foreign.original.currency,
+        );
       }
     }
     await (_db.update(
@@ -151,11 +156,14 @@ final class Settling {
 
 extension Parts on StoreDatabase {
   /// The parts of [transaction] once its amount is [total], see [rescale].
+  /// [original] is the currency they were typed in, null when there is none any
+  /// more.
   Future<void> rescaleSplits(
     String transaction,
     Money total,
-    Change change,
-  ) async {
+    Change change, {
+    required Currency? original,
+  }) async {
     final table = transactionSplitTable;
     final query = select(table)
       ..where(
@@ -165,12 +173,18 @@ extension Parts on StoreDatabase {
     final rows = await query.get();
     final parts = rescale([
       for (final row in rows)
-        Split(amount: Money(row.amountMinor, total.currency)),
+        Split(
+          amount: Money(row.amountMinor, total.currency),
+          original: original == null || row.originalAmountMinor == null
+              ? null
+              : Money(row.originalAmountMinor!, original),
+        ),
     ], total);
     for (final (index, row) in rows.indexed) {
       await (update(table)..where((other) => other.id.equals(row.id))).write(
         TransactionSplitTableCompanion(
           amountMinor: Value(parts[index].amount.minor),
+          originalAmountMinor: Value(parts[index].original?.minor),
           updatedAt: Value(change.at),
         ),
       );

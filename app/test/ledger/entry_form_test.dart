@@ -375,23 +375,41 @@ void main() {
       expect(divided.gap(accounts, today: today), FormGap.other);
       final entry = saved(divided) as Payment;
       expect(entry.problems, isEmpty);
-      final before = Payment(
-        id: 'x',
-        accountId: entry.accountId,
-        day: today,
-        amount: entry.amount,
-        // The cent is not where the shares would put it.
-        splits: [
-          for (final (index, minor) in [-1667, -1667, -1666].indexed)
-            entry.splits[index].of(Money(minor, eur)),
-        ],
-        foreign: entry.foreign,
-      );
-      final again = saved(EntryForm.of(before)) as Payment;
+      final again = EntryForm.of(entry);
+      expect(again.parts.map((part) => part.amount), [
+        for (final part in divided.parts) part.amount,
+      ]);
+      // Whatever is asked of the cents, they go to the same place again.
       expect(
-        [for (final split in again.splits) split.amount.minor],
-        [-1667, -1667, -1666],
+        [for (final split in (saved(again) as Payment).splits) split.amount],
+        [for (final split in entry.splits) split.amount],
       );
+      final home =
+          saved(divided.withCurrency(eur, accounts['courant']!)) as Payment;
+      expect(home.problems, isEmpty);
+      expect(home.splits.map((split) => split.original), everyElement(isNull));
+    });
+
+    test('its parts are read as they were typed, not from what the bank '
+        'took', () {
+      final sixtyForty = abroad.copyWith(
+        amount: typed(10000, usd),
+        other: typed(2979),
+        categoryId: () => null,
+        parts: [
+          FormPart(amount: typed(6000, usd), categoryId: 'food'),
+          FormPart(amount: typed(4000, usd), categoryId: 'home'),
+        ],
+      );
+      final entry = saved(sixtyForty) as Payment;
+      expect(
+        [for (final split in entry.splits) split.amount.minor],
+        [-1787, -1192],
+      );
+      expect(EntryForm.of(entry).parts.map((part) => part.amount), [
+        typed(6000, usd),
+        typed(4000, usd),
+      ]);
     });
 
     test('an entry opens as it was typed', () {

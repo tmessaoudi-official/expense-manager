@@ -332,13 +332,16 @@ void main() {
         int minor = -250,
         String? category,
         ForeignAmount? foreign,
+        List<Split>? splits,
       }) => save(
         Payment(
           id: fee.id,
           accountId: paris,
           day: december(18),
           amount: Money(minor, eur),
-          splits: [Split(amount: Money(minor, eur), categoryId: category)],
+          splits:
+              splits ??
+              [Split(amount: Money(minor, eur), categoryId: category)],
           feeOfId: id,
           foreign: foreign,
         ),
@@ -361,6 +364,30 @@ void main() {
         );
         final split = (await row()).splits.single;
         expect((split.categoryId, split.amount), (other, Money(-300, eur)));
+      });
+
+      test('one divided in dinars is divided in euros once another amount '
+          'is typed', () async {
+        await change(
+          minor: -300,
+          foreign: ForeignAmount(
+            original: Money(-1000, tnd),
+            status: FxStatus.realised,
+          ),
+          splits: [
+            Split(amount: Money(-180, eur), original: Money(-600, tnd)),
+            Split(amount: Money(-120, eur), original: Money(-400, tnd)),
+          ],
+        );
+        await touchTransfer(
+          fees: [Fee(id: fee.id, accountId: paris, amount: Money(500, eur))],
+        );
+        final read = await row();
+        expect(read.problems, isEmpty);
+        expect(
+          [for (final part in read.splits) (part.amount.minor, part.original)],
+          [(-300, null), (-200, null)],
+        );
       });
 
       test('money given back is no fee, and stays given back', () async {
@@ -411,7 +438,14 @@ void main() {
         day: december(18),
         amount: amount,
         splits: [
-          for (final part in parts ?? [minor]) Split(amount: Money(part, eur)),
+          if (parts == null)
+            Split(amount: amount)
+          else
+            for (final part in parts)
+              Split(
+                amount: Money(minor * part ~/ -100000, eur),
+                original: Money(part, tnd),
+              ),
         ],
         foreign: ForeignAmount(
           original: Money(-100000, tnd),
@@ -457,13 +491,30 @@ void main() {
 
     test('is estimated again when the rate of its day arrives, parts '
         'included', () async {
-      final id = await save(abroad(parts: [-1800, -1200]));
-      await store.rates.keep([rate('EUR', 'TND', '3.3565', 18)], changeAt(3));
-      final read = (await store.entries.read(id))! as Payment;
-      expect(read.amount.minor, -2979);
-      expect(
-        [for (final part in read.splits) part.amount.minor],
-        [-1787, -1192],
+      final id = await save(abroad(parts: [-60000, -40000]));
+      // The second rate leaves a cent to be shared, the last one nothing: the
+      // parts are still those that were typed.
+      for (final (at, value, total, parts) in [
+        (3, '3.3565', -2979, [-1787, -1192]),
+        (4, '100000', 0, [0, 0]),
+        (5, '3.3565', -2979, [-1787, -1192]),
+      ]) {
+        await store.rates.keep([rate('EUR', 'TND', value, 18)], changeAt(at));
+        final read = (await store.entries.read(id))! as Payment;
+        expect(read.amount.minor, total);
+        expect([for (final part in read.splits) part.amount.minor], parts);
+        expect(
+          [for (final part in read.splits) part.original],
+          [Money(-60000, tnd), Money(-40000, tnd)],
+        );
+      }
+    });
+
+    test('that is divided is refused when its parts are not those that were '
+        'typed', () async {
+      await expectLater(
+        save(abroad(parts: [-60000, -30000])),
+        throwsA(isA<EntryRefused>()),
       );
     });
 

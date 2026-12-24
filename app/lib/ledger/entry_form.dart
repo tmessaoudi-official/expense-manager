@@ -80,13 +80,10 @@ final class EntryForm {
       parts: splits.length == 1
           ? const []
           : [
-              // In the currency that is typed, whatever the bank took.
-              for (final split
-                  in foreign == null
-                      ? splits
-                      : rescale(splits, foreign.original))
+              // As it was typed, whatever the bank took.
+              for (final split in splits)
                 FormPart(
-                  amount: TypedAmount.of(split.amount),
+                  amount: TypedAmount.of(split.original ?? split.amount),
                   categoryId: split.categoryId,
                   memo: split.memo,
                 ),
@@ -382,19 +379,15 @@ final class EntryForm {
       for (final (index, part) in typedParts.indexed)
         Split(
           amount: parts.isEmpty ? typed : signed(part.amount),
+          original: settled == null || parts.length < 2
+              ? null
+              : signed(part.amount),
           categoryId: part.categoryId,
           memo: part.memo,
           source: _sourceOf(part, before, index),
         ),
     ];
-    if (settled != null) {
-      splits = _isDividedLike(before, total)
-          ? [
-              for (final (index, split) in splits.indexed)
-                split.of(before!.splits[index].amount),
-            ]
-          : rescale(splits, total);
-    }
+    if (settled != null) splits = rescale(splits, total);
     return Payment(
       id: before?.id,
       accountId: accountId!,
@@ -416,17 +409,6 @@ final class EntryForm {
       status: before?.status ?? EntryStatus.pending,
       source: before?.source ?? EntrySource.manual,
     );
-  }
-
-  /// Neither the total nor the parts moved: the cents stay where they are.
-  bool _isDividedLike(Payment? before, Money total) {
-    if (before == null || before.amount != total || parts.isEmpty) return false;
-    final earlier = EntryForm.of(before).parts;
-    return earlier.length == parts.length &&
-        [
-          for (final (index, part) in parts.indexed)
-            part.amount == earlier[index].amount,
-        ].every((isSame) => isSame);
   }
 
   /// The fee of the form, and those it does not show.

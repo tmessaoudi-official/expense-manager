@@ -34,6 +34,7 @@ class Model {
   late int minor;
   List<(String?, int)> splits = [];
   // foreign
+  List<int> typed = [];
   String? originalCode;
   int? originalMinor;
   bool realised = false;
@@ -285,7 +286,17 @@ Future<void> replay(int seed) async {
       }
     }
     final waiting = foreign && !realised && minor == 0;
-    final cut = parts(minor, waiting ? 1 : 1 + max(0, r.nextInt(6) - 2));
+    final pieces = waiting ? 1 : 1 + max<int>(0, r.nextInt(6) - 2);
+    // Abroad, what is divided is what was charged.
+    final typed = foreign && pieces > 1 ? parts(original!, pieces) : <int>[];
+    final cut = typed.isEmpty
+        ? parts(minor, pieces)
+        : [
+            for (final share in rescale([
+              for (final part in typed) Split(amount: money(part, code)),
+            ], money(minor, code)))
+              share.amount.minor,
+          ];
     final cats = [
       for (final _ in cut)
         if (r.nextInt(5) == 0) null else pick(categories),
@@ -300,7 +311,11 @@ Future<void> replay(int seed) async {
         amount: money(minor, code),
         splits: [
           for (final (i, part) in cut.indexed)
-            Split(amount: money(part, code), categoryId: cats[i]),
+            Split(
+              amount: money(part, code),
+              original: typed.isEmpty ? null : money(typed[i], originalCode!),
+              categoryId: cats[i],
+            ),
         ],
         foreign: abroad,
         fees: fees,
@@ -315,6 +330,7 @@ Future<void> replay(int seed) async {
       ..day = day
       ..minor = minor
       ..splits = [for (final (i, part) in cut.indexed) (cats[i], part)]
+      ..typed = typed
       ..originalCode = originalCode
       ..originalMinor = original
       ..realised = realised;
@@ -395,15 +411,13 @@ Future<void> replay(int seed) async {
             'after ${log.last} tables ${tables.of}',
           );
         }
-        // Same shares, within one unit, and adding up.
-        final before = m.splits;
-        final total = before.fold(0, (s, p) => s + p.$2);
+        // The shares of what was typed, within one unit, and adding up.
         for (final (i, split) in read.splits.indexed) {
-          if (total != 0) {
-            final share = m.minor * before[i].$2 / total;
-            expect((split.amount.minor - share).abs(), lessThanOrEqualTo(1.0));
+          if (m.typed.isNotEmpty) {
+            final share = m.minor * m.typed[i] / m.originalMinor!;
+            expect((split.amount.minor - share).abs(), lessThan(1));
           }
-          expect(split.categoryId, before[i].$1);
+          expect(split.categoryId, m.splits[i].$1);
         }
         m.splits = [
           for (final split in read.splits)
@@ -550,6 +564,7 @@ Future<void> replay(int seed) async {
             for (final s in splits) (s.categoryId, s.amount.minor),
           ], m.splits);
           expect(foreign?.original.minor, m.originalMinor);
+          expect([for (final s in splits) ?s.original?.minor], m.typed);
         case Transfer(:final sent, :final received, :final fromId, :final toId):
           expect((sent.minor, received.minor), (m.minor, m.received));
           expect((fromId, toId), (m.account, m.to));

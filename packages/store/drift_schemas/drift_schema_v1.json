@@ -3271,6 +3271,16 @@
             "dsl_features": []
           },
           {
+            "name": "original_amount_minor",
+            "getter_name": "originalAmountMinor",
+            "moor_type": "int",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
             "name": "memo",
             "getter_name": "memo",
             "moor_type": "string",
@@ -4627,7 +4637,7 @@
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TABLE IF NOT EXISTS \"transaction_split\" (\"household_id\" TEXT NOT NULL REFERENCES household (id), \"id\" TEXT NOT NULL CHECK(LENGTH(\"id\") = 36 AND \"id\" = LOWER(\"id\")), \"created_at\" INTEGER NOT NULL, \"updated_at\" INTEGER NOT NULL, \"deleted_at\" INTEGER NULL, \"transaction_id\" TEXT NOT NULL REFERENCES \"transaction\" (id), \"category_id\" TEXT NULL REFERENCES category (id), \"amount_minor\" INTEGER NOT NULL, \"memo\" TEXT NULL, \"category_source\" TEXT NOT NULL CHECK(\"category_source\" IN ('user', 'rule', 'payee_default', 'learned', 'words', 'starter', 'imported', 'none')), \"confidence_bp\" INTEGER NULL CHECK(\"confidence_bp\" BETWEEN 0 AND 10000), \"confirmed_at\" INTEGER NULL, \"sort_order\" INTEGER NOT NULL, PRIMARY KEY (\"id\")) STRICT;"
+          "sql": "CREATE TABLE IF NOT EXISTS \"transaction_split\" (\"household_id\" TEXT NOT NULL REFERENCES household (id), \"id\" TEXT NOT NULL CHECK(LENGTH(\"id\") = 36 AND \"id\" = LOWER(\"id\")), \"created_at\" INTEGER NOT NULL, \"updated_at\" INTEGER NOT NULL, \"deleted_at\" INTEGER NULL, \"transaction_id\" TEXT NOT NULL REFERENCES \"transaction\" (id), \"category_id\" TEXT NULL REFERENCES category (id), \"amount_minor\" INTEGER NOT NULL, \"original_amount_minor\" INTEGER NULL, \"memo\" TEXT NULL, \"category_source\" TEXT NOT NULL CHECK(\"category_source\" IN ('user', 'rule', 'payee_default', 'learned', 'words', 'starter', 'imported', 'none')), \"confidence_bp\" INTEGER NULL CHECK(\"confidence_bp\" BETWEEN 0 AND 10000), \"confirmed_at\" INTEGER NULL, \"sort_order\" INTEGER NOT NULL, PRIMARY KEY (\"id\")) STRICT;"
         }
       ]
     },

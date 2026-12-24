@@ -65,16 +65,18 @@ final class ForeignAmount {
 };
 
 /// The parts of a purchase once its amount is [total]: the same shares, adding
-/// up exactly.
+/// up exactly. They are the shares of what was typed, where that is known: each
+/// new rate starts from there, and never from the rounding of the last one.
 List<Split> rescale(List<Split> parts, Money total) {
-  if (parts.length == 1 || parts.every((part) => part.amount.isZero)) {
+  final shares = [
+    for (final part in parts) (part.original ?? part.amount).minor.abs(),
+  ];
+  if (parts.length == 1 || shares.every((share) => share == 0)) {
     return [
       for (final (index, part) in parts.indexed)
         part.of(index == 0 ? total : Money.zero(total.currency)),
     ];
   }
-  final amounts = total.allocate([
-    for (final part in parts) part.amount.minor.abs(),
-  ]);
+  final amounts = total.allocate(shares);
   return [for (final (index, part) in parts.indexed) part.of(amounts[index])];
 }

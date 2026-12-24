@@ -116,6 +116,8 @@
 - [2026-12-23 18:32] ASSUMED (review): No rate is asked for before 3 January 2005, the first Tunisian table - because each start asked again for years that do not exist. Alternatives: none kept.
 - [2026-12-23 18:32] ASSUMED (review): The back key waits while an entry is being saved, and a fee typed in another currency goes away when the currency does - because what the form shows is what is saved. Alternatives: a message.
 - [2026-12-23 18:32] ASSUMED (review): The five expertise files are .claude/rules/expertise-*.md and their questions are the lenses of each review - because the user asked for the expertise domains and lenses to be checked on 2026-12-23; reviewers run on opus (table of the certify skill). Alternatives: the default lenses.
+- [2026-12-23 19:17] ASSUMED (review): Each part of a divided purchase in another currency keeps what was typed, in a column of its own (original_amount_minor), and its amount is worked out from it at each new rate - because 60 and 40 dinars came back as 59,986 and 40,014; advisor() agrees. It rests on "version 1 may change in place until the first install". Alternatives: working the parts back from the rounded amounts.
+- [2026-12-23 19:17] ASSUMED (review): The daily task runs once a day at a time the system picks, first a day after the first start, and a run that fails is not repeated before the next start or the next day - because ENG-013 rule 2 refuses a loop and the app has just done the work itself. Alternatives: a fixed hour after the tables come out.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -298,11 +300,15 @@ sources (now `.claude/rules/expertise-*.md`), then tried to break the code. All 
 | LM-7, LM-8 | a fee changed on its own was overwritten by its transfer | `9415a36` |
 | LM-10, UX-3, UX-4, UX-6 to UX-10, UX-14 to UX-16 | words that were not true: direction of a rate, cost, source, place of the money | `d400de9`, `56a4e67` |
 | LM-11, FA-8, FA-12, UX-5, UX-11, UX-12, UX-17 | text size, contrast, undo, silent limits | `34679c9` |
-| LM-9 | the parts of a purchase abroad come back as amounts nobody typed | open: needs a column |
-| SS-5 to SS-9, LM-15, UX-13, FA-16 to FA-18, TD-2 to TD-11, TD-13, TD-15 | tests and checks that let a break through | in work |
+| LM-9 | the parts of a purchase abroad come back as amounts nobody typed | the commit "each part of a purchase abroad keeps what was typed" |
+| SS-5 to SS-9, LM-15, UX-13, FA-16 to FA-18, TD-2 to TD-11, TD-13, TD-15 | tests and checks that let a break through | `d06fc9e` to `0387e5b`; 206 of 214 deliberate breaks are caught, the other 8 change nothing anyone can see |
 | FA-15 | the list of entries reads its rows again at each page (481 ms at 5,000 rows) | open: with the search of `WPK-013` |
 | TD-10, Android libraries | no fingerprint (`gradle/verification-metadata.xml`): needs a machine with the Android SDK | open |
 | TD-14 | the day the Tunisian table comes out | "Needs input" |
+
+Closing them showed two more. An estimate stopped following a rate corrected after thirty days, though the spec says
+"however late" (`92dbfde`). And finding the rates of one day took half a second once seven years of them were stored
+(`92dbfde`: 2 ms).
 
 Two mistakes of this session: `d400de9` to `34679c9` were red on the build server, because the text check was not run
 before them (closed by `56a4e67`); and the message of `34679c9` names `NFR-004` for what is accessibility, `SET-004`.

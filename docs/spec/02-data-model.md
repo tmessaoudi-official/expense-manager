@@ -292,6 +292,7 @@ has exactly one. Budgets and reports read splits, never transactions.*
 | `transaction_id` | TEXT | no | References `Transaction.id` |
 | `category_id` | TEXT | yes | References `Category.id`. Null = uncategorised |
 | `amount_minor` | INTEGER | no | Same sign and currency as the transaction |
+| `original_amount_minor` | INTEGER | yes | What was typed for this part, in `Transaction.original_currency`. Set on every split of a divided purchase in another currency, and nowhere else. They add up to `Transaction.original_amount_minor`, and `amount_minor` is worked out from them at each new rate, never from its own last rounding |
 | `memo` | TEXT | yes | |
 | `category_source` | TEXT | no | `user`, `rule`, `payee_default`, `learned`, `words`, `starter`, `imported`, `none`. `words` and `starter` come from `ENG-026`; `imported` is a category the user had already chosen in the app they came from |
 | `confidence_bp` | INTEGER | yes | 0 to 10000 when the category was set automatically |

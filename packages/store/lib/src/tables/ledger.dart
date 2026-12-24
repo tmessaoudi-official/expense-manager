@@ -226,6 +226,7 @@ class TransactionSplitTable extends SyncedTable {
   TextColumn get categoryId =>
       text().nullable().references(CategoryTable, #id)();
   IntColumn get amountMinor => integer()();
+  IntColumn get originalAmountMinor => integer().nullable()();
   TextColumn get memo => text().nullable()();
   TextColumn get categorySource => text()
       .check(
