@@ -121,6 +121,32 @@ void main() {
     expect(corrected.amount, Money(-3050, eur));
   });
 
+  testWidgets('without a rate nothing is said to be taken, not even '
+      'zero', (tester) async {
+    await showApp(tester, ledger: fillTravels, phone: const Size(412, 1600));
+    await tapAndSettle(tester, find.text('Opérations'));
+    await tapAndSettle(tester, find.text('Taxi Yoff'));
+    expect(linesOf(tester, tileOf('Débité de Compte courant')), [
+      'Débité de Compte courant',
+      'Aucun taux connu : l’opération sera comptée quand il arrivera.',
+    ]);
+  });
+
+  testWidgets('the currency is a button by its name for a screen '
+      'reader', (tester) async {
+    final handle = tester.ensureSemantics();
+    await showApp(tester, ledger: fillTravels);
+    await add(tester);
+    final button = find.semantics.byLabel(RegExp(r'Devise payée\s: EUR'));
+    expect(button, findsOne);
+    tester.semantics.tap(button);
+    await letLedgerWork(tester);
+    await tester.pumpAndSettle();
+    await pickInList(tester, 'Dollar des États-Unis');
+    expect(chip('USD'), findsOneWidget);
+    handle.dispose();
+  });
+
   testWidgets('in the list money that came in has a plus, and what has no '
       'rate says so', (tester) async {
     await showApp(tester, ledger: fillTravels, phone: const Size(412, 1600));

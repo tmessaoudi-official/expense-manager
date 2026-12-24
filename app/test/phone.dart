@@ -24,6 +24,9 @@ import 'rates/network.dart';
 const smallPhone = Size(320, 568);
 const ordinaryPhone = Size(412, 892);
 
+/// As long as the longest screen, to see the end of it at once.
+const longPhone = Size(320, 6000);
+
 /// Held sideways, between the bars of the system.
 const sidewaysPhone = Size(800, 360);
 

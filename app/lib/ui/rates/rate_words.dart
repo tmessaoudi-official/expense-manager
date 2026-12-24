@@ -77,9 +77,15 @@ extension RateWords on BuildContext {
         if (amount.isZero)
           texts.costNone
         else if (amount.isNegative)
-          texts.costBetter(money(-amount), _percent(cost))
+          switch (_percent(cost)) {
+            final share? => texts.costBetter(money(-amount), share),
+            null => texts.costBetterAlone(money(-amount)),
+          }
         else
-          texts.costIs(money(amount), _percent(cost)),
+          switch (_percent(cost)) {
+            final share? => texts.costIs(money(amount), share),
+            null => texts.costIsAlone(money(amount)),
+          },
         if (total != amount)
           if (total.isZero)
             texts.costWithFeesNone
@@ -97,8 +103,11 @@ extension RateWords on BuildContext {
     for (final fee in cost.otherFees) texts.feesAre(money(fee)),
   ];
 
-  String _percent(KnownCost cost) =>
-      Decimal.fromInt((cost.basisPoints ?? 0).abs())
+  /// Null when the reference rounds to nothing: there is no share of nothing.
+  String? _percent(KnownCost cost) => switch (cost.basisPoints) {
+    null => null,
+    final points =>
+      Decimal.fromInt(points.abs())
           .shift(-2)
           .toStringAsFixed(2)
           .replaceAll(
@@ -107,7 +116,8 @@ extension RateWords on BuildContext {
               moneyLocale,
               cost.amount.currency,
             ).decimalSeparator,
-          );
+          ),
+  };
 }
 
 String sourceName(AppLocalizations texts, FxProvider provider) =>

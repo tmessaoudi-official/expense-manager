@@ -100,6 +100,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
   }
 
   /// Gets the rate of another currency for the day, when it is not here yet.
+  /// Those of the accounts come by themselves.
   void _askRates() {
     final form = _form!;
     ref
@@ -208,13 +209,23 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     late final String id;
     final (isNew, hasDraft) = (_isNew, _hasDraft);
     final isSaved = await saveAndClose(
-      () async => [id] = await store.entries.save([entry], change()),
+      // Together: an app stopped between the two would offer the entry again
+      // as a draft, and it would be saved twice.
+      () => store.together(() async {
+        [id] = await store.entries.save([entry], change());
+        if (!hasDraft) return;
+        try {
+          await memory.forget();
+          // The entry is there. That the form remembers wrongly is no reason to
+          // say it is not.
+          // ignore: avoid_catches_without_on_clauses
+        } catch (_) {}
+      }),
     );
     if (!isSaved) return;
+    // What is still offered there may undo what this one was before.
+    messenger.clearSnackBars();
     if (isNew) {
-      // The entry is there. That the form remembers wrongly is no reason to say
-      // it is not, or it would be saved twice.
-      if (hasDraft) memory.forget().ignore();
       memory.rememberUse(form).ignore();
       offerUndo(
         messenger,
@@ -592,7 +603,10 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
                 child: Text(texts.useRate),
               ),
             TextButton(
-              onPressed: () => openPage(context, const ConversionsScreen()),
+              onPressed: () => openPage(
+                context,
+                const ConversionsScreen(opensEntries: false),
+              ),
               child: Text(texts.conversionsTitle),
             ),
           ],
@@ -612,6 +626,16 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
       start: _form!.other,
     );
     if (amount != null) _change(_form!.copyWith(other: amount));
+  }
+
+  Future<void> _pickCurrency(Account from) async {
+    final picked = await pickCurrency(
+      context,
+      selected: _form!.currencyOn(from),
+    );
+    if (picked == null) return;
+    _change(_form!.withCurrency(picked, from));
+    _askRates();
   }
 
   /// The account, the other account of a transfer, and the day.
@@ -649,7 +673,6 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
             );
             if (picked == null) return;
             _change(_form!.withAccount(accounts[picked]!));
-            _askRates();
           },
         ),
         if (isTransfer)
@@ -672,7 +695,6 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
               );
               if (picked == null) return;
               _change(_form!.withDestination(accounts[picked]!, before: to));
-              _askRates();
             },
           ),
         if (!isTransfer && from != null)
@@ -680,18 +702,12 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
             label: texts.purchaseCurrency(form.currencyOn(from).code),
             excludeSemantics: true,
             button: true,
+            // The chip's own is left out with its label.
+            onTap: () => _pickCurrency(from),
             child: ActionChip(
               avatar: const Icon(Icons.currency_exchange, size: 18),
               label: ChipText(form.currencyOn(from).code),
-              onPressed: () async {
-                final picked = await pickCurrency(
-                  context,
-                  selected: form.currencyOn(from),
-                );
-                if (picked == null) return;
-                _change(_form!.withCurrency(picked, from));
-                _askRates();
-              },
+              onPressed: () => _pickCurrency(from),
             ),
           ),
         ActionChip(
@@ -890,7 +906,13 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
             controller: _method,
             focusNode: _methodFocus,
             textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(labelText: texts.exchangeMethod),
+            decoration: InputDecoration(
+              // It shrinks rather than being cut.
+              label: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(texts.exchangeMethod),
+              ),
+            ),
             onChanged: (method) => _change(_form!.copyWith(method: method)),
           ),
         ],

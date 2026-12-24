@@ -55,7 +55,7 @@ void main() {
     expect(find.text('Pour 1 EUR, en TND'), findsOneWidget);
     await tester.enterText(find.byType(TextField).last, 'abc');
     await tester.pump();
-    expect(find.text('Un nombre, par exemple 3,35'), findsOneWidget);
+    expect(find.text('Un nombre, avec ou sans virgule'), findsOneWidget);
     await tester.enterText(find.byType(TextField).last, '3,31');
     await tester.pump();
     await tapAndSettle(tester, find.text('OK'));

@@ -25,6 +25,9 @@ final class Store {
   late final EntryRepository entries = EntryRepository(_db);
   late final RateRepository rates = RateRepository(_db);
 
+  /// Runs [writes] as one: all of them are kept, or none.
+  Future<T> together<T>(Future<T> Function() writes) => _db.transaction(writes);
+
   /// Tells every open list to read again: another opener, the background task,
   /// may have written. Called when the app comes back to the front.
   void refresh() => _db.notifyUpdates({

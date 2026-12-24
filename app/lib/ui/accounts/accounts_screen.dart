@@ -220,7 +220,15 @@ class _Combined extends StatelessWidget {
             if (held.any(
               (one) => one.account.convertibility == Convertibility.localOnly,
             ))
-              Text(texts.pocketLocalOnly),
+              Text(
+                held.every(
+                      (one) =>
+                          one.account.convertibility ==
+                          Convertibility.localOnly,
+                    )
+                    ? texts.pocketAllLocalOnly
+                    : texts.pocketLocalOnly,
+              ),
           ],
         ),
       ),

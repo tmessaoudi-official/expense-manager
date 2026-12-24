@@ -183,7 +183,11 @@ void main() {
       says('Ce qui est envoyé : les codes de vos devises'),
       findsOneWidget,
     );
-    expect(says('Quand : une fois par jour'), findsOneWidget);
+    // The daily task asks too, see start/daily.dart.
+    expect(
+      says('une fois par jour, même quand l’application est fermée'),
+      findsOneWidget,
+    );
     expect(
       says('ce service voit l’adresse de votre connexion'),
       findsOneWidget,

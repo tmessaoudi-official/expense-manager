@@ -32,7 +32,10 @@ final class Door extends BaseClient {
   Future<StreamedResponse> send(BaseRequest request) {
     if (request.url.scheme != 'https' ||
         !contactedHosts.contains(request.url.host)) {
-      throw ClientException('Not a host of this app', request.url);
+      throw ClientException(
+        'Not a host of this app', // not shown: caught by [RateClient]
+        request.url,
+      );
     }
     return _client.send(request..followRedirects = false);
   }
@@ -73,18 +76,22 @@ final class RateClient {
 
   final BaseClient _network;
 
-  static const _patience = Duration(seconds: 20);
+  /// How long an answer is waited for.
+  static const patience = Duration(seconds: 20);
 
   /// Twenty years of one bank are a third of a mebibyte.
   static const int _room = 8 << 20;
 
-  Future<RateAnswer> ask(RateRequest request) async {
+  Future<RateAnswer> ask(
+    RateRequest request, {
+    Duration within = patience,
+  }) async {
     // Waiting no longer does not stop a request: this does.
     final cut = Completer<void>();
     try {
       final (:status, :body) = await _get(
         AbortableRequest('GET', addressOf(request), abortTrigger: cut.future),
-      ).timeout(_patience);
+      ).timeout(within);
       return switch (status) {
         200 => Rates(readRates(request, body)),
         422 => const NoProvider(),
@@ -109,7 +116,9 @@ final class RateClient {
     final bytes = BytesBuilder(copy: false);
     await for (final part in answer.stream) {
       bytes.add(part);
-      if (bytes.length > _room) throw const FormatException('Far too long');
+      if (bytes.length > _room) {
+        throw const FormatException('Far too long'); // not shown: caught
+      }
     }
     return (status: answer.statusCode, body: utf8.decode(bytes.takeBytes()));
   }

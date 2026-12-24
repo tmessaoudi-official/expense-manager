@@ -31,13 +31,14 @@ Future<void> Function(WidgetTester) _tab(IconData icon) =>
     (tester) => tapAndSettle(tester, find.byIcon(icon));
 
 /// Taps one thing after the other. Icons and invented names are the same in
-/// every language.
+/// every language. A `(typed: …)` goes in the last field.
 Future<void> Function(WidgetTester) _path(List<Object> steps) =>
     (tester) async {
       for (final step in steps) {
         final finder = switch (step) {
           final IconData icon => find.byIcon(icon),
           final Type type => find.byType(type),
+          (typed: final String _) => find.byType(TextField),
           _ => find.text(step as String),
         };
         // A list builds what is near only.
@@ -60,7 +61,12 @@ Future<void> Function(WidgetTester) _path(List<Object> steps) =>
           );
           await tester.pumpAndSettle();
         }
-        await tapAndSettle(tester, finder.first);
+        if (step case (:final String typed)) {
+          await tester.enterText(finder.last, typed);
+          await tester.pumpAndSettle();
+        } else {
+          await tapAndSettle(tester, finder.first);
+        }
       }
     };
 
@@ -88,6 +94,16 @@ final List<ScreenUnderTest> _currencyScreens = [
     ),
     ('rates', [_profile, Icons.currency_exchange]),
     ('a rate', [_profile, Icons.currency_exchange, Icons.add]),
+    for (final typed in ['150', '1,2,3']) ...[
+      (
+        'a rate, $typed',
+        [_profile, Icons.currency_exchange, Icons.add, (typed: typed)],
+      ),
+      (
+        'an exchange, rate of $typed',
+        [_transactions, Icons.swap_horiz, TextButton, (typed: typed)],
+      ),
+    ],
     ('conversions', [_profile, Icons.sync_alt]),
     ('contacts', [_profile, Icons.public]),
   ])

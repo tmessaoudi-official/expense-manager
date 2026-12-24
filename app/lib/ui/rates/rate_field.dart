@@ -28,6 +28,8 @@ class RateField extends StatelessWidget {
       controller: controller,
       autofocus: autofocus,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      // Room to see what is under it as well, while it is typed.
+      scrollPadding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
       // Longer than any rate.
       inputFormatters: [LengthLimitingTextInputFormatter(24)],
       decoration: InputDecoration(

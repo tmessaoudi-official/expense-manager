@@ -48,6 +48,42 @@ void main() {
     expect(said(22), 'Banque centrale de Tunisie, aujourd’hui');
     expect(said(21), 'Banque centrale de Tunisie, hier');
     expect(said(18), 'Banque centrale de Tunisie, 18 déc., 4 jours avant');
+    // The table of yesterday, for something of tomorrow.
+    expect(
+      context.sourceAndDay(
+        selectRate(
+          from: eur,
+          to: tnd,
+          rates: [rate(tnd, '3.35', 21)],
+          day: today.addDays(1),
+        )!,
+        today: today,
+      ),
+      'Banque centrale de Tunisie, hier, 2 jours avant',
+    );
+  });
+
+  testWidgets('a cost beside a reference of nothing has no share', (
+    tester,
+  ) async {
+    final context = await french(tester);
+    final dong = Currency.of('VND');
+    String said(int taken) => context
+        .cost(
+          costOfPayment(
+            amount: Money(taken, eur),
+            original: Money(taken.sign * 100, dong),
+            reference: rate(dong, '30500', 22, FxProvider.blend),
+            day: today,
+          ),
+          from: dong,
+          to: eur,
+          today: today,
+        )
+        .first
+        .replaceAll('\u00a0', ' ');
+    expect(said(-50), 'Coût : 0,50 €');
+    expect(said(50), '0,50 € de mieux que la référence');
   });
 
   testWidgets('a rate made of two names both banks or none', (tester) async {

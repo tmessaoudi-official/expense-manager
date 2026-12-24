@@ -1,8 +1,21 @@
+import 'dart:ui' show SemanticsAction, Tristate;
+
+import 'package:flutter/semantics.dart' show SemanticsNode;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../phone.dart';
 import 'screens.dart';
+
+/// A button a finger can press, and a switch or a screen reader cannot.
+final FinderBase<SemanticsNode> _deafButtons = find.semantics.byPredicate((
+  node,
+) {
+  final data = node.getSemanticsData();
+  return data.flagsCollection.isButton &&
+      data.flagsCollection.isEnabled != Tristate.isFalse &&
+      !data.hasAction(SemanticsAction.tap);
+}, describeMatch: (_) => 'buttons that cannot be pressed');
 
 void main() {
   for (final screen in screens) {
@@ -33,6 +46,26 @@ void main() {
         }
       }
 
+      // A list builds what is near only: this shows all of it at once.
+      for (final (language, scale) in [
+        (TestLanguage.french, 1.3),
+        (TestLanguage.french, 2.0),
+        (TestLanguage.english, 2.0),
+      ]) {
+        testWidgets('$language, text at $scale, down to its end', (
+          tester,
+        ) async {
+          await showScreen(
+            tester,
+            screen,
+            language: language,
+            phone: longPhone,
+            textScale: scale,
+          );
+          expectNothingCut(tester);
+        });
+      }
+
       testWidgets('held sideways', (tester) async {
         await showScreen(tester, screen, phone: sidewaysPhone);
         expectNothingCut(tester);
@@ -46,6 +79,7 @@ void main() {
           await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
           await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
           await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+          expect(_deafButtons, findsNothing);
           handle.dispose();
         });
       }

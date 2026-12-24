@@ -85,15 +85,28 @@ class MoneyText extends StatelessWidget {
   /// Shows "+" before money that came in.
   final bool withSign;
 
+  /// How wide it is on one line.
+  double widthIn(BuildContext context) => TextPainter.computeWidth(
+    text: TextSpan(text: _said(context), style: _style(context)),
+    textDirection: TextDirection.ltr,
+    textScaler: MediaQuery.textScalerOf(context),
+  );
+
   @override
   Widget build(BuildContext context) => Text(
-    '${withSign && money.minor > 0 ? '+' : ''}'
-    '${formatMoney(money, locale: context.moneyLocale)}',
+    _said(context),
     textDirection: TextDirection.ltr,
-    style: (style ?? DefaultTextStyle.of(context).style).copyWith(
-      fontFeatures: const [FontFeature.tabularFigures()],
-    ),
+    style: _style(context),
   );
+
+  String _said(BuildContext context) =>
+      '${withSign && money.minor > 0 ? '+' : ''}'
+      '${formatMoney(money, locale: context.moneyLocale)}';
+
+  TextStyle _style(BuildContext context) =>
+      (style ?? DefaultTextStyle.of(context).style).copyWith(
+        fontFeatures: const [FontFeature.tabularFigures()],
+      );
 }
 
 /// Opens [page] over the tabs. A form closes instead of going back, and keeps

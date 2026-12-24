@@ -103,14 +103,16 @@ final class RateRefresher {
   Future<void> _last = Future.value();
 
   /// [also] is a currency of an entry that is still being typed, for [day].
-  Future<void> refresh({Currency? also, Day? day}) =>
+  /// Nothing is waited for longer than [within], all questions together.
+  Future<void> refresh({Currency? also, Day? day, Duration? within}) =>
       // One at a time: two would ask the same questions.
-      _last = _last.then((_) => _refresh(also, day)).onError((_, _) {
+      _last = _last.then((_) => _refresh(also, day, within)).onError((_, _) {
         // The ledger was closed while it ran, or it refuses to write: what the
         // user does next says so better than this can.
       });
 
-  Future<void> _refresh(Currency? also, Day? day) async {
+  Future<void> _refresh(Currency? also, Day? day, Duration? within) async {
+    final spent = Stopwatch()..start();
     final now = _clock();
     final today = dayOf(now);
     final (:currencies, :since) = await _store.rates.needed(today);
@@ -126,7 +128,11 @@ final class RateRefresher {
           when !before.isBefore(lastPublication(now)) && !before.isAfter(now)) {
         continue;
       }
-      switch (await _client.ask(request)) {
+      final left = within == null
+          ? RateClient.patience
+          : within - spent.elapsed;
+      if (left <= Duration.zero) return;
+      switch (await _client.ask(request, within: left)) {
         case Rates(:final rates):
           await _store.rates.keep(rates, _change());
           _answered['$request'] = now;

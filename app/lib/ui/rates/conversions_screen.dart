@@ -13,7 +13,11 @@ import 'package:material_ui/material_ui.dart';
 /// with its cost, the latest first (`CUR-005`). It compares each with a rate of
 /// its own day, never with one another.
 class ConversionsScreen extends ConsumerStatefulWidget {
-  const new({super.key});
+  const new({this.opensEntries = true, super.key});
+
+  /// Not from a form: it would open an entry over itself, and the older one
+  /// would then write over what the newer one saved.
+  final bool opensEntries;
 
   @override
   ConsumerState<ConversionsScreen> createState() => _ConversionsScreenState();
@@ -55,7 +59,7 @@ class _ConversionsScreenState extends ConsumerState<ConversionsScreen> {
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                     child: Text(texts.conversionsHelp),
                   )
-                : _ConversionTile(value[index - 1]);
+                : _ConversionTile(value[index - 1], opens: widget.opensEntries);
           },
         ),
         AsyncValue(hasError: true) => Message(sentence: texts.notRead),
@@ -66,16 +70,21 @@ class _ConversionsScreenState extends ConsumerState<ConversionsScreen> {
 }
 
 class _ConversionTile extends ConsumerWidget {
-  const new(this.entry);
+  const new(this.entry, {required this.opens});
 
   final Entry entry;
+  final bool opens;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final texts = context.texts;
     final entry = this.entry;
     final today = ref.watch(todayProvider);
-    final fees = [for (final fee in entry.fees) fee.amount];
+    final fees = [
+      for (final fee in entry.fees)
+        if (!fee.isWaiting) fee.amount,
+    ];
+    final waiting = entry.fees.length - fees.length;
     final (title, lines) = switch (entry) {
       Transfer(:final sent, :final received, :final method) => (
         texts.exchanged(context.money(sent), context.money(received)),
@@ -145,10 +154,14 @@ class _ConversionTile extends ConsumerWidget {
     return ListTile(
       title: Text(title),
       subtitle: Text(
-        [context.day(entry.day, today: today), ...lines].join('\n'),
+        [
+          context.day(entry.day, today: today),
+          ...lines,
+          if (waiting > 0) texts.feesWaiting(waiting),
+        ].join('\n'),
       ),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: () => openEntry(context, entry),
+      trailing: opens ? const Icon(Icons.chevron_right) : null,
+      onTap: opens ? () => openEntry(context, entry) : null,
     );
   }
 }

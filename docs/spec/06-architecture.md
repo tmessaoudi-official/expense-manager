@@ -350,7 +350,8 @@ terms page], so rates are fetched by each phone and never shipped with the app o
    recomputes the reminders, nothing else. When it is late, the payment waits: nothing is lost and nothing is claimed.
 3. Android runs it once a day at a time it picks. On iPhone the system decides whether and when, for at most 30
    seconds, and the requested interval is ignored [Verified: read in the package's source, and Apple's documentation]
-   [VERIFY: VER-008]. The app asks for it at each start and leaves one that waits as it is. A run that fails is not
+   [VERIFY: VER-008]. The app asks for it at each start and leaves one that waits as it is. It waits twenty
+   seconds for the rates, all questions together, then stops by itself. A run that fails is not
    repeated: the next start of the app, or the next day, does the work. The system's log gets no word of the ledger.
 4. Reminders are handed to the system in advance, so they fire with the app closed. iPhone keeps only 64 waiting
    notifications per app. The app hands over 48 (`ENG-012` rule 6) [VERIFY: VER-006] [VERIFY: VER-014].

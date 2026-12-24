@@ -108,6 +108,38 @@ Future<void> _fillConversions(Store store) async {
 }
 
 void main() {
+  testWidgets('a fee without a rate is said to be left out of the cost', (
+    tester,
+  ) async {
+    await showApp(
+      tester,
+      phone: const Size(412, 1600),
+      ledger: (store) async {
+        await _fillConversions(store);
+        final exchange = (await store.entries.watchLatest(limit: 99).first)
+            .whereType<Transfer>()
+            .firstWhere((entry) => entry.method == 'Au guichet');
+        final fee =
+            (await store.entries.read(exchange.fees.single.id!))! as Payment;
+        await store.entries.save([
+          Payment(
+            id: fee.id,
+            accountId: fee.accountId,
+            day: fee.day,
+            amount: Money.zero(eur),
+            splits: [Split(amount: Money.zero(eur))],
+            foreign: ForeignAmount(
+              original: Money(-2000, Currency.of('XOF')),
+              status: FxStatus.unconverted,
+            ),
+          ),
+        ], testChange());
+      },
+    );
+    await openSetting(tester, Icons.sync_alt);
+    expect(says('Des frais sans taux ne sont pas comptés'), findsOneWidget);
+  });
+
   // CUR-005: each one against a rate of its own day, never against another.
   testWidgets('every conversion says what it cost, the latest first', (
     tester,

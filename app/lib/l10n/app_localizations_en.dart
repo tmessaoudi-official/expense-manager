@@ -813,7 +813,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rateSwap => 'Swap the currencies';
 
   @override
-  String get rateWrong => 'A number, for example 3.35';
+  String get rateWrong => 'A number, with or without a decimal point';
 
   @override
   String costIs(String amount, String percent) {
@@ -823,6 +823,27 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String costBetter(String amount, String percent) {
     return '$amount better than the reference ($percent%)';
+  }
+
+  @override
+  String costIsAlone(String amount) {
+    return 'Cost: $amount';
+  }
+
+  @override
+  String costBetterAlone(String amount) {
+    return '$amount better than the reference';
+  }
+
+  @override
+  String feesWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count fees without a rate are not counted',
+      one: 'One fee without a rate is not counted',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1046,7 +1067,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get contactsWhen =>
-      'When: once a day, when you open the app, and when a transaction needs a currency or a day the phone does not have.';
+      'When: once a day, even while the app is closed, and when a transaction needs a currency or a day the phone does not have.';
 
   @override
   String get contactsWho =>

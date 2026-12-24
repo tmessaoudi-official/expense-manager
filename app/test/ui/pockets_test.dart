@@ -47,6 +47,76 @@ void main() {
     expect(find.text('Une partie reste en Tunisie'), findsOneWidget);
   });
 
+  testWidgets('what is archived does not make the rest look '
+      'blocked', (tester) async {
+    await showApp(
+      tester,
+      phone: const Size(412, 1600),
+      ledger: (store) async {
+        await fillTravels(store);
+        for (final (name, convertibility) in [
+          ('Ancien bloqué', Convertibility.blocked),
+        ]) {
+          await store.accounts.archive(
+            await store.accounts.save(
+              Account(
+                name: name,
+                type: AccountType.current,
+                country: 'TN',
+                opening: Money(5000, Currency.of('TND')),
+                openingDay: Day(2026, 12, 1),
+                convertibility: convertibility,
+              ),
+              testChange(),
+            ),
+            testChange(),
+          );
+        }
+      },
+    );
+    expect(says('bloqué'), findsNothing);
+  });
+
+  testWidgets('home and the accounts together agree when all of it '
+      'stays', (tester) async {
+    await showApp(
+      tester,
+      phone: const Size(412, 1600),
+      ledger: (store) async {
+        await fillTravels(store);
+        for (final held in await store.accounts.watchBalances(testDay).first) {
+          if (held.account.currency.code != 'TND') {
+            await store.accounts.archive(held.account.id!, testChange());
+          }
+        }
+      },
+    );
+    expect(find.text('Tout reste en Tunisie'), findsOneWidget);
+    await openSetting(tester, Icons.account_balance_outlined);
+    await tapAndSettle(tester, find.byType(SwitchListTile));
+    expect(find.text('Tout reste en Tunisie'), findsOneWidget);
+    expect(find.text('Une partie reste en Tunisie'), findsNothing);
+  });
+
+  testWidgets('without a single rate there is no total', (tester) async {
+    await showApp(
+      tester,
+      ledger: (store) async {
+        await fillLedger(store);
+        for (final held in await store.accounts.watchBalances(testDay).first) {
+          if (held.account.currency.code != 'TND') {
+            await store.accounts.archive(held.account.id!, testChange());
+          }
+        }
+      },
+      phone: const Size(412, 1600),
+    );
+    await openSetting(tester, Icons.account_balance_outlined);
+    await tapAndSettle(tester, find.byType(SwitchListTile));
+    expect(says('pas compté'), findsOneWidget);
+    expect(find.text('0,00\u00a0€'), findsNothing);
+  });
+
   testWidgets('the total of all accounts says it too, and leaves out those '
       'that are archived', (tester) async {
     await showApp(tester, ledger: fill);

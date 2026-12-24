@@ -1,13 +1,16 @@
+import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/platform/rate_client.dart';
 import 'package:expense_manager/start/daily.dart';
 import 'package:expense_manager/start/start.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart';
 import 'package:store/store.dart';
+import 'package:workmanager/workmanager.dart';
 
 import '../ledger_fixture.dart';
 import '../phone.dart';
@@ -23,6 +26,30 @@ final class _Vault implements KeyVault {
 
   @override
   Future<void> write(Uint8List key) async => reading = KeyFound(key);
+}
+
+final class _System implements Workmanager {
+  new({required this.isWaiting});
+
+  final bool isWaiting;
+  int asked = 0;
+
+  @override
+  Object? noSuchMethod(Invocation invocation) {
+    switch (invocation.memberName) {
+      case #isScheduledByUniqueName:
+        return Future.syncValue(
+          isWaiting && invocation.positionalArguments.single == dailyTaskName,
+        );
+      case #registerPeriodicTask:
+        asked++;
+        expect(
+          invocation.namedArguments[#existingWorkPolicy],
+          ExistingPeriodicWorkPolicy.keep,
+        );
+    }
+    return Future<void>.value();
+  }
 }
 
 /// What the system does once a day with the app closed
@@ -77,6 +104,19 @@ void main() {
     expect(network.asked, hasLength(1));
   });
 
+  test('a service that never answers is given up before the system stops '
+      'the app', () async {
+    await inTheApp(fillTravels);
+    network.answer = (_) => Completer<Response>().future;
+    final spent = Stopwatch()..start();
+    await runDailyTask(
+      phone(isInBackground: true),
+      within: const Duration(milliseconds: 200),
+    );
+    expect(spent.elapsed, lessThan(const Duration(seconds: 10)));
+    expect(network.asked, hasLength(1));
+  });
+
   test('nothing is created before the app was opened once', () async {
     await theDay();
     expect(folder.listSync(), isEmpty);
@@ -110,6 +150,25 @@ void main() {
     await theDay();
     // The last one that closes a ledger tidies its journal away.
     expect(File('${folder.path}/ledger.db-wal').existsSync(), isFalse);
+  });
+
+  group('the system', () {
+    tearDown(() => debugDefaultTargetPlatformOverride = null);
+
+    for (final (platform, isWaiting, asked) in [
+      (TargetPlatform.iOS, true, 0),
+      (TargetPlatform.iOS, false, 1),
+      // It keeps the one that waits by itself.
+      (TargetPlatform.android, true, 1),
+    ]) {
+      test('$platform is asked $asked times when one '
+          '${isWaiting ? 'waits' : 'does not wait'}', () async {
+        debugDefaultTargetPlatformOverride = platform;
+        final system = _System(isWaiting: isWaiting);
+        await askForDailyTask(system);
+        expect(system.asked, asked);
+      });
+    }
   });
 
   test('an iPhone is told of the same task three times', () {

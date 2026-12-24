@@ -28,6 +28,37 @@ void main() {
     }
   });
 
+  test('English is not French left behind', () {
+    // The same word in both.
+    const same = <String>{
+      'appName',
+      'languageFrench',
+      'languageEnglish',
+      'accountType',
+      'countryFrance',
+      'note',
+      'iconFood',
+      'iconBakery',
+      'iconTransport',
+      'iconTaxi',
+      'iconParking',
+      'colourOrange',
+      'colourIndigo',
+      'rateIs',
+    };
+    expect({
+      for (final key in french.keys)
+        if (french[key] == english[key] &&
+            french[key]!.contains(RegExp(r'\p{L}{3}', unicode: true)))
+          key,
+    }, same);
+    for (final MapEntry(:key, :value) in english.entries) {
+      // A language is called by its own name.
+      if (key == 'languageFrench') continue;
+      expect(value, isNot(contains(RegExp('[àâçéèêëîïôùûœ«»]'))), reason: key);
+    }
+  });
+
   test('each text says where it is used', () {
     final all = _read('fr');
     for (final key in french.keys) {

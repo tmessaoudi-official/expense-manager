@@ -1,5 +1,6 @@
 import 'package:expense_manager/rates/rates.dart';
 import 'package:expense_manager/start/start.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:store/store.dart';
 import 'package:workmanager/workmanager.dart';
@@ -10,9 +11,14 @@ const dailyTaskName = 'io.github.tmessaoudiofficial.expenseManager.daily';
 
 /// Asks the system for one run a day, at a time it picks
 /// (docs/spec/06-architecture.md §8). The app is right without it.
-Future<void> askForDailyTask() async {
-  final system = Workmanager();
+Future<void> askForDailyTask([Workmanager? workmanager]) async {
+  final system = workmanager ?? Workmanager();
   await system.initialize(_inBackground);
+  // An iPhone does not know "keep": what waits would start its day again.
+  if (defaultTargetPlatform == TargetPlatform.iOS &&
+      await system.isScheduledByUniqueName(dailyTaskName)) {
+    return;
+  }
   await system.registerPeriodicTask(
     dailyTaskName,
     dailyTaskName,
@@ -38,13 +44,19 @@ void _inBackground() => Workmanager().executeTask((_, _) async {
   return true;
 });
 
+/// An iPhone gives the whole task thirty seconds, then stops the app.
+const _patience = Duration(seconds: 20);
+
 /// Opens the ledger, does what is due, closes it. Does nothing when the app has
 /// to open it first. Disposes of [phone].
-Future<void> runDailyTask(ProviderContainer phone) async {
+Future<void> runDailyTask(
+  ProviderContainer phone, {
+  Duration within = _patience,
+}) async {
   try {
     final opening = await phone.read(openingProvider.future);
     if (opening is! StoreOpened) return;
-    await phone.read(rateRefresherProvider).refresh();
+    await phone.read(rateRefresherProvider).refresh(within: within);
     await opening.store.close();
   } on Object catch (_, trace) {
     // The system writes the words of a failure in its log, and those of a
@@ -59,5 +71,5 @@ final class DailyTaskFailed implements Exception {
   const new();
 
   @override
-  String toString() => 'The daily task failed.';
+  String toString() => 'The daily task failed.'; // not shown: a log
 }

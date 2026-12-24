@@ -242,9 +242,12 @@
   "rateTitle": "Rate applied",
   "rateFor": "For 1 {currency}, in {quote}",
   "rateSwap": "Swap the currencies",
-  "rateWrong": "A number, for example 3.35",
+  "rateWrong": "A number, with or without a decimal point",
   "costIs": "Cost: {amount} ({percent}%)",
   "costBetter": "{amount} better than the reference ({percent}%)",
+  "costIsAlone": "Cost: {amount}",
+  "costBetterAlone": "{amount} better than the reference",
+  "feesWaiting": "{count, plural, one{One fee without a rate is not counted} other{{count} fees without a rate are not counted}}",
   "costNone": "At the reference rate: no cost",
   "costUnknown": "Cost unknown: no reference rate",
   "costWithFees": "With the fees: {amount}",
@@ -297,6 +300,6 @@
   "contactsTitle": "What this app contacts",
   "contactsIntro": "One address only, for exchange rates. Your accounts and transactions never leave the phone.",
   "contactsSends": "What is sent: the codes of your currencies, the source of the rate and the days asked for.",
-  "contactsWhen": "When: once a day, when you open the app, and when a transaction needs a currency or a day the phone does not have.",
+  "contactsWhen": "When: once a day, even while the app is closed, and when a transaction needs a currency or a day the phone does not have.",
   "contactsWho": "As with any address on the internet, this service sees the address of your connection."
 }

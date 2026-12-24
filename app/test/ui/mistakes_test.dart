@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:engines/engines.dart';
 import 'package:expense_manager/l10n/app_localizations_fr.dart';
 import 'package:expense_manager/ledger/entry_memory.dart';
 import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/entry/entry_screen.dart';
 import 'package:expense_manager/ui/entry/keypad.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -273,6 +276,36 @@ void main() {
       expect(find.text(AppLocalizationsFr().notRead), findsWidgets);
       await tapAndSettle(tester, find.byType(CloseButton));
       expect(find.byType(EntryScreen), findsNothing);
+    });
+
+    testWidgets('is saved and its draft forgotten in one write', (
+      tester,
+    ) async {
+      // The memory reads the clock for each thing it writes. Drift marks the
+      // zone of a transaction with this.
+      final isInOne = <bool>[];
+      final store = await showApp(
+        tester,
+        ledger: fillLedger,
+        overrides: [
+          entryMemoryProvider.overrideWith(
+            (ref) => EntryMemory(ref.watch(storeProvider).settings, () {
+              isInOne.add(Zone.current[#DatabaseConnectionUser] != null);
+              return testNow;
+            }),
+          ),
+        ],
+      );
+      await tapAndSettle(tester, find.byTooltip('Ajouter'));
+      await type(tester, '9');
+      await letLedgerWork(tester);
+      Future<String?> draft() =>
+          readLedger(tester, store.settings.read('entry.draft'));
+      expect(await draft(), isNotEmpty);
+      expect(isInOne, isNot(contains(true)));
+      await save(tester);
+      expect(isInOne, contains(true));
+      expect(await draft(), isEmpty);
     });
 
     testWidgets('to forget the draft, the entry is saved all the same', (

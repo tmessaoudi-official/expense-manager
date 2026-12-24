@@ -64,7 +64,7 @@ Uint8List _newKey() {
 final storeProvider = Provider<Store>((ref) {
   final opening = ref.watch(openingProvider).value;
   if (opening is StoreOpened) return opening.store;
-  throw StateError('the ledger is not open');
+  throw StateError('the ledger is not open'); // not shown: a mistake in code
 });
 
 /// What the first screen shows.

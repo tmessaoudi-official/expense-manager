@@ -1550,7 +1550,7 @@ abstract class AppLocalizations {
   /// Under the field when it is not a rate.
   ///
   /// In fr, this message translates to:
-  /// **'Un nombre, par exemple 3,35'**
+  /// **'Un nombre, avec ou sans virgule'**
   String get rateWrong;
 
   /// What a conversion cost against the reference rate.
@@ -1564,6 +1564,24 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'{amount} de mieux que la référence ({percent} %)'**
   String costBetter(String amount, String percent);
+
+  /// The same, when the reference is too small for a percentage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Coût : {amount}'**
+  String costIsAlone(String amount);
+
+  /// The same, when the reference is too small for a percentage.
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} de mieux que la référence'**
+  String costBetterAlone(String amount);
+
+  /// Under a conversion: a fee in a currency without a known rate.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{Des frais sans taux ne sont pas comptés} other{{count} frais sans taux ne sont pas comptés}}'**
+  String feesWaiting(int count);
 
   /// A conversion exactly at the reference rate.
   ///
@@ -1880,7 +1898,7 @@ abstract class AppLocalizations {
   /// Under it.
   ///
   /// In fr, this message translates to:
-  /// **'Quand : une fois par jour, quand vous ouvrez l’application, et quand une opération a besoin d’une devise ou d’un jour que le téléphone n’a pas.'**
+  /// **'Quand : une fois par jour, même quand l’application est fermée, et quand une opération a besoin d’une devise ou d’un jour que le téléphone n’a pas.'**
   String get contactsWhen;
 
   /// Under it.

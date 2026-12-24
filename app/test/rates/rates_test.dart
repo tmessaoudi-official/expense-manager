@@ -298,6 +298,16 @@ void main() {
       }
     });
 
+    test('are asked again once a clock that ran ahead is set right', () async {
+      network.answer = ratesOf({'EURTND': '3.3353'}, ['2026-12-18']);
+      final open = refresher();
+      for (final (hour, questions) in [(22, 1), (17, 2), (18, 2)]) {
+        now = DateTime.utc(2026, 12, 22, hour);
+        await open.refresh();
+        expect(network.asked, hasLength(questions), reason: '$now');
+      }
+    });
+
     test('nobody publishes are asked once', () async {
       network.answer = (_) async => Response('{"message":"no"}', 422);
       final one = refresher();

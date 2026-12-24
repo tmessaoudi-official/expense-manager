@@ -57,6 +57,9 @@ ThemeData appTheme(Brightness brightness) {
     inputDecorationTheme: InputDecorationThemeData(
       filled: true,
       fillColor: colors.surfaceContainer,
+      // Large text needs more than the one line it is given.
+      helperMaxLines: 4,
+      errorMaxLines: 4,
       // Small, so as dark as the text it stands over.
       floatingLabelStyle: TextStyle(
         color: colors.onSurface,

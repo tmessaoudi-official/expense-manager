@@ -1132,7 +1132,7 @@
   "@rateSwap": {
     "description": "Button, read aloud."
   },
-  "rateWrong": "Un nombre, par exemple 3,35",
+  "rateWrong": "Un nombre, avec ou sans virgule",
   "@rateWrong": {
     "description": "Under the field when it is not a rate."
   },
@@ -1157,6 +1157,33 @@
       },
       "percent": {
         "type": "String"
+      }
+    }
+  },
+  "costIsAlone": "Coût : {amount}",
+  "@costIsAlone": {
+    "description": "The same, when the reference is too small for a percentage.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "costBetterAlone": "{amount} de mieux que la référence",
+  "@costBetterAlone": {
+    "description": "The same, when the reference is too small for a percentage.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "feesWaiting": "{count, plural, one{Des frais sans taux ne sont pas comptés} other{{count} frais sans taux ne sont pas comptés}}",
+  "@feesWaiting": {
+    "description": "Under a conversion: a fee in a currency without a known rate.",
+    "placeholders": {
+      "count": {
+        "type": "int"
       }
     }
   },
@@ -1460,7 +1487,7 @@
   "@contactsSends": {
     "description": "Under an address."
   },
-  "contactsWhen": "Quand : une fois par jour, quand vous ouvrez l’application, et quand une opération a besoin d’une devise ou d’un jour que le téléphone n’a pas.",
+  "contactsWhen": "Quand : une fois par jour, même quand l’application est fermée, et quand une opération a besoin d’une devise ou d’un jour que le téléphone n’a pas.",
   "@contactsWhen": {
     "description": "Under it."
   },
