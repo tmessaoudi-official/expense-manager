@@ -192,7 +192,6 @@ class _RateFormState extends ConsumerState<RateForm> with SavingForm {
         ),
         change(),
       );
-      await store.entries.settle(change());
     });
   }
 

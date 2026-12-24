@@ -79,11 +79,12 @@ void main() {
     Money? received,
     List<Fee> fees = const [],
     String? method,
+    int day = 18,
   }) => Transfer(
     id: id,
     fromId: from ?? paris,
     toId: to ?? tunis,
-    day: december(18),
+    day: december(day),
     sent: sent ?? Money(50000, eur),
     received: received ?? Money(1650000, tnd),
     fees: fees,
@@ -296,7 +297,6 @@ void main() {
       expect(held.unconverted, 1);
 
       await store.rates.keep([rate('EUR', 'TND', '3.3565', 18)], changeAt(3));
-      await store.entries.settle(changeAt(3));
       final read = (await store.entries.read(id))! as Payment;
       expect(read.amount, Money(-2979, eur));
       expect(read.splits.single.amount, Money(-2979, eur));
@@ -311,12 +311,111 @@ void main() {
         'included', () async {
       final id = await save(abroad(parts: [-1800, -1200]));
       await store.rates.keep([rate('EUR', 'TND', '3.3565', 18)], changeAt(3));
-      await store.entries.settle(changeAt(3));
       final read = (await store.entries.read(id))! as Payment;
       expect(read.amount.minor, -2979);
       expect(
         [for (final part in read.splits) part.amount.minor],
         [-1787, -1192],
+      );
+    });
+
+    Payment waiting({int day = 18, String? id}) {
+      final entry = abroad(id: id, minor: 0, status: FxStatus.unconverted);
+      return Payment(
+        id: id,
+        accountId: paris,
+        day: december(day),
+        amount: entry.amount,
+        splits: entry.splits,
+        foreign: ForeignAmount(
+          original: Money(-100000, tnd),
+          status: FxStatus.unconverted,
+        ),
+      );
+    }
+
+    FxRate typed(String value, int day) =>
+        rate('EUR', 'TND', value, day, provider: FxProvider.user).rate;
+
+    Future<(int, FxProvider?)> held(String id) async {
+      final read = (await store.entries.read(id))! as Payment;
+      expect(read.splits.single.amount, read.amount);
+      return (read.amount.minor, read.foreign!.reference?.provider);
+    }
+
+    test('follows a typed rate that is corrected, then the one the bank '
+        'publishes', () async {
+      final id = await save(waiting());
+      await store.rates.type(typed('33', 18), changeAt(3));
+      expect(await held(id), (-303, FxProvider.user));
+      await store.rates.type(typed('3.3', 18), changeAt(4));
+      expect(await held(id), (-3030, FxProvider.user));
+      await store.rates.keep([rate('EUR', 'TND', '3.3565', 18)], changeAt(5));
+      expect(await held(id), (-2979, FxProvider.bct));
+    });
+
+    test('follows a rate of its day that is published again', () async {
+      final id = await save(waiting());
+      await store.rates.keep([rate('EUR', 'TND', '3.3565', 18)], changeAt(3));
+      await store.rates.keep([rate('EUR', 'TND', '3.3', 18)], changeAt(4));
+      expect(await held(id), (-3030, FxProvider.bct));
+    });
+
+    test('follows the rate of its day however late it comes', () async {
+      final empty = await save(waiting(day: 2));
+      final unmeasured = await save(transfer(day: 3));
+      await store.rates.type(typed('33', 5), changeAt(1));
+      final mistyped = await save(waiting(day: 5));
+      await store.rates.keep([rate('EUR', 'TND', '3.3', 16)], changeAt(1));
+      final older = await save(waiting());
+      final measured = await save(transfer());
+      expect(await held(empty), (0, null));
+      expect(await held(mistyped), (-303, FxProvider.user));
+      expect(await held(older), (-3030, FxProvider.bct));
+
+      // The phone had no connection for three months.
+      await store.rates.keep(
+        [
+          for (final day in [1, 18]) rate('EUR', 'TND', '3.3565', day),
+        ],
+        Change(
+          at: DateTime.utc(2027, 3, 20),
+          today: Day(2027, 3, 20),
+          newId: changeAt(0).newId,
+        ),
+      );
+      for (final id in [empty, mistyped, older]) {
+        expect(await held(id), (-2979, FxProvider.bct));
+      }
+      for (final id in [unmeasured, measured]) {
+        final read = (await store.entries.read(id))! as Transfer;
+        expect(read.reference!.value, Decimal.parse('3.3565'));
+      }
+    });
+
+    test('is converted as it is saved when a rate came in meanwhile', () async {
+      await store.rates.keep([rate('EUR', 'TND', '3.3565', 18)], changeAt(1));
+      final id = await save(waiting());
+      expect(await held(id), (-2979, FxProvider.bct));
+      expect((await balances())['Paris'], -2979);
+    });
+
+    test('is converted as it is brought back when a rate came in '
+        'meanwhile', () async {
+      final id = await save(waiting());
+      await store.entries.delete(id, changeAt(3));
+      await store.rates.keep([rate('EUR', 'TND', '3.3565', 18)], changeAt(4));
+      await store.entries.bringBack(id, changeAt(5));
+      expect(await held(id), (-2979, FxProvider.bct));
+    });
+
+    test('is not written again by a rate that changes nothing', () async {
+      final id = await save(waiting());
+      await store.rates.keep([rate('EUR', 'TND', '3.3565', 18)], changeAt(3));
+      await store.rates.keep([rate('EUR', 'TND', '3.3565', 18)], changeAt(9));
+      expect(
+        await column("SELECT updated_at FROM \"transaction\" WHERE id = '$id'"),
+        [changeAt(3).at.millisecondsSinceEpoch],
       );
     });
 
@@ -326,7 +425,6 @@ void main() {
         abroad(minor: -3055, status: FxStatus.realised, source: FxSource.user),
       );
       await store.rates.keep([rate('EUR', 'TND', '3.3565', 18)], changeAt(3));
-      await store.entries.settle(changeAt(3));
       final read = (await store.entries.read(id))! as Payment;
       expect(read.amount.minor, -3055);
       expect(read.foreign!.rate, Decimal.parse('0.3'));

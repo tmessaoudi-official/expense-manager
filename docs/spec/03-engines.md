@@ -545,7 +545,9 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   7. Each provider is an adapter behind one interface; a provider can be replaced without touching `ENG-002`.
   8. The rates screen names the sources. Rates are fetched by the device for the user's own budgeting and are
      never uploaded or shared.
-  9. When a rate arrives for a date that had `unconverted` amounts, their display values refresh by themselves.
+  9. When a rate arrives for a date that had `unconverted` amounts, their display values refresh by themselves. So does
+     every estimate that rested on a rate that is corrected, published again, or replaced by the table of its day,
+     however late that table comes. It is one write with the rate: the app can be stopped between two.
 - **Test vectors:**
   1. A provider response of "1000 JPY = 18,9938" → `published_value` 18.9938, `published_unit` 1000, `rate`
      0.0189938. A test that removes the division must fail. The division is a pure function kept in step 1, so

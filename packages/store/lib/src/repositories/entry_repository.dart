@@ -3,6 +3,7 @@ import 'package:engines/engines.dart';
 import 'package:store/src/change.dart';
 import 'package:store/src/database.dart';
 import 'package:store/src/repositories/rate_repository.dart';
+import 'package:store/src/repositories/settling.dart';
 
 /// An entry that cannot be saved. The forms find out before; this is the last
 /// guard, for every way in.
@@ -105,6 +106,11 @@ final class EntryRepository {
             },
         ];
         await writer.finish();
+        // The form may have been filled before the rates of the day came in.
+        await Settling(_db, change).entries([
+          for (final (index, entry) in entries.indexed)
+            if (entry case Payment(foreign: _?)) ids[index],
+        ]);
         return ids;
       });
 
@@ -122,14 +128,7 @@ final class EntryRepository {
     final row = await query.getSingleOrNull();
     if (row?.deletedAt == null) return;
     await _mark(row!, was: row.deletedAt, becomes: null, at: change.at);
-  });
-
-  /// Brings what rests on a rate up to date once new ones came in: an estimate
-  /// follows the rate of its day, a purchase that waited gets its amount, and
-  /// a conversion its yardstick. What is realised never moves.
-  Future<void> settle(Change change) => _db.transaction(() async {
-    if (await _db.householdOrNull() == null) return;
-    await _Settling(_db, change).run();
+    await Settling(_db, change).entries([id]);
   });
 
   Future<void> _mark(
@@ -881,129 +880,4 @@ final class _Writer {
 
   String? _text(String? text) =>
       text == null || text.trim().isEmpty ? null : text.trim();
-}
-
-/// See [EntryRepository.settle].
-final class _Settling {
-  new(this._db, this._change);
-
-  final StoreDatabase _db;
-  final Change _change;
-  final _rates = <Day, List<FxRate>>{};
-
-  /// A table can come out late. Past that, a day without one stays so.
-  static const _lateness = 30;
-
-  Future<void> run() async {
-    final since = _change.today.addDays(-_lateness);
-    const waiting =
-        '(x.reference_rate_id IS NULL OR (t.date >= ?1 AND t.date > '
-        '(SELECT published_date FROM fx_rate WHERE id = x.reference_rate_id)))';
-    final purchases = await _db
-        .customSelect(
-          'SELECT t.* FROM "transaction" t JOIN "transaction" x ON x.id = t.id '
-          "WHERE t.deleted_at IS NULL AND t.fx_status <> 'none' "
-          'AND $waiting',
-          variables: [Variable('$since')],
-        )
-        .asyncMap(_db.transactionTable.mapFromRow)
-        .get();
-    for (final row in purchases) {
-      await _purchase(row);
-    }
-    final conversions = await _db
-        .customSelect(
-          'SELECT x.id, t.date, t.currency AS sent, i.currency AS arrived '
-          'FROM conversion x JOIN "transaction" t ON t.id = x.leg_out_id '
-          'JOIN "transaction" i ON i.id = x.leg_in_id '
-          'WHERE x.deleted_at IS NULL AND $waiting',
-          variables: [Variable('$since')],
-        )
-        .get();
-    for (final row in conversions) {
-      final found = await _yardstick(
-        row.read<String>('sent'),
-        row.read<String>('arrived'),
-        Day.parse(row.read<String>('date')),
-      );
-      if (found == null) continue;
-      final id = row.read<String>('id');
-      await (_db.update(
-        _db.conversionTable,
-      )..where((other) => other.id.equals(id))).write(
-        ConversionTableCompanion(
-          referenceRateId: Value(found.id),
-          updatedAt: Value(_change.at),
-        ),
-      );
-    }
-  }
-
-  Future<({String id, AppliedRate rate})?> _yardstick(
-    String from,
-    String to,
-    Day day,
-  ) async => await _db.yardstick(
-    from: Currency.of(from),
-    to: Currency.of(to),
-    day: day,
-    rates: _rates[day] ??= await _db.ratesOn(day),
-    change: _change,
-  );
-
-  Future<void> _purchase(TransactionRow row) async {
-    final found = await _yardstick(
-      row.originalCurrency!,
-      row.currency,
-      row.date,
-    );
-    if (found == null || found.id == row.referenceRateId) return;
-    var values = TransactionTableCompanion(
-      referenceRateId: Value(found.id),
-      updatedAt: Value(_change.at),
-    );
-    if (row.fxStatus != FxStatus.realised) {
-      final (:amount, :foreign, rate: _) = estimate(
-        Money(row.originalAmountMinor!, Currency.of(row.originalCurrency!)),
-        Currency.of(row.currency),
-        rates: _rates[row.date]!,
-        day: row.date,
-      );
-      values = values.copyWith(
-        amountMinor: Value(amount.minor),
-        fxStatus: Value(foreign.status),
-        fxSource: Value(foreign.source),
-        fxRate: Value('${foreign.rate}'),
-        fxRateDate: Value(foreign.rateDay),
-      );
-      await _rescale(row.id, amount);
-    }
-    await (_db.update(
-      _db.transactionTable,
-    )..where((other) => other.id.equals(row.id))).write(values);
-  }
-
-  Future<void> _rescale(String transaction, Money total) async {
-    final table = _db.transactionSplitTable;
-    final query = _db.select(table)
-      ..where(
-        (row) => row.transactionId.equals(transaction) & row.deletedAt.isNull(),
-      )
-      ..orderBy([(row) => OrderingTerm(expression: row.sortOrder)]);
-    final rows = await query.get();
-    final parts = rescale([
-      for (final row in rows)
-        Split(amount: Money(row.amountMinor, total.currency)),
-    ], total);
-    for (final (index, row) in rows.indexed) {
-      await (_db.update(
-        table,
-      )..where((other) => other.id.equals(row.id))).write(
-        TransactionSplitTableCompanion(
-          amountMinor: Value(parts[index].amount.minor),
-          updatedAt: Value(_change.at),
-        ),
-      );
-    }
-  }
 }

@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:engines/engines.dart';
 import 'package:store/src/change.dart';
 import 'package:store/src/database.dart';
+import 'package:store/src/repositories/settling.dart';
 
 /// The reference rates kept on this phone (`CUR-002`, `ENG-013`).
 final class RateRepository {
@@ -70,30 +71,29 @@ final class RateRepository {
   }
 
   /// Keeps an answer of the service. A day that had to take an older table gets
-  /// its own when it comes out, never the reverse.
+  /// its own when it comes out, never the reverse. What waited for these rates
+  /// is settled with them.
   Future<void> keep(List<DatedRate> rates, Change change) =>
       _db.transaction(() async {
         for (final rate in rates) {
           await _db.putRate(rate, change);
         }
+        await Settling(_db, change).all();
       });
 
   /// Keeps a rate the user typed for a day. It fills a gap (`ENG-013` rule 6).
-  Future<void> type(FxRate rate, Change change) => _db.transaction(
-    () => _db.putRate(
-      DatedRate(
+  Future<void> type(FxRate rate, Change change) => keep([
+    DatedRate(
+      day: rate.day,
+      rate: FxRate(
+        base: rate.base,
+        quote: rate.quote,
+        value: rate.value,
         day: rate.day,
-        rate: FxRate(
-          base: rate.base,
-          quote: rate.quote,
-          value: rate.value,
-          day: rate.day,
-          provider: FxProvider.user,
-        ),
+        provider: FxProvider.user,
       ),
-      change,
     ),
-  );
+  ], change);
 
   /// What converts an amount of [day], for `convert` and `estimate`.
   Future<List<FxRate>> on(Day day) => _db.ratesOn(day);

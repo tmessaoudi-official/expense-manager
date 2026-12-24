@@ -112,14 +112,12 @@ final class RateRefresher {
       now: now.toUtc(),
       today: today,
     );
-    var isNew = false;
     for (final request in asked) {
       if (_answered.contains('$request')) continue;
       switch (await _client.ask(request)) {
         case Rates(:final rates):
           await _store.rates.keep(rates, _change());
           _answered.add('$request');
-          isNew = true;
         case NoProvider():
           _answered.add('$request');
         case NoAnswer():
@@ -127,6 +125,5 @@ final class RateRefresher {
           break;
       }
     }
-    if (isNew) await _store.entries.settle(_change());
   }
 }
