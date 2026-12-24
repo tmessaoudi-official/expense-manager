@@ -26,20 +26,25 @@ start_and_expect "Add an account to see what you can spend."
 
 # The daily task, with the app closed. The system would run it in a day, so the clock moves on and it is asked now.
 "$adb" shell input keyevent KEYCODE_HOME
-for _ in $(seq 15); do
-  "$adb" shell am kill "$name" # unlike "force-stop", it leaves the task in place
-  [ -n "$("$adb" shell pidof "$name" || true)" ] || break
-  sleep 1
-done
+sleep 3 # an app still in front would be started again
+# Ended as the system does when memory is short. "am force-stop" would cancel the task, and "am kill" may do nothing.
+"$adb" shell "kill -9 \$(pidof $name)"
+sleep 2
 [ -z "$("$adb" shell pidof "$name" || true)" ] || die "The app is still running."
 journal=$data/files/ledger/ledger.db-wal
 "$adb" shell ls "$journal" >/dev/null || die "The killed app left no journal, so its absence would prove nothing."
 "$adb" shell settings put global auto_time 0
 "$adb" shell "date $(date -u -d '+2 days' +%m%d%H%M%Y.%S)" >/dev/null
-job=$("$adb" shell dumpsys jobscheduler | grep -oE "JOB #u0a[0-9]+/[0-9]+: [0-9a-f]+ $name/" | head -n 1 |
-  sed -E 's|.*/([0-9]+): .*|\1|')
-[ -n "$job" ] || die "The app asked for no daily task."
-"$adb" shell cmd jobscheduler run -f "$name" "$job"
+"$adb" shell dumpsys jobscheduler >jobs.txt
+job=$(sed -nE "s|^ *JOB .*u0a[0-9]+/([0-9]+): .*$name/.*|\1|p" jobs.txt | sort -u)
+if ! [[ $job =~ ^[0-9]+$ ]]; then
+  grep "$name" jobs.txt || true
+  die "The app asked for no daily task, or for several: $job"
+fi
+# Since Android 14 the task is kept under a name of the package that asks for it.
+space=()
+if [ "$level" -ge 34 ]; then space=(-n androidx.work.systemjobscheduler); fi
+"$adb" shell cmd jobscheduler run -f "${space[@]}" "$name" "$job"
 for _ in $(seq 30); do
   if "$adb" logcat -d -v brief | grep -q "Worker result SUCCESS"; then break; fi
   sleep 2
