@@ -53,7 +53,7 @@ void main() {
       expect(text, isNot(contains('...')));
     }
     for (final text in french.values) {
-      expect(text, isNot(contains(RegExp(r'(?:^|[^\u00a0\u202f])[?;:]'))));
+      expect(text, isNot(contains(RegExp(r'(?:^|[^\u00a0\u202f])[?;:%]'))));
     }
   });
 }

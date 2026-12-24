@@ -68,6 +68,12 @@ void main() {
     ]);
     expect(pockets.map((pocket) => pocket.spendable.minor), [5000, 100]);
     expect(pockets.map((pocket) => pocket.hasLocalOnly), [true, false]);
+    expect(pockets.map((pocket) => pocket.isLocalOnly), [true, false]);
+    final mixed = pocketsOf([
+      account(Money(5000, tnd), convertibility: Convertibility.localOnly),
+      account(Money(100, tnd)),
+    ]).single;
+    expect((mixed.hasLocalOnly, mixed.isLocalOnly), (true, false));
   });
 
   test('a movement in another currency is refused, never added', () {

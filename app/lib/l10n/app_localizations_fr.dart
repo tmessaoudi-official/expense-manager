@@ -277,8 +277,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String pocketTotal(String amount) {
-    return '$amount en tout, épargne et dettes comprises';
+    return '$amount en tout, épargne, dettes et argent bloqué compris';
   }
+
+  @override
+  String get pocketAllLocalOnly => 'Tout reste en Tunisie';
 
   @override
   String get pocketLocalOnly => 'Une partie reste en Tunisie';
@@ -788,6 +791,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get gapCharged => 'Entrez le montant débité';
 
   @override
+  String get gapCredited => 'Entrez le montant versé';
+
+  @override
   String rateObtained(String rate) {
     return 'Taux obtenu : $rate';
   }
@@ -811,12 +817,12 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String costIs(String amount, String percent) {
-    return 'Coût : $amount ($percent %)';
+    return 'Coût : $amount ($percent %)';
   }
 
   @override
   String costBetter(String amount, String percent) {
-    return '$amount de mieux que la référence ($percent %)';
+    return '$amount de mieux que la référence ($percent %)';
   }
 
   @override
@@ -829,6 +835,14 @@ class AppLocalizationsFr extends AppLocalizations {
   String costWithFees(String amount) {
     return 'Avec les frais : $amount';
   }
+
+  @override
+  String costWithFeesBetter(String amount) {
+    return 'Avec les frais : $amount de mieux';
+  }
+
+  @override
+  String get costWithFeesNone => 'Avec les frais : aucun coût';
 
   @override
   String referenceRate(String rate, String source, String day) {
@@ -984,7 +998,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get sourceEcb => 'Banque centrale européenne';
 
   @override
-  String get sourceBlend => 'Moyenne de plusieurs sources';
+  String get sourceBlend => 'Moyenne indicative de plusieurs sources';
 
   @override
   String get sourceUser => 'Saisi par vous';
@@ -993,6 +1007,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String sourceDerived(String source) {
     return '$source, par une autre devise';
   }
+
+  @override
+  String get sourceTwo => 'Taux indicatif, calculé à partir de deux autres';
 
   @override
   String get sourcesTitle => 'D’où viennent les taux';
@@ -1029,7 +1046,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get contactsWhen =>
-      'Quand : une fois par jour, quand vous ouvrez l’application, et quand vous utilisez une nouvelle devise.';
+      'Quand : une fois par jour, quand vous ouvrez l’application, et quand une opération a besoin d’une devise ou d’un jour que le téléphone n’a pas.';
 
   @override
   String get contactsWho =>

@@ -578,8 +578,14 @@ abstract class AppLocalizations {
   /// Under it, when the total is different.
   ///
   /// In fr, this message translates to:
-  /// **'{amount} en tout, épargne et dettes comprises'**
+  /// **'{amount} en tout, épargne, dettes et argent bloqué compris'**
   String pocketTotal(String amount);
+
+  /// None of the money is convertible.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout reste en Tunisie'**
+  String get pocketAllLocalOnly;
 
   /// Part of the money is not convertible.
   ///
@@ -1499,6 +1505,12 @@ abstract class AppLocalizations {
   /// **'Entrez le montant débité'**
   String get gapCharged;
 
+  /// The same, for an income.
+  ///
+  /// In fr, this message translates to:
+  /// **'Entrez le montant versé'**
+  String get gapCredited;
+
   /// Under the second amount. The rate is like "1 € = 3,3353 DT".
   ///
   /// In fr, this message translates to:
@@ -1538,13 +1550,13 @@ abstract class AppLocalizations {
   /// What a conversion cost against the reference rate.
   ///
   /// In fr, this message translates to:
-  /// **'Coût : {amount} ({percent} %)'**
+  /// **'Coût : {amount} ({percent} %)'**
   String costIs(String amount, String percent);
 
   /// The user got more than the reference rate gives.
   ///
   /// In fr, this message translates to:
-  /// **'{amount} de mieux que la référence ({percent} %)'**
+  /// **'{amount} de mieux que la référence ({percent} %)'**
   String costBetter(String amount, String percent);
 
   /// A conversion exactly at the reference rate.
@@ -1564,6 +1576,18 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Avec les frais : {amount}'**
   String costWithFees(String amount);
+
+  /// The same, when the user still got more than the reference rate gives.
+  ///
+  /// In fr, this message translates to:
+  /// **'Avec les frais : {amount} de mieux'**
+  String costWithFeesBetter(String amount);
+
+  /// The same, when it comes to nothing.
+  ///
+  /// In fr, this message translates to:
+  /// **'Avec les frais : aucun coût'**
+  String get costWithFeesNone;
 
   /// The rate a cost is measured against, its source and its date.
   ///
@@ -1766,7 +1790,7 @@ abstract class AppLocalizations {
   /// Source of a rate.
   ///
   /// In fr, this message translates to:
-  /// **'Moyenne de plusieurs sources'**
+  /// **'Moyenne indicative de plusieurs sources'**
   String get sourceBlend;
 
   /// Source of a rate.
@@ -1780,6 +1804,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'{source}, par une autre devise'**
   String sourceDerived(String source);
+
+  /// A rate computed from two others that do not come from the same source.
+  ///
+  /// In fr, this message translates to:
+  /// **'Taux indicatif, calculé à partir de deux autres'**
+  String get sourceTwo;
 
   /// Section.
   ///
@@ -1844,7 +1874,7 @@ abstract class AppLocalizations {
   /// Under it.
   ///
   /// In fr, this message translates to:
-  /// **'Quand : une fois par jour, quand vous ouvrez l’application, et quand vous utilisez une nouvelle devise.'**
+  /// **'Quand : une fois par jour, quand vous ouvrez l’application, et quand une opération a besoin d’une devise ou d’un jour que le téléphone n’a pas.'**
   String get contactsWhen;
 
   /// Under it.

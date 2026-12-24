@@ -348,7 +348,7 @@
       }
     }
   },
-  "pocketTotal": "{amount} en tout, épargne et dettes comprises",
+  "pocketTotal": "{amount} en tout, épargne, dettes et argent bloqué compris",
   "@pocketTotal": {
     "description": "Under it, when the total is different.",
     "placeholders": {
@@ -356,6 +356,10 @@
         "type": "String"
       }
     }
+  },
+  "pocketAllLocalOnly": "Tout reste en Tunisie",
+  "@pocketAllLocalOnly": {
+    "description": "None of the money is convertible."
   },
   "pocketLocalOnly": "Une partie reste en Tunisie",
   "@pocketLocalOnly": {
@@ -1082,6 +1086,10 @@
   "@gapCharged": {
     "description": "On the button when a divided purchase has no rate."
   },
+  "gapCredited": "Entrez le montant versé",
+  "@gapCredited": {
+    "description": "The same, for an income."
+  },
   "rateObtained": "Taux obtenu : {rate}",
   "@rateObtained": {
     "description": "Under the second amount. The rate is like \"1 € = 3,3353 DT\".",
@@ -1119,7 +1127,7 @@
   "@rateWrong": {
     "description": "Under the field when it is not a rate."
   },
-  "costIs": "Coût : {amount} ({percent} %)",
+  "costIs": "Coût : {amount} ({percent} %)",
   "@costIs": {
     "description": "What a conversion cost against the reference rate.",
     "placeholders": {
@@ -1131,7 +1139,7 @@
       }
     }
   },
-  "costBetter": "{amount} de mieux que la référence ({percent} %)",
+  "costBetter": "{amount} de mieux que la référence ({percent} %)",
   "@costBetter": {
     "description": "The user got more than the reference rate gives.",
     "placeholders": {
@@ -1159,6 +1167,19 @@
         "type": "String"
       }
     }
+  },
+  "costWithFeesBetter": "Avec les frais : {amount} de mieux",
+  "@costWithFeesBetter": {
+    "description": "The same, when the user still got more than the reference rate gives.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "costWithFeesNone": "Avec les frais : aucun coût",
+  "@costWithFeesNone": {
+    "description": "The same, when it comes to nothing."
   },
   "referenceRate": "Référence : {rate}, {source}, {day}",
   "@referenceRate": {
@@ -1369,7 +1390,7 @@
   "@sourceEcb": {
     "description": "Source of a rate."
   },
-  "sourceBlend": "Moyenne de plusieurs sources",
+  "sourceBlend": "Moyenne indicative de plusieurs sources",
   "@sourceBlend": {
     "description": "Source of a rate."
   },
@@ -1385,6 +1406,10 @@
         "type": "String"
       }
     }
+  },
+  "sourceTwo": "Taux indicatif, calculé à partir de deux autres",
+  "@sourceTwo": {
+    "description": "A rate computed from two others that do not come from the same source."
   },
   "sourcesTitle": "D’où viennent les taux",
   "@sourcesTitle": {
@@ -1426,7 +1451,7 @@
   "@contactsSends": {
     "description": "Under an address."
   },
-  "contactsWhen": "Quand : une fois par jour, quand vous ouvrez l’application, et quand vous utilisez une nouvelle devise.",
+  "contactsWhen": "Quand : une fois par jour, quand vous ouvrez l’application, et quand une opération a besoin d’une devise ou d’un jour que le téléphone n’a pas.",
   "@contactsWhen": {
     "description": "Under it."
   },

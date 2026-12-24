@@ -272,8 +272,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String pocketTotal(String amount) {
-    return '$amount in all, savings and debts included';
+    return '$amount in all, savings, debts and blocked money included';
   }
+
+  @override
+  String get pocketAllLocalOnly => 'All of it stays in Tunisia';
 
   @override
   String get pocketLocalOnly => 'Part of it stays in Tunisia';
@@ -783,6 +786,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get gapCharged => 'Enter the amount taken';
 
   @override
+  String get gapCredited => 'Enter the amount paid in';
+
+  @override
   String rateObtained(String rate) {
     return 'Rate you got: $rate';
   }
@@ -824,6 +830,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String costWithFees(String amount) {
     return 'With the fees: $amount';
   }
+
+  @override
+  String costWithFeesBetter(String amount) {
+    return 'With the fees: $amount better';
+  }
+
+  @override
+  String get costWithFeesNone => 'With the fees: no cost';
 
   @override
   String referenceRate(String rate, String source, String day) {
@@ -979,7 +993,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sourceEcb => 'European Central Bank';
 
   @override
-  String get sourceBlend => 'Average of several sources';
+  String get sourceBlend => 'Indicative average of several sources';
 
   @override
   String get sourceUser => 'Typed by you';
@@ -988,6 +1002,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String sourceDerived(String source) {
     return '$source, through another currency';
   }
+
+  @override
+  String get sourceTwo => 'Indicative rate, worked out from two others';
 
   @override
   String get sourcesTitle => 'Where the rates come from';
@@ -1024,7 +1041,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get contactsWhen =>
-      'When: once a day, when you open the app, and when you use a new currency.';
+      'When: once a day, when you open the app, and when a transaction needs a currency or a day the phone does not have.';
 
   @override
   String get contactsWho =>

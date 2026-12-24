@@ -77,7 +77,9 @@ class HomeView extends ConsumerWidget {
                           ),
                         if (pocket.hasLocalOnly)
                           Text(
-                            texts.pocketLocalOnly,
+                            pocket.isLocalOnly
+                                ? texts.pocketAllLocalOnly
+                                : texts.pocketLocalOnly,
                             style: theme.textTheme.bodyMedium,
                           ),
                         for (final doubt in doubtsOf(texts, [

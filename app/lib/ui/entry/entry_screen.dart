@@ -369,6 +369,8 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
         FormGap.account => texts.gapAccount,
         FormGap.destination => texts.gapDestination,
         FormGap.other when isExchange => texts.gapArrived,
+        FormGap.other when current.kind == EntryKind.income =>
+          texts.gapCredited,
         FormGap.other => texts.gapCharged,
         FormGap.parts when left.isNegative => texts.tooMuch(
           context.money(-left),
@@ -570,14 +572,15 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
                     from: from.currency,
                     to: to.currency,
                     day: day,
-                    isLargerOne:
-                        yardstick == null ||
-                        AppliedRate.of(
-                              yardstick,
-                              from: from.currency,
-                              day: day,
-                            ).value >=
-                            Decimal.one,
+                    isLargerOne: yardstick == null
+                        ? asSaid(from.currency, to.currency).base.code ==
+                              from.currency.code
+                        : AppliedRate.of(
+                                yardstick,
+                                from: from.currency,
+                                day: day,
+                              ).value >=
+                              Decimal.one,
                   );
                   if (rate == null) return;
                   _change(

@@ -49,6 +49,7 @@ final class Pocket {
     required this.total,
     required this.spendable,
     required this.hasLocalOnly,
+    required this.isLocalOnly,
   });
 
   /// Every account that is not archived, savings and loans included.
@@ -57,6 +58,9 @@ final class Pocket {
 
   /// Part of it stays in the country: the screen says "local only".
   final bool hasLocalOnly;
+
+  /// All of it does.
+  final bool isLocalOnly;
 
   Currency get currency => total.currency;
 }
@@ -78,12 +82,14 @@ List<Pocket> pocketsOf(Iterable<AccountState> accounts) {
           held.where((account) => account._isSpendable),
           held.first.balance.currency,
         ),
-        hasLocalOnly: held.any(
-          (account) => account.convertibility == Convertibility.localOnly,
-        ),
+        hasLocalOnly: held.any(_staysThere),
+        isLocalOnly: held.every(_staysThere),
       ),
   ];
 }
+
+bool _staysThere(AccountState account) =>
+    account.convertibility == Convertibility.localOnly;
 
 Money _sum(Iterable<AccountState> accounts, [Currency? currency]) => Money.sum(
   accounts.map((account) => account.balance),

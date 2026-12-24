@@ -213,3 +213,60 @@ Future<void> fillTravels(Store store) async {
     ),
   ], testChange());
 }
+
+/// Another life, counted in dinars, with one account in euros and no rate.
+Future<void> fillTunis(Store store) async {
+  final eur = Currency.of('EUR');
+  final tnd = Currency.of('TND');
+  final change = testChange();
+  await store.identity.createOwner(
+    Person(
+      id: change.newId(),
+      householdId: change.newId(),
+      name: '',
+      locale: 'fr-TN',
+      homeCurrency: tnd,
+      reportingCurrency: tnd,
+      digits: DigitsStyle.latin,
+      weekStart: 1,
+      country: 'TN',
+    ),
+    change,
+  );
+  for (final (name, type, opening, country, convertibility) in [
+    (
+      'Compte à Tunis',
+      AccountType.current,
+      Money(1000000, tnd),
+      'TN',
+      Convertibility.localOnly,
+    ),
+    (
+      'Épargne',
+      AccountType.savings,
+      Money(500000, tnd),
+      'TN',
+      Convertibility.localOnly,
+    ),
+    (
+      'Euros',
+      AccountType.current,
+      Money(50000, eur),
+      'FR',
+      Convertibility.unknown,
+    ),
+  ]) {
+    await store.accounts.save(
+      Account(
+        name: name,
+        type: type,
+        country: country,
+        opening: opening,
+        openingDay: Day(2026, 12, 1),
+        isOnBudget: type != AccountType.savings,
+        convertibility: convertibility,
+      ),
+      change,
+    );
+  }
+}

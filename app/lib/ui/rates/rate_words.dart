@@ -20,12 +20,24 @@ extension RateWords on BuildContext {
       ? _equal(from, to, value)
       : _equal(to, from, opposite);
 
+  /// The rate typed as [value] of [other] for one [one], the other way round.
+  String turnedRate(Currency one, Currency other, Decimal value) =>
+      _equal(other, one, turned(value));
+
   String _equal(Currency one, Currency other, Decimal value) {
     final format = CurrencyFormat.of(moneyLocale, other);
-    // Four digits after the point tell a dinar rate; a large rate needs none.
-    final written = value
-        .toStringAsFixed(value >= Decimal.fromInt(1000) ? 0 : 4)
-        .replaceAll('.', format.decimalSeparator);
+    // Four digits after the point tell a dinar rate; a large rate needs none,
+    // and a tiny one needs more.
+    final written = value >= Decimal.fromInt(1000)
+        ? value
+              .toStringAsFixed(0)
+              .replaceAll(
+                RegExp(r'(?<=\d)(?=(?:\d{3})+$)'),
+                format.groupSeparator,
+              )
+        : value
+              .toStringAsFixed(value < Decimal.parse('0.01') ? 8 : 4)
+              .replaceAll('.', format.decimalSeparator);
     return together(
       '${CurrencyFormat.of(moneyLocale, one).around('1')}'
       ' = ${format.around(written)}',
@@ -33,13 +45,26 @@ extension RateWords on BuildContext {
   }
 
   /// "Banque centrale de Tunisie, 18 déc., 4 jours avant".
-  String sourceAndDay(AppliedRate rate, {required Day today}) => [
-    source(rate),
-    shortDay(rate.day, today: today),
-    if (rate.isCarriedForward) texts.rateAge(rate.ageInDays),
-  ].join(', ');
+  String sourceAndDay(AppliedRate rate, {required Day today}) =>
+      '${source(rate)}, ${_dayOf(rate, today: today)}';
+
+  /// "aujourd'hui", "hier", or the day with how long before the conversion it
+  /// was: "yesterday, the day before" would say one thing twice.
+  String _dayOf(AppliedRate rate, {required Day today}) {
+    final isNear = rate.day == today || rate.day == today.addDays(-1);
+    final day = shortDay(rate.day, today: today);
+    return [
+      if (isNear) day.toLowerCase() else day,
+      if (rate.isCarriedForward && !(isNear && rate.ageInDays == 1))
+        texts.rateAge(rate.ageInDays),
+    ].join(', ');
+  }
 
   String source(AppliedRate rate) {
+    // Two banks, or a bank and an average: no one of them gave this rate.
+    if (rate.isDerived && rate.provider == FxProvider.blend) {
+      return texts.sourceTwo;
+    }
     final name = sourceName(texts, rate.provider);
     return rate.isDerived ? texts.sourceDerived(name) : name;
   }
@@ -60,14 +85,17 @@ extension RateWords on BuildContext {
           texts.costBetter(money(-amount), _percent(cost))
         else
           texts.costIs(money(amount), _percent(cost)),
-        if (total != amount) texts.costWithFees(money(total)),
+        if (total != amount)
+          if (total.isZero)
+            texts.costWithFeesNone
+          else if (total.isNegative)
+            texts.costWithFeesBetter(money(-total))
+          else
+            texts.costWithFees(money(total)),
         texts.referenceRate(
           this.rate(from, to, rate),
           source(rate),
-          [
-            shortDay(rate.day, today: today),
-            if (rate.isCarriedForward) texts.rateAge(rate.ageInDays),
-          ].join(', '),
+          _dayOf(rate, today: today),
         ),
       ],
     },

@@ -1,5 +1,6 @@
 import 'package:engines/engines.dart';
 import 'package:expense_manager/ui/formats.dart';
+import 'package:expense_manager/ui/rates/rate_words.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -21,25 +22,31 @@ class RateField extends StatelessWidget {
   final bool autofocus;
 
   @override
-  Widget build(BuildContext context) => TextField(
-    controller: controller,
-    autofocus: autofocus,
-    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-    // Longer than any rate.
-    inputFormatters: [LengthLimitingTextInputFormatter(24)],
-    decoration: InputDecoration(
-      // It shrinks rather than being cut.
-      label: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(context.texts.rateFor(base.code, quote.code)),
+  Widget build(BuildContext context) {
+    final value = parseRate(controller.text);
+    return TextField(
+      controller: controller,
+      autofocus: autofocus,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      // Longer than any rate.
+      inputFormatters: [LengthLimitingTextInputFormatter(24)],
+      decoration: InputDecoration(
+        // It shrinks rather than being cut.
+        label: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(context.texts.rateFor(base.code, quote.code)),
+        ),
+        // Read back the other way round, where a rate typed upside down shows.
+        helperText: value == null
+            ? null
+            : context.texts.worth(context.turnedRate(base, quote, value)),
+        errorText: controller.text.trim().isEmpty || value != null
+            ? null
+            : context.texts.rateWrong,
       ),
-      errorText:
-          controller.text.trim().isEmpty || parseRate(controller.text) != null
-          ? null
-          : context.texts.rateWrong,
-    ),
-    onChanged: onChanged,
-  );
+      onChanged: onChanged,
+    );
+  }
 }
 
 /// Asks for the rate the money was changed at, to work out the second amount

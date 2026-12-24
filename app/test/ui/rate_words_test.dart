@@ -1,0 +1,139 @@
+import 'package:engines/engines.dart';
+import 'package:expense_manager/l10n/app_localizations.dart';
+import 'package:expense_manager/ui/rates/rate_words.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+final Currency eur = Currency.of('EUR');
+final Currency tnd = Currency.of('TND');
+final Currency usd = Currency.of('USD');
+final today = Day(2026, 12, 22);
+
+/// What the screens say of rates and costs, word for word: it is the only thing
+/// the user has to judge a figure by.
+void main() {
+  Future<BuildContext> french(WidgetTester tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        locale: Locale('fr'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: SizedBox(),
+      ),
+    );
+    return tester.element(find.byType(SizedBox).first);
+  }
+
+  FxRate rate(
+    Currency quote,
+    String value,
+    int day, [
+    FxProvider provider = FxProvider.bct,
+  ]) => FxRate(
+    base: eur,
+    quote: quote,
+    value: Decimal.parse(value),
+    day: Day(2026, 12, day),
+    provider: provider,
+  );
+  AppliedRate applied(Currency to, List<FxRate> rates, {Currency? from}) =>
+      selectRate(from: from ?? eur, to: to, rates: rates, day: today)!;
+
+  testWidgets('a rate is dated once, in one way', (tester) async {
+    final context = await french(tester);
+    String said(int day) => context.sourceAndDay(
+      applied(tnd, [rate(tnd, '3.35', day)]),
+      today: today,
+    );
+    expect(said(22), 'Banque centrale de Tunisie, aujourd’hui');
+    expect(said(21), 'Banque centrale de Tunisie, hier');
+    expect(said(18), 'Banque centrale de Tunisie, 18 déc., 4 jours avant');
+  });
+
+  testWidgets('a rate made of two names both banks or none', (tester) async {
+    final context = await french(tester);
+    final bank = rate(usd, '1.1', 22, FxProvider.ecb);
+    expect(
+      context.source(applied(tnd, [bank, rate(tnd, '3.35', 22)], from: usd)),
+      'Taux indicatif, calculé à partir de deux autres',
+    );
+    final yen = Currency.of('JPY');
+    expect(
+      context.source(
+        applied(yen, [bank, rate(yen, '180', 22, FxProvider.ecb)], from: usd),
+      ),
+      'Banque centrale européenne, par une autre devise',
+    );
+    expect(
+      context.source(
+        applied(Currency.of('XAF'), [
+          rate(Currency.of('XAF'), '655.957', 22, FxProvider.blend),
+        ]),
+      ),
+      'Moyenne indicative de plusieurs sources',
+    );
+  });
+
+  testWidgets('a large rate has its thousands apart', (tester) async {
+    final context = await french(tester);
+    String said(String value) => context.rateOf(
+      eur,
+      Currency.of('IDR'),
+      value: Decimal.parse(value),
+      opposite: Decimal.one,
+    );
+    expect(said('19235.4'), '1\u00a0€ = 19\u202f235\u00a0IDR');
+    expect(said('1000'), '1\u00a0€ = 1\u202f000\u00a0IDR');
+    expect(said('999.5'), '1\u00a0€ = 999,5000\u00a0IDR');
+    expect(
+      context.turnedRate(eur, Currency.of('IDR'), Decimal.parse('19235')),
+      '1\u00a0IDR = 0,00005199\u00a0€',
+    );
+    expect(
+      context.turnedRate(tnd, eur, Decimal.parse('3.35')),
+      '1\u00a0€ = 0,2985\u00a0TND',
+    );
+  });
+
+  testWidgets('a cost says which way it goes, fees included', (tester) async {
+    final context = await french(tester);
+    List<String> said(int received, {int fee = 0}) => context
+        .cost(
+          costOfTransfer(
+            sent: Money(10000, tnd),
+            received: Money(received, eur),
+            reference: rate(tnd, '3.35', 22),
+            day: today,
+            fees: [if (fee > 0) Money(fee, eur)],
+          ),
+          from: tnd,
+          to: eur,
+          today: today,
+        )
+        .map((line) => line.replaceAll(RegExp('[\u00a0\u202f]'), ' '))
+        .take(fee == 0 ? 1 : 2)
+        .toList();
+    // 2,99 € at the reference rate.
+    expect(said(299), ['Au taux de référence : aucun coût']);
+    expect(said(250), ['Coût : 0,49 € (16,39 %)']);
+    expect(said(250, fee: 10).last, 'Avec les frais : 0,59 €');
+    expect(said(400).single, startsWith('1,01 € de mieux que la référence'));
+    expect(said(400, fee: 10).last, 'Avec les frais : 0,91 € de mieux');
+    expect(said(400, fee: 101).last, 'Avec les frais : aucun coût');
+    expect(said(400, fee: 111).last, 'Avec les frais : 0,10 €');
+  });
+
+  test('a rate is asked for the way round people say it', () {
+    for (final (a, b, said) in [
+      (tnd, eur, 'EUR TND'),
+      (eur, tnd, 'EUR TND'),
+      (tnd, usd, 'USD TND'),
+      (usd, eur, 'EUR USD'),
+      (eur, usd, 'EUR USD'),
+      (usd, Currency.of('JPY'), 'USD JPY'),
+    ]) {
+      final (:base, :quote) = asSaid(a, b);
+      expect('$base $quote', said);
+    }
+  });
+}

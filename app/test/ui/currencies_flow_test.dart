@@ -316,4 +316,77 @@ void main() {
       expect(find.text(host), findsOneWidget);
     }
   });
+
+  group('someone who counts in dinars', () {
+    testWidgets('is asked for a rate the way it is said', (tester) async {
+      final store = await showApp(tester, ledger: fillTunis);
+      await tapAndSettle(tester, find.byIcon(Icons.account_circle_outlined));
+      await tapAndSettle(tester, find.byIcon(Icons.currency_exchange));
+      await tapAndSettle(tester, find.text('Aucun taux connu'));
+      expect(find.text('Pour 1 EUR, en TND'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), '3,35');
+      await tester.pumpAndSettle();
+      expect(says('soit 1 TND = 0,2985 €'), findsOneWidget);
+      await save(tester);
+      expect(says('1 € = 3,3500 TND'), findsOneWidget);
+      final held = await readLedger(tester, store.rates.on(testDay));
+      expect(
+        convert(Money(100000, tnd), eur, rates: held, day: testDay),
+        isA<Converted>().having((it) => it.money, 'money', Money(2985, eur)),
+      );
+    });
+
+    testWidgets('never gets a rate of a currency in itself', (tester) async {
+      await showApp(tester, ledger: fillTunis);
+      await tapAndSettle(tester, find.byIcon(Icons.account_circle_outlined));
+      await tapAndSettle(tester, find.byIcon(Icons.currency_exchange));
+      await tapAndSettle(tester, find.text('Saisir un taux'));
+      await tapAndSettle(tester, find.text('En'));
+      await tapAndSettle(tester, find.text('Euro').last);
+      expect(find.text('Pour 1 TND, en EUR'), findsOneWidget);
+      await tapAndSettle(tester, find.text('Pour une unité de'));
+      await tapAndSettle(tester, find.text('Euro').last);
+      expect(find.text('Pour 1 EUR, en TND'), findsOneWidget);
+    });
+
+    testWidgets('sends dinars at the rate of the euro', (tester) async {
+      final store = await showApp(tester, ledger: fillTunis);
+      await add(tester);
+      await type(tester, '335');
+      await tapAndSettle(tester, find.text('Virement'));
+      await tapAndSettle(tester, find.textContaining('Vers quel compte'));
+      await tapAndSettle(tester, find.text('Euros').last);
+      await tapAndSettle(tester, find.text('Calculer avec un taux'));
+      expect(find.text('Pour 1 EUR, en TND'), findsOneWidget);
+      await tester.enterText(find.byType(TextField).last, '3,35');
+      await tester.pumpAndSettle();
+      await tapAndSettle(tester, find.text('OK'));
+      await save(tester);
+      expect(
+        (await newest<Transfer>(tester, store)).received,
+        Money(10000, eur),
+      );
+    });
+
+    testWidgets('reads where the money is', (tester) async {
+      await showApp(tester, ledger: fillTunis);
+      expect(find.text('Tout reste en Tunisie'), findsOneWidget);
+      expect(
+        says('1 500,000 TND en tout, épargne, dettes et argent bloqué compris'),
+        findsOneWidget,
+      );
+    });
+  });
+
+  testWidgets('an income abroad is paid in, not taken', (tester) async {
+    await showApp(tester, ledger: fillTravels);
+    await add(tester);
+    await tapAndSettle(tester, find.text('Revenu'));
+    await pick(tester, 'Dinar tunisien');
+    // Less than a cent: only the bank can say what it made of it.
+    await type(tester, '0,001');
+    expect(find.text('Entrez le montant versé'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Dépense'));
+    expect(find.text('Entrez le montant débité'), findsOneWidget);
+  });
 }

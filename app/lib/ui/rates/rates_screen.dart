@@ -166,12 +166,30 @@ class RateForm extends ConsumerStatefulWidget {
 }
 
 class _RateFormState extends ConsumerState<RateForm> with SavingForm {
-  late Currency _base = widget.base ?? usualCurrencies.first;
-  late Currency _quote =
-      widget.quote ??
-      usualCurrencies.firstWhere((currency) => currency.code != _base.code);
+  late ({Currency base, Currency quote}) _pair;
   Day? _day;
   final _text = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    final one = widget.base ?? usualCurrencies.first;
+    _pair = asSaid(
+      one,
+      widget.quote ??
+          usualCurrencies.firstWhere((currency) => currency.code != one.code),
+    );
+  }
+
+  /// The two change places when one is picked where the other already is: a
+  /// currency has no rate in itself.
+  void _pick({Currency? base, Currency? quote}) {
+    final now = _pair;
+    _pair = (
+      base: base ?? (quote!.code == now.base.code ? now.quote : now.base),
+      quote: quote ?? (base!.code == now.quote.code ? now.base : now.quote),
+    );
+  }
 
   @override
   void dispose() {
@@ -184,8 +202,8 @@ class _RateFormState extends ConsumerState<RateForm> with SavingForm {
     await saveAndClose(() async {
       await store.rates.type(
         FxRate(
-          base: _base,
-          quote: _quote,
+          base: _pair.base,
+          quote: _pair.quote,
           value: value,
           day: day,
           provider: FxProvider.user,
@@ -201,7 +219,7 @@ class _RateFormState extends ConsumerState<RateForm> with SavingForm {
     final today = ref.watch(todayProvider);
     final day = _day ?? today;
     final value = parseRate(_text.text);
-    final isPair = _base.code != _quote.code;
+    final (:base, :quote) = _pair;
     Widget currency(
       String label,
       Currency currency,
@@ -231,16 +249,20 @@ class _RateFormState extends ConsumerState<RateForm> with SavingForm {
                   children: [
                     Text(texts.rateAddHelp),
                     const SizedBox(height: 8),
-                    currency(texts.rateBase, _base, (picked) => _base = picked),
+                    currency(
+                      texts.rateBase,
+                      base,
+                      (picked) => _pick(base: picked),
+                    ),
                     currency(
                       texts.rateQuote,
-                      _quote,
-                      (picked) => _quote = picked,
+                      quote,
+                      (picked) => _pick(quote: picked),
                     ),
                     const SizedBox(height: 8),
                     RateField(
-                      base: _base,
-                      quote: _quote,
+                      base: base,
+                      quote: quote,
                       controller: _text,
                       onChanged: (_) => touch(() {}),
                     ),
@@ -267,7 +289,7 @@ class _RateFormState extends ConsumerState<RateForm> with SavingForm {
                 ),
               ),
               SaveBar(
-                onSave: value == null || !isPair || isSaving
+                onSave: value == null || isSaving
                     ? null
                     : () => _save(value, day),
               ),

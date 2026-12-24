@@ -1,5 +1,31 @@
 import 'package:decimal/decimal.dart';
 
+import 'package:engines/src/money/currency.dart';
+import 'package:engines/src/money/exact.dart';
+
+/// The currencies a rate is told for one unit of, the first one first: one euro
+/// is so many dinars, never the other way round. They are the ones worth more
+/// than nearly all others, so the figure is above one.
+const _oneOf = [
+  'KWD', 'BHD', 'OMR', 'JOD', 'GBP', 'EUR', 'CHF', 'USD', 'CAD', 'AUD', //
+  'SGD', 'NZD', 'TND',
+];
+
+/// Two currencies in the direction people say their rate, before any is known.
+({Currency base, Currency quote}) asSaid(Currency a, Currency b) {
+  int place(Currency currency) => switch (_oneOf.indexOf(currency.code)) {
+    -1 => _oneOf.length,
+    final place => place,
+  };
+  return place(b) < place(a) ? (base: b, quote: a) : (base: a, quote: b);
+}
+
+/// The same rate for one unit of the other currency.
+Decimal turned(Decimal rate) {
+  final exact = rate.toRational();
+  return significant(exact.denominator, exact.numerator);
+}
+
 /// Reads a rate as the user types it: digits, and one point or comma. Null for
 /// anything else, and for zero.
 Decimal? parseRate(String text) {
