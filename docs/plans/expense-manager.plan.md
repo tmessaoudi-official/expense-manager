@@ -150,6 +150,13 @@
 - [2026-12-25 19:18] ASSUMED (review): Counting cash comes with version 2 of the database and a real migration step; version 1 never changes again — because the trial version may already be on the user's phone (ruling of 2026-12-22 01:14 ends at the first install), and a migration is right in both cases. Alternatives: change version 1 in place, which would lose a ledger made by the trial.
 - [2026-12-25 19:18] ASSUMED (review): A count of cash is of today, writes one row and at most one transaction, and confirms no other line (ENG-007 rule 5) — because the rule names only these two effects and rows marked as confirmed are hard to take back; advisor() agreed. Alternatives: mark everything before the count as confirmed, as a statement does.
 - [2026-12-25 19:18] ASSUMED (review): A purchase without a rate does not stop a count: the page says that it is not in the balance — because the user can still count, and nothing is hidden; advisor() agreed. Alternatives: refuse the count until the rate is known. Consequence: the balance moves once the rate comes in.
+- [2026-12-25 20:35] ASSUMED (review): The currency of an account is fixed once a statement or a count agreed with it, not only once it has a transaction (LED-001 acceptance 1 now says so) — because both figures are kept without their currency and would be read in the new one; a test showed it. Alternatives: keep the currency beside each figure, which needs new columns.
+- [2026-12-25 20:35] ASSUMED (review): The account form says "le compte a déjà servi" where it said that it already has transactions — because a statement or a count alone can be the reason now. Alternatives: one sentence for each reason.
+- [2026-12-25 20:35] ASSUMED (review): When the balance moved while a statement or a count was open, the page says "Le solde vient de changer" and asks to look at the difference again — because the old message blamed the phone. Alternatives: keep one message for every refusal.
+- [2026-12-25 20:36] ASSUMED (review): A purchase is repaid while its link leads to a transaction that is still there, came in, and is no leg of a transfer; equal amounts only decide what is proposed (LED-011) — because a rate that moves an estimate by a cent must not undo what the user said; advisor() asked for it. Alternatives: repaid only while both amounts are equal.
+- [2026-12-25 20:37] ASSUMED (review): What is still expected back is a filter of the transactions page, with its totals by currency — because it needs no new page and home stays as 05 describes it; advisor() offered it. Alternatives: a tile on home that opens a page of its own.
+- [2026-12-25 20:37] ASSUMED (review): A purchase recorded more than 14 days after its date is never proposed for a repayment, and can be linked by hand — because GRD-016 forbids proposals about history. Alternatives: propose it since the user marked it.
+- [2026-12-25 20:44] ASSUMED (review): On Android 17 the build server takes no picture, and only a crash of the app itself fails the run — because the emulator there stops whatever reads the screen, on both images, and the log of 97f445d shows it. Alternatives: no Android 17 on the server until the emulator is repaired; the user asked for it.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -426,19 +433,13 @@ table or column that is missing. Version 2 (cash counts) is in nobody's hands ye
 **With the user (since 2026-12-23).** They have the trial version (`.nokey`, invented data) for their Android 17 phone.
 Their remarks come first when they give some. The stop on building was lifted on 2026-12-25.
 
-**The start on Android 17 was red, by the emulator's fault.** Every step of the app passed on both images (37.0, 37.2). The
-last check found crashes, none of them the app's: on the image `default` the graphics driver (`mapper.ranchu`) stops
-whatever reads the screen, `screencap` and Android's own `system_server`, on `!hasReadColorBufferDma`. Tried on the
-developer's machine on 2026-12-25 with `google_apis_ps16k` 37.2: no crash in three runs, with `-gpu swiftshader`, with
-`swiftshader_indirect` as on the build server, and with `-feature -GLDMA`. So neither the way of drawing nor that option is
-the cause, and the image is what differs. `tool/emulator.sh` takes that image from level 37 on. **Still red on the build
-server, one step further each time:** with `9c7dc48` the package did not fit on the disk, and with `0a98407`, which gives it
-6 GB, the package service of Android breaks off 4 seconds after the start ("Broken pipe"), on both images. With the small
-disk that same service had answered at that moment, so the size of the disk is the first suspect, not a proven cause. On the
-developer's machine the service stays up with the same image, disk and moment, but only a small package was tried, refused
-before it was unpacked: that says nothing about installing the app. The script now prints the crashes when
-an install fails: read them before changing anything. If they lead nowhere: the image `default` again, where every step
-passed, with no picture on 37 and a crash check on the app alone.
+**The start on Android 17 was red, by the emulator's fault.** On the build server its graphics driver (`mapper.ranchu`) stops
+whatever reads the screen, on `!hasReadColorBufferDma`: `screencap`, and Android's own compositor. The image makes no
+difference: `google_apis_ps16k` was tried from `9c7dc48` to `97f445d` and dies of the same line, in the middle of the install.
+Others report the same on GitHub's machines (searched on 2026-12-25). This PC does not show it, with emulator 37.3.10; the
+version of the server is printed by the next run. Since then: the image `default` again, where every step of the app had
+passed, no picture from 37 on, and a crash fails the run only when it is the app's. When the fault is gone from the server's
+emulator, take `reads_screen` out of `tool/emulator.sh`.
 
 **Next steps, in order.** `WPK-013` in slices: search (`LED-009`), reconciling and counting cash (`LED-010`) are
 built; then money expected back (`LED-011`), then coverage (`CAP-006`), whose figures wait

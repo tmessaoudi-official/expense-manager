@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs a package on an emulator, starts it, and checks the encrypted database with the phone's own key storage.
-# Keeps pictures of the screen.
+# Keeps pictures of the screen, up to Android 16.
 # Usage: tool/start_on_emulator <api level, such as 24 or 37.2> <package file> <picture to write>
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/emulator.sh"
@@ -13,7 +13,7 @@ header() {
 }
 
 start_and_expect "Add an account to see what you can spend."
-"$adb" exec-out screencap -p >"$picture"
+picture_to "$picture"
 first=$(header)
 echo "The database starts with $first"
 [ "${#first}" = 32 ] || die "The database was not found."
@@ -61,10 +61,10 @@ echo "The daily task ran with the app closed"
 "$adb" shell am force-stop "$name"
 "$adb" shell rm -r "$data/shared_prefs"
 start_and_expect "Your data does not open"
-"$adb" exec-out screencap -p >"${picture%.png}-without-key.png"
+picture_to "${picture%.png}-without-key.png"
 [ "$(header)" = "$first" ] || die "The database changed after the key was lost."
 
 # The format is named: the default changed between versions of Android, and the search below depends on it.
 "$adb" logcat -d -v brief >logcat.txt
-if grep -E "FATAL EXCEPTION|^[EF]/(flutter|libc|DEBUG)|Fatal signal" logcat.txt; then die "The app failed."; fi
+if crashes_in logcat.txt; then die "The app failed."; fi
 echo "$name runs on Android API level $level, and its data is encrypted"

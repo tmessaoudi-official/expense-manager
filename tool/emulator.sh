@@ -4,11 +4,12 @@ source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
 level=$1 apk=$2 picture=$3
 tools=$ANDROID_HOME/cmdline-tools/latest/bin
 adb=$ANDROID_HOME/platform-tools/adb
-# On the plain image of Android 17 the graphics driver stops whatever reads the screen, `screencap` and the system itself.
-# The one with Google's services does not. It also has memory pages of 16 KB, as new phones do.
-flavour=default
-if [ "${level%%.*}" -ge 37 ]; then flavour=google_apis_ps16k; fi
-image="system-images;android-$level;$flavour;x86_64"
+image="system-images;android-$level;default;x86_64"
+# On the build server, the graphics driver of Android 17 stops whatever reads the screen: `screencap`, and Android's own
+# compositor ("!hasReadColorBufferDma"). It is a fault of the emulator, on every image, and not of the app. So there is no
+# picture from 37 on, and only a crash of the app itself counts.
+reads_screen=true
+if [ "${level%%.*}" -ge 37 ]; then reads_screen=false; fi
 # Said aloud: the two tools below do not agree on the default folder when XDG_CONFIG_HOME is set.
 ANDROID_AVD_HOME=$(mktemp -d)
 export ANDROID_AVD_HOME
@@ -16,9 +17,8 @@ export ANDROID_AVD_HOME
 "$tools/sdkmanager" --install emulator "$image" >/dev/null
 echo no | "$tools/avdmanager" create avd --force --name "minimum$level" --package "$image" >/dev/null
 # Android 17 asks for 4 GB. A machine made from no model of phone is given 96 MB, and its kernel stops for want of more.
-# Its image also fills most of the small disk it is given there, and the package does not fit: 6 GB, taken as it fills.
 needs=()
-if [ "${level%%.*}" -ge 37 ]; then needs=(-memory 4096 -partition-size 6144); fi
+if [ "${level%%.*}" -ge 37 ]; then needs=(-memory 4096); fi
 "$ANDROID_HOME/emulator/emulator" -avd "minimum$level" "${needs[@]}" -no-window -no-audio -no-boot-anim -no-snapshot -show-kernel \
   -gpu swiftshader_indirect >emulator.log 2>&1 &
 emulator=$!
@@ -33,6 +33,7 @@ echo "The emulator answers after $SECONDS s"
 # shellcheck disable=SC2016
 timeout 300 "$adb" shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
 echo "Android $("$adb" shell getprop ro.build.version.release) is up after $SECONDS s"
+grep -m 1 "emulator version" emulator.log || true # for the day the fault above is gone: 37.3.10 does not show it on a PC
 
 aapt2=$(find "$ANDROID_HOME/build-tools" -name aapt2 | sort -V | tail -n 1)
 name=$("$aapt2" dump packagename "$apk")
@@ -60,6 +61,20 @@ done
 [ "$("$adb" shell id -u)" = 0 ] || die "The emulator gives no access to the files of the app."
 data=/data/data/$name
 
+picture_to() {
+  if $reads_screen; then "$adb" exec-out screencap -p >"$1"; fi
+}
+
+# The crashes in the log file $1. Where the emulator itself stops programs, only those of the app: it is named in each
+# crash of Java and in each one below it, and everything of Flutter is its own.
+crashes_in() {
+  if $reads_screen; then
+    grep -E "FATAL EXCEPTION|^[EF]/(flutter|libc|DEBUG)|Fatal signal" "$1"
+  else
+    grep -E "^[EF]/flutter|Process: $name[,:]|>>> $name(:[^ ]*)? <<<" "$1"
+  fi
+}
+
 # Starts the app from nothing and waits until the screen says $1. The words come from the screen reader's view.
 start_and_expect() {
   local words=$1
@@ -70,7 +85,7 @@ start_and_expect() {
     if "$adb" shell cat /sdcard/screen.xml 2>/dev/null | grep -qF "$words"; then return 0; fi
     sleep 3
   done
-  "$adb" exec-out screencap -p >"$picture"
+  picture_to "$picture"
   "$adb" shell cat /sdcard/screen.xml
   "$adb" logcat -d -v brief >logcat.txt
   die "The screen never said: $words"
