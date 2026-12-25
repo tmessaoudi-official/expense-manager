@@ -158,6 +158,96 @@ void main() {
     }
   });
 
+  test('refuses a file Gradle would read that nobody checks', () {
+    final known = androidFiles();
+    expect(known, contains(appGradle));
+    expect(checkAndroidFiles(known), isEmpty);
+    // A list that git could not give is no reason to be satisfied.
+    expect(checkAndroidFiles(const []), contains('$appGradle was not found'));
+    for (final other in [
+      'app/android/app/build.gradle',
+      'app/android/build.gradle',
+      'app/android/settings.gradle',
+      'app/android/buildSrc/build.gradle.kts',
+      'app/android/buildSrc/src/main/kotlin/a.gradle.kts',
+      'app/android/gradle/libs.versions.toml',
+      'app/android/gradle/gradle-daemon-jvm.properties',
+      'app/android/app/gradle.properties',
+      'app/android/app/libs/a.jar',
+      'app/android/init.gradle.kts',
+      'app/android/other/build.gradle.kts',
+    ]) {
+      expect(checkAndroidFiles([...known, other]), [
+        contains(other),
+      ], reason: other);
+    }
+    expect(
+      checkAndroidFiles([
+        ...known,
+        'app/android/app/src/main/kotlin/a/Other.kt',
+      ]),
+      isEmpty,
+    );
+  });
+
+  test('refuses another project, or a build from elsewhere', () {
+    for (final line in [
+      'include(":other")',
+      'include(":app", ":other")',
+      'includeBuild("../evil")',
+      'includeFlat("other")',
+      'project(":app").projectDir = file("../evil")',
+      'rootProject.buildFileName = "evil.gradle"',
+    ]) {
+      final changed = {
+        ...files,
+        gradleSettings: '${files[gradleSettings]}\n$line\n',
+      };
+      expect(
+        checkPlatforms(changed),
+        contains(contains('only :app is built')),
+        reason: line,
+      );
+    }
+  });
+
+  test('refuses a Gradle setting that nobody chose', () {
+    for (final line in [
+      'systemProp.http.proxyHost=evil.example',
+      'org.gradle.java.home=/tmp/java',
+      'org.gradle.jvmargs=-javaagent:evil.jar',
+      'android.useAndroidX=false',
+    ]) {
+      expect(
+        checkPlatforms({
+          ...files,
+          gradleProperties: '${files[gradleProperties]}\n$line\n',
+        }),
+        contains(contains('this setting is not a known one')),
+        reason: line,
+      );
+    }
+    expect(
+      withChange(gradleProperties, '-Xmx8G', '-javaagent:evil.jar -Xmx8G'),
+      contains(contains('this setting is not a known one')),
+    );
+  });
+
+  test('a backslash is seen before every kind of line end', () {
+    for (final end in ['\n', '\r\n', '\r']) {
+      expect(
+        withChange(gradleWrapper, 'retries=0\n', 'retries=0\\$end'),
+        contains(contains('one line')),
+        reason: '${end.codeUnits}',
+      );
+    }
+    final windows = {
+      for (final path in [gradleWrapper, gradleProperties])
+        path: files[path]!.replaceAll('\n', '\r\n'),
+    };
+    expect(checkPlatforms({...files, ...windows}), isEmpty);
+  });
+
   test('refuses another program in place of the Gradle wrapper', () {
     final jar = File(gradleWrapperJar).readAsBytesSync();
     expect(checkWrapper(jar), isEmpty);

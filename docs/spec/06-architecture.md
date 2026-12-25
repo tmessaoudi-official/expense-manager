@@ -66,7 +66,8 @@ one in a Gradle file.
    version; both refused].
 2. `pubspec.lock` is committed, and the build server installs with the option that refuses a changed lock file.
 3. The Gradle wrapper carries the checksum of the Gradle it downloads, and `tool/check_platforms.dart` compares the
-   wrapper itself with the checksum Gradle publishes. The Android libraries that come with the packages have none yet.
+   wrapper itself with the checksum Gradle publishes. It also holds the list of the files and settings Gradle reads, and
+   refuses one more. The Android libraries that come with the packages have no checksum yet.
    The iPhone build records the Xcode version it ran with.
 4. `tool/check_deps.dart` reads the direct dependencies of every member of the workspace and fails on a package
    outside the table above; the packages that come with the Flutter SDK are let through. Adding a package means adding a row here, with its use, in the same

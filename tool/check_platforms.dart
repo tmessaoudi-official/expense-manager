@@ -12,6 +12,35 @@ const gradleSettings = 'app/android/settings.gradle.kts';
 const rootGradle = 'app/android/build.gradle.kts';
 const gradleWrapper = 'app/android/gradle/wrapper/gradle-wrapper.properties';
 const gradleWrapperJar = 'app/android/gradle/wrapper/gradle-wrapper.jar';
+const gradleProperties = 'app/android/gradle.properties';
+
+/// Everything beside the sources of the app: Gradle reads files by their names,
+/// so one more is one more program that runs while the app is built.
+const Set<String> _androidFiles = {
+  appGradle, gradleSettings, rootGradle, gradleProperties, //
+  gradleWrapper, gradleWrapperJar, //
+  'app/android/.gitignore', 'app/android/gradlew', 'app/android/gradlew.bat',
+};
+const _androidSources = 'app/android/app/src/';
+
+const String _jvmArguments =
+    'org.gradle.jvmargs=-Xmx8G -XX:MaxMetaspaceSize=4G '
+    '-XX:ReservedCodeCacheSize=512m -XX:+HeapDumpOnOutOfMemoryError';
+
+/// Settings of Gradle can name another Java, or a program to start with it.
+const Set<String> _gradleSettings = {
+  _jvmArguments,
+  'android.useAndroidX=true',
+  'android.newDsl=false',
+  'android.builtInKotlin=false',
+};
+
+/// What the settings may bring in: the app, and the part of Flutter that
+/// builds it.
+const _included = {
+  'include(":app")',
+  r'includeBuild("$flutterSdkPath/packages/flutter_tools/gradle")',
+};
 
 /// What Gradle publishes for the wrapper of the version of §2, at
 /// services.gradle.org/distributions/gradle-9.5.0-wrapper.jar.sha256.
@@ -40,6 +69,7 @@ const List<String> platformFiles = [
   appGradle,
   gradleSettings,
   rootGradle,
+  gradleProperties,
   gradleWrapper,
   manifest,
   backupRules,
@@ -114,6 +144,41 @@ const _wrapperNames = {
   'distributionUrl', 'networkTimeout', 'retries', 'retryBackOffMs', //
   'validateDistributionUrl', 'zipStoreBase', 'zipStorePath', //
 };
+
+/// The files under [folder] that are in the repository, or would be with the
+/// next commit. What a build leaves behind is ignored, so a tree that was built
+/// gives the same answer as a clean one. Empty when git gives none.
+List<String> projectFiles([String folder = '.']) {
+  final listed = Process.runSync('git', [
+    'ls-files', '-z', '--cached', '--others', '--exclude-standard', //
+    '--', folder,
+  ]);
+  if (listed.exitCode != 0) return const [];
+  return (listed.stdout as String)
+      .split('\u0000')
+      .where((path) => path.isNotEmpty && File(path).existsSync())
+      .toList();
+}
+
+List<String> androidFiles() => projectFiles('app/android');
+
+/// The other checks read the files Gradle uses by name. This one refuses a file
+/// they would not see, and a list that misses one of them.
+List<String> checkAndroidFiles(Iterable<String> paths) {
+  final found = {
+    for (final path in paths)
+      if (!path.startsWith(_androidSources)) path,
+  };
+  return [
+    for (final path in found.difference(_androidFiles))
+      '$path: Gradle could read it, and no check does',
+    for (final path in _androidFiles.difference(found)) '$path was not found',
+  ];
+}
+
+/// The lines of a file of settings, where Java ends them.
+Iterable<String> _javaLines(String text) =>
+    text.split(RegExp(r'\r\n?|\n')).where((line) => line.trim().isNotEmpty);
 
 /// The wrapper is a program that runs on every machine that builds.
 List<String> checkWrapper(List<int> jar) => [
@@ -196,11 +261,24 @@ List<String> checkPlatforms(Map<String, String> sources) {
   // Java takes the last of two, whatever stands between a name and its value,
   // and goes on with the next line after a backslash.
   final names = <String>{};
-  for (final line in files[gradleWrapper]!.split('\n')) {
-    if (line.trim().isEmpty) continue;
+  for (final line in _javaLines(files[gradleWrapper]!)) {
     final name = RegExp(r'^(\w+)=(?:.*[^\\])?$').firstMatch(line)?[1];
     if (!_wrapperNames.contains(name) || !names.add(name!)) {
       problems.add('$gradleWrapper: $line: one line name=value for each name');
+    }
+  }
+  for (final line in _javaLines(files[gradleProperties]!)) {
+    if (!line.startsWith('#') && !_gradleSettings.contains(line)) {
+      problems.add('$gradleProperties: $line: this setting is not a known one');
+    }
+  }
+  for (final match in RegExp(
+    r'^.*\b(?:include\w*|project\w*|rootProject|buildFileName)\b.*$',
+    multiLine: true,
+  ).allMatches(files[gradleSettings]!)) {
+    final line = match[0]!.trim();
+    if (!_included.contains(line)) {
+      problems.add('$gradleSettings: $line: only :app is built');
     }
   }
   expectOnly(
@@ -301,6 +379,7 @@ void main() {
       for (final path in platformFiles) path: File(path).readAsStringSync(),
     }),
     ...checkWrapper(File(gradleWrapperJar).readAsBytesSync()),
+    ...checkAndroidFiles(androidFiles()),
   ]..forEach(stderr.writeln);
   stdout.writeln('check_platforms: ${problems.length} problem(s)');
   if (problems.isNotEmpty) exitCode = 1;

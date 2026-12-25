@@ -5,8 +5,8 @@
 /// code runs. The silent way is to add their minor units, in Dart or in the
 /// database, so that is what is looked for; or to give the minor units of one
 /// amount another currency. A variable is followed when its name means one
-/// amount in the whole file. A value passed through a function or a field of
-/// another name is not.
+/// amount in the whole file, in a pattern or not. A value passed through a
+/// function or a field of another name is not.
 library;
 
 import 'dart:io';
@@ -106,6 +106,53 @@ final class _Names extends RecursiveAstVisitor<void> {
     if (isAmount(node.initializer, found)) found.add(node.name.lexeme);
     super.visitVariableDeclaration(node);
   }
+
+  @override
+  void visitPatternField(PatternField node) {
+    final name = _variableOf(node.pattern);
+    if (name != null && _amountName.hasMatch(node.effectiveName ?? '')) {
+      found.add(name);
+    }
+    super.visitPatternField(node);
+  }
+}
+
+/// The variable that [pattern] fills, if it only fills one.
+String? _variableOf(DartPattern pattern) => switch (pattern) {
+  DeclaredVariablePattern(:final name) => name.lexeme,
+  AssignedVariablePattern(:final name) => name.lexeme,
+  ParenthesizedPattern(:final pattern) => _variableOf(pattern),
+  NullCheckPattern(:final pattern) => _variableOf(pattern),
+  NullAssertPattern(:final pattern) => _variableOf(pattern),
+  CastPattern(:final pattern) => _variableOf(pattern),
+  _ => null,
+};
+
+/// What the pattern [node] looks at, as the code would write it: `x.amount`.
+/// Its place in the file when it has no name, as in a loop.
+String _matched(AstNode node) {
+  final parent = node.parent;
+  return switch (parent) {
+    PatternField(:final effectiveName?, parent: final whole?) =>
+      '${_matched(whole)}.$effectiveName',
+    ParenthesizedPattern() ||
+    NullCheckPattern() ||
+    NullAssertPattern() ||
+    CastPattern() ||
+    LogicalAndPattern() ||
+    LogicalOrPattern() ||
+    GuardedPattern() ||
+    CaseClause() ||
+    SwitchPatternCase() ||
+    SwitchExpressionCase() => _matched(parent!),
+    PatternVariableDeclaration(:final expression) ||
+    PatternAssignment(:final expression) ||
+    IfStatement(:final expression) ||
+    IfElement(:final expression) ||
+    SwitchStatement(:final expression) ||
+    SwitchExpression(:final expression) => '$expression',
+    _ => '(${node.offset})',
+  };
 }
 
 final class _Visitor extends RecursiveAstVisitor<void> with WholeTexts {
@@ -178,9 +225,12 @@ final class _Visitor extends RecursiveAstVisitor<void> with WholeTexts {
   @override
   void visitMethodInvocation(MethodInvocation node) {
     final target = node.target;
-    if (target == null && node.methodName.name == 'Money') {
-      _money(node.offset, node.argumentList);
-    }
+    final isMoney = switch (node.methodName.name) {
+      'Money' => true,
+      'new' => _isMoney(target),
+      _ => false,
+    };
+    if (isMoney) _money(node.offset, node.argumentList);
     final holds = isAmount(target, _names) || _Amounts.anyIn(target, _names);
     final adds = switch (node.methodName.name) {
       'sum' || 'total' => true,
@@ -191,8 +241,26 @@ final class _Visitor extends RecursiveAstVisitor<void> with WholeTexts {
     super.visitMethodInvocation(node);
   }
 
+  /// `Money.new` kept for later: what it will be given is not seen.
+  @override
+  void visitPrefixedIdentifier(PrefixedIdentifier node) {
+    if (node.identifier.name == 'new' && _isMoney(node.prefix)) {
+      relabelled.add(node.offset);
+    }
+    super.visitPrefixedIdentifier(node);
+  }
+
+  static bool _isMoney(Expression? type) => switch (type) {
+    SimpleIdentifier(:final name) => name == 'Money',
+    PrefixedIdentifier(:final identifier) => identifier.name == 'Money',
+    _ => false,
+  };
+
   @override
   void visitPropertyAccess(PropertyAccess node) {
+    if (node.propertyName.name == 'new' && _isMoney(node.target)) {
+      relabelled.add(node.offset);
+    }
     if (node.propertyName.name == 'sum' &&
         _Amounts.anyIn(node.target, _names)) {
       found.add(node.propertyName.offset);
@@ -225,9 +293,8 @@ final class _Followed extends RecursiveAstVisitor<void> {
   @override
   void visitVariableDeclaration(VariableDeclaration node) {
     final value = node.initializer;
-    final owner = isAmount(value, const {})
-        ? _Owner.of(value!, const {})
-        : null;
+    if (value == null) return; // filled later, by a pattern or not
+    final owner = isAmount(value, const {}) ? _Owner.of(value, const {}) : null;
     _add(node.name.lexeme, owner == null ? '$value' : '$owner.minor');
     super.visitVariableDeclaration(node);
   }
@@ -241,15 +308,15 @@ final class _Followed extends RecursiveAstVisitor<void> {
   }
 
   @override
-  void visitPatternVariableDeclaration(PatternVariableDeclaration node) {
-    if (node.pattern case ObjectPattern(:final fields)) {
-      for (final field in fields) {
-        if (field.pattern case DeclaredVariablePattern(:final name)) {
-          _add(name.lexeme, '${node.expression}.${field.effectiveName}');
-        }
-      }
-    }
-    super.visitPatternVariableDeclaration(node);
+  void visitDeclaredVariablePattern(DeclaredVariablePattern node) {
+    _add(node.name.lexeme, _matched(node));
+    super.visitDeclaredVariablePattern(node);
+  }
+
+  @override
+  void visitAssignedVariablePattern(AssignedVariablePattern node) {
+    _add(node.name.lexeme, _matched(node));
+    super.visitAssignedVariablePattern(node);
   }
 }
 

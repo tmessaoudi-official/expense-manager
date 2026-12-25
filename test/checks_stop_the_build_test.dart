@@ -33,7 +33,11 @@ const _expected = {
     'packages/engines/lib/ui/bad.dart:4: an amount',
     'packages/store/lib/ui/bad.dart:4: an amount',
   ],
-  'check_platforms': ['minSdk is 24', 'gradle-wrapper.jar is not'],
+  'check_platforms': [
+    'minSdk is 24',
+    'gradle-wrapper.jar is not',
+    'app/android/app/build.gradle: Gradle could read it',
+  ],
   'check_private_files': ['tool/releve.txt: a new kind'],
   'check_store': ['database.g.dart was out of date', 'the tables changed'],
   'check_tables': [
@@ -146,6 +150,7 @@ void main() {
     add('app/ios/Runner/Info.plist', 'sentry');
     change('app/android/app/build.gradle.kts', {'minSdk = 24': 'minSdk = 23'});
     add('app/android/gradle/wrapper/gradle-wrapper.jar', 'x');
+    write('app/android/app/build.gradle', '');
     write('tool/releve.txt', '12/12/2026;SALAIRE;1000,00');
     add('tool/built_tables.txt', 'budget');
     change('packages/store/drift_schemas/drift_schema_v1.json', {

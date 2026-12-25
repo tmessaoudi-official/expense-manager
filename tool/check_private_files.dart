@@ -4,7 +4,7 @@ library;
 
 import 'dart:io';
 
-import 'check_platforms.dart' show gradleWrapperJar;
+import 'check_platforms.dart' show gradleWrapperJar, projectFiles;
 
 /// The only folders that may hold images, spreadsheets and databases. What is
 /// in a fixtures folder is invented.
@@ -87,18 +87,8 @@ String? checkFile(String path, List<int> bytes) {
 }
 
 void main() {
-  final listed = Process.runSync('git', [
-    'ls-files',
-    '-z',
-    '--cached',
-    '--others',
-    '--exclude-standard',
-  ]);
-  final paths = (listed.stdout as String)
-      .split('\u0000')
-      .where((path) => path.isNotEmpty && File(path).existsSync())
-      .toList();
-  if (listed.exitCode != 0 || paths.isEmpty) {
+  final paths = projectFiles();
+  if (paths.isEmpty) {
     stderr.writeln('check_private_files: git listed no file');
     exitCode = 1;
     return;

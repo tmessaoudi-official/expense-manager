@@ -25,6 +25,9 @@ void main() {
       'final total = all.map((one) => one.minor).sum;',
       'final total = [for (final one in all) one.minor].sum;',
       'final a = coffee.minor; final total = a + 1;',
+      'if (coffee case Money(minor: final m)) total = m + 1;',
+      'for (final Money(minor: m) in all) { total += m; }',
+      'int m; Money(minor: m) = coffee; total = m + 1;',
     ]) {
       expect(_check(line), hasLength(1), reason: line);
     }
@@ -98,6 +101,35 @@ void main() {
     }
   });
 
+  test('follows a figure through a pattern, wherever that stands', () {
+    const money = 'Money(:final minor)';
+    for (final (code, own) in [
+      ('if (a case $money) g(Money(minor, TO));', 'a'),
+      ('g([if (a case $money) Money(minor, TO)]);', 'a'),
+      ('switch (a) { case $money: g(Money(minor, TO)); }', 'a'),
+      ('g(switch (a) { $money => Money(minor, TO) });', 'a'),
+      ('if (a case $money?) g(Money(minor, TO));', 'a'),
+      ('if (a case $money!) g(Money(minor, TO));', 'a'),
+      ('if (a case ($money)) g(Money(minor, TO));', 'a'),
+      ('if (a case $money as Money) g(Money(minor, TO));', 'a'),
+      ('if (a case $money && != b) g(Money(minor, TO));', 'a'),
+      ('if (a case $money || B(:final minor)) g(Money(minor, TO));', 'a'),
+      ('if (a case E(cost: $money)) g(Money(minor, TO));', 'a.cost'),
+      ('g(switch (a) { E(cost: $money) => Money(minor, TO) });', 'a.cost'),
+      ('int m; Money(minor: m) = a; g(Money(m, TO));', 'a'),
+    ]) {
+      final right = code.replaceAll('TO', '$own.currency');
+      expect(_check(right), isEmpty, reason: right);
+      final wrong = code.replaceAll('TO', 'eur');
+      expect(_check(wrong), hasLength(1), reason: wrong);
+    }
+    // The amounts of a loop have no name: only their own currency is theirs.
+    const loop = 'for (final Money(minor: m, currency: c) in all)';
+    const other = 'for (final Money(currency: d) in all)';
+    expect(_check('$loop { g(Money(m, c)); }'), isEmpty);
+    expect(_check('$loop { $other { g(Money(m, d)); } }'), hasLength(1));
+  });
+
   test('refuses the figure of an amount under another currency', () {
     for (final line in [
       'final a = Money(one.balance.minor, into);',
@@ -112,6 +144,21 @@ void main() {
       'f(a) { final Money(minor: m) = a; return Money(m, eur); }',
       'Money f(a) => .new(a.minor, eur);',
       'f(a, b) { final c = b.currency; return Money(a.minor, c); }',
+      // Through a pattern of an if, a switch or a loop, inside another or not.
+      'f(a) { if (a case Money(:final minor)) g(Money(minor, eur)); }',
+      'f(a) => [if (a case Money(minor: final m)) Money(m, eur)];',
+      'f(a) { if (a case Money(:final minor) when b) g(Money(minor, eur)); }',
+      'f(a) { switch (a) { case Money(:final minor): g(Money(minor, eur)); } }',
+      'f(a) => switch (a) { Money(:final minor) => Money(minor, eur) };',
+      'f(all) { for (final Money(:minor) in all) { g(Money(minor, eur)); } }',
+      'f(all) => [for (final Money(:minor) in all) Money(minor, eur)];',
+      'f(x) { if (x case E(a: Money(:final minor))) g(Money(minor, eur)); }',
+      'f(x) { if (x case (Money(:final minor), _)) g(Money(minor, eur)); }',
+      'f(x) { if (x case Money(:final minor)?) g(Money(minor, eur)); }',
+      'f(a) { int m; Money(minor: m) = a; return Money(m, eur); }',
+      // The constructor by its whole name, or kept for later.
+      'f(a) => Money.new(a.minor, eur);',
+      'f(a) { final make = Money.new; return make(a.minor, eur); }',
     ]) {
       expect(
         checkOneCurrency('app/lib/a.dart', line),
@@ -120,6 +167,8 @@ void main() {
       );
     }
     for (final line in [
+      'f(a) { if (a case Money(:final minor)) g(Money(minor, a.currency)); }',
+      'f(a) => Money.new(a.minor, a.currency);',
       'final a = Money(-sent.minor, sent.currency);',
       'final a = Money(one.balance.minor.abs(), one.balance.currency);',
       'final a = Money(typed, eur);',
