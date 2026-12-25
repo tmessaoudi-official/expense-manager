@@ -16,8 +16,10 @@ import 'ledger.dart';
 /// Rates come late, out of order and corrected, as they do.
 const _operations = 300;
 
-/// The sixth meets a table corrected after it was carried to another day.
-const _seeds = [1, 2, 6];
+/// The seventh meets a table corrected after it was carried to another day. A
+/// new kind of operation gives every seed another history: look for that one
+/// again, by taking `_correct` out of the rate repository.
+const _seeds = [1, 2, 7];
 
 /// Money that comes or goes on a day.
 class Move {
@@ -205,7 +207,8 @@ Future<void> replay(int seed) async {
     final id = await store.accounts.save(
       Account(
         name: 'a${codes.length}',
-        type: AccountType.current,
+        // Every other one is a drawer or a purse, and is counted.
+        type: codes.length.isOdd ? AccountType.cash : AccountType.current,
         country: 'FR',
         opening: Money(o, Currency.of(code)),
         openingDay: d(from ?? 9),
@@ -218,6 +221,12 @@ Future<void> replay(int seed) async {
     since[id] = from;
   }
   final accounts = codes.keys.toList();
+  final cash = [
+    for (final (i, id) in accounts.indexed)
+      if (i.isOdd) id,
+  ];
+  // What was in each the last time it was counted.
+  final counted = <String, int>{};
   final categories = [
     for (final row
         in await db
@@ -232,6 +241,13 @@ Future<void> replay(int seed) async {
       (await db
               .customSelect(
                 "SELECT id FROM category WHERE system_key = 'fx_and_fees'",
+              )
+              .getSingle())
+          .read<String>('id');
+  final untracked =
+      (await db
+              .customSelect(
+                "SELECT id FROM category WHERE system_key = 'untracked_cash'",
               )
               .getSingle())
           .read<String>('id');
@@ -733,6 +749,43 @@ Future<void> replay(int seed) async {
     fee.minor = worth(fee, m.day);
   }
 
+  /// A purse is counted on the 22nd, which is today. The gap is one more line,
+  /// and an entry like any other from there on.
+  Future<void> count() async {
+    final a = pick(cash);
+    var has = opening[a]!;
+    for (final m in all) {
+      for (final move in m.moves()) {
+        if (move.account == a && !isOpenedWith(a, move.day)) has += move.minor;
+      }
+    }
+    final found = r.nextInt(4) == 0 ? max(0, has) : r.nextInt(300000);
+    log.add('count $a has $has found $found');
+    Future<void> save(int expected) => store.counts.save(
+      a,
+      counted: money(found, codes[a]!),
+      expected: money(expected, codes[a]!),
+      change: changeAt(minute++),
+    );
+    await expectLater(save(has + 1), throwsA(isA<BalanceMoved>()));
+    await save(has);
+    counted[a] = found;
+    final row = await db
+        .customSelect('SELECT * FROM cash_count ORDER BY created_at DESC')
+        .get();
+    expect(row.first.read<int>('expected_minor'), has, reason: log.last);
+    final made = row.first.readNullable<String>('adjustment_transaction_id');
+    expect(made == null, found == has, reason: log.last);
+    if (made == null) return;
+    all.add(
+      Model(made, 'pay')
+        ..account = a
+        ..day = 22
+        ..minor = found - has
+        ..splits = [(untracked, found - has)],
+    );
+  }
+
   /// A statement comes in. What it holds is confirmed when it agrees, less what
   /// the user says is not on it.
   Future<void> reconcile() async {
@@ -953,6 +1006,7 @@ Future<void> replay(int seed) async {
       () => pick([
         ...categories,
         feeCategory,
+        untracked,
         none,
         parentOf[none]!,
         for (final id in categories) ?parentOf[id],
@@ -1192,7 +1246,7 @@ Future<void> replay(int seed) async {
       for (final m in all)
         if (m.deleted) m,
     ];
-    final x = r.nextInt(108);
+    final x = r.nextInt(114);
     String what;
     if (x < 25 || live.isEmpty) {
       what = 'create payment';
@@ -1244,6 +1298,9 @@ Future<void> replay(int seed) async {
     } else if (x < 95) {
       what = 'typed rate';
       await typedRate();
+    } else if (x >= 108) {
+      what = 'count';
+      await count();
     } else if (x >= 100) {
       what = 'reconcile';
       await reconcile();
@@ -1265,6 +1322,11 @@ Future<void> replay(int seed) async {
   await check([for (var n = 1; n <= 22; n++) n]);
   await deep();
   // A history without one of these proves less than it says.
-  expect(counts.keys, hasLength(11), reason: '$counts');
+  expect(counts.keys, hasLength(12), reason: '$counts');
+  expect({
+    for (final held in await store.accounts.watchBalances(d(22)).first)
+      if (held.count case (:final day, counted: final money))
+        held.account.id: (day, money.minor),
+  }, counted.map((id, minor) => MapEntry(id, (d(22), minor))));
   expect(looks[false], greaterThan(_operations ~/ 4), reason: '$looks');
 }

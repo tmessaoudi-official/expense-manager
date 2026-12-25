@@ -21,6 +21,7 @@ final class _Next extends StoreDatabase {
 
   @override
   Map<int, Future<void> Function(Migrator)> get steps => {
+    ...super.steps,
     super.schemaVersion: (migrator) => _step(this, migrator),
   };
 }
@@ -29,18 +30,20 @@ final class _TwoSteps extends StoreDatabase {
   new(super.e);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => super.schemaVersion + 2;
 
   @override
   Map<int, Future<void> Function(Migrator)> get steps => {
-    1: (migrator) => customStatement('DELETE FROM setting'),
-    2: (migrator) => throw StateError('killed'),
+    ...super.steps,
+    super.schemaVersion: (migrator) => customStatement('DELETE FROM setting'),
+    super.schemaVersion + 1: (migrator) => throw StateError('killed'),
   };
 }
 
 void main() {
   // `NativeDatabase` warns when a test opens two of the same class.
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+  const newest = StoreDatabase.newestVersion;
   final schemas = exportedSchemas();
   String samples(int version) =>
       File('test/ledgers/v$version.sql').readAsStringSync();
@@ -67,7 +70,6 @@ void main() {
   }
 
   group('the harness notices', () {
-    const newest = StoreDatabase.newestVersion;
     Future<List<String>> after(
       Future<void> Function(StoreDatabase db, Migrator migrator) step,
     ) => migrationProblems(
@@ -177,10 +179,10 @@ void main() {
     () async {
       final db = raw.sqlite3.openInMemory();
       addTearDown(db.close);
-      creation(schemas[1]!).forEach(db.execute);
+      creation(schemas[newest]!).forEach(db.execute);
       db
-        ..execute(samples(1))
-        ..userVersion = 1;
+        ..execute(samples(newest))
+        ..userVersion = newest;
       final before = readRows(db);
 
       Future<void> step(StoreDatabase store, {required bool fails}) async {
@@ -197,7 +199,7 @@ void main() {
         throwsA(isA<StateError>()),
       );
       await killed.close();
-      expect(db.userVersion, 1);
+      expect(db.userVersion, newest);
       expect(readRows(db), before);
 
       final whole = _Next(
@@ -206,7 +208,7 @@ void main() {
       );
       await whole.customSelect('SELECT 1').get();
       await whole.close();
-      expect(db.userVersion, 2);
+      expect(db.userVersion, newest + 1);
       expect(readRows(db)['setting'], isEmpty);
     },
   );
@@ -214,10 +216,10 @@ void main() {
   test('each finished step counts, even when the next one is killed', () async {
     final db = raw.sqlite3.openInMemory();
     addTearDown(db.close);
-    creation(schemas[1]!).forEach(db.execute);
+    creation(schemas[newest]!).forEach(db.execute);
     db
-      ..execute(samples(1))
-      ..userVersion = 1;
+      ..execute(samples(newest))
+      ..userVersion = newest;
     final killed = _TwoSteps(
       NativeDatabase.opened(db, closeUnderlyingOnClose: false),
     );
@@ -226,17 +228,17 @@ void main() {
       throwsA(isA<StateError>()),
     );
     await killed.close();
-    expect(db.userVersion, 2);
+    expect(db.userVersion, newest + 1);
     expect(readRows(db)['setting'], isEmpty);
   });
 
   test('a migration that breaks a link is refused', () async {
     final db = raw.sqlite3.openInMemory();
     addTearDown(db.close);
-    creation(schemas[1]!).forEach(db.execute);
+    creation(schemas[newest]!).forEach(db.execute);
     db
-      ..execute(samples(1))
-      ..userVersion = 1;
+      ..execute(samples(newest))
+      ..userVersion = newest;
     final before = readRows(db);
     // At every start, and nothing of it is saved.
     for (final _ in [1, 2]) {
@@ -246,10 +248,12 @@ void main() {
       );
       await expectLater(
         broken.customSelect('SELECT 1').get(),
-        throwsA(isA<StateError>()),
+        throwsA(
+          isA<StateError>().having((e) => e.message, 'why', contains('link')),
+        ),
       );
       await broken.close();
-      expect(db.userVersion, 1);
+      expect(db.userVersion, newest);
       expect(readRows(db), before);
     }
   });
@@ -257,10 +261,10 @@ void main() {
   test('two openers do each step once', () async {
     final file = File('${newFolder().path}/ledger.db');
     final db = raw.sqlite3.open(file.path);
-    creation(schemas[1]!).forEach(db.execute);
+    creation(schemas[newest]!).forEach(db.execute);
     db
-      ..execute(samples(1))
-      ..userVersion = 1
+      ..execute(samples(newest))
+      ..userVersion = newest
       ..close();
     Future<String> upgraded() async {
       final store = _Next(

@@ -269,6 +269,21 @@ class TransactionTagTable extends SyncedTable {
   ];
 }
 
+/// What the user held when they counted a cash account (`ENG-007` rule 5).
+@DataClassName('CashCountRow')
+class CashCountTable extends SyncedTable {
+  @override
+  String get tableName => 'cash_count';
+
+  TextColumn get accountId => text().references(AccountTable, #id)();
+  TextColumn get countedOn =>
+      text().check(isDay(countedOn)).map(const DayConverter())();
+  IntColumn get countedMinor => integer()();
+  IntColumn get expectedMinor => integer()();
+  TextColumn get adjustmentTransactionId =>
+      text().nullable().references(TransactionTable, #id)();
+}
+
 @DataClassName('ConversionRow')
 @TableIndex(name: 'conversion_out', columns: {#legOutId})
 @TableIndex(name: 'conversion_in', columns: {#legInId})

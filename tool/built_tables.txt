@@ -16,4 +16,5 @@ transaction_split
 tag
 transaction_tag
 conversion
+cash_count
 fx_rate

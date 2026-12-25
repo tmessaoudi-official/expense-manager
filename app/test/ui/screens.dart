@@ -94,6 +94,8 @@ Future<void> _search(WidgetTester tester, String text) async {
 
 const _statement = <Object>['Compte courant', Icons.fact_check_outlined];
 
+const _count = <Object>['Espèces', Icons.calculate_outlined];
+
 /// An amount typed in the sheet that asks for one.
 List<Object> _keys(String amount) => [
   for (final key in amount.split('')) (key: key),
@@ -196,6 +198,29 @@ final List<ScreenUnderTest> _ledgerScreens = [
     ..._keys('3937,75'),
     FilledButton,
     'Épicerie Barbès',
+    FilledButton,
+  ]),
+  _filled('a count', _count),
+  _filled('a count that agrees', [
+    ..._count,
+    Icons.chevron_right,
+    ..._keys('157,5'),
+  ]),
+  _filled('a count that differs', [
+    ..._count,
+    Icons.chevron_right,
+    ..._keys('150'),
+  ]),
+  _filled('a count of a purse nobody opened', [
+    'Tirelire',
+    Icons.calculate_outlined,
+    Icons.chevron_right,
+    ..._keys('40'),
+  ], ledger: fillPurse),
+  _filled('an account that was counted', [
+    ..._count,
+    Icons.chevron_right,
+    ..._keys('150'),
     FilledButton,
   ]),
   _filled('new account', [_profile, Icons.account_balance_outlined, Icons.add]),

@@ -288,7 +288,11 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      The closing date is not to come, nor before the last one, nor before `opening_date` when the opening balance is
      known. What is older than `opening_date` is not compared: the opening balance holds it (`ENG-001` rule 1).
   5. For a cash account the same idea is a count: the user types what they hold; a difference creates one
-     transaction in "Untracked cash" and a `CashCount` row.
+     transaction in "Untracked cash" and a `CashCount` row. The count is of today, and the difference is what was
+     counted less the balance at the end of today. A count that agrees keeps its row and creates no transaction. When
+     the balance is no longer the one the user was shown, nothing is written. A count confirms no other line, and a
+     purchase without a rate is not in it: the screen says so. When the opening balance was never given, the app offers
+     to set it so that the account agrees, as on a statement.
   6. A single line can explain the difference: the statement does not hold it yet; another one of the same amount is
      within three days of it; its double is the difference, so it is on the wrong side; it is dated within seven days
      after the closing date. Each is a proposal, never a correction.

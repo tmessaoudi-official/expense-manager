@@ -188,7 +188,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String accountCurrencyFixed(String currency) {
-    return '$currency. It cannot change any more: the account already has transactions.';
+    return '$currency. It cannot change any more: the account is already in use.';
   }
 
   @override
@@ -1266,6 +1266,59 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String openingToAgree(String amount) {
     return 'Set the opening balance to $amount';
+  }
+
+  @override
+  String get countAction => 'Count';
+
+  @override
+  String get countTitle => 'Cash count';
+
+  @override
+  String get countExpected => 'According to the app';
+
+  @override
+  String get countFound => 'What you have';
+
+  @override
+  String get countAgrees => 'It adds up.';
+
+  @override
+  String countLess(String amount) {
+    return '$amount is missing.';
+  }
+
+  @override
+  String countMore(String amount) {
+    return 'There is $amount too much.';
+  }
+
+  @override
+  String countGoesTo(String category) {
+    return 'The difference will go to the category “$category”.';
+  }
+
+  @override
+  String get countGap => 'Enter what you have';
+
+  @override
+  String get countSave => 'Save this count';
+
+  @override
+  String get countSaveGap => 'Save this difference';
+
+  @override
+  String get balanceMoved =>
+      'The balance has just changed. Check the difference before you try again.';
+
+  @override
+  String accountCounted(String day, String amount) {
+    return 'Counted on $day: $amount';
+  }
+
+  @override
+  String accountCountedOn(String day) {
+    return 'counted on $day';
   }
 
   @override

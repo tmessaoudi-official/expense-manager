@@ -173,9 +173,11 @@ Future<bool> tryToSave(
       ..clearSnackBars()
       ..showSnackBar(
         SnackBar(
-          content: Text(
-            error is EntryRefused ? texts.notAccepted : texts.notSaved,
-          ),
+          content: Text(switch (error) {
+            EntryRefused() => texts.notAccepted,
+            BalanceMoved() => texts.balanceMoved,
+            _ => texts.notSaved,
+          }),
           // The button to try again is under it.
           behavior: SnackBarBehavior.floating,
           margin: const EdgeInsets.fromLTRB(16, 0, 16, 88),

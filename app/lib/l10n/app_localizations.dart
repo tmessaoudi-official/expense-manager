@@ -428,7 +428,7 @@ abstract class AppLocalizations {
   /// Why the currency is locked (LED-001).
   ///
   /// In fr, this message translates to:
-  /// **'{currency}. Elle ne change plus : le compte a déjà des opérations.'**
+  /// **'{currency}. Elle ne change plus : le compte a déjà servi.'**
   String accountCurrencyFixed(String currency);
 
   /// What is on the account when it is added.
@@ -2206,6 +2206,90 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Mettre le solde de départ à {amount}'**
   String openingToAgree(String amount);
+
+  /// Button on a cash account: the user says what they hold.
+  ///
+  /// In fr, this message translates to:
+  /// **'Compter'**
+  String get countAction;
+
+  /// Title of the page where a cash account is counted.
+  ///
+  /// In fr, this message translates to:
+  /// **'Comptage'**
+  String get countTitle;
+
+  /// Label of the balance of a cash account.
+  ///
+  /// In fr, this message translates to:
+  /// **'D’après l’application'**
+  String get countExpected;
+
+  /// Label of the amount the user counted.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce que vous avez'**
+  String get countFound;
+
+  /// What was counted is the balance of the app.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le compte est bon.'**
+  String get countAgrees;
+
+  /// Less was counted than the app holds.
+  ///
+  /// In fr, this message translates to:
+  /// **'Il manque {amount}.'**
+  String countLess(String amount);
+
+  /// More was counted than the app holds.
+  ///
+  /// In fr, this message translates to:
+  /// **'Il y a {amount} de trop.'**
+  String countMore(String amount);
+
+  /// Under a difference: where it will be recorded.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’écart ira dans la catégorie « {category} ».'**
+  String countGoesTo(String category);
+
+  /// On the button that saves a count, while it is off.
+  ///
+  /// In fr, this message translates to:
+  /// **'Entrez ce que vous avez'**
+  String get countGap;
+
+  /// Button, when the count agrees.
+  ///
+  /// In fr, this message translates to:
+  /// **'Enregistrer ce comptage'**
+  String get countSave;
+
+  /// Button, when the count does not agree.
+  ///
+  /// In fr, this message translates to:
+  /// **'Enregistrer cet écart'**
+  String get countSaveGap;
+
+  /// Nothing was saved: something was recorded on the account meanwhile.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le solde vient de changer. Vérifiez l’écart avant de recommencer.'**
+  String get balanceMoved;
+
+  /// The last time a cash account was counted, on its page.
+  ///
+  /// In fr, this message translates to:
+  /// **'Compté le {day} : {amount}'**
+  String accountCounted(String day, String amount);
+
+  /// The last time a cash account was counted, in a list of details.
+  ///
+  /// In fr, this message translates to:
+  /// **'compté le {day}'**
+  String accountCountedOn(String day);
 
   /// The last statement the account agreed with.
   ///

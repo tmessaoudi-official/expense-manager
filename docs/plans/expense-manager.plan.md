@@ -147,6 +147,9 @@
 - [2026-12-25 17:50] AGREED: The user asked to continue without a stop until the usage limits ("Report, then non-stop"): this lifts the ruling of 2026-12-23 23:23. Remarks from the trial version still come first.
 - [2026-12-25 17:50] AGREED: For this run, each finished step is committed (signed, by pathspec) and pushed to master once tool/check code passes.
 - [2026-12-25 17:50] AGREED: Certification schedule: advisor() at every 3C and 6C gate, plus one panel of three reviewers on a frozen commit at the end of the milestone.
+- [2026-12-25 19:18] ASSUMED (review): Counting cash comes with version 2 of the database and a real migration step; version 1 never changes again — because the trial version may already be on the user's phone (ruling of 2026-12-22 01:14 ends at the first install), and a migration is right in both cases. Alternatives: change version 1 in place, which would lose a ledger made by the trial.
+- [2026-12-25 19:18] ASSUMED (review): A count of cash is of today, writes one row and at most one transaction, and confirms no other line (ENG-007 rule 5) — because the rule names only these two effects and rows marked as confirmed are hard to take back; advisor() agreed. Alternatives: mark everything before the count as confirmed, as a statement does.
+- [2026-12-25 19:18] ASSUMED (review): A purchase without a rate does not stop a count: the page says that it is not in the balance — because the user can still count, and nothing is hidden; advisor() agreed. Alternatives: refuse the count until the rate is known. Consequence: the balance moves once the rate comes in.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -279,6 +282,10 @@ iPhone before step 1 ends (`DCN-029`).
 - **Reusable expertise.** The five expertise files belong to this project. "Exact money and exchange rates", "privacy of a
   phone app" and "money screens in French" could become `domain-*` packs for other projects: say yes and they are written.
 - **The words changed on 2026-12-23**, in 07-delivery "Defaults to ratify".
+- **What a count of cash confirms.** Built: it books the difference and leaves every other line as it is. So a purchase
+  entered later with an older date, or one whose rate comes in afterwards, moves the balance away from what was
+  counted, and only the date and the amount of the count say so. The other way is to treat a count like a statement:
+  lines before it are confirmed, and changing one asks first.
 - **When something a statement confirmed is changed afterwards**, the app keeps the day and the balance of the statement
   and says that the account no longer agrees with it (`ENG-007` rule 7). The other way is to forget the statement.
   The first is built: what the bank said stays true.
@@ -376,9 +383,9 @@ The round before the certificate of this step is still to run, on the statement 
 
 **What exists.** The three packages of 06 §4. `packages/engines`: money, the currency table generated from CLDR,
 display (`FND-005`), the amount reader (`ENG-004`), conversion (`ENG-002`), balances (`ENG-001`), what an entry is and
-why it is refused, the starting categories. `packages/store`: 18 of the 44 tables, opening with its start-up states,
+why it is refused, the starting categories. `packages/store`: 19 of the 44 tables, opening with its start-up states,
 migrations and their harness, and one repository for each thing the user keeps: accounts, entries, categories, payees,
-tags, settings, the owner, the rates. `app`: home with one card for each currency, the list of entries, one page to add, change,
+tags, settings, the owner, the rates, the counts of cash. `app`: home with one card for each currency, the list of entries, one page to add, change,
 repeat, delete and divide an entry, accounts, categories, payees, the language, the start-up and recovery screens;
 transfers between two currencies, purchases in another one, the rates, what conversions cost, and the list of what the
 app contacts. `tool/check code` runs everything a Linux machine can: 1,853 tests on 2026-12-23.
@@ -394,7 +401,8 @@ Android that starts on Android 7.0, 16 and 17 emulators, whose database is unrea
 again after a restart, and leads to the recovery screen when the key is lost; and a build for iPhone.
 
 **What nobody has proven.** Anything on a real phone: the stack proof holds on emulators only (`VER-001`). A migration
-between two versions that really shipped: the tests use invented next versions (`FND-003` acceptance 2). Anything on
+on a phone: version 1, the trial's, is brought to version 2 in the tests, from an encrypted file, and nowhere else yet
+(`FND-003` acceptance 2). Anything on
 an iPhone.
 
 **How the amount reader was checked.** Three rounds of texts written to break it. Its 414 examples are in
@@ -410,8 +418,10 @@ that has a bank text (`LED-007` acceptance 1); the bank's amount replacing an es
 that failed: `layout_test.dart` stopped for good after its failures on 22 December, and ran through once they were
 fixed. Run it in parts: `--total-shards 3 --shard-index 0`. Pictures of every screen: `cd app && env PICTURES=<folder> flutter test test/ui/pictures.dart`.
 
-**After a table changes** (allowed in place until the first install on a phone): `dart run tool/check_store.dart --write`,
-then the rows of `packages/store/test/ledgers/v1.sql` by hand: its tests name the table or column that is missing.
+**After a table changes.** A version that somebody has never changes (1 is the trial of 2026-12-23): raise `schemaVersion` and
+`newestVersion`, write the step in `database.dart` with its statements in full, then `dart run tool/check_store.dart --write`,
+and copy the newest file of `packages/store/test/ledgers/` for the new version with rows for what is new. The tests name the
+table or column that is missing. Version 2 (cash counts) is in nobody's hands yet.
 
 **With the user (since 2026-12-23).** They have the trial version (`.nokey`, invented data) for their Android 17 phone.
 Their remarks come first when they give some. The stop on building was lifted on 2026-12-25.
@@ -421,13 +431,20 @@ last check found crashes, none of them the app's: on the image `default` the gra
 whatever reads the screen, `screencap` and Android's own `system_server`, on `!hasReadColorBufferDma`. Tried on the
 developer's machine on 2026-12-25 with `google_apis_ps16k` 37.2: no crash in three runs, with `-gpu swiftshader`, with
 `swiftshader_indirect` as on the build server, and with `-feature -GLDMA`. So neither the way of drawing nor that option is
-the cause, and the image is what differs. `tool/emulator.sh` now takes that image from level 37 on; the run of the build
-server on that commit says whether it is enough. If it is not: no picture on 37, and a crash check on the app alone.
+the cause, and the image is what differs. `tool/emulator.sh` takes that image from level 37 on. **Still red on the build
+server, one step further each time:** with `9c7dc48` the package did not fit on the disk, and with `0a98407`, which gives it
+6 GB, the package service of Android breaks off 4 seconds after the start ("Broken pipe"), on both images. With the small
+disk that same service had answered at that moment, so the size of the disk is the first suspect, not a proven cause. On the
+developer's machine the service stays up with the same image, disk and moment, but only a small package was tried, refused
+before it was unpacked: that says nothing about installing the app. The script now prints the crashes when
+an install fails: read them before changing anything. If they lead nowhere: the image `default` again, where every step
+passed, with no picture on 37 and a crash check on the app alone.
 
-**Next steps, in order.** `WPK-013` in slices: search (`LED-009`) and reconciling (`LED-010`) are built; counting cash
-(`ENG-007` rule 5) is being built, then money expected back (`LED-011`), then coverage (`CAP-006`), whose figures wait
+**Next steps, in order.** `WPK-013` in slices: search (`LED-009`), reconciling and counting cash (`LED-010`) are
+built; then money expected back (`LED-011`), then coverage (`CAP-006`), whose figures wait
 for `WPK-014`. Then the rest of milestone A in the order of 07 §2, one tested slice per commit, and a panel at each
-milestone end; the first one also reads the statement page and the three rules of 2026-12-23 22:42.
+milestone end; the first one also reads the statement page and the three rules of 2026-12-23 22:42. On that page, look
+whether the difference is in view above the button at text size 2.0: on the page of a count it was not.
 
 ### Handoff of 2026-12-21 (history: its steps are done)
 

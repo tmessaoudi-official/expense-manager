@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' show TableUpdate;
 import 'package:store/src/database.dart';
 import 'package:store/src/repositories/account_repository.dart';
 import 'package:store/src/repositories/category_repository.dart';
+import 'package:store/src/repositories/count_repository.dart';
 import 'package:store/src/repositories/entry_repository.dart';
 import 'package:store/src/repositories/identity_repository.dart';
 import 'package:store/src/repositories/payee_repository.dart';
@@ -19,6 +20,7 @@ final class Store {
   late final SettingRepository settings = SettingRepository(_db);
   late final IdentityRepository identity = IdentityRepository(_db);
   late final AccountRepository accounts = AccountRepository(_db);
+  late final CountRepository counts = CountRepository(_db);
   late final CategoryRepository categories = CategoryRepository(_db);
   late final PayeeRepository payees = PayeeRepository(_db);
   late final TagRepository tags = TagRepository(_db);

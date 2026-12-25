@@ -5,6 +5,7 @@ import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/rates/rates.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/accounts/account_form.dart';
+import 'package:expense_manager/ui/accounts/count_screen.dart';
 import 'package:expense_manager/ui/accounts/reconcile_screen.dart';
 import 'package:expense_manager/ui/entry/entry_list.dart';
 import 'package:expense_manager/ui/entry/pickers.dart';
@@ -275,6 +276,8 @@ class AccountTile extends ConsumerWidget {
             texts.accountReconciledOn(context.dayInside(day, today: today))
           else
             texts.accountReconciledNoMore(context.dayInside(day, today: today)),
+        if (held.count case (:final day, counted: _))
+          texts.accountCountedOn(context.dayInside(day, today: today)),
       ].join(' · '),
       money: balance,
       onTap: () => openPage(context, AccountScreen(account.id!)),
@@ -338,7 +341,20 @@ class AccountScreen extends ConsumerWidget {
                 ),
                 if (!held.agrees) Text(texts.accountStatementBroken),
               ],
-              if (held.account.type != AccountType.cash)
+              if (held.count case (:final day, :final counted))
+                Text(
+                  texts.accountCounted(
+                    context.dayInside(day, today: ref.watch(todayProvider)),
+                    context.money(counted),
+                  ),
+                ),
+              if (held.account.type == AccountType.cash)
+                TextButton.icon(
+                  icon: const Icon(Icons.calculate_outlined),
+                  label: Text(texts.countAction),
+                  onPressed: () => openCounting(context, id),
+                )
+              else
                 TextButton.icon(
                   icon: const Icon(Icons.fact_check_outlined),
                   label: Text(texts.reconcileAction),

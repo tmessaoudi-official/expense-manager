@@ -113,7 +113,8 @@ later are at feature level: a title, a phase and a short description.
   each with one currency, a country, an opening balance and an on-budget switch.
 - **iOS:** Same
 - **Acceptance:**
-  1. The currency of an account cannot be changed once it has a transaction; the field explains why.
+  1. The currency of an account cannot be changed once it has a transaction, the balance of a statement or a count
+     of cash; the field explains why.
   2. Creating the first account in a new currency creates that currency's pocket.
   3. An archived account disappears from pickers and pockets and keeps its history.
   4. Balances follow `ENG-001`, checked with its test vectors.

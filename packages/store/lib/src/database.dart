@@ -29,6 +29,7 @@ part 'database.g.dart';
     TagTable,
     TransactionTagTable,
     ConversionTable,
+    CashCountTable,
     FxRateTable,
   ],
 )
@@ -36,14 +37,31 @@ class StoreDatabase extends _$StoreDatabase {
   new(super.e);
 
   /// The same number, for whoever needs it before a database is open.
-  static const newestVersion = 1;
+  static const newestVersion = 2;
 
   /// Raised with every change of a table; `tool/check_store.dart` holds that.
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   /// What brings version `n` to version `n + 1`, by `n`.
-  Map<int, Future<void> Function(Migrator)> get steps => const {};
+  ///
+  /// The statements are written out: a step goes on making what its version
+  /// had, whatever the tables become later.
+  Map<int, Future<void> Function(Migrator)> get steps => {
+    1: (_) => customStatement(
+      'CREATE TABLE "cash_count" ( '
+      '"household_id" TEXT NOT NULL REFERENCES household (id), '
+      '"id" TEXT NOT NULL CHECK(LENGTH("id") = 36 AND "id" = LOWER("id")), '
+      '"created_at" INTEGER NOT NULL, "updated_at" INTEGER NOT NULL, '
+      '"deleted_at" INTEGER NULL, '
+      '"account_id" TEXT NOT NULL REFERENCES account (id), '
+      '"counted_on" TEXT NOT NULL '
+      "CHECK(\"counted_on\" LIKE '____-__-__'), "
+      '"counted_minor" INTEGER NOT NULL, "expected_minor" INTEGER NOT NULL, '
+      '"adjustment_transaction_id" TEXT NULL REFERENCES "transaction" (id), '
+      'PRIMARY KEY ("id")) STRICT',
+    ),
+  };
 
   @override
   MigrationStrategy get migration => MigrationStrategy(

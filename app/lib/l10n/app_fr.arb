@@ -233,7 +233,7 @@
   "@accountCurrency": {
     "description": "Label of the currency of an account."
   },
-  "accountCurrencyFixed": "{currency}. Elle ne change plus : le compte a déjà des opérations.",
+  "accountCurrencyFixed": "{currency}. Elle ne change plus : le compte a déjà servi.",
   "@accountCurrencyFixed": {
     "description": "Why the currency is locked (LED-001).",
     "placeholders": {
@@ -1773,6 +1773,90 @@
     "description": "Button, when the opening balance of the account was never given: it closes the difference.",
     "placeholders": {
       "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "countAction": "Compter",
+  "@countAction": {
+    "description": "Button on a cash account: the user says what they hold."
+  },
+  "countTitle": "Comptage",
+  "@countTitle": {
+    "description": "Title of the page where a cash account is counted."
+  },
+  "countExpected": "D’après l’application",
+  "@countExpected": {
+    "description": "Label of the balance of a cash account."
+  },
+  "countFound": "Ce que vous avez",
+  "@countFound": {
+    "description": "Label of the amount the user counted."
+  },
+  "countAgrees": "Le compte est bon.",
+  "@countAgrees": {
+    "description": "What was counted is the balance of the app."
+  },
+  "countLess": "Il manque {amount}.",
+  "@countLess": {
+    "description": "Less was counted than the app holds.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "countMore": "Il y a {amount} de trop.",
+  "@countMore": {
+    "description": "More was counted than the app holds.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "countGoesTo": "L’écart ira dans la catégorie « {category} ».",
+  "@countGoesTo": {
+    "description": "Under a difference: where it will be recorded.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "countGap": "Entrez ce que vous avez",
+  "@countGap": {
+    "description": "On the button that saves a count, while it is off."
+  },
+  "countSave": "Enregistrer ce comptage",
+  "@countSave": {
+    "description": "Button, when the count agrees."
+  },
+  "countSaveGap": "Enregistrer cet écart",
+  "@countSaveGap": {
+    "description": "Button, when the count does not agree."
+  },
+  "balanceMoved": "Le solde vient de changer. Vérifiez l’écart avant de recommencer.",
+  "@balanceMoved": {
+    "description": "Nothing was saved: something was recorded on the account meanwhile."
+  },
+  "accountCounted": "Compté le {day} : {amount}",
+  "@accountCounted": {
+    "description": "The last time a cash account was counted, on its page.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "accountCountedOn": "compté le {day}",
+  "@accountCountedOn": {
+    "description": "The last time a cash account was counted, in a list of details.",
+    "placeholders": {
+      "day": {
         "type": "String"
       }
     }

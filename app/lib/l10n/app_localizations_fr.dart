@@ -192,7 +192,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String accountCurrencyFixed(String currency) {
-    return '$currency. Elle ne change plus : le compte a déjà des opérations.';
+    return '$currency. Elle ne change plus : le compte a déjà servi.';
   }
 
   @override
@@ -1270,6 +1270,59 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String openingToAgree(String amount) {
     return 'Mettre le solde de départ à $amount';
+  }
+
+  @override
+  String get countAction => 'Compter';
+
+  @override
+  String get countTitle => 'Comptage';
+
+  @override
+  String get countExpected => 'D’après l’application';
+
+  @override
+  String get countFound => 'Ce que vous avez';
+
+  @override
+  String get countAgrees => 'Le compte est bon.';
+
+  @override
+  String countLess(String amount) {
+    return 'Il manque $amount.';
+  }
+
+  @override
+  String countMore(String amount) {
+    return 'Il y a $amount de trop.';
+  }
+
+  @override
+  String countGoesTo(String category) {
+    return 'L’écart ira dans la catégorie « $category ».';
+  }
+
+  @override
+  String get countGap => 'Entrez ce que vous avez';
+
+  @override
+  String get countSave => 'Enregistrer ce comptage';
+
+  @override
+  String get countSaveGap => 'Enregistrer cet écart';
+
+  @override
+  String get balanceMoved =>
+      'Le solde vient de changer. Vérifiez l’écart avant de recommencer.';
+
+  @override
+  String accountCounted(String day, String amount) {
+    return 'Compté le $day : $amount';
+  }
+
+  @override
+  String accountCountedOn(String day) {
+    return 'compté le $day';
   }
 
   @override

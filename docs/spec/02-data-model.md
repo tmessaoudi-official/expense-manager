@@ -381,11 +381,11 @@ A newer table replaces the one that was carried forward to its day; the row keep
 
 | Column | Type | Null | Notes |
 |---|---|---|---|
-| `account_id` | TEXT | no | A `cash` account |
+| `account_id` | TEXT | no | References `Account.id`. A `cash` account |
 | `counted_on` | TEXT | no | |
 | `counted_minor` | INTEGER | no | |
 | `expected_minor` | INTEGER | no | The computed balance at that moment |
-| `adjustment_transaction_id` | TEXT | yes | Null when the two matched |
+| `adjustment_transaction_id` | TEXT | yes | References `Transaction.id`. Null when the two matched |
 
 ## 5. Capture and import
 

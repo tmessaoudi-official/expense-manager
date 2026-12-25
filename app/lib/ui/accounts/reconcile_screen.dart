@@ -79,7 +79,7 @@ class _ReconcileScreenState extends ConsumerState<ReconcileScreen>
           change: ref.read(changeProvider)(),
         );
     // Something came in meanwhile: the page shows it, and nothing was written.
-    if (!gap.isZero) throw const _LedgerMoved();
+    if (!gap.isZero) throw const BalanceMoved();
   });
 
   Future<void> _setOpening(Money opening) => tryToSave(
@@ -272,10 +272,6 @@ class _ReconcileScreenState extends ConsumerState<ReconcileScreen>
       : gap.isNegative
       ? texts.statementLess(context.money(-gap))
       : texts.statementMore(context.money(gap));
-}
-
-final class _LedgerMoved implements Exception {
-  const new();
 }
 
 /// One transaction to look for on the statement. A tap on it opens it.

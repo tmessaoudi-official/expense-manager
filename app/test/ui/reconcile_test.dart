@@ -242,7 +242,11 @@ void main() {
         ),
       ], testChange()),
     );
+    // The page confirms what it still shows, and is told no.
+    await tester.tap(button('Confirmer 4 opérations'));
     await letLedgerWork(tester);
+    await tester.pump();
+    expect(says('Le solde vient de changer'), findsOneWidget);
     await tester.pumpAndSettle();
     expect(says('Le relevé a 1,00 € de plus'), findsOneWidget);
     expect((await held(tester, store)).statement, isNull);

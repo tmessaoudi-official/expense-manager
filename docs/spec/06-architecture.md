@@ -208,8 +208,9 @@ Each step, the check of every link and the version number are saved in one trans
 starts again from a whole database, a step that breaks a link is not saved, and two openers never run a step twice. Each
 schema version is exported to a file that is committed. A test builds every earlier version, fills it, migrates it and
 compares both the shape and the rows. A build whose tables changed without a new version number fails. One more test
-alters a column in a copy and requires the migration tests to notice (`FND-003`). Until the first install on the user's
-phone, version 1 is changed in place. `tool/check_store.dart` holds the export, `tool/check_tables.dart` compares it
+alters a column in a copy and requires the migration tests to notice (`FND-003`). Version 1 is the one of the trial of
+2026-12-23 and never changes again. A version that was given to nobody yet may still be changed in place. The statements
+of a step are written out, so that it goes on making what its version had. `tool/check_store.dart` holds the export, `tool/check_tables.dart` compares it
 with [02-data-model.md](02-data-model.md), and the migration tests read the sample rows of each version.
 
 ### 5.4 More than one opener

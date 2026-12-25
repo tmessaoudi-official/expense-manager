@@ -2,9 +2,10 @@
 /// (06-architecture.md §5.3): the generated Dart code, and the exported schema
 /// of the current version.
 ///
-/// `--write` regenerates both. Until the first install on a real phone, version
-/// 1 is changed in place. After it, a changed table needs a new version number,
-/// its migration and its samples in `packages/store/test/ledgers`.
+/// `--write` regenerates both. A changed table needs a new version number, its
+/// migration and its samples in `packages/store/test/ledgers`: a phone may hold
+/// any version that was once given to somebody. Until then the newest one may
+/// still be changed in place.
 library;
 
 import 'dart:io';

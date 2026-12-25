@@ -55,6 +55,7 @@ final class AccountBalance {
     this.estimated = 0,
     this.unconverted = 0,
     this.statement,
+    this.count,
     this._confirmed,
   });
 
@@ -68,6 +69,10 @@ final class AccountBalance {
 
   /// The last closing balance the ledger agreed with (`LED-010`).
   final ({Day day, Money balance})? statement;
+
+  /// What the user held the last time they counted this cash account
+  /// (`ENG-007` rule 5).
+  final ({Day day, Money counted})? count;
 
   final Money? _confirmed;
 
@@ -88,7 +93,7 @@ typedef _Moved = ({
   DayTotal reconciled,
 });
 
-/// The currency of an account that has a transaction cannot change.
+/// The currency of an account that has a figure in it cannot change.
 final class CurrencyIsFixed implements Exception {
   const new();
 
@@ -108,26 +113,52 @@ final class AccountRepository {
       _db.watching({_accounts}, () async => (await _rows()).map(_of).toList());
 
   /// Every account with its balance at the end of [day] (`ENG-001`).
-  Stream<List<AccountBalance>> watchBalances(Day day) =>
-      _db.watching({_accounts, _db.transactionTable}, () async {
-        final moved = await _movedUntil(day);
-        return [
-          for (final row in await _rows())
-            _balance(_of(row), day, moved[row.id], _statement(row)),
-        ];
-      });
+  Stream<List<AccountBalance>> watchBalances(Day day) => _db.watching({
+    _accounts,
+    _db.transactionTable,
+    _db.cashCountTable,
+  }, () => balancesOn(day));
+
+  /// What [watchBalances] gives, once.
+  Future<List<AccountBalance>> balancesOn(Day day) async {
+    final moved = await _movedUntil(day);
+    final counts = await _lastCounts();
+    return [
+      for (final row in await _rows())
+        _balance(_of(row), day, moved[row.id], _statement(row), counts[row.id]),
+    ];
+  }
+
+  /// The newest count of each cash account that has one.
+  Future<Map<String, CashCountRow>> _lastCounts() async {
+    final query = _db.select(_db.cashCountTable)
+      ..where((row) => row.deletedAt.isNull())
+      ..orderBy([
+        (row) => OrderingTerm(expression: row.countedOn),
+        (row) => OrderingTerm(expression: row.createdAt),
+        (row) => OrderingTerm(expression: row.id),
+      ]);
+    return {for (final row in await query.get()) row.accountId: row};
+  }
 
   AccountBalance _balance(
     Account account,
     Day day,
     _Moved? moved,
     ({Day day, Money balance})? statement,
+    CashCountRow? count,
   ) => AccountBalance(
     account: account,
     balance: _balanceOn(day, account, [?moved?.total]),
     estimated: moved?.estimated ?? 0,
     unconverted: moved?.unconverted ?? 0,
     statement: statement,
+    count: count == null
+        ? null
+        : (
+            day: count.countedOn,
+            counted: Money(count.countedMinor, account.currency),
+          ),
     confirmed: _balanceOn(day, account, [?moved?.reconciled]),
   );
 
@@ -213,13 +244,19 @@ final class AccountRepository {
     return gap;
   });
 
-  /// Once it has a transaction, deleted ones included: an undo brings them back
-  /// in the currency they had.
+  /// Once a figure is kept in it: the balance of a statement, a count of cash,
+  /// or a transaction. Deleted ones are included: an undo brings them back in
+  /// the currency they had.
   Future<bool> isCurrencyFixed(String id) async {
-    final query = _db.select(_db.transactionTable)
+    if ((await _row(id)).lastReconciledBalanceMinor != null) return true;
+    final moved = _db.select(_db.transactionTable)
       ..where((row) => row.accountId.equals(id))
       ..limit(1);
-    return (await query.get()).isNotEmpty;
+    if ((await moved.get()).isNotEmpty) return true;
+    final counted = _db.select(_db.cashCountTable)
+      ..where((row) => row.accountId.equals(id))
+      ..limit(1);
+    return (await counted.get()).isNotEmpty;
   }
 
   /// Creates the account, or changes it when it has an identifier. The first

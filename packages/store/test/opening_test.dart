@@ -8,6 +8,7 @@ import 'package:store/store.dart';
 import 'package:test/test.dart';
 
 import 'ledger.dart';
+import 'migration_harness.dart';
 
 /// FND-003 and the start-up states of docs/spec/06-architecture.md §5.2.
 void main() {
@@ -76,6 +77,32 @@ void main() {
         ..close();
       vault.reading = KeyFound(keyOf(1));
       expect(await open(folder, vault), recovery(RecoveryReason.doesNotOpen));
+    });
+
+    test('a file of the first version is brought up to date', () async {
+      final old = openRaw(folder, keyOf(1));
+      creation(exportedSchemas()[1]!).forEach(old.execute);
+      old
+        ..execute(File('test/ledgers/v1.sql').readAsStringSync())
+        ..userVersion = 1
+        ..close();
+      vault.reading = KeyFound(keyOf(1));
+      expect(
+        await open(folder, vault, opener: Opener.background),
+        isA<StoreNotReady>(),
+      );
+      final opening = await open(folder, vault) as StoreOpened;
+      final held = await opening.store.accounts.watchBalances(today).first;
+      expect(held.single.account.name, 'Courant');
+      expect(held.single.count, isNull);
+      await opening.store.close();
+      final now = openRaw(folder, keyOf(1));
+      expect(now.userVersion, StoreDatabase.newestVersion);
+      expect(now.select('SELECT * FROM cash_count'), isEmpty);
+      expect(
+        await open(folder, vault, opener: Opener.background),
+        isA<StoreOpened>(),
+      );
     });
 
     test('a file of a newer app is left alone', () async {

@@ -12081,6 +12081,663 @@ class ConversionTableCompanion extends UpdateCompanion<ConversionRow> {
   }
 }
 
+class $CashCountTableTable extends CashCountTable
+    with TableInfo<$CashCountTableTable, CashCountRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CashCountTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _householdIdMeta = const VerificationMeta(
+    'householdId',
+  );
+  @override
+  late final GeneratedColumn<String> householdId = GeneratedColumn<String>(
+    'household_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES household (id)',
+    ),
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    check: () => isIdentifier(id),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> createdAt =
+      GeneratedColumn<int>(
+        'created_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($CashCountTableTable.$convertercreatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> updatedAt =
+      GeneratedColumn<int>(
+        'updated_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($CashCountTableTable.$converterupdatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime?, int> deletedAt =
+      GeneratedColumn<int>(
+        'deleted_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>($CashCountTableTable.$converterdeletedAtn);
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+    'account_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES account (id)',
+    ),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<Day, String> countedOn =
+      GeneratedColumn<String>(
+        'counted_on',
+        aliasedName,
+        false,
+        check: () => isDay(countedOn),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<Day>($CashCountTableTable.$convertercountedOn);
+  static const VerificationMeta _countedMinorMeta = const VerificationMeta(
+    'countedMinor',
+  );
+  @override
+  late final GeneratedColumn<int> countedMinor = GeneratedColumn<int>(
+    'counted_minor',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _expectedMinorMeta = const VerificationMeta(
+    'expectedMinor',
+  );
+  @override
+  late final GeneratedColumn<int> expectedMinor = GeneratedColumn<int>(
+    'expected_minor',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _adjustmentTransactionIdMeta =
+      const VerificationMeta('adjustmentTransactionId');
+  @override
+  late final GeneratedColumn<String> adjustmentTransactionId =
+      GeneratedColumn<String>(
+        'adjustment_transaction_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'REFERENCES "transaction" (id)',
+        ),
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    accountId,
+    countedOn,
+    countedMinor,
+    expectedMinor,
+    adjustmentTransactionId,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'cash_count';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CashCountRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('household_id')) {
+      context.handle(
+        _householdIdMeta,
+        householdId.isAcceptableOrUnknown(
+          data['household_id']!,
+          _householdIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_householdIdMeta);
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_accountIdMeta);
+    }
+    if (data.containsKey('counted_minor')) {
+      context.handle(
+        _countedMinorMeta,
+        countedMinor.isAcceptableOrUnknown(
+          data['counted_minor']!,
+          _countedMinorMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_countedMinorMeta);
+    }
+    if (data.containsKey('expected_minor')) {
+      context.handle(
+        _expectedMinorMeta,
+        expectedMinor.isAcceptableOrUnknown(
+          data['expected_minor']!,
+          _expectedMinorMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_expectedMinorMeta);
+    }
+    if (data.containsKey('adjustment_transaction_id')) {
+      context.handle(
+        _adjustmentTransactionIdMeta,
+        adjustmentTransactionId.isAcceptableOrUnknown(
+          data['adjustment_transaction_id']!,
+          _adjustmentTransactionIdMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CashCountRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CashCountRow(
+      householdId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}household_id'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: $CashCountTableTable.$convertercreatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}created_at'],
+        )!,
+      ),
+      updatedAt: $CashCountTableTable.$converterupdatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}updated_at'],
+        )!,
+      ),
+      deletedAt: $CashCountTableTable.$converterdeletedAtn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}deleted_at'],
+        ),
+      ),
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      )!,
+      countedOn: $CashCountTableTable.$convertercountedOn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}counted_on'],
+        )!,
+      ),
+      countedMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}counted_minor'],
+      )!,
+      expectedMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}expected_minor'],
+      )!,
+      adjustmentTransactionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}adjustment_transaction_id'],
+      ),
+    );
+  }
+
+  @override
+  $CashCountTableTable createAlias(String alias) {
+    return $CashCountTableTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $convertercreatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterupdatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterdeletedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime?, int?> $converterdeletedAtn =
+      NullAwareTypeConverter.wrap($converterdeletedAt);
+  static TypeConverter<Day, String> $convertercountedOn = const DayConverter();
+  @override
+  bool get isStrict => true;
+}
+
+class CashCountRow extends DataClass implements Insertable<CashCountRow> {
+  final String householdId;
+  final String id;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String accountId;
+  final Day countedOn;
+  final int countedMinor;
+  final int expectedMinor;
+  final String? adjustmentTransactionId;
+  const CashCountRow({
+    required this.householdId,
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.accountId,
+    required this.countedOn,
+    required this.countedMinor,
+    required this.expectedMinor,
+    this.adjustmentTransactionId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['household_id'] = Variable<String>(householdId);
+    map['id'] = Variable<String>(id);
+    {
+      map['created_at'] = Variable<int>(
+        $CashCountTableTable.$convertercreatedAt.toSql(createdAt),
+      );
+    }
+    {
+      map['updated_at'] = Variable<int>(
+        $CashCountTableTable.$converterupdatedAt.toSql(updatedAt),
+      );
+    }
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<int>(
+        $CashCountTableTable.$converterdeletedAtn.toSql(deletedAt),
+      );
+    }
+    map['account_id'] = Variable<String>(accountId);
+    {
+      map['counted_on'] = Variable<String>(
+        $CashCountTableTable.$convertercountedOn.toSql(countedOn),
+      );
+    }
+    map['counted_minor'] = Variable<int>(countedMinor);
+    map['expected_minor'] = Variable<int>(expectedMinor);
+    if (!nullToAbsent || adjustmentTransactionId != null) {
+      map['adjustment_transaction_id'] = Variable<String>(
+        adjustmentTransactionId,
+      );
+    }
+    return map;
+  }
+
+  CashCountTableCompanion toCompanion(bool nullToAbsent) {
+    return CashCountTableCompanion(
+      householdId: Value(householdId),
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      accountId: Value(accountId),
+      countedOn: Value(countedOn),
+      countedMinor: Value(countedMinor),
+      expectedMinor: Value(expectedMinor),
+      adjustmentTransactionId: adjustmentTransactionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(adjustmentTransactionId),
+    );
+  }
+
+  factory CashCountRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CashCountRow(
+      householdId: serializer.fromJson<String>(json['householdId']),
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      accountId: serializer.fromJson<String>(json['accountId']),
+      countedOn: serializer.fromJson<Day>(json['countedOn']),
+      countedMinor: serializer.fromJson<int>(json['countedMinor']),
+      expectedMinor: serializer.fromJson<int>(json['expectedMinor']),
+      adjustmentTransactionId: serializer.fromJson<String?>(
+        json['adjustmentTransactionId'],
+      ),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'householdId': serializer.toJson<String>(householdId),
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'accountId': serializer.toJson<String>(accountId),
+      'countedOn': serializer.toJson<Day>(countedOn),
+      'countedMinor': serializer.toJson<int>(countedMinor),
+      'expectedMinor': serializer.toJson<int>(expectedMinor),
+      'adjustmentTransactionId': serializer.toJson<String?>(
+        adjustmentTransactionId,
+      ),
+    };
+  }
+
+  CashCountRow copyWith({
+    String? householdId,
+    String? id,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? accountId,
+    Day? countedOn,
+    int? countedMinor,
+    int? expectedMinor,
+    Value<String?> adjustmentTransactionId = const Value.absent(),
+  }) => CashCountRow(
+    householdId: householdId ?? this.householdId,
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    accountId: accountId ?? this.accountId,
+    countedOn: countedOn ?? this.countedOn,
+    countedMinor: countedMinor ?? this.countedMinor,
+    expectedMinor: expectedMinor ?? this.expectedMinor,
+    adjustmentTransactionId: adjustmentTransactionId.present
+        ? adjustmentTransactionId.value
+        : this.adjustmentTransactionId,
+  );
+  CashCountRow copyWithCompanion(CashCountTableCompanion data) {
+    return CashCountRow(
+      householdId: data.householdId.present
+          ? data.householdId.value
+          : this.householdId,
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      countedOn: data.countedOn.present ? data.countedOn.value : this.countedOn,
+      countedMinor: data.countedMinor.present
+          ? data.countedMinor.value
+          : this.countedMinor,
+      expectedMinor: data.expectedMinor.present
+          ? data.expectedMinor.value
+          : this.expectedMinor,
+      adjustmentTransactionId: data.adjustmentTransactionId.present
+          ? data.adjustmentTransactionId.value
+          : this.adjustmentTransactionId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CashCountRow(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('accountId: $accountId, ')
+          ..write('countedOn: $countedOn, ')
+          ..write('countedMinor: $countedMinor, ')
+          ..write('expectedMinor: $expectedMinor, ')
+          ..write('adjustmentTransactionId: $adjustmentTransactionId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    accountId,
+    countedOn,
+    countedMinor,
+    expectedMinor,
+    adjustmentTransactionId,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CashCountRow &&
+          other.householdId == this.householdId &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.accountId == this.accountId &&
+          other.countedOn == this.countedOn &&
+          other.countedMinor == this.countedMinor &&
+          other.expectedMinor == this.expectedMinor &&
+          other.adjustmentTransactionId == this.adjustmentTransactionId);
+}
+
+class CashCountTableCompanion extends UpdateCompanion<CashCountRow> {
+  final Value<String> householdId;
+  final Value<String> id;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> accountId;
+  final Value<Day> countedOn;
+  final Value<int> countedMinor;
+  final Value<int> expectedMinor;
+  final Value<String?> adjustmentTransactionId;
+  final Value<int> rowid;
+  const CashCountTableCompanion({
+    this.householdId = const Value.absent(),
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.countedOn = const Value.absent(),
+    this.countedMinor = const Value.absent(),
+    this.expectedMinor = const Value.absent(),
+    this.adjustmentTransactionId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CashCountTableCompanion.insert({
+    required String householdId,
+    required String id,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String accountId,
+    required Day countedOn,
+    required int countedMinor,
+    required int expectedMinor,
+    this.adjustmentTransactionId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : householdId = Value(householdId),
+       id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       accountId = Value(accountId),
+       countedOn = Value(countedOn),
+       countedMinor = Value(countedMinor),
+       expectedMinor = Value(expectedMinor);
+  static Insertable<CashCountRow> custom({
+    Expression<String>? householdId,
+    Expression<String>? id,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? deletedAt,
+    Expression<String>? accountId,
+    Expression<String>? countedOn,
+    Expression<int>? countedMinor,
+    Expression<int>? expectedMinor,
+    Expression<String>? adjustmentTransactionId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (householdId != null) 'household_id': householdId,
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (accountId != null) 'account_id': accountId,
+      if (countedOn != null) 'counted_on': countedOn,
+      if (countedMinor != null) 'counted_minor': countedMinor,
+      if (expectedMinor != null) 'expected_minor': expectedMinor,
+      if (adjustmentTransactionId != null)
+        'adjustment_transaction_id': adjustmentTransactionId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CashCountTableCompanion copyWith({
+    Value<String>? householdId,
+    Value<String>? id,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? accountId,
+    Value<Day>? countedOn,
+    Value<int>? countedMinor,
+    Value<int>? expectedMinor,
+    Value<String?>? adjustmentTransactionId,
+    Value<int>? rowid,
+  }) {
+    return CashCountTableCompanion(
+      householdId: householdId ?? this.householdId,
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      accountId: accountId ?? this.accountId,
+      countedOn: countedOn ?? this.countedOn,
+      countedMinor: countedMinor ?? this.countedMinor,
+      expectedMinor: expectedMinor ?? this.expectedMinor,
+      adjustmentTransactionId:
+          adjustmentTransactionId ?? this.adjustmentTransactionId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (householdId.present) {
+      map['household_id'] = Variable<String>(householdId.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(
+        $CashCountTableTable.$convertercreatedAt.toSql(createdAt.value),
+      );
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(
+        $CashCountTableTable.$converterupdatedAt.toSql(updatedAt.value),
+      );
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(
+        $CashCountTableTable.$converterdeletedAtn.toSql(deletedAt.value),
+      );
+    }
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (countedOn.present) {
+      map['counted_on'] = Variable<String>(
+        $CashCountTableTable.$convertercountedOn.toSql(countedOn.value),
+      );
+    }
+    if (countedMinor.present) {
+      map['counted_minor'] = Variable<int>(countedMinor.value);
+    }
+    if (expectedMinor.present) {
+      map['expected_minor'] = Variable<int>(expectedMinor.value);
+    }
+    if (adjustmentTransactionId.present) {
+      map['adjustment_transaction_id'] = Variable<String>(
+        adjustmentTransactionId.value,
+      );
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CashCountTableCompanion(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('accountId: $accountId, ')
+          ..write('countedOn: $countedOn, ')
+          ..write('countedMinor: $countedMinor, ')
+          ..write('expectedMinor: $expectedMinor, ')
+          ..write('adjustmentTransactionId: $adjustmentTransactionId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $FxRateTableTable extends FxRateTable
     with TableInfo<$FxRateTableTable, FxRateRow> {
   @override
@@ -12855,6 +13512,7 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
   late final $ConversionTableTable conversionTable = $ConversionTableTable(
     this,
   );
+  late final $CashCountTableTable cashCountTable = $CashCountTableTable(this);
   late final $FxRateTableTable fxRateTable = $FxRateTableTable(this);
   late final Index accountOrder = Index(
     'account_order',
@@ -12938,6 +13596,7 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
     tagTable,
     transactionTagTable,
     conversionTable,
+    cashCountTable,
     fxRateTable,
     accountOrder,
     payeeAliasPattern,

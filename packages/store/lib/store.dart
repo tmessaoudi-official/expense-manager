@@ -10,6 +10,7 @@ export 'src/opening/open_store.dart';
 export 'src/repositories/account_repository.dart';
 export 'src/repositories/category_repository.dart'
     hide insertStartingCategories;
+export 'src/repositories/count_repository.dart';
 export 'src/repositories/entry_repository.dart';
 export 'src/repositories/identity_repository.dart';
 export 'src/repositories/payee_repository.dart';

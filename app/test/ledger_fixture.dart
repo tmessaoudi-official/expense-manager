@@ -157,6 +157,43 @@ Future<void> fillUnnamed(Store store) async {
   ], testChange());
 }
 
+/// The same life with a purse nobody opened: 10,00 € were paid from it, and
+/// something in francs that has no rate.
+Future<void> fillPurse(Store store) async {
+  await fillLedger(store);
+  final eur = Currency.of('EUR');
+  final purse = await store.accounts.save(
+    Account(
+      name: 'Tirelire',
+      type: AccountType.cash,
+      country: 'FR',
+      opening: Money.zero(eur),
+      openingDay: Day(2026, 12, 1),
+      isOpeningKnown: false,
+    ),
+    testChange(),
+  );
+  await store.entries.save([
+    for (final (amount, foreign) in [
+      (Money(-1000, eur), null),
+      (
+        Money.zero(eur),
+        ForeignAmount(
+          original: Money(-15000, Currency.of('XOF')),
+          status: FxStatus.unconverted,
+        ),
+      ),
+    ])
+      Payment(
+        accountId: purse,
+        day: testDay,
+        amount: amount,
+        splits: [Split(amount: amount)],
+        foreign: foreign,
+      ),
+  ], testChange());
+}
+
 /// The same life, once it has several currencies. The rates are invented.
 Future<void> fillTravels(Store store) async {
   await fillLedger(store);
