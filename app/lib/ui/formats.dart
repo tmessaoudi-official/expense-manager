@@ -87,6 +87,13 @@ extension Formats on BuildContext {
       language == 'fr' ? currency.nameFr : currency.nameEn; // not shown: a code
 }
 
+/// [style] as the phone draws it: the user can ask for every letter in bold,
+/// and what is measured must be what `Text` will draw.
+TextStyle? asDrawn(BuildContext context, TextStyle? style) =>
+    MediaQuery.boldTextOf(context)
+    ? (style ?? const TextStyle()).copyWith(fontWeight: FontWeight.bold)
+    : style;
+
 /// An amount in digits of equal width, so that a column of them lines up.
 class MoneyText extends StatelessWidget {
   const new(this.money, {this.style, this.withSign = false, super.key});
@@ -99,7 +106,10 @@ class MoneyText extends StatelessWidget {
 
   /// How wide it is on one line.
   double widthIn(BuildContext context) => TextPainter.computeWidth(
-    text: TextSpan(text: _said(context), style: _style(context)),
+    text: TextSpan(
+      text: _said(context),
+      style: asDrawn(context, _style(context)),
+    ),
     textDirection: TextDirection.ltr,
     textScaler: MediaQuery.textScalerOf(context),
   );

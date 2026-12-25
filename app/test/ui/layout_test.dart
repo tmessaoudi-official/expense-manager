@@ -66,6 +66,17 @@ void main() {
         });
       }
 
+      testWidgets('every letter bold, on a small phone', (tester) async {
+        await showScreen(
+          tester,
+          screen,
+          phone: smallPhone,
+          textScale: 1.3,
+          isBold: true,
+        );
+        expectNothingCut(tester);
+      });
+
       testWidgets('held sideways', (tester) async {
         await showScreen(tester, screen, phone: sidewaysPhone);
         expectNothingCut(tester);

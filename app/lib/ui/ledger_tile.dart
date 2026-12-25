@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:engines/engines.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:material_ui/material_ui.dart';
@@ -29,7 +31,7 @@ class LedgerTile extends StatelessWidget {
   final VoidCallback onTap;
 
   /// The margins of a line, and the space between its parts.
-  static const _around = 40.0;
+  static const _around = EdgeInsetsDirectional.only(start: 16, end: 24);
   static const _between = 16.0;
   static const _arrow = 24.0;
   static const _smallest = 0.75;
@@ -53,8 +55,14 @@ class LedgerTile extends StatelessWidget {
             withSign: withSign,
             style: style?.copyWith(color: moneyColour),
           );
+    // A notch or a bar on a side takes the place of the margin there.
+    final sides = MediaQuery.paddingOf(context);
+    final around = _around.resolve(Directionality.of(context));
     final under =
-        width - _around - (leading == null ? 0 : leadingWidth + _between);
+        width -
+        math.max(around.left, sides.left) -
+        math.max(around.right, sides.right) -
+        (leading == null ? 0 : leadingWidth + _between);
     final beside =
         under - _between - (amount == null ? _arrow : amount.widthIn(context));
     final hasRoom =
@@ -93,7 +101,7 @@ class LedgerTile extends StatelessWidget {
     TextStyle? style,
   ) {
     final painter = TextPainter(
-      text: TextSpan(text: text, style: style),
+      text: TextSpan(text: text, style: asDrawn(context, style)),
       textDirection: Directionality.of(context),
       textScaler: MediaQuery.textScalerOf(context),
     )..layout();

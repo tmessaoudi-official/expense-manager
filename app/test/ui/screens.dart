@@ -271,6 +271,7 @@ Future<void> showScreen(
   Brightness brightness = Brightness.light,
   Size phone = ordinaryPhone,
   double textScale = 1,
+  bool isBold = false,
 }) async {
   await showApp(
     tester,
@@ -279,6 +280,7 @@ Future<void> showScreen(
     brightness: brightness,
     phone: phone,
     textScale: textScale,
+    isBold: isBold,
     ledger: screen.ledger,
   );
   await screen.open(tester);

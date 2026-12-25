@@ -24,9 +24,12 @@ void main() {
     String subtitle = 'Courant',
     int minor = -38750,
     TextScaler scaler = TextScaler.noScaling,
+    double width = 320,
+    bool isBold = false,
+    EdgeInsets notch = EdgeInsets.zero,
   }) async {
     tester.view
-      ..physicalSize = const Size(320, 600)
+      ..physicalSize = Size(width, 600)
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -34,7 +37,11 @@ void main() {
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: MediaQuery(
-          data: MediaQueryData(textScaler: scaler),
+          data: MediaQueryData(
+            textScaler: scaler,
+            boldText: isBold,
+            padding: notch,
+          ),
           child: Align(
             alignment: Alignment.topLeft,
             child: LedgerTile(
@@ -49,6 +56,18 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+  }
+
+  /// Whether each word of [text] holds on one line, as it is drawn.
+  void expectNoWordBroken(WidgetTester tester, String text, String reason) {
+    final drawn = tester.renderObject<RenderParagraph>(
+      find.descendant(of: find.text(text), matching: find.byType(RichText)),
+    );
+    expect(
+      drawn.getMinIntrinsicWidth(double.infinity),
+      lessThanOrEqualTo(drawn.size.width),
+      reason: reason,
+    );
   }
 
   double sizeOf(WidgetTester tester, String text) {
@@ -86,13 +105,61 @@ void main() {
   ) async {
     const title = 'Remboursements de prêt';
     await show(tester, title, scaler: const _Curve());
-    final drawn = tester.renderObject<RenderParagraph>(
-      find.descendant(of: find.text(title), matching: find.byType(RichText)),
-    );
-    expect(
-      drawn.getMinIntrinsicWidth(double.infinity),
-      lessThanOrEqualTo(drawn.size.width),
-    );
+    expectNoWordBroken(tester, title, 'enlarged by a curve');
     expect(sizeOf(tester, title), lessThan(17.5));
+  });
+
+  // At each width, as the word must be measured right where it just fits.
+  for (final (name, isBold, notch) in [
+    ('the phone draws every letter bold', true, EdgeInsets.zero),
+    ('a notch is on the left', false, const EdgeInsets.only(left: 48)),
+    ('a notch is on the right', false, const EdgeInsets.only(right: 48)),
+  ]) {
+    testWidgets('no word is broken when $name', (tester) async {
+      const title = 'Remboursements de prêt';
+      for (var width = 280.0; width <= 420; width += 2) {
+        await show(
+          tester,
+          title,
+          width: width + notch.horizontal,
+          isBold: isBold,
+          notch: notch,
+        );
+        expectNoWordBroken(tester, title, '$name, $width');
+        expect(tester.takeException(), isNull);
+      }
+    });
+  }
+
+  // 48 in the place of a margin of 16 leaves the room of a phone 32 narrower.
+  testWidgets('a notch takes the place of the margin, not more', (
+    tester,
+  ) async {
+    const title = 'Remboursements';
+    final sides = <bool>{};
+    for (var width = 280.0; width <= 420; width += 2) {
+      await show(tester, title, width: width);
+      final isUnderIt = isUnder(tester, title);
+      sides.add(isUnderIt);
+      await show(
+        tester,
+        title,
+        width: width + 32,
+        notch: const EdgeInsets.only(left: 48),
+      );
+      expect(isUnder(tester, title), isUnderIt, reason: '$width');
+    }
+    expect(sides, {true, false}, reason: 'both must be seen');
+  });
+
+  testWidgets('the amount is measured in the letters it is drawn in', (
+    tester,
+  ) async {
+    await show(tester, 'Café', isBold: true);
+    final amount = find.byType(MoneyText);
+    expect(
+      tester.widget<MoneyText>(amount).widthIn(tester.element(amount)),
+      closeTo(tester.getSize(amount).width, 0.01),
+    );
   });
 }

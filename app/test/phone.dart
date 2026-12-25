@@ -27,7 +27,7 @@ const ordinaryPhone = Size(412, 892);
 /// As long as the longest screen, to see the end of it at once.
 const longPhone = Size(320, 6000);
 
-/// Held sideways, between the bars of the system.
+/// Held sideways, between the bars of the system and beside its notch.
 const sidewaysPhone = Size(800, 360);
 
 /// French, English, and a language read from right to left whose texts are
@@ -59,6 +59,7 @@ Future<Store> showApp(
   Brightness brightness = Brightness.light,
   Size phone = ordinaryPhone,
   double textScale = 1,
+  bool isBold = false,
   Future<void> Function(Store)? ledger,
   Store? store,
   RecordingNetwork? network,
@@ -69,7 +70,7 @@ Future<Store> showApp(
     ..physicalSize = phone
     ..devicePixelRatio = 1;
   if (phone == sidewaysPhone) {
-    const bars = FakeViewPadding(top: 24, bottom: 24);
+    const bars = FakeViewPadding(left: 48, top: 24, bottom: 24);
     tester.view
       ..padding = bars
       ..viewPadding = bars;
@@ -81,6 +82,11 @@ Future<Store> showApp(
     ..localesTestValue = [
       Locale(language == TestLanguage.french ? 'fr' : 'en'),
     ];
+  // Only when asked: a test may have set the others before.
+  if (isBold) {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(boldText: true);
+  }
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearAllTestValues);
 
