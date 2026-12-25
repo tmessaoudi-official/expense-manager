@@ -144,6 +144,9 @@
 - [2026-12-23 23:10] ASSUMED (review): What is older than the opening day is not on the list of a statement, and no statement can close before that day — because the opening balance holds it already (ENG-001 rule 1). Alternatives: list it, ticking it would change nothing.
 - [2026-12-23 23:10] ASSUMED (review): The build server tries both images of Android 17 (37.0 and 37.2) — because the first run did not answer in 60 s and said nothing. Alternatives: only the newest.
 - [2026-12-23 23:23] AGREED: Stop building: the user asked for the version they can test, with everything implemented, and no more work until they have tested it.
+- [2026-12-25 17:50] AGREED: The user asked to continue without a stop until the usage limits ("Report, then non-stop"): this lifts the ruling of 2026-12-23 23:23. Remarks from the trial version still come first.
+- [2026-12-25 17:50] AGREED: For this run, each finished step is committed (signed, by pathspec) and pushed to master once tool/check code passes.
+- [2026-12-25 17:50] AGREED: Certification schedule: advisor() at every 3C and 6C gate, plus one panel of three reviewers on a frozen commit at the end of the milestone.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -360,10 +363,12 @@ Again the worst came from a repair: once a new transfer was turned round, its ol
 S3-1, S3-2, S3-3, S3-6 and the three on the undo and the draft (confirmed by a second reader). The review was stopped
 there, at the user's request to get a version to test; its second reader had not read the S3 findings. Still open:
 
-- S3-4: `tool/check_platforms.dart` reads three Gradle files by name. A `build.gradle` beside them, or `buildSrc`, passes.
-- S3-5: `tool/check_one_currency.dart` does not follow patterns in `if`, `switch` and `for`, nor `Money.new`.
-- S3-7: a line measures normal letters where the phone draws bold ones, and not the notch of a phone held sideways.
-- S3-8: with Windows line ends, a backslash hides the checksum of the Gradle wrapper from Java.
+- S3-4, closed 2026-12-25: `tool/check_platforms.dart` holds the whole list of files beside the sources of the app, the settings
+  of Gradle, and what `settings.gradle.kts` brings in. One file more is refused.
+- S3-5, closed 2026-12-25: `tool/check_one_currency.dart` follows patterns in `if`, `switch` and loops, and `Money.new`.
+- S3-7, closed 2026-12-25: a line measures bold letters when the phone draws them, and the notch. Each screen is also checked with
+  a notch and with bold letters. No screen of today showed the fault at the sizes checked; the line alone did.
+- S3-8, closed 2026-12-25: the lines of the wrapper's file end where Java ends them.
 
 The round before the certificate of this step is still to run, on the statement page and the three rules of 22:42.
 
@@ -408,19 +413,21 @@ fixed. Run it in parts: `--total-shards 3 --shard-index 0`. Pictures of every sc
 **After a table changes** (allowed in place until the first install on a phone): `dart run tool/check_store.dart --write`,
 then the rows of `packages/store/test/ledgers/v1.sql` by hand: its tests name the table or column that is missing.
 
-**Waiting for the user (2026-12-23, late).** They test the trial version (`.nokey`, invented data, build of the last
-commit of this branch) on their Android 17 phone. Nothing new is built until they answer. Their remarks come first.
+**With the user (since 2026-12-23).** They have the trial version (`.nokey`, invented data) for their Android 17 phone.
+Their remarks come first when they give some. The stop on building was lifted on 2026-12-25.
 
-**The start on Android 17 is red, by the emulator's fault.** The version the user has (`30f40fe`, run 51454545716)
-passed every step of the app on both images (37.0, 37.2): first screen, encrypted file, daily task, second start, lost
-key. The last check then found crashes, none of them the app's: the image's graphics driver (`mapper.ranchu`) stops
-whatever reads the screen, `screencap` and Android's own `system_server`, on `!hasReadColorBufferDma`. When the system
-restarts at a bad moment the app's second start fails too (run 51456501221). `-feature -ReadColorBufferDma` is refused
-as a bad name. To try next: another way of drawing (`-gpu`), then no picture on 37 and a crash check on the app alone.
+**The start on Android 17 was red, by the emulator's fault.** Every step of the app passed on both images (37.0, 37.2). The
+last check found crashes, none of them the app's: on the image `default` the graphics driver (`mapper.ranchu`) stops
+whatever reads the screen, `screencap` and Android's own `system_server`, on `!hasReadColorBufferDma`. Tried on the
+developer's machine on 2026-12-25 with `google_apis_ps16k` 37.2: no crash in three runs, with `-gpu swiftshader`, with
+`swiftshader_indirect` as on the build server, and with `-feature -GLDMA`. So neither the way of drawing nor that option is
+the cause, and the image is what differs. `tool/emulator.sh` now takes that image from level 37 on; the run of the build
+server on that commit says whether it is enough. If it is not: no picture on 37, and a crash check on the app alone.
 
-**Next steps, in order.** The open findings of the third round; a panel on the statement page. `WPK-013` in slices:
-search (`LED-009`) and reconciling (`LED-010`) are built; counting cash (`ENG-007` rule 5), money expected back (`LED-011`), then coverage (`CAP-006`), whose figures wait for `WPK-014`. Then the rest of
-milestone A in the order of 07 §2, one tested slice per commit, and a panel at each milestone end.
+**Next steps, in order.** `WPK-013` in slices: search (`LED-009`) and reconciling (`LED-010`) are built; counting cash
+(`ENG-007` rule 5) is being built, then money expected back (`LED-011`), then coverage (`CAP-006`), whose figures wait
+for `WPK-014`. Then the rest of milestone A in the order of 07 §2, one tested slice per commit, and a panel at each
+milestone end; the first one also reads the statement page and the three rules of 2026-12-23 22:42.
 
 ### Handoff of 2026-12-21 (history: its steps are done)
 

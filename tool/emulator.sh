@@ -4,7 +4,11 @@ source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
 level=$1 apk=$2 picture=$3
 tools=$ANDROID_HOME/cmdline-tools/latest/bin
 adb=$ANDROID_HOME/platform-tools/adb
-image="system-images;android-$level;default;x86_64"
+# On the plain image of Android 17 the graphics driver stops whatever reads the screen, `screencap` and the system itself.
+# The one with Google's services does not. It also has memory pages of 16 KB, as new phones do.
+flavour=default
+if [ "${level%%.*}" -ge 37 ]; then flavour=google_apis_ps16k; fi
+image="system-images;android-$level;$flavour;x86_64"
 # Said aloud: the two tools below do not agree on the default folder when XDG_CONFIG_HOME is set.
 ANDROID_AVD_HOME=$(mktemp -d)
 export ANDROID_AVD_HOME
