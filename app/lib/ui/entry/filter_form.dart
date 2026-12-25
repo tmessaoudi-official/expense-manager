@@ -79,6 +79,8 @@ List<({String words, EntryFilter without})> filterWords(
         words: statusName(texts, status),
         without: filter.copyWith(status: () => null),
       ),
+    if (filter.isAwaited)
+      (words: texts.awaited, without: filter.copyWith(isAwaited: false)),
     if (filter.currency case final currency?)
       (
         words: context.currencyName(currency),
@@ -218,6 +220,17 @@ class _FilterFormState extends ConsumerState<FilterForm> {
             {for (final one in EntryStatus.values) one: statusName(texts, one)},
             _filter.status,
             (one) => _filter.copyWith(status: () => one),
+          ),
+          Chips(
+            children: [
+              ChoiceChip(
+                showCheckmark: false,
+                label: ChipText(texts.awaited),
+                selected: _filter.isAwaited,
+                onSelected: (isOn) =>
+                    _change(_filter.copyWith(isAwaited: isOn)),
+              ),
+            ],
           ),
         ],
       ),

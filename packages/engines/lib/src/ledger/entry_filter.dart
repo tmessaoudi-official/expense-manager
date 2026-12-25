@@ -19,6 +19,7 @@ final class EntryFilter {
     this.tag,
     this.status,
     this.currency,
+    this.isAwaited = false,
   });
 
   /// Each word is looked for on its own, in the payee, the note or what the
@@ -41,6 +42,9 @@ final class EntryFilter {
   /// Of the account, or of the merchant.
   final Currency? currency;
 
+  /// Only what is expected back and has not come back yet (`LED-011`).
+  final bool isAwaited;
+
   /// What [text] looks for, written as [foldName] writes it.
   List<String> get words => {
     for (final word in foldName(text).split(' '))
@@ -58,6 +62,7 @@ final class EntryFilter {
     String? Function()? tag,
     EntryStatus? Function()? status,
     Currency? Function()? currency,
+    bool? isAwaited,
   }) => EntryFilter(
     text: text ?? this.text,
     from: from == null ? this.from : from(),
@@ -69,13 +74,14 @@ final class EntryFilter {
     tag: tag == null ? this.tag : tag(),
     status: status == null ? this.status : status(),
     currency: currency == null ? this.currency : currency(),
+    isAwaited: isAwaited ?? this.isAwaited,
   );
 
   bool get isEmpty => words.isEmpty && _others == const EntryFilter()._others;
 
   Object get _others => (
     from, to, least, most, accountId, categoryId, tag, status, //
-    currency?.code,
+    currency?.code, isAwaited,
   );
 
   @override

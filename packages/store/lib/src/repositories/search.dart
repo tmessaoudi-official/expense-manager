@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:engines/engines.dart';
 import 'package:store/src/database.dart';
+import 'package:store/src/repositories/repayment_repository.dart';
 
 /// What a row is found by, besides its payee: null when it has neither text.
 String? searchTextOf({required String? note, required String? rawText}) {
@@ -102,6 +103,7 @@ FROM hit GROUP BY currency ORDER BY currency""",
           'WHERE l.deleted_at IS NULL AND g.name = ?)',
           [Variable(tag)],
         ),
+      if (filter.isAwaited) _Condition(isAwaited('t')),
       if (filter.categoryId case final id?) _hasPartIn(_isIn(id)),
       ?_amount(filter),
     ];

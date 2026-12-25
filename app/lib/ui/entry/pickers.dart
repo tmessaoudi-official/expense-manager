@@ -28,7 +28,8 @@ String accountTypeName(AppLocalizations texts, AccountType type) =>
       AccountType.loan => texts.typeLoan,
     };
 
-Future<T?> _sheet<T>(BuildContext context, Widget child) =>
+/// A sheet from the bottom, above the keyboard.
+Future<T?> showSheet<T>(BuildContext context, Widget child) =>
     showModalBottomSheet<T>(
       context: context,
       useRootNavigator: true,
@@ -49,7 +50,7 @@ Future<String?> pickAccount(
   BuildContext context, {
   required List<Account> accounts,
   String? selected,
-}) => _sheet(
+}) => showSheet(
   context,
   ListView(
     shrinkWrap: true,
@@ -75,7 +76,7 @@ Future<String?> pickAccount(
 
 /// Where a purchase was made, or null when nothing was picked.
 Future<Place?> pickPlace(BuildContext context, {required Place selected}) =>
-    _sheet(
+    showSheet(
       context,
       ListView(
         shrinkWrap: true,
@@ -101,7 +102,7 @@ Future<String?> pickCategory(
   String? selected,
   Set<String> without = const {},
   bool isToFind = false,
-}) => _sheet(
+}) => showSheet(
   context,
   _CategorySheet(
     kinds: kinds,
@@ -211,7 +212,7 @@ Future<Currency?> pickCurrency(
           foldName(context.currencyName(a))
               .compareTo(foldName(context.currencyName(b))),
     );
-  return _sheet(
+  return showSheet(
     context,
     _SearchSheet<Currency>(
       all: [
@@ -226,7 +227,7 @@ Future<Currency?> pickCurrency(
   );
 }
 
-Future<Payee?> pickPayee(BuildContext context, List<Payee> payees) => _sheet(
+Future<Payee?> pickPayee(BuildContext context, List<Payee> payees) => showSheet(
   context,
   _SearchSheet<Payee>(all: payees, nameOf: (context, payee) => payee.name),
 );
@@ -306,7 +307,7 @@ Future<String?> pickTag(
   BuildContext context, {
   required List<String> known,
   required Set<String> taken,
-}) => _sheet(context, _TagSheet(known: known, taken: taken));
+}) => showSheet(context, _TagSheet(known: known, taken: taken));
 
 class _TagSheet extends StatefulWidget {
   const new({required this.known, required this.taken});

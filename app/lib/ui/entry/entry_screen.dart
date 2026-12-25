@@ -11,6 +11,7 @@ import 'package:expense_manager/ui/accounts/account_form.dart';
 import 'package:expense_manager/ui/entry/keypad.dart';
 import 'package:expense_manager/ui/entry/parts_screen.dart';
 import 'package:expense_manager/ui/entry/pickers.dart';
+import 'package:expense_manager/ui/entry/repayment.dart';
 import 'package:expense_manager/ui/form.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
@@ -53,6 +54,9 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
   final _payeeFocus = FocusNode();
   final _noteFocus = FocusNode();
   final _methodFocus = FocusNode();
+  final GlobalKey _amountKey = GlobalKey();
+  final GlobalKey _offerKey = GlobalKey();
+  bool _isOffering = false;
 
   bool get _isNew => widget.form?.saved == null;
 
@@ -95,6 +99,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
         form.tags.isNotEmpty ||
         form.parts.isNotEmpty ||
         !form.fee.isEmpty ||
+        form.isExpectedBack ||
         form.method.isNotEmpty;
     if (form.currency != null) _askRates();
   }
@@ -195,7 +200,31 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     _ => category.kind == CategoryKind.expense,
   };
 
-  Future<void> _save(Map<String, Account> accounts, List<FxRate> rates) async {
+  /// Links the entry as the form shows it (`LED-011`).
+  Future<void> _link(
+    Store store,
+    String id,
+    EntryForm form,
+    Repayment? repayment,
+    Change change,
+  ) async {
+    // Nothing was said, or what it is linked to is of no use any more.
+    if (form.link == null || repayment == null) return;
+    final other = repayment.linked?.id;
+    if (form.kind == EntryKind.income) {
+      await store.repayments.assign(id, other, change);
+    } else if (other == null) {
+      await store.repayments.unlink(id, change);
+    } else {
+      await store.repayments.link(id, other, change);
+    }
+  }
+
+  Future<void> _save(
+    Map<String, Account> accounts,
+    List<FxRate> rates,
+    Repayment? repayment,
+  ) async {
     // A second tap that came before a frame: the first one is at work.
     if (isSaving) return;
     final form = _form!;
@@ -235,6 +264,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
           change(),
           evenReconciled: evenReconciled,
         );
+        await _link(store, id, form, repayment, change());
         if (!hasDraft) return;
         try {
           await memory.forget();
@@ -361,6 +391,14 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
         : const <FxRate>[];
     final gap = current.gap(accounts, rates: rates ?? const [], today: today);
     final typedIn = current.currencyOn(account);
+    final total = _total(current, account, rates, day);
+    final repayment = repaymentIn(ref, current, total: total, day: day);
+    _follow(
+      isOffering:
+          current.kind == EntryKind.income &&
+          // A tick changes nothing of what is in view.
+          (repayment!.linked != null || repayment.others.isNotEmpty),
+    );
     final fields = ListView(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       children: [
@@ -389,6 +427,14 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
           _charged(context, current, account, rates, day),
         if (isExchange)
           _arrived(context, current, account, to, rates ?? const [], day),
+        if (repayment != null)
+          RepaymentTile(
+            key: _offerKey,
+            repayment: repayment,
+            isIncome: current.kind == EntryKind.income,
+            total: total,
+            onChanged: (id) => _change(_form!.copyWith(link: () => (id: id))),
+          ),
         const SizedBox(height: 8),
         _where(context, current, accounts),
         if (current.kind != EntryKind.transfer) ...[
@@ -412,7 +458,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     final left = current.leftToAssign(typedIn);
     final saving = SaveBar(
       onSave: gap == null && rates != null && !isSaving
-          ? () => _save(accounts, rates)
+          ? () => _save(accounts, rates, repayment)
           : null,
       label: switch (gap) {
         null => null,
@@ -484,6 +530,35 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     );
   }
 
+  /// With large text, what is offered while the amount is typed would stay out
+  /// of view. Once it is gone, the amount comes back.
+  void _follow({required bool isOffering}) {
+    if (isOffering == _isOffering) return;
+    _isOffering = isOffering;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final shown = (isOffering ? _offerKey : _amountKey).currentContext;
+      if (shown == null) return;
+      Scrollable.ensureVisible(
+        shown,
+        alignmentPolicy: isOffering
+            ? ScrollPositionAlignmentPolicy.keepVisibleAtEnd
+            : ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+      ).ignore();
+    });
+  }
+
+  /// What the account gets or gives, once it is known.
+  Money? _total(EntryForm form, Account account, List<FxRate>? rates, Day day) {
+    final typed = form.amount.money(form.currencyOn(account));
+    if (form.kind == EntryKind.transfer || typed.isZero) return null;
+    if (!form.isForeignOn(account)) {
+      return form.kind == EntryKind.expense ? -typed : typed;
+    }
+    if (rates == null) return null;
+    final settled = form.settledOn(account, rates: rates, day: day);
+    return settled.amount.isZero ? null : settled.amount;
+  }
+
   List<Widget> _actions(BuildContext context, EntryForm form) => [
     IconButton(
       tooltip: context.texts.duplicate,
@@ -506,6 +581,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
 
   Widget _amount(BuildContext context, EntryForm form, Currency currency) =>
       Semantics(
+        key: _amountKey,
         liveRegion: true,
         label: context.texts.amount,
         child: InkWell(
@@ -991,6 +1067,18 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
                     ),
                   );
                 },
+              ),
+            if (form.kind == EntryKind.expense &&
+                (form.saved is! Payment ||
+                    (form.saved! as Payment).feeOfId == null))
+              FilterChip(
+                avatar: const Icon(Icons.handshake_outlined, size: 18),
+                showCheckmark: false,
+                label: ChipText(texts.expectBack),
+                selected: form.isExpectedBack,
+                onSelected: (isOn) => _change(
+                  _form!.copyWith(isExpectedBack: isOn, link: () => null),
+                ),
               ),
             for (final tag in form.tags)
               InputChip(

@@ -1344,6 +1344,45 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reconciledNotice => 'Confirmed by a statement';
 
   @override
+  String get expectBack => 'I expect this back';
+
+  @override
+  String get awaited => 'Not paid back yet';
+
+  @override
+  String repays(String purchase) {
+    return 'Pays back: $purchase';
+  }
+
+  @override
+  String get repaid => 'Paid back';
+
+  @override
+  String get notRepaid => 'Not paid back yet';
+
+  @override
+  String get repaymentChoose => 'Choose the money that came in';
+
+  @override
+  String get nothingCameIn => 'Nothing has come in since this purchase';
+
+  @override
+  String get repaymentPick => 'Which money paid you back?';
+
+  @override
+  String get notItsRepayment => 'This is not its repayment';
+
+  @override
+  String repaidLess(String amount) {
+    return '$amount less than the purchase';
+  }
+
+  @override
+  String repaidMore(String amount) {
+    return '$amount more than the purchase';
+  }
+
+  @override
   String get reconciledAsk => 'Change what the statement confirms?';
 
   @override

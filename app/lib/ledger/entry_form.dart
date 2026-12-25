@@ -36,6 +36,10 @@ final class FormPart {
       FormPart(amount: amount, categoryId: id, memo: memo);
 }
 
+/// What the user said the entry is linked to: for a purchase, the money that
+/// repaid it; for an income, the purchase it repays. None is said too.
+typedef RepaymentLink = ({String? id});
+
 /// What the form still needs before it can save, the most useful first.
 enum FormGap { amount, account, destination, other, parts }
 
@@ -60,6 +64,8 @@ final class EntryForm {
     this.note = '',
     this.tags = const {},
     this.country,
+    this.isExpectedBack = false,
+    this.link,
     this.saved,
   });
 
@@ -93,6 +99,7 @@ final class EntryForm {
       day: entry.day,
       note: entry.note ?? '',
       tags: entry.tags,
+      isExpectedBack: entry.isExpectedBack,
       saved: entry,
     ),
     Transfer() => EntryForm(
@@ -146,6 +153,11 @@ final class EntryForm {
         note: json['note']! as String,
         country: json['country'] as String?,
         tags: {...(json['tags']! as List).cast<String>()},
+        isExpectedBack: json['back'] == true,
+        link: switch (json['repays']) {
+          final String id => (id: id),
+          _ => null,
+        },
       );
       // Whatever is wrong with it, an unreadable draft is no draft.
       // ignore: avoid_catches_without_on_clauses
@@ -205,6 +217,12 @@ final class EntryForm {
   /// Where the money was spent, when the user said so (`CUR-006`).
   final String? country;
 
+  /// The user expects the money of this purchase back (`LED-011`).
+  final bool isExpectedBack;
+
+  /// Null while the user said nothing: it is linked as it was.
+  final RepaymentLink? link;
+
   /// The entry being changed, null for a new one.
   final Entry? saved;
 
@@ -219,6 +237,8 @@ final class EntryForm {
       payee.trim().isEmpty &&
       note.trim().isEmpty &&
       country == null &&
+      !isExpectedBack &&
+      link == null &&
       tags.isEmpty;
 
   /// What [read] gives back. [today] is the day it is typed on.
@@ -243,6 +263,8 @@ final class EntryForm {
     'note': note,
     'country': country,
     'tags': [...tags],
+    'back': isExpectedBack,
+    'repays': link?.id,
   });
 
   /// The currency [amount] is typed in.
@@ -403,6 +425,7 @@ final class EntryForm {
       payee: payee,
       note: note,
       tags: tags,
+      isExpectedBack: isExpectedBack,
       rawText: before?.rawText,
       occurredAt: before == null
           ? (day == today ? now.toUtc() : null)
@@ -446,7 +469,7 @@ final class EntryForm {
 
   /// Another kind of entry. A refund goes to the category of the purchase, so
   /// an expense keeps its categories when it becomes an income; the reverse
-  /// makes no sense.
+  /// makes no sense. What is expected back, or repaid, is of one kind only.
   EntryForm withKind(
     EntryKind kind, {
     required Set<String> incomeCategories,
@@ -454,12 +477,13 @@ final class EntryForm {
   }) {
     // The two sides of an exchange are not those of a purchase.
     final form =
-        (kind == EntryKind.transfer) == (this.kind == EntryKind.transfer)
-        ? this
-        : withCurrency(
-            account.currency,
-            account,
-          ).copyWith(fee: const TypedAmount(), other: const TypedAmount());
+        ((kind == EntryKind.transfer) == (this.kind == EntryKind.transfer)
+                ? this
+                : withCurrency(account.currency, account).copyWith(
+                    fee: const TypedAmount(),
+                    other: const TypedAmount(),
+                  ))
+            .copyWith(isExpectedBack: false, link: () => null);
     if (kind != EntryKind.expense) return form.copyWith(kind: kind);
     return form
         ._withCategories((id) => !incomeCategories.contains(id))
@@ -551,6 +575,8 @@ final class EntryForm {
     String? note,
     Set<String>? tags,
     String? Function()? country,
+    bool? isExpectedBack,
+    RepaymentLink? Function()? link,
   }) => EntryForm(
     kind: kind ?? this.kind,
     amount: amount ?? this.amount,
@@ -568,11 +594,14 @@ final class EntryForm {
     note: note ?? this.note,
     tags: tags ?? this.tags,
     country: country == null ? this.country : country(),
+    isExpectedBack: isExpectedBack ?? this.isExpectedBack,
+    link: link == null ? this.link : link(),
     saved: saved,
   );
 
   /// The same thing again, today. The rate of the day is another one, so the
-  /// second amount of an exchange is not copied.
+  /// second amount of an exchange is not copied. Neither is what is expected
+  /// back: that was about the first one.
   EntryForm duplicate() => EntryForm(
     kind: kind,
     amount: amount,

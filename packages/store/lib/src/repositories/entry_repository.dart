@@ -57,7 +57,7 @@ final class EntryRepository {
   /// The [limit] latest entries, newest first. With an [accountId], those that
   /// touch it.
   Stream<List<Entry>> watchLatest({required int limit, String? accountId}) =>
-      _db.watching(_read, () async {
+      _db.watching(readTables, () async {
         final household = await _db.householdOrNull();
         if (household == null) return const [];
         final query = _db.select(_rows)
@@ -83,7 +83,7 @@ final class EntryRepository {
   /// The first [limit] entries of the [filter], newest first, with what all of
   /// them come to.
   Stream<Found> watchFound(EntryFilter filter, {required int limit}) =>
-      _db.watching({..._read, _db.categoryTable}, () async {
+      _db.watching({...readTables, _db.categoryTable}, () async {
         final (:ids, :count, :totals) = await _db.search(filter, limit: limit);
         final rows = {
           for (final row in await _in(
@@ -106,7 +106,7 @@ final class EntryRepository {
   Stream<({List<Open> lines, List<Open> later})> watchOpen(
     String accountId, {
     required Day until,
-  }) => _db.watching({..._read, _db.accountTable}, () async {
+  }) => _db.watching({...readTables, _db.accountTable}, () async {
     final query = _db.select(_rows)
       ..where(
         (row) =>
@@ -178,7 +178,8 @@ final class EntryRepository {
     return held.isNotEmpty;
   }
 
-  Set<TableInfo<Table, Object?>> get _read => {
+  /// The tables an entry is read from.
+  Set<TableInfo<Table, Object?>> get readTables => {
     _rows,
     _splits,
     _db.tagTable,
@@ -191,7 +192,7 @@ final class EntryRepository {
   /// The transfers between two currencies and the purchases in another one,
   /// newest first (`CUR-005`).
   Stream<List<Entry>> watchConversions({required int limit}) =>
-      _db.watching(_read, () async {
+      _db.watching(readTables, () async {
         final out = _db.conversionTable;
         final legs = _db.selectOnly(out)
           ..addColumns([out.legOutId])
@@ -496,6 +497,7 @@ final class EntryRepository {
       fees: fees,
       feeOfId: row.feeOfId,
       country: row.jurisdictionOverride,
+      isExpectedBack: row.isReimbursable,
       foreign: typed == null
           ? null
           : ForeignAmount(
@@ -599,6 +601,10 @@ final class _Writer {
       throw const EntryRefused({EntryProblem.unknownCategory});
     }
     final foreign = entry.foreign;
+    final isExpectedBack =
+        entry.isExpectedBack &&
+        entry.feeOfId == null &&
+        (foreign?.original ?? entry.amount).isNegative;
     final yardstick = foreign == null
         ? null
         : await _yardstick(
@@ -623,6 +629,10 @@ final class _Writer {
       fxRate: Value(foreign?.rate?.toString()),
       fxRateDate: Value(foreign?.rateDay),
       referenceRateId: Value(yardstick),
+      isReimbursable: Value(isExpectedBack),
+      reimbursedTransactionId: isExpectedBack
+          ? const Value.absent()
+          : const Value(null),
     );
     final id = entry.id ?? _change.newId();
     if (entry.id == null) {
@@ -927,7 +937,9 @@ final class _Writer {
               : values.status,
           source: Value(entry.source),
           isHistory: Value(isHistory(entry.day, recordedOn: _change.today)),
-          isReimbursable: const Value(false),
+          isReimbursable: values.isReimbursable.present
+              ? values.isReimbursable
+              : const Value(false),
         ),
       );
 

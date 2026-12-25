@@ -194,6 +194,31 @@ Future<void> fillPurse(Store store) async {
   ], testChange());
 }
 
+/// The same life, with money that friends owe: 45,00 € for a dinner and 60,00 €
+/// for train tickets. 31,50 € came in the day after.
+Future<void> fillLent(Store store) async {
+  await fillLedger(store);
+  final eur = Currency.of('EUR');
+  final current = (await store.accounts.watch().first).singleWhere(
+    (account) => account.name == 'Compte courant',
+  );
+  await store.entries.save([
+    for (final (payee, minor, day) in [
+      ('Chez Nadia', -4500, 20),
+      ('Billets de train', -6000, 20),
+      ('Nadia', 3150, 21),
+    ])
+      Payment(
+        accountId: current.id!,
+        day: Day(2026, 12, day),
+        amount: Money(minor, eur),
+        splits: [Split(amount: Money(minor, eur))],
+        payee: payee,
+        isExpectedBack: minor < 0,
+      ),
+  ], testChange());
+}
+
 /// The same life, once it has several currencies. The rates are invented.
 Future<void> fillTravels(Store store) async {
   await fillLedger(store);

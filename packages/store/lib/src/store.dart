@@ -7,6 +7,7 @@ import 'package:store/src/repositories/entry_repository.dart';
 import 'package:store/src/repositories/identity_repository.dart';
 import 'package:store/src/repositories/payee_repository.dart';
 import 'package:store/src/repositories/rate_repository.dart';
+import 'package:store/src/repositories/repayment_repository.dart';
 import 'package:store/src/repositories/setting_repository.dart';
 import 'package:store/src/repositories/tag_repository.dart';
 
@@ -25,6 +26,7 @@ final class Store {
   late final PayeeRepository payees = PayeeRepository(_db);
   late final TagRepository tags = TagRepository(_db);
   late final EntryRepository entries = EntryRepository(_db);
+  late final RepaymentRepository repayments = RepaymentRepository(_db);
   late final RateRepository rates = RateRepository(_db);
 
   /// Runs [writes] as one: all of them are kept, or none.

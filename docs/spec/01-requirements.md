@@ -204,7 +204,8 @@ later are at feature level: a title, a phase and a short description.
 ### LED-009 — Search and filters
 - **Phase:** MVP-1
 - **Data:** `Transaction`, `TransactionSplit`, `Payee`
-- **Android:** Search by text, amount, date range, account, category, tag, status and currency.
+- **Android:** Search by text, amount, date range, account, category, tag, status and currency, and among what is still
+  expected back (`LED-011`).
 - **iOS:** Same
 - **Acceptance:**
   1. Search ignores case and accents and finds text in the payee, the note and the raw description.
@@ -233,8 +234,11 @@ later are at feature level: a title, a phase and a short description.
   the repayment when it arrives.
 - **iOS:** Same
 - **Acceptance:**
-  1. An incoming amount equal to an outstanding one is proposed as its repayment.
+  1. An incoming amount equal to an outstanding one is proposed as its repayment. Nothing is linked without the user's
+     tick, and any other money that came in since the purchase can be picked by hand.
   2. A repaid purchase and its repayment are both left out of category spending.
+  3. A purchase is repaid while the transaction linked to it is there and is money that came in. Another amount keeps the
+     link, and the difference is said. One incoming transaction repays one purchase.
 - **Source:** research 04 §2.1
 
 ### LED-012 — Attachments

@@ -1,4 +1,5 @@
 import 'package:expense_manager/start/start.dart';
+import 'package:expense_manager/ui/entry/entry_list.dart';
 import 'package:expense_manager/ui/entry/keypad.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -20,9 +21,13 @@ typedef ScreenUnderTest = ({
 
 Future<void> _stay(WidgetTester _) async {}
 
+/// Moves the page only when a user would have to: what is in view is tapped
+/// where it is, or a line can end up half under the bar.
 Future<void> tapAndSettle(WidgetTester tester, Finder finder) async {
-  await tester.ensureVisible(finder);
-  await tester.pumpAndSettle();
+  if (finder.hitTestable().evaluate().isEmpty) {
+    await tester.ensureVisible(finder);
+    await tester.pumpAndSettle();
+  }
   await tester.tap(finder);
   await letLedgerWork(tester);
   await tester.pumpAndSettle();
@@ -41,6 +46,8 @@ Future<void> Function(WidgetTester) _path(List<Object> steps) =>
           final Type type => find.byType(type),
           (typed: final String _) => find.byType(TextField),
           (last: final Type type) => find.byType(type).last,
+          (nth: final int nth, of: final Type type) =>
+            find.byType(type).at(nth),
           (key: final String key) => find.descendant(
             of: find.byType(Keypad),
             matching: find.byWidgetPredicate(
@@ -167,6 +174,31 @@ final List<ScreenUnderTest> _ledgerScreens = [
   _filled('tag', [Icons.add, Icons.expand_more, Icons.sell_outlined]),
   _filled('an expense', [_transactions, 'Épicerie Barbès']),
   _filled('a transfer', [_transactions, Icons.swap_horiz]),
+  _filled('money to get back', [_transactions, 'Chez Nadia'], ledger: fillLent),
+  _filled('money that came in', [
+    _transactions,
+    'Chez Nadia',
+    Icons.hourglass_empty,
+  ], ledger: fillLent),
+  _filled('a purchase paid back', [
+    _transactions,
+    'Chez Nadia',
+    Icons.hourglass_empty,
+    (last: EntryTile),
+  ], ledger: fillLent),
+  _filled('an income that could pay back', [
+    Icons.add,
+    (nth: 1, of: ChoiceChip),
+    (key: '4'),
+    (key: '5'),
+  ], ledger: fillLent),
+  _filled('an income that pays back', [
+    Icons.add,
+    (nth: 1, of: ChoiceChip),
+    (key: '4'),
+    (key: '5'),
+    Checkbox,
+  ], ledger: fillLent),
   _filled('a divided expense', [_transactions, 'Le Marché du coin']),
   _filled('parts', [_transactions, 'Le Marché du coin', Icons.call_split]),
   _filled('accounts', [_profile, Icons.account_balance_outlined]),

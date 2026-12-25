@@ -157,6 +157,10 @@
 - [2026-12-25 20:37] ASSUMED (review): What is still expected back is a filter of the transactions page, with its totals by currency — because it needs no new page and home stays as 05 describes it; advisor() offered it. Alternatives: a tile on home that opens a page of its own.
 - [2026-12-25 20:37] ASSUMED (review): A purchase recorded more than 14 days after its date is never proposed for a repayment, and can be linked by hand — because GRD-016 forbids proposals about history. Alternatives: propose it since the user marked it.
 - [2026-12-25 20:44] ASSUMED (review): On Android 17 the build server takes no picture, and only a crash of the app itself fails the run — because the emulator there stops whatever reads the screen, on both images, and the log of 97f445d shows it. Alternatives: no Android 17 on the server until the emulator is repaired; the user asked for it.
+- [2026-12-25 21:53] ASSUMED (review): The box that offers a repayment stands under the amount, and nothing is linked before the save (LED-011) — because on a small phone everything lower is out of view, and a form saves what it shows. Alternatives: a question after the save; a link made at the first tap.
+- [2026-12-25 22:31] ASSUMED (review): The eleven sentences about money that comes back (LED-011), such as "On doit me rembourser", "En attente de remboursement", "Rembourse : …", "13,50 € de moins que l’achat" — because the spec names the function and not its words, and wording is the user's. Alternatives: any other words, in app_fr.arb and app_en.arb.
+- [2026-12-25 22:31] ASSUMED (review): Ticking on an income the purchase it repays takes it off the purchase it repaid before, without asking (LED-011) — because an income repays one purchase, and the tick is the user's own last word. Alternatives: refuse, or ask first.
+- [2026-12-25 23:58] ASSUMED (review): The filter "En attente de remboursement" stands under "État", beside the states of a statement (LED-011) — because it is also a state of the entry, and one chip does not carry a title of its own. Alternatives: a title "Remboursement".
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -293,6 +297,13 @@ iPhone before step 1 ends (`DCN-029`).
   entered later with an older date, or one whose rate comes in afterwards, moves the balance away from what was
   counted, and only the date and the amount of the count say so. The other way is to treat a count like a statement:
   lines before it are confirmed, and changing one asks first.
+- **Money that comes back in part.** A purchase has one repayment, as the data model says. When the health insurance pays
+  70 % and the mutuelle the rest, only one of the two can be linked, and the purchase then counts as repaid, with the
+  difference said. The other way is several repayments for one purchase, still expected back until they add up.
+- **A repayment in another currency.** One of the same amount and currency is proposed by itself; another one is picked by
+  hand, and then nothing says whether it covers the purchase. The other way is to compare the two through the rate of the day.
+- **The total of a search** adds every line that is shown, so a repaid purchase and its repayment both count and cancel
+  out. The other way is to leave both out of the total too.
 - **When something a statement confirmed is changed afterwards**, the app keeps the day and the balance of the statement
   and says that the account no longer agrees with it (`ENG-007` rule 7). The other way is to forget the statement.
   The first is built: what the bank said stays true.
@@ -437,13 +448,16 @@ Their remarks come first when they give some. The stop on building was lifted on
 whatever reads the screen, on `!hasReadColorBufferDma`: `screencap`, and Android's own compositor. The image makes no
 difference: `google_apis_ps16k` was tried from `9c7dc48` to `97f445d` and dies of the same line, in the middle of the install.
 Others report the same on GitHub's machines (searched on 2026-12-25). This PC does not show it, with emulator 37.3.10; the
-version of the server is printed by the next run. Since then: the image `default` again, where every step of the app had
-passed, no picture from 37 on, and a crash fails the run only when it is the app's. When the fault is gone from the server's
-emulator, take `reads_screen` out of `tool/emulator.sh`.
+version of the server is printed by the next run. Since then: the image `default` again, no picture from 37 on, and a crash fails the run only when it is the app's. That was
+not enough (`44f4da2`): the app started twice, then Android itself stopped, because its compositor looks at the screen behind
+the bars. It is now told not to (`debug.sf.luma_sampling 0`): on this PC the same use woke its thread 334 times before, and
+never after; the server's own image has not been tried. When the fault is gone from the server's emulator (37.3.10 has it), take `reads_screen` out of
+`tool/emulator.sh`.
 
-**Next steps, in order.** `WPK-013` in slices: search (`LED-009`), reconciling and counting cash (`LED-010`) are
-built; then money expected back (`LED-011`), then coverage (`CAP-006`), whose figures wait
-for `WPK-014`. Then the rest of milestone A in the order of 07 §2, one tested slice per commit, and a panel at each
+**Next steps, in order.** `WPK-013` in slices: search (`LED-009`), reconciling and counting cash (`LED-010`), and money
+expected back (`LED-011`) are built; coverage (`CAP-006`) waits for the figures of the file import, `WPK-014`, which is next.
+Acceptance 2 of `LED-011` is held by nobody yet: the app shows no spending by category. The first screen that does must leave
+out a repaid purchase and its repayment (`isAwaited` and `isIncoming` in `repayment_repository.dart`). Then the rest of milestone A in the order of 07 §2, one tested slice per commit, and a panel at each
 milestone end; the first one also reads the statement page and the three rules of 2026-12-23 22:42. On that page, look
 whether the difference is in view above the button at text size 2.0: on the page of a count it was not.
 

@@ -1899,6 +1899,65 @@
   "@reconciledNotice": {
     "description": "On a transaction that is on a reconciled statement."
   },
+  "expectBack": "On doit me rembourser",
+  "@expectBack": {
+    "description": "Chip on a purchase: someone will give this money back. Keep it short."
+  },
+  "awaited": "En attente de remboursement",
+  "@awaited": {
+    "description": "A filter: the purchases whose money is expected back and has not come."
+  },
+  "repays": "Rembourse : {purchase}",
+  "@repays": {
+    "description": "Beside a box to tick on money that came in: it is the repayment of this purchase.",
+    "placeholders": {
+      "purchase": {
+        "type": "String"
+      }
+    }
+  },
+  "repaid": "Remboursé",
+  "@repaid": {
+    "description": "On a purchase: the money expected back has come. Under it, what came and when."
+  },
+  "notRepaid": "Pas encore remboursé",
+  "@notRepaid": {
+    "description": "On a purchase whose money is expected back."
+  },
+  "repaymentChoose": "Choisir l’argent reçu",
+  "@repaymentChoose": {
+    "description": "Under \"not paid back yet\": opens the list of what came in since."
+  },
+  "nothingCameIn": "Rien n’est arrivé depuis cet achat",
+  "@nothingCameIn": {
+    "description": "Under \"not paid back yet\", when there is nothing to choose."
+  },
+  "repaymentPick": "Quel argent vous a remboursé ?",
+  "@repaymentPick": {
+    "description": "Title of the list of what came in since a purchase."
+  },
+  "notItsRepayment": "Ce n’est pas son remboursement",
+  "@notItsRepayment": {
+    "description": "Button beside what repaid a purchase: takes the link away."
+  },
+  "repaidLess": "{amount} de moins que l’achat",
+  "@repaidLess": {
+    "description": "The repayment is smaller than the purchase.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "repaidMore": "{amount} de plus que l’achat",
+  "@repaidMore": {
+    "description": "The repayment is larger than the purchase.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "reconciledAsk": "Changer ce que le relevé confirme ?",
   "@reconciledAsk": {
     "description": "Title of a question."

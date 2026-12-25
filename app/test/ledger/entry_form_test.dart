@@ -558,4 +558,46 @@ void main() {
       expect(fees(form.copyWith(fee: const TypedAmount())), [('f1', 0, 0)]);
     });
   });
+
+  test('what is expected back is kept, drafted, and not copied (LED-011)', () {
+    final form = EntryForm(
+      kind: EntryKind.expense,
+      amount: typed(4500),
+      accountId: 'courant',
+      isExpectedBack: true,
+    );
+    EntryForm drafted(EntryForm form) =>
+        EntryForm.read(form.toDraft(today: today), today: today)!;
+    final spent = entryOf(form) as Payment;
+    expect(spent.isExpectedBack, isTrue);
+    expect(EntryForm.of(spent).isExpectedBack, isTrue);
+    expect(drafted(form).isExpectedBack, isTrue);
+    expect(form.duplicate().isExpectedBack, isFalse);
+    // Even alone, it was typed.
+    const empty = EntryForm(kind: EntryKind.expense);
+    expect(empty.isEmpty, isTrue);
+    expect(empty.copyWith(isExpectedBack: true).isEmpty, isFalse);
+
+    final income = form.withKind(
+      EntryKind.income,
+      incomeCategories: const {},
+      account: accounts['courant']!,
+    );
+    expect(income.isExpectedBack, isFalse);
+    expect(drafted(income).link, isNull);
+    final linked = income.copyWith(link: () => (id: 'dinner'));
+    expect(linked.isEmpty, isFalse);
+    expect(drafted(linked).link, (id: 'dinner'));
+    expect(linked.duplicate().link, isNull);
+    expect(
+      linked
+          .withKind(
+            EntryKind.expense,
+            incomeCategories: const {},
+            account: accounts['courant']!,
+          )
+          .link,
+      isNull,
+    );
+  });
 }

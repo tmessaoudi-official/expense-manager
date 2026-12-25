@@ -15,6 +15,7 @@ export 'src/repositories/entry_repository.dart';
 export 'src/repositories/identity_repository.dart';
 export 'src/repositories/payee_repository.dart';
 export 'src/repositories/rate_repository.dart' show RateRepository;
+export 'src/repositories/repayment_repository.dart' show RepaymentRepository;
 export 'src/repositories/setting_repository.dart';
 export 'src/repositories/tag_repository.dart';
 export 'src/store.dart' show Store;

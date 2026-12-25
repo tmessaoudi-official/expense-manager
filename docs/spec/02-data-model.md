@@ -273,8 +273,8 @@ Index: `(household_id, pattern)`.
 | `balance_after_minor` | INTEGER | yes | Account balance stated by the message, when present |
 | `transfer_peer_id` | TEXT | yes | References `Transaction.id`. The other leg of a transfer |
 | `jurisdiction_override` | TEXT(2) | yes | Place of spending when it differs from the account's country |
-| `is_reimbursable` | INTEGER | no | The user expects this money back |
-| `reimbursed_transaction_id` | TEXT | yes | References `Transaction.id`. The incoming transaction that repaid it |
+| `is_reimbursable` | INTEGER | no | The user expects this money back. Only on money that left, and never on a fee |
+| `reimbursed_transaction_id` | TEXT | yes | References `Transaction.id`. The incoming transaction that repaid it. While that one is deleted, or no longer money that came in, the purchase is expected back again |
 
 Constraints: `fx_status = 'none'` exactly when `original_currency` is null; a row has `transfer_peer_id` or
 `fee_of_id` or neither, never both.

@@ -148,6 +148,7 @@ final class Payment extends Entry {
     this.foreign,
     this.feeOfId,
     this.country,
+    this.isExpectedBack = false,
   });
 
   final String accountId;
@@ -173,6 +174,10 @@ final class Payment extends Entry {
   /// Where the money was spent, as two letters. Null in the country of the
   /// account (`CUR-006`).
   final String? country;
+
+  /// The user waits for this money to come back (`LED-011`). Only for what left
+  /// an account, and not for a fee: the store takes it off anything else.
+  final bool isExpectedBack;
 
   /// What the parts do not cover yet. The form saves at zero only.
   Money get leftToAssign => splits.fold(amount, (left, s) => left - s.amount);

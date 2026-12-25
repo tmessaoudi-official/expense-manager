@@ -239,10 +239,14 @@ class EntryTile extends ConsumerWidget {
     this.accountId,
     this.box,
     this.first = const [],
+    this.onTap,
     super.key,
   });
 
   final Entry entry;
+
+  /// Opens the entry when null.
+  final VoidCallback? onTap;
 
   /// A box to tick, in the place of its picture.
   final Checkbox? box;
@@ -326,7 +330,7 @@ class EntryTile extends ConsumerWidget {
       money: money,
       withSign: isIn,
       moneyColour: isIn ? LookColour.green.on(theme.brightness) : null,
-      onTap: () => openEntry(context, entry),
+      onTap: onTap ?? () => openEntry(context, entry),
     );
   }
 }

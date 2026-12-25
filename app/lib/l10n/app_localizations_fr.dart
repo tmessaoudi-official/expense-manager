@@ -1348,6 +1348,45 @@ class AppLocalizationsFr extends AppLocalizations {
   String get reconciledNotice => 'Confirmée par un relevé';
 
   @override
+  String get expectBack => 'On doit me rembourser';
+
+  @override
+  String get awaited => 'En attente de remboursement';
+
+  @override
+  String repays(String purchase) {
+    return 'Rembourse : $purchase';
+  }
+
+  @override
+  String get repaid => 'Remboursé';
+
+  @override
+  String get notRepaid => 'Pas encore remboursé';
+
+  @override
+  String get repaymentChoose => 'Choisir l’argent reçu';
+
+  @override
+  String get nothingCameIn => 'Rien n’est arrivé depuis cet achat';
+
+  @override
+  String get repaymentPick => 'Quel argent vous a remboursé ?';
+
+  @override
+  String get notItsRepayment => 'Ce n’est pas son remboursement';
+
+  @override
+  String repaidLess(String amount) {
+    return '$amount de moins que l’achat';
+  }
+
+  @override
+  String repaidMore(String amount) {
+    return '$amount de plus que l’achat';
+  }
+
+  @override
   String get reconciledAsk => 'Changer ce que le relevé confirme ?';
 
   @override

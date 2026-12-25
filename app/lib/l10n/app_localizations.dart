@@ -2321,6 +2321,72 @@ abstract class AppLocalizations {
   /// **'Confirmée par un relevé'**
   String get reconciledNotice;
 
+  /// Chip on a purchase: someone will give this money back. Keep it short.
+  ///
+  /// In fr, this message translates to:
+  /// **'On doit me rembourser'**
+  String get expectBack;
+
+  /// A filter: the purchases whose money is expected back and has not come.
+  ///
+  /// In fr, this message translates to:
+  /// **'En attente de remboursement'**
+  String get awaited;
+
+  /// Beside a box to tick on money that came in: it is the repayment of this purchase.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rembourse : {purchase}'**
+  String repays(String purchase);
+
+  /// On a purchase: the money expected back has come. Under it, what came and when.
+  ///
+  /// In fr, this message translates to:
+  /// **'Remboursé'**
+  String get repaid;
+
+  /// On a purchase whose money is expected back.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas encore remboursé'**
+  String get notRepaid;
+
+  /// Under "not paid back yet": opens the list of what came in since.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir l’argent reçu'**
+  String get repaymentChoose;
+
+  /// Under "not paid back yet", when there is nothing to choose.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien n’est arrivé depuis cet achat'**
+  String get nothingCameIn;
+
+  /// Title of the list of what came in since a purchase.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quel argent vous a remboursé ?'**
+  String get repaymentPick;
+
+  /// Button beside what repaid a purchase: takes the link away.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce n’est pas son remboursement'**
+  String get notItsRepayment;
+
+  /// The repayment is smaller than the purchase.
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} de moins que l’achat'**
+  String repaidLess(String amount);
+
+  /// The repayment is larger than the purchase.
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} de plus que l’achat'**
+  String repaidMore(String amount);
+
   /// Title of a question.
   ///
   /// In fr, this message translates to:

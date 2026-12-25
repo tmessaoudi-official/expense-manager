@@ -67,6 +67,15 @@ class Model {
   String? note;
   String? payee;
   Set<String> tags = {};
+  // expected back, and what the user said repaid it
+  bool isExpected = false;
+  Model? repaidBy;
+
+  /// Money that came in, and is still there.
+  bool get isIncoming => !deleted && kind == 'pay' && minor > 0;
+
+  bool get isAwaited =>
+      !deleted && isExpected && !(repaidBy?.isIncoming ?? false);
 
   Iterable<Move> moves() sync* {
     if (deleted) return;
@@ -190,6 +199,9 @@ void main() {
 
 Future<void> replay(int seed) async {
   final r = Random(seed);
+  // Of its own, so that the marks and the repayments leave every other history
+  // as it was.
+  final s = Random(1000 + seed);
   final db = StoreDatabase(NativeDatabase.memory());
   addTearDown(db.close);
   final store = Store(db);
@@ -463,6 +475,9 @@ Future<void> replay(int seed) async {
     final note = pick(notes);
     final payee = 'p${r.nextInt(5)}';
     final tags = {for (var i = r.nextInt(3); i > 0; i--) 't${r.nextInt(4)}'};
+    final isMarked = before != null && before.isExpected
+        ? s.nextInt(5) > 0
+        : s.nextInt(5) < 2;
     log.add('pay ${before?.id} $a $code d$day $minor $cut $originalCode');
     final entry = Payment(
       id: before?.id,
@@ -482,6 +497,7 @@ Future<void> replay(int seed) async {
       payee: payee,
       note: note,
       tags: tags,
+      isExpectedBack: isMarked,
     );
     await refused(
       isHeld(before),
@@ -511,7 +527,10 @@ Future<void> replay(int seed) async {
       ..realised = realised
       ..note = note
       ..payee = payee
-      ..tags = tags;
+      ..tags = tags
+      // Money that came in is not expected back.
+      ..isExpected = isMarked && sign < 0;
+    if (!m.isExpected) m.repaidBy = null;
     await readFees(m, fees);
   }
 
@@ -784,6 +803,84 @@ Future<void> replay(int seed) async {
         ..minor = found - has
         ..splits = [(untracked, found - has)],
     );
+  }
+
+  // How often each way to say what repaid what was played.
+  final said = {'link': 0, 'refused': 0, 'unlink': 0, 'given': 0, 'none': 0};
+
+  /// The user says what repaid a purchase, from either side, or takes it back.
+  Future<void> repay() async {
+    final expected = [
+      for (final m in all)
+        if (!m.deleted && m.isExpected) m,
+    ];
+    final came = [
+      for (final m in all)
+        if (m.isIncoming) m,
+    ];
+    if (expected.isEmpty || came.isEmpty) return;
+    final m = expected[s.nextInt(expected.length)];
+    final by = came[s.nextInt(came.length)];
+    void count(String what) => said[what] = said[what]! + 1;
+    void free(Model by) {
+      for (final one in all) {
+        if (one.repaidBy == by) one.repaidBy = null;
+      }
+    }
+
+    switch (s.nextInt(8)) {
+      case 0 || 1:
+        count('unlink');
+        await store.repayments.unlink(m.id, changeAt(minute++));
+        m.repaidBy = null;
+      case 2:
+        count('none');
+        await store.repayments.assign(by.id, null, changeAt(minute++));
+        free(by);
+      case 3:
+        // Taken from the purchase it repaid, if there was one.
+        count('given');
+        await store.repayments.assign(by.id, m.id, changeAt(minute++));
+        free(by);
+        m.repaidBy = by;
+      case _:
+        final link = store.repayments.link(m.id, by.id, changeAt(minute++));
+        if (all.any((one) => one != m && !one.deleted && one.repaidBy == by)) {
+          count('refused');
+          await expectLater(link, throwsArgumentError);
+          return;
+        }
+        count('link');
+        await link;
+        free(by);
+        m.repaidBy = by;
+    }
+  }
+
+  /// What is still expected back, and both ends of each link.
+  Future<void> repaymentsHold() async {
+    const filter = EntryFilter(isAwaited: true);
+    final found = await store.entries.watchFound(filter, limit: 100000).first;
+    expect(
+      {for (final entry in found.entries) entry.id},
+      {
+        for (final m in all)
+          if (m.isAwaited) m.id,
+      },
+      reason: 'seed $seed after ${log.last}',
+    );
+    for (final m in all) {
+      final by = m.repaidBy;
+      if (m.deleted || by == null) continue;
+      final (there, back) = (
+        await store.repayments.watchLink(m.id).first,
+        await store.repayments.watchLink(by.id).first,
+      );
+      expect(there?.id, by.isIncoming ? by.id : null);
+      // Turned into a purchase since, it may have a repayment of its own.
+      final own = by.isAwaited || by.deleted ? null : by.repaidBy;
+      expect(back?.id, by.isIncoming ? m.id : own?.id);
+    }
   }
 
   /// A statement comes in. What it holds is confirmed when it agrees, less what
@@ -1309,6 +1406,8 @@ Future<void> replay(int seed) async {
       await table();
     }
     counts[what] = (counts[what] ?? 0) + 1;
+    if (s.nextInt(3) == 0) await repay();
+    await repaymentsHold();
     await check([1 + r.nextInt(22), 22]);
     await look();
     await statementsHold();
@@ -1323,6 +1422,7 @@ Future<void> replay(int seed) async {
   await deep();
   // A history without one of these proves less than it says.
   expect(counts.keys, hasLength(12), reason: '$counts');
+  expect(said.values, everyElement(isPositive), reason: '$said');
   expect({
     for (final held in await store.accounts.watchBalances(d(22)).first)
       if (held.count case (:final day, counted: final money))
