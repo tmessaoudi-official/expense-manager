@@ -464,6 +464,7 @@ accounts and categories it created when nothing else uses them.*
 | `left_out_count` | INTEGER | no | Rows the user left out or that could not be completed, each listed in the batch report |
 | `created_account_count` | INTEGER | no | Migration only |
 | `created_category_count` | INTEGER | no | Migration only |
+| `coverage_bp` | INTEGER | yes | `ENG-007` rule 1, as it was when the file came in. Null when the file held no money, for a `migration`, and for an import older than this column |
 
 ### Entity: ImportMerge
 

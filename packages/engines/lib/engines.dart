@@ -10,6 +10,7 @@ export 'src/fx/cost.dart';
 export 'src/fx/rate_feed.dart';
 export 'src/fx/typed_rate.dart';
 export 'src/imports/bank_label.dart';
+export 'src/imports/coverage.dart';
 export 'src/imports/duplicate_guard.dart';
 export 'src/imports/payee_finder.dart';
 export 'src/imports/source_cell.dart';

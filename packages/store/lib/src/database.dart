@@ -41,11 +41,11 @@ class StoreDatabase extends _$StoreDatabase {
   new(super.e);
 
   /// The same number, for whoever needs it before a database is open.
-  static const newestVersion = 3;
+  static const newestVersion = 4;
 
   /// Raised with every change of a table; `tool/check_store.dart` holds that.
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   /// What brings version `n` to version `n + 1`, by `n`.
   ///
@@ -120,6 +120,9 @@ class StoreDatabase extends _$StoreDatabase {
         '(transaction_id)',
       );
     },
+    3: (_) => customStatement(
+      'ALTER TABLE "import_batch" ADD COLUMN "coverage_bp" INTEGER NULL',
+    ),
   };
 
   @override

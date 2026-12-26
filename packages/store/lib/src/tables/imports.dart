@@ -70,6 +70,9 @@ class ImportBatchTable extends SyncedTable {
   IntColumn get leftOutCount => integer()();
   IntColumn get createdAccountCount => integer()();
   IntColumn get createdCategoryCount => integer()();
+
+  /// Null when the file held no money, and for a `migration`.
+  IntColumn get coverageBp => integer().nullable()();
 }
 
 /// What an import changed in a transaction that was there, so that its undo

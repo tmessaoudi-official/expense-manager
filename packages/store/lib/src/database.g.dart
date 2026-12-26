@@ -14742,6 +14742,17 @@ class $ImportBatchTableTable extends ImportBatchTable
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _coverageBpMeta = const VerificationMeta(
+    'coverageBp',
+  );
+  @override
+  late final GeneratedColumn<int> coverageBp = GeneratedColumn<int>(
+    'coverage_bp',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     householdId,
@@ -14764,6 +14775,7 @@ class $ImportBatchTableTable extends ImportBatchTable
     leftOutCount,
     createdAccountCount,
     createdCategoryCount,
+    coverageBp,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -14895,6 +14907,12 @@ class $ImportBatchTableTable extends ImportBatchTable
     } else if (isInserting) {
       context.missing(_createdCategoryCountMeta);
     }
+    if (data.containsKey('coverage_bp')) {
+      context.handle(
+        _coverageBpMeta,
+        coverageBp.isAcceptableOrUnknown(data['coverage_bp']!, _coverageBpMeta),
+      );
+    }
     return context;
   }
 
@@ -14998,6 +15016,10 @@ class $ImportBatchTableTable extends ImportBatchTable
         DriftSqlType.int,
         data['${effectivePrefix}created_category_count'],
       )!,
+      coverageBp: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}coverage_bp'],
+      ),
     );
   }
 
@@ -15051,6 +15073,9 @@ class ImportBatchRow extends DataClass implements Insertable<ImportBatchRow> {
   final int leftOutCount;
   final int createdAccountCount;
   final int createdCategoryCount;
+
+  /// Null when the file held no money, and for a `migration`.
+  final int? coverageBp;
   const ImportBatchRow({
     required this.householdId,
     required this.id,
@@ -15072,6 +15097,7 @@ class ImportBatchRow extends DataClass implements Insertable<ImportBatchRow> {
     required this.leftOutCount,
     required this.createdAccountCount,
     required this.createdCategoryCount,
+    this.coverageBp,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -15128,6 +15154,9 @@ class ImportBatchRow extends DataClass implements Insertable<ImportBatchRow> {
     map['left_out_count'] = Variable<int>(leftOutCount);
     map['created_account_count'] = Variable<int>(createdAccountCount);
     map['created_category_count'] = Variable<int>(createdCategoryCount);
+    if (!nullToAbsent || coverageBp != null) {
+      map['coverage_bp'] = Variable<int>(coverageBp);
+    }
     return map;
   }
 
@@ -15163,6 +15192,9 @@ class ImportBatchRow extends DataClass implements Insertable<ImportBatchRow> {
       leftOutCount: Value(leftOutCount),
       createdAccountCount: Value(createdAccountCount),
       createdCategoryCount: Value(createdCategoryCount),
+      coverageBp: coverageBp == null && nullToAbsent
+          ? const Value.absent()
+          : Value(coverageBp),
     );
   }
 
@@ -15196,6 +15228,7 @@ class ImportBatchRow extends DataClass implements Insertable<ImportBatchRow> {
       createdCategoryCount: serializer.fromJson<int>(
         json['createdCategoryCount'],
       ),
+      coverageBp: serializer.fromJson<int?>(json['coverageBp']),
     );
   }
   @override
@@ -15222,6 +15255,7 @@ class ImportBatchRow extends DataClass implements Insertable<ImportBatchRow> {
       'leftOutCount': serializer.toJson<int>(leftOutCount),
       'createdAccountCount': serializer.toJson<int>(createdAccountCount),
       'createdCategoryCount': serializer.toJson<int>(createdCategoryCount),
+      'coverageBp': serializer.toJson<int?>(coverageBp),
     };
   }
 
@@ -15246,6 +15280,7 @@ class ImportBatchRow extends DataClass implements Insertable<ImportBatchRow> {
     int? leftOutCount,
     int? createdAccountCount,
     int? createdCategoryCount,
+    Value<int?> coverageBp = const Value.absent(),
   }) => ImportBatchRow(
     householdId: householdId ?? this.householdId,
     id: id ?? this.id,
@@ -15267,6 +15302,7 @@ class ImportBatchRow extends DataClass implements Insertable<ImportBatchRow> {
     leftOutCount: leftOutCount ?? this.leftOutCount,
     createdAccountCount: createdAccountCount ?? this.createdAccountCount,
     createdCategoryCount: createdCategoryCount ?? this.createdCategoryCount,
+    coverageBp: coverageBp.present ? coverageBp.value : this.coverageBp,
   );
   ImportBatchRow copyWithCompanion(ImportBatchTableCompanion data) {
     return ImportBatchRow(
@@ -15310,6 +15346,9 @@ class ImportBatchRow extends DataClass implements Insertable<ImportBatchRow> {
       createdCategoryCount: data.createdCategoryCount.present
           ? data.createdCategoryCount.value
           : this.createdCategoryCount,
+      coverageBp: data.coverageBp.present
+          ? data.coverageBp.value
+          : this.coverageBp,
     );
   }
 
@@ -15335,13 +15374,14 @@ class ImportBatchRow extends DataClass implements Insertable<ImportBatchRow> {
           ..write('matchedCount: $matchedCount, ')
           ..write('leftOutCount: $leftOutCount, ')
           ..write('createdAccountCount: $createdAccountCount, ')
-          ..write('createdCategoryCount: $createdCategoryCount')
+          ..write('createdCategoryCount: $createdCategoryCount, ')
+          ..write('coverageBp: $coverageBp')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     householdId,
     id,
     createdAt,
@@ -15362,7 +15402,8 @@ class ImportBatchRow extends DataClass implements Insertable<ImportBatchRow> {
     leftOutCount,
     createdAccountCount,
     createdCategoryCount,
-  );
+    coverageBp,
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -15386,7 +15427,8 @@ class ImportBatchRow extends DataClass implements Insertable<ImportBatchRow> {
           other.matchedCount == this.matchedCount &&
           other.leftOutCount == this.leftOutCount &&
           other.createdAccountCount == this.createdAccountCount &&
-          other.createdCategoryCount == this.createdCategoryCount);
+          other.createdCategoryCount == this.createdCategoryCount &&
+          other.coverageBp == this.coverageBp);
 }
 
 class ImportBatchTableCompanion extends UpdateCompanion<ImportBatchRow> {
@@ -15410,6 +15452,7 @@ class ImportBatchTableCompanion extends UpdateCompanion<ImportBatchRow> {
   final Value<int> leftOutCount;
   final Value<int> createdAccountCount;
   final Value<int> createdCategoryCount;
+  final Value<int?> coverageBp;
   final Value<int> rowid;
   const ImportBatchTableCompanion({
     this.householdId = const Value.absent(),
@@ -15432,6 +15475,7 @@ class ImportBatchTableCompanion extends UpdateCompanion<ImportBatchRow> {
     this.leftOutCount = const Value.absent(),
     this.createdAccountCount = const Value.absent(),
     this.createdCategoryCount = const Value.absent(),
+    this.coverageBp = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ImportBatchTableCompanion.insert({
@@ -15455,6 +15499,7 @@ class ImportBatchTableCompanion extends UpdateCompanion<ImportBatchRow> {
     required int leftOutCount,
     required int createdAccountCount,
     required int createdCategoryCount,
+    this.coverageBp = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : householdId = Value(householdId),
        id = Value(id),
@@ -15492,6 +15537,7 @@ class ImportBatchTableCompanion extends UpdateCompanion<ImportBatchRow> {
     Expression<int>? leftOutCount,
     Expression<int>? createdAccountCount,
     Expression<int>? createdCategoryCount,
+    Expression<int>? coverageBp,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -15517,6 +15563,7 @@ class ImportBatchTableCompanion extends UpdateCompanion<ImportBatchRow> {
         'created_account_count': createdAccountCount,
       if (createdCategoryCount != null)
         'created_category_count': createdCategoryCount,
+      if (coverageBp != null) 'coverage_bp': coverageBp,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -15542,6 +15589,7 @@ class ImportBatchTableCompanion extends UpdateCompanion<ImportBatchRow> {
     Value<int>? leftOutCount,
     Value<int>? createdAccountCount,
     Value<int>? createdCategoryCount,
+    Value<int?>? coverageBp,
     Value<int>? rowid,
   }) {
     return ImportBatchTableCompanion(
@@ -15565,6 +15613,7 @@ class ImportBatchTableCompanion extends UpdateCompanion<ImportBatchRow> {
       leftOutCount: leftOutCount ?? this.leftOutCount,
       createdAccountCount: createdAccountCount ?? this.createdAccountCount,
       createdCategoryCount: createdCategoryCount ?? this.createdCategoryCount,
+      coverageBp: coverageBp ?? this.coverageBp,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -15646,6 +15695,9 @@ class ImportBatchTableCompanion extends UpdateCompanion<ImportBatchRow> {
     if (createdCategoryCount.present) {
       map['created_category_count'] = Variable<int>(createdCategoryCount.value);
     }
+    if (coverageBp.present) {
+      map['coverage_bp'] = Variable<int>(coverageBp.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -15675,6 +15727,7 @@ class ImportBatchTableCompanion extends UpdateCompanion<ImportBatchRow> {
           ..write('leftOutCount: $leftOutCount, ')
           ..write('createdAccountCount: $createdAccountCount, ')
           ..write('createdCategoryCount: $createdCategoryCount, ')
+          ..write('coverageBp: $coverageBp, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();

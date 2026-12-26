@@ -107,6 +107,7 @@ final class ImportRecord {
     required this.known,
     required this.completed,
     required this.leftOut,
+    required this.coverage,
   });
 
   final String id;
@@ -121,6 +122,10 @@ final class ImportRecord {
   final int known;
   final int completed;
   final int leftOut;
+
+  /// What share of the money the ledger held before, in basis points. Null when
+  /// it was not measured.
+  final int? coverage;
 }
 
 /// The files of the banks (`ENG-015`, `ENG-006`). An import is one write, and
@@ -157,8 +162,21 @@ final class ImportRepository {
           known: row.duplicateCount,
           completed: row.matchedCount,
           leftOut: row.leftOutCount,
+          coverage: row.coverageBp,
         ),
     ];
+  });
+
+  /// The last import of each account, by its identifier: how complete the
+  /// account was is what that one says (`ENG-007` rule 2).
+  Stream<Map<String, ImportRecord>> watchLatest() => watch().map((records) {
+    final latest = <String, ImportRecord>{};
+    for (final record in records) {
+      if (record.accountId case final id?) {
+        latest.putIfAbsent(id, () => record);
+      }
+    }
+    return latest;
   });
 
   /// When the file with this [sha256] came in, null when it did not or was
@@ -296,6 +314,13 @@ final class ImportRepository {
                 count((line) => line.choice is LeaveOut) + file.unreadable,
             createdAccountCount: 0,
             createdCategoryCount: 0,
+            coverageBp: coverageOf([
+              for (final (:seen, :choice) in file.lines)
+                (
+                  amount: seen.line.amount,
+                  wasThere: seen is KnownLine || choice is CompleteEntry,
+                ),
+            ]),
           ),
         );
   }

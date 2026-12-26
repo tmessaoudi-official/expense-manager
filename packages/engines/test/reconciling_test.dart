@@ -17,8 +17,8 @@ List<(Clue, String)> _clues(
 ];
 
 void main() {
-  test('the gap is what the bank says less what the ledger says', () {
-    // Vector 2 of ENG-007.
+  // The gap is what the bank says less what the ledger says.
+  test('eng_007_v_2', () {
     expect(gapBetween(stated: _of(80000), computed: _of(81240)), _of(-1240));
   });
 

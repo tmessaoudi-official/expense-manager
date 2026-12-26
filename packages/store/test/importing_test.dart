@@ -839,6 +839,54 @@ void main() {
       expect(record.known, 1);
       expect(record.completed, 1);
       expect(record.leftOut, 3);
+      // 1,00 known and 5,00 completed, out of the 28,00 that could be read.
+      expect(record.coverage, 2142);
+    });
+
+    test('counts as known what was in the account, and nothing else', () async {
+      Future<int?> last(String account) async =>
+          (await _store.imports.watchLatest().first)[account]?.coverage;
+      // Left out: the ledger had nothing of it.
+      await _save(_typed(5, -500, 'Café'));
+      await _import(
+        [_line(5, -500, 'CB CAFE'), _line(6, -1500, 'CB LEFT')],
+        answers: {1: const LeaveOut()},
+      );
+      expect(await last(_bank), 2500);
+      // Known, though the user deleted it since.
+      final entry = (await _entries()).single;
+      await _store.entries.delete(entry.id!, _change());
+      await _import([_line(5, -500, 'CB CAFE')]);
+      expect(await last(_bank), 10000);
+      // The other side of a transfer is money that this account did not have.
+      await _save(_typed(3, -20000, 'Livret'));
+      final came = [_line(4, 20000, 'VIR DE BANQUE')];
+      final seen = await _store.imports.judge(_other, came);
+      final peer = (seen.single as NewLine).peerId!;
+      await _import(came, account: _other, answers: {0: JoinTransfer(peer)});
+      expect(await last(_other), 0);
+    });
+
+    test('says how complete each account was, by its last file', () async {
+      expect(await _store.imports.watchLatest().first, isEmpty);
+      await _save(_typed(5, -500, 'Café'));
+      final first = await _import([_line(5, -500, 'CB CAFE')]);
+      await _import([_line(2, -100, 'CB A')], account: _other);
+      final second = await _import([
+        _line(5, -500, 'CB CAFE'),
+        _line(9, -1500, 'CB TABAC'),
+      ]);
+      Future<Map<String, (String, int?)>> latest() async => {
+        for (final MapEntry(:key, :value)
+            in (await _store.imports.watchLatest().first).entries)
+          key: (value.id, value.coverage),
+      };
+      final now = await latest();
+      expect(now.keys, unorderedEquals([_bank, _other]));
+      expect(now[_bank], (second, 2500));
+      expect(now[_other]?.$2, 0);
+      await _store.imports.undo(second, _change());
+      expect((await latest())[_bank], (first, 10000));
     });
   });
 
@@ -962,6 +1010,38 @@ void main() {
         expect(await _ledger(), before);
         await _store.entries.delete(typed, _change());
       }
+    });
+
+    test('keep what each bank said, whatever is done to the two', () async {
+      Future<List<Object?>> said() async => [
+        for (final row in await _rows(
+          'SELECT description_raw AS t, booked_on AS b FROM "transaction" '
+          'WHERE deleted_at IS NULL ORDER BY amount_minor',
+        ))
+          (row['t'], row['b']),
+      ];
+      final first = await _import(left);
+      await join(came, account: _other);
+      const both = [
+        ('VIR LIVRET', '2026-12-03'),
+        ('VIR DE BANQUE', '2026-12-04'),
+      ];
+      expect(await said(), both);
+      final one = await transfer();
+      await _store.entries.save([
+        Transfer(
+          id: one.id,
+          fromId: one.fromId,
+          toId: one.toId,
+          day: _day(5),
+          sent: _money(20100),
+          received: _money(20100),
+          note: 'Vacances',
+        ),
+      ], _change());
+      expect(await said(), both);
+      await _store.imports.undo(first, _change());
+      expect(await said(), [both.last]);
     });
 
     test('part with the amount the user typed since', () async {

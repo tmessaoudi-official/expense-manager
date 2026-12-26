@@ -292,7 +292,9 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
 - **Outputs:** coverage in basis points; a balance difference.
 - **Rules:**
   1. Coverage of a batch = the sum of absolute amounts of its lines that matched a transaction already present,
-     divided by the sum of absolute amounts of all its lines.
+     divided by the sum of absolute amounts of all its lines. A line that an earlier file brought was present; one that
+     could not be read has no amount, and is not counted. The share is cut to a whole basis point, so 100 % says that
+     nothing was missing.
   2. An account's coverage is that of its latest batch, shown beside the account with the batch date.
   3. Reconciling compares the computed balance on the closing date with the stated closing balance. The difference is
      the stated one less the computed one. It is shown with the unmatched lines of the period, and the user leaves out

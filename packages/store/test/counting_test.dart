@@ -68,8 +68,8 @@ void main() {
     _cash = await _account();
   });
 
-  // Vector 3 of ENG-007.
-  test('less than expected goes to untracked cash', () async {
+  // Less than expected goes to untracked cash.
+  test('eng_007_v_3', () async {
     await _pay(-6500);
     expect((await _held()).balance, _dinars(43500));
     await _count(40000);

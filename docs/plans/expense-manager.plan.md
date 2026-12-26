@@ -173,6 +173,7 @@
 - [2026-12-26 03:02] ASSUMED (review): watchLink of a deleted purchase names no repayment any more — because the other side already treated deleted as gone, found by the replay on histories 13 and 25. Alternatives: leave the difference and teach it to the replay.
 - [2026-12-26 04:16] ASSUMED (review): Two rows become one transfer only when a transfer can hold all they have: no fee, no other currency, not expected back, no repayment (ENG-006 rule 8) — because advisor() agreed to the smallest safe rule and it is reversible. Alternatives: join any two and drop what a transfer cannot hold; carry the fees over.
 - [2026-12-26 04:16] ASSUMED (review): The rows that were joined are remembered in import_merge, and undoing either file parts them before it deletes — because the undo would otherwise delete the user's own payment or the other file's line. Alternatives: a new table; refuse the undo while they are joined.
+- [2026-12-26 04:57] ASSUMED (review): Coverage (ENG-007 rule 1) counts a line that an earlier file brought as present, leaves out a line that could not be read, and is cut rather than rounded, in a new nullable column import_batch.coverage_bp — because rule 1 says "matched a transaction already present", and 100 % must mean that nothing was missing. Alternatives: count only what was typed or captured; work it out again from the entries.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -337,6 +338,10 @@ iPhone before step 1 ends (`DCN-029`).
   tags of the row that was there stay on the transfer, and on both rows once they part. A row with a fee, an amount in another currency, an amount expected back or a
   repayment is not proposed: it would lose something; nor is what a count of the cash found missing. Two things to decide: whether the user may part a transfer by hand (today only
   the undo of a file does it), and whether two rows that are both in the ledger already should be proposed too.
+- **What "already known" means in the coverage of an account** (built 2026-12-26, `ENG-007` rule 1). A line that an earlier file brought
+  counts as known, as the rule says, even when its entry was deleted since. So the same month imported again reads 100 %. A line that is
+  left out, and one that becomes a transfer with a row of another account, count as missing. The other way is to count only what
+  was typed.
 - **A bank line for a purchase that still waits for a rate.** By `ENG-006` rule 3 only an estimate can take the bank's amount, so
   the line would become a second entry. The other way is to let the bank's amount settle a purchase that waits, when its
   original amount is the same. Until this is ruled, the app asks about each such line.
@@ -537,7 +542,9 @@ whether the difference is in view above the button at text size 2.0: on the page
    deletes and undoes them, and lets the other bank's line come later. Only a new line of a file joins a row that is there: two rows
    that are both in the ledger already are not proposed (see "Needs input"). "Always call it so" needs its screen only.
    Slice 4 rests on the Excel reader that waits for a human (see "Needs input"), so it cannot be committed yet. What does not rest on
-   it goes first: how complete each account is (`CAP-006`), then `WPK-016`.
+   it goes first. How complete each account is (`CAP-006`, `ENG-007` rules 1 and 2) — **built 2026-12-26** in the store, version 4:
+   `imports.watchLatest()` gives the last import of each account with its `coverage`. The accounts page shows it with slice 4;
+   until a file can be brought in, "not measured yet" would name something nobody can do. Then `WPK-016`.
 4. *The screens* (`SCR-011`): pick a file, map its columns, preview, history and undo; "looks like a duplicate" on a typed entry.
 
 Excel files for the tests are written by LibreOffice, not by hand: a file made by the author of the reader shares its errors.
