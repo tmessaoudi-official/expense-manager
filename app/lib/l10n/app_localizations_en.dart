@@ -1505,4 +1505,55 @@ class AppLocalizationsEn extends AppLocalizations {
   String keptProposals(int kept, int all) {
     return 'Suggested categories you kept, among the latest: $kept of $all';
   }
+
+  @override
+  String get healthTitle => 'Data health';
+
+  @override
+  String get healthFine => 'Your accounts and transactions add up.';
+
+  @override
+  String get healthDaily =>
+      'The app checks this once a day, and each time you open this page.';
+
+  @override
+  String healthFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count problems in your data',
+      one: 'One problem in your data',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get healthNoRepair =>
+      'The app corrects nothing by itself. Open the transaction to check it.';
+
+  @override
+  String get healthParts => 'The parts do not add up to the total';
+
+  @override
+  String get healthCurrency => 'The currency is not that of the account';
+
+  @override
+  String get healthTransfer => 'A transfer does not have its two sides';
+
+  @override
+  String get healthRate => 'An amount was converted without a rate';
+
+  @override
+  String get healthCountable => 'A currency cannot be counted';
+
+  @override
+  String healthMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'And $count more',
+      one: 'And one more',
+    );
+    return '$_temp0';
+  }
 }

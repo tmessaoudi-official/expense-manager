@@ -4,6 +4,7 @@ import 'package:expense_manager/ui/entry/keypad.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:store/store.dart';
+import 'package:store/testing.dart';
 
 import '../ledger_fixture.dart';
 import '../phone.dart';
@@ -207,6 +208,12 @@ final List<ScreenUnderTest> _ledgerScreens = [
     ),
   ])
     _filled(name, [_transactions, ...path], ledger: fillGuesses),
+  _filled('data health', [_profile, Icons.fact_check_outlined]),
+  for (final (name, path) in <(String, List<Object>)>[
+    ('settings, something wrong', []),
+    ('data health, something wrong', [Icons.error_outline]),
+  ])
+    _filled(name, [_profile, ...path], ledger: _fillBroken),
   _filled('categories to pick', [Icons.add, Icons.apps]),
   _filled('accounts to pick', [Icons.add, Icons.account_balance_outlined]),
   _filled('tag', [Icons.add, Icons.expand_more, Icons.sell_outlined]),
@@ -379,4 +386,18 @@ Future<void> showScreen(
     ledger: screen.ledger,
   );
   await screen.open(tester);
+}
+
+/// A transfer that lost a side, and a division that lost a part.
+Future<void> _fillBroken(Store store) async {
+  await fillLedger(store);
+  await breakLedger(
+    store,
+    'UPDATE "transaction" SET deleted_at = 1 '
+    'WHERE transfer_peer_id IS NOT NULL AND amount_minor > 0',
+  );
+  await breakLedger(
+    store,
+    'UPDATE transaction_split SET deleted_at = 1 WHERE sort_order = 1',
+  );
 }

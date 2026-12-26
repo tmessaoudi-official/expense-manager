@@ -2306,6 +2306,16 @@ Future<void> replay(int seed) async {
       isEmpty,
       reason: 'a conversion without a transfer',
     );
+    // The same as the app looks at it every day: a false alarm would refuse
+    // every backup.
+    expect(
+      [
+        for (final breach in await store.health.check())
+          '${breach.broken} ${breach.entries}',
+      ],
+      isEmpty,
+      reason: 'seed $seed ${log.last}',
+    );
     // Which entries carry the mark of a file, and of which line.
     final marks = {
       for (final row in await q(

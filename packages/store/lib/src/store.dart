@@ -5,6 +5,7 @@ import 'package:store/src/repositories/category_repository.dart';
 import 'package:store/src/repositories/count_repository.dart';
 import 'package:store/src/repositories/entry_repository.dart';
 import 'package:store/src/repositories/guess_repository.dart';
+import 'package:store/src/repositories/health_repository.dart';
 import 'package:store/src/repositories/identity_repository.dart';
 import 'package:store/src/repositories/import_profile_repository.dart';
 import 'package:store/src/repositories/import_repository.dart';
@@ -34,6 +35,7 @@ final class Store {
   late final ImportRepository imports = ImportRepository(_db);
   late final ImportProfileRepository profiles = ImportProfileRepository(_db);
   late final RateRepository rates = RateRepository(_db);
+  late final HealthRepository health = HealthRepository(_db);
 
   /// Runs [writes] as one: all of them are kept, or none.
   Future<T> together<T>(Future<T> Function() writes) => _db.transaction(writes);

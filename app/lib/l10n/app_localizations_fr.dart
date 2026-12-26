@@ -1509,4 +1509,55 @@ class AppLocalizationsFr extends AppLocalizations {
   String keptProposals(int kept, int all) {
     return 'Catégories proposées et gardées, parmi les dernières : $kept sur $all';
   }
+
+  @override
+  String get healthTitle => 'État des données';
+
+  @override
+  String get healthFine => 'Vos comptes et vos opérations sont cohérents.';
+
+  @override
+  String get healthDaily =>
+      'L’application le vérifie une fois par jour, et chaque fois que vous ouvrez cette page.';
+
+  @override
+  String healthFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count anomalies dans vos données',
+      one: 'Une anomalie dans vos données',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get healthNoRepair =>
+      'L’application ne corrige rien toute seule. Ouvrez l’opération pour la vérifier.';
+
+  @override
+  String get healthParts => 'La répartition ne donne pas le total';
+
+  @override
+  String get healthCurrency => 'La devise n’est pas celle du compte';
+
+  @override
+  String get healthTransfer => 'Un virement n’a pas ses deux côtés';
+
+  @override
+  String get healthRate => 'Un montant est converti sans taux';
+
+  @override
+  String get healthCountable => 'Une devise ne peut pas être comptée';
+
+  @override
+  String healthMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Et $count autres',
+      one: 'Et une autre',
+    );
+    return '$_temp0';
+  }
 }

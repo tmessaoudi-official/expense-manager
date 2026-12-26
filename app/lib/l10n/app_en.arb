@@ -408,5 +408,16 @@
   "alwaysYes": "Always",
   "alwaysNo": "No",
   "alwaysSet": "Always {category} from now on",
-  "keptProposals": "Suggested categories you kept, among the latest: {kept} of {all}"
+  "keptProposals": "Suggested categories you kept, among the latest: {kept} of {all}",
+  "healthTitle": "Data health",
+  "healthFine": "Your accounts and transactions add up.",
+  "healthDaily": "The app checks this once a day, and each time you open this page.",
+  "healthFound": "{count, plural, one{One problem in your data} other{{count} problems in your data}}",
+  "healthNoRepair": "The app corrects nothing by itself. Open the transaction to check it.",
+  "healthParts": "The parts do not add up to the total",
+  "healthCurrency": "The currency is not that of the account",
+  "healthTransfer": "A transfer does not have its two sides",
+  "healthRate": "An amount was converted without a rate",
+  "healthCountable": "A currency cannot be counted",
+  "healthMore": "{count, plural, one{And one more} other{And {count} more}}"
 }

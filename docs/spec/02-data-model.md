@@ -53,7 +53,8 @@ These hold after every write. Each has a test, and the nightly integrity check (
 4. An account's currency never changes once it has a transaction.
 5. A stored realised amount is never recomputed from a rate. The rate is derived from the two amounts.
 6. No amount is ever converted at a rate of 1 because a rate is missing. A missing rate leaves the amount
-   `unconverted`: a purchase then has 0 as its amount, a single split, and counts for nothing.
+   `unconverted`: a purchase then has 0 as its amount, 0 in each split, and counts for nothing. It is not divided while it
+   waits; one divided before keeps the share of each split in the original currency.
 7. A `Currency` row with `is_accountable = 0` is never used by an account, a transaction or a budget line.
 8. Account balance, envelope balance, safe-to-spend, the horizon and every insight figure are computed, never
    stored as truth. Cached copies are marked as caches and can be dropped at any time.

@@ -13,6 +13,7 @@ export 'src/repositories/category_repository.dart'
 export 'src/repositories/count_repository.dart';
 export 'src/repositories/entry_repository.dart';
 export 'src/repositories/guess_repository.dart';
+export 'src/repositories/health_repository.dart';
 export 'src/repositories/identity_repository.dart';
 export 'src/repositories/import_profile_repository.dart';
 export 'src/repositories/import_repository.dart';

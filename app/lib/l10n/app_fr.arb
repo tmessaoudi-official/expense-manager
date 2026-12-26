@@ -2129,5 +2129,59 @@
         "type": "int"
       }
     }
+  },
+  "healthTitle": "État des données",
+  "@healthTitle": {
+    "description": "Settings: opens the page that says whether the ledger holds together. Also its title."
+  },
+  "healthFine": "Vos comptes et vos opérations sont cohérents.",
+  "@healthFine": {
+    "description": "The page, when nothing is wrong."
+  },
+  "healthDaily": "L’application le vérifie une fois par jour, et chaque fois que vous ouvrez cette page.",
+  "@healthDaily": {
+    "description": "Under it."
+  },
+  "healthFound": "{count, plural, one{Une anomalie dans vos données} other{{count} anomalies dans vos données}}",
+  "@healthFound": {
+    "description": "Above the settings and on the page: something does not hold together.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "healthNoRepair": "L’application ne corrige rien toute seule. Ouvrez l’opération pour la vérifier.",
+  "@healthNoRepair": {
+    "description": "The page, under the number of problems."
+  },
+  "healthParts": "La répartition ne donne pas le total",
+  "@healthParts": {
+    "description": "One kind of problem, above the entries it is about."
+  },
+  "healthCurrency": "La devise n’est pas celle du compte",
+  "@healthCurrency": {
+    "description": "One kind of problem, above the entries it is about."
+  },
+  "healthTransfer": "Un virement n’a pas ses deux côtés",
+  "@healthTransfer": {
+    "description": "One kind of problem, above the entries it is about."
+  },
+  "healthRate": "Un montant est converti sans taux",
+  "@healthRate": {
+    "description": "One kind of problem, above the entries it is about."
+  },
+  "healthCountable": "Une devise ne peut pas être comptée",
+  "@healthCountable": {
+    "description": "One kind of problem, above the entries or accounts it is about."
+  },
+  "healthMore": "{count, plural, one{Et une autre} other{Et {count} autres}}",
+  "@healthMore": {
+    "description": "Under the first hundred problems.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

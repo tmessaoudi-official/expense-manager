@@ -408,8 +408,10 @@ final class EntryRepository {
     };
     return [
       for (final row in rows)
-        if (row.transferPeerId case final peer?)
-          _transfer(row, peers[peer]!, tags, fees, conversions, rates)
+        // A leg that lost the other is shown as what it is alone: the look at
+        // the ledger tells (`ENG-014`), and the other entries stay readable.
+        if (peers[row.transferPeerId] case final peer?)
+          _transfer(row, peer, tags, fees, conversions, rates)
         else
           _payment(
             row,
@@ -677,7 +679,12 @@ final class _Writer {
       _insert(id, entry, values);
     } else {
       final before = await _existing(id, isTransfer: false);
-      await _update(before, values);
+      final isAlone = before.transferPeerId != null;
+      if (isAlone) await _forgetConversions(id);
+      await _update(
+        before,
+        isAlone ? values.copyWith(transferPeerId: const Value(null)) : values,
+      );
     }
     await _writeSplits(id, entry.splits, isNew: entry.id == null);
     await _writeTags(id, entry.tags, isNew: entry.id == null);
@@ -939,11 +946,33 @@ final class _Writer {
     final query = _db.select(_db.transactionTable)
       ..where((row) => row.id.equals(id) & row.deletedAt.isNull());
     final row = await query.getSingleOrNull();
-    if (row == null || (row.transferPeerId != null) != isTransfer) {
+    // A leg that lost the other one is shown, and changed, as an entry.
+    if (row == null || await _hasPeer(row) != isTransfer) {
       throw ArgumentError.value(id, 'id', 'no such entry to change');
     }
     return row;
   }
+
+  Future<bool> _hasPeer(TransactionRow row) async {
+    final peer = row.transferPeerId;
+    if (peer == null) return false;
+    final query = _db.select(_db.transactionTable)
+      ..where((other) => other.id.equals(peer) & other.deletedAt.isNull());
+    return await query.getSingleOrNull() != null;
+  }
+
+  Future<void> _forgetConversions(String leg) =>
+      (_db.update(_db.conversionTable)..where(
+            (row) =>
+                (row.legOutId.equals(leg) | row.legInId.equals(leg)) &
+                row.deletedAt.isNull(),
+          ))
+          .write(
+            ConversionTableCompanion(
+              deletedAt: Value(_change.at),
+              updatedAt: Value(_change.at),
+            ),
+          );
 
   /// [values] with the text the row is found by, as it will be.
   TransactionTableCompanion _findable(

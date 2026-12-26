@@ -393,16 +393,22 @@ final class AccountRepository {
   }
 
   /// What moved on each account between the day its opening balance is of and
-  /// [day], as one total.
+  /// [day], as one total. An amount in another currency than its account, which
+  /// `ENG-014` tells about, counts for nothing and marks the balance as not
+  /// complete, as a purchase without a rate does.
   Future<Map<String, _Moved>> _movedUntil(Day day) async {
     final table = _db.transactionTable;
-    final sum = table.amountMinor.sum(); // one currency: grouped by it below
-    Expression<int> count(FxStatus status) =>
-        table.id.count(filter: table.fxStatus.equalsValue(status));
-    final estimated = count(FxStatus.estimated);
-    final unconverted = count(FxStatus.unconverted);
+    final isOwn = table.currency.equalsExp(_accounts.currency);
+    final sum = table.amountMinor.sum(filter: isOwn); // one currency: isOwn
+    final estimated = table.id.count(
+      filter: table.fxStatus.equalsValue(FxStatus.estimated) & isOwn,
+    );
+    final unconverted = table.id.count(
+      filter: table.fxStatus.equalsValue(FxStatus.unconverted) | isOwn.not(),
+    );
     final isSure = table.status.equalsValue(EntryStatus.reconciled);
-    final sure = table.amountMinor.sum(filter: isSure); // one currency: as sum
+    final isOwnSure = isSure & isOwn;
+    final sure = table.amountMinor.sum(filter: isOwnSure); // one currency: own
     // All on the same side of the opening day, so any of them says which.
     final last = table.date.max();
     final isOlder =
@@ -413,7 +419,7 @@ final class AccountRepository {
             innerJoin(_accounts, _accounts.id.equalsExp(table.accountId)),
           ])
           ..addColumns([
-            table.accountId, table.currency, sum, estimated, unconverted,
+            table.accountId, _accounts.currency, sum, estimated, unconverted,
             sure, last, //
           ])
           ..where(
@@ -423,19 +429,25 @@ final class AccountRepository {
                     .equalsExp(isOlder)
                     .not(),
           )
-          ..groupBy([table.accountId, table.currency]);
+          ..groupBy([table.accountId]);
     return {
       for (final row in await query.get())
         row.read(table.accountId)!: (
           total: DayTotal(
             Day.parse(row.read(last)!),
-            Money(row.read(sum)!, Currency.of(row.read(table.currency)!)),
+            Money(
+              row.read(sum) ?? 0,
+              Currency.of(row.read(_accounts.currency)!),
+            ),
           ),
           estimated: row.read(estimated)!,
           unconverted: row.read(unconverted)!,
           reconciled: DayTotal(
             Day.parse(row.read(last)!),
-            Money(row.read(sure) ?? 0, Currency.of(row.read(table.currency)!)),
+            Money(
+              row.read(sure) ?? 0,
+              Currency.of(row.read(_accounts.currency)!),
+            ),
           ),
         ),
     };

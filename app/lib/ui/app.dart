@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:expense_manager/l10n/app_localizations.dart';
+import 'package:expense_manager/ledger/health.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/rates/rates.dart';
 import 'package:expense_manager/start/language.dart';
@@ -100,6 +101,7 @@ class _ExpenseManagerAppState extends ConsumerState<ExpenseManagerApp> {
         ? Language.system
         : choice?.value;
     if (isReady) {
+      ref.listen(dailyLookProvider, (_, _) {});
       // Once the ledger is open, then when an account has another currency.
       ref.listen(
         currenciesProvider,

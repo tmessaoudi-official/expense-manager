@@ -281,15 +281,15 @@ class EntryTile extends ConsumerWidget {
         final category = splits.length == 1
             ? categories[splits.single.categoryId]
             : null;
-        final plain = splits.length == 1
-            ? category?.nameIn(context.language) ?? texts.noCategory
-            : texts.partsCount(splits.length);
+        final plain = splits.length > 1
+            ? texts.partsCount(splits.length)
+            : category?.nameIn(context.language) ?? texts.noCategory;
         final isAuto = splits.any(
           (part) => isGuess(part.source) && !part.isConfirmed,
         );
         final name = isAuto ? texts.autoCategory(plain) : plain;
         return (
-          splits.length == 1 ? LookIcon.of(category?.icon) : LookIcon.other,
+          splits.length > 1 ? LookIcon.other : LookIcon.of(category?.icon),
           LookColour.of(category?.colour),
           payee ?? name,
           [

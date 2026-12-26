@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:expense_manager/l10n/app_localizations.dart';
+import 'package:expense_manager/ledger/health.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/start/language.dart';
 import 'package:expense_manager/ui/accounts/accounts_screen.dart';
@@ -8,6 +9,7 @@ import 'package:expense_manager/ui/categories/categories_screen.dart';
 import 'package:expense_manager/ui/categories/payees_screen.dart';
 import 'package:expense_manager/ui/form.dart';
 import 'package:expense_manager/ui/formats.dart';
+import 'package:expense_manager/ui/health_screen.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/rates/contacts_screen.dart';
 import 'package:expense_manager/ui/rates/conversions_screen.dart';
@@ -26,6 +28,16 @@ class SettingsScreen extends ConsumerWidget {
       appBar: AppBar(title: PageTitle(texts.settingsTitle)),
       body: ListView(
         children: [
+          if (ref.watch(breachesProvider).value case final count?
+              when count > 0)
+            LedgerTile(
+              leading: Icon(
+                Icons.error_outline,
+                color: Theme.of(context).colorScheme.error,
+              ),
+              title: texts.healthFound(count),
+              onTap: () => openPage(context, const HealthScreen()),
+            ),
           for (final (icon, name, page) in [
             (
               Icons.account_balance_outlined,
@@ -45,6 +57,11 @@ class SettingsScreen extends ConsumerWidget {
             (Icons.currency_exchange, texts.ratesTitle, const RatesScreen()),
             (Icons.sync_alt, texts.conversionsTitle, const ConversionsScreen()),
             (Icons.public, texts.contactsTitle, const ContactsScreen()),
+            (
+              Icons.fact_check_outlined,
+              texts.healthTitle,
+              const HealthScreen(),
+            ),
           ])
             LedgerTile(
               leading: Icon(icon),

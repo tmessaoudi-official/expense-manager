@@ -462,6 +462,33 @@ void main() {
         expect(await held(), (-200, FxStatus.estimated, december(4)));
       });
 
+      test('one divided keeps its parts while it waits, and nothing is wrong '
+          'with the ledger', () async {
+        await store.rates.keep([rate('EUR', 'TND', '4', 18)], changeAt(3));
+        await change(
+          foreign: dinars(FxStatus.estimated),
+          splits: [
+            Split(amount: Money(-150, eur), original: Money(-6000, tnd)),
+            Split(amount: Money(-100, eur), original: Money(-4000, tnd)),
+          ],
+        );
+        final fees = (await store.entries.read(id))!.fees;
+        await save(transfer(id: id, day: 5, fees: fees));
+        Future<List<(int, Money?)>> parts() async => [
+          for (final part in (await row()).splits)
+            (part.amount.minor, part.original),
+        ];
+        expect(await held(), (0, FxStatus.unconverted, null));
+        expect(await parts(), [(0, Money(-6000, tnd)), (0, Money(-4000, tnd))]);
+        expect(await store.health.check(), isEmpty);
+        await store.rates.keep([rate('EUR', 'TND', '5', 4)], changeAt(4));
+        expect(await parts(), [
+          (-120, Money(-6000, tnd)),
+          (-80, Money(-4000, tnd)),
+        ]);
+        expect(await store.health.check(), isEmpty);
+      });
+
       test('one realised is measured against the day its transfer moves '
           'to', () async {
         await store.rates.keep([

@@ -1,3 +1,4 @@
+import 'package:expense_manager/ledger/health.dart';
 import 'package:expense_manager/rates/rates.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -51,6 +52,10 @@ Future<void> runDailyTask(
   try {
     final opening = await phone.read(openingProvider.future);
     if (opening is! StoreOpened) return;
+    // First what needs nobody: it is short, and the system may stop the rest.
+    await phone.read(dailyLookProvider.future).onError<StoreFailure>((_, _) {
+      // Each step stands alone. The app looks again when it opens.
+    });
     await phone.read(rateRefresherProvider).refresh(within: within);
     await opening.store.close();
   } on Object catch (_, trace) {

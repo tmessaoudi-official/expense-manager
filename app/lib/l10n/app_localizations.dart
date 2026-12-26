@@ -2548,6 +2548,72 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Catégories proposées et gardées, parmi les dernières : {kept} sur {all}'**
   String keptProposals(int kept, int all);
+
+  /// Settings: opens the page that says whether the ledger holds together. Also its title.
+  ///
+  /// In fr, this message translates to:
+  /// **'État des données'**
+  String get healthTitle;
+
+  /// The page, when nothing is wrong.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos comptes et vos opérations sont cohérents.'**
+  String get healthFine;
+
+  /// Under it.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’application le vérifie une fois par jour, et chaque fois que vous ouvrez cette page.'**
+  String get healthDaily;
+
+  /// Above the settings and on the page: something does not hold together.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{Une anomalie dans vos données} other{{count} anomalies dans vos données}}'**
+  String healthFound(int count);
+
+  /// The page, under the number of problems.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’application ne corrige rien toute seule. Ouvrez l’opération pour la vérifier.'**
+  String get healthNoRepair;
+
+  /// One kind of problem, above the entries it is about.
+  ///
+  /// In fr, this message translates to:
+  /// **'La répartition ne donne pas le total'**
+  String get healthParts;
+
+  /// One kind of problem, above the entries it is about.
+  ///
+  /// In fr, this message translates to:
+  /// **'La devise n’est pas celle du compte'**
+  String get healthCurrency;
+
+  /// One kind of problem, above the entries it is about.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un virement n’a pas ses deux côtés'**
+  String get healthTransfer;
+
+  /// One kind of problem, above the entries it is about.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un montant est converti sans taux'**
+  String get healthRate;
+
+  /// One kind of problem, above the entries or accounts it is about.
+  ///
+  /// In fr, this message translates to:
+  /// **'Une devise ne peut pas être comptée'**
+  String get healthCountable;
+
+  /// Under the first hundred problems.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{Et une autre} other{Et {count} autres}}'**
+  String healthMore(int count);
 }
 
 class _AppLocalizationsDelegate

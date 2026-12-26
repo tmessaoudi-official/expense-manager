@@ -189,6 +189,9 @@
 - [2026-12-26 10:06] ASSUMED (review): "Always?" is asked before the message with the undo, and one undo takes back the yes and the gesture it followed (the correction, or the new entry) — because each reversible action has ten seconds of undo (05-ux 1) and the question would use them up; advisor() proposed it on 2026-12-26. Alternatives: undo the yes only.
 - [2026-12-26 10:06] ASSUMED (review): A block corrected in one tap counts as as many choices as it has parts, so "always?" can come at the first tap — because timesChosen counts parts and a block is no weaker evidence than two taps; advisor() agreed on 2026-12-26. Alternatives: count taps (in Needs input).
 - [2026-12-26 10:27] ASSUMED (review): Closing the "always?" question without an answer is not a no: it may be asked again at the next choice by hand (now RUL-002 acceptance 2) — because only a tap on "Non" says no, and a refusal is remembered for good; advisor() agreed on 2026-12-26. Alternatives: count a closed question as a no.
+- [2026-12-26 11:06] ASSUMED (review): A broken row hides nothing else: a leg that lost the other is shown and saved as an entry, and an amount in another currency than its account counts for nothing and marks the balance incomplete — because a test showed one such row made every transaction or every balance unreadable, and then nobody can mend it. Alternatives: refuse to show the ledger at all until it is mended.
+- [2026-12-26 11:06] ASSUMED (review): The ledger check looks at invariants 1, 2, 3, 6 and 7 (ENG-014 rule 2 reworded) — because 4 and 5 are about the past, which rows at rest do not hold; advisor() asked for it on 2026-12-26. Alternatives: keep a history of currencies and amounts only to check them.
+- [2026-12-26 11:31] ASSUMED (review): A purchase divided before its day changed to one without a rate keeps its parts, each at 0 (02 §1.3 invariant 6 reworded: it said a single split) — because the parts hold the shares the user typed, joining them would destroy these, and advisor() agreed on 2026-12-26. Alternatives: join the parts into one while it waits; refuse to move such a purchase to a day without a rate.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -293,10 +296,11 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 | 22 | WPK-011 Currencies | L | doing | be9112f | packages/engines/lib/src/fx/**, app/lib/rates/**, app/lib/ui/rates/** |
 | 23 | WPK-013 Search, reconciling, cash, money expected back | L | doing | c30178f | packages/store/**, app/lib/ui/accounts/** |
 | 24 | WPK-014 File import and the duplicate guard | L | doing | f119dda | packages/engines/lib/src/imports/**, packages/store/** |
-| 25 | WPK-016 Categorisation, category words, starter list | L | doing | 1596226 | packages/engines/lib/src/categories/**, app/lib/ui/entry/** |
+| 25 | WPK-016 Categorisation, category words, starter list | L | doing | a6b30a0 | packages/engines/lib/src/categories/**, app/lib/ui/entry/** |
+| 26 | WPK-018 Trust core and export | L | doing | a6b30a0 | packages/engines/lib/src/ledger/ledger_check.dart, app/lib/** |
 <!-- /progress-block -->
 
-Rows 15 to 21 are built and their acceptance tests pass on the build server. Rows 22 to 25 are built in part: what
+Rows 15 to 21 are built and their acceptance tests pass on the build server. Rows 22 to 26 are built in part: what
 they still lack is in the Handoff. They stay "doing" because 07 §2 calls a
 package done only when the user has used it on a real phone, and because of what "Needs input" lists.
 
@@ -376,6 +380,11 @@ iPhone before step 1 ends (`DCN-029`).
   waits in "to confirm".
 - **"Why this category?"** (`05-ux` 1.2). The spec said that holding a chip answers it. The app now shows the answer in one line under the
   category, always in sight. If you prefer the long press, say so: the line takes a little room.
+- **When the ledger does not hold together** (`TRU-007`). The page names what is wrong and opens the entry; it says that the app corrects
+  nothing by itself. What should it advise: check the entry, restore a backup (once there is one), or both? And `ENG-014` said a breach is
+  "logged": the app has no log, and the system's log may hold nothing of the ledger. Today the day and the number are kept in the settings.
+  To ratify, as the spec says it now: `02` §1.3 (6), a divided purchase that waits for a rate keeps its parts at 0; `ENG-014` rule 2
+  (what rows can show), rule 3 (nothing logged) and rule 5 (a broken row hides nothing else).
 - **"Always this category for this payee?"** (`RUL-002`). One tap that corrects a block of two or more entries counts as that many choices,
   so the question comes at once. The other way: count taps, and ask at the second block. In the entry form, a category that the app
   filled in and that you save as it is does not count as your choice, so nothing is asked. The other way: it counts, and the question
@@ -629,6 +638,15 @@ whether the difference is in view above the button at text size 2.0: on the page
 1. *Data health* (`ENG-014`, `TRU-007`). A pure function in `packages/engines` reads plain rows and gives the breaches, each with its
    invariant and entries; the store hands it the rows. Once a day (at the first opening and in the daily task) and on demand. The
    settings keep the day and the number found; a line at the top of the settings, and a page that opens each entry. It repairs nothing.
+   **Built 2026-12-26.** By invariant: 1, 2, 3, 6 and 7 are checked; 4 shows only as a breach of 2; 5 leaves no trace in the rows and
+   rests on tests. SQLite first picks the rows that could be wrong: on this PC, 20,000 entries take 40 ms (640 ms when every row was
+   read), 200 ms with 1,500 transfers; no phone was measured. Found on the way and mended: a transfer that lost a leg made the whole
+   list of transactions unreadable; an account that held two currencies made every balance fail, or lost its own total without a word.
+   One of 40 random histories failed on the first version of the check, and the check was
+   wrong: a purchase divided before its day changed to one without a rate waits with all its parts (`02` §1.3, 6, reworded). Known limits:
+   such a purchase cannot be saved in its form until the rate is there ("parts need a rate"), not even its note; and the page looks again
+   each time while the line in the settings keeps the look of the day, so the page can show something that the line tells tomorrow only.
+   Slice 2 looks at the ledger before each backup: keep that result too.
 2. *The backup file* (06 §9), without a screen: rows as lines per table, zip, sealed blocks, Argon2id off the main thread; read back
    into a new database. A test holds the list of the tables inside and outside; known answers; blocks moved, repeated, cut.
 3. *Restore*: the swap with its marker, killed at each step; the recovery screen offers it; `SCR-023` without the export; the reminder.

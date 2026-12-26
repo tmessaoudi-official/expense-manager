@@ -631,11 +631,18 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   rows involved.
 - **Rules:**
   1. Runs once a day in the background and on demand from Settings.
-  2. Checks invariants 1 to 7.
+  2. Checks invariants 1 to 3, 6 and 7. The rows cannot show the two others: a currency that changed on an account
+     (4) is seen as a breach of 2, and an amount that was settled and computed again (5) leaves no trace; tests hold it.
+     An estimate without a rate is a breach of 6. A conversion whose two entries are deleted is none.
   3. A breach is never repaired silently. It is shown in Settings under "Data health" with the affected
-     transaction, and logged.
+     transaction. The day of the last check and the number of breaches are kept in `Setting`; the system's log gets
+     nothing. The line goes once the ledger is whole again.
   4. A backup is refused while a breach of invariant 1, 2 or 3 is open, with the reason shown, so a damaged ledger
      is not what gets restored later.
+  5. A broken row hides nothing else. A leg that lost the other one is shown as an entry and can be saved as one or
+     deleted; an amount in another currency than its account counts for nothing, and the balance says it is not
+     complete. Each breach names an entry that can be opened, and is gone once its entries are deleted; or, for 7, an
+     account.
 - **Test vectors:**
   1. A transaction of −30,00 with splits −20,00 and −9,00 → breach of invariant 1.
   2. A transfer leg whose peer is soft-deleted → breach of invariant 3.

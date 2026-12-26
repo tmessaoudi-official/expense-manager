@@ -27,6 +27,7 @@ export 'src/ledger/entry.dart';
 export 'src/ledger/entry_filter.dart';
 export 'src/ledger/foreign.dart';
 export 'src/ledger/kinds.dart';
+export 'src/ledger/ledger_check.dart';
 export 'src/ledger/names.dart';
 export 'src/ledger/quick_categories.dart';
 export 'src/ledger/reconciling.dart';

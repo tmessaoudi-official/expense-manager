@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:expense_manager/ledger/health.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/platform/rate_client.dart';
 import 'package:expense_manager/start/daily.dart';
@@ -64,15 +65,19 @@ void main() {
   });
   tearDown(() => folder.deleteSync(recursive: true));
 
-  ProviderContainer phone({bool isInBackground = false}) => ProviderContainer(
-    overrides: [
-      ledgerFolderProvider.overrideWithValue(Future.syncValue(folder)),
-      keyVaultProvider.overrideWithValue(vault),
-      networkProvider.overrideWithValue(network),
-      clockProvider.overrideWithValue(() => testNow),
-      if (isInBackground) openerProvider.overrideWithValue(Opener.background),
-    ],
-  );
+  ProviderContainer phone({bool isInBackground = false, bool canLook = true}) =>
+      ProviderContainer(
+        overrides: [
+          if (!canLook)
+            dailyLookProvider.overrideWith((_) => throw const StoreFailure(5)),
+          ledgerFolderProvider.overrideWithValue(Future.syncValue(folder)),
+          keyVaultProvider.overrideWithValue(vault),
+          networkProvider.overrideWithValue(network),
+          clockProvider.overrideWithValue(() => testNow),
+          if (isInBackground)
+            openerProvider.overrideWithValue(Opener.background),
+        ],
+      );
 
   /// Opens the ledger as the app does, and closes it again.
   Future<void> inTheApp(Future<void> Function(Store) use) async {
@@ -95,6 +100,32 @@ void main() {
       expect([for (final rate in rates) '${rate.value}'], contains('3.3512'));
     });
   });
+
+  test('the ledger is looked at before the app is opened', () async {
+    await inTheApp(fillLedger);
+    network.answer = (_) => Completer<Response>().future;
+    await runDailyTask(
+      phone(isInBackground: true),
+      within: const Duration(milliseconds: 200),
+    );
+    await inTheApp((store) async {
+      expect(await store.settings.read('health.checked_on'), '2026-12-22');
+    });
+  });
+
+  test(
+    'the rates are asked even when the ledger cannot be looked at',
+    () async {
+      await inTheApp(fillLedger);
+      network.answer = ratesOf({'EURTND': '3.3512'}, ['2026-12-21']);
+      await runDailyTask(phone(isInBackground: true, canLook: false));
+      expect(network.asked, isNotEmpty);
+      await inTheApp((store) async {
+        final rates = await store.rates.watchOn(testDay).first;
+        expect([for (final rate in rates) '${rate.value}'], contains('3.3512'));
+      });
+    },
+  );
 
   test('without a connection the day ends quietly', () async {
     await inTheApp(fillLedger);
