@@ -100,6 +100,14 @@ final waitingProvider = StreamProvider.autoDispose<int>(
   retry: _never,
 );
 
+/// Of the last proposals the user answered, how many they kept (`RUL-004`).
+// The type of an automatically disposed provider is not exported.
+// ignore: specify_nonobvious_property_types
+final keptProvider = FutureProvider.autoDispose<({int kept, int all})>(
+  (ref) => ref.watch(storeProvider).guesses.kept(),
+  retry: _never,
+);
+
 typedef EntryList = ({int limit, String? accountId});
 
 // The type of a family is not exported.

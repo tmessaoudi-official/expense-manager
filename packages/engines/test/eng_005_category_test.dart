@@ -66,8 +66,6 @@ Categorised _find(
 (String?, CategorySource, int?) _said(Categorised found) =>
     (found.categoryId, found.source, found.confidence);
 
-/// The vectors take these names once the store applies what is found: 5 is
-/// about what the user says twice.
 void main() {
   group('the rules of the user', () {
     final sncf = _rule('a', [
@@ -80,7 +78,8 @@ void main() {
       category: 'coffee',
     );
 
-    test('ENG-005 vector 2: the first by priority wins', () {
+    // The first by priority wins.
+    test('eng_005_v_2', () {
       for (final rules in [
         [sncf, small],
         [small, sncf],
@@ -211,7 +210,8 @@ void main() {
   });
 
   group('the payee', () {
-    test('ENG-005 vector 3: four of five confirmed teach', () {
+    // Four of five confirmed teach.
+    test('eng_005_v_3', () {
       final found = _find(
         _entry(-1200),
         payeeId: 'p',
@@ -223,7 +223,8 @@ void main() {
       expect(found.isToConfirm, isTrue);
     });
 
-    test('ENG-005 vector 4: two of two minds teach nothing', () {
+    // Two of two minds teach nothing.
+    test('eng_005_v_4', () {
       final found = _find(
         _entry(-1200),
         payeeId: 'p',
@@ -248,7 +249,8 @@ void main() {
       expect(of({'a': 699, 'b': 301}), isNull);
     });
 
-    test('ENG-005 vector 9: the usual category comes before the words', () {
+    // The usual category comes before the words.
+    test('eng_005_v_9', () {
       final found = _find(
         _entry(-1200, text: 'CB PHARMACIE'),
         payeeId: 'p',
@@ -299,7 +301,8 @@ void main() {
           starter: starter ?? const {},
         );
 
-    test('ENG-005 vector 6: the history of the user', () {
+    // The history of the user.
+    test('eng_005_v_6', () {
       final found = _find(_entry(-450), words: ask('BOULANGERIE DU PORT'));
       expect(_said(found), ('bakery', CategorySource.words, 8333));
       expect(found.words, {'BOULANGERIE'});
@@ -307,7 +310,8 @@ void main() {
       expect(found.suggested, isEmpty);
     });
 
-    test('ENG-005 vector 7: the list of the app', () {
+    // The list of the app.
+    test('eng_005_v_7', () {
       final found = _find(
         _entry(-450),
         words: ask(
@@ -321,7 +325,8 @@ void main() {
       expect(found.isToConfirm, isTrue);
     });
 
-    test('ENG-005 vector 8: nobody knows, and nothing is offered', () {
+    // Nobody knows, and nothing is offered.
+    test('eng_005_v_8', () {
       final found = _find(_entry(-450), words: ask('ZXQ 4471'));
       expect(_said(found), (null, CategorySource.none, null));
       expect(found.suggested, isEmpty);
@@ -365,7 +370,8 @@ void main() {
     expect(find({'first', 'second', 'usual', 'learned'}).categoryId, isNull);
   });
 
-  test('ENG-005 vector 5: it asks the second time, and once', () {
+  // It asks the second time, and once.
+  test('eng_005_v_5', () {
     bool asks(int times, {bool wasAsked = false, String? usual}) =>
         asksForAlways(
           categoryId: 'a',

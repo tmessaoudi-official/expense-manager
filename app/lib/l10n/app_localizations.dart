@@ -2512,6 +2512,42 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Catégorie reprise du fichier importé'**
   String get whyImported;
+
+  /// Asked once the user chose the same category twice for a payee.
+  ///
+  /// In fr, this message translates to:
+  /// **'Toujours « {category} » pour {name} ?'**
+  String alwaysAsk(String category, String name);
+
+  /// Under the question.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les prochaines opérations auront cette catégorie, et les anciennes qui n’en ont pas aussi.'**
+  String get alwaysAskBody;
+
+  /// Button: yes.
+  ///
+  /// In fr, this message translates to:
+  /// **'Toujours'**
+  String get alwaysYes;
+
+  /// Button: not asked again for this category and payee.
+  ///
+  /// In fr, this message translates to:
+  /// **'Non'**
+  String get alwaysNo;
+
+  /// After yes, with an undo button.
+  ///
+  /// In fr, this message translates to:
+  /// **'Toujours {category} désormais'**
+  String alwaysSet(String category);
+
+  /// In the settings: how often the app was right, of the last hundred at most.
+  ///
+  /// In fr, this message translates to:
+  /// **'Catégories proposées et gardées, parmi les dernières : {kept} sur {all}'**
+  String keptProposals(int kept, int all);
 }
 
 class _AppLocalizationsDelegate

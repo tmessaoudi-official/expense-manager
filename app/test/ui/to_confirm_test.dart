@@ -258,6 +258,17 @@ void main() {
     await findAndTap(tester, says('Boulangerie (auto)'));
     const why = 'D’après « BOULANGERIE » dans la liste de l’application';
     expect(says(why), findsOneWidget);
+    // Heard when it changes: it may be out of sight then.
+    expect(
+      find.ancestor(
+        of: says(why),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is Semantics && (widget.properties.liveRegion ?? false),
+        ),
+      ),
+      findsOneWidget,
+    );
     await tapAndSettle(tester, chip('Courses'));
     expect(says(why), findsNothing);
     expect(find.text('Catégorie choisie par vous'), findsOneWidget);
@@ -270,6 +281,17 @@ void main() {
     await tapAndSettle(tester, find.text('Plus'));
     await findAndTap(tester, find.byIcon(Icons.call_split));
     expect(says('D’après « BOULANGERIE »'), findsOneWidget);
+    expect(find.text('Catégorie choisie par vous'), findsNothing);
+  });
+
+  testWidgets('a part that was just picked says nothing of it', (tester) async {
+    await showApp(tester, ledger: fillLedger);
+    await tapAndSettle(tester, find.byTooltip('Ajouter'));
+    await type(tester, '9');
+    await tapAndSettle(tester, chip('Courses'));
+    await tapAndSettle(tester, find.text('Plus'));
+    await findAndTap(tester, find.byIcon(Icons.call_split));
+    expect(find.text('Courses'), findsWidgets);
     expect(find.text('Catégorie choisie par vous'), findsNothing);
   });
 

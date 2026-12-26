@@ -2084,5 +2084,50 @@
   "whyImported": "Catégorie reprise du fichier importé",
   "@whyImported": {
     "description": "Why an entry has its category."
+  },
+  "alwaysAsk": "Toujours « {category} » pour {name} ?",
+  "@alwaysAsk": {
+    "description": "Asked once the user chose the same category twice for a payee.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "alwaysAskBody": "Les prochaines opérations auront cette catégorie, et les anciennes qui n’en ont pas aussi.",
+  "@alwaysAskBody": {
+    "description": "Under the question."
+  },
+  "alwaysYes": "Toujours",
+  "@alwaysYes": {
+    "description": "Button: yes."
+  },
+  "alwaysNo": "Non",
+  "@alwaysNo": {
+    "description": "Button: not asked again for this category and payee."
+  },
+  "alwaysSet": "Toujours {category} désormais",
+  "@alwaysSet": {
+    "description": "After yes, with an undo button.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "keptProposals": "Catégories proposées et gardées, parmi les dernières : {kept} sur {all}",
+  "@keptProposals": {
+    "description": "In the settings: how often the app was right, of the last hundred at most.",
+    "placeholders": {
+      "kept": {
+        "type": "int"
+      },
+      "all": {
+        "type": "int"
+      }
+    }
   }
 }

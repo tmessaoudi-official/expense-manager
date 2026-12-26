@@ -548,7 +548,9 @@ later are at feature level: a title, a phase and a short description.
 - **Acceptance:**
   1. Accepting applies the category to past uncategorised transactions of that payee, with an undo. The undo leaves what
      the user changed since. Money that came in is given no expense category, nor the reverse.
-  2. Declining is remembered; the app does not ask again for that pair.
+  2. Declining is remembered; the app does not ask again for that pair. Closing the question is not an answer.
+  3. The question comes after the correction, or after an entry whose category was picked by hand is saved. One undo then takes
+     back the answer and what it followed.
 - **Source:** research 04 §2.2
 
 ### RUL-003 — Rule editor

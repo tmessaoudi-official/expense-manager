@@ -7,7 +7,7 @@ List<String> _said(WordsAnswer answer) => [
     '${choice.categoryId} ${choice.basisPoints} ${choice.words.join('+')}',
 ];
 
-/// The vectors take these names once the store learns the words: 7 is about it.
+/// Vector 7 is about what the store counts: it is tested there.
 void main() {
   group('a category that the user archived', () {
     test('keeps its share, and is not offered', () {
@@ -72,7 +72,8 @@ void main() {
   });
 
   group('the history of the user', () {
-    test('ENG-026 vector 1: five of six are in the bakery', () {
+    // Five of six are in the bakery.
+    test('eng_026_v_1', () {
       final answer = askWords(
         categoryWords('BOULANGERIE DU PORT'),
         labels: {
@@ -87,7 +88,8 @@ void main() {
       expect(answer.source, CategorySource.words);
     });
 
-    test('ENG-026 vector 2: twice is too few to apply', () {
+    // Twice is too few to apply.
+    test('eng_026_v_2', () {
       final answer = askWords(
         {'PRESSING'},
         labels: {
@@ -99,7 +101,8 @@ void main() {
       expect(answer.source, CategorySource.words);
     });
 
-    test('ENG-026 vector 3: a word of six categories says nothing', () {
+    // A word of six categories says nothing.
+    test('eng_026_v_3', () {
       Map<String, int> of(int count) => {
         for (var i = 0; i < count; i++) 'c$i': 3,
       };
@@ -127,7 +130,8 @@ void main() {
       expect(list.choices, isEmpty);
     });
 
-    test('ENG-026 vector 8: an import of 400 rows teaches at once', () {
+    // An import of 400 rows teaches at once.
+    test('eng_026_v_8', () {
       final answer = askWords(
         categoryWords('MONOPRIX GAMBETTA'),
         labels: {
@@ -221,7 +225,8 @@ void main() {
       'ESSENCE': {'fuel'},
     };
 
-    test('ENG-026 vector 4: it speaks when the user has no history', () {
+    // It speaks when the user has no history.
+    test('eng_026_v_4', () {
       final answer = askWords(
         categoryWords('PHARMACIE CENTRALE'),
         labels: const {},
@@ -232,7 +237,8 @@ void main() {
       expect(answer.source, CategorySource.starter);
     });
 
-    test('ENG-026 vector 5: words that disagree are only offered', () {
+    // Words that disagree are only offered.
+    test('eng_026_v_5', () {
       final answer = askWords(
         categoryWords('STATION SERVICE'),
         labels: const {},
@@ -248,7 +254,8 @@ void main() {
       expect(_said(more), ['fuel 5000 STATION+ESSENCE', 'car 5000 SERVICE']);
     });
 
-    test('ENG-026 vector 6: the word of the user comes first', () {
+    // The word of the user comes first.
+    test('eng_026_v_6', () {
       final answer = askWords(
         {'PHARMACIE'},
         labels: {
@@ -280,7 +287,8 @@ void main() {
   });
 
   group('the lines of a receipt', () {
-    test('ENG-026 vector 9: what was moved three times goes there', () {
+    // What was moved three times goes there.
+    test('eng_026_v_9', () {
       final answer = askWords(
         categoryWords('COUCHES T4'),
         labels: const {},

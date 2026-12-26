@@ -8,7 +8,8 @@ void main() {
   String? of(String label, List<KnownAlias> aliases) =>
       PayeeFinder(aliases).payeeOf(label);
 
-  test('a name anywhere in the text is found', () {
+  // A name anywhere in the text is found.
+  test('eng_005_v_1', () {
     final known = [alias('carrefour', 'CARREFOUR', AliasMatch.contains)];
     expect(of('CB CARREFOUR 1234 PARIS 12/03', known), 'carrefour');
     expect(of('CB MONOPRIX 1234 PARIS 12/03', known), isNull);

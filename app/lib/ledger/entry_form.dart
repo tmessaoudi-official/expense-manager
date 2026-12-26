@@ -608,6 +608,21 @@ final class EntryForm {
     FormPart(categoryId: categoryId, isGuess: isGuess, proposal: proposal),
   );
 
+  /// The category that the user chose by hand, here and for the whole of a
+  /// purchase that says where it was. Null when they chose it before.
+  String? get pickedNow {
+    if (kind == EntryKind.transfer || parts.isNotEmpty) return null;
+    if (payee.trim().isEmpty || why.source != CategorySource.user) return null;
+    final before = switch (saved) {
+      Payment(splits: [final split]) => split,
+      _ => null,
+    };
+    final isAsBefore =
+        before?.source == CategorySource.user &&
+        before?.categoryId == categoryId;
+    return isAsBefore ? null : categoryId;
+  }
+
   /// Why [part], at [index] in the entry, has its category.
   Why whyOf(FormPart part, [int index = 0]) {
     final before = switch (saved) {

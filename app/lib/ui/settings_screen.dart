@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:expense_manager/l10n/app_localizations.dart';
+import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/start/language.dart';
 import 'package:expense_manager/ui/accounts/accounts_screen.dart';
 import 'package:expense_manager/ui/categories/categories_screen.dart';
@@ -49,6 +50,12 @@ class SettingsScreen extends ConsumerWidget {
               leading: Icon(icon),
               title: name,
               onTap: () => openPage(context, page),
+            ),
+          if (ref.watch(keptProvider).value case (:final kept, :final all)
+              when all > 0)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: WholeWords(texts.keptProposals(kept, all)),
             ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),

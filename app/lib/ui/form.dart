@@ -133,28 +133,43 @@ Future<bool> confirm(
   required String body,
   required String action,
 }) async =>
-    await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        // Large already, it grows less with the text size of the phone.
-        title: MediaQuery.withClampedTextScaling(
-          maxScaleFactor: 1.4,
-          child: Text(title),
-        ),
-        content: SingleChildScrollView(child: Text(body)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(context.texts.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(action),
-          ),
-        ],
-      ),
+    await ask(
+      context,
+      title: title,
+      body: body,
+      yes: action,
+      no: context.texts.cancel,
     ) ??
     false;
+
+/// Asks a question. Null when it was closed without an answer.
+Future<bool?> ask(
+  BuildContext context, {
+  required String title,
+  required String body,
+  required String yes,
+  required String no,
+}) => showDialog<bool>(
+  context: context,
+  builder: (context) => AlertDialog(
+    // Large already, it grows less with the text size of the phone.
+    title: MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.4,
+      child: Text(title),
+    ),
+    content: SingleChildScrollView(child: Text(body)),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(false),
+        child: Text(no),
+      ),
+      FilledButton(
+        onPressed: () => Navigator.of(context).pop(true),
+        child: Text(yes),
+      ),
+    ],
+  ),
+);
 
 /// Asks before an entry that a statement confirmed is changed. With a yes, the
 /// ledger is told that it was asked.
@@ -182,6 +197,36 @@ Future<Agreement> agreeToChange(
     action: texts.reconciledChange,
   );
   return (isGiven: isGiven, evenReconciled: isGiven);
+}
+
+/// Does something to categories, and asks first when a statement holds one of
+/// the entries. Null when it was not done.
+Future<Categorisation?> sayOfCategories(
+  BuildContext context,
+  Future<Categorisation> Function({required bool evenReconciled}) change,
+) async {
+  Categorisation? said;
+  var isHeld = false;
+  await tryToSave(context, () async {
+    try {
+      said = await change(evenReconciled: false);
+    } on EntryReconciled {
+      isHeld = true;
+    }
+  });
+  if (!isHeld || !context.mounted) return said;
+  final texts = context.texts;
+  final isGiven = await confirm(
+    context,
+    title: texts.reconciledAsk,
+    body: texts.guessAskBody,
+    action: texts.reconciledChange,
+  );
+  if (!isGiven || !context.mounted) return null;
+  await tryToSave(context, () async {
+    said = await change(evenReconciled: true);
+  });
+  return said;
 }
 
 /// Deletes an entry and offers to bring it back. False when it is still there.

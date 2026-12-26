@@ -1484,4 +1484,29 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get whyImported => 'Catégorie reprise du fichier importé';
+
+  @override
+  String alwaysAsk(String category, String name) {
+    return 'Toujours « $category » pour $name ?';
+  }
+
+  @override
+  String get alwaysAskBody =>
+      'Les prochaines opérations auront cette catégorie, et les anciennes qui n’en ont pas aussi.';
+
+  @override
+  String get alwaysYes => 'Toujours';
+
+  @override
+  String get alwaysNo => 'Non';
+
+  @override
+  String alwaysSet(String category) {
+    return 'Toujours $category désormais';
+  }
+
+  @override
+  String keptProposals(int kept, int all) {
+    return 'Catégories proposées et gardées, parmi les dernières : $kept sur $all';
+  }
 }

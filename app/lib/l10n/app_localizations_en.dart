@@ -1480,4 +1480,29 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get whyImported => 'Category taken from the imported file';
+
+  @override
+  String alwaysAsk(String category, String name) {
+    return 'Always “$category” for $name?';
+  }
+
+  @override
+  String get alwaysAskBody =>
+      'The next transactions will have this category, and so will the past ones without any.';
+
+  @override
+  String get alwaysYes => 'Always';
+
+  @override
+  String get alwaysNo => 'No';
+
+  @override
+  String alwaysSet(String category) {
+    return 'Always $category from now on';
+  }
+
+  @override
+  String keptProposals(int kept, int all) {
+    return 'Suggested categories you kept, among the latest: $kept of $all';
+  }
 }

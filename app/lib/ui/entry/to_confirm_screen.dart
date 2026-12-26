@@ -1,6 +1,7 @@
 import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/start/start.dart';
+import 'package:expense_manager/ui/entry/always.dart';
 import 'package:expense_manager/ui/entry/pickers.dart';
 import 'package:expense_manager/ui/entry/why.dart';
 import 'package:expense_manager/ui/form.dart';
@@ -130,18 +131,35 @@ class _GuessCard extends ConsumerWidget {
     );
   }
 
-  Future<void> _confirm(BuildContext context, WidgetRef ref) {
-    final guesses = ref.read(storeProvider).guesses;
-    return _say(
+  Future<void> _confirm(BuildContext context, WidgetRef ref) async {
+    // Read now: this block is gone once it is answered.
+    final messenger = undoMessenger(context);
+    final texts = context.texts;
+    final (guesses, change) = (
+      ref.read(storeProvider).guesses,
+      ref.read(changeProvider),
+    );
+    final said = await sayOfCategories(
       context,
-      ref,
-      (change, {required evenReconciled}) => guesses.confirm(guess, change),
-      done: context.texts.guessConfirmed,
+      ({required evenReconciled}) => guesses.confirm(guess, change()),
+    );
+    // A second tap finds nothing left to say, and leaves the undo of the first.
+    if (said == null || said.count == 0) return;
+    offerUndo(
+      messenger,
+      texts,
+      done: texts.guessConfirmed(said.count),
+      onUndo: () => guesses.undo(said, change()),
     );
   }
 
   Future<void> _change(BuildContext context, WidgetRef ref) async {
-    final guesses = ref.read(storeProvider).guesses;
+    final asker = AlwaysAsker(context, ref);
+    final texts = context.texts;
+    final (guesses, change) = (
+      ref.read(storeProvider).guesses,
+      ref.read(changeProvider),
+    );
     final picked = await pickCategory(
       context,
       kinds: category.kind == CategoryKind.income
@@ -152,69 +170,23 @@ class _GuessCard extends ConsumerWidget {
     );
     if (picked == null || !context.mounted) return;
     if (picked == guess.categoryId) return await _confirm(context, ref);
-    await _say(
+    final said = await sayOfCategories(
       context,
-      ref,
-      (change, {required evenReconciled}) => guesses.correct(
+      ({required evenReconciled}) => guesses.correct(
         guess,
         picked,
-        change,
+        change(),
         evenReconciled: evenReconciled,
       ),
-      done: context.texts.guessChanged,
     );
-  }
-
-  /// Does what the user said, and offers to take it back. What a statement
-  /// holds is asked about first.
-  Future<void> _say(
-    BuildContext context,
-    WidgetRef ref,
-    Future<Categorisation> Function(
-      Change change, {
-      required bool evenReconciled,
-    })
-    action, {
-    required String Function(int count) done,
-  }) async {
-    final messenger = undoMessenger(context);
-    final texts = context.texts;
-    // Read now: this block is gone once it is answered.
-    final (guesses, change) = (
-      ref.read(storeProvider).guesses,
-      ref.read(changeProvider),
-    );
-    Categorisation? said;
-    var isHeld = false;
-    var isSaved = await tryToSave(context, () async {
-      try {
-        said = await action(change(), evenReconciled: false);
-      } on EntryReconciled {
-        isHeld = true;
-      }
-    });
-    if (isHeld) {
-      if (!context.mounted ||
-          !await confirm(
-            context,
-            title: texts.reconciledAsk,
-            body: texts.guessAskBody,
-            action: texts.reconciledChange,
-          ) ||
-          !context.mounted) {
-        return;
-      }
-      isSaved = await tryToSave(context, () async {
-        said = await action(change(), evenReconciled: true);
-      });
-    }
-    // A second tap finds nothing left to say, and leaves the undo of the first.
-    if (!isSaved || said == null || said!.count == 0) return;
-    offerUndo(
-      messenger,
-      texts,
-      done: done(said!.count),
-      onUndo: () => guesses.undo(said!, change()),
+    if (said == null || said.count == 0) return;
+    await asker.after(
+      (
+        done: texts.guessChanged(said.count),
+        undo: () => guesses.undo(said, change()),
+      ),
+      payeeId: guess.payeeId,
+      categoryId: picked,
     );
   }
 }

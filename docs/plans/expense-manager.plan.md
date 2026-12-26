@@ -186,6 +186,9 @@
 - [2026-12-26 08:21] ASSUMED (review): What a payee had before still fills the form first, even after one use (CAP-001 acceptance 3); the words are asked only when that says nothing — because the new answer needs two confirmed uses (ENG-005 rule 5) and would take away what works today; advisor() agreed on 2026-12-26. Alternatives: only the engine.
 - [2026-12-26 09:02] ASSUMED (review): "Why this category?" is one line under the category, always in sight, in the place of holding a chip (05-ux 1.2) — because a long press has nothing that shows it exists and is hard to find with a screen reader; advisor() agreed with the line on 2026-12-26. Alternatives: hold a chip.
 - [2026-12-26 09:15] ASSUMED (review): When one block holds guesses of several reasons, it says that of the newest only; an entry says its own — because SCR-008 asks for one line; advisor() agreed on 2026-12-26. Alternatives: list each reason.
+- [2026-12-26 10:06] ASSUMED (review): "Always?" is asked before the message with the undo, and one undo takes back the yes and the gesture it followed (the correction, or the new entry) — because each reversible action has ten seconds of undo (05-ux 1) and the question would use them up; advisor() proposed it on 2026-12-26. Alternatives: undo the yes only.
+- [2026-12-26 10:06] ASSUMED (review): A block corrected in one tap counts as as many choices as it has parts, so "always?" can come at the first tap — because timesChosen counts parts and a block is no weaker evidence than two taps; advisor() agreed on 2026-12-26. Alternatives: count taps (in Needs input).
+- [2026-12-26 10:27] ASSUMED (review): Closing the "always?" question without an answer is not a no: it may be asked again at the next choice by hand (now RUL-002 acceptance 2) — because only a tap on "Non" says no, and a refusal is remembered for good; advisor() agreed on 2026-12-26. Alternatives: count a closed question as a no.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -290,7 +293,7 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 | 22 | WPK-011 Currencies | L | doing | be9112f | packages/engines/lib/src/fx/**, app/lib/rates/**, app/lib/ui/rates/** |
 | 23 | WPK-013 Search, reconciling, cash, money expected back | L | doing | c30178f | packages/store/**, app/lib/ui/accounts/** |
 | 24 | WPK-014 File import and the duplicate guard | L | doing | f119dda | packages/engines/lib/src/imports/**, packages/store/** |
-| 25 | WPK-016 Categorisation, category words, starter list | L | doing | e492bf3 | packages/engines/lib/src/categories/** |
+| 25 | WPK-016 Categorisation, category words, starter list | L | doing | 1596226 | packages/engines/lib/src/categories/**, app/lib/ui/entry/** |
 <!-- /progress-block -->
 
 Rows 15 to 21 are built and their acceptance tests pass on the build server. Rows 22 to 25 are built in part: what
@@ -373,6 +376,10 @@ iPhone before step 1 ends (`DCN-029`).
   waits in "to confirm".
 - **"Why this category?"** (`05-ux` 1.2). The spec said that holding a chip answers it. The app now shows the answer in one line under the
   category, always in sight. If you prefer the long press, say so: the line takes a little room.
+- **"Always this category for this payee?"** (`RUL-002`). One tap that corrects a block of two or more entries counts as that many choices,
+  so the question comes at once. The other way: count taps, and ask at the second block. In the entry form, a category that the app
+  filled in and that you save as it is does not count as your choice, so nothing is asked. The other way: it counts, and the question
+  comes at the second entry with the same shop.
 - **A guess for money that comes in**: when an entry with a proposed expense category becomes an income, the proposal goes. It could
   still be offered as a chip, for a refund from that shop.
 - **`rule`, the table of the user's own rules** (`RUL-001`, `WPK-016`). The engine is built. Nothing writes a rule before the editor of
@@ -611,7 +618,11 @@ whether the difference is in view above the button at text size 2.0: on the page
    *"To confirm"* (`SCR-008`) — **built 2026-12-26**: one block for each payee or text of the bank, with its reason; one tap confirms
    it, another category corrects it, both with undo; a banner over the transactions, "(auto)" in the list, and one line that says why
    under the category of an entry. The captured payments of that page come with `WPK-024`. An imported entry does not show
-   the text of the bank yet (`SCR-007`): that comes with the import screens. Then *"always?"*, how many proposals were kept, and the vectors.
+   the text of the bank yet (`SCR-007`): that comes with the import screens. *"Always?"* — **built 2026-12-26**: asked after the second
+   choice by hand, in "to confirm" and after an entry is saved; the settings say how many of the last proposals were kept. `ENG-005`
+   and `ENG-026` are on the list of built engines: every vector runs. Not built: the rules of the user in the ledger (the table waits
+   for an answer in "Needs input"), the "More options" of rule 9 that opens a rule, and the lines of receipts (`WPK-017`).
+   Known fault: the line in the settings does not follow an undo that is tapped there. It is the next thing to mend.
 
 `cleanLabel` and `placeWords` are not to be changed for this: the mark of each line that was imported rests on the first.
 

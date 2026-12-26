@@ -402,5 +402,11 @@
   "whyLearned": "From your transactions at the same place",
   "whyWords": "From “{words}” in your transactions",
   "whyStarter": "From “{words}” in the app’s list",
-  "whyImported": "Category taken from the imported file"
+  "whyImported": "Category taken from the imported file",
+  "alwaysAsk": "Always “{category}” for {name}?",
+  "alwaysAskBody": "The next transactions will have this category, and so will the past ones without any.",
+  "alwaysYes": "Always",
+  "alwaysNo": "No",
+  "alwaysSet": "Always {category} from now on",
+  "keptProposals": "Suggested categories you kept, among the latest: {kept} of {all}"
 }

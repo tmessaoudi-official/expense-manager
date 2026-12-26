@@ -188,6 +188,14 @@ final List<ScreenUnderTest> _ledgerScreens = [
     ('transactions to confirm', []),
     ('an entry the app gave a category', [Icons.bakery_dining_outlined]),
     ('to confirm', [Icons.auto_awesome_outlined]),
+    (
+      'settings, proposals kept',
+      [Icons.auto_awesome_outlined, FilledButton, BackButton, _profile],
+    ),
+    (
+      'always this category',
+      [Icons.auto_awesome_outlined, TextButton, Icons.home_outlined],
+    ),
   ])
     _filled(name, [_transactions, ...path], ledger: fillGuesses),
   _filled('categories to pick', [Icons.add, Icons.apps]),

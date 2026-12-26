@@ -8,6 +8,7 @@ import 'package:expense_manager/ledger/places.dart';
 import 'package:expense_manager/rates/rates.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/accounts/account_form.dart';
+import 'package:expense_manager/ui/entry/always.dart';
 import 'package:expense_manager/ui/entry/keypad.dart';
 import 'package:expense_manager/ui/entry/parts_screen.dart';
 import 'package:expense_manager/ui/entry/pickers.dart';
@@ -354,6 +355,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     if (isSaving) return;
     final form = _form!;
     final messenger = undoMessenger(context);
+    final asker = AlwaysAsker(context, ref);
     final texts = context.texts;
     final (store, change, memory) = (
       ref.read(storeProvider),
@@ -409,13 +411,31 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
       withdrawUndo(messenger, form.saved!.id!);
     } else {
       memory.rememberUse(form).ignore();
-      offerUndo(
-        messenger,
-        texts,
-        done: texts.entrySaved,
-        entryId: id,
-        onUndo: () => store.entries.delete(id, change()),
-      );
+    }
+    final picked = form.pickedNow;
+    await asker.after(
+      isNew
+          ? (
+              done: texts.entrySaved,
+              undo: () => store.entries.delete(id, change()),
+            )
+          : (done: null, undo: null),
+      payeeId: picked == null ? null : await _payeeNamed(store, form.payee),
+      categoryId: picked ?? '',
+      entryId: id,
+    );
+  }
+
+  static Future<String?> _payeeNamed(Store store, String name) async {
+    try {
+      final folded = foldName(name);
+      return (await store.payees.watch().first)
+          .where((payee) => foldName(payee.name) == folded)
+          .firstOrNull
+          ?.id;
+    } on StoreFailure {
+      // The entry is saved: nothing more is asked about it.
+      return null;
     }
   }
 

@@ -368,7 +368,8 @@ void main() {
   });
 
   group('the count of the words', () {
-    test('ENG-026 vector 7: each part of a purchase counts', () async {
+    // Each part of a purchase counts.
+    test('eng_026_v_7', () async {
       await _typed(
         'Monoprix Gambetta',
         null,
