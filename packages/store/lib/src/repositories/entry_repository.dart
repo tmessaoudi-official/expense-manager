@@ -6,6 +6,7 @@ import 'package:store/src/repositories/account_repository.dart';
 import 'package:store/src/repositories/rate_repository.dart';
 import 'package:store/src/repositories/search.dart';
 import 'package:store/src/repositories/settling.dart';
+import 'package:store/src/whole_json.dart';
 
 /// An entry that cannot be saved. The forms find out before; this is the last
 /// guard, for every way in.
@@ -150,9 +151,10 @@ final class EntryRepository {
   /// Whether a statement holds the entry, or a part of it: a leg of a transfer,
   /// what was taken for it.
   Future<bool> isReconciled(String id) =>
-      _db.transaction(() => _isOnStatement([id]));
+      _db.transaction(() => isAnyReconciled([id]));
 
-  Future<bool> _isOnStatement(List<String> ids) async {
+  /// Whether one of [ids] [isReconciled].
+  Future<bool> isAnyReconciled(List<String> ids) async {
     if (ids.isEmpty) return false;
     final rows = await _in(
       ids,
@@ -229,7 +231,7 @@ final class EntryRepository {
     bool evenReconciled = false,
   }) => _db.transaction(() async {
     if (!evenReconciled &&
-        await _isOnStatement([for (final entry in entries) ?entry.id])) {
+        await isAnyReconciled([for (final entry in entries) ?entry.id])) {
       throw const EntryReconciled();
     }
     final writer = _Writer(_db, change, await _db.household());
@@ -272,7 +274,7 @@ final class EntryRepository {
       )..where((row) => row.id.isIn(some) & row.deletedAt.isNull())).get(),
     );
     if (!evenReconciled &&
-        await _isOnStatement([for (final row in rows) row.id])) {
+        await isAnyReconciled([for (final row in rows) row.id])) {
       throw const EntryReconciled();
     }
     await _mark(rows, was: null, becomes: change.at, at: change.at);
@@ -519,6 +521,8 @@ final class EntryRepository {
             memo: split.memo,
             source: split.categorySource,
             confidence: split.confidenceBp,
+            evidence: readTexts(split.evidence),
+            isConfirmed: split.confirmedAt != null,
           ),
       ],
       payee: payees[row.payeeId],
@@ -1043,39 +1047,49 @@ final class _Writer {
       )
       ..orderBy([(row) => OrderingTerm(expression: row.sortOrder)]);
     final before = isNew ? const <TransactionSplitRow>[] : await query.get();
+    final known = _pair(before, splits);
+    final spare = [...before.where((row) => !known.contains(row))];
     for (final (index, split) in splits.indexed) {
+      final source = split.categoryId == null
+          ? CategorySource.none
+          : split.source;
       final values = TransactionSplitTableCompanion(
         categoryId: Value(split.categoryId),
         amountMinor: Value(split.amount.minor),
         originalAmountMinor: Value(split.original?.minor),
         memo: Value(_text(split.memo)),
-        categorySource: Value(
-          split.categoryId == null ? CategorySource.none : split.source,
-        ),
-        // Not said is not changed: a form does not know the number.
+        categorySource: Value(source),
+        // Not said is not changed: a form knows neither.
         confidenceBp: Value.absentIfNull(split.confidence),
+        evidence: Value.absentIfNull(writeTexts(split.evidence)),
         sortOrder: Value(index),
         updatedAt: Value(_change.at),
       );
-      if (index < before.length) {
-        final row = before[index];
-        final isSame =
-            row.categoryId == split.categoryId &&
-            row.categorySource == values.categorySource.value;
+      final row = known[index];
+      final isSame =
+          row != null &&
+          row.categoryId == split.categoryId &&
+          row.categorySource == source;
+      // How sure the app was, and the user's word, were about another one. What
+      // it proposed stays, to know how often it was right.
+      final said = isSame
+          ? values
+          : values.copyWith(
+              confidenceBp: Value(split.confidence),
+              evidence: Value(writeTexts(split.evidence)),
+              confirmedAt: const Value(null),
+              proposedCategoryId: Value(
+                isGuess(source) ? split.categoryId : row?.proposedCategoryId,
+              ),
+            );
+      final target = row ?? (spare.isEmpty ? null : spare.removeAt(0));
+      if (target != null) {
         await (_db.update(
           table,
-        )..where((other) => other.id.equals(row.id))).write(
-          // How sure the app was, and the user's word, were about another one.
-          isSame
-              ? values
-              : values.copyWith(
-                  confidenceBp: Value(split.confidence),
-                  confirmedAt: const Value(null),
-                ),
-        );
+        )..where((other) => other.id.equals(target.id))).write(said);
       } else {
         _newSplits.add(
-          values.copyWith(
+          said.copyWith(
             id: Value(_change.newId()),
             householdId: Value(_household),
             createdAt: Value(_change.at),
@@ -1084,7 +1098,7 @@ final class _Writer {
         );
       }
     }
-    for (final row in before.skip(splits.length)) {
+    for (final row in spare) {
       await (_db.update(
         table,
       )..where((other) => other.id.equals(row.id))).write(
@@ -1094,6 +1108,36 @@ final class _Writer {
         ),
       );
     }
+  }
+
+  /// The row that each of [splits] was before, null when it is a new part. A
+  /// part that moved is known by its category. The others are the corrected
+  /// ones, when there are as many parts as there were.
+  static List<TransactionSplitRow?> _pair(
+    List<TransactionSplitRow> before,
+    List<Split> splits,
+  ) {
+    final found = List<TransactionSplitRow?>.filled(splits.length, null);
+    for (final isSame in <bool Function(int, int)>[
+      (index, at) =>
+          index == at &&
+          before[at].categoryId == splits[index].categoryId &&
+          before[at].categorySource == splits[index].source,
+      (index, at) =>
+          before[at].categoryId == splits[index].categoryId &&
+          before[at].categorySource == splits[index].source,
+      (index, at) => before[at].categoryId == splits[index].categoryId,
+      (index, at) => index == at && before.length == splits.length,
+    ]) {
+      for (var index = 0; index < splits.length; index++) {
+        for (var at = 0; at < before.length && found[index] == null; at++) {
+          if (!found.contains(before[at]) && isSame(index, at)) {
+            found[index] = before[at];
+          }
+        }
+      }
+    }
+    return found;
   }
 
   Future<void> _writeTags(

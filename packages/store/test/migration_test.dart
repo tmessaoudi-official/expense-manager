@@ -69,6 +69,48 @@ void main() {
     });
   }
 
+  test('version 5 knows what a category was, and what was guessed', () async {
+    final db = raw.sqlite3.openInMemory();
+    addTearDown(db.close);
+    creation(schemas[4]!).forEach(db.execute);
+    const part = '0198c0de-0000-7000-8000-000000000071';
+    const id = '0198c0de-0000-7000-8000-000000000030';
+    db
+      ..execute(samples(4))
+      ..execute(
+        "UPDATE transaction_split SET category_source = 'words', "
+        "category_id = '$id' WHERE id = '$part'",
+      )
+      ..userVersion = 4;
+    final store = StoreDatabase(
+      NativeDatabase.opened(db, closeUnderlyingOnClose: false),
+    );
+    addTearDown(store.close);
+    await store.customSelect('SELECT 1').get();
+    expect(
+      [
+        for (final row in db.select(
+          'SELECT name_key, seed_key FROM category ORDER BY id',
+        ))
+          (row['name_key'], row['seed_key']),
+      ],
+      [
+        ('food', 'food'),
+        (null, null),
+        ('other.uncategorised', 'other.uncategorised'),
+      ],
+    );
+    expect(
+      [
+        for (final row in db.select(
+          'SELECT proposed_category_id AS p FROM transaction_split ORDER BY id',
+        ))
+          row['p'],
+      ],
+      [null, id, null],
+    );
+  });
+
   group('the harness notices', () {
     Future<List<String>> after(
       Future<void> Function(StoreDatabase db, Migrator migrator) step,

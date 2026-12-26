@@ -66,12 +66,16 @@ Future<String> _typed(
 ], _change())).single;
 
 /// The entries that [labels] became, in their order, each of another amount.
-Future<List<Payment>> _import(List<String> labels, {int sign = -1}) async {
+Future<List<Payment>> _import(
+  List<String> labels, {
+  int sign = -1,
+  int daysAgo = 3,
+}) async {
   final verdicts = await _store.imports.judge(_bank, [
     for (final (i, label) in labels.indexed)
       StatementLine(
         line: i,
-        day: today.addDays(-3),
+        day: today.addDays(-daysAgo),
         amount: _money(sign * (7000 + 100 * _files + i)),
         label: label,
       ),
@@ -526,6 +530,687 @@ void main() {
           {_id('groceries'): 1},
         ],
       );
+    });
+  });
+
+  group('the word of the user', () {
+    Future<List<Guess>> waiting() => _store.guesses.watch().first;
+
+    Future<void> confirmAll() async {
+      for (final guess in await waiting()) {
+        await _store.guesses.confirm(guess, _change());
+      }
+    }
+
+    test('what was found waits, the most frequent first', () async {
+      await bakers();
+      for (var i = 0; i < 3; i++) {
+        await _typed('Chez Léa', 'restaurants');
+      }
+      await _store.payees.claim(
+        await _payee('Chez Léa'),
+        'CB LEA SARL',
+        _change(),
+      );
+      await _import(['CB BOULANGERIE X 12/12', 'ZXQ 4471']);
+      await _import(['CB LEA SARL 14/12', 'CB LEA SARL 15/12']);
+      final (first, second) = switch (await waiting()) {
+        [final one, final two] => (one, two),
+        final other => fail('${other.length} groups'),
+      };
+      expect((first.payee, first.count), ('Chez Léa', 2));
+      expect(first.categoryId, _id('restaurants'));
+      expect(first.source, CategorySource.learned);
+      expect(first.confidence, 10000);
+      expect((second.payee, second.label), (null, 'BOULANGERIE X'));
+      expect(second.words, {'BOULANGERIE'});
+      expect((second.categoryId, second.count), (_id('groceries'), 1));
+      expect(await _store.guesses.count().first, 3);
+    });
+
+    test('one payee is one group, whatever the bank wrote', () async {
+      for (var i = 0; i < 3; i++) {
+        await _typed('Chez Léa', 'restaurants');
+      }
+      final id = await _payee('Chez Léa');
+      await _store.payees.claim(id, 'CB LEA SARL', _change());
+      await _store.payees.claim(id, 'CB LEA PLAGE', _change());
+      await _import(['CB LEA SARL 14/12', 'CB LEA PLAGE 15/12']);
+      expect((await waiting()).single.count, 2);
+    });
+
+    test('the reason shown is the one of the newest', () async {
+      await bakers();
+      await _import(['CB BOULANGERIE X']);
+      await _typed('Autre', 'groceries', text: 'CB BOULANGERIE Z');
+      await _import(['CB BOULANGERIE X'], daysAgo: 9);
+      final guess = (await waiting()).single;
+      expect((guess.count, guess.confidence), (2, 8333));
+    });
+
+    test('confirmed, it teaches and waits no more, until the undo', () async {
+      await bakers();
+      final entry = (await _import(['CB BOULANGERIE X'])).single;
+      expect(entry.splits.single.isConfirmed, isFalse);
+      final done = await _store.guesses.confirm(
+        (await waiting()).single,
+        _change(),
+      );
+      expect(await waiting(), isEmpty);
+      expect(await _hits('BOULANGERIE'), {'groceries': 6, 'restaurants': 1});
+      final read = await _read(entry.id!);
+      expect(read.splits.single.isConfirmed, isTrue);
+      expect(_said(read), ('groceries', CategorySource.words, 8333));
+      await _store.guesses.undo(done, _change());
+      expect(await waiting(), hasLength(1));
+      expect(await _hits('BOULANGERIE'), {'groceries': 5, 'restaurants': 1});
+    });
+
+    test('corrected, the group is what the user said', () async {
+      await bakers();
+      final entries = [
+        ...await _import(['CB BOULANGERIE X 11/12', 'CB BOULANGERIE X 12/12']),
+      ];
+      final done = await _store.guesses.correct(
+        (await waiting()).single,
+        _id('restaurants'),
+        _change(),
+      );
+      for (final entry in entries) {
+        expect(_said(await _read(entry.id!)), (
+          'restaurants',
+          CategorySource.user,
+          null,
+        ));
+      }
+      expect(await waiting(), isEmpty);
+      final said = (await _read(entries.first.id!)).splits.single;
+      expect(said.evidence, isEmpty);
+      expect(await _hits('BOULANGERIE'), {'groceries': 5, 'restaurants': 3});
+      await _store.guesses.undo(done, _change());
+      final back = await _read(entries.first.id!);
+      expect(_said(back), ('groceries', CategorySource.words, 8333));
+      expect(back.splits.single.evidence, {'BOULANGERIE'});
+      expect((await waiting()).single.count, 2);
+    });
+
+    test('an undo leaves what the user changed since', () async {
+      await bakers();
+      final [one, two] = await _import([
+        'CB BOULANGERIE X 11/12',
+        'CB BOULANGERIE X 12/12',
+      ]);
+      final done = await _store.guesses.correct(
+        (await waiting()).single,
+        _id('restaurants'),
+        _change(),
+      );
+      await _typed('Chez Léa', 'pharmacy', id: one.id);
+      await _store.guesses.undo(done, _change());
+      expect(_said(await _read(one.id!)).$1, 'pharmacy');
+      expect(_said(await _read(two.id!)).$1, 'groceries');
+    });
+
+    test('an undo follows a category that was merged since', () async {
+      await bakers();
+      final entry = (await _import(['CB BOULANGERIE X'])).single;
+      final done = await _store.guesses.correct(
+        (await waiting()).single,
+        _id('restaurants'),
+        _change(),
+      );
+      for (final (from, into) in [
+        ('groceries', 'bakery'),
+        ('bakery', 'coffee'),
+      ]) {
+        await _store.categories.merge(
+          from: _id(from),
+          into: _id(into),
+          change: _change(),
+        );
+      }
+      await _store.guesses.undo(done, _change());
+      expect(_said(await _read(entry.id!)).$1, 'coffee');
+      // What was proposed is that one too.
+      await confirmAll();
+      expect(await _store.guesses.kept(), (kept: 1, all: 1));
+    });
+
+    test('an undo knows what it said under another name', () async {
+      await bakers();
+      final entry = (await _import(['CB BOULANGERIE X'])).single;
+      final done = await _store.guesses.correct(
+        (await waiting()).single,
+        _id('coffee'),
+        _change(),
+      );
+      await _store.categories.merge(
+        from: _id('coffee'),
+        into: _id('bakery'),
+        change: _change(),
+      );
+      await _store.guesses.undo(done, _change());
+      expect(_said(await _read(entry.id!)).$1, 'groceries');
+    });
+
+    test('an undo holds whatever the clock of the phone gives', () async {
+      await bakers();
+      final entry = (await _import(['CB BOULANGERIE X'])).single;
+      final at = DateTime(2026, 12, 24, 8, 30, 12, 345, 678);
+      final done = await _store.guesses.confirm(
+        (await waiting()).single,
+        Change(at: at, today: today, newId: _change().newId),
+      );
+      expect((await _read(entry.id!)).splits.single.isConfirmed, isTrue);
+      await _store.guesses.undo(done, _change());
+      expect((await _read(entry.id!)).splits.single.isConfirmed, isFalse);
+    });
+
+    test('an undo is played once', () async {
+      await bakers();
+      final entry = (await _import(['CB BOULANGERIE X'])).single;
+      final done = await _store.guesses.confirm(
+        (await waiting()).single,
+        _change(),
+      );
+      await _store.guesses.undo(done, _change());
+      await confirmAll();
+      await _store.guesses.undo(done, _change());
+      expect((await _read(entry.id!)).splits.single.isConfirmed, isTrue);
+    });
+
+    test('an undo leaves the same category for another reason', () async {
+      await bakers();
+      final entry = (await _import(['CB BOULANGERIE X'])).single;
+      final done = await _store.guesses.correct(
+        (await waiting()).single,
+        _id('coffee'),
+        _change(),
+      );
+      await _typed(
+        'Chez Léa',
+        null,
+        id: entry.id,
+        splits: [
+          Split(
+            amount: _money(-1000),
+            categoryId: _id('coffee'),
+            source: CategorySource.payeeDefault,
+          ),
+        ],
+      );
+      await _store.guesses.undo(done, _change());
+      expect(_said(await _read(entry.id!)).$1, 'coffee');
+    });
+
+    test('a category that is gone is refused', () async {
+      await bakers();
+      await _import(['CB BOULANGERIE X']);
+      await _store.categories.merge(
+        from: _id('coffee'),
+        into: _id('bakery'),
+        change: _change(),
+      );
+      await expectLater(
+        _store.guesses.correct(
+          (await waiting()).single,
+          _id('coffee'),
+          _change(),
+        ),
+        throwsA(isA<EntryRefused>()),
+      );
+    });
+
+    test('only what the user saw is confirmed', () async {
+      await bakers();
+      final entry = (await _import(['CB BOULANGERIE X'])).single;
+      final seen = (await waiting()).single;
+      await _typed('Chez Léa', 'pharmacy', id: entry.id);
+      await _store.guesses.confirm(seen, _change());
+      expect((await _read(entry.id!)).splits.single.isConfirmed, isFalse);
+      await _store.guesses.correct(seen, _id('restaurants'), _change());
+      expect(_said(await _read(entry.id!)).$1, 'pharmacy');
+    });
+
+    test('nor what was merged, chosen or confirmed since', () async {
+      await bakers();
+      final entry = (await _import(['CB BOULANGERIE X'])).single;
+      Future<int> agree(Guess guess) async =>
+          (await _store.guesses.confirm(guess, _change())).count;
+      final first = (await waiting()).single;
+      await _store.categories.merge(
+        from: _id('groceries'),
+        into: _id('bakery'),
+        change: _change(),
+      );
+      expect(await agree(first), 0);
+      final second = (await waiting()).single;
+      expect(await agree(second), 1);
+      expect(await agree(second), 0);
+      await _typed('Chez Léa', 'bakery', id: entry.id);
+      expect(await agree(second), 0);
+      final part = (await _read(entry.id!)).splits.single;
+      expect((part.source, part.isConfirmed), (CategorySource.user, false));
+    });
+
+    test('what a statement holds asks to be changed, not agreed to', () async {
+      await bakers();
+      final entry = (await _import(['CB BOULANGERIE X'])).single;
+      await _db.customStatement(
+        "UPDATE \"transaction\" SET status = 'reconciled' "
+        "WHERE id = '${entry.id}'",
+      );
+      final guess = (await waiting()).single;
+      final change = _store.guesses.correct(guess, _id('coffee'), _change());
+      await expectLater(change, throwsA(isA<EntryReconciled>()));
+      expect(_said(await _read(entry.id!)).$1, 'groceries');
+      final done = await _store.guesses.correct(
+        guess,
+        _id('coffee'),
+        _change(),
+        evenReconciled: true,
+      );
+      expect((await _read(entry.id!)).status, EntryStatus.reconciled);
+      await _store.guesses.undo(done, _change());
+      await _store.guesses.confirm((await waiting()).single, _change());
+      expect(await waiting(), isEmpty);
+    });
+
+    group('the last proposals', () {
+      test('are kept, or not', () async {
+        await bakers();
+        expect(await _store.guesses.kept(), (kept: 0, all: 0));
+        await _import(['CB BOULANGERIE X', 'CB BOULANGERIE Y']);
+        // One that waits is neither.
+        expect(await _store.guesses.kept(), (kept: 0, all: 0));
+        final [one, two] = await waiting();
+        await _store.guesses.confirm(one, _change());
+        await _store.guesses.correct(two, _id('coffee'), _change());
+        expect(await _store.guesses.kept(), (kept: 1, all: 2));
+        expect(await _store.guesses.kept(last: 1), (kept: 0, all: 1));
+      });
+
+      test('follow a merge', () async {
+        await bakers();
+        await _import(['CB BOULANGERIE X']);
+        await confirmAll();
+        await _store.categories.merge(
+          from: _id('groceries'),
+          into: _id('bakery'),
+          change: _change(),
+        );
+        expect(await _store.guesses.kept(), (kept: 1, all: 1));
+      });
+    });
+
+    test('a proposal that was corrected is not kept by a merge', () async {
+      await bakers();
+      await _import(['CB BOULANGERIE X']);
+      final coffee = _id('coffee');
+      await _store.guesses.correct((await waiting()).single, coffee, _change());
+      await _store.categories.merge(
+        from: _id('groceries'),
+        into: coffee,
+        change: _change(),
+      );
+      expect(await _store.guesses.kept(), (kept: 0, all: 1));
+    });
+
+    test('what is hidden neither waits nor counts', () async {
+      await bakers();
+      final [one, two] = await _import(['CB BOULANGERIE X', 'ZXQ BOULANGERIE']);
+      await _store.guesses.confirm((await waiting()).first, _change());
+      await _store.entries.deleteAll([one.id!, two.id!], _change());
+      expect(await waiting(), isEmpty);
+      expect(await _store.guesses.count().first, 0);
+      expect(await _store.guesses.kept(), (kept: 0, all: 0));
+    });
+
+    group('a part keeps what is known of it', () {
+      late Payment entry;
+      setUp(() async {
+        await bakers();
+        entry = (await _import(['CB BOULANGERIE X'])).single;
+      });
+
+      Split part(String category, CategorySource source, int share) => Split(
+        amount: _money(entry.amount.minor * share ~/ 100),
+        categoryId: _id(category),
+        source: source,
+      );
+      Future<List<Split>> save(List<Split> parts) async {
+        final rest = parts
+            .skip(1)
+            .fold(entry.amount, (left, one) => left - one.amount);
+        await _store.entries.save([
+          Payment(
+            id: entry.id,
+            accountId: entry.accountId,
+            day: entry.day,
+            amount: entry.amount,
+            rawText: entry.rawText,
+            source: entry.source,
+            status: entry.status,
+            splits: [parts.first.of(rest), ...parts.skip(1)],
+          ),
+        ], _change());
+        return (await _read(entry.id!)).splits;
+      }
+
+      const words = CategorySource.words;
+      const user = CategorySource.user;
+
+      test('when the user corrects it by hand', () async {
+        await save([part('coffee', user, 100)]);
+        expect(await _store.guesses.kept(), (kept: 0, all: 1));
+      });
+
+      test('when it moves down, and up again', () async {
+        await confirmAll();
+        final two = await save([
+          part('coffee', user, 60),
+          part('groceries', words, 40),
+        ]);
+        expect(two.last.isConfirmed, isTrue);
+        expect(two.last.confidence, 8333);
+        expect(two.last.evidence, {'BOULANGERIE'});
+        expect((two.first.isConfirmed, two.first.confidence), (false, null));
+        expect(await _store.guesses.kept(), (kept: 1, all: 1));
+        final one = await save([part('groceries', words, 100)]);
+        expect((one.single.isConfirmed, one.single.confidence), (true, 8333));
+        expect(await _store.guesses.kept(), (kept: 1, all: 1));
+      });
+
+      test('but not the word of the user on another category', () async {
+        await confirmAll();
+        final now = await save([part('coffee', user, 100)]);
+        expect(now.single.isConfirmed, isFalse);
+        expect(now.single.evidence, isEmpty);
+      });
+
+      test('but not when it became two others', () async {
+        await save([part('coffee', user, 60), part('pharmacy', user, 40)]);
+        expect(await _store.guesses.kept(), (kept: 0, all: 0));
+      });
+
+      test('when it is divided and chosen again by hand', () async {
+        await save([part('coffee', user, 60), part('groceries', user, 40)]);
+        expect(await _store.guesses.kept(), (kept: 1, all: 1));
+      });
+
+      test('and not what was known of the part above it', () async {
+        await save([part('groceries', words, 60), part('coffee', user, 40)]);
+        expect(await _store.guesses.kept(), (kept: 0, all: 0));
+        await save([part('coffee', user, 100)]);
+        expect(await _store.guesses.kept(), (kept: 0, all: 0));
+      });
+    });
+
+    group('always in this category', () {
+      Future<bool> asks(String category) async => await _store.guesses
+          .asksAlways(await _payee('Chez Léa'), _id(category));
+
+      test('is asked the second time, and never after a no', () async {
+        await _typed('Chez Léa', 'restaurants');
+        expect(await asks('restaurants'), isFalse);
+        await _typed('Chez Léa', 'restaurants');
+        expect(await asks('restaurants'), isTrue);
+        final id = await _payee('Chez Léa');
+        await _store.guesses.decline(id, _id('restaurants'), _change());
+        await _store.payees.rename(id, 'Chez Zoé', _change());
+        await _typed('Chez Zoé', 'restaurants');
+        final restaurants = _id('restaurants');
+        expect(await _store.guesses.asksAlways(id, restaurants), isFalse);
+        // Another category is another question.
+        await _typed('Chez Zoé', 'coffee');
+        await _typed('Chez Zoé', 'coffee');
+        final coffee = _id('coffee');
+        expect(await _store.guesses.asksAlways(id, coffee), isTrue);
+        await _store.payees.setUsualCategory(id, coffee, _change());
+        expect(await _store.guesses.asksAlways(id, coffee), isFalse);
+      });
+
+      test('counts what the user chose, for this payee', () async {
+        await _typed('Chez Léa', 'restaurants');
+        await _typed('Paul', 'restaurants');
+        await _typed(
+          'Chez Léa',
+          null,
+          splits: [
+            Split(
+              amount: _money(-1000),
+              categoryId: _id('restaurants'),
+              source: CategorySource.payeeDefault,
+            ),
+          ],
+        );
+        expect(await asks('restaurants'), isFalse);
+      });
+
+      test('a no is for its own categories', () async {
+        for (final one in ['coffee', 'bakery', 'restaurants']) {
+          await _typed('Chez Léa', one);
+          await _typed('Chez Léa', one);
+        }
+        final id = await _payee('Chez Léa');
+        for (final one in ['coffee', 'restaurants']) {
+          await _store.guesses.decline(id, _id(one), _change());
+        }
+        expect(await asks('coffee'), isFalse);
+        expect(await asks('restaurants'), isFalse);
+        await _store.categories.merge(
+          from: _id('pharmacy'),
+          into: _id('bakery'),
+          change: _change(),
+        );
+        expect(await asks('bakery'), isTrue);
+      });
+
+      test('a no outlives a merge of payees and of categories', () async {
+        for (final payee in ['Chez Léa', 'Léa']) {
+          await _typed(payee, 'restaurants');
+          await _typed(payee, 'coffee');
+        }
+        final (lea, old) = (await _payee('Chez Léa'), await _payee('Léa'));
+        await _store.guesses.decline(lea, _id('coffee'), _change());
+        await _store.guesses.decline(old, _id('restaurants'), _change());
+        await _store.payees.merge(from: old, into: lea, change: _change());
+        expect(await asks('restaurants'), isFalse);
+        expect(await asks('coffee'), isFalse);
+        await _store.categories.merge(
+          from: _id('coffee'),
+          into: _id('bakery'),
+          change: _change(),
+        );
+        expect(await asks('bakery'), isFalse);
+      });
+
+      test('fills what had none, and the undo empties it', () async {
+        final bare = await _typed(
+          'Chez Léa',
+          null,
+          splits: [Split(amount: _money(-1000))],
+        );
+        final chosen = await _typed('Chez Léa', 'coffee');
+        final other = await _typed(
+          'Paul',
+          null,
+          splits: [Split(amount: _money(-1000))],
+        );
+        final id = await _payee('Chez Léa');
+        final done = await _store.guesses.always(
+          id,
+          _id('restaurants'),
+          _change(),
+        );
+        expect(done.count, 1);
+        expect(_said(await _read(bare)), (
+          'restaurants',
+          CategorySource.payeeDefault,
+          null,
+        ));
+        expect(_said(await _read(chosen)).$1, 'coffee');
+        expect(_said(await _read(other)).$1, isNull);
+        Future<String?> usual() async => (await _store.payees.watch().first)
+            .singleWhere((one) => one.id == id)
+            .usualCategoryId;
+        expect(await usual(), _id('restaurants'));
+        await _store.guesses.undo(done, _change());
+        expect(_said(await _read(bare)), _nothing);
+        expect(await usual(), isNull);
+      });
+
+      test('money that came in is no expense', () async {
+        await _typed('Chez Léa', 'restaurants');
+        final id = await _payee('Chez Léa');
+        final back = (await _store.entries.save([
+          Payment(
+            accountId: _bank,
+            day: today,
+            amount: _money(500),
+            payee: 'Chez Léa',
+            splits: [Split(amount: _money(500))],
+          ),
+        ], _change())).single;
+        await _store.guesses.always(id, _id('restaurants'), _change());
+        expect(_said(await _read(back)), _nothing);
+      });
+
+      test(
+        'what waits for its rate is filled, and what is hidden not',
+        () async {
+          final usd = Currency.of('USD');
+          Future<String> bare({
+            ForeignAmount? foreign,
+            int minor = -1000,
+          }) async => (await _store.entries.save([
+            Payment(
+              accountId: _bank,
+              day: today,
+              amount: _money(minor),
+              payee: 'Chez Léa',
+              foreign: foreign,
+              splits: [Split(amount: _money(minor))],
+            ),
+          ], _change())).single;
+          final late = await bare(
+            minor: 0,
+            foreign: ForeignAmount(
+              original: Money(-2000, usd),
+              status: FxStatus.unconverted,
+            ),
+          );
+          final hidden = await bare();
+          await _store.entries.delete(hidden, _change());
+          await _store.guesses.always(
+            await _payee('Chez Léa'),
+            _id('restaurants'),
+            _change(),
+          );
+          expect(_said(await _read(late)).$1, 'restaurants');
+          await _store.entries.bringBack(hidden, _change());
+          expect(_said(await _read(hidden)), _nothing);
+        },
+      );
+
+      test('the undo gives back what the usual category became', () async {
+        await _typed('Chez Léa', 'restaurants');
+        final id = await _payee('Chez Léa');
+        await _store.payees.setUsualCategory(id, _id('coffee'), _change());
+        final done = await _store.guesses.always(
+          id,
+          _id('restaurants'),
+          _change(),
+        );
+        await _store.categories.merge(
+          from: _id('coffee'),
+          into: _id('bakery'),
+          change: _change(),
+        );
+        await _store.guesses.undo(done, _change());
+        final payee = (await _store.payees.watch().first).single;
+        expect(payee.usualCategoryId, _id('bakery'));
+      });
+
+      test('the undo leaves a usual category changed since', () async {
+        await _typed('Chez Léa', 'restaurants');
+        final id = await _payee('Chez Léa');
+        final done = await _store.guesses.always(
+          id,
+          _id('restaurants'),
+          _change(),
+        );
+        await _store.payees.setUsualCategory(id, _id('coffee'), _change());
+        await _store.guesses.undo(done, _change());
+        final payee = (await _store.payees.watch().first).single;
+        expect(payee.usualCategoryId, _id('coffee'));
+      });
+
+      test('what a statement holds asks first', () async {
+        final bare = await _typed(
+          'Chez Léa',
+          null,
+          splits: [Split(amount: _money(-1000))],
+        );
+        await _db.customStatement(
+          "UPDATE \"transaction\" SET status = 'reconciled'",
+        );
+        final id = await _payee('Chez Léa');
+        await expectLater(
+          _store.guesses.always(id, _id('coffee'), _change()),
+          throwsA(isA<EntryReconciled>()),
+        );
+        final payee = (await _store.payees.watch().first).single;
+        expect(payee.usualCategoryId, isNull);
+        await _store.guesses.always(
+          id,
+          _id('coffee'),
+          _change(),
+          evenReconciled: true,
+        );
+        expect(_said(await _read(bare)).$1, 'coffee');
+      });
+    });
+  });
+
+  group('what a category was shipped as', () {
+    Future<Map<String, Object?>> row(String id) async =>
+        (await _db
+                .customSelect("SELECT * FROM category WHERE id = '$id'")
+                .get())
+            .single
+            .data;
+
+    test('outlives its name', () async {
+      final one = (await _store.categories.watch().first).firstWhere(
+        (one) => one.id == _id('coffee'),
+      );
+      await _store.categories.save(
+        Category(
+          id: one.id,
+          parentId: one.parentId,
+          name: 'Le petit noir',
+          kind: one.kind,
+          nature: one.nature,
+          icon: one.icon,
+          colour: one.colour,
+        ),
+        _change(),
+        language: 'fr',
+      );
+      final now = await row(_id('coffee'));
+      expect((now['name_key'], now['seed_key']), (null, 'food.coffee'));
+    });
+
+    test('and where it went is remembered', () async {
+      await _store.categories.merge(
+        from: _id('coffee'),
+        into: _id('bakery'),
+        change: _change(),
+      );
+      final gone = await row(_id('coffee'));
+      expect(gone['merged_into_id'], _id('bakery'));
+      expect((await row(_id('bakery')))['merged_into_id'], isNull);
     });
   });
 }

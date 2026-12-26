@@ -210,8 +210,8 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      its best category reaches the floor, use it: source `words` when the evidence is the user's own history,
      `starter` when it is the shipped word list, with the confidence it returns.
   7. Steps 3 to 6 never give an archived category, nor one of the other direction: money that leaves gets an expense
-     category, money that comes in an income one. Still none: leave it uncategorised, source `none`. Whatever `ENG-026` ranked below its floor is offered as
-     up to three choices marked "suggested". None of them is applied.
+     category, money that comes in an income one. Still none: leave it uncategorised, source `none`. Whatever `ENG-026`
+     ranked below its floor is offered as up to three choices marked "suggested". None of them is applied.
   8. Sources `learned`, `words` and `starter` show an "auto" marker until the user confirms. Sources `user`,
      `rule`, `payee_default` and `imported` need no confirmation.
   9. When the user sets the same category for the same payee a second time by hand, propose once: "Always put

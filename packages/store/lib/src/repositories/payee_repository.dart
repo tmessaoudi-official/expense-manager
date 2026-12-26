@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:engines/engines.dart';
 import 'package:store/src/change.dart';
 import 'package:store/src/database.dart';
+import 'package:store/src/whole_json.dart';
 
 /// A shop or a person (`LED-007`).
 final class Payee {
@@ -192,6 +193,12 @@ final class PayeeRepository {
       PayeeTableCompanion(
         defaultCategoryId: Value(
           kept.defaultCategoryId ?? old.defaultCategoryId,
+        ),
+        declinedCategoryIds: Value(
+          writeTexts({
+            ...readTexts(kept.declinedCategoryIds),
+            ...readTexts(old.declinedCategoryIds),
+          }),
         ),
         cancelUrl: Value(kept.cancelUrl ?? old.cancelUrl),
         cancelNotes: Value(kept.cancelNotes ?? old.cancelNotes),

@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:engines/engines.dart';
 import 'package:store/src/change.dart';
 import 'package:store/src/database.dart';
+import 'package:store/src/whole_json.dart';
 
 /// A category or a group of them (`LED-003`).
 final class Category {
@@ -216,6 +217,13 @@ final class CategoryRepository {
       );
     }
     final splits = _db.transactionSplitTable;
+    // A proposal that was kept is still kept. One that was corrected stays so,
+    // even when the two categories become one.
+    await (_db.update(splits)..where(
+          (row) =>
+              row.categoryId.equals(from) & row.proposedCategoryId.equals(from),
+        ))
+        .write(TransactionSplitTableCompanion(proposedCategoryId: Value(into)));
     await (_db.update(
       splits,
     )..where((row) => row.categoryId.equals(from))).write(
@@ -233,9 +241,30 @@ final class CategoryRepository {
         updatedAt: Value(change.at),
       ),
     );
+    // A "no" to the one is a "no" to the other.
+    final declined = _db.select(payees)
+      ..where((row) => row.declinedCategoryIds.isNotNull());
+    for (final row in await declined.get()) {
+      final ids = readTexts(row.declinedCategoryIds);
+      if (!ids.contains(from)) continue;
+      await (_db.update(
+        payees,
+      )..where((other) => other.id.equals(row.id))).write(
+        PayeeTableCompanion(
+          declinedCategoryIds: Value(
+            writeTexts({
+              ...ids.difference({from}),
+              into,
+            }),
+          ),
+          updatedAt: Value(change.at),
+        ),
+      );
+    }
     await _change(
       from,
       CategoryTableCompanion(
+        mergedIntoId: Value(into),
         deletedAt: Value(change.at),
         updatedAt: Value(change.at),
       ),
@@ -296,6 +325,7 @@ Future<void> insertStartingCategories(
           parentId: item == group ? null : groupId,
           name: startingCategoryName(item.key, language)!,
           nameKey: item.key,
+          seedKey: item.key,
           kind: group.kind,
           nature: item.nature,
           icon: item.icon ?? group.icon!,

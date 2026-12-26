@@ -41,11 +41,11 @@ class StoreDatabase extends _$StoreDatabase {
   new(super.e);
 
   /// The same number, for whoever needs it before a database is open.
-  static const newestVersion = 4;
+  static const newestVersion = 5;
 
   /// Raised with every change of a table; `tool/check_store.dart` holds that.
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   /// What brings version `n` to version `n + 1`, by `n`.
   ///
@@ -123,6 +123,25 @@ class StoreDatabase extends _$StoreDatabase {
     3: (_) => customStatement(
       'ALTER TABLE "import_batch" ADD COLUMN "coverage_bp" INTEGER NULL',
     ),
+    4: (_) async {
+      const link = 'TEXT NULL REFERENCES category (id)';
+      for (final (table, column) in const [
+        ('category', '"seed_key" TEXT NULL'),
+        ('category', '"merged_into_id" $link'),
+        ('payee', '"declined_category_ids" TEXT NULL'),
+        ('transaction_split', '"proposed_category_id" $link'),
+        ('transaction_split', '"evidence" TEXT NULL'),
+      ]) {
+        await customStatement('ALTER TABLE "$table" ADD COLUMN $column');
+      }
+      // One that was given another name before is no longer known.
+      await customStatement('UPDATE "category" SET "seed_key" = "name_key"');
+      await customStatement(
+        'UPDATE "transaction_split" SET "proposed_category_id" = '
+        '"category_id" WHERE "category_source" IN '
+        "('learned', 'words', 'starter')",
+      );
+    },
   };
 
   @override

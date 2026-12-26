@@ -106,6 +106,8 @@ final class Split {
     this.memo,
     this.source = CategorySource.none,
     this.confidence,
+    this.evidence = const {},
+    this.isConfirmed = false,
   });
 
   final Money amount;
@@ -123,6 +125,13 @@ final class Split {
   /// How sure the app was, in basis points, when it found the category.
   final int? confidence;
 
+  /// The words that pointed to the category, when the app found it by words.
+  final Set<String> evidence;
+
+  /// Whether the user agreed to a category that the app found. It is read: a
+  /// part is not confirmed by saving it.
+  final bool isConfirmed;
+
   /// The same part for another amount.
   Split of(Money amount) => Split(
     amount: amount,
@@ -131,6 +140,8 @@ final class Split {
     memo: memo,
     source: source,
     confidence: confidence,
+    evidence: evidence,
+    isConfirmed: isConfirmed,
   );
 }
 

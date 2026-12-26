@@ -85,6 +85,9 @@ class Model {
   /// The category that the app gave it when a file brought it.
   String? guess;
 
+  /// How often the user saved it.
+  int edits = 0;
+
   /// Money that came in, and is still there.
   bool get isIncoming => !deleted && kind == 'pay' && minor > 0;
 
@@ -271,6 +274,7 @@ Future<void> replay(int seed) async {
   final t = Random(2000 + seed);
   final u = Random(3000 + seed);
   final w = Random(4000 + seed);
+  final v = Random(5000 + seed);
   final met = {
     'new': 0,
     'merge': 0,
@@ -288,6 +292,13 @@ Future<void> replay(int seed) async {
     // a category that the app found by itself
     'words': 0,
     'learned': 0,
+    'usual': 0,
+    // what the user said of them
+    'agreed': 0,
+    'corrected': 0,
+    'always': 0,
+    'filled': 0,
+    'taken back': 0,
   };
   final db = StoreDatabase(memory());
   addTearDown(db.close);
@@ -376,6 +387,11 @@ Future<void> replay(int seed) async {
   // What a bank wrote of each row, and the rows whose category nobody chose.
   final texts = <String, String?>{};
   final guessed = <String>{};
+  // Those that the user agreed to, and when.
+  final agreed = <String, int>{};
+  // The usual category of a payee, and the ones the user said no to.
+  final usual = <String, String>{};
+  final declined = <(String, String)>{};
 
   /// The user chose some of the categories, their payee gave the others.
   bool isChosen(String? id) => id != null && categories.indexOf(id) % 3 != 2;
@@ -635,6 +651,8 @@ Future<void> replay(int seed) async {
       // Money that came in is not expected back.
       ..isExpected = isMarked && sign < 0;
     guessed.remove(m.id);
+    agreed.remove(m.id);
+    m.edits++;
     if (!m.isExpected) m.repaidBy = null;
     if (hasMoved) m.line = null;
     await readFees(m, fees);
@@ -865,13 +883,20 @@ Future<void> replay(int seed) async {
       foreign: found.foreign,
       feeOfId: m.id,
       splits: shares.length < 2
-          ? [Split(amount: found.amount, categoryId: feeCategory)]
+          ? [
+              Split(
+                amount: found.amount,
+                categoryId: feeCategory,
+                source: CategorySource.user,
+              ),
+            ]
           : rescale([
               for (final share in shares)
                 Split(
                   amount: money(share, into),
                   original: money(share, code),
                   categoryId: feeCategory,
+                  source: CategorySource.user,
                 ),
             ], found.amount),
     );
@@ -1050,6 +1075,10 @@ Future<void> replay(int seed) async {
   }) {
     // All that is played is an expense, and money that came in is none.
     if (isIncome) return null;
+    if (usual[payee] case final id?) {
+      met['usual'] = met['usual']! + 1;
+      return id;
+    }
     final known = by.payees[payee] ?? const {};
     final all = known.values.fold(0, (sum, n) => sum + n);
     for (final MapEntry(key: id, value: n) in known.entries) {
@@ -1062,6 +1091,218 @@ Future<void> replay(int seed) async {
     if (!answer.isSure) return null;
     met['words'] = met['words']! + 1;
     return answer.choices.first.categoryId;
+  }
+
+  /// What a part says of its category: which one, who put it there, and when
+  /// the user agreed. A usual one is never one of those the user chooses.
+  (String?, String, int?) saidOf(Model m, int part) {
+    final id = m.splits[part].$1;
+    if (id == null) return (null, 'nobody', null);
+    if (!isChosen(id)) return (id, 'payee', null);
+    if (guessed.contains(m.id)) return (id, 'app', null);
+    return agreed[m.id] == null
+        ? (id, 'user', null)
+        : (id, 'app', agreed[m.id]);
+  }
+
+  bool isWaitingFor(Model m) =>
+      !m.deleted &&
+      m.kind == 'pay' &&
+      saidOf(m, 0).$2 == 'app' &&
+      agreed[m.id] == null;
+
+  /// What the user says of what the app found, and what they take back.
+  final answers =
+      <
+        ({
+          Categorisation done,
+          List<
+            ({
+              Model m,
+              int part,
+              int edits,
+              (String?, String, int?) before,
+              (String?, String, int?) after,
+            })
+          >
+          parts,
+          (String, String?, String)? usual,
+        })
+      >[];
+  Future<void> answer() async {
+    final groups = <(String?, String, String), List<Model>>{};
+    for (final m in all.where(isWaitingFor)) {
+      final label = m.payee == null ? cleanLabel(texts[m.id]!) : '';
+      (groups[(m.payee, label, m.splits.single.$1!)] ??= []).add(m);
+    }
+    final waiting = {
+      for (final guess in await store.guesses.watch().first)
+        (guess.payee, guess.payee == null ? guess.label : '', guess.categoryId):
+            guess,
+    };
+    expect(
+      waiting.map((key, guess) => MapEntry(key, guess.count)),
+      groups.map((key, list) => MapEntry(key, list.length)),
+      reason: 'what waits, seed $seed ${log.last}',
+    );
+    final chance = v.nextInt(8);
+    if (chance < 3 && waiting.isNotEmpty) {
+      final key = groups.keys.elementAt(v.nextInt(groups.length));
+      final (guess, list) = (waiting[key]!, groups[key]!);
+      final before = [for (final m in list) saidOf(m, 0)];
+      final Categorisation done;
+      if (v.nextBool()) {
+        log.add('agree $key');
+        met['agreed'] = met['agreed']! + 1;
+        for (final m in list) {
+          guessed.remove(m.id);
+          agreed[m.id] = minute;
+        }
+        done = await store.guesses.confirm(guess, changeAt(minute++));
+      } else {
+        final id = categories[v.nextInt(2) * 3 + v.nextInt(2)];
+        log.add('correct $key $id');
+        met['corrected'] = met['corrected']! + 1;
+        final held = list.any(isHeld);
+        await refused(
+          held,
+          () => store.guesses.correct(guess, id, changeAt(minute++)),
+        );
+        done = await store.guesses.correct(
+          guess,
+          id,
+          changeAt(minute++),
+          evenReconciled: held,
+        );
+        for (final m in list) {
+          guessed.remove(m.id);
+          m.splits = [(id, m.splits.single.$2)];
+        }
+      }
+      answers.add((
+        done: done,
+        parts: [
+          for (final (i, m) in list.indexed)
+            (
+              m: m,
+              part: 0,
+              edits: m.edits,
+              before: before[i],
+              after: saidOf(m, 0),
+            ),
+        ],
+        usual: null,
+      ));
+    } else if (chance == 3) {
+      final payees = await store.payees.watch().first;
+      if (payees.isEmpty) return;
+      // Files name the first two.
+      final payee = payees[v.nextInt(min(payees.length, v.nextBool() ? 2 : 9))];
+      final id = categories[v.nextBool() ? 2 : 5];
+      log.add('always ${payee.name} $id');
+      met['always'] = met['always']! + 1;
+      final bare = [
+        for (final m in all)
+          if (!m.deleted && m.kind == 'pay' && m.payee == payee.name)
+            if ((m.minor == 0 ? m.originalMinor! : m.minor) < 0)
+              for (final (i, (category, _)) in m.splits.indexed)
+                if (category == null) (m, i),
+      ];
+      final held = bare.any((one) => isHeld(one.$1));
+      Future<Categorisation> say({bool evenReconciled = false}) =>
+          store.guesses.always(
+            payee.id,
+            id,
+            changeAt(minute++),
+            evenReconciled: evenReconciled,
+          );
+      await refused(held, say);
+      final done = await say(evenReconciled: held);
+      expect(done.count, bare.length, reason: log.last);
+      met['filled'] = met['filled']! + bare.length;
+      for (final (m, i) in bare) {
+        m.splits = [...m.splits]..[i] = (id, m.splits[i].$2);
+      }
+      answers.add((
+        done: done,
+        parts: [
+          for (final (m, i) in bare)
+            (
+              m: m,
+              part: i,
+              edits: m.edits,
+              before: (null, 'nobody', null),
+              after: saidOf(m, i),
+            ),
+        ],
+        usual: (payee.name, usual[payee.name], id),
+      ));
+      usual[payee.name] = id;
+    } else if (chance == 4) {
+      final payees = await store.payees.watch().first;
+      if (payees.isEmpty) return;
+      final payee = payees[v.nextInt(payees.length)];
+      final id = categories[v.nextInt(6)];
+      var times = 0;
+      for (final m in all) {
+        if (m.deleted || m.kind != 'pay' || m.payee != payee.name) continue;
+        if (m.isFromCount) continue;
+        for (var i = 0; i < m.splits.length; i++) {
+          if (saidOf(m, i) == (id, 'user', null)) times++;
+        }
+      }
+      expect(
+        await store.guesses.asksAlways(payee.id, id),
+        times >= 2 &&
+            usual[payee.name] != id &&
+            !declined.contains((payee.name, id)),
+        reason: 'always ${payee.name} $id, $times, seed $seed',
+      );
+      if (v.nextInt(4) == 0) {
+        await store.guesses.decline(payee.id, id, changeAt(minute++));
+        declined.add((payee.name, id));
+      }
+    } else if (answers.isNotEmpty) {
+      final one = answers.removeAt(v.nextInt(answers.length));
+      bool isAsSaid(int i) {
+        final (:m, :part, :edits, before: _, :after) = one.parts[i];
+        return m.edits == edits && saidOf(m, part) == after;
+      }
+
+      // A side of a transfer shows no part. A part of an entry that was saved
+      // since may say the same again, and only the store knows which it is.
+      if (one.parts.any(
+        (was) =>
+            was.m.kind != 'pay' ||
+            was.m.edits != was.edits &&
+                [for (var i = 0; i < was.m.splits.length; i++) saidOf(was.m, i)]
+                    .contains(was.after),
+      )) {
+        return;
+      }
+      log.add('take back ${one.parts.length} parts');
+      met['taken back'] = met['taken back']! + 1;
+      await store.guesses.undo(one.done, changeAt(minute++));
+      final hits = [
+        for (var i = 0; i < one.parts.length; i++)
+          if (isAsSaid(i)) one.parts[i],
+      ];
+      for (final (:m, :part, edits: _, :before, after: _) in hits) {
+        m.splits = [...m.splits]..[part] = (before.$1, m.splits[part].$2);
+        if (before.$2 == 'app') {
+          agreed.remove(m.id);
+          guessed.add(m.id);
+        }
+      }
+      if (one.usual case (final name, final before, final after)
+          when usual[name] == after) {
+        if (before == null) {
+          usual.remove(name);
+        } else {
+          usual[name] = before;
+        }
+      }
+    }
   }
 
   /// What could be the other side of a line of [a], and nothing else.
@@ -2030,6 +2271,18 @@ Future<void> replay(int seed) async {
         isMarked(twin.other.id, twin.other.line, isOut ? m.to! : m.account);
       }
     }
+    expect(
+      await q(
+        'SELECT id FROM transaction_split WHERE '
+        "(category_id IS NULL) <> (category_source = 'none') OR "
+        "category_source NOT IN ('learned', 'words') AND "
+        'coalesce(confidence_bp, evidence, confirmed_at) IS NOT NULL OR '
+        "category_source IN ('learned', 'words') AND "
+        'proposed_category_id IS NOT category_id',
+      ),
+      isEmpty,
+      reason: 'what is known of a guess, seed $seed ${log.last}',
+    );
     // What the app learned, against the same counted entry by entry.
     final by = taught();
     expect(await db.wordHits(), by.words, reason: 'words, seed $seed');
@@ -2193,6 +2446,7 @@ Future<void> replay(int seed) async {
       if (chance == 0) await remove(pair);
       if (chance == 1) await move(pair, isTurned: true);
     }
+    if (v.nextInt(2) == 0) await answer();
     if (s.nextInt(3) == 0) await repay();
     await repaymentsHold();
     await check([1 + r.nextInt(22), 22]);

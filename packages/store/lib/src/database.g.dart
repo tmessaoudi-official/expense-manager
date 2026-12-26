@@ -5774,6 +5774,31 @@ class $CategoryTableTable extends CategoryTable
         type: DriftSqlType.int,
         requiredDuringInsert: false,
       ).withConverter<DateTime?>($CategoryTableTable.$converterarchivedAtn);
+  static const VerificationMeta _seedKeyMeta = const VerificationMeta(
+    'seedKey',
+  );
+  @override
+  late final GeneratedColumn<String> seedKey = GeneratedColumn<String>(
+    'seed_key',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _mergedIntoIdMeta = const VerificationMeta(
+    'mergedIntoId',
+  );
+  @override
+  late final GeneratedColumn<String> mergedIntoId = GeneratedColumn<String>(
+    'merged_into_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES category (id)',
+    ),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     householdId,
@@ -5791,6 +5816,8 @@ class $CategoryTableTable extends CategoryTable
     sortOrder,
     systemKey,
     archivedAt,
+    seedKey,
+    mergedIntoId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -5863,6 +5890,21 @@ class $CategoryTableTable extends CategoryTable
       );
     } else if (isInserting) {
       context.missing(_sortOrderMeta);
+    }
+    if (data.containsKey('seed_key')) {
+      context.handle(
+        _seedKeyMeta,
+        seedKey.isAcceptableOrUnknown(data['seed_key']!, _seedKeyMeta),
+      );
+    }
+    if (data.containsKey('merged_into_id')) {
+      context.handle(
+        _mergedIntoIdMeta,
+        mergedIntoId.isAcceptableOrUnknown(
+          data['merged_into_id']!,
+          _mergedIntoIdMeta,
+        ),
+      );
     }
     return context;
   }
@@ -5947,6 +5989,14 @@ class $CategoryTableTable extends CategoryTable
           data['${effectivePrefix}archived_at'],
         ),
       ),
+      seedKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}seed_key'],
+      ),
+      mergedIntoId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}merged_into_id'],
+      ),
     );
   }
 
@@ -5995,6 +6045,8 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
   final int sortOrder;
   final SystemCategory? systemKey;
   final DateTime? archivedAt;
+  final String? seedKey;
+  final String? mergedIntoId;
   const CategoryRow({
     required this.householdId,
     required this.id,
@@ -6011,6 +6063,8 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
     required this.sortOrder,
     this.systemKey,
     this.archivedAt,
+    this.seedKey,
+    this.mergedIntoId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -6062,6 +6116,12 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
         $CategoryTableTable.$converterarchivedAtn.toSql(archivedAt),
       );
     }
+    if (!nullToAbsent || seedKey != null) {
+      map['seed_key'] = Variable<String>(seedKey);
+    }
+    if (!nullToAbsent || mergedIntoId != null) {
+      map['merged_into_id'] = Variable<String>(mergedIntoId);
+    }
     return map;
   }
 
@@ -6092,6 +6152,12 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
       archivedAt: archivedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(archivedAt),
+      seedKey: seedKey == null && nullToAbsent
+          ? const Value.absent()
+          : Value(seedKey),
+      mergedIntoId: mergedIntoId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(mergedIntoId),
     );
   }
 
@@ -6116,6 +6182,8 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
       systemKey: serializer.fromJson<SystemCategory?>(json['systemKey']),
       archivedAt: serializer.fromJson<DateTime?>(json['archivedAt']),
+      seedKey: serializer.fromJson<String?>(json['seedKey']),
+      mergedIntoId: serializer.fromJson<String?>(json['mergedIntoId']),
     );
   }
   @override
@@ -6137,6 +6205,8 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
       'sortOrder': serializer.toJson<int>(sortOrder),
       'systemKey': serializer.toJson<SystemCategory?>(systemKey),
       'archivedAt': serializer.toJson<DateTime?>(archivedAt),
+      'seedKey': serializer.toJson<String?>(seedKey),
+      'mergedIntoId': serializer.toJson<String?>(mergedIntoId),
     };
   }
 
@@ -6156,6 +6226,8 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
     int? sortOrder,
     Value<SystemCategory?> systemKey = const Value.absent(),
     Value<DateTime?> archivedAt = const Value.absent(),
+    Value<String?> seedKey = const Value.absent(),
+    Value<String?> mergedIntoId = const Value.absent(),
   }) => CategoryRow(
     householdId: householdId ?? this.householdId,
     id: id ?? this.id,
@@ -6172,6 +6244,8 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
     sortOrder: sortOrder ?? this.sortOrder,
     systemKey: systemKey.present ? systemKey.value : this.systemKey,
     archivedAt: archivedAt.present ? archivedAt.value : this.archivedAt,
+    seedKey: seedKey.present ? seedKey.value : this.seedKey,
+    mergedIntoId: mergedIntoId.present ? mergedIntoId.value : this.mergedIntoId,
   );
   CategoryRow copyWithCompanion(CategoryTableCompanion data) {
     return CategoryRow(
@@ -6194,6 +6268,10 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
       archivedAt: data.archivedAt.present
           ? data.archivedAt.value
           : this.archivedAt,
+      seedKey: data.seedKey.present ? data.seedKey.value : this.seedKey,
+      mergedIntoId: data.mergedIntoId.present
+          ? data.mergedIntoId.value
+          : this.mergedIntoId,
     );
   }
 
@@ -6214,7 +6292,9 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
           ..write('colour: $colour, ')
           ..write('sortOrder: $sortOrder, ')
           ..write('systemKey: $systemKey, ')
-          ..write('archivedAt: $archivedAt')
+          ..write('archivedAt: $archivedAt, ')
+          ..write('seedKey: $seedKey, ')
+          ..write('mergedIntoId: $mergedIntoId')
           ..write(')'))
         .toString();
   }
@@ -6236,6 +6316,8 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
     sortOrder,
     systemKey,
     archivedAt,
+    seedKey,
+    mergedIntoId,
   );
   @override
   bool operator ==(Object other) =>
@@ -6255,7 +6337,9 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
           other.colour == this.colour &&
           other.sortOrder == this.sortOrder &&
           other.systemKey == this.systemKey &&
-          other.archivedAt == this.archivedAt);
+          other.archivedAt == this.archivedAt &&
+          other.seedKey == this.seedKey &&
+          other.mergedIntoId == this.mergedIntoId);
 }
 
 class CategoryTableCompanion extends UpdateCompanion<CategoryRow> {
@@ -6274,6 +6358,8 @@ class CategoryTableCompanion extends UpdateCompanion<CategoryRow> {
   final Value<int> sortOrder;
   final Value<SystemCategory?> systemKey;
   final Value<DateTime?> archivedAt;
+  final Value<String?> seedKey;
+  final Value<String?> mergedIntoId;
   final Value<int> rowid;
   const CategoryTableCompanion({
     this.householdId = const Value.absent(),
@@ -6291,6 +6377,8 @@ class CategoryTableCompanion extends UpdateCompanion<CategoryRow> {
     this.sortOrder = const Value.absent(),
     this.systemKey = const Value.absent(),
     this.archivedAt = const Value.absent(),
+    this.seedKey = const Value.absent(),
+    this.mergedIntoId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   CategoryTableCompanion.insert({
@@ -6309,6 +6397,8 @@ class CategoryTableCompanion extends UpdateCompanion<CategoryRow> {
     required int sortOrder,
     this.systemKey = const Value.absent(),
     this.archivedAt = const Value.absent(),
+    this.seedKey = const Value.absent(),
+    this.mergedIntoId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : householdId = Value(householdId),
        id = Value(id),
@@ -6336,6 +6426,8 @@ class CategoryTableCompanion extends UpdateCompanion<CategoryRow> {
     Expression<int>? sortOrder,
     Expression<String>? systemKey,
     Expression<int>? archivedAt,
+    Expression<String>? seedKey,
+    Expression<String>? mergedIntoId,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -6354,6 +6446,8 @@ class CategoryTableCompanion extends UpdateCompanion<CategoryRow> {
       if (sortOrder != null) 'sort_order': sortOrder,
       if (systemKey != null) 'system_key': systemKey,
       if (archivedAt != null) 'archived_at': archivedAt,
+      if (seedKey != null) 'seed_key': seedKey,
+      if (mergedIntoId != null) 'merged_into_id': mergedIntoId,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -6374,6 +6468,8 @@ class CategoryTableCompanion extends UpdateCompanion<CategoryRow> {
     Value<int>? sortOrder,
     Value<SystemCategory?>? systemKey,
     Value<DateTime?>? archivedAt,
+    Value<String?>? seedKey,
+    Value<String?>? mergedIntoId,
     Value<int>? rowid,
   }) {
     return CategoryTableCompanion(
@@ -6392,6 +6488,8 @@ class CategoryTableCompanion extends UpdateCompanion<CategoryRow> {
       sortOrder: sortOrder ?? this.sortOrder,
       systemKey: systemKey ?? this.systemKey,
       archivedAt: archivedAt ?? this.archivedAt,
+      seedKey: seedKey ?? this.seedKey,
+      mergedIntoId: mergedIntoId ?? this.mergedIntoId,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -6458,6 +6556,12 @@ class CategoryTableCompanion extends UpdateCompanion<CategoryRow> {
         $CategoryTableTable.$converterarchivedAtn.toSql(archivedAt.value),
       );
     }
+    if (seedKey.present) {
+      map['seed_key'] = Variable<String>(seedKey.value);
+    }
+    if (mergedIntoId.present) {
+      map['merged_into_id'] = Variable<String>(mergedIntoId.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -6482,6 +6586,8 @@ class CategoryTableCompanion extends UpdateCompanion<CategoryRow> {
           ..write('sortOrder: $sortOrder, ')
           ..write('systemKey: $systemKey, ')
           ..write('archivedAt: $archivedAt, ')
+          ..write('seedKey: $seedKey, ')
+          ..write('mergedIntoId: $mergedIntoId, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -6593,6 +6699,17 @@ class $PayeeTableTable extends PayeeTable
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _declinedCategoryIdsMeta =
+      const VerificationMeta('declinedCategoryIds');
+  @override
+  late final GeneratedColumn<String> declinedCategoryIds =
+      GeneratedColumn<String>(
+        'declined_category_ids',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
   @override
   List<GeneratedColumn> get $columns => [
     householdId,
@@ -6604,6 +6721,7 @@ class $PayeeTableTable extends PayeeTable
     defaultCategoryId,
     cancelUrl,
     cancelNotes,
+    declinedCategoryIds,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -6668,6 +6786,15 @@ class $PayeeTableTable extends PayeeTable
         ),
       );
     }
+    if (data.containsKey('declined_category_ids')) {
+      context.handle(
+        _declinedCategoryIdsMeta,
+        declinedCategoryIds.isAcceptableOrUnknown(
+          data['declined_category_ids']!,
+          _declinedCategoryIdsMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -6719,6 +6846,10 @@ class $PayeeTableTable extends PayeeTable
         DriftSqlType.string,
         data['${effectivePrefix}cancel_notes'],
       ),
+      declinedCategoryIds: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}declined_category_ids'],
+      ),
     );
   }
 
@@ -6749,6 +6880,7 @@ class PayeeRow extends DataClass implements Insertable<PayeeRow> {
   final String? defaultCategoryId;
   final String? cancelUrl;
   final String? cancelNotes;
+  final String? declinedCategoryIds;
   const PayeeRow({
     required this.householdId,
     required this.id,
@@ -6759,6 +6891,7 @@ class PayeeRow extends DataClass implements Insertable<PayeeRow> {
     this.defaultCategoryId,
     this.cancelUrl,
     this.cancelNotes,
+    this.declinedCategoryIds,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -6790,6 +6923,9 @@ class PayeeRow extends DataClass implements Insertable<PayeeRow> {
     if (!nullToAbsent || cancelNotes != null) {
       map['cancel_notes'] = Variable<String>(cancelNotes);
     }
+    if (!nullToAbsent || declinedCategoryIds != null) {
+      map['declined_category_ids'] = Variable<String>(declinedCategoryIds);
+    }
     return map;
   }
 
@@ -6812,6 +6948,9 @@ class PayeeRow extends DataClass implements Insertable<PayeeRow> {
       cancelNotes: cancelNotes == null && nullToAbsent
           ? const Value.absent()
           : Value(cancelNotes),
+      declinedCategoryIds: declinedCategoryIds == null && nullToAbsent
+          ? const Value.absent()
+          : Value(declinedCategoryIds),
     );
   }
 
@@ -6832,6 +6971,9 @@ class PayeeRow extends DataClass implements Insertable<PayeeRow> {
       ),
       cancelUrl: serializer.fromJson<String?>(json['cancelUrl']),
       cancelNotes: serializer.fromJson<String?>(json['cancelNotes']),
+      declinedCategoryIds: serializer.fromJson<String?>(
+        json['declinedCategoryIds'],
+      ),
     );
   }
   @override
@@ -6847,6 +6989,7 @@ class PayeeRow extends DataClass implements Insertable<PayeeRow> {
       'defaultCategoryId': serializer.toJson<String?>(defaultCategoryId),
       'cancelUrl': serializer.toJson<String?>(cancelUrl),
       'cancelNotes': serializer.toJson<String?>(cancelNotes),
+      'declinedCategoryIds': serializer.toJson<String?>(declinedCategoryIds),
     };
   }
 
@@ -6860,6 +7003,7 @@ class PayeeRow extends DataClass implements Insertable<PayeeRow> {
     Value<String?> defaultCategoryId = const Value.absent(),
     Value<String?> cancelUrl = const Value.absent(),
     Value<String?> cancelNotes = const Value.absent(),
+    Value<String?> declinedCategoryIds = const Value.absent(),
   }) => PayeeRow(
     householdId: householdId ?? this.householdId,
     id: id ?? this.id,
@@ -6872,6 +7016,9 @@ class PayeeRow extends DataClass implements Insertable<PayeeRow> {
         : this.defaultCategoryId,
     cancelUrl: cancelUrl.present ? cancelUrl.value : this.cancelUrl,
     cancelNotes: cancelNotes.present ? cancelNotes.value : this.cancelNotes,
+    declinedCategoryIds: declinedCategoryIds.present
+        ? declinedCategoryIds.value
+        : this.declinedCategoryIds,
   );
   PayeeRow copyWithCompanion(PayeeTableCompanion data) {
     return PayeeRow(
@@ -6892,6 +7039,9 @@ class PayeeRow extends DataClass implements Insertable<PayeeRow> {
       cancelNotes: data.cancelNotes.present
           ? data.cancelNotes.value
           : this.cancelNotes,
+      declinedCategoryIds: data.declinedCategoryIds.present
+          ? data.declinedCategoryIds.value
+          : this.declinedCategoryIds,
     );
   }
 
@@ -6906,7 +7056,8 @@ class PayeeRow extends DataClass implements Insertable<PayeeRow> {
           ..write('displayName: $displayName, ')
           ..write('defaultCategoryId: $defaultCategoryId, ')
           ..write('cancelUrl: $cancelUrl, ')
-          ..write('cancelNotes: $cancelNotes')
+          ..write('cancelNotes: $cancelNotes, ')
+          ..write('declinedCategoryIds: $declinedCategoryIds')
           ..write(')'))
         .toString();
   }
@@ -6922,6 +7073,7 @@ class PayeeRow extends DataClass implements Insertable<PayeeRow> {
     defaultCategoryId,
     cancelUrl,
     cancelNotes,
+    declinedCategoryIds,
   );
   @override
   bool operator ==(Object other) =>
@@ -6935,7 +7087,8 @@ class PayeeRow extends DataClass implements Insertable<PayeeRow> {
           other.displayName == this.displayName &&
           other.defaultCategoryId == this.defaultCategoryId &&
           other.cancelUrl == this.cancelUrl &&
-          other.cancelNotes == this.cancelNotes);
+          other.cancelNotes == this.cancelNotes &&
+          other.declinedCategoryIds == this.declinedCategoryIds);
 }
 
 class PayeeTableCompanion extends UpdateCompanion<PayeeRow> {
@@ -6948,6 +7101,7 @@ class PayeeTableCompanion extends UpdateCompanion<PayeeRow> {
   final Value<String?> defaultCategoryId;
   final Value<String?> cancelUrl;
   final Value<String?> cancelNotes;
+  final Value<String?> declinedCategoryIds;
   final Value<int> rowid;
   const PayeeTableCompanion({
     this.householdId = const Value.absent(),
@@ -6959,6 +7113,7 @@ class PayeeTableCompanion extends UpdateCompanion<PayeeRow> {
     this.defaultCategoryId = const Value.absent(),
     this.cancelUrl = const Value.absent(),
     this.cancelNotes = const Value.absent(),
+    this.declinedCategoryIds = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   PayeeTableCompanion.insert({
@@ -6971,6 +7126,7 @@ class PayeeTableCompanion extends UpdateCompanion<PayeeRow> {
     this.defaultCategoryId = const Value.absent(),
     this.cancelUrl = const Value.absent(),
     this.cancelNotes = const Value.absent(),
+    this.declinedCategoryIds = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : householdId = Value(householdId),
        id = Value(id),
@@ -6987,6 +7143,7 @@ class PayeeTableCompanion extends UpdateCompanion<PayeeRow> {
     Expression<String>? defaultCategoryId,
     Expression<String>? cancelUrl,
     Expression<String>? cancelNotes,
+    Expression<String>? declinedCategoryIds,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -6999,6 +7156,8 @@ class PayeeTableCompanion extends UpdateCompanion<PayeeRow> {
       if (defaultCategoryId != null) 'default_category_id': defaultCategoryId,
       if (cancelUrl != null) 'cancel_url': cancelUrl,
       if (cancelNotes != null) 'cancel_notes': cancelNotes,
+      if (declinedCategoryIds != null)
+        'declined_category_ids': declinedCategoryIds,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -7013,6 +7172,7 @@ class PayeeTableCompanion extends UpdateCompanion<PayeeRow> {
     Value<String?>? defaultCategoryId,
     Value<String?>? cancelUrl,
     Value<String?>? cancelNotes,
+    Value<String?>? declinedCategoryIds,
     Value<int>? rowid,
   }) {
     return PayeeTableCompanion(
@@ -7025,6 +7185,7 @@ class PayeeTableCompanion extends UpdateCompanion<PayeeRow> {
       defaultCategoryId: defaultCategoryId ?? this.defaultCategoryId,
       cancelUrl: cancelUrl ?? this.cancelUrl,
       cancelNotes: cancelNotes ?? this.cancelNotes,
+      declinedCategoryIds: declinedCategoryIds ?? this.declinedCategoryIds,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -7065,6 +7226,11 @@ class PayeeTableCompanion extends UpdateCompanion<PayeeRow> {
     if (cancelNotes.present) {
       map['cancel_notes'] = Variable<String>(cancelNotes.value);
     }
+    if (declinedCategoryIds.present) {
+      map['declined_category_ids'] = Variable<String>(
+        declinedCategoryIds.value,
+      );
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -7083,6 +7249,7 @@ class PayeeTableCompanion extends UpdateCompanion<PayeeRow> {
           ..write('defaultCategoryId: $defaultCategoryId, ')
           ..write('cancelUrl: $cancelUrl, ')
           ..write('cancelNotes: $cancelNotes, ')
+          ..write('declinedCategoryIds: $declinedCategoryIds, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -9806,6 +9973,31 @@ class $TransactionSplitTableTable extends TransactionSplitTable
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _proposedCategoryIdMeta =
+      const VerificationMeta('proposedCategoryId');
+  @override
+  late final GeneratedColumn<String> proposedCategoryId =
+      GeneratedColumn<String>(
+        'proposed_category_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'REFERENCES category (id)',
+        ),
+      );
+  static const VerificationMeta _evidenceMeta = const VerificationMeta(
+    'evidence',
+  );
+  @override
+  late final GeneratedColumn<String> evidence = GeneratedColumn<String>(
+    'evidence',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     householdId,
@@ -9822,6 +10014,8 @@ class $TransactionSplitTableTable extends TransactionSplitTable
     confidenceBp,
     confirmedAt,
     sortOrder,
+    proposedCategoryId,
+    evidence,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -9911,6 +10105,21 @@ class $TransactionSplitTableTable extends TransactionSplitTable
     } else if (isInserting) {
       context.missing(_sortOrderMeta);
     }
+    if (data.containsKey('proposed_category_id')) {
+      context.handle(
+        _proposedCategoryIdMeta,
+        proposedCategoryId.isAcceptableOrUnknown(
+          data['proposed_category_id']!,
+          _proposedCategoryIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('evidence')) {
+      context.handle(
+        _evidenceMeta,
+        evidence.isAcceptableOrUnknown(data['evidence']!, _evidenceMeta),
+      );
+    }
     return context;
   }
 
@@ -9987,6 +10196,14 @@ class $TransactionSplitTableTable extends TransactionSplitTable
         DriftSqlType.int,
         data['${effectivePrefix}sort_order'],
       )!,
+      proposedCategoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}proposed_category_id'],
+      ),
+      evidence: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}evidence'],
+      ),
     );
   }
 
@@ -10029,6 +10246,8 @@ class TransactionSplitRow extends DataClass
   final int? confidenceBp;
   final DateTime? confirmedAt;
   final int sortOrder;
+  final String? proposedCategoryId;
+  final String? evidence;
   const TransactionSplitRow({
     required this.householdId,
     required this.id,
@@ -10044,6 +10263,8 @@ class TransactionSplitRow extends DataClass
     this.confidenceBp,
     this.confirmedAt,
     required this.sortOrder,
+    this.proposedCategoryId,
+    this.evidence,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -10092,6 +10313,12 @@ class TransactionSplitRow extends DataClass
       );
     }
     map['sort_order'] = Variable<int>(sortOrder);
+    if (!nullToAbsent || proposedCategoryId != null) {
+      map['proposed_category_id'] = Variable<String>(proposedCategoryId);
+    }
+    if (!nullToAbsent || evidence != null) {
+      map['evidence'] = Variable<String>(evidence);
+    }
     return map;
   }
 
@@ -10121,6 +10348,12 @@ class TransactionSplitRow extends DataClass
           ? const Value.absent()
           : Value(confirmedAt),
       sortOrder: Value(sortOrder),
+      proposedCategoryId: proposedCategoryId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(proposedCategoryId),
+      evidence: evidence == null && nullToAbsent
+          ? const Value.absent()
+          : Value(evidence),
     );
   }
 
@@ -10148,6 +10381,10 @@ class TransactionSplitRow extends DataClass
       confidenceBp: serializer.fromJson<int?>(json['confidenceBp']),
       confirmedAt: serializer.fromJson<DateTime?>(json['confirmedAt']),
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
+      proposedCategoryId: serializer.fromJson<String?>(
+        json['proposedCategoryId'],
+      ),
+      evidence: serializer.fromJson<String?>(json['evidence']),
     );
   }
   @override
@@ -10168,6 +10405,8 @@ class TransactionSplitRow extends DataClass
       'confidenceBp': serializer.toJson<int?>(confidenceBp),
       'confirmedAt': serializer.toJson<DateTime?>(confirmedAt),
       'sortOrder': serializer.toJson<int>(sortOrder),
+      'proposedCategoryId': serializer.toJson<String?>(proposedCategoryId),
+      'evidence': serializer.toJson<String?>(evidence),
     };
   }
 
@@ -10186,6 +10425,8 @@ class TransactionSplitRow extends DataClass
     Value<int?> confidenceBp = const Value.absent(),
     Value<DateTime?> confirmedAt = const Value.absent(),
     int? sortOrder,
+    Value<String?> proposedCategoryId = const Value.absent(),
+    Value<String?> evidence = const Value.absent(),
   }) => TransactionSplitRow(
     householdId: householdId ?? this.householdId,
     id: id ?? this.id,
@@ -10203,6 +10444,10 @@ class TransactionSplitRow extends DataClass
     confidenceBp: confidenceBp.present ? confidenceBp.value : this.confidenceBp,
     confirmedAt: confirmedAt.present ? confirmedAt.value : this.confirmedAt,
     sortOrder: sortOrder ?? this.sortOrder,
+    proposedCategoryId: proposedCategoryId.present
+        ? proposedCategoryId.value
+        : this.proposedCategoryId,
+    evidence: evidence.present ? evidence.value : this.evidence,
   );
   TransactionSplitRow copyWithCompanion(TransactionSplitTableCompanion data) {
     return TransactionSplitRow(
@@ -10236,6 +10481,10 @@ class TransactionSplitRow extends DataClass
           ? data.confirmedAt.value
           : this.confirmedAt,
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      proposedCategoryId: data.proposedCategoryId.present
+          ? data.proposedCategoryId.value
+          : this.proposedCategoryId,
+      evidence: data.evidence.present ? data.evidence.value : this.evidence,
     );
   }
 
@@ -10255,7 +10504,9 @@ class TransactionSplitRow extends DataClass
           ..write('categorySource: $categorySource, ')
           ..write('confidenceBp: $confidenceBp, ')
           ..write('confirmedAt: $confirmedAt, ')
-          ..write('sortOrder: $sortOrder')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('proposedCategoryId: $proposedCategoryId, ')
+          ..write('evidence: $evidence')
           ..write(')'))
         .toString();
   }
@@ -10276,6 +10527,8 @@ class TransactionSplitRow extends DataClass
     confidenceBp,
     confirmedAt,
     sortOrder,
+    proposedCategoryId,
+    evidence,
   );
   @override
   bool operator ==(Object other) =>
@@ -10294,7 +10547,9 @@ class TransactionSplitRow extends DataClass
           other.categorySource == this.categorySource &&
           other.confidenceBp == this.confidenceBp &&
           other.confirmedAt == this.confirmedAt &&
-          other.sortOrder == this.sortOrder);
+          other.sortOrder == this.sortOrder &&
+          other.proposedCategoryId == this.proposedCategoryId &&
+          other.evidence == this.evidence);
 }
 
 class TransactionSplitTableCompanion
@@ -10313,6 +10568,8 @@ class TransactionSplitTableCompanion
   final Value<int?> confidenceBp;
   final Value<DateTime?> confirmedAt;
   final Value<int> sortOrder;
+  final Value<String?> proposedCategoryId;
+  final Value<String?> evidence;
   final Value<int> rowid;
   const TransactionSplitTableCompanion({
     this.householdId = const Value.absent(),
@@ -10329,6 +10586,8 @@ class TransactionSplitTableCompanion
     this.confidenceBp = const Value.absent(),
     this.confirmedAt = const Value.absent(),
     this.sortOrder = const Value.absent(),
+    this.proposedCategoryId = const Value.absent(),
+    this.evidence = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   TransactionSplitTableCompanion.insert({
@@ -10346,6 +10605,8 @@ class TransactionSplitTableCompanion
     this.confidenceBp = const Value.absent(),
     this.confirmedAt = const Value.absent(),
     required int sortOrder,
+    this.proposedCategoryId = const Value.absent(),
+    this.evidence = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : householdId = Value(householdId),
        id = Value(id),
@@ -10370,6 +10631,8 @@ class TransactionSplitTableCompanion
     Expression<int>? confidenceBp,
     Expression<int>? confirmedAt,
     Expression<int>? sortOrder,
+    Expression<String>? proposedCategoryId,
+    Expression<String>? evidence,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -10388,6 +10651,9 @@ class TransactionSplitTableCompanion
       if (confidenceBp != null) 'confidence_bp': confidenceBp,
       if (confirmedAt != null) 'confirmed_at': confirmedAt,
       if (sortOrder != null) 'sort_order': sortOrder,
+      if (proposedCategoryId != null)
+        'proposed_category_id': proposedCategoryId,
+      if (evidence != null) 'evidence': evidence,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -10407,6 +10673,8 @@ class TransactionSplitTableCompanion
     Value<int?>? confidenceBp,
     Value<DateTime?>? confirmedAt,
     Value<int>? sortOrder,
+    Value<String?>? proposedCategoryId,
+    Value<String?>? evidence,
     Value<int>? rowid,
   }) {
     return TransactionSplitTableCompanion(
@@ -10424,6 +10692,8 @@ class TransactionSplitTableCompanion
       confidenceBp: confidenceBp ?? this.confidenceBp,
       confirmedAt: confirmedAt ?? this.confirmedAt,
       sortOrder: sortOrder ?? this.sortOrder,
+      proposedCategoryId: proposedCategoryId ?? this.proposedCategoryId,
+      evidence: evidence ?? this.evidence,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -10487,6 +10757,12 @@ class TransactionSplitTableCompanion
     if (sortOrder.present) {
       map['sort_order'] = Variable<int>(sortOrder.value);
     }
+    if (proposedCategoryId.present) {
+      map['proposed_category_id'] = Variable<String>(proposedCategoryId.value);
+    }
+    if (evidence.present) {
+      map['evidence'] = Variable<String>(evidence.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -10510,6 +10786,8 @@ class TransactionSplitTableCompanion
           ..write('confidenceBp: $confidenceBp, ')
           ..write('confirmedAt: $confirmedAt, ')
           ..write('sortOrder: $sortOrder, ')
+          ..write('proposedCategoryId: $proposedCategoryId, ')
+          ..write('evidence: $evidence, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();

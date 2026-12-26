@@ -2,13 +2,16 @@ import 'dart:io';
 
 import 'package:test/test.dart';
 
-import '../tool/check_store.dart' show readSchemas, schemas;
+import '../tool/check_store.dart' show readSchemas, readVersion, schemas, store;
 import '../tool/check_tables.dart';
 
 void main() {
   final chapter = File(spec).readAsStringSync();
   final described = describedTables(chapter);
-  final schema = readSchemas(Directory(schemas))[1]!;
+  final newest = readVersion(
+    File('$store/lib/src/database.dart').readAsStringSync(),
+  )!;
+  final schema = readSchemas(Directory(schemas))[newest]!;
 
   List<String> withChange(String from, String to) {
     expect(schema, contains(from), reason: 'the break must land');
@@ -67,7 +70,7 @@ void main() {
   });
 
   test('refuses another key, a lost link and a table that is not strict', () {
-    expect(withChange(') STRICT', ')'), hasLength(18));
+    expect(withChange(') STRICT', ')'), hasLength(22));
     expect(
       withChange(
         r'PRIMARY KEY (\"key\", \"valid_from\")',
@@ -78,7 +81,7 @@ void main() {
     expect(
       withChange('REFERENCES household (id)', ''),
       allOf(
-        hasLength(11),
+        hasLength(15),
         contains('member.household_id points to null, not household.id'),
       ),
     );

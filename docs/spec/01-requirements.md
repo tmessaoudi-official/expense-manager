@@ -541,12 +541,13 @@ later are at feature level: a title, a phase and a short description.
 ### RUL-002 — Learning from corrections
 - **Phase:** MVP-1
 - **Depends:** RUL-001
-- **Data:** `Payee.default_category_id`, `Rule.origin`
+- **Data:** `Payee.default_category_id`, `Payee.declined_category_ids`, `Rule.origin`
 - **Android:** After the second identical correction, the app asks once whether to always use that category for
   that payee.
 - **iOS:** Same
 - **Acceptance:**
-  1. Accepting applies the category to past uncategorised transactions of that payee, with an undo.
+  1. Accepting applies the category to past uncategorised transactions of that payee, with an undo. The undo leaves what
+     the user changed since. Money that came in is given no expense category, nor the reverse.
   2. Declining is remembered; the app does not ask again for that pair.
 - **Source:** research 04 §2.2
 
@@ -557,7 +558,8 @@ later are at feature level: a title, a phase and a short description.
 ### RUL-004 — A category for a payee never seen
 - **Phase:** MVP-1
 - **Depends:** RUL-001
-- **Data:** `StarterWord`, `TransactionSplit.category_source`, `TransactionSplit.confidence_bp`
+- **Data:** `StarterWord`, `TransactionSplit.category_source`, `TransactionSplit.confidence_bp`,
+  `TransactionSplit.proposed_category_id`, `TransactionSplit.evidence`
 - **Android:** A new expense at an unknown payee still gets a proposed category, from the words of its label or
   of its receipt: first against the user's own confirmed expenses, then against a starter list shipped with the
   app. Quick add shows up to three category chips, the most likely first.
@@ -570,8 +572,9 @@ later are at feature level: a title, a phase and a short description.
      history or from the starter list.
   4. The user's own history always outranks the starter list.
   5. A "to confirm" list gathers every automatic category. All the transactions of one payee can be confirmed
-     or corrected in one action.
-  6. Settings shows how many of the last 100 proposals the user kept. It is a measurement, not a promise.
+     or corrected in one action. Confirming never asks about a statement; correcting what one confirmed does (`LED-010`).
+  6. Settings shows how many of the last 100 proposals the user kept, among those they confirmed or corrected. It is a
+     measurement, not a promise.
   7. It works offline and uses no model.
 - **Source:** DCN-025
 

@@ -215,6 +215,8 @@ Index: `(household_id, archived_at, sort_order)`.
 | `sort_order` | INTEGER | no | |
 | `system_key` | TEXT | yes | `fx_and_fees`, `untracked_cash`, `uncategorised` or `transfer`. Set on the four built-in rows, which cannot be deleted. The app finds them by it, whatever name the user gives them |
 | `archived_at` | INTEGER | yes | |
+| `seed_key` | TEXT | yes | The key a seeded category came with. Never cleared, so the starter list finds the category under any name. A category renamed before version 5 of the tables has none |
+| `merged_into_id` | TEXT | yes | References `Category.id`. Set with `deleted_at` when it was merged: what still names it follows to the other one |
 
 ### Entity: Payee
 
@@ -226,6 +228,7 @@ Index: `(household_id, archived_at, sort_order)`.
 | `default_category_id` | TEXT | yes | References `Category.id` |
 | `cancel_url` | TEXT | yes | Link to the merchant's own cancellation page, entered by the user |
 | `cancel_notes` | TEXT | yes | |
+| `declined_category_ids` | TEXT | yes | JSON list of `Category.id`: those the user did not want as the usual one (`RUL-002`). Joined when two payees are merged |
 
 ### Entity: PayeeAlias
 
@@ -299,6 +302,8 @@ has exactly one. Budgets and reports read splits, never transactions.*
 | `confidence_bp` | INTEGER | yes | 0 to 10000 when the category was set automatically |
 | `confirmed_at` | INTEGER | yes | When the user confirmed an automatic category. Set at import for `imported`, which counts as confirmed |
 | `sort_order` | INTEGER | no | |
+| `proposed_category_id` | TEXT | yes | References `Category.id`. What the app applied by itself, kept when the user corrects it, to know how often it was right (`RUL-004`) |
+| `evidence` | TEXT | yes | JSON list of the words that pointed to the category, for "why this category?". Not worked out again: the words may point elsewhere since |
 
 Indexes: `(transaction_id)`, `(category_id)`.
 

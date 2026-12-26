@@ -179,6 +179,8 @@
 - [2026-12-26 05:28] ASSUMED (review): The words of a category (ENG-026) are counted when asked, inside the database's isolate, and the table CategoryWord is not made — because a table must follow a dozen kinds of write and be rebuilt after an upgrade or a new stop list, while counting took 0.5 s the first time and 0.09 s after on 20,000 purchases (this PC, encrypted file). A phone more than ten times slower would change it. Alternatives: the table of the spec; counting in the app's own isolate (up to 0.8 s of frozen screen).
 - [2026-12-26 06:03] ASSUMED (review): An archived category (ENG-005, ENG-026) is neither applied nor offered but keeps its share, and a fee teaches no word — because taking the archived one out first would make a weak second choice look sure, and a fee's category was put there by the app. Alternatives: leave the archived one out before the shares; let fees teach.
 - [2026-12-26 06:17] ASSUMED (review): An import guesses an expense category for money out and an income category for money in, never the other way, whoever the payee is (ENG-005 rule 7) — because the form does so since 2026-12-22 and one payee must not be treated in two ways. The difference of a cash count teaches nothing, like a fee. Alternatives: no rule about the direction; refunds take the category of the purchase (in "Needs input").
+- [2026-12-26 06:45] ASSUMED (review): The word of the user on what the app found (WPK-016 3b, tables version 5): what was proposed stays beside the category after a correction, and a proposal merged after a correction is still "not kept"; a part that moves keeps what is known of it, found by its category; when a part becomes several others the proposal is forgotten, not counted as wrong; an undo gives back only the parts that still say what it said — because RUL-004 rule 6 is a measurement that a merge or a division must not change, advisor() agreed to the plan. Alternatives: count nothing; keep a journal of proposals.
+- [2026-12-26 06:45] ASSUMED (review): "Always this category for this payee?" is asked from the number of parts the user put there by hand, not from a counter of corrections, and correcting what a statement confirmed asks first while confirming never does — because the number follows edits, merges and undos by itself, and a change of category is a change of the entry as in the form (LED-010); advisor() agreed. Alternatives: a stored counter; no question about a statement, as no amount changes.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -283,7 +285,7 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 | 22 | WPK-011 Currencies | L | doing | be9112f | packages/engines/lib/src/fx/**, app/lib/rates/**, app/lib/ui/rates/** |
 | 23 | WPK-013 Search, reconciling, cash, money expected back | L | doing | c30178f | packages/store/**, app/lib/ui/accounts/** |
 | 24 | WPK-014 File import and the duplicate guard | L | doing | f119dda | packages/engines/lib/src/imports/**, packages/store/** |
-| 25 | WPK-016 Categorisation, category words, starter list | L | doing | - | packages/engines/lib/src/categories/** |
+| 25 | WPK-016 Categorisation, category words, starter list | L | doing | e492bf3 | packages/engines/lib/src/categories/** |
 <!-- /progress-block -->
 
 Rows 15 to 21 are built and their acceptance tests pass on the build server. Rows 22 to 25 are built in part: what
@@ -569,9 +571,12 @@ whether the difference is in view above the button at text size 2.0: on the page
 2. *The order of the answers* (`ENG-005`) — **built 2026-12-26** beside it: the rules of the user (`rules.dart`), the usual category of the
    payee, what was confirmed, the words (`categorising.dart`). The tests of the vectors take their names, and both engines enter
    `tool/built_engines.txt`, once the store applies them.
-3. *The store*, in parts. **An import gives its lines a category: built 2026-12-26** (`categoriser.dart`), without a new table. Then
-   version 5: `rule`, a category that remembers what it was shipped as and what it was merged into, and the
-   user's word on what the app found. **The words have no table of their own**: they are counted when they are asked for,
+3. *The store*, in parts. **An import gives its lines a category: built 2026-12-26** (`categoriser.dart`), without a new table.
+   **The user's word on what the app found: built 2026-12-26** (`guess_repository.dart`), with version 5 of the tables: what waits by
+   payee, confirm, correct, "always?" with the past entries, each with its undo, and how many proposals were kept. A category
+   remembers what it was shipped as and what it was merged into. `rule` waits for a decision ("Needs input"). For the
+   screens: the form saves any category it holds as the user's own, so a guess has to say that it is one, or a changed note would
+   count as an agreement. **The words have no table of their own**: they are counted when they are asked for,
    in the isolate of the database, by an SQL function that cuts a label. Measured on 2026-12-26 on this PC, 20,000 purchases in an
    encrypted file, one word in 80 % of the labels: 0.5 s the first time, 0.09 s after. A phone was not measured; if it is far slower,
    the table of the spec is the way back. What each label was cut into is kept in memory until the app closes. The replay counts the words by itself. Rows to hold in the tests: a divided purchase, an

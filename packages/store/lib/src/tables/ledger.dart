@@ -95,6 +95,9 @@ class CategoryTable extends SyncedTable {
       .nullable()();
   IntColumn get archivedAt =>
       integer().map(const InstantConverter()).nullable()();
+  TextColumn get seedKey => text().nullable()();
+  TextColumn get mergedIntoId =>
+      text().nullable().references(CategoryTable, #id)();
 }
 
 @DataClassName('PayeeRow')
@@ -107,6 +110,7 @@ class PayeeTable extends SyncedTable {
       text().nullable().references(CategoryTable, #id)();
   TextColumn get cancelUrl => text().nullable()();
   TextColumn get cancelNotes => text().nullable()();
+  TextColumn get declinedCategoryIds => text().nullable()();
 }
 
 @DataClassName('PayeeAliasRow')
@@ -245,6 +249,9 @@ class TransactionSplitTable extends SyncedTable {
   IntColumn get confirmedAt =>
       integer().map(const InstantConverter()).nullable()();
   IntColumn get sortOrder => integer()();
+  TextColumn get proposedCategoryId =>
+      text().nullable().references(CategoryTable, #id)();
+  TextColumn get evidence => text().nullable()();
 }
 
 @DataClassName('TagRow')

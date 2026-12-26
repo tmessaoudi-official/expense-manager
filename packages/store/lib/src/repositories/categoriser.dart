@@ -4,9 +4,8 @@ import 'package:drift/drift.dart';
 import 'package:engines/engines.dart';
 import 'package:store/src/database.dart';
 
-/// The parts whose category the user chose or confirmed, or that came from
-/// another app: the only ones that teach (`ENG-026` rule 2).
-const _teaching =
+/// The parts whose category somebody chose.
+const _chosen =
     'FROM transaction_split s '
     'JOIN "transaction" t ON t.id = s.transaction_id '
     'LEFT JOIN payee p ON p.id = t.payee_id '
@@ -14,8 +13,12 @@ const _teaching =
     // The app itself chose what a fee and the difference of a count are for.
     'AND t.fee_of_id IS NULL AND NOT EXISTS (SELECT 1 FROM cash_count c '
     'WHERE c.adjustment_transaction_id = t.id) '
-    'AND s.category_id IS NOT NULL '
-    "AND (s.category_source IN ('user', 'imported') "
+    'AND s.category_id IS NOT NULL';
+
+/// Those that the user chose or confirmed, or that came from another app: the
+/// only ones that teach (`ENG-026` rule 2).
+const _teaching =
+    "$_chosen AND (s.category_source IN ('user', 'imported') "
     'OR s.confirmed_at IS NOT NULL)';
 
 extension CategoryHistory on StoreDatabase {
@@ -41,6 +44,16 @@ extension CategoryHistory on StoreDatabase {
       word[row.read<String>('category_id')] = row.read<int>('hits');
     }
     return hits;
+  }
+
+  /// How many parts of the payee the user put in the category by hand.
+  Future<int> timesChosen(String payeeId, String categoryId) async {
+    final row = await customSelect(
+      "SELECT COUNT(*) AS times $_chosen AND s.category_source = 'user' "
+      'AND t.payee_id = ?1 AND s.category_id = ?2',
+      variables: [Variable(payeeId), Variable(categoryId)],
+    ).getSingle();
+    return row.read<int>('times');
   }
 
   /// What is known of each payee on the day [today].

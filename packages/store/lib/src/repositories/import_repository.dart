@@ -566,6 +566,7 @@ final class ImportRepository {
           categoryId: found.categoryId,
           source: found.source,
           confidence: found.confidence,
+          evidence: found.words,
         ),
       ],
       payee: payees[found.payeeId]?.displayName,
