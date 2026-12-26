@@ -177,6 +177,8 @@
 - [2026-12-26 05:22] ASSUMED (review): A rule of the user (ENG-005 rule 3) compares the size of an amount, whichever way the money went, in its own currency only; it sees the transaction as it came; the first rule that sets tags wins them — because 2000 is 20 euros and 2 dinars, and -500 is not "under 20". Alternatives: amounts without a currency, signed; tags added up.
 - [2026-12-26 05:22] ASSUMED (review): The words of a category are cut from the text of the bank, or from the name of the payee when there is none; the stop list is its own list in category_words.dart, with AUX, AVEC, CHEZ, CHEQUE, POUR and SUR beside the words the guard leaves out — because a change of the guard's list would change what an import knows. Alternatives: both texts; one shared list.
 - [2026-12-26 05:28] ASSUMED (review): The words of a category (ENG-026) are counted when asked, inside the database's isolate, and the table CategoryWord is not made — because a table must follow a dozen kinds of write and be rebuilt after an upgrade or a new stop list, while counting took 0.5 s the first time and 0.09 s after on 20,000 purchases (this PC, encrypted file). A phone more than ten times slower would change it. Alternatives: the table of the spec; counting in the app's own isolate (up to 0.8 s of frozen screen).
+- [2026-12-26 06:03] ASSUMED (review): An archived category (ENG-005, ENG-026) is neither applied nor offered but keeps its share, and a fee teaches no word — because taking the archived one out first would make a weak second choice look sure, and a fee's category was put there by the app. Alternatives: leave the archived one out before the shares; let fees teach.
+- [2026-12-26 06:17] ASSUMED (review): An import guesses an expense category for money out and an income category for money in, never the other way, whoever the payee is (ENG-005 rule 7) — because the form does so since 2026-12-22 and one payee must not be treated in two ways. The difference of a cash count teaches nothing, like a fee. Alternatives: no rule about the direction; refunds take the category of the purchase (in "Needs input").
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -351,8 +353,10 @@ iPhone before step 1 ends (`DCN-029`).
   confirmation, and yet teaches nothing. The other way is to let those two teach too.
 - **"Forget the learned words"**, promised by the settings screen, against `ENG-026` rule 9: the words are counted from the confirmed
   purchases, so they would come back at the next count. Either the button goes, or it means "count from today on".
-- **Which kind of category an income may be given.** `ENG-005` says nothing: a refund belongs to the category of the purchase, a salary
-  does not. Built without a rule about it: the words and the payee decide.
+- **A refund that a file brings has no category.** The form already guesses only an income category for money that comes in, and an
+  import now does the same, so a refund from a shop waits for the user. The other way is to offer it the category of the purchase.
+- **`rule`, the table of the user's own rules** (`RUL-001`, `WPK-016`). The engine is built. Nothing writes a rule before the editor of
+  `v1`, except the "rule draft" behind "more options". Proposed: the table comes with whichever of the two is built first.
 - **A bank line for a purchase that still waits for a rate.** By `ENG-006` rule 3 only an estimate can take the bank's amount, so
   the line would become a second entry. The other way is to let the bank's amount settle a purchase that waits, when its
   original amount is the same. Until this is ruled, the app asks about each such line.
@@ -565,11 +569,12 @@ whether the difference is in view above the button at text size 2.0: on the page
 2. *The order of the answers* (`ENG-005`) — **built 2026-12-26** beside it: the rules of the user (`rules.dart`), the usual category of the
    payee, what was confirmed, the words (`categorising.dart`). The tests of the vectors take their names, and both engines enter
    `tool/built_engines.txt`, once the store applies them.
-3. *The store*, version 5: `rule`, a category that remembers what it was shipped as and what it was merged into, an import that gives
-   its lines a category, and the user's word on it. **The words have no table of their own**: they are counted when they are asked for,
+3. *The store*, in parts. **An import gives its lines a category: built 2026-12-26** (`categoriser.dart`), without a new table. Then
+   version 5: `rule`, a category that remembers what it was shipped as and what it was merged into, and the
+   user's word on what the app found. **The words have no table of their own**: they are counted when they are asked for,
    in the isolate of the database, by an SQL function that cuts a label. Measured on 2026-12-26 on this PC, 20,000 purchases in an
    encrypted file, one word in 80 % of the labels: 0.5 s the first time, 0.09 s after. A phone was not measured; if it is far slower,
-   the table of the spec is the way back. The replay counts the words by itself. Rows to hold in the tests: a divided purchase, an
+   the table of the spec is the way back. What each label was cut into is kept in memory until the app closes. The replay counts the words by itself. Rows to hold in the tests: a divided purchase, an
    income that teaches a word, a label that a file replaces, a joined pair whose parts are hidden and come back, and what must teach
    nothing: a fee, the difference of a cash count. The time of a large import is measured again.
 4. *The starter list*, as data in three packs. The words are the user's to read before they ship.

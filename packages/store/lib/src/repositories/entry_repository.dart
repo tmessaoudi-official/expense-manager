@@ -518,6 +518,7 @@ final class EntryRepository {
             categoryId: split.categoryId,
             memo: split.memo,
             source: split.categorySource,
+            confidence: split.confidenceBp,
           ),
       ],
       payee: payees[row.payeeId],
@@ -1051,6 +1052,8 @@ final class _Writer {
         categorySource: Value(
           split.categoryId == null ? CategorySource.none : split.source,
         ),
+        // Not said is not changed: a form does not know the number.
+        confidenceBp: Value.absentIfNull(split.confidence),
         sortOrder: Value(index),
         updatedAt: Value(_change.at),
       );
@@ -1066,7 +1069,7 @@ final class _Writer {
           isSame
               ? values
               : values.copyWith(
-                  confidenceBp: const Value(null),
+                  confidenceBp: Value(split.confidence),
                   confirmedAt: const Value(null),
                 ),
         );

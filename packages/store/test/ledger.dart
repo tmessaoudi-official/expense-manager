@@ -2,8 +2,11 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:drift/drift.dart' show QueryExecutor;
+import 'package:drift/native.dart';
 import 'package:engines/engines.dart';
 import 'package:sqlite3/sqlite3.dart';
+import 'package:store/src/opening/functions.dart';
 import 'package:store/store.dart';
 import 'package:test/test.dart';
 
@@ -22,6 +25,9 @@ Change changeAt(int minute) => Change(
     return '0198c0de-0000-7000-9000-$number';
   },
 );
+
+/// A ledger in memory, with what the real one has beside its tables.
+QueryExecutor memory() => NativeDatabase.memory(setup: installFunctions);
 
 /// Stands in for the phone's key storage. What a real Keystore or Keychain does
 /// is VER-001 and VER-014, not this.

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:drift/drift.dart' hide isNull;
+import 'package:engines/engines.dart';
 import 'package:sqlite3/sqlite3.dart';
 import 'package:store/src/database.dart';
 import 'package:store/src/opening/cipher.dart';
@@ -49,6 +50,47 @@ void main() {
       expect(folder.listSync(), isEmpty);
     });
   });
+
+  test(
+    'the real file cuts labels into words, for the app and beside it',
+    () async {
+      await firstRun();
+      for (final opener in Opener.values) {
+        final opening =
+            await open(folder, vault, opener: opener) as StoreOpened;
+        final store = opening.store;
+        final bank = await store.accounts.save(
+          Account(
+            name: 'Courant',
+            type: AccountType.current,
+            country: 'FR',
+            opening: Money(0, Currency.of('EUR')),
+            openingDay: today,
+          ),
+          changeAt(1),
+        );
+        final seen = await store.imports.judge(bank, [
+          StatementLine(
+            line: 1,
+            day: today,
+            amount: Money(-1000, Currency.of('EUR')),
+            label: 'CB BOULANGERIE DU PORT',
+          ),
+        ]);
+        await store.imports.save(
+          StatementImport(
+            accountId: bank,
+            fileName: 'releve.csv',
+            sha256: opener.name,
+            lines: [(seen: seen.single, choice: const CreateEntry())],
+          ),
+          changeAt(2),
+        );
+        expect(await store.imports.watch().first, isNotEmpty);
+        await store.close();
+      }
+    },
+  );
 
   group('state 2, key and file', () {
     test('opens it with everything in it', () async {

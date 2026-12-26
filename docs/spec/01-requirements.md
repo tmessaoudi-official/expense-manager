@@ -376,7 +376,7 @@ later are at feature level: a title, a phase and a short description.
 ### CAP-011 — Receipt lines
 - **Phase:** MVP-1
 - **Depends:** CAP-007, LED-004
-- **Data:** `ReceiptLine`, `TransactionSplit`, `CategoryWord`
+- **Data:** `ReceiptLine`, `TransactionSplit`
 - **Android:** Under the total, the review screen lists the printed lines the reader could make out. Ticking
   some lines and choosing a category moves them out of the main category.
 - **iOS:** Same
@@ -557,7 +557,7 @@ later are at feature level: a title, a phase and a short description.
 ### RUL-004 — A category for a payee never seen
 - **Phase:** MVP-1
 - **Depends:** RUL-001
-- **Data:** `CategoryWord`, `StarterWord`, `TransactionSplit.category_source`, `TransactionSplit.confidence_bp`
+- **Data:** `StarterWord`, `TransactionSplit.category_source`, `TransactionSplit.confidence_bp`
 - **Android:** A new expense at an unknown payee still gets a proposed category, from the words of its label or
   of its receipt: first against the user's own confirmed expenses, then against a starter list shipped with the
   app. Quick add shows up to three category chips, the most likely first.

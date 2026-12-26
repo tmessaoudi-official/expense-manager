@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 import 'package:drift/isolate.dart';
 import 'package:drift/native.dart';
 import 'package:sqlite3/sqlite3.dart';
+import 'package:store/src/opening/functions.dart';
 
 /// Bytes of a database key.
 const keyLength = 32;
@@ -74,6 +75,7 @@ QueryExecutor openEncrypted(
       ..execute('PRAGMA journal_mode = WAL')
       // Sorting a large list would otherwise write a readable temporary file.
       ..execute('PRAGMA temp_store = MEMORY');
+    installFunctions(db);
   },
 ).interceptWith(_CleanErrors());
 

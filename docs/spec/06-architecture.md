@@ -153,7 +153,8 @@ key, a first read that tells a wrong key at once, the version, and only then wha
 data in memory only, and foreign keys. The app and its background task use the same function. The check is a real error
 in release builds, not an assertion, because an SQLite without encryption would open silently. An error that leaves the
 database carries SQLite's code and nothing else: its own text repeats the statement and its values, which are the user's
-data or the key.
+data or the key. The same opening adds the function `category_words` (`ENG-026` rule 1), so that the words of thousands of
+labels are cut and counted beside the database and not on the screen's thread.
 
 [Verified on Linux, 2026-12-21, with the pinned versions: the file does not start with SQLite's own header, a known
 payee name is absent from its bytes, it reopens with its key after a schema change, and it is refused with a wrong key
@@ -394,7 +395,7 @@ One file the user keeps wherever they like, readable on both platforms (`TRU-002
    later version.
 5. **Tables inside:** every synced table; plus `Setting`, `CaptureTemplate` rows made by the user, and `FxRate`,
    because transactions point to its rows. **Left out:** `ScheduledNotification`, `PendingCapture`, `AskHistory`,
-   `HorizonCache`, `CategoryWord` and the shipped reference tables, which are rebuilt or belong to one phone. The
+   `HorizonCache` and the shipped reference tables, which are rebuilt or belong to one phone. The
    lock's PIN is never in it: after a restore on another phone the lock is off, and the app offers to set it again. A
    test lists the tables of the schema and fails when one is named in neither list.
 6. The photos are opened on export and sealed again under the new phone's key on restore. Restored without photos, a

@@ -192,7 +192,7 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
 ### ENG-005 — Categorisation
 - **Phase:** MVP-1
 - **Basis:** none
-- **Data:** `PayeeAlias`, `Rule`, `Payee.default_category_id`, `TransactionSplit.category_source`, `TransactionSplit.confidence_bp`, `CategoryWord`, `StarterWord`
+- **Data:** `PayeeAlias`, `Rule`, `Payee.default_category_id`, `TransactionSplit.category_source`, `TransactionSplit.confidence_bp`, `StarterWord`
 - **Inputs:** a new or changed transaction, with the lines of its receipt when it has one; `PayeeAlias`, `Rule`,
   `Payee`, and the user's confirmed splits of the last 12 months.
 - **Outputs:** a payee, a category with its `category_source` and `confidence_bp`, tags; optionally a proposal to
@@ -209,7 +209,8 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   6. Still none: ask `ENG-026` about the words of the cleaned label, and of the receipt when there is one. If
      its best category reaches the floor, use it: source `words` when the evidence is the user's own history,
      `starter` when it is the shipped word list, with the confidence it returns.
-  7. Still none: leave it uncategorised, source `none`. Whatever `ENG-026` ranked below its floor is offered as
+  7. Steps 3 to 6 never give an archived category, nor one of the other direction: money that leaves gets an expense
+     category, money that comes in an income one. Still none: leave it uncategorised, source `none`. Whatever `ENG-026` ranked below its floor is offered as
      up to three choices marked "suggested". None of them is applied.
   8. Sources `learned`, `words` and `starter` show an "auto" marker until the user confirms. Sources `user`,
      `rule`, `payee_default` and `imported` need no confirmation.
@@ -990,25 +991,26 @@ them uses a model, a network request or a paid service.
 ### ENG-026 — Category words
 - **Phase:** MVP-1
 - **Basis:** none
-- **Data:** `CategoryWord`, `StarterWord`, `TransactionSplit.category_source`, `TransactionSplit.confirmed_at`
+- **Data:** `Transaction.description_raw`, `Payee.display_name`, `StarterWord`, `TransactionSplit.category_source`, `TransactionSplit.confirmed_at`
 - **Inputs:** the cleaned label of a transaction (`ENG-005` rule 1), and the labels of its receipt lines when it
-  has a receipt; `CategoryWord`; `StarterWord`.
+  has a receipt; how often each word went with each category, counted from the user's confirmed splits; `StarterWord`.
 - **Outputs:** up to three categories, the most likely first, each with a share in basis points and the words
   behind it; and whether the first one reaches the floor.
 - **Rules:**
   1. Words: the cleaned text is cut at spaces and punctuation, put in upper case and stripped of accents. A word
      is kept when it has at least 3 letters, is not a number and is not on the stop list (`CARTE`, `PAIEMENT`,
      `ACHAT`, `FACTURE`, `SARL`, and the like). The stop list is data.
-  2. Learning: when a split becomes confirmed, because the user chose or confirmed its category or because it
-     arrived as `imported`, each word of its label adds one hit to (`label`, word, category). A receipt line the
-     user moved adds one hit to (`line`, word, category). When the user later changes a confirmed category, the
-     hits move with it.
+  2. Learning: a split teaches when it is confirmed, because the user chose or confirmed its category or because
+     it arrived as `imported`. Each word of its label is one hit of (`label`, word, category). The label is the
+     text of the bank, or the name of the payee when there is none. A receipt line the user moved is one hit of
+     (`line`, word, category). A fee and the difference of a cash count teach nothing: the app itself chose where they go.
   3. Scoring: only words with at least 2 hits in all categories together count. A category's score is the sum,
      over the words of the new label, of that word's hits in the category divided by its hits in all
      categories. A category's share is its score divided by the sum of all scores.
   4. A word that has hits in more than 5 categories says nothing and is ignored.
   5. Floor: the first category is applied only when its share is at least 6000 and the words behind it have at
-     least 3 hits in that category between them. Otherwise nothing is applied and the ranking is only offered.
+     least 3 hits in that category between them. Otherwise nothing is applied and the ranking is only offered. A
+     category the user archived is neither applied nor offered, and keeps its share: the next one is no surer.
   6. The user's own history comes first. `StarterWord` is read only when rule 3 found no word that counts. A
      starter match reaches the floor when every matching starter word points to the same category; its share
      is reported as 5000, and its source is `starter`.
@@ -1016,10 +1018,10 @@ them uses a model, a network request or a paid service.
      another, the match follows the merge. If the user archived it, the match is dropped.
   8. Receipt lines are scored the same way in scope `line`. A word with no `line` hits falls back to its
      `label` hits.
-  9. The table is derived. Emptying it and rebuilding it from the confirmed splits and the moved receipt lines
-     gives the same rows.
+  9. The hits are not stored. They are counted from the confirmed splits and the moved receipt lines each time
+     they are asked for, so a split that is changed, deleted or brought back needs nothing more.
   10. A history row teaches like any other confirmed row.
-  11. Deleting a category removes its rows. Merging two categories adds their hits together.
+  11. Merging two categories adds their hits together, since their splits are together.
 - **Test vectors:**
   1. 6 confirmed labels hold `BOULANGERIE`: 5 in Bakery, 1 in Restaurants. New label `BOULANGERIE DU PORT`, where
      `PORT` is unknown and `DU` is too short → Bakery with share 8333, Restaurants with 1667; the floor is
@@ -1030,7 +1032,7 @@ them uses a model, a network request or a paid service.
   5. `STATION SERVICE`, no history; starter words `STATION` → Fuel and `SERVICE` → Car upkeep → nothing applied;
      both are offered.
   6. The user has `PHARMACIE` 4 times in Pets; the starter list says Pharmacy → Pets, source `words`.
-  7. Rebuilding from the splits gives the same rows as the hits counted one by one.
+  7. The count over all the splits is the same as the hits added one by one.
   8. An import brings 400 confirmed rows holding `MONOPRIX`, 380 of them in Groceries. The same day a new label
      `MONOPRIX GAMBETTA` → Groceries, share 9500.
   9. The user moves 3 receipt lines holding `COUCHES` to Baby. On the next receipt a line `COUCHES T4` arrives

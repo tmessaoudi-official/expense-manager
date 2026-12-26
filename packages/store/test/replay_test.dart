@@ -1,9 +1,9 @@
 import 'dart:math';
 
 import 'package:drift/drift.dart' hide isNotNull, isNull;
-import 'package:drift/native.dart';
 import 'package:engines/engines.dart';
 import 'package:store/src/database.dart';
+import 'package:store/src/repositories/categoriser.dart';
 import 'package:store/store.dart';
 import 'package:test/test.dart';
 
@@ -21,7 +21,7 @@ const _operations = 300;
 /// first of two imports on one entry. A new kind of operation gives every seed
 /// another history: look for those again, by taking `_correct` out of the rate
 /// repository, and the end of a conversion and `_handOver` out of the imports.
-const _seeds = [2, 26, 36];
+const _seeds = [2, 46, 51];
 
 /// Money that comes or goes on a day.
 class Move {
@@ -82,6 +82,9 @@ class Model {
   // two payments that an import made one transfer of
   Twin? twin;
 
+  /// The category that the app gave it when a file brought it.
+  String? guess;
+
   /// Money that came in, and is still there.
   bool get isIncoming => !deleted && kind == 'pay' && minor > 0;
 
@@ -129,8 +132,9 @@ class Shown {
   final String row;
   late bool wasHeld;
 
-  /// The line that the row had from an earlier file.
+  /// The line that the row had from an earlier file, and its text.
   StatementLine? earlier;
+  String? earlierText;
   late Object former;
   late Object written;
   late int minor;
@@ -266,6 +270,7 @@ Future<void> replay(int seed) async {
   final s = Random(1000 + seed);
   final t = Random(2000 + seed);
   final u = Random(3000 + seed);
+  final w = Random(4000 + seed);
   final met = {
     'new': 0,
     'merge': 0,
@@ -280,8 +285,11 @@ Future<void> replay(int seed) async {
     'turned': 0,
     'confirmed': 0,
     'gone': 0,
+    // a category that the app found by itself
+    'words': 0,
+    'learned': 0,
   };
-  final db = StoreDatabase(NativeDatabase.memory());
+  final db = StoreDatabase(memory());
   addTearDown(db.close);
   final store = Store(db);
   await store.identity.createOwner(owner, changeAt(0));
@@ -365,6 +373,13 @@ Future<void> replay(int seed) async {
               )
               .getSingle())
           .read<String>('id');
+  // What a bank wrote of each row, and the rows whose category nobody chose.
+  final texts = <String, String?>{};
+  final guessed = <String>{};
+
+  /// The user chose some of the categories, their payee gave the others.
+  bool isChosen(String? id) => id != null && categories.indexOf(id) % 3 != 2;
+
   final tables = Tables();
   final all = <Model>[];
   var minute = 1;
@@ -553,6 +568,10 @@ Future<void> replay(int seed) async {
     final fees = someFees(before);
     final note = pick(notes);
     final payee = 'p${r.nextInt(5)}';
+    // Most of what goes to one shop is of one kind.
+    if (w.nextInt(5) > 0 && (payee == 'p0' || payee == 'p1')) {
+      cats.fillRange(0, cats.length, categories[payee == 'p0' ? 0 : 1]);
+    }
     final tags = {for (var i = r.nextInt(3); i > 0; i--) 't${r.nextInt(4)}'};
     final isMarked = before != null && before.isExpected
         ? s.nextInt(5) > 0
@@ -569,11 +588,15 @@ Future<void> replay(int seed) async {
             amount: money(part, code),
             original: typed.isEmpty ? null : money(typed[i], originalCode!),
             categoryId: cats[i],
+            source: isChosen(cats[i])
+                ? CategorySource.user
+                : CategorySource.payeeDefault,
           ),
       ],
       foreign: abroad,
       fees: fees,
       payee: payee,
+      rawText: texts[before?.id],
       note: note,
       tags: tags,
       isExpectedBack: isMarked,
@@ -611,6 +634,7 @@ Future<void> replay(int seed) async {
       ..tags = tags
       // Money that came in is not expected back.
       ..isExpected = isMarked && sign < 0;
+    guessed.remove(m.id);
     if (!m.isExpected) m.repaidBy = null;
     if (hasMoved) m.line = null;
     await readFees(m, fees);
@@ -993,6 +1017,53 @@ Future<void> replay(int seed) async {
   var serial = 0;
   final offered = <(String, int)>{};
 
+  /// What teaches the app a category, counted entry by entry: of each word, and
+  /// of each payee.
+  ({WordHits words, WordHits payees}) taught() {
+    final (words, payees) = (
+      <String, Map<String, int>>{},
+      <String, Map<String, int>>{},
+    );
+    void add(WordHits to, String key, String id) =>
+        (to[key] ??= {}).update(id, (n) => n + 1, ifAbsent: () => 1);
+    for (final m in all) {
+      if (m.deleted || m.kind != 'pay' || guessed.contains(m.id)) continue;
+      if (m.isFromCount) continue;
+      for (final (id, _) in m.splits) {
+        if (id == null || !isChosen(id)) continue;
+        if (m.payee case final payee?) add(payees, payee, id);
+        final text = texts[m.id] ?? m.payee;
+        if (text != null) {
+          categoryWords(text).forEach((one) => add(words, one, id));
+        }
+      }
+    }
+    return (words: words, payees: payees);
+  }
+
+  /// The category that a line with [text] is to be given.
+  String? guess(
+    String text,
+    String? payee,
+    ({WordHits words, WordHits payees}) by, {
+    required bool isIncome,
+  }) {
+    // All that is played is an expense, and money that came in is none.
+    if (isIncome) return null;
+    final known = by.payees[payee] ?? const {};
+    final all = known.values.fold(0, (sum, n) => sum + n);
+    for (final MapEntry(key: id, value: n) in known.entries) {
+      if (all >= 2 && n * 10 >= all * 7) {
+        met['learned'] = met['learned']! + 1;
+        return id;
+      }
+    }
+    final answer = askWords(categoryWords(text), labels: by.words);
+    if (!answer.isSure) return null;
+    met['words'] = met['words']! + 1;
+    return answer.choices.first.categoryId;
+  }
+
   /// What could be the other side of a line of [a], and nothing else.
   bool isAlone(Model m, String a) =>
       !m.deleted &&
@@ -1068,7 +1139,7 @@ Future<void> replay(int seed) async {
       ..minor = received
       ..heldOut = heldIn
       ..fees = {};
-    other.splits = [(null, other.minor)];
+    other.splits = [(other.guess, other.minor)];
     all.add(other);
     met['part'] = met['part']! + 1;
     if (m.deleted) met['gone'] = met['gone']! + 1;
@@ -1153,7 +1224,11 @@ Future<void> replay(int seed) async {
               of(
                 m.day,
                 m.kind == 'pay' ? m.minor : -m.minor,
-                aliased.contains(m.payee) ? 'CB NOM ${m.payee} 12/12' : 'FILE',
+                aliased.contains(m.payee)
+                    ? 'CB NOM ${m.payee} 12/12'
+                    : m.splits.any((part) => part.$1 == categories[3])
+                    ? 'CB LIVRES 12/12'
+                    : 'FILE',
                 m.originalCode,
                 m.originalMinor,
                 realised: m.realised,
@@ -1226,7 +1301,14 @@ Future<void> replay(int seed) async {
         line(
           1 + t.nextInt(22),
           (t.nextInt(3) == 0 ? 1 : -1) * (2000000 + 7 * ++serial),
-          t.nextInt(4) == 0 ? 'RETRAIT DAB' : 'FILE',
+          t.nextInt(4) == 0
+              ? 'RETRAIT DAB'
+              : switch (w.nextInt(4)) {
+                  0 when aliased.isNotEmpty =>
+                    'CB NOM ${aliased.elementAt(w.nextInt(aliased.length))} 11/12',
+                  1 || 2 => 'CB LIVRES',
+                  _ => 'FILE',
+                },
         ),
     ];
     final lines = [
@@ -1260,8 +1342,25 @@ Future<void> replay(int seed) async {
           choice = CompleteEntry(entry.id);
         case AskLine(:final entries):
           met['ask'] = met['ask']! + 1;
-          expect(one, isNotNull, reason: why);
-          final id = one!.row;
+          if (one == null) {
+            // A new line of a shop where a purchase still waits for its rate.
+            for (final entry in entries) {
+              final m = all.singleWhere((m) => m.id == entry.id);
+              expect(m.minor, 0, reason: why);
+              expect(m.originalCode, isNotNull, reason: why);
+              final label = seen.line.label;
+              expect(
+                label.contains('NOM ${m.payee}') ||
+                    '${categoryWords(label)}' ==
+                        '${categoryWords(texts[m.id] ?? '')}',
+                isTrue,
+                reason: why,
+              );
+            }
+            choice = const CreateEntry();
+            break;
+          }
+          final id = one.row;
           expect([for (final e in entries) e.id], contains(id), reason: why);
           choice = CompleteEntry(id);
         case NewLine(:final isWithdrawal, :final peerId):
@@ -1298,11 +1397,13 @@ Future<void> replay(int seed) async {
       one
         ..wasHeld = one.isHeld
         ..earlier = one.fee == null && one.m.twin == null ? one.m.line : null
+        ..earlierText = texts[one.row]
         ..former = one.money
         ..minor = one.fee == null ? one.m.minor : one._fee!.minor
         ..realised = one.fee == null ? one.m.realised : one._fee!.realised
         ..splits = one.m.splits;
     }
+    final by = taught();
     final id = await store.imports.save(
       StatementImport(
         accountId: a,
@@ -1313,6 +1414,7 @@ Future<void> replay(int seed) async {
       changeAt(minute++),
     );
     for (final one in asked) {
+      texts[one.row] = one.line.label;
       final (m, minor) = (one.m, one.line.amount.minor);
       if (one._fee case final fee?) {
         completed.add(one.fee!);
@@ -1353,9 +1455,16 @@ Future<void> replay(int seed) async {
     final shown = [...asked];
     for (final (:seen, :choice) in chosen) {
       final (one, minor) = (seen.line, seen.line.amount.minor);
+      final payee = aliased
+          .where((name) => one.label.contains('NOM $name'))
+          .firstOrNull;
       if (choice case JoinTransfer(:final peerId)) {
         final peer = all.singleWhere((m) => m.id == peerId);
-        final other = join(peer, made.remove((minor, one.label))!, one, a, id);
+        final other = join(peer, made.remove((minor, one.label))!, one, a, id)
+          ..payee = payee
+          ..guess = guess(one.label, payee, by, isIncome: minor > 0);
+        guessed.add(other.id);
+        texts[other.id] = one.label;
         shown.add(Shown(one, other, isCreated: true));
         continue;
       }
@@ -1371,8 +1480,13 @@ Future<void> replay(int seed) async {
           ..to = purse
           ..received = -minor;
       } else {
-        m.splits = [(null, minor)];
+        m
+          ..payee = payee
+          ..guess = guess(one.label, payee, by, isIncome: minor > 0)
+          ..splits = [(m.guess, minor)];
+        guessed.add(m.id);
       }
+      texts[m.id] = one.label;
       all.add(m);
       shown.add(Shown(one, m, isCreated: true));
     }
@@ -1439,6 +1553,9 @@ Future<void> replay(int seed) async {
         }
         next.wasHeld = one.wasHeld;
         if (next.earlier == one.line) next.earlier = one.earlier;
+        if (next.earlierText == one.line.label) {
+          next.earlierText = one.earlierText;
+        }
         continue;
       }
       if (one.isCreated) {
@@ -1449,6 +1566,7 @@ Future<void> replay(int seed) async {
         dropped.add((file.account, one.line));
         continue;
       }
+      if (texts[one.row] == one.line.label) texts[one.row] = one.earlierText;
       if (m.twin case final twin? when twin.row == one.row) {
         // One side of a transfer keeps its amount.
         if (twin.line == one.line) twin.line = one.earlier;
@@ -1912,6 +2030,22 @@ Future<void> replay(int seed) async {
         isMarked(twin.other.id, twin.other.line, isOut ? m.to! : m.account);
       }
     }
+    // What the app learned, against the same counted entry by entry.
+    final by = taught();
+    expect(await db.wordHits(), by.words, reason: 'words, seed $seed');
+    final names = {
+      for (final one in await store.payees.watch().first) one.id: one.name,
+    };
+    expect(
+      {
+        for (final MapEntry(:key, :value) in (await db.payeeMemories(
+          d(22),
+        )).entries)
+          if (value.confirmed.isNotEmpty) names[key]!: value.confirmed,
+      },
+      by.payees,
+      reason: 'payees, seed $seed',
+    );
     // What each category got.
     final wanted = <String?, Map<String, int>>{};
     void add(String? category, String code, int minor) {

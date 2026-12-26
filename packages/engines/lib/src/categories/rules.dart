@@ -183,7 +183,13 @@ final class RuleOutcome {
 /// Runs [rules] by priority. The first to set a field wins it (`ENG-005` rule
 /// 3). All of them see the transaction as it came, not what another rule made
 /// of it.
-RuleOutcome runRules(Iterable<EntryRule> rules, RuleSubject on) {
+///
+/// A category that is not [isOpen] is as if the rule named none.
+RuleOutcome runRules(
+  Iterable<EntryRule> rules,
+  RuleSubject on, {
+  required bool Function(String categoryId) isOpen,
+}) {
   var done = const RuleOutcome();
   final ordered = rules.toList()
     ..sort((a, b) {
@@ -192,10 +198,14 @@ RuleOutcome runRules(Iterable<EntryRule> rules, RuleSubject on) {
     });
   for (final rule in ordered) {
     if (!rule.conditions.every((condition) => condition.holds(on))) continue;
+    final category = switch (rule.categoryId) {
+      final id? when isOpen(id) => id,
+      _ => null,
+    };
     done = RuleOutcome(
-      categoryId: done.categoryId ?? rule.categoryId,
+      categoryId: done.categoryId ?? category,
       categoryRuleId:
-          done.categoryRuleId ?? (rule.categoryId == null ? null : rule.id),
+          done.categoryRuleId ?? (category == null ? null : rule.id),
       payeeId: done.payeeId ?? rule.payeeId,
       tags: done.tags.isEmpty ? rule.tags : done.tags,
       note: done.note ?? rule.note,

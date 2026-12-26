@@ -75,11 +75,15 @@ const _offered = 3;
 ///
 /// For a line of a receipt, [lines] holds what its words were moved to. A word
 /// that is not in it is looked up in [labels].
+///
+/// A category that is not [isOpen] is never an answer. It keeps its share all
+/// the same: the next one is no surer because the user archived the first.
 WordsAnswer askWords(
   Set<String> words, {
   required WordHits labels,
   WordHits lines = const {},
   Map<String, Set<String>> starter = const {},
+  bool Function(String categoryId) isOpen = _isAny,
 }) {
   final counted = {
     for (final word in words)
@@ -87,11 +91,13 @@ WordsAnswer askWords(
           when _sum(hits.values) >= _fewestHits)
         word: hits,
   };
-  if (counted.isEmpty) return _askStarter(words, starter);
+  if (counted.isEmpty) return _askStarter(words, starter, isOpen);
   // One that is everywhere tells nothing, and the list knows no better.
   counted.removeWhere((_, hits) => hits.length > _mostCategories);
-  return counted.isEmpty ? _nothing : _askHistory(counted);
+  return counted.isEmpty ? _nothing : _askHistory(counted, isOpen);
 }
+
+bool _isAny(String categoryId) => true;
 
 const _nothing = WordsAnswer(
   choices: [],
@@ -110,7 +116,10 @@ Map<String, int>? _held(Map<String, int>? hits) {
 int _sum(Iterable<int> hits) => hits.fold(0, (sum, one) => sum + one);
 
 /// A word gives one point, shared between its categories (rules 3 to 5).
-WordsAnswer _askHistory(Map<String, Map<String, int>> counted) {
+WordsAnswer _askHistory(
+  Map<String, Map<String, int>> counted,
+  bool Function(String categoryId) isOpen,
+) {
   // In fractions of the product of the totals, no share is rounded on its way.
   final whole = counted.values.fold(
     BigInt.one,
@@ -137,7 +146,8 @@ WordsAnswer _askHistory(Map<String, Map<String, int>> counted) {
     });
   final all = whole * BigInt.from(counted.length);
   final choices = [
-    for (final MapEntry(key: category, :value) in ranked.take(_offered))
+    for (final MapEntry(key: category, :value)
+        in ranked.where((one) => isOpen(one.key)).take(_offered))
       CategoryChoice(
         categoryId: category,
         // To the nearest: two equal parts of three are 3333 each.
@@ -150,6 +160,7 @@ WordsAnswer _askHistory(Map<String, Map<String, int>> counted) {
   return WordsAnswer(
     choices: choices,
     isSure:
+        isOpen(ranked.first.key) &&
         ranked.first.value.score * BigInt.from(10000) >=
             all * BigInt.from(_floor) &&
         ranked.first.value.hits >= _floorHits,
@@ -158,11 +169,15 @@ WordsAnswer _askHistory(Map<String, Map<String, int>> counted) {
 }
 
 /// The list knows no numbers: it is sure when all its words agree (rule 6).
-WordsAnswer _askStarter(Set<String> words, Map<String, Set<String>> starter) {
+WordsAnswer _askStarter(
+  Set<String> words,
+  Map<String, Set<String>> starter,
+  bool Function(String categoryId) isOpen,
+) {
   final found = <String, Set<String>>{};
   for (final word in words) {
     for (final category in starter[word] ?? const <String>{}) {
-      (found[category] ??= {}).add(word);
+      if (isOpen(category)) (found[category] ??= {}).add(word);
     }
   }
   // Those with the most words first, then in the order of the label.

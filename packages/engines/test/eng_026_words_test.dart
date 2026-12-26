@@ -9,6 +9,38 @@ List<String> _said(WordsAnswer answer) => [
 
 /// The vectors take these names once the store learns the words: 7 is about it.
 void main() {
+  group('a category that the user archived', () {
+    test('keeps its share, and is not offered', () {
+      WordsAnswer ask(Map<String, int> hits) => askWords(
+        {'BOULANGERIE'},
+        labels: {'BOULANGERIE': hits},
+        isOpen: (id) => id != 'bakery',
+      );
+      final weak = ask({'bakery': 20, 'restaurants': 5});
+      expect(
+        [for (final one in weak.choices) (one.categoryId, one.basisPoints)],
+        [('restaurants', 2000)],
+      );
+      expect(weak.isSure, isFalse);
+      expect(ask({'bakery': 4, 'restaurants': 6}).isSure, isTrue);
+      expect(ask({'bakery': 9}).choices, isEmpty);
+    });
+
+    test('is not read in the list of the app', () {
+      final answer = askWords(
+        {'STATION', 'SERVICE'},
+        labels: const {},
+        starter: {
+          'STATION': {'fuel'},
+          'SERVICE': {'upkeep'},
+        },
+        isOpen: (id) => id != 'upkeep',
+      );
+      expect(answer.choices.single.categoryId, 'fuel');
+      expect(answer.isSure, isTrue);
+    });
+  });
+
   group('the words of a label', () {
     test('are in capitals, without accents, cut at what is no letter', () {
       expect(categoryWords("CB Café de l'Étoile-Rouge 12/03"), {

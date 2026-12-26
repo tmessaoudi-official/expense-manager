@@ -547,19 +547,6 @@ promise that the list is complete.*
 
 Index: `(receipt_id, sort_order)`.
 
-### Entity: CategoryWord
-
-*Phase: MVP-1 · Synced: no · How often a word went with a category in the user's own confirmed expenses. Derived: it
-can be dropped and rebuilt from the splits at any time (`ENG-026`).*
-
-| Column | Type | Null | Notes |
-|---|---|---|---|
-| `scope` | TEXT | no | `label` (words of a payee or bank label) or `line` (words of a receipt line). Primary key with `token` and `category_id` |
-| `token` | TEXT | no | A cleaned word: upper case, no accents, at least 3 letters |
-| `category_id` | TEXT | no | |
-| `hits` | INTEGER | no | Confirmed splits in which the word went with this category |
-| `last_seen_on` | TEXT | no | |
-
 ### Entity: StarterWord
 
 *Phase: MVP-1 · Synced: no · A word list shipped with the app, used only to sort a new expense when the user's own
@@ -567,7 +554,7 @@ history says nothing. It is data, never shown as a list, and never used to recom
 
 | Column | Type | Null | Notes |
 |---|---|---|---|
-| `token` | TEXT | no | Cleaned like `CategoryWord.token`. Primary key with `pack` |
+| `token` | TEXT | no | A cleaned word (`ENG-026` rule 1): upper case, no accents, at least 3 letters. Primary key with `pack` |
 | `pack` | TEXT | no | `generic`, `fr` or `tn` |
 | `category_key` | TEXT | no | The `Category.name_key` of a seeded category |
 | `version` | INTEGER | no | |
@@ -860,7 +847,8 @@ A cache: dropped and rebuilt at will.*
 | Safe-to-spend per pocket | Balances, upcoming occurrences, saving series, buffer | `ENG-009` |
 | Horizon and low point | The same plus the variable-spending model | `ENG-010` |
 | Feed coverage per account | Share of a statement's total that capture had already caught | `ENG-007` |
-| Proposed category of a new expense | Rules, payee history, `CategoryWord`, `StarterWord` | `ENG-005`, `ENG-026` |
+| Proposed category of a new expense | Rules, payee history, `StarterWord` | `ENG-005`, `ENG-026` |
+| How often a word went with a category | The labels of the user's confirmed splits, counted when they are asked for | `ENG-026` |
 | Receipt fields and lines | The lines read from the photo | `ENG-025` |
 | Suggestions to show this week | Candidates, preferences, the weekly cap | `ENG-018` |
 | Proof state and realised saving | `ProofEntry`, the series' schedule, later transactions | `ENG-019` |
@@ -878,7 +866,7 @@ A cache: dropped and rebuilt at will.*
 4. If ISO ever changes a currency's exponent, existing amounts migrate under the pair
    (`code`, `iso_list_version`).
 5. `StarterWord` and `ImportPreset` ship as data files with a version. A newer file replaces the rows of an
-   older version; it never touches `CategoryWord`, `ImportProfile` or `ImportAlias`, which are the user's.
+   older version; it never touches `ImportProfile` or `ImportAlias`, which are the user's.
 6. Soft-deleted rows are kept for 90 days on a single device, then purged. Once sync exists (v2) the purge waits
    for the server's confirmation.
 

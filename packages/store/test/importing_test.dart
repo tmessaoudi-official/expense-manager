@@ -1,5 +1,4 @@
 import 'package:drift/drift.dart' hide isNotNull, isNull;
-import 'package:drift/native.dart';
 import 'package:engines/engines.dart';
 import 'package:store/src/database.dart';
 import 'package:store/store.dart';
@@ -229,7 +228,7 @@ Future<Payment> _hotel(int day, {List<int> parts = const []}) async {
 void main() {
   setUp(() async {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
-    _db = StoreDatabase(NativeDatabase.memory());
+    _db = StoreDatabase(memory());
     addTearDown(_db.close);
     _store = Store(_db);
     await _store.identity.createOwner(owner, _change());

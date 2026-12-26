@@ -105,6 +105,7 @@ final class Split {
     this.categoryId,
     this.memo,
     this.source = CategorySource.none,
+    this.confidence,
   });
 
   final Money amount;
@@ -119,6 +120,9 @@ final class Split {
   final String? memo;
   final CategorySource source;
 
+  /// How sure the app was, in basis points, when it found the category.
+  final int? confidence;
+
   /// The same part for another amount.
   Split of(Money amount) => Split(
     amount: amount,
@@ -126,6 +130,7 @@ final class Split {
     categoryId: categoryId,
     memo: memo,
     source: source,
+    confidence: confidence,
   );
 }
 

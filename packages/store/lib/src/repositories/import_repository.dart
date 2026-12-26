@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 import 'package:engines/engines.dart';
 import 'package:store/src/change.dart';
 import 'package:store/src/database.dart';
+import 'package:store/src/repositories/categoriser.dart';
 import 'package:store/src/repositories/entry_repository.dart';
 import 'package:store/src/repositories/search.dart';
 import 'package:store/src/repositories/settling.dart';
@@ -334,6 +335,14 @@ final class ImportRepository {
       for (final row in await _db.select(_db.payeeTable).get()) row.id: row,
     };
     final finder = await _finder();
+    final categoriser = await Categoriser.read(
+      _db,
+      today: change.today,
+      labels: [
+        for (final (:seen, :choice) in file.lines)
+          if (choice is CreateEntry || choice is JoinTransfer) seen.line.label,
+      ],
+    );
     final verdicts = <LineVerdict>[];
     final entries = <Entry>[];
     final peers = <int, String>{};
@@ -343,7 +352,9 @@ final class ImportRepository {
         CreateEntry() || JoinTransfer() => _payment(
           file.accountId,
           line,
-          payees[finder.payeeOf(line.label)],
+          categoriser,
+          payees,
+          finder.payeeOf(line.label),
         ),
         CreateWithdrawal(:final cashAccountId, :final received) => Transfer(
           fromId: file.accountId,
@@ -530,25 +541,39 @@ final class ImportRepository {
   static Payment _payment(
     String accountId,
     StatementLine line,
-    PayeeRow? payee,
-  ) => Payment(
-    accountId: accountId,
-    day: line.day,
-    amount: line.amount,
-    splits: [
-      Split(
+    Categoriser categoriser,
+    Map<String, PayeeRow> payees,
+    String? payeeId,
+  ) {
+    final found = categoriser.find(
+      RuleSubject(
         amount: line.amount,
-        categoryId: payee?.defaultCategoryId,
-        source: payee?.defaultCategoryId == null
-            ? CategorySource.none
-            : CategorySource.payeeDefault,
+        accountId: accountId,
+        day: line.day,
+        source: EntrySource.import,
+        payee: payees[payeeId]?.displayName,
+        description: line.label,
       ),
-    ],
-    payee: payee?.displayName,
-    rawText: line.label,
-    status: EntryStatus.cleared,
-    source: EntrySource.import,
-  );
+      payeeId: payeeId,
+    );
+    return Payment(
+      accountId: accountId,
+      day: line.day,
+      amount: line.amount,
+      splits: [
+        Split(
+          amount: line.amount,
+          categoryId: found.categoryId,
+          source: found.source,
+          confidence: found.confidence,
+        ),
+      ],
+      payee: payees[found.payeeId]?.displayName,
+      rawText: line.label,
+      status: EntryStatus.cleared,
+      source: EntrySource.import,
+    );
+  }
 
   /// Rules 5 and 6: what the user wrote stays, and the bank's amount is a fact.
   Future<void> _complete(

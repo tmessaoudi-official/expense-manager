@@ -53,12 +53,14 @@ Categorised _find(
   List<EntryRule> rules = const [],
   Map<String, PayeeMemory> memories = const {},
   WordsAnswer words = _silent,
+  Set<String> archived = const {},
 }) => categorise(
   entry,
   payeeId: payeeId,
   rules: rules,
   memoryOf: (id) => memories[id],
   askTheWords: () => words,
+  isOpen: (id) => !archived.contains(id),
 );
 
 (String?, CategorySource, int?) _said(Categorised found) =>
@@ -331,6 +333,36 @@ void main() {
       expect([for (final one in found.suggested) one.categoryId], ['clothes']);
       expect(found.isToConfirm, isFalse);
     });
+  });
+
+  test('an archived category is given by nobody', () {
+    Categorised find(Set<String> archived) => _find(
+      _entry(-1200),
+      payeeId: 'p',
+      rules: [
+        _rule('a', [], category: 'first', payee: 'q', note: 'kept'),
+        _rule('b', [], priority: 2, category: 'second'),
+      ],
+      memories: {
+        'q': const PayeeMemory(
+          defaultCategoryId: 'usual',
+          confirmed: {'learned': 8, 'other': 2},
+        ),
+      },
+      archived: archived,
+    );
+    expect(_said(find({'first'})), ('second', CategorySource.rule, null));
+    expect(find({'first'}).rules.categoryRuleId, 'b');
+    final left = find({'first', 'second'});
+    expect(_said(left), ('usual', CategorySource.payeeDefault, null));
+    expect((left.payeeId, left.rules.note), ('q', 'kept'));
+    expect(_said(find({'first', 'second', 'usual'})), (
+      'learned',
+      CategorySource.learned,
+      8000,
+    ));
+    // The others do not grow because it is gone.
+    expect(find({'first', 'second', 'usual', 'learned'}).categoryId, isNull);
   });
 
   test('ENG-005 vector 5: it asks the second time, and once', () {

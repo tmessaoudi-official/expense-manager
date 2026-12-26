@@ -134,6 +134,15 @@ void main() {
     ], Money(-2979, eur));
     expect([for (final part in parts) part.amount.minor], [-1787, -1192]);
     expect(parts.first.categoryId, 'food');
+    final found = rescale([
+      Split(
+        amount: Money(-1800, eur),
+        categoryId: 'food',
+        source: CategorySource.words,
+        confidence: 8333,
+      ),
+    ], Money(-1790, eur)).single;
+    expect((found.source, found.confidence), (CategorySource.words, 8333));
     expect(rescale([part(0)], Money(-5, eur)).single.amount, Money(-5, eur));
   });
 

@@ -67,15 +67,17 @@ const _shareToLearn = 7000;
 ///
 /// [payeeId] is whose name the text of the bank is. [memoryOf] is asked about
 /// the payee that is kept, which a rule may have changed, and [askTheWords]
-/// only when all the others are silent.
+/// only when all the others are silent. A category that is not [isOpen], that
+/// the user archived, is given by none of them.
 Categorised categorise(
   RuleSubject entry, {
   required String? payeeId,
   required Iterable<EntryRule> rules,
   required PayeeMemory? Function(String payeeId) memoryOf,
   required WordsAnswer Function() askTheWords,
+  required bool Function(String categoryId) isOpen,
 }) {
-  final set = runRules(rules, entry);
+  final set = runRules(rules, entry, isOpen: isOpen);
   final payee = set.payeeId ?? payeeId;
   if (set.categoryId case final category?) {
     return Categorised(
@@ -86,7 +88,7 @@ Categorised categorise(
     );
   }
   final memory = payee == null ? null : memoryOf(payee);
-  if (memory?.defaultCategoryId case final category?) {
+  if (memory?.defaultCategoryId case final category? when isOpen(category)) {
     return Categorised(
       payeeId: payee,
       categoryId: category,
@@ -94,7 +96,8 @@ Categorised categorise(
       rules: set,
     );
   }
-  if (_learned(memory?.confirmed ?? const {}) case (final id, final share)?) {
+  if (_learned(memory?.confirmed ?? const {}) case (final id, final share)?
+      when isOpen(id)) {
     return Categorised(
       payeeId: payee,
       categoryId: id,
