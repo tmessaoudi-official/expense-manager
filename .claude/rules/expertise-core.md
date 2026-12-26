@@ -3,11 +3,12 @@
 Validation mode: a rule carries its source, `[Ruled: ...]`, or `[Unverified]`. An unverified one is a hint, never a reason
 to refuse a change. The spec (`docs/spec/`) wins over these files. Written 2026-12-23; look at the sources again by June 2027.
 
-Five domains. Each file loads with the code it is about, and ends with the questions of its review lens.
+Six domains. Each file loads with the code it is about, and ends with the questions of its review lens.
 
 | Domain | File | Who does this for a living |
 |---|---|---|
 | Exact money, ledger, exchange rates | `expertise-ledger-money.md` | the author of a multi-currency ledger |
+| Files that banks give: CSV, Excel | `expertise-bank-files.md` | who loads statements for an accountant |
 | Encrypted storage, network, privacy | `expertise-storage-security.md` | a mobile security engineer |
 | The Flutter app: state, races, speed | `expertise-flutter-app.md` | a senior Flutter engineer |
 | Screens, French and English, accessibility | `expertise-ux-l10n-a11y.md` | a designer of money apps who tests with a screen reader |
