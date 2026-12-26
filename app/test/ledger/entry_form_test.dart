@@ -165,6 +165,179 @@ void main() {
     );
   });
 
+  group('a category that the app found', () {
+    const pharmacy = Proposal(
+      categoryId: 'pharmacy',
+      source: CategorySource.starter,
+      confidence: 5000,
+      words: {'PHARMACIE'},
+    );
+    final form =
+        EntryForm(
+          kind: EntryKind.expense,
+          amount: typed(500),
+          accountId: 'courant',
+        ).copyWith(
+          categoryId: () => pharmacy.categoryId,
+          isGuess: true,
+          proposal: () => pharmacy,
+        );
+    Split splitOf(EntryForm form) => (entryOf(form) as Payment).splits.single;
+    EntryForm drafted(EntryForm form) =>
+        EntryForm.read(form.toDraft(today: today), today: today)!;
+
+    test('says why, and is not confirmed by saving it', () {
+      for (final one in [form, drafted(form), form.duplicate()]) {
+        final split = splitOf(one);
+        expect(split.categoryId, 'pharmacy');
+        expect(split.source, CategorySource.starter);
+        expect(split.confidence, 5000);
+        expect(split.evidence, {'PHARMACIE'});
+        expect(split.isConfirmed, isFalse);
+      }
+    });
+
+    test('is confirmed once it is picked', () {
+      final picked = form.copyWith(categoryId: () => 'pharmacy');
+      for (final one in [picked, drafted(picked)]) {
+        final split = splitOf(one);
+        expect(split.source, CategorySource.starter);
+        expect(split.isConfirmed, isTrue);
+      }
+      // The copy is the user's own choice: nothing was found for it.
+      final copy = splitOf(picked.duplicate());
+      expect(copy.source, CategorySource.user);
+      expect((copy.isConfirmed, copy.proposedId), (false, null));
+    });
+
+    test('is remembered when another one is picked, or none', () {
+      final other = splitOf(form.copyWith(categoryId: () => 'pets'));
+      expect(other.source, CategorySource.user);
+      expect((other.proposedId, other.confidence), ('pharmacy', null));
+      expect(other.isConfirmed, isFalse);
+      final none = splitOf(form.copyWith(categoryId: () => null));
+      expect(none.source, CategorySource.none);
+      expect(none.proposedId, 'pharmacy');
+    });
+
+    test('goes with the first part when the purchase is divided', () {
+      final first = FormPart(
+        amount: typed(300),
+        categoryId: form.categoryId,
+        isGuess: form.isGuess,
+        proposal: form.proposal,
+      );
+      final divided = form.withParts([
+        first,
+        FormPart(amount: typed(200)).withCategory('gifts'),
+      ]);
+      for (final one in [divided, drafted(divided)]) {
+        final [found, picked] = (entryOf(one) as Payment).splits;
+        expect(found.source, CategorySource.starter);
+        expect(
+          (found.isConfirmed, found.evidence.single),
+          (false, 'PHARMACIE'),
+        );
+        expect((picked.source, picked.proposedId), (CategorySource.user, null));
+      }
+      final picked = divided.withParts([
+        first.withCategory('pharmacy').withAmount(typed(500)),
+      ]);
+      expect(splitOf(picked).isConfirmed, isTrue);
+    });
+
+    test('is not for money that goes the other way', () {
+      EntryForm flipped(EntryForm form) => form.withKind(
+        EntryKind.income,
+        incomeCategories: const {'salary'},
+        account: accounts['courant']!,
+      );
+      final back = flipped(form);
+      expect((back.categoryId, back.isGuess), (null, false));
+      expect(back.proposal, isNull);
+      final parts = form.withParts([
+        FormPart(
+          amount: typed(300),
+          categoryId: 'pharmacy',
+          isGuess: true,
+          proposal: pharmacy,
+        ),
+        FormPart(amount: typed(200)).withCategory('gifts'),
+      ]);
+      expect(
+        [for (final part in flipped(parts).parts) part.categoryId],
+        [null, 'gifts'],
+      );
+      // One that was picked is the category of a refund.
+      final picked = flipped(form.copyWith(categoryId: () => 'pharmacy'));
+      expect(picked.categoryId, 'pharmacy');
+      // The kind that is on already changes nothing.
+      final same = form.withKind(
+        EntryKind.expense,
+        incomeCategories: const {},
+        account: accounts['courant']!,
+      );
+      expect((same.isGuess, same.proposal), (true, pharmacy));
+    });
+
+    test('is forgotten with a category that is gone', () {
+      final other = form.copyWith(categoryId: () => 'pets');
+      expect(splitOf(other.withOnly({'pets'})).proposedId, isNull);
+      final gone = form.withOnly({'pets'});
+      expect((gone.isGuess, gone.proposal), (false, null));
+      expect(splitOf(gone).categoryId, isNull);
+    });
+
+    test('still waits when the entry is opened again', () {
+      Payment saved({
+        CategorySource source = CategorySource.starter,
+        bool isConfirmed = false,
+      }) => Payment(
+        id: 'x',
+        accountId: 'courant',
+        day: today,
+        amount: Money(-500, eur),
+        splits: [
+          Split(
+            amount: Money(-500, eur),
+            categoryId: 'pharmacy',
+            source: source,
+            confidence: 5000,
+            evidence: const {'PHARMACIE'},
+            isConfirmed: isConfirmed,
+          ),
+        ],
+      );
+      final again = EntryForm.of(saved());
+      expect(again.isGuess, isTrue);
+      expect(splitOf(again.copyWith(note: 'x')).isConfirmed, isFalse);
+      expect(
+        splitOf(again.copyWith(categoryId: () => 'pharmacy')).isConfirmed,
+        isTrue,
+      );
+      final agreed = EntryForm.of(saved(isConfirmed: true));
+      expect(agreed.isGuess, isFalse);
+      expect(splitOf(agreed).isConfirmed, isTrue);
+      expect(splitOf(agreed).source, CategorySource.starter);
+      // What needs no word of the user is no guess.
+      for (final source in [CategorySource.user, CategorySource.rule]) {
+        final own = EntryForm.of(saved(source: source));
+        expect(own.isGuess, isFalse);
+        expect((splitOf(own).source, own.proposal), (source, null));
+      }
+    });
+
+    test('is not in the draft of an older app, which opens', () {
+      const draft =
+          '{"kind":"expense","amount":"5","account":"courant","to":null,'
+          '"category":"food","guess":true,"parts":[["3","food",true]],'
+          '"payee":"x","day":null,"on":"2026-03-03","note":"","tags":[]}';
+      final back = EntryForm.read(draft, today: today)!;
+      expect((back.isGuess, back.proposal), (true, null));
+      expect(back.parts.single.isGuess, isTrue);
+    });
+  });
+
   test('a divided purchase keeps its parts', () {
     final form = EntryForm.of(
       Payment(

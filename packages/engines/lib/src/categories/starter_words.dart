@@ -7,9 +7,9 @@ enum StarterPack { generic, french, tunisian }
 ///
 /// A word is here only when it says one thing, wherever it stands on a line. A
 /// brand that is a common word, a town, or somebody's name is left out
-/// (`TOTAL`, `ORANGE`, `LECLERC`), and so is one that sells two kinds of
-/// things. A missing word costs one tap, a wrong one files a whole statement
-/// badly.
+/// (`TOTAL`, `ORANGE`, `PICARD`), and so is one that says two things (`UBER`,
+/// `HOTEL` of `HOTEL DE VILLE`). A missing word costs one tap, a wrong one
+/// files a whole statement badly.
 const Map<StarterPack, Map<String, List<String>>> starterWords = {
   StarterPack.generic: {
     'food.groceries': [
@@ -25,9 +25,9 @@ const Map<StarterPack, Map<String, List<String>>> starterWords = {
     ],
     'food.coffee': ['CAFE', 'COFFEE', 'STARBUCKS'],
     'transport.fuel': ['CARBURANT', 'ESSO', 'SHELL'],
-    'transport.parking_and_tolls': ['PARKING', 'PEAGE', 'AUTOROUTE'],
+    'transport.parking_and_tolls': ['PARKING', 'PEAGE'],
     'transport.car_upkeep': ['GARAGE', 'PNEU', 'PNEUS'],
-    'transport.taxi': ['TAXI', 'UBER'],
+    'transport.taxi': ['TAXI'],
     'transport.public_transport': ['TRAMWAY'],
     'health.pharmacy': ['PHARMACIE', 'PARAPHARMACIE', 'PHARMACY'],
     'health.doctor': [
@@ -46,12 +46,12 @@ const Map<StarterPack, Map<String, List<String>>> starterWords = {
     'leisure.outings': ['CINEMA', 'THEATRE', 'MUSEE'],
     'leisure.sport': ['DECATHLON', 'FITNESS', 'PISCINE'],
     'leisure.books_and_games': ['LIBRAIRIE'],
-    'leisure.travel': ['HOTEL', 'AIRBNB', 'RYANAIR', 'EASYJET', 'TRANSAVIA'],
+    'leisure.travel': ['AIRBNB', 'RYANAIR', 'EASYJET', 'TRANSAVIA'],
     'income.salary': ['SALAIRE', 'SALAIRES', 'SALARY', 'PAYROLL'],
   },
   StarterPack.french: {
     'food.groceries': [
-      'AUCHAN', 'LIDL', 'ALDI', 'INTERMARCHE', 'FRANPRIX', 'PICARD', //
+      'AUCHAN', 'LIDL', 'ALDI', 'INTERMARCHE', 'FRANPRIX', //
       'BIOCOOP', //
     ],
     'housing.energy': ['EDF', 'ENGIE'],

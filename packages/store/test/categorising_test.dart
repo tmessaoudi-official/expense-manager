@@ -606,6 +606,171 @@ void main() {
     });
   });
 
+  group('while an entry is typed', () {
+    Future<Categorised> asked(
+      String payee, {
+      CategoryKind kind = CategoryKind.expense,
+    }) => _store.guesses.suggest(
+      // The amount often comes after the name.
+      RuleSubject(
+        amount: _money(0),
+        accountId: _bank,
+        day: today,
+        source: EntrySource.manual,
+        payee: payee,
+      ),
+      kind: kind,
+      today: today,
+    );
+
+    /// Saves what the form shows once [asked] has answered.
+    Future<String> save(
+      String payee,
+      Categorised found, {
+      bool isConfirmed = false,
+    }) => _typed(
+      payee,
+      null,
+      splits: [
+        Split(
+          amount: _money(-1000),
+          categoryId: found.categoryId,
+          source: found.source,
+          confidence: found.confidence,
+          evidence: found.words,
+          isConfirmed: isConfirmed,
+        ),
+      ],
+    );
+
+    test('its name says the category, without an amount yet', () async {
+      final found = await asked('Pharmacie du port');
+      expect(found.categoryId, _id('pharmacy'));
+      expect(found.source, CategorySource.starter);
+      expect(found.confidence, 5000);
+      expect(found.words, {'PHARMACIE'});
+      final income = await asked(
+        'Pharmacie du port',
+        kind: CategoryKind.income,
+      );
+      expect(income.categoryId, isNull);
+      final salary = await asked('Salaire', kind: CategoryKind.income);
+      expect(salary.categoryId, _id('salary'));
+    });
+
+    test('a payee that is known is asked about first', () async {
+      for (var i = 0; i < 2; i++) {
+        await _typed('Pharmacie du port', 'pets');
+      }
+      final found = await asked('  pharmacie du PORT ');
+      expect(found.categoryId, _id('pets'));
+      expect(found.source, CategorySource.learned);
+    });
+
+    test('what is not sure is offered, and nothing given', () async {
+      final found = await asked('Boulangerie café');
+      expect(found.categoryId, isNull);
+      expect([
+        for (final one in found.suggested) one.categoryId,
+      ], unorderedEquals([_id('bakery'), _id('coffee')]));
+    });
+
+    test('saved as it was found, it waits and teaches nothing', () async {
+      for (final name in ['A', 'B', 'C']) {
+        await save('Pharmacie $name', await asked('Pharmacie $name'));
+      }
+      expect(await _hits('PHARMACIE'), isEmpty);
+      expect(await _store.guesses.count().first, 3);
+      expect(await _store.guesses.kept(), (kept: 0, all: 0));
+    });
+
+    test('accepted, it is as good as confirmed in the list', () async {
+      for (var i = 0; i < 2; i++) {
+        await save(
+          'Pharmacie A',
+          await asked('Pharmacie A'),
+          isConfirmed: true,
+        );
+      }
+      expect(await _hits('PHARMACIE'), {'pharmacy': 2});
+      expect(await _store.guesses.count().first, 0);
+      expect(await _store.guesses.kept(), (kept: 2, all: 2));
+      // Agreeing is not choosing by hand.
+      expect(
+        await _store.guesses.asksAlways(
+          await _payee('Pharmacie A'),
+          _id('pharmacy'),
+        ),
+        isFalse,
+      );
+    });
+
+    test('another one chosen instead counts as not kept', () async {
+      final found = await asked('Pharmacie A');
+      await _typed(
+        'Pharmacie A',
+        null,
+        splits: [
+          Split(
+            amount: _money(-1000),
+            categoryId: _id('pets'),
+            source: CategorySource.user,
+            proposedId: found.categoryId,
+          ),
+        ],
+      );
+      expect(await _hits('PHARMACIE'), {'pets': 1});
+      expect(await _store.guesses.kept(), (kept: 0, all: 1));
+    });
+
+    test('accepted when it is opened again, and only once', () async {
+      final id = await save('Pharmacie A', await asked('Pharmacie A'));
+      Future<Object?> confirmedAt() async =>
+          (await _db.select(_db.transactionSplitTable).get())
+              .singleWhere((row) => row.transactionId == id)
+              .confirmedAt;
+      Future<void> saveAgain({required bool isConfirmed}) => _typed(
+        'Pharmacie A',
+        null,
+        id: id,
+        splits: [
+          Split(
+            amount: _money(-1000),
+            categoryId: _id('pharmacy'),
+            source: CategorySource.starter,
+            isConfirmed: isConfirmed,
+          ),
+        ],
+      );
+      await saveAgain(isConfirmed: false);
+      expect(await confirmedAt(), isNull);
+      await saveAgain(isConfirmed: true);
+      final first = await confirmedAt();
+      expect(first, isNotNull);
+      await saveAgain(isConfirmed: true);
+      expect(await confirmedAt(), first);
+      final part = (await _read(id)).splits.single;
+      expect(part.confidence, 5000);
+      expect(part.evidence, {'PHARMACIE'});
+    });
+
+    test('only what the app found can be confirmed', () async {
+      final id = await _typed(
+        'Chez Léa',
+        null,
+        splits: [
+          Split(
+            amount: _money(-1000),
+            categoryId: _id('restaurants'),
+            source: CategorySource.user,
+            isConfirmed: true,
+          ),
+        ],
+      );
+      expect((await _read(id)).splits.single.isConfirmed, isFalse);
+    });
+  });
+
   group('the word of the user', () {
     Future<List<Guess>> waiting() => _store.guesses.watch().first;
 

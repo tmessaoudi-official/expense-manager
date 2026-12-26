@@ -128,12 +128,17 @@ final class Categoriser {
   }
 
   /// Money that leaves is an expense and money that comes in an income, as in
-  /// the form where an entry is typed: a guess never says otherwise.
-  Categorised find(RuleSubject entry, {required String? payeeId}) {
-    final kind = entry.amount.isNegative
-        ? CategoryKind.expense
-        : CategoryKind.income;
-    final open = _open[kind] ?? const {};
+  /// the form where an entry is typed: a guess never says otherwise. [kind]
+  /// says it when the amount is not known yet.
+  Categorised find(
+    RuleSubject entry, {
+    required String? payeeId,
+    CategoryKind? kind,
+  }) {
+    final direction =
+        kind ??
+        (entry.amount.isNegative ? CategoryKind.expense : CategoryKind.income);
+    final open = _open[direction] ?? const {};
     return categorise(
       entry,
       payeeId: payeeId,

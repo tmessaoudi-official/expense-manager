@@ -567,7 +567,9 @@ later are at feature level: a title, a phase and a short description.
 - **Acceptance:**
   1. Every test vector of `ENG-026` passes.
   2. A category is applied only at or above the floor of `ENG-026` rule 5. Below it the chips are marked
-     "suggested" and nothing is applied.
+     "suggested" and nothing is applied. In quick add the one that is applied is marked "suggested" too: saving leaves it to
+     confirm, a tap on it confirms it, and another one picked instead counts as a proposal that was not kept. An answer that
+     comes late never replaces what the user picked, and Save does not wait for it.
   3. "Why this category?" names the evidence: the words that matched, and whether they came from the user's own
      history or from the starter list.
   4. The user's own history always outranks the starter list.

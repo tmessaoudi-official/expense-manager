@@ -44,6 +44,19 @@ void main() {
     expect(starterCategories['PHARMACIE'], 'health.pharmacy');
   });
 
+  test('a label that means something else says nothing wrong', () {
+    String? said(String label) =>
+        {for (final word in categoryWords(label)) ?starterCategories[word]}
+            .singleOrNull;
+    for (final label in [
+      'UBER EATS PARIS', 'DR PICARD', 'HOTEL DE VILLE', //
+      'STATION TOTAL AUTOROUTE A6',
+    ]) {
+      expect(said(label), isNull, reason: label);
+    }
+    expect(said('PARKING HOTEL DE VILLE'), 'transport.parking_and_tolls');
+  });
+
   test('a word that means something else is not in it', () {
     for (final word in ['TOTAL', 'MARCHE', 'ORANGE', 'FREE', 'CASINO']) {
       expect(starterCategories, isNot(contains(word)));

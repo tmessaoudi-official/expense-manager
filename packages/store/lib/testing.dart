@@ -4,6 +4,7 @@ library;
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:store/src/database.dart';
+import 'package:store/src/opening/functions.dart';
 import 'package:store/src/store.dart';
 
 Store memoryStore() {
@@ -11,7 +12,7 @@ Store memoryStore() {
   return Store(
     StoreDatabase(
       DatabaseConnection(
-        NativeDatabase.memory(),
+        NativeDatabase.memory(setup: installFunctions),
         // Widget tests fail on a timer left behind.
         closeStreamsSynchronously: true,
       ),

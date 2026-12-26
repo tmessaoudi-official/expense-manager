@@ -36,6 +36,7 @@ class _PartsScreenState extends ConsumerState<PartsScreen> {
             amount: widget.form.amount,
             categoryId: widget.form.categoryId,
             isGuess: widget.form.isGuess,
+            proposal: widget.form.proposal,
           ),
           const FormPart(),
         ]

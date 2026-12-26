@@ -296,6 +296,7 @@ Future<void> replay(int seed) async {
     'starter': 0,
     // what the user said of them
     'agreed': 0,
+    'agreed in a form': 0,
     'corrected': 0,
     'always': 0,
     'filled': 0,
@@ -1169,6 +1170,49 @@ Future<void> replay(int seed) async {
       final Categorisation done;
       if (v.nextBool()) {
         log.add('agree $key');
+        // Half of the time in the form of each, where nothing is undone.
+        if (minute.isEven && !list.any(isHeld)) {
+          met['agreed in a form'] = met['agreed in a form']! + 1;
+          for (final m in list) {
+            final seen = (await store.entries.read(m.id))! as Payment;
+            final part = seen.splits.single;
+            guessed.remove(m.id);
+            agreed[m.id] = minute;
+            await store.entries.save([
+              Payment(
+                id: seen.id,
+                accountId: seen.accountId,
+                day: seen.day,
+                amount: seen.amount,
+                splits: [
+                  Split(
+                    amount: part.amount,
+                    original: part.original,
+                    categoryId: part.categoryId,
+                    memo: part.memo,
+                    source: part.source,
+                    confidence: part.confidence,
+                    evidence: part.evidence,
+                    isConfirmed: true,
+                  ),
+                ],
+                payee: seen.payee,
+                rawText: seen.rawText,
+                occurredAt: seen.occurredAt,
+                status: seen.status,
+                source: seen.source,
+                foreign: seen.foreign,
+                fees: seen.fees,
+                feeOfId: seen.feeOfId,
+                country: seen.country,
+                note: seen.note,
+                tags: seen.tags,
+                isExpectedBack: seen.isExpectedBack,
+              ),
+            ], changeAt(minute++));
+          }
+          return;
+        }
         met['agreed'] = met['agreed']! + 1;
         for (final m in list) {
           guessed.remove(m.id);

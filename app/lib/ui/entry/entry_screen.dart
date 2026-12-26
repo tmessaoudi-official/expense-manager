@@ -56,7 +56,18 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
   final _methodFocus = FocusNode();
   final GlobalKey _amountKey = GlobalKey();
   final GlobalKey _offerKey = GlobalKey();
+  final GlobalKey _payeeKey = GlobalKey();
   bool _isOffering = false;
+
+  /// Long enough not to ask at each letter of a name.
+  static const _pause = Duration(milliseconds: 250);
+  Timer? _later;
+
+  /// The last question about the category, while its answer is of use.
+  Object? _question;
+
+  /// What the words of the payee point to without being sure.
+  List<String> _offered = const [];
 
   bool get _isNew => widget.form?.saved == null;
 
@@ -78,6 +89,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
 
   @override
   void dispose() {
+    _unask();
     _payee.dispose();
     _note.dispose();
     _method.dispose();
@@ -144,7 +156,9 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
   void _startOver() {
     final EntryForm(:accountId, :currency) = _form!;
     ref.read(entryMemoryProvider).forget().ignore();
+    _unask();
     setState(() {
+      _offered = const [];
       _isDraft = false;
       _start(
         EntryForm(
@@ -159,6 +173,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
   /// Fills the usual category of a payee that is known, unless the user picked
   /// one (`CAP-001` acceptance 3).
   void _payeeChanged(String name) {
+    _unask();
     final form = _form!.copyWith(payee: name);
     if (form.kind == EntryKind.transfer ||
         form.parts.isNotEmpty ||
@@ -185,7 +200,116 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
             usual: known.usualCategoryId,
             most: 1,
           ).firstOrNull;
-    _change(form.copyWith(categoryId: () => usual, isGuess: usual != null));
+    // Until there is an answer, what is shown stays: it would come and go at
+    // each letter.
+    _change(form);
+    if (usual != null) {
+      _propose(usual, null);
+    } else {
+      _later = Timer(_pause, _ask);
+    }
+  }
+
+  /// Asks what the words of the payee say. Nothing waits for the answer.
+  Future<void> _ask() async {
+    final question = _question = Object();
+    Categorised? found;
+    try {
+      found = await _suggested(_form!);
+    } on StoreFailure {
+      // A category is a help: without it the entry is typed all the same.
+    }
+    if (question == _question) _answer(found);
+  }
+
+  Future<Categorised?> _suggested(EntryForm form) async {
+    final account = ref
+        .read(accountsProvider)
+        .value
+        ?.where((held) => held.account.id == form.accountId)
+        .firstOrNull
+        ?.account;
+    if (account == null) return null;
+    final isIncome = form.kind == EntryKind.income;
+    final amount = form.amount.money(form.currencyOn(account));
+    final today = ref.read(todayProvider);
+    return await ref.read(suggestProvider)(
+      RuleSubject(
+        amount: isIncome ? amount : -amount,
+        accountId: account.id!,
+        day: form.day ?? today,
+        source: EntrySource.manual,
+        payee: form.payee,
+      ),
+      kind: isIncome ? CategoryKind.income : CategoryKind.expense,
+      today: today,
+    );
+  }
+
+  /// Shows what was [found] for the payee, in the place of the answer before.
+  void _answer(Categorised? found) {
+    if (found?.categoryId case final id?) {
+      return _propose(
+        id,
+        found!.isToConfirm
+            ? Proposal(
+                categoryId: id,
+                source: found.source,
+                confidence: found.confidence,
+                words: found.words,
+              )
+            : null,
+      );
+    }
+    _holdPayee();
+    setState(
+      () => _offered = [
+        for (final one in found?.suggested ?? const <CategoryChoice>[])
+          one.categoryId,
+      ],
+    );
+    // What was found for an entry stays until there is something better.
+    if (_isNew && _form!.isGuess) {
+      _change(_form!.copyWith(categoryId: () => null, proposal: () => null));
+    }
+  }
+
+  void _propose(String categoryId, Proposal? proposal) {
+    _holdPayee();
+    _offered = const [];
+    _change(
+      _form!.copyWith(
+        categoryId: () => categoryId,
+        isGuess: true,
+        proposal: () => proposal,
+      ),
+    );
+  }
+
+  /// The categories are above the field, and more of them push it down: it
+  /// stays where the user is typing.
+  void _holdPayee() {
+    if (!_payeeFocus.hasFocus) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final field = _payeeKey.currentContext;
+      if (field == null) return;
+      Scrollable.ensureVisible(
+        field,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      ).ignore();
+    });
+  }
+
+  /// The user answered by themselves, or the screen is closed.
+  void _unask() {
+    _later?.cancel();
+    _question = null;
+  }
+
+  /// The user picked a category, or took it away.
+  void _pick(String? id) {
+    _unask();
+    _change(_form!.copyWith(categoryId: () => id));
   }
 
   Set<String> _categoryIds() => {
@@ -410,16 +534,22 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
           _KindChoice(
             kind: current.kind,
             withTransfer: _isNew && accounts.length > 1,
-            onChanged: (kind) => _change(
-              _form!.withKind(
-                kind,
-                account: account,
-                incomeCategories: {
-                  for (final category in categories)
-                    if (category.kind == CategoryKind.income) category.id!,
-                },
-              ),
-            ),
+            onChanged: (kind) {
+              _unask();
+              _offered = const [];
+              _change(
+                _form!.withKind(
+                  kind,
+                  account: account,
+                  incomeCategories: {
+                    for (final category in categories)
+                      if (category.kind == CategoryKind.income) category.id!,
+                  },
+                ),
+              );
+              // The name says something else of money that comes in.
+              if (_form!.payee.isNotEmpty) _payeeChanged(_form!.payee);
+            },
           ),
         const SizedBox(height: 8),
         _amount(context, current, typedIn),
@@ -870,8 +1000,11 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
       usual: payee?.usualCategoryId,
     );
     final shown = {
-      if (form.categoryId != null && !offered.contains(form.categoryId))
+      if (form.categoryId != null &&
+          !_offered.contains(form.categoryId) &&
+          !offered.contains(form.categoryId))
         form.categoryId!,
+      ..._offered,
       ...offered,
     }.take(3);
     return Chips(
@@ -887,17 +1020,14 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
               ),
               showCheckmark: false,
               label: ChipText(
-                id == form.categoryId && form.isGuess
+                (id == form.categoryId ? form.isGuess : _offered.contains(id))
                     ? texts.suggested(category.nameIn(context.language))
                     : category.nameIn(context.language),
               ),
               selected: id == form.categoryId,
               // A tap on the one that is suggested accepts it.
-              onSelected: (isSelected) => _change(
-                form.copyWith(
-                  categoryId: () => isSelected || form.isGuess ? id : null,
-                ),
-              ),
+              onSelected: (isSelected) =>
+                  _pick(isSelected || form.isGuess ? id : null),
             ),
         ActionChip(
           avatar: const Icon(Icons.apps, size: 18),
@@ -911,9 +1041,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
                   : const [CategoryKind.expense],
               selected: form.categoryId,
             );
-            if (picked != null) {
-              _change(_form!.copyWith(categoryId: () => picked));
-            }
+            if (picked != null) _pick(picked);
           },
         ),
       ],
@@ -930,6 +1058,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
       );
 
   Future<void> _divide(EntryForm form, Currency currency) async {
+    _unask();
     void change(List<FormPart> parts) => _change(_form!.withParts(parts));
     final parts = await Navigator.of(context).push(
       MaterialPageRoute<List<FormPart>>(
@@ -954,6 +1083,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         TextField(
+          key: _payeeKey,
           controller: _payee,
           focusNode: _payeeFocus,
           textCapitalization: TextCapitalization.sentences,

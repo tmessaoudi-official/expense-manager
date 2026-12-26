@@ -130,6 +130,32 @@ final class GuessRepository {
     );
   }
 
+  /// What an entry that is being typed would be given (`CAP-001`). Its amount
+  /// may be missing yet, so its [kind] is said apart.
+  Future<Categorised> suggest(
+    RuleSubject entry, {
+    required CategoryKind kind,
+    required Day today,
+  }) => _db.transaction(() async {
+    final name = foldName(entry.payee ?? '');
+    final payees = await (_db.select(
+      _payees,
+    )..where((row) => row.deletedAt.isNull())).get();
+    final found = await Categoriser.read(
+      _db,
+      today: today,
+      labels: [entry.description ?? entry.payee ?? ''],
+    );
+    return found.find(
+      entry,
+      payeeId: payees
+          .where((row) => foldName(row.displayName) == name)
+          .firstOrNull
+          ?.id,
+      kind: kind,
+    );
+  });
+
   /// How many parts wait.
   Stream<int> count() => _db.watching({_splits, _entries}, () async {
     final count = countAll();

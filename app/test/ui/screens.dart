@@ -99,6 +99,19 @@ Future<void> _search(WidgetTester tester, String text) async {
   await tester.pumpAndSettle();
 }
 
+/// The form of a purchase at [payee], a name that the ledger does not know.
+ScreenUnderTest _newName(String name, String payee) => (
+  name: name,
+  view: StartView.ready,
+  ledger: fillLedger,
+  open: (tester) async {
+    await _path([Icons.add, (key: '9'), (typed: payee)])(tester);
+    await tester.pump(const Duration(milliseconds: 300));
+    await letLedgerWork(tester);
+    await tester.pumpAndSettle();
+  },
+);
+
 const _statement = <Object>['Compte courant', Icons.fact_check_outlined];
 
 const _count = <Object>['Espèces', Icons.calculate_outlined];
@@ -169,6 +182,8 @@ final List<ScreenUnderTest> _ledgerScreens = [
   ),
   _filled('new entry', [Icons.add]),
   _filled('new entry, more', [Icons.add, Icons.expand_more]),
+  _newName('a category for a new name', 'Pharmacie du port'),
+  _newName('categories that are not sure', 'Boulangerie pharmacie'),
   _filled('categories to pick', [Icons.add, Icons.apps]),
   _filled('accounts to pick', [Icons.add, Icons.account_balance_outlined]),
   _filled('tag', [Icons.add, Icons.expand_more, Icons.sell_outlined]),

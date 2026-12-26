@@ -1070,16 +1070,23 @@ final class _Writer {
           row != null &&
           row.categoryId == split.categoryId &&
           row.categorySource == source;
+      final isAgreed = split.isConfirmed && isGuess(source);
       // How sure the app was, and the user's word, were about another one. What
       // it proposed stays, to know how often it was right.
       final said = isSame
-          ? values
+          ? values.copyWith(
+              confirmedAt: isAgreed && row.confirmedAt == null
+                  ? Value(_change.at)
+                  : const Value.absent(),
+            )
           : values.copyWith(
               confidenceBp: Value(split.confidence),
               evidence: Value(writeTexts(split.evidence)),
-              confirmedAt: const Value(null),
+              confirmedAt: Value(isAgreed ? _change.at : null),
               proposedCategoryId: Value(
-                isGuess(source) ? split.categoryId : row?.proposedCategoryId,
+                isGuess(source)
+                    ? split.categoryId
+                    : split.proposedId ?? row?.proposedCategoryId,
               ),
             );
       final target = row ?? (spare.isEmpty ? null : spare.removeAt(0));

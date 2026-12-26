@@ -1032,7 +1032,7 @@ them uses a model, a network request or a paid service.
   2. `PRESSING` seen twice, both times in Clothes → share 10000 but 2 hits → not applied; Clothes is offered.
   3. `MARKET` has hits in 6 categories → ignored.
   4. No word known from the user; the starter list has `PHARMACIE` → Pharmacy → applied, source `starter`.
-  5. `STATION SERVICE`, no history; starter words `STATION` → Fuel and `SERVICE` → Car upkeep → nothing applied;
+  5. `STATION SERVICE`, no history; with starter words `STATION` → Fuel and `SERVICE` → Car upkeep → nothing applied;
      both are offered.
   6. The user has `PHARMACIE` 4 times in Pets; the starter list says Pharmacy → Pets, source `words`.
   7. The count over all the splits is the same as the hits added one by one.

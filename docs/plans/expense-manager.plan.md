@@ -182,6 +182,8 @@
 - [2026-12-26 06:45] ASSUMED (review): The word of the user on what the app found (WPK-016 3b, tables version 5): what was proposed stays beside the category after a correction, and a proposal merged after a correction is still "not kept"; a part that moves keeps what is known of it, found by its category; when a part becomes several others the proposal is forgotten, not counted as wrong; an undo gives back only the parts that still say what it said — because RUL-004 rule 6 is a measurement that a merge or a division must not change, advisor() agreed to the plan. Alternatives: count nothing; keep a journal of proposals.
 - [2026-12-26 06:45] ASSUMED (review): "Always this category for this payee?" is asked from the number of parts the user put there by hand, not from a counter of corrections, and correcting what a statement confirmed asks first while confirming never does — because the number follows edits, merges and undos by itself, and a change of category is a change of the entry as in the form (LED-010); advisor() agreed. Alternatives: a stored counter; no question about a statement, as no amount changes.
 - [2026-12-26 07:30] ASSUMED (review): The starter list (ENG-026 rule 6) is a list in the code, without the table StarterWord; its three packs are read together, and a word names one category only — because nothing queries it in SQL and a table would have to be replaced at each version, the spec names no way to choose a pack and one user has accounts in both countries; advisor() agreed on 2026-12-26. A brand that is also a common word, a town or a name is left out. Alternatives: the table of the spec; the pack of the account's country only.
+- [2026-12-26 08:21] ASSUMED (review): Saving an entry with a category that the app proposed does not confirm it; a tap on the chip does, and then it counts like Confirm in the list (it teaches, it counts as kept, it does not trigger "always?") — because ENG-026 rule 2 lets only confirmed parts teach, so the list of the app would otherwise teach itself as the history of the user; advisor() agreed on 2026-12-26. Alternatives: Save counts as a yes (in Needs input).
+- [2026-12-26 08:21] ASSUMED (review): What a payee had before still fills the form first, even after one use (CAP-001 acceptance 3); the words are asked only when that says nothing — because the new answer needs two confirmed uses (ENG-005 rule 5) and would take away what works today; advisor() agreed on 2026-12-26. Alternatives: only the engine.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -358,9 +360,17 @@ iPhone before step 1 ends (`DCN-029`).
   purchases, so they would come back at the next count. Either the button goes, or it means "count from today on".
 - **A refund that a file brings has no category.** The form already guesses only an income category for money that comes in, and an
   import now does the same, so a refund from a shop waits for the user. The other way is to offer it the category of the purchase.
-- **The words the app starts with** (`RUL-004`). 134 words, such as `PHARMACIE`, `STEG` or `SNCF`, in
+- **The words the app starts with** (`RUL-004`). 130 words, such as `PHARMACIE`, `STEG` or `SNCF`, in
   `packages/engines/lib/src/categories/starter_words.dart`. They were written from general knowledge, not from a source, so read them
   once: each must mean one thing only on a bank line. Take out what is wrong, add the shops you use in France and in Tunisia.
+- **Must an entry you type yourself wait to be confirmed?** (`RUL-004`). When the app finds "Pharmacie" for a name it never saw and
+  you press Save without touching the category, the entry now waits in "to confirm" like a line of a bank file, and teaches nothing
+  until then. The other way: saving counts as a yes. It is quicker, but the app then learns from its own guesses.
+- **A name typed and saved at once** (within a quarter of a second, before the answer) gets no category, and nothing asks again. Today
+  what is on the screen is what is saved. The other way: the app looks once more at Save, so the entry gets one you did not see, and it
+  waits in "to confirm".
+- **A guess for money that comes in**: when an entry with a proposed expense category becomes an income, the proposal goes. It could
+  still be offered as a chip, for a refund from that shop.
 - **`rule`, the table of the user's own rules** (`RUL-001`, `WPK-016`). The engine is built. Nothing writes a rule before the editor of
   `v1`, except the "rule draft" behind "more options". Proposed: the table comes with whichever of the two is built first.
 - **A bank line for a purchase that still waits for a rate.** By `ENG-006` rule 3 only an estimate can take the bank's amount, so
@@ -590,7 +600,11 @@ whether the difference is in view above the button at text size 2.0: on the page
 4. *The starter list* — **built 2026-12-26** in `packages/engines/lib/src/categories/starter_words.dart`, a list in the code and no
    table. It is read when the user's own words say nothing, finds its category under any name and through merges, and carries
    the "auto" mark. The words are the user's to read before they ship ("Needs input").
-5. *The screens*: the chips, "to confirm" (`SCR-008`), "why this category?", "always?".
+5. *The screens*, in three parts. *The form* — **built 2026-12-26**: the name of a payee that says nothing yet is asked about 250 ms
+   after the last letter, and the answer is a chip marked "suggested". One question took 67 to 624 ms on this PC with 20,000 entries
+   and 1,500 payees, most often about 75, with a full check running beside it each time; a phone was not measured. A guess does not
+   follow an entry that turns from an expense into an income, and what is shown stays until the next answer. Then *"to confirm"* (`SCR-008`) with its
+   banner, the "auto" mark in the list and "why this category?"; then *"always?"*, how many proposals were kept, and the vectors.
 
 `cleanLabel` and `placeWords` are not to be changed for this: the mark of each line that was imported rests on the first.
 

@@ -8,6 +8,60 @@ import 'package:store/store.dart';
 /// in an expense category (`LED-002` acceptance 2).
 enum EntryKind { expense, income, transfer }
 
+/// A category that the app found by itself, and why (`ENG-005`).
+@immutable
+final class Proposal {
+  const new({
+    required this.categoryId,
+    required this.source,
+    this.confidence,
+    this.words = const {},
+  });
+
+  /// Null for a part that the app did not find the category of.
+  static Proposal? _of(Split split) => switch (split.categoryId) {
+    final id? when isGuess(split.source) => Proposal(
+      categoryId: id,
+      source: split.source,
+      confidence: split.confidence,
+      words: split.evidence,
+    ),
+    _ => null,
+  };
+
+  static Proposal? _read(Object? draft) => switch (draft) {
+    [
+      final String id,
+      final String source,
+      final int? confidence,
+      final List<Object?> words,
+    ] =>
+      Proposal(
+        categoryId: id,
+        source: CategorySource.values.byName(source),
+        confidence: confidence,
+        words: {...words.cast<String>()},
+      ),
+    _ => null,
+  };
+
+  final String categoryId;
+  final CategorySource source;
+
+  /// In basis points.
+  final int? confidence;
+
+  /// What it was found by, when it was found by words.
+  final Set<String> words;
+
+  List<Object?> get _draft => [
+    categoryId,
+    source.name,
+    confidence,
+    [...words],
+  ];
+}
+
 /// One part of a divided purchase, while it is typed.
 @immutable
 final class FormPart {
@@ -16,24 +70,60 @@ final class FormPart {
     this.categoryId,
     this.memo,
     this.isGuess = false,
+    this.proposal,
   });
+
+  factory _of(Split split) {
+    final proposal = Proposal._of(split);
+    return FormPart(
+      // As it was typed, whatever the bank took.
+      amount: TypedAmount.of(split.original ?? split.amount),
+      categoryId: split.categoryId,
+      memo: split.memo,
+      isGuess: proposal != null && !split.isConfirmed,
+      proposal: proposal,
+    );
+  }
 
   final TypedAmount amount;
   final String? categoryId;
   final String? memo;
 
-  /// The category was filled in from the payee, not picked.
+  /// The category was filled in, not picked.
   final bool isGuess;
+
+  /// What the app found, whatever was picked since.
+  final Proposal? proposal;
 
   FormPart withAmount(TypedAmount amount) => FormPart(
     amount: amount,
     categoryId: categoryId,
     memo: memo,
     isGuess: isGuess,
+    proposal: proposal,
   );
 
   FormPart withCategory(String? id) =>
-      FormPart(amount: amount, categoryId: id, memo: memo);
+      FormPart(amount: amount, categoryId: id, memo: memo, proposal: proposal);
+
+  FormPart _withOnly(bool Function(String) isKept) {
+    final (id, found) = (categoryId, proposal);
+    final isHere = id == null || isKept(id);
+    final isFoundHere = found == null || isKept(found.categoryId);
+    if (isHere && isFoundHere) return this;
+    return FormPart(
+      amount: amount,
+      categoryId: isHere ? id : null,
+      memo: memo,
+      isGuess: isGuess && isHere,
+      proposal: isFoundHere ? found : null,
+    );
+  }
+
+  /// In a copy, what was picked is the user's own: nothing was found for it.
+  FormPart _copy() => isGuess
+      ? this
+      : FormPart(amount: amount, categoryId: categoryId, memo: memo);
 }
 
 /// What the user said the entry is linked to: for a purchase, the money that
@@ -58,6 +148,7 @@ final class EntryForm {
     this.toAccountId,
     this.categoryId,
     this.isGuess = false,
+    this.proposal,
     this.parts = const [],
     this.payee = '',
     this.day,
@@ -71,36 +162,10 @@ final class EntryForm {
 
   /// The form of an entry that exists.
   factory of(Entry entry) => switch (entry) {
-    Payment(:final splits, :final foreign) => EntryForm(
-      kind: (foreign?.original ?? entry.amount).isNegative
-          ? EntryKind.expense
-          : EntryKind.income,
-      amount: TypedAmount.of(foreign?.original ?? entry.amount),
-      currency: foreign?.original.currency,
-      other: foreign?.status == FxStatus.realised
-          ? TypedAmount.of(entry.amount)
-          : const TypedAmount(),
-      fee: _feeOf(entry, entry.accountId),
-      accountId: entry.accountId,
-      categoryId: splits.length == 1 ? splits.single.categoryId : null,
-      parts: splits.length == 1
-          ? const []
-          : [
-              // As it was typed, whatever the bank took.
-              for (final split in splits)
-                FormPart(
-                  amount: TypedAmount.of(split.original ?? split.amount),
-                  categoryId: split.categoryId,
-                  memo: split.memo,
-                ),
-            ],
-      payee: entry.payee ?? '',
-      country: entry.country,
-      day: entry.day,
-      note: entry.note ?? '',
-      tags: entry.tags,
-      isExpectedBack: entry.isExpectedBack,
-      saved: entry,
+    Payment(:final splits, :final foreign) => EntryForm._payment(
+      entry,
+      foreign,
+      [for (final split in splits) FormPart._of(split)],
     ),
     Transfer() => EntryForm(
       kind: EntryKind.transfer,
@@ -118,6 +183,34 @@ final class EntryForm {
       saved: entry,
     ),
   };
+
+  factory _payment(
+    Payment entry,
+    ForeignAmount? foreign,
+    List<FormPart> parts,
+  ) => EntryForm(
+    kind: (foreign?.original ?? entry.amount).isNegative
+        ? EntryKind.expense
+        : EntryKind.income,
+    amount: TypedAmount.of(foreign?.original ?? entry.amount),
+    currency: foreign?.original.currency,
+    other: foreign?.status == FxStatus.realised
+        ? TypedAmount.of(entry.amount)
+        : const TypedAmount(),
+    fee: _feeOf(entry, entry.accountId),
+    accountId: entry.accountId,
+    categoryId: parts.length == 1 ? parts.single.categoryId : null,
+    isGuess: parts.length == 1 && parts.single.isGuess,
+    proposal: parts.length == 1 ? parts.single.proposal : null,
+    parts: parts.length == 1 ? const [] : parts,
+    payee: entry.payee ?? '',
+    country: entry.country,
+    day: entry.day,
+    note: entry.note ?? '',
+    tags: entry.tags,
+    isExpectedBack: entry.isExpectedBack,
+    saved: entry,
+  );
 
   /// Reads a draft. Null when there is none, or when an older app wrote it in a
   /// way this one does not know. One of another day keeps that day.
@@ -140,12 +233,14 @@ final class EntryForm {
         toAccountId: json['to'] as String?,
         categoryId: json['category'] as String?,
         isGuess: json['guess'] == true,
+        proposal: Proposal._read(json['found']),
         parts: [
           for (final part in (json['parts']! as List).cast<List<Object?>>())
             FormPart(
               amount: TypedAmount.read(part[0]! as String),
               categoryId: part[1] as String?,
               isGuess: part[2]! as bool,
+              proposal: Proposal._read(part.elementAtOrNull(3)),
             ),
         ],
         payee: json['payee']! as String,
@@ -202,8 +297,12 @@ final class EntryForm {
   final String? toAccountId;
   final String? categoryId;
 
-  /// The category was filled in from the payee, not picked.
+  /// The category was filled in, not picked.
   final bool isGuess;
+
+  /// What the app found for the payee, whatever was picked since. Null when it
+  /// is only what the user had for them before.
+  final Proposal? proposal;
 
   /// Empty unless the purchase is divided.
   final List<FormPart> parts;
@@ -253,9 +352,15 @@ final class EntryForm {
     'to': toAccountId,
     'category': categoryId,
     'guess': isGuess,
+    'found': proposal?._draft,
     'parts': [
       for (final part in parts)
-        [part.amount.saved, part.categoryId, part.isGuess],
+        [
+          part.amount.saved,
+          part.categoryId,
+          part.isGuess,
+          part.proposal?._draft,
+        ],
     ],
     'payee': payee,
     'day': day?.toString(),
@@ -393,6 +498,7 @@ final class EntryForm {
               amount: amount,
               categoryId: categoryId,
               isGuess: isGuess,
+              proposal: proposal,
               memo: before?.splits.length == 1
                   ? before!.splits.single.memo
                   : null,
@@ -401,14 +507,13 @@ final class EntryForm {
         : parts;
     var splits = [
       for (final (index, part) in typedParts.indexed)
-        Split(
+        _splitOf(
+          part,
+          before?.splits.elementAtOrNull(index),
           amount: parts.isEmpty ? typed : signed(part.amount),
           original: settled == null || parts.length < 2
               ? null
               : signed(part.amount),
-          categoryId: part.categoryId,
-          memo: part.memo,
-          source: _sourceOf(part, before, index),
         ),
     ];
     if (settled != null) splits = rescale(splits, total);
@@ -457,24 +562,45 @@ final class EntryForm {
     ];
   }
 
-  /// A category that was not touched keeps saying who chose it.
-  CategorySource _sourceOf(FormPart part, Payment? before, int index) {
-    if (part.categoryId == null) return CategorySource.none;
-    if (before != null && index < before.splits.length) {
-      final split = before.splits[index];
-      if (split.categoryId == part.categoryId) return split.source;
-    }
-    return part.isGuess ? CategorySource.payeeDefault : CategorySource.user;
+  /// A category that was not touched keeps saying who chose it. One that the
+  /// app found says so too: picked, it is confirmed.
+  static Split _splitOf(
+    FormPart part,
+    Split? before, {
+    required Money amount,
+    required Money? original,
+  }) {
+    final FormPart(:categoryId, :memo, :isGuess, :proposal) = part;
+    final isFound = proposal != null && proposal.categoryId == categoryId;
+    return Split(
+      amount: amount,
+      original: original,
+      categoryId: categoryId,
+      memo: memo,
+      source: switch (categoryId) {
+        null => CategorySource.none,
+        _ when isFound => proposal.source,
+        _ when before?.categoryId == categoryId => before!.source,
+        _ when isGuess => CategorySource.payeeDefault,
+        _ => CategorySource.user,
+      },
+      confidence: isFound ? proposal.confidence : null,
+      evidence: isFound ? proposal.words : const {},
+      isConfirmed: isFound && !isGuess,
+      proposedId: isFound ? null : proposal?.categoryId,
+    );
   }
 
   /// Another kind of entry. A refund goes to the category of the purchase, so
-  /// an expense keeps its categories when it becomes an income; the reverse
-  /// makes no sense. What is expected back, or repaid, is of one kind only.
+  /// an expense keeps the ones that were picked when it becomes an income; the
+  /// reverse makes no sense. What is expected back, or repaid, is of one kind
+  /// only.
   EntryForm withKind(
     EntryKind kind, {
     required Set<String> incomeCategories,
     required Account account,
   }) {
+    if (kind == this.kind) return this;
     // The two sides of an exchange are not those of a purchase.
     final form =
         ((kind == EntryKind.transfer) == (this.kind == EntryKind.transfer)
@@ -484,11 +610,23 @@ final class EntryForm {
                     other: const TypedAmount(),
                   ))
             .copyWith(isExpectedBack: false, link: () => null);
-    if (kind != EntryKind.expense) return form.copyWith(kind: kind);
-    return form
-        ._withCategories((id) => !incomeCategories.contains(id))
-        .copyWith(kind: kind);
+    final own = form._withoutGuesses().copyWith(kind: kind);
+    if (kind != EntryKind.expense) return own;
+    return own._withCategories((id) => !incomeCategories.contains(id));
   }
+
+  /// What was filled in was for money that goes one way (`ENG-005` rule 7).
+  EntryForm _withoutGuesses() => copyWith(
+    categoryId: isGuess ? () => null : null,
+    proposal: isGuess ? () => null : null,
+    parts: [
+      for (final part in parts)
+        if (part.isGuess)
+          FormPart(amount: part.amount, memo: part.memo)
+        else
+          part,
+    ],
+  );
 
   /// The money is on [account]: only the decimals it has are kept, and what the
   /// bank took is not known any more.
@@ -532,29 +670,28 @@ final class EntryForm {
           parts: const [],
           categoryId: () => parts.single.categoryId,
           isGuess: parts.single.isGuess,
+          proposal: () => parts.single.proposal,
         )
-      : copyWith(parts: parts, categoryId: () => null);
+      : copyWith(parts: parts, categoryId: () => null, proposal: () => null);
 
   /// Without the categories that are gone since it was typed.
   EntryForm withOnly(Set<String> categories) =>
       _withCategories(categories.contains);
 
   EntryForm _withCategories(bool Function(String) isKept) {
-    String? kept(String? id) => id != null && isKept(id) ? id : null;
-    if (kept(categoryId) == categoryId &&
-        parts.every((part) => kept(part.categoryId) == part.categoryId)) {
-      return this;
-    }
+    final whole = FormPart(
+      categoryId: categoryId,
+      isGuess: isGuess,
+      proposal: proposal,
+    );
+    final kept = whole._withOnly(isKept);
+    final keptParts = [for (final part in parts) part._withOnly(isKept)];
+    if (identical(kept, whole) && listEquals(keptParts, parts)) return this;
     return copyWith(
-      categoryId: () => kept(categoryId),
-      isGuess: isGuess && kept(categoryId) != null,
-      parts: [
-        for (final part in parts)
-          if (kept(part.categoryId) == part.categoryId)
-            part
-          else
-            part.withCategory(null),
-      ],
+      categoryId: () => kept.categoryId,
+      isGuess: kept.isGuess,
+      proposal: () => kept.proposal,
+      parts: keptParts,
     );
   }
 
@@ -569,6 +706,7 @@ final class EntryForm {
     String? toAccountId,
     String? Function()? categoryId,
     bool isGuess = false,
+    Proposal? Function()? proposal,
     List<FormPart>? parts,
     String? payee,
     Day? Function()? day,
@@ -588,6 +726,7 @@ final class EntryForm {
     toAccountId: toAccountId ?? this.toAccountId,
     categoryId: categoryId == null ? this.categoryId : categoryId(),
     isGuess: categoryId == null ? this.isGuess : isGuess,
+    proposal: proposal == null ? this.proposal : proposal(),
     parts: parts ?? this.parts,
     payee: payee ?? this.payee,
     day: day == null ? this.day : day(),
@@ -612,7 +751,8 @@ final class EntryForm {
     toAccountId: toAccountId,
     categoryId: categoryId,
     isGuess: isGuess,
-    parts: parts,
+    proposal: isGuess ? proposal : null,
+    parts: [for (final part in parts) part._copy()],
     payee: payee,
     note: note,
     tags: tags,

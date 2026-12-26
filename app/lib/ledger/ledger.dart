@@ -73,6 +73,17 @@ List<Category> categoriesToPick(List<Category> all) {
   ];
 }
 
+typedef Suggest = Future<Categorised> Function(
+  RuleSubject entry, {
+  required CategoryKind kind,
+  required Day today,
+});
+
+/// The category of an entry that is being typed (`CAP-001`).
+final suggestProvider = Provider<Suggest>(
+  (ref) => ref.watch(storeProvider).guesses.suggest,
+);
+
 typedef EntryList = ({int limit, String? accountId});
 
 // The type of a family is not exported.

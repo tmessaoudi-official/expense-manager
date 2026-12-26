@@ -108,6 +108,7 @@ final class Split {
     this.confidence,
     this.evidence = const {},
     this.isConfirmed = false,
+    this.proposedId,
   });
 
   final Money amount;
@@ -128,9 +129,13 @@ final class Split {
   /// The words that pointed to the category, when the app found it by words.
   final Set<String> evidence;
 
-  /// Whether the user agreed to a category that the app found. It is read: a
-  /// part is not confirmed by saving it.
+  /// Whether the user agreed to a category that the app found. One that is
+  /// saved without it goes on waiting for their word.
   final bool isConfirmed;
+
+  /// What the app had proposed, when the user chose another one while the entry
+  /// was typed. It is only written.
+  final String? proposedId;
 
   /// The same part for another amount.
   Split of(Money amount) => Split(
@@ -142,6 +147,7 @@ final class Split {
     confidence: confidence,
     evidence: evidence,
     isConfirmed: isConfirmed,
+    proposedId: proposedId,
   );
 }
 
