@@ -56,6 +56,14 @@ final class CompleteEntry extends LineChoice {
   final String id;
 }
 
+/// The line is the other side of the entry [peerId], which the guard named: the
+/// two are one transfer (`ENG-006` rule 8).
+final class JoinTransfer extends LineChoice {
+  const new(this.peerId);
+
+  final String peerId;
+}
+
 final class LeaveOut extends LineChoice {
   const new();
 }
@@ -186,8 +194,11 @@ final class ImportRepository {
         }
         final taken = <String>{};
         for (final (:seen, :choice) in file.lines) {
-          if (!_isAnswer(seen, choice) ||
-              choice is CompleteEntry && !taken.add(choice.id)) {
+          final id = switch (choice) {
+            CompleteEntry(:final id) || JoinTransfer(peerId: final id) => id,
+            _ => null,
+          };
+          if (!_isAnswer(seen, choice) || id != null && !taken.add(id)) {
             throw ArgumentError.value(choice, 'choice', 'of another line');
           }
         }
@@ -218,17 +229,20 @@ final class ImportRepository {
         return batch;
       });
 
-  static bool _isAnswer(LineVerdict seen, LineChoice? choice) =>
-      switch ((seen, choice)) {
-        (KnownLine(), final choice) => choice == null,
-        (_, null) => false,
-        (_, CreateEntry() || LeaveOut()) => true,
-        (final seen, CreateWithdrawal()) => seen.line.amount.isNegative,
-        (MergeLine(:final entry), CompleteEntry(:final id)) => entry.id == id,
-        (AskLine(:final entries, :final line), CompleteEntry(:final id)) =>
-          entries.any((entry) => entry.id == id && entry.canTake(line)),
-        (NewLine(), CompleteEntry()) => false,
-      };
+  static bool _isAnswer(LineVerdict seen, LineChoice? choice) => switch ((
+    seen,
+    choice,
+  )) {
+    (KnownLine(), final choice) => choice == null,
+    (_, null) => false,
+    (_, CreateEntry() || LeaveOut()) => true,
+    (final seen, CreateWithdrawal()) => seen.line.amount.isNegative,
+    (MergeLine(:final entry), CompleteEntry(:final id)) => entry.id == id,
+    (AskLine(:final entries, :final line), CompleteEntry(:final id)) =>
+      entries.any((entry) => entry.id == id && entry.canTake(line)),
+    (NewLine(:final peerId), JoinTransfer(peerId: final id)) => peerId == id,
+    (NewLine(), CompleteEntry()) || (_, JoinTransfer()) => false,
+  };
 
   /// What a verdict says, to be compared with another.
   static String _said(LineVerdict verdict) => [
@@ -271,8 +285,10 @@ final class ImportRepository {
             periodEnd: days.lastOrNull,
             rowCount: file.lines.length + file.unreadable,
             createdCount: count(
-              (line) =>
-                  line.choice is CreateEntry || line.choice is CreateWithdrawal,
+              (line) => switch (line.choice) {
+                CreateEntry() || CreateWithdrawal() || JoinTransfer() => true,
+                CompleteEntry() || LeaveOut() || null => false,
+              },
             ),
             duplicateCount: count((line) => line.seen is KnownLine),
             matchedCount: count((line) => line.choice is CompleteEntry),
@@ -295,10 +311,11 @@ final class ImportRepository {
     final finder = await _finder();
     final verdicts = <LineVerdict>[];
     final entries = <Entry>[];
+    final peers = <int, String>{};
     for (final (:seen, :choice) in file.lines) {
       final line = seen.line;
       final entry = switch (choice) {
-        CreateEntry() => _payment(
+        CreateEntry() || JoinTransfer() => _payment(
           file.accountId,
           line,
           payees[finder.payeeOf(line.label)],
@@ -314,6 +331,9 @@ final class ImportRepository {
         CompleteEntry() || LeaveOut() || null => null,
       };
       if (entry == null) continue;
+      if (choice case JoinTransfer(:final peerId)) {
+        peers[entries.length] = peerId;
+      }
       verdicts.add(seen);
       entries.add(entry);
     }
@@ -345,6 +365,141 @@ final class ImportRepository {
           );
       }
     });
+    for (final MapEntry(key: place, value: peer) in peers.entries) {
+      await _join(batch, ids[place], peer, change);
+    }
+  }
+
+  /// Makes one transfer of two payments. Each keeps its row, and what its bank
+  /// said of it. A transfer has no parts: they are hidden, and the batch
+  /// remembers them.
+  Future<void> _join(
+    String batch,
+    String id,
+    String peerId,
+    Change change,
+  ) async {
+    final entries = EntryRepository(_db);
+    final (one, peer) = (
+      (await entries.read(id))! as Payment,
+      (await entries.read(peerId))! as Payment,
+    );
+    // A transfer has one note and one set of tags, whichever row is asked.
+    await entries.save([
+      Payment(
+        id: id,
+        accountId: one.accountId,
+        day: one.day,
+        amount: one.amount,
+        splits: one.splits,
+        payee: one.payee,
+        rawText: one.rawText,
+        status: one.status,
+        note: peer.note,
+        tags: peer.tags,
+      ),
+    ], change);
+    for (final (row, other) in [(id, peerId), (peerId, id)]) {
+      final parts = (await _state(row))['splits'];
+      await _insertMerge(
+        batch,
+        row,
+        former: {_peer: null, 'splits': parts},
+        written: {_peer: other, 'splits': const <Object?>[]},
+        change: change,
+      );
+      await (_db.update(_db.transactionSplitTable)..where(
+            (part) => part.transactionId.equals(row) & part.deletedAt.isNull(),
+          ))
+          .write(
+            TransactionSplitTableCompanion(
+              deletedAt: Value(change.at),
+              updatedAt: Value(change.at),
+            ),
+          );
+      await _setPeer(row, other, change);
+    }
+  }
+
+  static const _peer = 'transfer_peer_id';
+
+  /// Whether it made a side of a transfer of the row, and changed nothing else.
+  static bool _isJoin(ImportMergeRow merge) =>
+      readWholeJson(merge.written).containsKey(_peer);
+
+  Future<void> _setPeer(String id, String? peer, Change change) =>
+      (_db.update(
+        _db.transactionTable,
+      )..where((row) => row.id.equals(id))).write(
+        TransactionTableCompanion(
+          transferPeerId: Value(peer),
+          updatedAt: Value(change.at),
+        ),
+      );
+
+  /// Two payments again, of each transfer that has a row of the import [id],
+  /// whichever file joined them: what the other one brought must not go too.
+  Future<void> _part(String id, Change change) async {
+    final (rows, splits) = (_db.transactionTable, _db.transactionSplitTable);
+    final ofBatch = _db.selectOnly(rows)
+      ..addColumns([rows.id])
+      ..where(rows.importBatchId.equals(id));
+    final found =
+        await (_db.select(_merges)..where(
+              (row) =>
+                  row.transactionId.isInQuery(ofBatch) & row.deletedAt.isNull(),
+            ))
+            .get();
+    final sides = {
+      for (final merge in found)
+        if (_isJoin(merge)) ...[
+          merge.transactionId,
+          readWholeJson(merge.written)[_peer]! as String,
+        ],
+    };
+    for (final side in sides) {
+      final merge = (await _mergesOf(side, areJoins: true)).single;
+      for (final part
+          in readWholeJson(merge.former)['splits']! as List<Object?>) {
+        final {'id': id!} = part! as Map<String, Object?>;
+        await (_db.update(
+          splits,
+        )..where((row) => row.id.equals(id as String))).write(
+          TransactionSplitTableCompanion(
+            deletedAt: const Value(null),
+            updatedAt: Value(change.at),
+          ),
+        );
+      }
+      final row = await (_db.select(
+        rows,
+      )..where((row) => row.id.equals(side))).getSingle();
+      // The user may have corrected the transfer since.
+      await _db.rescaleSplits(
+        side,
+        Money(row.amountMinor, Currency.of(row.currency)),
+        change,
+        original: null,
+      );
+      await _setPeer(side, null, change);
+      // Those deleted with the row too: they must not come back with it.
+      await (_db.update(
+        _db.conversionTable,
+      )..where((row) => row.legOutId.equals(side))).write(
+        ConversionTableCompanion(
+          deletedAt: Value(change.at),
+          updatedAt: Value(change.at),
+        ),
+      );
+      await (_db.update(
+        _merges,
+      )..where((row) => row.id.equals(merge.id))).write(
+        ImportMergeTableCompanion(
+          deletedAt: Value(change.at),
+          updatedAt: Value(change.at),
+        ),
+      );
+    }
   }
 
   static Payment _payment(
@@ -419,19 +574,37 @@ final class ImportRepository {
     await (_db.update(
       table,
     )..where((other) => other.id.equals(id))).write(values);
+    await _insertMerge(
+      batch,
+      id,
+      former: former,
+      written: await _state(id),
+      previousId: (await _last(id))?.id,
+      change: change,
+    );
+  }
+
+  Future<void> _insertMerge(
+    String batch,
+    String id, {
+    required Map<String, Object?> former,
+    required Map<String, Object?> written,
+    required Change change,
+    String? previousId,
+  }) async {
     await _db
         .into(_merges)
         .insert(
           ImportMergeRow(
             id: change.newId(),
-            householdId: row.householdId,
+            householdId: await _db.household(),
             createdAt: change.at,
             updatedAt: change.at,
             batchId: batch,
             transactionId: id,
-            previousId: (await _last(id))?.id,
+            previousId: previousId,
             former: jsonEncode(former),
-            written: jsonEncode(await _state(id)),
+            written: jsonEncode(written),
           ),
         );
   }
@@ -484,6 +657,7 @@ final class ImportRepository {
     final live = _db.select(_batches)
       ..where((row) => row.id.equals(id) & row.deletedAt.isNull());
     if (await live.getSingleOrNull() == null) return;
+    await _part(id, change);
     final merges = await (_db.select(
       _merges,
     )..where((row) => row.batchId.equals(id) & row.deletedAt.isNull())).get();
@@ -552,11 +726,19 @@ final class ImportRepository {
     return await query.getSingleOrNull() != null;
   }
 
-  Future<List<ImportMergeRow>> _mergesOf(String id) =>
-      (_db.select(_merges)..where(
-            (row) => row.transactionId.equals(id) & row.deletedAt.isNull(),
-          ))
-          .get();
+  /// What imports changed in the row [id]: completed it, or joined it to
+  /// another.
+  Future<List<ImportMergeRow>> _mergesOf(
+    String id, {
+    bool areJoins = false,
+  }) async {
+    final query = _db.select(_merges)
+      ..where((row) => row.transactionId.equals(id) & row.deletedAt.isNull());
+    return [
+      for (final merge in await query.get())
+        if (_isJoin(merge) == areJoins) merge,
+    ];
+  }
 
   /// The import that completed the entry of [merge] after it. The rows say it:
   /// the clock of a phone may go back.
@@ -622,7 +804,16 @@ final class ImportRepository {
     final isDivided =
         former['fx_status'] == 'unconverted' &&
         (now['splits']! as List<Object?>).length > 1;
-    final isMoney = !isHeld && !isDivided && _isSame(now, written, _money);
+    final id = merge.transactionId;
+    final row = await (_db.select(
+      _db.transactionTable,
+    )..where((row) => row.id.equals(id))).getSingle();
+    // One side of a transfer never changes its amount alone.
+    final isMoney =
+        !isHeld &&
+        !isDivided &&
+        row.transferPeerId == null &&
+        _isSame(now, written, _money);
     final values = {
       if (isMoney)
         for (final name in _money) name: former[name],
@@ -630,10 +821,6 @@ final class ImportRepository {
         if (now[name] == written[name]) name: former[name],
     };
     if (values.isEmpty) return;
-    final id = merge.transactionId;
-    final row = await (_db.select(
-      _db.transactionTable,
-    )..where((row) => row.id.equals(id))).getSingle();
     if (isMoney && former['amount_minor'] != now['amount_minor']) {
       await _putBackParts(
         row,
@@ -721,7 +908,14 @@ final class ImportRepository {
         'WHERE b.id = t.import_batch_id AND b.deleted_at IS NOT NULL))';
     final rows = await _db
         .customSelect(
-          'SELECT t.*, p.display_name AS payee_name FROM "transaction" t '
+          'SELECT t.*, p.display_name AS payee_name, '
+          't.id IN (SELECT fee_of_id FROM "transaction" '
+          'WHERE fee_of_id IS NOT NULL AND deleted_at IS NULL) OR '
+          't.id IN (SELECT reimbursed_transaction_id FROM "transaction" '
+          'WHERE reimbursed_transaction_id IS NOT NULL) OR '
+          't.id IN (SELECT adjustment_transaction_id FROM cash_count '
+          'WHERE adjustment_transaction_id IS NOT NULL) AS is_needed '
+          'FROM "transaction" t '
           'LEFT JOIN payee p ON p.id = t.payee_id WHERE t.id IN '
           '(SELECT n.id FROM "transaction" n WHERE n.household_id = ?1 '
           'AND n.date BETWEEN ?2 AND ?3 '
@@ -759,7 +953,13 @@ final class ImportRepository {
                     Currency.of(row.originalCurrency!),
                   ),
             fxStatus: row.fxStatus,
-            isAlone: row.transferPeerId == null && row.feeOfId == null,
+            // What could be one side of a transfer, and lose nothing by it.
+            isAlone:
+                row.transferPeerId == null &&
+                row.feeOfId == null &&
+                row.fxStatus == FxStatus.none &&
+                !row.isReimbursable &&
+                !found.read<bool>('is_needed'),
             isFixed:
                 row.transferPeerId != null ||
                 row.status == EntryStatus.reconciled,

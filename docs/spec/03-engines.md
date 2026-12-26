@@ -271,6 +271,9 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      keep both.
   8. Two rows in two of the user's own accounts with opposite amounts in the same currency within 3 days are
      proposed as one transfer. An ATM withdrawal is proposed as a transfer to a cash account, never as an expense.
+     A row is proposed when a transfer can hold all it has: none with a fee, with an amount in another currency,
+     expected back, or in a repayment, and none that a count of the cash wrote. The transfer keeps the note and the
+     tags of the row that was there; the splits and the payees of the two are put aside.
 - **Test vectors:**
   1. Manual −14,50 "Boulangerie" on 3 March; import line −14,50 `CB BOULANGERIE` booked 4 March → merge; the
      category is kept; `booked_on` = 4 March.
@@ -344,7 +347,10 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      value alone. An estimate that comes back follows its rate again. When a statement confirmed something of the
      batch meanwhile, the undo asks first, as a deletion does, and what is confirmed keeps its amount; it does not
      ask about a transaction the user deleted. A transaction that a later import completed too stays as that one
-     wrote it, and undoing the later one then gives back what was there before both.
+     wrote it, and undoing the later one then gives back what was there before both. A transfer that an import made
+     with a row that was there, and that has a row of the batch, becomes two transactions again first: the one that
+     the batch did not create stays, with its splits back, at the amount and on the account of its side as they are
+     now.
   6. The same file (same `file_sha256`) is refused with the date it was first imported, unless that import was undone.
   7. A line that cannot be parsed is listed with its line number; the rest of the file is still importable.
   8. An Excel file is read from its first sheet that has a header row. A date cell becomes a calendar date,

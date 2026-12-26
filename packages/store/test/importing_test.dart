@@ -92,10 +92,11 @@ Future<StatementImport> _chosen(
   Map<int, LineChoice> answers = const {},
   String? sha256,
   int unreadable = 0,
+  String? account,
 }) async {
-  final verdicts = await _store.imports.judge(_bank, lines);
+  final verdicts = await _store.imports.judge(account ?? _bank, lines);
   return StatementImport(
-    accountId: _bank,
+    accountId: account ?? _bank,
     fileName: 'releve.csv',
     sha256: sha256 ?? 'file ${++_files}',
     unreadable: unreadable,
@@ -120,13 +121,22 @@ Future<String> _import(
   List<StatementLine> lines, {
   Map<int, LineChoice> answers = const {},
   String? sha256,
+  String? account,
 }) async {
-  final file = await _chosen(lines, answers: answers, sha256: sha256);
+  final file = await _chosen(
+    lines,
+    answers: answers,
+    sha256: sha256,
+    account: account,
+  );
   return await _store.imports.save(file, _change());
 }
 
-Future<List<String>> _said(List<StatementLine> lines) async => [
-  for (final verdict in await _store.imports.judge(_bank, lines))
+Future<List<String>> _said(
+  List<StatementLine> lines, {
+  String? account,
+}) async => [
+  for (final verdict in await _store.imports.judge(account ?? _bank, lines))
     switch (verdict) {
       NewLine() => 'new',
       KnownLine() => 'known',
@@ -829,6 +839,348 @@ void main() {
       expect(record.known, 1);
       expect(record.completed, 1);
       expect(record.leftOut, 3);
+    });
+  });
+
+  group('two lines that are one transfer', () {
+    final left = [_line(3, -20000, 'VIR LIVRET')];
+    final came = [_line(4, 20000, 'VIR DE BANQUE')];
+
+    /// Takes the other side that the guard names for the only line of a file.
+    Future<String> join(List<StatementLine> lines, {String? account}) async {
+      final seen = await _store.imports.judge(account ?? _bank, lines);
+      return await _import(
+        lines,
+        account: account,
+        answers: {0: JoinTransfer((seen.single as NewLine).peerId!)},
+      );
+    }
+
+    Future<Transfer> transfer() async => (await _entries()).first as Transfer;
+
+    test('become one, and are spending or income no more', () async {
+      final typed = await _save(
+        _typed(3, -20000, 'Livret', note: 'Vacances', tags: {'été'}),
+      );
+      await join(came, account: _other);
+      final one = (await _store.entries.read(typed))! as Transfer;
+      expect((one.fromId, one.toId), (_bank, _other));
+      expect((one.sent, one.received), (_money(20000), _money(20000)));
+      expect((one.day, one.arrivalDay), (_day(3), _day(4)));
+      expect(one.note, 'Vacances');
+      expect(one.tags, {'été'});
+      final parts = await _rows(
+        'SELECT id FROM transaction_split WHERE deleted_at IS NULL',
+      );
+      expect(parts, isEmpty);
+      expect(await _balance(_bank), _money(80000));
+      expect(await _balance(_other), _money(120000));
+      expect(await _said(came, account: _other), ['known']);
+    });
+
+    test('keep the words of the typed one, on either side', () async {
+      final typed = await _save(
+        _typed(4, 20000, 'Banque', note: 'Prime', tags: {'été'}),
+      );
+      final seen = await _store.imports.judge(_other, left);
+      await _import(
+        [...left, _line(9, -500, 'CB')],
+        account: _other,
+        answers: {0: JoinTransfer((seen.single as NewLine).peerId!)},
+      );
+      final one = (await _entries()).whereType<Transfer>().single;
+      expect(one.id, isNot(typed));
+      expect(one.note, 'Prime');
+      expect(one.tags, {'été'});
+      final record = (await _store.imports.watch().first).first;
+      expect((record.created, record.completed), (2, 0));
+    });
+
+    test('are two payments again once that file is undone', () async {
+      await _save(
+        _typed(
+          3,
+          -20000,
+          'Livret',
+          splits: [
+            Split(amount: _money(-1), categoryId: _categories[0], memo: 'a'),
+            Split(amount: _money(-19999), categoryId: _categories[1]),
+          ],
+        ),
+      );
+      final before = await _ledger();
+      final batch = await join(came, account: _other);
+      await _store.imports.undo(batch, _change());
+      expect(await _ledger(), before);
+      expect(await _said(came, account: _other), ['new']);
+    });
+
+    test('keep the side of the file that stays', () async {
+      for (final isFirst in [true, false]) {
+        final first = await _import(left);
+        final between = await _ledger();
+        final second = await join(came, account: _other);
+        await _store.imports.undo(isFirst ? first : second, _change());
+        if (!isFirst) expect(await _ledger(), between);
+        final kept = (await _entries()).single as Payment;
+        expect(kept.accountId, isFirst ? _other : _bank);
+        expect(kept.amount, _money(isFirst ? 20000 : -20000));
+        expect(kept.splits.single.amount, kept.amount);
+        expect(await _balance(_bank), _money(isFirst ? 100000 : 80000));
+        expect(await _balance(_other), _money(isFirst ? 120000 : 100000));
+        expect(await _said(left), [if (isFirst) 'new' else 'known']);
+        expect(await _said(came, account: _other), [
+          if (isFirst) 'known' else 'new',
+        ]);
+        await _store.imports.undo(isFirst ? second : first, _change());
+        expect(await _entries(), isEmpty);
+      }
+    });
+
+    test('take the line of the other bank too, undone in any order', () async {
+      for (final isOwnFirst in [true, false]) {
+        final typed = await _save(
+          _typed(
+            3,
+            -20000,
+            'Livret',
+            splits: [
+              Split(amount: _money(-5000), categoryId: _categories[0]),
+              Split(amount: _money(-15000), categoryId: _categories[1]),
+            ],
+          ),
+        );
+        final before = await _ledger();
+        final joined = await join(came, account: _other);
+        final seen = (await _store.imports.judge(_bank, left)).single;
+        expect((seen as MergeLine).entry.id, typed);
+        final own = await _import(left, answers: {0: CompleteEntry(typed)});
+        expect(await _said(left), ['known']);
+        await _store.imports.undo(isOwnFirst ? own : joined, _change());
+        expect(await _said(left), [if (isOwnFirst) 'merge' else 'known']);
+        await _store.imports.undo(isOwnFirst ? joined : own, _change());
+        expect(await _ledger(), before);
+        await _store.entries.delete(typed, _change());
+      }
+    });
+
+    test('part with the amount the user typed since', () async {
+      final typed = await _save(
+        _typed(
+          3,
+          -20000,
+          'Livret',
+          splits: [
+            Split(amount: _money(-5000), categoryId: _categories[0]),
+            Split(amount: _money(-15000), categoryId: _categories[1]),
+          ],
+        ),
+      );
+      final batch = await join(came, account: _other);
+      await _store.entries.save([
+        Transfer(
+          id: typed,
+          fromId: _bank,
+          toId: _other,
+          day: _day(3),
+          sent: _money(1000),
+          received: _money(1000),
+        ),
+      ], _change());
+      await _store.imports.undo(batch, _change());
+      final left = await _read(typed);
+      expect(left.amount, _money(-1000));
+      expect([for (final s in left.splits) s.amount.minor], [-250, -750]);
+      expect(await _entries(), hasLength(1));
+    });
+
+    test('part once they were turned round, or sent abroad', () async {
+      final dinars = await _store.accounts.save(
+        Account(
+          name: 'Dinars',
+          type: AccountType.savings,
+          country: 'TN',
+          opening: Money(0, _tnd),
+          openingDay: today.addDays(-90),
+        ),
+        _change(),
+      );
+      for (final (day, from, to, received) in [
+        (3, _other, _bank, _money(20000)),
+        (13, _bank, dinars, Money(66000, _tnd)),
+      ]) {
+        final typed = await _save(_typed(day, -20000, 'Livret'));
+        final batch = await join([
+          _line(day, 20000, 'VIR DE BANQUE'),
+        ], account: _other);
+        await _store.entries.save([
+          Transfer(
+            id: typed,
+            fromId: from,
+            toId: to,
+            day: _day(day),
+            sent: _money(20000),
+            received: received,
+          ),
+        ], _change());
+        await _store.imports.undo(batch, _change());
+        final left = await _read(typed);
+        expect(left.accountId, _bank);
+        expect(left.amount, _money(to == _bank ? 20000 : -20000));
+        expect(left.splits.single.amount, left.amount);
+        expect(
+          await _rows('SELECT id FROM conversion WHERE deleted_at IS NULL'),
+          isEmpty,
+        );
+        await _store.entries.delete(typed, _change());
+      }
+    });
+
+    test('leave no exchange behind, parted while they were deleted', () async {
+      final dinars = await _store.accounts.save(
+        Account(
+          name: 'Dinars',
+          type: AccountType.savings,
+          country: 'TN',
+          opening: Money(0, _tnd),
+          openingDay: today.addDays(-90),
+        ),
+        _change(),
+      );
+      final typed = await _save(_typed(3, -20000, 'Livret'));
+      final batch = await join(came, account: _other);
+      await _store.entries.save([
+        Transfer(
+          id: typed,
+          fromId: _bank,
+          toId: dinars,
+          day: _day(3),
+          sent: _money(20000),
+          received: Money(66000, _tnd),
+        ),
+      ], _change());
+      await _store.entries.delete(typed, _change());
+      await _store.imports.undo(batch, _change());
+      await _store.entries.bringBack(typed, _change());
+      expect((await _read(typed)).amount, _money(-20000));
+      expect(
+        await _rows('SELECT id FROM conversion WHERE deleted_at IS NULL'),
+        isEmpty,
+      );
+    });
+
+    test('stay deleted when the user deleted them', () async {
+      final typed = await _save(_typed(3, -20000, 'Livret'));
+      final batch = await join(came, account: _other);
+      await _store.entries.delete(typed, _change());
+      await _store.imports.undo(batch, _change());
+      expect(await _entries(), isEmpty);
+      // Brought back, it is the payment that it was.
+      await _store.entries.bringBack(typed, _change());
+      expect((await _read(typed)).amount, _money(-20000));
+      expect(await _entries(), hasLength(1));
+    });
+
+    test('ask only when what goes away is on a statement', () async {
+      final typed = await _save(_typed(3, -20000, 'Livret'));
+      final batch = await join(came, account: _other);
+      Future<void> confirm(String account, int stated) =>
+          _store.accounts.reconcile(
+            account,
+            day: _day(10),
+            stated: _money(stated),
+            change: _change(),
+          );
+      await confirm(_other, 120000);
+      final before = await _ledger();
+      await expectLater(
+        _store.imports.undo(batch, _change()),
+        throwsA(isA<EntryReconciled>()),
+      );
+      expect(await _ledger(), before);
+      await _store.imports.undo(batch, _change(), evenReconciled: true);
+      expect((await _entries()).single.id, typed);
+
+      final again = await join(came, account: _other);
+      await confirm(_bank, 80000);
+      await _store.imports.undo(again, _change());
+      expect((await _read(typed)).status, EntryStatus.reconciled);
+    });
+
+    test('keep an amount that an earlier file gave one of them', () async {
+      final typed = await _save(_typed(3, -20100, null));
+      final answers = {0: CompleteEntry(typed)};
+      await _import([
+        _line(3, -20100, 'VIR', reference: 'R1'),
+      ], answers: answers);
+      final settled = await _import([
+        _line(3, -20000, 'VIR LIVRET', reference: 'R1'),
+      ], answers: answers);
+      await join(came, account: _other);
+      await _store.imports.undo(settled, _change());
+      expect((await transfer()).sent, _money(20000));
+      expect((await transfer()).received, _money(20000));
+    });
+
+    test('are never proposed with a payment that is more than that', () async {
+      final payments = <Payment>[
+        _typed(
+          3,
+          -20000,
+          'A',
+          fees: [Fee(accountId: _bank, amount: _money(1))],
+        ),
+        _typed(3, -20000, 'B', isExpectedBack: true),
+      ];
+      Future<String?> peer(List<StatementLine> lines, String account) async {
+        final seen = await _store.imports.judge(account, lines);
+        return (seen.single as NewLine).peerId;
+      }
+
+      for (final payment in payments) {
+        final id = await _save(payment);
+        expect(await peer(came, _other), isNull, reason: payment.payee);
+        await _store.entries.delete(id, _change());
+      }
+      // One in another currency, at the very amount.
+      await _rate(3, '3.3333');
+      final hotel = await _save(await _hotel(3));
+      expect(await peer([_line(3, 3000, 'VIR')], _other), isNull);
+      await _store.entries.delete(hotel, _change());
+      // What a count of the cash found missing.
+      await _store.counts.save(
+        _purse,
+        counted: _money(100300),
+        expected: _money(100000),
+        change: _change(),
+      );
+      final now = StatementLine(
+        line: 1,
+        day: today,
+        amount: _money(-300),
+        label: 'VIR',
+      );
+      expect(await peer([now], _other), isNull);
+      // What repaid a purchase.
+      final lent = await _save(_typed(1, -700, 'Paul', isExpectedBack: true));
+      final back = await _save(_typed(3, 700, 'Paul'));
+      expect(await peer([_line(3, -700, 'VIR')], _other), back);
+      await _store.repayments.link(lent, back, _change());
+      expect(await peer([_line(3, -700, 'VIR')], _other), isNull);
+    });
+
+    test('are joined to the side that was named, and no other', () async {
+      await _save(_typed(3, -20000, 'Livret'));
+      final other = await _save(_typed(12, -20000, 'Autre'));
+      for (final (lines, peer) in [
+        (came, other),
+        ([_line(20, 777, 'VIR')], other),
+      ]) {
+        await expectLater(
+          _import(lines, account: _other, answers: {0: JoinTransfer(peer)}),
+          throwsArgumentError,
+        );
+      }
     });
   });
 

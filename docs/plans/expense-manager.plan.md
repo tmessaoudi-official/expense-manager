@@ -171,6 +171,8 @@
 - [2026-12-26 03:02] ASSUMED (review): Undo of an import (ENG-015 rule 5) is built as planned in Needs input: amount, rate and parts go back together, each other value alone and only if nobody changed it; an entry the user deleted is never asked about; an entry brought back after the undo is known again — because advisor() agreed to the plan of slice 3 and it is reversible. Alternatives: refuse the undo once something was edited; put everything back.
 - [2026-12-26 03:02] ASSUMED (review): A new table import_merge (02-data-model) keeps what an import changed in a transaction, with previous_id to the import before it — because ENG-015 rule 5 cannot be kept without it, and a phone's clock may go back. Alternatives: a copy of the whole row in transaction; order by identifier.
 - [2026-12-26 03:02] ASSUMED (review): watchLink of a deleted purchase names no repayment any more — because the other side already treated deleted as gone, found by the replay on histories 13 and 25. Alternatives: leave the difference and teach it to the replay.
+- [2026-12-26 04:16] ASSUMED (review): Two rows become one transfer only when a transfer can hold all they have: no fee, no other currency, not expected back, no repayment (ENG-006 rule 8) — because advisor() agreed to the smallest safe rule and it is reversible. Alternatives: join any two and drop what a transfer cannot hold; carry the fees over.
+- [2026-12-26 04:16] ASSUMED (review): The rows that were joined are remembered in import_merge, and undoing either file parts them before it deletes — because the undo would otherwise delete the user's own payment or the other file's line. Alternatives: a new table; refuse the undo while they are joined.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -330,6 +332,11 @@ iPhone before step 1 ends (`DCN-029`).
   since keeps the bank's amount, for without a rate there is nothing to divide. What a statement confirmed is asked about first and
   keeps its amount, unless the user deleted the entry: then nothing is asked. An entry that a later import completed too stays as
   the later one wrote it. The other way is to refuse the undo, or to put everything back.
+- **Two rows that became one transfer** (built 2026-12-26, `ENG-006` rule 8 and `ENG-015` rule 5, new wording to ratify). A transfer has
+  no category and no payee: those of the two rows are put aside, and come back when one of the files is undone. The note and the
+  tags of the row that was there stay on the transfer, and on both rows once they part. A row with a fee, an amount in another currency, an amount expected back or a
+  repayment is not proposed: it would lose something; nor is what a count of the cash found missing. Two things to decide: whether the user may part a transfer by hand (today only
+  the undo of a file does it), and whether two rows that are both in the ledger already should be proposed too.
 - **A bank line for a purchase that still waits for a rate.** By `ENG-006` rule 3 only an estimate can take the bank's amount, so
   the line would become a second entry. The other way is to let the bank's amount settle a purchase that waits, when its
   original amount is the same. Until this is ruled, the app asks about each such line.
@@ -468,9 +475,10 @@ an iPhone.
 `packages/engines/test/fixtures/amounts.txt`; the last 150 were recorded from its own answers after reading them one
 by one, so they guard against change and prove nothing by themselves.
 
-**Left on purpose for WPK-014 (import).** Linking two rows that exist as one transfer, and keeping the bank's text and
-status on a transfer (`LED-005` acceptances 2 and 3); offering "always call it so" after a payee is renamed on an entry
-that has a bank text (`LED-007` acceptance 1); the bank's amount replacing an estimate (`CUR-003` acceptance 2).
+**Left on purpose for WPK-014 (import).** All of it is in the store since 2026-12-26: two rows that become one transfer and keep
+the text and the status of their bank (`LED-005` acceptances 2 and 3), a name given to every transaction with the same bank text
+(`LED-007` acceptance 1, `payees.claim`), the bank's amount in place of an estimate (`CUR-003` acceptance 2). What is left is to
+offer them on a screen (slice 4).
 
 **Working in the tests of the app.** The clock of a widget test stands still and the ledger waits for real time: use
 `letLedgerWork` and `readLedger` of `app/test/phone.dart`. An unexplained hang means one is missing, or follows a test
@@ -522,9 +530,14 @@ whether the difference is in view above the button at text size 2.0: on the page
    completed the same entry are linked by `previous_id`, not by the clock. The replay plays imports and undos on fees, transfers,
    confirmed entries and entries of an earlier file. 10,000 lines, half of them completing an entry: 2.4 s to write, 0.9 s to undo
    on the PC, in a database in memory and not encrypted: a phone is slower, by how much is not known. `ENG-006` is in `tool/built_engines.txt`; `ENG-015` waits for its Excel reader (see "Needs input").
-   To know until the next slices: both sides of a transfer found in two files count as spending and income until they are
-   linked (3b); undoing an import also removes lines that a later file only recognised, so the history page warns about it.
-   3b, still in WPK-014: two rows that are one transfer (`LED-005` 2, 3), "always call it so" (`LED-007` 1).
+   To know for the next slice: undoing an import also removes lines that a later file only recognised, so the history page warns
+   about it.
+   3b — **built 2026-12-26**: two rows become one transfer (`JoinTransfer`, `LED-005` 3). Each keeps its row and its bank's text;
+   undoing either file makes them two payments again before anything is deleted. The replay joins, edits, turns round, confirms,
+   deletes and undoes them, and lets the other bank's line come later. Only a new line of a file joins a row that is there: two rows
+   that are both in the ledger already are not proposed (see "Needs input"). "Always call it so" needs its screen only.
+   Slice 4 rests on the Excel reader that waits for a human (see "Needs input"), so it cannot be committed yet. What does not rest on
+   it goes first: how complete each account is (`CAP-006`), then `WPK-016`.
 4. *The screens* (`SCR-011`): pick a file, map its columns, preview, history and undo; "looks like a duplicate" on a typed entry.
 
 Excel files for the tests are written by LibreOffice, not by hand: a file made by the author of the reader shares its errors.

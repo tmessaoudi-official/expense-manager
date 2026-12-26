@@ -475,7 +475,7 @@ put it back (`ENG-015` rule 5).*
 | `batch_id` | TEXT | no | References `ImportBatch.id` |
 | `transaction_id` | TEXT | no | References `Transaction.id` |
 | `previous_id` | TEXT | yes | References `ImportMerge.id`: the import that completed the same transaction before this one |
-| `former` | TEXT | no | JSON: before the import, each column of `Transaction` that a merge may change (`ENG-006` rules 5 and 6), and the amounts of its splits |
+| `former` | TEXT | no | JSON: before the import, each column of `Transaction` that a merge may change (`ENG-006` rules 5 and 6), and the amounts of its splits. Or, for each of two rows made one transfer (`ENG-006` rule 8), `transfer_peer_id` and the splits put aside |
 | `written` | TEXT | no | JSON: the same, as the import left them |
 
 Indexes: `(batch_id)`, `(transaction_id)`.
