@@ -174,6 +174,9 @@
 - [2026-12-26 04:16] ASSUMED (review): Two rows become one transfer only when a transfer can hold all they have: no fee, no other currency, not expected back, no repayment (ENG-006 rule 8) — because advisor() agreed to the smallest safe rule and it is reversible. Alternatives: join any two and drop what a transfer cannot hold; carry the fees over.
 - [2026-12-26 04:16] ASSUMED (review): The rows that were joined are remembered in import_merge, and undoing either file parts them before it deletes — because the undo would otherwise delete the user's own payment or the other file's line. Alternatives: a new table; refuse the undo while they are joined.
 - [2026-12-26 04:57] ASSUMED (review): Coverage (ENG-007 rule 1) counts a line that an earlier file brought as present, leaves out a line that could not be read, and is cut rather than rounded, in a new nullable column import_batch.coverage_bp — because rule 1 says "matched a transaction already present", and 100 % must mean that nothing was missing. Alternatives: count only what was typed or captured; work it out again from the entries.
+- [2026-12-26 05:22] ASSUMED (review): A rule of the user (ENG-005 rule 3) compares the size of an amount, whichever way the money went, in its own currency only; it sees the transaction as it came; the first rule that sets tags wins them — because 2000 is 20 euros and 2 dinars, and -500 is not "under 20". Alternatives: amounts without a currency, signed; tags added up.
+- [2026-12-26 05:22] ASSUMED (review): The words of a category are cut from the text of the bank, or from the name of the payee when there is none; the stop list is its own list in category_words.dart, with AUX, AVEC, CHEZ, CHEQUE, POUR and SUR beside the words the guard leaves out — because a change of the guard's list would change what an import knows. Alternatives: both texts; one shared list.
+- [2026-12-26 05:28] ASSUMED (review): The words of a category (ENG-026) are counted when asked, inside the database's isolate, and the table CategoryWord is not made — because a table must follow a dozen kinds of write and be rebuilt after an upgrade or a new stop list, while counting took 0.5 s the first time and 0.09 s after on 20,000 purchases (this PC, encrypted file). A phone more than ten times slower would change it. Alternatives: the table of the spec; counting in the app's own isolate (up to 0.8 s of frozen screen).
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -277,10 +280,11 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 | 21 | WPK-012 Quick add | M | doing | a18067f | app/lib/ledger/**, app/lib/ui/entry/** |
 | 22 | WPK-011 Currencies | L | doing | be9112f | packages/engines/lib/src/fx/**, app/lib/rates/**, app/lib/ui/rates/** |
 | 23 | WPK-013 Search, reconciling, cash, money expected back | L | doing | c30178f | packages/store/**, app/lib/ui/accounts/** |
-| 24 | WPK-014 File import and the duplicate guard | L | doing | 267bc6c | packages/engines/lib/src/imports/**, packages/store/** |
+| 24 | WPK-014 File import and the duplicate guard | L | doing | f119dda | packages/engines/lib/src/imports/**, packages/store/** |
+| 25 | WPK-016 Categorisation, category words, starter list | L | doing | - | packages/engines/lib/src/categories/** |
 <!-- /progress-block -->
 
-Rows 15 to 21 are built and their acceptance tests pass on the build server. Rows 22 to 24 are built in part: what
+Rows 15 to 21 are built and their acceptance tests pass on the build server. Rows 22 to 25 are built in part: what
 they still lack is in the Handoff. They stay "doing" because 07 §2 calls a
 package done only when the user has used it on a real phone, and because of what "Needs input" lists.
 
@@ -342,6 +346,13 @@ iPhone before step 1 ends (`DCN-029`).
   counts as known, as the rule says, even when its entry was deleted since. So the same month imported again reads 100 %. A line that is
   left out, and one that becomes a transfer with a row of another account, count as missing. The other way is to count only what
   was typed.
+- **What teaches the app a category** (`ENG-026` rule 2, `ENG-005` rule 8). By the letter, only a category that the user chose or
+  confirmed, or that came with an import from another app. One given by a rule or by the usual category of a payee needs no
+  confirmation, and yet teaches nothing. The other way is to let those two teach too.
+- **"Forget the learned words"**, promised by the settings screen, against `ENG-026` rule 9: the words are counted from the confirmed
+  purchases, so they would come back at the next count. Either the button goes, or it means "count from today on".
+- **Which kind of category an income may be given.** `ENG-005` says nothing: a refund belongs to the category of the purchase, a salary
+  does not. Built without a rule about it: the words and the payee decide.
 - **A bank line for a purchase that still waits for a rate.** By `ENG-006` rule 3 only an estimate can take the bank's amount, so
   the line would become a second entry. The other way is to let the bank's amount settle a purchase that waits, when its
   original amount is the same. Until this is ruled, the app asks about each such line.
@@ -546,6 +557,25 @@ whether the difference is in view above the button at text size 2.0: on the page
    `imports.watchLatest()` gives the last import of each account with its `coverage`. The accounts page shows it with slice 4;
    until a file can be brought in, "not measured yet" would name something nobody can do. Then `WPK-016`.
 4. *The screens* (`SCR-011`): pick a file, map its columns, preview, history and undo; "looks like a duplicate" on a typed entry.
+
+**`WPK-016`, the categories: the plan (2026-12-26).** Five slices, each tested, broken on purpose, checked whole and committed.
+
+1. *The words* (`ENG-026`) — **built 2026-12-26** in `packages/engines/lib/src/categories/category_words.dart`: which words count, what
+   they point to, the floor, and the list of the app as a given.
+2. *The order of the answers* (`ENG-005`) — **built 2026-12-26** beside it: the rules of the user (`rules.dart`), the usual category of the
+   payee, what was confirmed, the words (`categorising.dart`). The tests of the vectors take their names, and both engines enter
+   `tool/built_engines.txt`, once the store applies them.
+3. *The store*, version 5: `rule`, a category that remembers what it was shipped as and what it was merged into, an import that gives
+   its lines a category, and the user's word on it. **The words have no table of their own**: they are counted when they are asked for,
+   in the isolate of the database, by an SQL function that cuts a label. Measured on 2026-12-26 on this PC, 20,000 purchases in an
+   encrypted file, one word in 80 % of the labels: 0.5 s the first time, 0.09 s after. A phone was not measured; if it is far slower,
+   the table of the spec is the way back. The replay counts the words by itself. Rows to hold in the tests: a divided purchase, an
+   income that teaches a word, a label that a file replaces, a joined pair whose parts are hidden and come back, and what must teach
+   nothing: a fee, the difference of a cash count. The time of a large import is measured again.
+4. *The starter list*, as data in three packs. The words are the user's to read before they ship.
+5. *The screens*: the chips, "to confirm" (`SCR-008`), "why this category?", "always?".
+
+`cleanLabel` and `placeWords` are not to be changed for this: the mark of each line that was imported rests on the first.
 
 Excel files for the tests are written by LibreOffice, not by hand: a file made by the author of the reader shares its errors.
 
