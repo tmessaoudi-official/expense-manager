@@ -552,18 +552,6 @@ promise that the list is complete.*
 
 Index: `(receipt_id, sort_order)`.
 
-### Entity: StarterWord
-
-*Phase: MVP-1 · Synced: no · A word list shipped with the app, used only to sort a new expense when the user's own
-history says nothing. It is data, never shown as a list, and never used to recommend anything.*
-
-| Column | Type | Null | Notes |
-|---|---|---|---|
-| `token` | TEXT | no | A cleaned word (`ENG-026` rule 1): upper case, no accents, at least 3 letters. Primary key with `pack` |
-| `pack` | TEXT | no | `generic`, `fr` or `tn` |
-| `category_key` | TEXT | no | The `Category.name_key` of a seeded category |
-| `version` | INTEGER | no | |
-
 ## 6. Rules
 
 ### Entity: Rule
@@ -852,7 +840,7 @@ A cache: dropped and rebuilt at will.*
 | Safe-to-spend per pocket | Balances, upcoming occurrences, saving series, buffer | `ENG-009` |
 | Horizon and low point | The same plus the variable-spending model | `ENG-010` |
 | Feed coverage per account | Share of a statement's total that capture had already caught | `ENG-007` |
-| Proposed category of a new expense | Rules, payee history, `StarterWord` | `ENG-005`, `ENG-026` |
+| Proposed category of a new expense | Rules, payee history, the words of the confirmed splits, the starter list of the app | `ENG-005`, `ENG-026` |
 | How often a word went with a category | The labels of the user's confirmed splits, counted when they are asked for | `ENG-026` |
 | Receipt fields and lines | The lines read from the photo | `ENG-025` |
 | Suggestions to show this week | Candidates, preferences, the weekly cap | `ENG-018` |
@@ -870,8 +858,9 @@ A cache: dropped and rebuilt at will.*
    The generated file is committed; a changed list shows up as a reviewed diff.
 4. If ISO ever changes a currency's exponent, existing amounts migrate under the pair
    (`code`, `iso_list_version`).
-5. `StarterWord` and `ImportPreset` ship as data files with a version. A newer file replaces the rows of an
-   older version; it never touches `ImportProfile` or `ImportAlias`, which are the user's.
+5. `ImportPreset` ships as a data file with a version. A newer file replaces the rows of an older version; it never
+   touches `ImportProfile` or `ImportAlias`, which are the user's. The starter words of `ENG-026` are a list in the code
+   (`packages/engines/lib/src/categories/starter_words.dart`): no row holds them, so nothing has to be replaced.
 6. Soft-deleted rows are kept for 90 days on a single device, then purged. Once sync exists (v2) the purge waits
    for the server's confirmation.
 

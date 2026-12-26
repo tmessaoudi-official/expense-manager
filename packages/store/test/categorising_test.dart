@@ -533,6 +533,79 @@ void main() {
     });
   });
 
+  group('the list of the app', () {
+    test('ENG-005 vector 7: a trade that nobody met', () async {
+      final entry = (await _import(['PHARMACIE CENTRALE'])).single;
+      expect(_said(entry), ('pharmacy', CategorySource.starter, 5000));
+      expect(entry.splits.single.evidence, {'PHARMACIE'});
+      final guess = (await _store.guesses.watch().first).single;
+      expect(guess.source, CategorySource.starter);
+    });
+
+    test('ENG-026 vector 6: what the user says comes first', () async {
+      for (var i = 0; i < 4; i++) {
+        await _typed('Pharmacie du port', 'pets');
+      }
+      final said = await _given('PHARMACIE CENTRALE');
+      expect(said, ('pets', CategorySource.words, 10000));
+    });
+
+    test('ENG-026 vector 5: two words that do not agree say nothing', () async {
+      const label = 'BOULANGERIE CAFE DU PORT';
+      expect(await _given(label), _nothing);
+      // They agree once the two are one category.
+      await _store.categories.merge(
+        from: _id('coffee'),
+        into: _id('bakery'),
+        change: _change(),
+      );
+      expect(await _given(label), ('bakery', CategorySource.starter, 5000));
+    });
+
+    test('follows a category through its merges, and its new name', () async {
+      for (final (from, into) in [('pharmacy', 'doctor'), ('doctor', 'care')]) {
+        await _store.categories.merge(
+          from: _id(from),
+          into: _id(into),
+          change: _change(),
+        );
+      }
+      await _db.customStatement(
+        "UPDATE category SET name = 'Soins', name_key = NULL "
+        "WHERE id = '${_id('care')}'",
+      );
+      expect((await _given('PHARMACIE CENTRALE')).$1, 'care');
+      await _store.categories.archive(_id('care'), _change());
+      expect(await _given('PHARMACIE CENTRALE'), _nothing);
+    });
+
+    test('money in is no purchase, and a salary no expense', () async {
+      expect(await _given('SALAIRE DECEMBRE'), _nothing);
+      final paid = (await _import(['SALAIRE DECEMBRE'], sign: 1)).single;
+      expect(_said(paid), ('salary', CategorySource.starter, 5000));
+      final back = (await _import(['PHARMACIE CENTRALE'], sign: 1)).single;
+      expect(_said(back), _nothing);
+    });
+
+    test('a category whose first name is not known is not found', () async {
+      await _db.customStatement(
+        "UPDATE category SET seed_key = NULL WHERE id = '${_id('pharmacy')}'",
+      );
+      expect(await _given('PHARMACIE CENTRALE'), _nothing);
+    });
+
+    test('a guess of the list teaches nothing until it is confirmed', () async {
+      await _import(['PHARMACIE A', 'PHARMACIE B', 'PHARMACIE C']);
+      expect(await _hits('PHARMACIE'), isEmpty);
+      for (final guess in await _store.guesses.watch().first) {
+        await _store.guesses.confirm(guess, _change());
+      }
+      expect(await _hits('PHARMACIE'), {'pharmacy': 3});
+      final said = await _given('PHARMACIE D');
+      expect(said, ('pharmacy', CategorySource.words, 10000));
+    });
+  });
+
   group('the word of the user', () {
     Future<List<Guess>> waiting() => _store.guesses.watch().first;
 

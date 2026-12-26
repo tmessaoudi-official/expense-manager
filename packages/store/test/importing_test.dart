@@ -256,7 +256,8 @@ void main() {
       expect(entry.status, EntryStatus.cleared);
       expect(entry.source, EntrySource.import);
       expect(entry.payee, isNull);
-      expect(entry.splits.single.source, CategorySource.none);
+      // The app's own list knows the trade.
+      expect(entry.splits.single.source, CategorySource.starter);
       final row = (await _rows('SELECT * FROM "transaction"')).single;
       expect(row['import_batch_id'], batch);
       expect(row['external_ref'], 'R1');

@@ -181,6 +181,7 @@
 - [2026-12-26 06:17] ASSUMED (review): An import guesses an expense category for money out and an income category for money in, never the other way, whoever the payee is (ENG-005 rule 7) — because the form does so since 2026-12-22 and one payee must not be treated in two ways. The difference of a cash count teaches nothing, like a fee. Alternatives: no rule about the direction; refunds take the category of the purchase (in "Needs input").
 - [2026-12-26 06:45] ASSUMED (review): The word of the user on what the app found (WPK-016 3b, tables version 5): what was proposed stays beside the category after a correction, and a proposal merged after a correction is still "not kept"; a part that moves keeps what is known of it, found by its category; when a part becomes several others the proposal is forgotten, not counted as wrong; an undo gives back only the parts that still say what it said — because RUL-004 rule 6 is a measurement that a merge or a division must not change, advisor() agreed to the plan. Alternatives: count nothing; keep a journal of proposals.
 - [2026-12-26 06:45] ASSUMED (review): "Always this category for this payee?" is asked from the number of parts the user put there by hand, not from a counter of corrections, and correcting what a statement confirmed asks first while confirming never does — because the number follows edits, merges and undos by itself, and a change of category is a change of the entry as in the form (LED-010); advisor() agreed. Alternatives: a stored counter; no question about a statement, as no amount changes.
+- [2026-12-26 07:30] ASSUMED (review): The starter list (ENG-026 rule 6) is a list in the code, without the table StarterWord; its three packs are read together, and a word names one category only — because nothing queries it in SQL and a table would have to be replaced at each version, the spec names no way to choose a pack and one user has accounts in both countries; advisor() agreed on 2026-12-26. A brand that is also a common word, a town or a name is left out. Alternatives: the table of the spec; the pack of the account's country only.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -357,6 +358,9 @@ iPhone before step 1 ends (`DCN-029`).
   purchases, so they would come back at the next count. Either the button goes, or it means "count from today on".
 - **A refund that a file brings has no category.** The form already guesses only an income category for money that comes in, and an
   import now does the same, so a refund from a shop waits for the user. The other way is to offer it the category of the purchase.
+- **The words the app starts with** (`RUL-004`). 134 words, such as `PHARMACIE`, `STEG` or `SNCF`, in
+  `packages/engines/lib/src/categories/starter_words.dart`. They were written from general knowledge, not from a source, so read them
+  once: each must mean one thing only on a bank line. Take out what is wrong, add the shops you use in France and in Tunisia.
 - **`rule`, the table of the user's own rules** (`RUL-001`, `WPK-016`). The engine is built. Nothing writes a rule before the editor of
   `v1`, except the "rule draft" behind "more options". Proposed: the table comes with whichever of the two is built first.
 - **A bank line for a purchase that still waits for a rate.** By `ENG-006` rule 3 only an estimate can take the bank's amount, so
@@ -575,14 +579,17 @@ whether the difference is in view above the button at text size 2.0: on the page
    **The user's word on what the app found: built 2026-12-26** (`guess_repository.dart`), with version 5 of the tables: what waits by
    payee, confirm, correct, "always?" with the past entries, each with its undo, and how many proposals were kept. A category
    remembers what it was shipped as and what it was merged into. `rule` waits for a decision ("Needs input"). For the
-   screens: the form saves any category it holds as the user's own, so a guess has to say that it is one, or a changed note would
-   count as an agreement. **The words have no table of their own**: they are counted when they are asked for,
+   screens: a changed note keeps who chose the category and does not count as an agreement (read in `_sourceOf` and
+   `_writeSplits`, 2026-12-26). What is missing: an entry opened again does not say that its category is a guess, nor lets the user
+   accept it there. **The words have no table of their own**: they are counted when they are asked for,
    in the isolate of the database, by an SQL function that cuts a label. Measured on 2026-12-26 on this PC, 20,000 purchases in an
    encrypted file, one word in 80 % of the labels: 0.5 s the first time, 0.09 s after. A phone was not measured; if it is far slower,
    the table of the spec is the way back. What each label was cut into is kept in memory until the app closes. The replay counts the words by itself. Rows to hold in the tests: a divided purchase, an
    income that teaches a word, a label that a file replaces, a joined pair whose parts are hidden and come back, and what must teach
    nothing: a fee, the difference of a cash count. The time of a large import is measured again.
-4. *The starter list*, as data in three packs. The words are the user's to read before they ship.
+4. *The starter list* — **built 2026-12-26** in `packages/engines/lib/src/categories/starter_words.dart`, a list in the code and no
+   table. It is read when the user's own words say nothing, finds its category under any name and through merges, and carries
+   the "auto" mark. The words are the user's to read before they ship ("Needs input").
 5. *The screens*: the chips, "to confirm" (`SCR-008`), "why this category?", "always?".
 
 `cleanLabel` and `placeWords` are not to be changed for this: the mark of each line that was imported rests on the first.

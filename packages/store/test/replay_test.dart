@@ -293,6 +293,7 @@ Future<void> replay(int seed) async {
     'words': 0,
     'learned': 0,
     'usual': 0,
+    'starter': 0,
     // what the user said of them
     'agreed': 0,
     'corrected': 0,
@@ -361,6 +362,15 @@ Future<void> replay(int seed) async {
               )
               .getSingle())
           .read<String>('id');
+  // What the list of the app says of one of the labels.
+  final energy =
+      (await db
+              .customSelect(
+                "SELECT id FROM category WHERE seed_key = 'housing.energy'",
+              )
+              .getSingle())
+          .read<String>('id');
+  expect(categories, contains(energy));
   // How a note is written, and how it is looked for.
   const notes = [null, 'Café du port', 'PAIN  et café', 'l’œuf'];
   const looked = {
@@ -1087,9 +1097,15 @@ Future<void> replay(int seed) async {
         return id;
       }
     }
-    final answer = askWords(categoryWords(text), labels: by.words);
+    final answer = askWords(
+      categoryWords(text),
+      labels: by.words,
+      starter: {
+        'STEG': {energy},
+      },
+    );
     if (!answer.isSure) return null;
-    met['words'] = met['words']! + 1;
+    met[answer.source.name] = met[answer.source.name]! + 1;
     return answer.choices.first.categoryId;
   }
 
@@ -1548,6 +1564,7 @@ Future<void> replay(int seed) async {
                   0 when aliased.isNotEmpty =>
                     'CB NOM ${aliased.elementAt(w.nextInt(aliased.length))} 11/12',
                   1 || 2 => 'CB LIVRES',
+                  3 when v.nextBool() => 'STEG',
                   _ => 'FILE',
                 },
         ),
@@ -2275,9 +2292,9 @@ Future<void> replay(int seed) async {
       await q(
         'SELECT id FROM transaction_split WHERE '
         "(category_id IS NULL) <> (category_source = 'none') OR "
-        "category_source NOT IN ('learned', 'words') AND "
+        "category_source NOT IN ('learned', 'words', 'starter') AND "
         'coalesce(confidence_bp, evidence, confirmed_at) IS NOT NULL OR '
-        "category_source IN ('learned', 'words') AND "
+        "category_source IN ('learned', 'words', 'starter') AND "
         'proposed_category_id IS NOT category_id',
       ),
       isEmpty,

@@ -558,7 +558,7 @@ later are at feature level: a title, a phase and a short description.
 ### RUL-004 — A category for a payee never seen
 - **Phase:** MVP-1
 - **Depends:** RUL-001
-- **Data:** `StarterWord`, `TransactionSplit.category_source`, `TransactionSplit.confidence_bp`,
+- **Data:** `Category.seed_key`, `TransactionSplit.category_source`, `TransactionSplit.confidence_bp`,
   `TransactionSplit.proposed_category_id`, `TransactionSplit.evidence`
 - **Android:** A new expense at an unknown payee still gets a proposed category, from the words of its label or
   of its receipt: first against the user's own confirmed expenses, then against a starter list shipped with the

@@ -81,10 +81,13 @@ extension CategoryHistory on StoreDatabase {
 /// Finds the categories of the entries that come in together. What it knows is
 /// what the ledger held before them: they do not teach each other.
 final class Categoriser {
-  const new _(this._memories, this._hits, this._open);
+  const new _(this._memories, this._hits, this._starter, this._open);
 
   final Map<String, PayeeMemory> _memories;
   final WordHits _hits;
+
+  /// What the words of the app's own list point to.
+  final Map<String, Set<String>> _starter;
 
   /// The categories that were not archived, by their kind.
   final Map<CategoryKind, Set<String>> _open;
@@ -95,15 +98,31 @@ final class Categoriser {
     required Day today,
     required Iterable<String> labels,
   }) async {
-    final categories = db.select(db.categoryTable)
-      ..where((row) => row.deletedAt.isNull() & row.archivedAt.isNull());
+    final words = {for (final label in labels) ...categoryWords(label)};
+    final categories = {
+      for (final row in await db.select(db.categoryTable).get()) row.id: row,
+    };
     final open = <CategoryKind, Set<String>>{};
-    for (final row in await categories.get()) {
-      (open[row.kind] ??= {}).add(row.id);
+    final seeds = <String, String>{};
+    for (final row in categories.values) {
+      if (row.deletedAt == null && row.archivedAt == null) {
+        (open[row.kind] ??= {}).add(row.id);
+      }
+      if (row.seedKey case final key?) {
+        var now = row;
+        while (now.mergedIntoId != null) {
+          now = categories[now.mergedIntoId]!;
+        }
+        seeds[key] = now.id;
+      }
     }
     return Categoriser._(
       await db.payeeMemories(today),
-      await db.wordHits({for (final label in labels) ...categoryWords(label)}),
+      await db.wordHits(words),
+      {
+        for (final word in words)
+          if (seeds[starterCategories[word]] case final id?) word: {id},
+      },
       open,
     );
   }
@@ -123,6 +142,7 @@ final class Categoriser {
       askTheWords: () => askWords(
         categoryWords(entry.description ?? entry.payee ?? ''),
         labels: _hits,
+        starter: _starter,
         isOpen: open.contains,
       ),
       isOpen: open.contains,

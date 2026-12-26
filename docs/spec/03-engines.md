@@ -192,7 +192,7 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
 ### ENG-005 — Categorisation
 - **Phase:** MVP-1
 - **Basis:** none
-- **Data:** `PayeeAlias`, `Rule`, `Payee.default_category_id`, `TransactionSplit.category_source`, `TransactionSplit.confidence_bp`, `StarterWord`
+- **Data:** `PayeeAlias`, `Rule`, `Payee.default_category_id`, `TransactionSplit.category_source`, `TransactionSplit.confidence_bp`, `Category.seed_key`
 - **Inputs:** a new or changed transaction, with the lines of its receipt when it has one; `PayeeAlias`, `Rule`,
   `Payee`, and the user's confirmed splits of the last 12 months.
 - **Outputs:** a payee, a category with its `category_source` and `confidence_bp`, tags; optionally a proposal to
@@ -991,9 +991,9 @@ them uses a model, a network request or a paid service.
 ### ENG-026 — Category words
 - **Phase:** MVP-1
 - **Basis:** none
-- **Data:** `Transaction.description_raw`, `Payee.display_name`, `StarterWord`, `TransactionSplit.category_source`, `TransactionSplit.confirmed_at`
+- **Data:** `Transaction.description_raw`, `Payee.display_name`, `Category.seed_key`, `Category.merged_into_id`, `TransactionSplit.category_source`, `TransactionSplit.confirmed_at`
 - **Inputs:** the cleaned label of a transaction (`ENG-005` rule 1), and the labels of its receipt lines when it
-  has a receipt; how often each word went with each category, counted from the user's confirmed splits; `StarterWord`.
+  has a receipt; how often each word went with each category, counted from the user's confirmed splits; the starter list.
 - **Outputs:** up to three categories, the most likely first, each with a share in basis points and the words
   behind it; and whether the first one reaches the floor.
 - **Rules:**
@@ -1011,11 +1011,14 @@ them uses a model, a network request or a paid service.
   5. Floor: the first category is applied only when its share is at least 6000 and the words behind it have at
      least 3 hits in that category between them. Otherwise nothing is applied and the ranking is only offered. A
      category the user archived is neither applied nor offered, and keeps its share: the next one is no surer.
-  6. The user's own history comes first. `StarterWord` is read only when rule 3 found no word that counts. A
+  6. The user's own history comes first. The starter list is read only when rule 3 found no word that counts. A
      starter match reaches the floor when every matching starter word points to the same category; its share
      is reported as 5000, and its source is `starter`.
-  7. A starter word finds its category through `category_key`. If the user merged that seeded category into
-     another, the match follows the merge. If the user archived it, the match is dropped.
+  7. The starter list comes with the app: a generic, a French and a Tunisian pack, all read together, since one user may
+     have accounts in both countries. It is in the code, not in a table. A word is in it only when it says one thing
+     wherever it stands, so it names one category and stands in one pack. It finds that category through
+     `Category.seed_key`. If the user merged that seeded category into another, the match follows the merge. If the user
+     archived it, the match is dropped.
   8. Receipt lines are scored the same way in scope `line`. A word with no `line` hits falls back to its
      `label` hits.
   9. The hits are not stored. They are counted from the confirmed splits and the moved receipt lines each time
