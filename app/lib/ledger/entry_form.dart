@@ -130,6 +130,9 @@ final class FormPart {
 /// repaid it; for an income, the purchase it repays. None is said too.
 typedef RepaymentLink = ({String? id});
 
+/// Who chose a category, and the words that pointed to it.
+typedef Why = ({CategorySource source, Set<String> words});
+
 /// What the form still needs before it can save, the most useful first.
 enum FormGap { amount, account, destination, other, parts }
 
@@ -577,17 +580,43 @@ final class EntryForm {
       original: original,
       categoryId: categoryId,
       memo: memo,
-      source: switch (categoryId) {
-        null => CategorySource.none,
-        _ when isFound => proposal.source,
-        _ when before?.categoryId == categoryId => before!.source,
-        _ when isGuess => CategorySource.payeeDefault,
-        _ => CategorySource.user,
-      },
+      source: _sourceOf(part, before),
       confidence: isFound ? proposal.confidence : null,
       evidence: isFound ? proposal.words : const {},
       isConfirmed: isFound && !isGuess,
       proposedId: isFound ? null : proposal?.categoryId,
+    );
+  }
+
+  static CategorySource _sourceOf(FormPart part, Split? before) {
+    final FormPart(:categoryId, :isGuess, :proposal) = part;
+    return switch (categoryId) {
+      null => CategorySource.none,
+      _ when proposal?.categoryId == categoryId => proposal!.source,
+      // What the app had found before that was given up for something else.
+      _
+          when before?.categoryId == categoryId &&
+              Proposal._of(before!) == null =>
+        before.source,
+      _ when isGuess => CategorySource.payeeDefault,
+      _ => CategorySource.user,
+    };
+  }
+
+  /// Why the entry has its category.
+  Why get why => whyOf(
+    FormPart(categoryId: categoryId, isGuess: isGuess, proposal: proposal),
+  );
+
+  /// Why [part], at [index] in the entry, has its category.
+  Why whyOf(FormPart part, [int index = 0]) {
+    final before = switch (saved) {
+      Payment(:final splits) => splits.elementAtOrNull(index),
+      _ => null,
+    };
+    return (
+      source: _sourceOf(part, before),
+      words: part.proposal?.words ?? const {},
     );
   }
 

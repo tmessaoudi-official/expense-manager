@@ -1395,4 +1395,93 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get reconciledChange => 'Changer';
+
+  @override
+  String get toConfirm => 'À confirmer';
+
+  @override
+  String toConfirmCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count catégories à confirmer',
+      one: 'Une catégorie à confirmer',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get allConfirmed => 'Tout est confirmé.';
+
+  @override
+  String get guessConfirm => 'Confirmer';
+
+  @override
+  String get guessChange => 'Changer';
+
+  @override
+  String guessConfirmOf(String category, String name) {
+    return 'Confirmer $category pour $name';
+  }
+
+  @override
+  String guessChangeOf(String name) {
+    return 'Changer la catégorie de $name';
+  }
+
+  @override
+  String guessConfirmed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count catégories confirmées',
+      one: 'Catégorie confirmée',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String guessChanged(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count catégories changées',
+      one: 'Catégorie changée',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get guessAskBody =>
+      'Un relevé confirme au moins une de ces opérations. Seule la catégorie change, pas les montants.';
+
+  @override
+  String get noLabel => 'Sans libellé';
+
+  @override
+  String autoCategory(String category) {
+    return '$category (auto)';
+  }
+
+  @override
+  String get whyUser => 'Catégorie choisie par vous';
+
+  @override
+  String get whyUsual => 'Catégorie habituelle à cet endroit';
+
+  @override
+  String get whyLearned => 'D’après vos opérations au même endroit';
+
+  @override
+  String whyWords(String words) {
+    return 'D’après « $words » dans vos opérations';
+  }
+
+  @override
+  String whyStarter(String words) {
+    return 'D’après « $words » dans la liste de l’application';
+  }
+
+  @override
+  String get whyImported => 'Catégorie reprise du fichier importé';
 }

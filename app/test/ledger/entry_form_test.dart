@@ -220,6 +220,38 @@ void main() {
       expect(none.proposedId, 'pharmacy');
     });
 
+    test('is the choice of the user when they go back to it', () {
+      final saved = EntryForm.of(
+        Payment(
+          id: 'saved',
+          accountId: 'courant',
+          day: today,
+          amount: Money(-500, eur),
+          splits: [
+            Split(
+              amount: Money(-500, eur),
+              categoryId: 'bakery',
+              source: CategorySource.starter,
+              evidence: const {'BOULANGERIE'},
+            ),
+          ],
+        ),
+      );
+      expect(saved.why.words, {'BOULANGERIE'});
+      // Another name was typed, and it said something else.
+      final other = saved.copyWith(
+        categoryId: () => 'pharmacy',
+        isGuess: true,
+        proposal: () => pharmacy,
+      );
+      expect(other.why.words, {'PHARMACIE'});
+      final back = other.copyWith(categoryId: () => 'bakery');
+      expect(back.why.source, CategorySource.user);
+      final split = splitOf(back);
+      expect(split.source, CategorySource.user);
+      expect(split.proposedId, 'pharmacy');
+    });
+
     test('goes with the first part when the purchase is divided', () {
       final first = FormPart(
         amount: typed(300),

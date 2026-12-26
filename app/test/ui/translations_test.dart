@@ -46,6 +46,7 @@ void main() {
       'colourIndigo',
       'rateIs',
       'filterDays',
+      'autoCategory',
     };
     expect({
       for (final key in french.keys)

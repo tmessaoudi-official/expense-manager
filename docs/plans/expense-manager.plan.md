@@ -184,6 +184,8 @@
 - [2026-12-26 07:30] ASSUMED (review): The starter list (ENG-026 rule 6) is a list in the code, without the table StarterWord; its three packs are read together, and a word names one category only — because nothing queries it in SQL and a table would have to be replaced at each version, the spec names no way to choose a pack and one user has accounts in both countries; advisor() agreed on 2026-12-26. A brand that is also a common word, a town or a name is left out. Alternatives: the table of the spec; the pack of the account's country only.
 - [2026-12-26 08:21] ASSUMED (review): Saving an entry with a category that the app proposed does not confirm it; a tap on the chip does, and then it counts like Confirm in the list (it teaches, it counts as kept, it does not trigger "always?") — because ENG-026 rule 2 lets only confirmed parts teach, so the list of the app would otherwise teach itself as the history of the user; advisor() agreed on 2026-12-26. Alternatives: Save counts as a yes (in Needs input).
 - [2026-12-26 08:21] ASSUMED (review): What a payee had before still fills the form first, even after one use (CAP-001 acceptance 3); the words are asked only when that says nothing — because the new answer needs two confirmed uses (ENG-005 rule 5) and would take away what works today; advisor() agreed on 2026-12-26. Alternatives: only the engine.
+- [2026-12-26 09:02] ASSUMED (review): "Why this category?" is one line under the category, always in sight, in the place of holding a chip (05-ux 1.2) — because a long press has nothing that shows it exists and is hard to find with a screen reader; advisor() agreed with the line on 2026-12-26. Alternatives: hold a chip.
+- [2026-12-26 09:15] ASSUMED (review): When one block holds guesses of several reasons, it says that of the newest only; an entry says its own — because SCR-008 asks for one line; advisor() agreed on 2026-12-26. Alternatives: list each reason.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -369,6 +371,8 @@ iPhone before step 1 ends (`DCN-029`).
 - **A name typed and saved at once** (within a quarter of a second, before the answer) gets no category, and nothing asks again. Today
   what is on the screen is what is saved. The other way: the app looks once more at Save, so the entry gets one you did not see, and it
   waits in "to confirm".
+- **"Why this category?"** (`05-ux` 1.2). The spec said that holding a chip answers it. The app now shows the answer in one line under the
+  category, always in sight. If you prefer the long press, say so: the line takes a little room.
 - **A guess for money that comes in**: when an entry with a proposed expense category becomes an income, the proposal goes. It could
   still be offered as a chip, for a refund from that shop.
 - **`rule`, the table of the user's own rules** (`RUL-001`, `WPK-016`). The engine is built. Nothing writes a rule before the editor of
@@ -603,8 +607,11 @@ whether the difference is in view above the button at text size 2.0: on the page
 5. *The screens*, in three parts. *The form* — **built 2026-12-26**: the name of a payee that says nothing yet is asked about 250 ms
    after the last letter, and the answer is a chip marked "suggested". One question took 67 to 624 ms on this PC with 20,000 entries
    and 1,500 payees, most often about 75, with a full check running beside it each time; a phone was not measured. A guess does not
-   follow an entry that turns from an expense into an income, and what is shown stays until the next answer. Then *"to confirm"* (`SCR-008`) with its
-   banner, the "auto" mark in the list and "why this category?"; then *"always?"*, how many proposals were kept, and the vectors.
+   follow an entry that turns from an expense into an income, and what is shown stays until the next answer.
+   *"To confirm"* (`SCR-008`) — **built 2026-12-26**: one block for each payee or text of the bank, with its reason; one tap confirms
+   it, another category corrects it, both with undo; a banner over the transactions, "(auto)" in the list, and one line that says why
+   under the category of an entry. The captured payments of that page come with `WPK-024`. An imported entry does not show
+   the text of the bank yet (`SCR-007`): that comes with the import screens. Then *"always?"*, how many proposals were kept, and the vectors.
 
 `cleanLabel` and `placeWords` are not to be changed for this: the mark of each line that was imported rests on the first.
 

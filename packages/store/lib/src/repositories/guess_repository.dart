@@ -12,6 +12,7 @@ import 'package:store/src/whole_json.dart';
 /// (`SCR-008`).
 final class Guess {
   const new _({
+    required this.payeeId,
     required this.payee,
     required this.label,
     required this.categoryId,
@@ -22,6 +23,7 @@ final class Guess {
   });
 
   /// Null when nobody said whose text it is.
+  final String? payeeId;
   final String? payee;
 
   /// The text of the bank, without what changes from one day to the next.
@@ -119,8 +121,10 @@ final class GuessRepository {
 
   Guess _guess(String categoryId, List<TypedResult> rows) {
     final newest = rows.first.readTable(_splits);
+    final payee = rows.first.readTableOrNull(_payees);
     return Guess._(
-      payee: rows.first.readTableOrNull(_payees)?.displayName,
+      payeeId: payee?.id,
+      payee: payee?.displayName,
       label: cleanLabel(rows.first.readTable(_entries).descriptionRaw ?? ''),
       categoryId: categoryId,
       source: newest.categorySource,

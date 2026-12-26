@@ -797,10 +797,12 @@ void main() {
         final other => fail('${other.length} groups'),
       };
       expect((first.payee, first.count), ('Chez Léa', 2));
+      expect(first.payeeId, await _payee('Chez Léa'));
       expect(first.categoryId, _id('restaurants'));
       expect(first.source, CategorySource.learned);
       expect(first.confidence, 10000);
       expect((second.payee, second.label), (null, 'BOULANGERIE X'));
+      expect(second.payeeId, isNull);
       expect(second.words, {'BOULANGERIE'});
       expect((second.categoryId, second.count), (_id('groceries'), 1));
       expect(await _store.guesses.count().first, 3);

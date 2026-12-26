@@ -4,8 +4,10 @@ import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ui/entry/entry_list.dart';
 import 'package:expense_manager/ui/entry/filter_form.dart';
+import 'package:expense_manager/ui/entry/to_confirm_screen.dart';
 import 'package:expense_manager/ui/form.dart';
 import 'package:expense_manager/ui/formats.dart';
+import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/message.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -81,61 +83,76 @@ class _TransactionsViewState extends ConsumerState<TransactionsView> {
     final texts = context.texts;
     _filter = _held(_filter);
     final chosen = filterWords(context, ref, _filter);
-    return EntryListView(
-      filter: _filter,
-      header: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 8, 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _text,
-                    textInputAction: TextInputAction.search,
-                    decoration: InputDecoration(
-                      labelText: texts.search,
-                      prefixIcon: const Icon(Icons.search),
-                      suffixIcon: _text.text.isEmpty
-                          ? null
-                          : IconButton(
-                              tooltip: texts.clearSearch,
-                              icon: const Icon(Icons.close),
-                              onPressed: () {
-                                _text.clear();
-                                _look(_filter.copyWith(text: ''));
-                              },
-                            ),
-                    ),
-                    onChanged: _typed,
-                    onSubmitted: (text) => _look(_filter.copyWith(text: text)),
+    final waiting = _filter.isEmpty ? ref.watch(waitingProvider).value ?? 0 : 0;
+    final search = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 8, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _text,
+                  textInputAction: TextInputAction.search,
+                  decoration: InputDecoration(
+                    labelText: texts.search,
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon: _text.text.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: texts.clearSearch,
+                            icon: const Icon(Icons.close),
+                            onPressed: () {
+                              _text.clear();
+                              _look(_filter.copyWith(text: ''));
+                            },
+                          ),
                   ),
-                ),
-                IconButton(
-                  tooltip: texts.filterButton,
-                  icon: const Icon(Icons.tune),
-                  onPressed: _openFilters,
-                ),
-              ],
-            ),
-            if (chosen.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Chips(
-                  children: [
-                    for (final (:words, :without) in chosen)
-                      InputChip(
-                        label: ChipText(words),
-                        deleteButtonTooltipMessage: texts.removeFilter(words),
-                        onPressed: _openFilters,
-                        onDeleted: () => _look(_asTyped(without)),
-                      ),
-                  ],
+                  onChanged: _typed,
+                  onSubmitted: (text) => _look(_filter.copyWith(text: text)),
                 ),
               ),
-          ],
-        ),
+              IconButton(
+                tooltip: texts.filterButton,
+                icon: const Icon(Icons.tune),
+                onPressed: _openFilters,
+              ),
+            ],
+          ),
+          if (chosen.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Chips(
+                children: [
+                  for (final (:words, :without) in chosen)
+                    InputChip(
+                      label: ChipText(words),
+                      deleteButtonTooltipMessage: texts.removeFilter(words),
+                      onPressed: _openFilters,
+                      onDeleted: () => _look(_asTyped(without)),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+    return EntryListView(
+      filter: _filter,
+      // The field stays where it is in the tree when the banner comes and goes:
+      // it would lose the keyboard.
+      header: Column(
+        children: [
+          search,
+          if (waiting > 0)
+            LedgerTile(
+              leading: const Icon(Icons.auto_awesome_outlined),
+              leadingWidth: 24,
+              title: texts.toConfirmCount(waiting),
+              onTap: () => openPage(context, const ToConfirmScreen()),
+            ),
+        ],
       ),
       whenNoneFound: Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),

@@ -84,6 +84,22 @@ final suggestProvider = Provider<Suggest>(
   (ref) => ref.watch(storeProvider).guesses.suggest,
 );
 
+/// The categories the app found, that wait for the user (`SCR-008`).
+// The type of an automatically disposed provider is not exported.
+// ignore: specify_nonobvious_property_types
+final guessesProvider = StreamProvider.autoDispose<List<Guess>>(
+  (ref) => ref.watch(storeProvider).guesses.watch(),
+  retry: _never,
+);
+
+/// How many of them there are.
+// The type of an automatically disposed provider is not exported.
+// ignore: specify_nonobvious_property_types
+final waitingProvider = StreamProvider.autoDispose<int>(
+  (ref) => ref.watch(storeProvider).guesses.count(),
+  retry: _never,
+);
+
 typedef EntryList = ({int limit, String? accountId});
 
 // The type of a family is not exported.

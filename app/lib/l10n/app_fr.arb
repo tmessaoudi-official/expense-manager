@@ -1969,5 +1969,120 @@
   "reconciledChange": "Changer",
   "@reconciledChange": {
     "description": "Button that agrees to change a reconciled transaction."
+  },
+  "toConfirm": "À confirmer",
+  "@toConfirm": {
+    "description": "Title of the page where the user agrees to the categories the app found."
+  },
+  "toConfirmCount": "{count, plural, one{Une catégorie à confirmer} other{{count} catégories à confirmer}}",
+  "@toConfirmCount": {
+    "description": "Above the transactions: opens the page.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "allConfirmed": "Tout est confirmé.",
+  "@allConfirmed": {
+    "description": "The page when nothing waits."
+  },
+  "guessConfirm": "Confirmer",
+  "@guessConfirm": {
+    "description": "Button: the category that was found is right."
+  },
+  "guessChange": "Changer",
+  "@guessChange": {
+    "description": "Button: picks another category."
+  },
+  "guessConfirmOf": "Confirmer {category} pour {name}",
+  "@guessConfirmOf": {
+    "description": "The same button for a screen reader.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "guessChangeOf": "Changer la catégorie de {name}",
+  "@guessChangeOf": {
+    "description": "The same button for a screen reader.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "guessConfirmed": "{count, plural, one{Catégorie confirmée} other{{count} catégories confirmées}}",
+  "@guessConfirmed": {
+    "description": "After it, with an undo button.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "guessChanged": "{count, plural, one{Catégorie changée} other{{count} catégories changées}}",
+  "@guessChanged": {
+    "description": "After it, with an undo button.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "guessAskBody": "Un relevé confirme au moins une de ces opérations. Seule la catégorie change, pas les montants.",
+  "@guessAskBody": {
+    "description": "Asked before the category of reconciled transactions is changed."
+  },
+  "noLabel": "Sans libellé",
+  "@noLabel": {
+    "description": "A line of a bank without any text."
+  },
+  "autoCategory": "{category} (auto)",
+  "@autoCategory": {
+    "description": "In the list: a category the app found, that waits to be confirmed.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "whyUser": "Catégorie choisie par vous",
+  "@whyUser": {
+    "description": "Why an entry has its category."
+  },
+  "whyUsual": "Catégorie habituelle à cet endroit",
+  "@whyUsual": {
+    "description": "Why an entry has its category: that of its payee."
+  },
+  "whyLearned": "D’après vos opérations au même endroit",
+  "@whyLearned": {
+    "description": "Why an entry has its category."
+  },
+  "whyWords": "D’après « {words} » dans vos opérations",
+  "@whyWords": {
+    "description": "Why an entry has its category: words of its text.",
+    "placeholders": {
+      "words": {
+        "type": "String"
+      }
+    }
+  },
+  "whyStarter": "D’après « {words} » dans la liste de l’application",
+  "@whyStarter": {
+    "description": "Why an entry has its category: words the app knows.",
+    "placeholders": {
+      "words": {
+        "type": "String"
+      }
+    }
+  },
+  "whyImported": "Catégorie reprise du fichier importé",
+  "@whyImported": {
+    "description": "Why an entry has its category."
   }
 }

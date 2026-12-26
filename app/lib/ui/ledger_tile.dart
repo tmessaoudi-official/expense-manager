@@ -133,6 +133,28 @@ class LedgerTile extends StatelessWidget {
   }
 }
 
+/// Words outside a [LedgerTile] that follow the same rule: they shrink rather
+/// than one of them being broken in the middle.
+class WholeWords extends StatelessWidget {
+  const new(this.text, {this.style, super.key});
+
+  final String text;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) => DefaultTextStyle.merge(
+    style: style,
+    child: LayoutBuilder(
+      builder: (context, room) => LedgerTile._fitted(
+        context,
+        text,
+        DefaultTextStyle.of(context).style,
+        room.maxWidth,
+      ),
+    ),
+  );
+}
+
 /// The title of a screen. It shrinks rather than being cut on a narrow phone.
 class PageTitle extends StatelessWidget {
   const new(this.text, {super.key});

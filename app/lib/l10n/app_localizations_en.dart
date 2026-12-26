@@ -1391,4 +1391,93 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reconciledChange => 'Change';
+
+  @override
+  String get toConfirm => 'To confirm';
+
+  @override
+  String toConfirmCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count categories to confirm',
+      one: 'One category to confirm',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get allConfirmed => 'Everything is confirmed.';
+
+  @override
+  String get guessConfirm => 'Confirm';
+
+  @override
+  String get guessChange => 'Change';
+
+  @override
+  String guessConfirmOf(String category, String name) {
+    return 'Confirm $category for $name';
+  }
+
+  @override
+  String guessChangeOf(String name) {
+    return 'Change the category of $name';
+  }
+
+  @override
+  String guessConfirmed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count categories confirmed',
+      one: 'Category confirmed',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String guessChanged(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count categories changed',
+      one: 'Category changed',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get guessAskBody =>
+      'A statement confirms at least one of these transactions. Only the category changes, not the amounts.';
+
+  @override
+  String get noLabel => 'No description';
+
+  @override
+  String autoCategory(String category) {
+    return '$category (auto)';
+  }
+
+  @override
+  String get whyUser => 'Category chosen by you';
+
+  @override
+  String get whyUsual => 'Usual category for this place';
+
+  @override
+  String get whyLearned => 'From your transactions at the same place';
+
+  @override
+  String whyWords(String words) {
+    return 'From “$words” in your transactions';
+  }
+
+  @override
+  String whyStarter(String words) {
+    return 'From “$words” in the app’s list';
+  }
+
+  @override
+  String get whyImported => 'Category taken from the imported file';
 }

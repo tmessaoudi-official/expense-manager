@@ -3,6 +3,7 @@ import 'package:expense_manager/ledger/entry_form.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ui/entry/keypad.dart';
 import 'package:expense_manager/ui/entry/pickers.dart';
+import 'package:expense_manager/ui/entry/why.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -145,6 +146,12 @@ class _PartsScreenState extends ConsumerState<PartsScreen> {
                                           texts.pickCategory,
                                     ),
                                   ),
+                                  // The user knows what they just picked.
+                                  if (widget.form.whyOf(part, index)
+                                      case final why
+                                      when widget.form.saved != null ||
+                                          why.source != CategorySource.user)
+                                    WhyLine(why),
                                 ],
                               ),
                             ),

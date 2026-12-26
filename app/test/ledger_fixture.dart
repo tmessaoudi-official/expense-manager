@@ -219,6 +219,66 @@ Future<void> fillLent(Store store) async {
   ], testChange());
 }
 
+/// The same life, with a file of the bank in it. The app found six categories
+/// by itself: three from what was paid at Nadia's, three from its own list.
+Future<void> fillGuesses(Store store) async {
+  await fillLedger(store);
+  final eur = Currency.of('EUR');
+  final current = (await store.accounts.watch().first)
+      .singleWhere((account) => account.name == 'Compte courant')
+      .id!;
+  final restaurants = (await store.categories.watch().first)
+      .singleWhere((category) => category.nameKey == 'food.restaurants')
+      .id;
+  await store.entries.save([
+    for (final day in [3, 4])
+      Payment(
+        accountId: current,
+        day: Day(2026, 12, day),
+        amount: Money(-2100, eur),
+        splits: [
+          Split(
+            amount: Money(-2100, eur),
+            categoryId: restaurants,
+            source: CategorySource.user,
+          ),
+        ],
+        payee: 'Chez Nadia',
+      ),
+  ], testChange());
+  final nadia = (await store.payees.watch().first).singleWhere(
+    (payee) => payee.name == 'Chez Nadia',
+  );
+  await store.payees.claim(nadia.id, 'CB NADIA SARL', testChange());
+  final lines = await store.imports.judge(current, [
+    for (final (line, (day, minor, label)) in [
+      (9, -1850, 'CB NADIA SARL 09/12'),
+      (10, -1920, 'CB NADIA SARL 10/12'),
+      (11, -2240, 'CB NADIA SARL 11/12'),
+      (12, -1130, 'CB PHARMACIE DU PORT 12/12'),
+      (14, -870, 'CB PHARMACIE DU PORT 14/12'),
+      (15, -420, 'CB BOULANGERIE ANGE 15/12'),
+    ].indexed)
+      StatementLine(
+        line: line + 1,
+        day: Day(2026, 12, day),
+        amount: Money(minor, eur),
+        label: label,
+      ),
+  ]);
+  await store.imports.save(
+    StatementImport(
+      accountId: current,
+      fileName: 'releve.csv',
+      sha256: 'releve',
+      lines: [
+        for (final seen in lines) (seen: seen, choice: const CreateEntry()),
+      ],
+    ),
+    testChange(),
+  );
+}
+
 /// The same life, once it has several currencies. The rates are invented.
 Future<void> fillTravels(Store store) async {
   await fillLedger(store);

@@ -12,6 +12,7 @@ import 'package:expense_manager/ui/entry/keypad.dart';
 import 'package:expense_manager/ui/entry/parts_screen.dart';
 import 'package:expense_manager/ui/entry/pickers.dart';
 import 'package:expense_manager/ui/entry/repayment.dart';
+import 'package:expense_manager/ui/entry/why.dart';
 import 'package:expense_manager/ui/form.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
@@ -569,9 +570,13 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
         _where(context, current, accounts),
         if (current.kind != EntryKind.transfer) ...[
           const SizedBox(height: 8),
-          if (current.parts.isEmpty)
-            _categoryChips(context, current, categories)
-          else
+          if (current.parts.isEmpty) ...[
+            _categoryChips(context, current, categories),
+            // Of a new entry, the user knows what they just picked.
+            if (current.why case final why
+                when !_isNew || why.source != CategorySource.user)
+              WhyLine(why),
+          ] else
             _partsTile(context, current, typedIn),
           const SizedBox(height: 8),
           _payeeField(context, current),

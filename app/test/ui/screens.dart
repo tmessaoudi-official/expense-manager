@@ -184,6 +184,12 @@ final List<ScreenUnderTest> _ledgerScreens = [
   _filled('new entry, more', [Icons.add, Icons.expand_more]),
   _newName('a category for a new name', 'Pharmacie du port'),
   _newName('categories that are not sure', 'Boulangerie pharmacie'),
+  for (final (name, path) in <(String, List<Object>)>[
+    ('transactions to confirm', []),
+    ('an entry the app gave a category', [Icons.bakery_dining_outlined]),
+    ('to confirm', [Icons.auto_awesome_outlined]),
+  ])
+    _filled(name, [_transactions, ...path], ledger: fillGuesses),
   _filled('categories to pick', [Icons.add, Icons.apps]),
   _filled('accounts to pick', [Icons.add, Icons.account_balance_outlined]),
   _filled('tag', [Icons.add, Icons.expand_more, Icons.sell_outlined]),

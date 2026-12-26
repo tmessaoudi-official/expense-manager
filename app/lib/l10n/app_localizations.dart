@@ -2404,6 +2404,114 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Changer'**
   String get reconciledChange;
+
+  /// Title of the page where the user agrees to the categories the app found.
+  ///
+  /// In fr, this message translates to:
+  /// **'À confirmer'**
+  String get toConfirm;
+
+  /// Above the transactions: opens the page.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{Une catégorie à confirmer} other{{count} catégories à confirmer}}'**
+  String toConfirmCount(int count);
+
+  /// The page when nothing waits.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout est confirmé.'**
+  String get allConfirmed;
+
+  /// Button: the category that was found is right.
+  ///
+  /// In fr, this message translates to:
+  /// **'Confirmer'**
+  String get guessConfirm;
+
+  /// Button: picks another category.
+  ///
+  /// In fr, this message translates to:
+  /// **'Changer'**
+  String get guessChange;
+
+  /// The same button for a screen reader.
+  ///
+  /// In fr, this message translates to:
+  /// **'Confirmer {category} pour {name}'**
+  String guessConfirmOf(String category, String name);
+
+  /// The same button for a screen reader.
+  ///
+  /// In fr, this message translates to:
+  /// **'Changer la catégorie de {name}'**
+  String guessChangeOf(String name);
+
+  /// After it, with an undo button.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{Catégorie confirmée} other{{count} catégories confirmées}}'**
+  String guessConfirmed(int count);
+
+  /// After it, with an undo button.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{Catégorie changée} other{{count} catégories changées}}'**
+  String guessChanged(int count);
+
+  /// Asked before the category of reconciled transactions is changed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un relevé confirme au moins une de ces opérations. Seule la catégorie change, pas les montants.'**
+  String get guessAskBody;
+
+  /// A line of a bank without any text.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sans libellé'**
+  String get noLabel;
+
+  /// In the list: a category the app found, that waits to be confirmed.
+  ///
+  /// In fr, this message translates to:
+  /// **'{category} (auto)'**
+  String autoCategory(String category);
+
+  /// Why an entry has its category.
+  ///
+  /// In fr, this message translates to:
+  /// **'Catégorie choisie par vous'**
+  String get whyUser;
+
+  /// Why an entry has its category: that of its payee.
+  ///
+  /// In fr, this message translates to:
+  /// **'Catégorie habituelle à cet endroit'**
+  String get whyUsual;
+
+  /// Why an entry has its category.
+  ///
+  /// In fr, this message translates to:
+  /// **'D’après vos opérations au même endroit'**
+  String get whyLearned;
+
+  /// Why an entry has its category: words of its text.
+  ///
+  /// In fr, this message translates to:
+  /// **'D’après « {words} » dans vos opérations'**
+  String whyWords(String words);
+
+  /// Why an entry has its category: words the app knows.
+  ///
+  /// In fr, this message translates to:
+  /// **'D’après « {words} » dans la liste de l’application'**
+  String whyStarter(String words);
+
+  /// Why an entry has its category.
+  ///
+  /// In fr, this message translates to:
+  /// **'Catégorie reprise du fichier importé'**
+  String get whyImported;
 }
 
 class _AppLocalizationsDelegate
