@@ -655,6 +655,7 @@ spec. Arithmetic, legal facts and limits of the phones are not listed.
 | A rate is asked for as it is said (added 2026-12-23) | One euro is so many dinars; read back the other way round | ENG-013 | Two taps turn it |
 | Words for a rate made from two sources (added 2026-12-23) | "Taux indicatif, calculé à partir de deux autres" | ENG-002 | Fixed |
 | Same payment, date window | From 1 day before to 3 days after, equal amount, among rows within 10 days | ENG-006 | Fixed |
+| An estimate the bank's line may be (added 2026-12-26) | Same payee, and at most 10 % away: asked, never merged | ENG-006 | Fixed |
 | Two rows are one transfer | Opposite amounts within 3 days | ENG-006 | Fixed |
 | Files | UTF-8 then Windows-1252; semicolon, comma or tab; first sheet with a header; 10 lines shown; Excel amounts cleaned to 6 decimals | ENG-015 | Fixed. The column mapping is the user's |
 | Imported category | Nature "essential", so it is never questioned until the user says so | CAP-012, ENG-027 | Setting, per category |

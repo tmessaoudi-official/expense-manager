@@ -1,3 +1,4 @@
+import 'package:engines/src/imports/bank_label.dart';
 import 'package:engines/src/imports/source_cell.dart';
 import 'package:engines/src/imports/statement_layout.dart';
 import 'package:engines/src/ledger/entry.dart';
@@ -13,6 +14,7 @@ final class StatementLine {
     required this.day,
     required this.amount,
     required this.label,
+    this.original,
     this.reference,
     this.balance,
   });
@@ -24,6 +26,9 @@ final class StatementLine {
   /// Below zero when money leaves the account.
   final Money amount;
   final String label;
+
+  /// What the merchant charged in another currency, on the side of [amount].
+  final Money? original;
   final String? reference;
 
   /// What the account held after it.
@@ -122,11 +127,15 @@ final class _Reader {
     } on _Unreadable {
       // It is a remark of the bank, and the line stands without it.
     }
+    final signed = _layout.isInverted ? -amount : amount;
+    final label = _cell(row, StatementField.label).text.trim();
+    final charged = originalIn(label, account: _currency, country: _country);
     return StatementLine(
       line: row.line,
       day: day,
-      amount: _layout.isInverted ? -amount : amount,
-      label: _cell(row, StatementField.label).text.trim(),
+      amount: signed,
+      label: label,
+      original: charged != null && signed.isNegative ? -charged : charged,
       reference: reference.isEmpty ? null : reference,
       balance: balance,
     );

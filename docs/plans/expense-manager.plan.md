@@ -165,6 +165,9 @@
 - [2026-12-26 00:10] ASSUMED (review): Android 17 stays red on the build server and its script is not changed a third time (run 51860966889) — because one attempt was the limit set on 2026-12-25 with advisor, and a red start that is explained misleads less than one that is made green by leaving steps out. Alternatives: in Needs input.
 - [2026-12-26 00:32] ASSUMED (review): CSV is cut into rows by the engine (splitRows) and not by the csv package pinned in 06 §2 — because csv 8.1.0 closes a quoted field only at a quote followed by a delimiter, so one stray quote puts the rows behind it in one field without a word, which ENG-015 rule 7 forbids; the test "are never lost behind a quote that nothing closes" decides. csv stays pinned for the export. Alternatives: the package, with a repair of the text before it.
 - [2026-12-26 00:32] ASSUMED (review): A column where no amount is below zero asks which way the money went, and a debit written the other way round from the others is listed as unreadable (ENG-015 rules 2 and 3) — because reading it either way without asking could turn an expense into income; the rule "asked, never guessed" already holds for dates and decimals. Alternatives: take positive amounts as income.
+- [2026-12-26 01:15] ASSUMED (review): The duplicate guard is stricter than ENG-006 said where a line could be lost without a word — a reference counts only when it is alone and the amount is the same; an entry already shown by a file is no candidate for another line, but is asked about when the bank changed its text on the same day; an estimate of the same payee within 10 % is asked about when the file does not say what was charged; labels overlap when all the words of the shorter are in the other — because CAP-003 rule 3 says that it asks when it cannot decide and never drops a line. Alternatives: the literal rules, which would merge the same coffee of two days, or two shops of one street.
+- [2026-12-26 01:26] ASSUMED (review): The guard (ENG-006): a reference counts within 10 days and is asked about when the amount is another or an earlier file showed the entry; an amount that is only close is asked about for the same shop alone; a purchase that waits for a rate is always asked about - because CAP-003 rule 3 asks and never drops, a standing order has one reference for all its months, and what a waiting purchase takes is still in Needs input; advisor() asked for the first two on 2026-12-26. Alternatives: a new entry without a word; a question for every line near an open purchase.
+- [2026-12-26 02:15] ASSUMED (review): The guard (ENG-006): a line that goes the other way than an entry is never that entry, even with its reference; a purchase that waits for a rate is asked about when the file says the same charge, whatever its name - because a refund is a payment of its own, and what was charged abroad is the same to the cent; advisor() asked for both on 2026-12-26. Alternatives: a question for each refund; a second entry without a word.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -321,7 +324,15 @@ iPhone before step 1 ends (`DCN-029`).
   since; what the user typed afterwards stays. The other way is to refuse the undo, or to put everything back.
 - **A bank line for a purchase that still waits for a rate.** By `ENG-006` rule 3 only an estimate can take the bank's amount, so
   the line would become a second entry. The other way is to let the bank's amount settle a purchase that waits, when its
-  original amount is the same.
+  original amount is the same. Until this is ruled, the app asks about each such line.
+- **`ENG-006` rules 1 to 4, new wording to ratify** (2026-12-26), and the row "An estimate the bank's line may be" in
+  07-delivery "Defaults to ratify" (10 %): a reference counts within 10 days, and is asked about when the amount is another;
+  an entry a file has shown is no candidate for another line; labels overlap when all the words of the shorter are in the other;
+  money that goes the other way is another payment, even with the same reference; a purchase that waits for a rate is asked about
+  when the file says the same charge, whatever its name.
+- **What was charged abroad, read in the bank's text.** "HOTEL TUNIS 1 100,500 TND" says it, and "PIZZA 4 ALL" seems to say
+  4 Albanian leks. So the app uses it to recognise a purchase that was typed, and does not write it on a new line. The other
+  way is to propose it on the preview, for the user to tick.
 - **A repayment in another currency.** One of the same amount and currency is proposed by itself; another one is picked by
   hand, and then nothing says whether it covers the purchase. The other way is to compare the two through the rate of the day.
 - **The total of a search** adds every line that is shown, so a repaid purchase and its repayment both count and cancel
@@ -489,7 +500,14 @@ whether the difference is in view above the button at text size 2.0: on the page
    user (`OpenQuestion`): the columns, the order of the dates, the decimal mark, which way the money went. No screen uses it yet.
    For slice 4: 10,000 rows of Excel take about 1 s on the PC, so it runs in an isolate; a file behind a password comes out as
    "old Excel", so the sentence must fit both; the sheet is the first whose guess has all its columns (rule 8).
-2. *The guard* (`ENG-006`): new, same or ask; two rows that are one transfer; the parts of a purchase at its final amount.
+2. *The guard* (`ENG-006`) — **built 2026-12-26** in `packages/engines/lib/src/imports/duplicate_guard.dart` and `bank_label.dart`, with
+   `payee_finder.dart` beside them (`ENG-005` rule 2):
+   each line is new, known, completes an entry, or is asked about; the other side of a transfer and money from a machine are
+   proposed on a new line. The words of a text also give what was charged abroad. `ENG-006` enters
+   `tool/built_engines.txt` with the store: its vectors 1 and 3 end in what a merge writes. For slice 3: the store hands
+   over what the user deleted, marked, and leaves out what an undone import created; a merge writes the hash of the line.
+   One side of a transfer, a fee and the adjustment of a count are handed over like any entry of the account, the first two
+   marked as not alone. `StatementLine.original` serves the guard only and is never written on a new line (see "Needs input").
 3. *The store*: `import_profile`, `import_batch`, `import_merge`, version 3, one write for each import, undo, and imports in the
    replay with a fee, a transfer, a count, a confirmed entry and a repayment among the rows. An estimate that an undo brings back
    follows its rate again in the same write. `ENG-015` enters `tool/built_engines.txt` here: its vector 5 needs the store.

@@ -258,6 +258,23 @@ void main() {
     }
   });
 
+  test(
+    'what was charged abroad is read in the text, on the side of the line',
+    () {
+      final lines = _read(
+        'Date;Libellé;Montant\n'
+        '13/03/2026;CB AMZN 12,50 USD;-11,60\n'
+        '14/03/2026;AVOIR AMZN 12,50 USD;11,60\n'
+        '15/03/2026;CB PAIN 1,20 EUR;-1,20',
+      ).lines;
+      final usd = Currency.of('USD');
+      expect(
+        [for (final line in lines) line.original],
+        [Money(-1250, usd), Money(1250, usd), null],
+      );
+    },
+  );
+
   test('two columns of amounts named alike are a debit and a credit', () {
     final reading = _read(
       'Date;Libellé;Montant débit;Montant crédit\n'

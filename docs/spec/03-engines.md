@@ -242,16 +242,26 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   same account within 10 days of it.
 - **Outputs:** one of: "new"; "same as an existing transaction" (merge); "possible duplicate" (ask).
 - **Rules:**
-  1. Same account and same non-empty `external_ref` → same transaction.
+  1. Same account and same non-empty `external_ref` → same transaction. Some banks write one word in every line, and a
+     standing order has one reference for all its months: a reference counts within 10 days, and one that comes back
+     in the file or in those days names nothing. Money that goes the other way is another payment.
+     With another amount, or when an earlier file showed that transaction under another text, it is asked about.
   2. Each import line gets `import_hash` = hash of account, date, amount, cleaned label and its **ordinal among
      identical lines in the file**. Two identical coffees on one day in one file are both kept; importing the same
-     period again creates nothing.
+     period again creates nothing. A line the user deleted stays known, so the next file does not bring it back;
+     what an undone import created is forgotten, so its file may come in again.
   3. Otherwise score each candidate with the same sign: amount equal in the account's currency, or the candidate
      is `estimated` and its original amount equals the incoming original amount (required); date between 1 day
      before and 3 days after the candidate's date (required); same payee or overlapping cleaned label (raises the
-     score).
+     score). Labels overlap when every word of the shorter one is in the other, without the words of banks. A
+     transaction that a file has already shown is no candidate for another line: that would be the same shop the
+     next day.
   4. Exactly one candidate with a matching payee → merge without asking. Several candidates, or none with a
-     matching payee → ask.
+     matching payee → ask. One with a matching payee beside others that name another shop is one. A transaction is
+     given to one line only, the nearest in days. Also asked: an estimate of the same payee within 10 % of the
+     line when the file does not say what was charged; a purchase that waits for a rate, of the same payee or for
+     what the file says was charged; and a transaction an earlier file showed on the same day for the same amount
+     under another text, which this file does not hold.
   5. A merge keeps what the user wrote (category, splits, note, tags, attachments) and takes what the bank knows
      (amount, `booked_on`, `external_ref`, `description_raw`, `balance_after_minor`). Status becomes `cleared`.
   6. Merging into an `estimated` foreign-currency transaction sets the realised amount and

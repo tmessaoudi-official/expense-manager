@@ -5,6 +5,7 @@ resolution: workspace
 environment:
   sdk: 3.14.3
 dependencies:
+  crypto: 3.0.8
   decimal: 3.2.7
   intl: 0.20.3
   rrule: 0.2.18
