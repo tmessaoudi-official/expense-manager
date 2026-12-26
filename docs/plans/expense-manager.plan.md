@@ -161,6 +161,10 @@
 - [2026-12-25 22:31] ASSUMED (review): The eleven sentences about money that comes back (LED-011), such as "On doit me rembourser", "En attente de remboursement", "Rembourse : …", "13,50 € de moins que l’achat" — because the spec names the function and not its words, and wording is the user's. Alternatives: any other words, in app_fr.arb and app_en.arb.
 - [2026-12-25 22:31] ASSUMED (review): Ticking on an income the purchase it repays takes it off the purchase it repaid before, without asking (LED-011) — because an income repays one purchase, and the tick is the user's own last word. Alternatives: refuse, or ask first.
 - [2026-12-25 23:58] ASSUMED (review): The filter "En attente de remboursement" stands under "État", beside the states of a statement (LED-011) — because it is also a state of the entry, and one chip does not carry a title of its own. Alternatives: a title "Remboursement".
+- [2026-12-26 00:04] ASSUMED (review): An import keeps, in a table of its own (import_merge: import, transaction, each value before and after), what it changed in entries that were there (WPK-014) — because ENG-015 rule 5 restores them and the data model has no place for it; advisor agreed on 2026-12-26. Alternatives: a JSON column on the transaction; a hidden copy of the row.
+- [2026-12-26 00:10] ASSUMED (review): Android 17 stays red on the build server and its script is not changed a third time (run 51860966889) — because one attempt was the limit set on 2026-12-25 with advisor, and a red start that is explained misleads less than one that is made green by leaving steps out. Alternatives: in Needs input.
+- [2026-12-26 00:32] ASSUMED (review): CSV is cut into rows by the engine (splitRows) and not by the csv package pinned in 06 §2 — because csv 8.1.0 closes a quoted field only at a quote followed by a delimiter, so one stray quote puts the rows behind it in one field without a word, which ENG-015 rule 7 forbids; the test "are never lost behind a quote that nothing closes" decides. csv stays pinned for the export. Alternatives: the package, with a repair of the text before it.
+- [2026-12-26 00:32] ASSUMED (review): A column where no amount is below zero asks which way the money went, and a debit written the other way round from the others is listed as unreadable (ENG-015 rules 2 and 3) — because reading it either way without asking could turn an expense into income; the rule "asked, never guessed" already holds for dates and decimals. Alternatives: take positive amounts as income.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -300,6 +304,24 @@ iPhone before step 1 ends (`DCN-029`).
 - **Money that comes back in part.** A purchase has one repayment, as the data model says. When the health insurance pays
   70 % and the mutuelle the rest, only one of the two can be linked, and the purchase then counts as repaid, with the
   difference said. The other way is several repayments for one purchase, still expected back until they add up.
+- **Three Excel files to look at before they are public**: `app/test/fixtures/statement_1900.xlsx`, `statement_1904.xlsx` and
+  `statement_old.xls`, written by LibreOffice on this PC from invented rows. The search for a login name or a path inside
+  them was refused on 2026-12-26 by the permission engine, which asks for a human. Until then they, `app/lib/imports/`,
+  `app/test/imports/` and `.claude/rules/expertise-bank-files.md` stay on this PC, uncommitted.
+- **`ENG-015` rules 2 and 3, new wording to ratify** (2026-12-26): a file that does not settle the order of its dates, its
+  decimal mark or which way the money went is asked about; a debit written the other way round from the others is unreadable.
+- **A bank file with a column "Sens" (D or C)**: the amounts have no sign and another column says it. The list of columns in
+  `ImportProfile.column_map` has no such field, so today no answer reads that file right. Add the field, or refuse the file.
+- **Android 17 on the build server** stays red for a fault of the emulator (see "The start on Android 17 is red"). Either
+  the check goes on without leaving the app by its home button, which is what makes Android take the picture, or it stops after
+  what it can see there and says so, or it is left red until the emulator is repaired. The first may meet a fourth reader.
+- **A real export of a bank**, CSV or Excel, kept in `samples/` and never committed: the reading of files is built on invented
+  ones, and each bank has its own habits.
+- **An import undone after one of its entries was edited.** Planned: the undo puts back what the import wrote and nobody changed
+  since; what the user typed afterwards stays. The other way is to refuse the undo, or to put everything back.
+- **A bank line for a purchase that still waits for a rate.** By `ENG-006` rule 3 only an estimate can take the bank's amount, so
+  the line would become a second entry. The other way is to let the bank's amount settle a purchase that waits, when its
+  original amount is the same.
 - **A repayment in another currency.** One of the same amount and currency is proposed by itself; another one is picked by
   hand, and then nothing says whether it covers the purchase. The other way is to compare the two through the rate of the day.
 - **The total of a search** adds every line that is shown, so a repaid purchase and its repayment both count and cancel
@@ -444,15 +466,13 @@ table or column that is missing. Version 2 (cash counts) is in nobody's hands ye
 **With the user (since 2026-12-23).** They have the trial version (`.nokey`, invented data) for their Android 17 phone.
 Their remarks come first when they give some. The stop on building was lifted on 2026-12-25.
 
-**The start on Android 17 was red, by the emulator's fault.** On the build server its graphics driver (`mapper.ranchu`) stops
-whatever reads the screen, on `!hasReadColorBufferDma`: `screencap`, and Android's own compositor. The image makes no
-difference: `google_apis_ps16k` was tried from `9c7dc48` to `97f445d` and dies of the same line, in the middle of the install.
-Others report the same on GitHub's machines (searched on 2026-12-25). This PC does not show it, with emulator 37.3.10; the
-version of the server is printed by the next run. Since then: the image `default` again, no picture from 37 on, and a crash fails the run only when it is the app's. That was
-not enough (`44f4da2`): the app started twice, then Android itself stopped, because its compositor looks at the screen behind
-the bars. It is now told not to (`debug.sf.luma_sampling 0`): on this PC the same use woke its thread 334 times before, and
-never after; the server's own image has not been tried. When the fault is gone from the server's emulator (37.3.10 has it), take `reads_screen` out of
-`tool/emulator.sh`.
+**The start on Android 17 is red, by the emulator's fault.** On the build server its graphics driver stops whatever reads the
+screen, on `!hasReadColorBufferDma`, whatever the image (`default` and `google_apis_ps16k` were tried); this PC does not show it
+with the same emulator, 37.3.10. Three readers were met one after the other: `screencap` (no picture is taken from 37 on),
+Android's compositor (told not to look since `275ca0e`, and it no longer dies), and now `system_server` itself, which keeps a
+picture of each app one leaves (`TaskSnapshotPersister`, run 51860966889, on 37.0 and 37.2). Seen before it stops: the app
+installs, starts twice, and its database is encrypted. Not seen on Android 17: the daily task with the app closed, and the
+start without a key. Android 24 and 36 pass whole. What to do is in "Needs input"; the script is not changed again before.
 
 **Next steps, in order.** `WPK-013` in slices: search (`LED-009`), reconciling and counting cash (`LED-010`), and money
 expected back (`LED-011`) are built; coverage (`CAP-006`) waits for the figures of the file import, `WPK-014`, which is next.
@@ -460,6 +480,22 @@ Acceptance 2 of `LED-011` is held by nobody yet: the app shows no spending by ca
 out a repaid purchase and its repayment (`isAwaited` and `isIncoming` in `repayment_repository.dart`). Then the rest of milestone A in the order of 07 §2, one tested slice per commit, and a panel at each
 milestone end; the first one also reads the statement page and the three rules of 2026-12-23 22:42. On that page, look
 whether the difference is in view above the button at text size 2.0: on the page of a count it was not.
+
+**`WPK-014`, the file import: the plan (2026-12-26).** Four slices, each tested, broken on purpose, checked whole and committed.
+
+1. *Reading* (`ENG-015`) — **built 2026-12-26.** `packages/engines/lib/src/imports/`: encoding, delimiter, rows, header, order of the
+   dates, decimal mark, the lines, and the unreadable ones with their number and reason. `app/lib/imports/statement_file.dart`:
+   opens the file by its content, and `.xlsx` through `archive` and `xml` (written and tested, not committed: see "Needs input"). What the file does not settle is left open for the
+   user (`OpenQuestion`): the columns, the order of the dates, the decimal mark, which way the money went. No screen uses it yet.
+   For slice 4: 10,000 rows of Excel take about 1 s on the PC, so it runs in an isolate; a file behind a password comes out as
+   "old Excel", so the sentence must fit both; the sheet is the first whose guess has all its columns (rule 8).
+2. *The guard* (`ENG-006`): new, same or ask; two rows that are one transfer; the parts of a purchase at its final amount.
+3. *The store*: `import_profile`, `import_batch`, `import_merge`, version 3, one write for each import, undo, and imports in the
+   replay with a fee, a transfer, a count, a confirmed entry and a repayment among the rows. An estimate that an undo brings back
+   follows its rate again in the same write. `ENG-015` enters `tool/built_engines.txt` here: its vector 5 needs the store.
+4. *The screens* (`SCR-011`): pick a file, map its columns, preview, history and undo; "looks like a duplicate" on a typed entry.
+
+Excel files for the tests are written by LibreOffice, not by hand: a file made by the author of the reader shares its errors.
 
 ### Handoff of 2026-12-21 (history: its steps are done)
 

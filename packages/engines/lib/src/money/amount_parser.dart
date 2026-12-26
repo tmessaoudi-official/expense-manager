@@ -23,17 +23,21 @@ final class ParsedAmount {
 ///
 /// It is certain only when everything beside the number was understood.
 /// Anything else is ambiguous, or no amount at all: it never guesses.
+///
+/// With a [decimalMark], as in a column of a file, no other separator can hold
+/// decimals.
 ParsedAmount? parseAmount(
   String text, {
   required String country,
   Currency? templateCurrency,
   Currency? accountCurrency,
+  String? decimalMark,
   bool fromKeypad = false,
 }) {
   final held = [?templateCurrency, ?accountCurrency];
   final clean = cleanAmountText(text);
   final tokens = tokensOf(clean, held);
-  final candidates = _Reader(tokens).candidates();
+  final candidates = _Reader(tokens, decimalMark).candidates();
   if (candidates == null) return null;
 
   final named = candidates.where((one) => one.isNamedForSure).toList();
@@ -162,9 +166,10 @@ final class _Candidate {
 
 /// Finds the candidates of a list of tokens.
 final class _Reader {
-  new(this._tokens);
+  new(this._tokens, this._decimalMark);
 
   final List<Token> _tokens;
+  final String? _decimalMark;
   final _found = <_Candidate>[];
   final _used = <Token>{};
 
@@ -238,7 +243,12 @@ final class _Reader {
       if (first < i && before!.isCertain) {
         // "€ 5 €" says it twice, "USD 100 EUR 92" is two amounts.
         if (before.currency?.code != after.currency?.code) return false;
-        _add(first, last + 1, after, (c) => _single(number.text, c));
+        _add(
+          first,
+          last + 1,
+          after,
+          (c) => _single(number.text, c, _decimalMark),
+        );
         return true;
       }
       return _afterCurrency(
@@ -253,7 +263,7 @@ final class _Reader {
       first,
       i,
       first < i ? before : null,
-      (currency) => _single(number.text, currency),
+      (currency) => _single(number.text, currency, _decimalMark),
       isUnclear: first == i && (before != null || after != null),
     );
     return true;
@@ -271,7 +281,7 @@ final class _Reader {
       i,
       at,
       unit,
-      (currency) => _single(major.text, currency),
+      (currency) => _single(major.text, currency, _decimalMark),
       isUnclear: isUnclear,
     );
 
@@ -303,7 +313,7 @@ final class _Reader {
     }
 
     final places = currency.storageExponent;
-    final whole = _single(major.text, currency);
+    final whole = _single(major.text, currency, _decimalMark);
     final isWhole = whole != null && !whole.hasDecimals;
     final fits = small.isPlain && small.text.length <= places;
     final spelled = _word(k + 1, WordKind.minorUnit);
@@ -498,8 +508,8 @@ List<String> _separators(String text) => [
   for (final match in RegExp('[^\\d$amountSpaces]').allMatches(text)) match[0]!,
 ];
 
-/// Rules 7 to 10: which separator is the decimal one.
-_Reading? _single(String text, Currency currency) {
+/// Rules 7 to 10: which separator is the decimal one, unless it is [known].
+_Reading? _single(String text, Currency currency, String? known) {
   final places = currency.storageExponent;
   final spaced = RegExp('[$amountSpaces]').hasMatch(text);
   final marks = _separators(text);
@@ -508,7 +518,11 @@ _Reading? _single(String text, Currency currency) {
   _Reading? decimal({required bool isAmbiguous}) {
     final cut = text.lastIndexOf(marks.last);
     final whole = cut == 0 ? '0' : _whole(text.substring(0, cut));
-    final part = text.substring(cut + 1);
+    var part = text.substring(cut + 1);
+    // Files may write more zeros than the currency has decimals.
+    if (known != null && part.length > places) {
+      part = part.replaceFirst(RegExp(r'0+$'), '').padRight(places, '0');
+    }
     if (whole == null || part.length > places) return null;
     return (
       minor: BigInt.parse('$whole${part.padRight(places, '0')}'),
@@ -528,6 +542,12 @@ _Reading? _single(String text, Currency currency) {
   }
 
   if (marks.isEmpty) return grouped(isAmbiguous: false);
+  if (known != null) {
+    if (marks.last != known) return grouped(isAmbiguous: false);
+    return marks.where((mark) => mark == known).length == 1
+        ? decimal(isAmbiguous: false)
+        : null;
+  }
   // These have one meaning only, whatever the currency.
   if (marks.last == '\u066b') return decimal(isAmbiguous: false);
   if (marks.last == '\u066c' || "'\u2019".contains(marks.last)) {

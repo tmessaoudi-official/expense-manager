@@ -154,6 +154,8 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      the **decimal** separator; if `k` = 3 and `e` is 0 or 2 it groups thousands; both are ambiguous. If `k` ≤ `e` and
      `k` ≠ 3 it is the decimal separator and the number is padded; any other case is rejected. Nothing before the
      separator means zero: `.50` is 0,50.
+     A file whose decimal separator is known has no such doubt: only that one holds decimals, and
+     zeros beyond the currency's decimals are dropped.
   9. A space of any width between digits always groups thousands. Every group holds three digits, whatever the
      separator: `1.23.456` and `5 0000` are rejected, and in `2 12,50` the 2 is another number. A
      number that starts with a zero has no thousands: `05 120,50`. Two numbers held
@@ -320,7 +322,12 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      formats that work.
   2. For CSV without a profile: detect the encoding (UTF-8, then Windows-1252), the delimiter (`;`, `,`, tab), the
      header row and the date format; show a mapping screen with the first 10 lines; save the result as a profile.
-  3. Amounts go through `ENG-004` with the account's currency and the profile's decimal separator.
+     What the file does not settle is asked, never guessed: the order of the dates when no day is above 12, the
+     decimal separator when each amount has two meanings, and which way the money went when no amount is below zero
+     and there is no debit or credit column.
+  3. Amounts go through `ENG-004` with the account's currency and the profile's decimal separator. A debit is money
+     out whether the file writes it with a minus or not; one written the other way round from the others is listed
+     as unreadable.
   4. Nothing is written until the user confirms the preview. The whole import is one database transaction.
   5. Undoing a batch soft-deletes exactly the transactions it created and reverts the ones it merged into.
   6. The same file (same `file_sha256`) is refused with the date it was first imported.
