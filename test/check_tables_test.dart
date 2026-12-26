@@ -26,7 +26,7 @@ void main() {
     expect(member['deleted_at']!.nullable, isTrue);
     expect(described['household']!.keys, isNot(contains('household_id')));
     expect(described['setting']!.keys, ['key', 'value', 'updated_at']);
-    expect(described, hasLength(44));
+    expect(described, hasLength(45));
   });
 
   test('the real tables pass', () {

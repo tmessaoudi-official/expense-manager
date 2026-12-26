@@ -287,7 +287,7 @@ final class _Guard {
   }
 
   LineVerdict _rest(StatementLine line, String hash) {
-    final entries = [..._match(line).ask, ..._renamed(line)];
+    final entries = {..._match(line).ask, ..._renamed(line)}.toList();
     if (entries.isNotEmpty) return AskLine(line, hash, entries);
     return NewLine(
       line,

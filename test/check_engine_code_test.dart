@@ -43,6 +43,8 @@ void main() {
     }
     expect(_check('final x = BigInt.from(10).pow(2);'), isEmpty);
     expect(checkEngineCode(rateFeed, 'final x = jsonDecode(a);'), isEmpty);
+    expect(checkEngineCode(wholeJson, 'final x = jsonDecode(a);'), isEmpty);
+    expect(checkEngineCode(wholeJson, 'final x = 1.5;'), hasLength(1));
   });
 
   test('refuses floating point and the clock in a query', () {

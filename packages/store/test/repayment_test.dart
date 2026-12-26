@@ -105,6 +105,20 @@ void main() {
     _dinars = await _account(_tnd);
   });
 
+  test(
+    'a purchase that is deleted names no repayment, until it is back',
+    () async {
+      final (lunch, back) = (await _lent(4500), await _save(_payment(4500)));
+      await _link(lunch, back);
+      await _store.entries.delete(lunch, _change());
+      expect(await _other(lunch), isNull);
+      expect(await _other(back), isNull);
+      await _store.entries.bringBack(lunch, _change());
+      expect(await _other(lunch), back);
+      expect(await _other(back), lunch);
+    },
+  );
+
   test('what is expected back is listed, with one total by currency', () async {
     await _save(_payment(-999));
     final lunch = await _lent(4500);

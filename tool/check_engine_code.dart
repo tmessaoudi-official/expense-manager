@@ -18,8 +18,10 @@ import 'check_one_currency.dart' show WholeTexts, amountNames, isAmount;
 const folders = ['packages/engines/lib', 'packages/store/lib'];
 const appFolder = 'app/lib';
 
-/// The one place that decodes JSON: it quotes the figures first.
+/// The places that decode JSON: one quotes the figures first, the other refuses
+/// a number that is not whole.
 const rateFeed = 'packages/engines/lib/src/fx/rate_feed.dart';
+const wholeJson = 'packages/store/lib/src/whole_json.dart';
 
 /// Written at the end of a line whose 100 or 1000 has nothing to do with money.
 const exemption = '// not money:';
@@ -68,7 +70,7 @@ List<String> checkEngineCode(
   bool onlyFloatingPoint = false,
 }) {
   final parsed = parseString(content: source, path: path);
-  final visitor = _Visitor(readsJson: path == rateFeed);
+  final visitor = _Visitor(readsJson: path == rateFeed || path == wholeJson);
   parsed.unit.accept(visitor);
   final lines = source.split('\n');
   final problems = <int, String>{};

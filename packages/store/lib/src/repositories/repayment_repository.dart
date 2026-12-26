@@ -59,7 +59,7 @@ final class RepaymentRepository {
   Stream<Payment?> watchLink(String id) => _watch(
     'SELECT r.id FROM "transaction" p JOIN "transaction" r '
     'ON r.id = p.reimbursed_transaction_id '
-    'WHERE p.id = ?1 AND ${isIncoming('r')} '
+    'WHERE p.id = ?1 AND p.deleted_at IS NULL AND ${isIncoming('r')} '
     'UNION ALL SELECT p.id FROM "transaction" p JOIN "transaction" r '
     'ON r.id = p.reimbursed_transaction_id '
     'WHERE r.id = ?1 AND p.deleted_at IS NULL AND ${isIncoming('r')}',

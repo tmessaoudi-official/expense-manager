@@ -16,10 +16,10 @@ import 'ledger.dart';
 /// Rates come late, out of order and corrected, as they do.
 const _operations = 300;
 
-/// The seventh meets a table corrected after it was carried to another day. A
-/// new kind of operation gives every seed another history: look for that one
-/// again, by taking `_correct` out of the rate repository.
-const _seeds = [1, 2, 7];
+/// The second and the last meet a table corrected after it was carried to
+/// another day. A new kind of operation gives every seed another history: look
+/// for those again, by taking `_correct` out of the rate repository.
+const _seeds = [1, 2, 19];
 
 /// Money that comes or goes on a day.
 class Move {
@@ -60,6 +60,9 @@ class Model {
   int? received;
   Map<String, Move> fees = {};
   bool deleted = false;
+
+  /// Its import was undone: nobody can bring it back.
+  bool isForgotten = false;
   // which of its rows a statement confirmed
   bool heldOut = false;
   bool heldIn = false;
@@ -67,6 +70,8 @@ class Model {
   String? note;
   String? payee;
   Set<String> tags = {};
+  // the line of a file it came from or was completed by, while it is kept
+  StatementLine? line;
   // expected back, and what the user said repaid it
   bool isExpected = false;
   Model? repaidBy;
@@ -87,6 +92,43 @@ class Model {
     }
     yield* fees.values;
   }
+}
+
+/// What a line of a file did to a row, and the row as it was.
+class Shown {
+  new(this.line, this.m, {this.fee, this.isCreated = false})
+    : row = fee ?? m.id;
+  final StatementLine line;
+  final Model m;
+
+  /// Null when it is the entry itself.
+  final String? fee;
+  final bool isCreated;
+
+  /// A transfer that is turned round takes the name of its other row.
+  final String row;
+  late bool wasHeld;
+
+  /// The line that the row had from an earlier file.
+  StatementLine? earlier;
+  late Object former;
+  late Object written;
+  late int minor;
+  late bool realised;
+  late List<(String?, int)> splits;
+  late List<(String?, int)> after;
+
+  Move? get _fee => m.fees[fee];
+  bool get isGone => fee != null && _fee == null;
+  bool get isHeld => switch (_fee) {
+    final fee? => fee.held,
+    null => m.id == row ? m.heldOut : m.heldIn,
+  };
+
+  /// The money of the row: a rate or the user changes it, a note does not.
+  Object get money => fee == null
+      ? (m.minor, m.realised, m.originalCode, m.originalMinor)
+      : (_fee!.minor, _fee!.realised, _fee!.code, _fee!.typed);
 }
 
 /// One line of an account, as a search sees it.
@@ -202,6 +244,7 @@ Future<void> replay(int seed) async {
   // Of its own, so that the marks and the repayments leave every other history
   // as it was.
   final s = Random(1000 + seed);
+  final t = Random(2000 + seed);
   final db = StoreDatabase(NativeDatabase.memory());
   addTearDown(db.close);
   final store = Store(db);
@@ -508,6 +551,8 @@ Future<void> replay(int seed) async {
       changeAt(minute++),
       evenReconciled: isHeld(before),
     )).single;
+    // What a bank said is worth nothing on another account.
+    final hasMoved = before != null && before.account != a;
     final m = before ?? Model(id, 'pay');
     if (before == null) {
       all.add(m);
@@ -531,6 +576,7 @@ Future<void> replay(int seed) async {
       // Money that came in is not expected back.
       ..isExpected = isMarked && sign < 0;
     if (!m.isExpected) m.repaidBy = null;
+    if (hasMoved) m.line = null;
     await readFees(m, fees);
   }
 
@@ -607,6 +653,22 @@ Future<void> replay(int seed) async {
     await readFees(m, fees);
   }
 
+  /// The parts of [m] once its amount is another: the shares of what was typed,
+  /// within one unit.
+  Future<void> reshare(Model m) async {
+    final read = (await store.entries.read(m.id))! as Payment;
+    for (final (i, split) in read.splits.indexed) {
+      if (m.typed.isNotEmpty) {
+        final share = m.minor * m.typed[i] / m.originalMinor!;
+        expect((split.amount.minor - share).abs(), lessThan(1));
+      }
+      expect(split.categoryId, m.splits[i].$1);
+    }
+    m.splits = [
+      for (final split in read.splits) (split.categoryId, split.amount.minor),
+    ];
+  }
+
   Future<void> settle() async {
     // Estimates follow the rate of their day; the parts are read back and
     // checked for their sum below.
@@ -637,18 +699,7 @@ Future<void> replay(int seed) async {
             'after ${log.last} tables ${tables.of}',
           );
         }
-        // The shares of what was typed, within one unit, and adding up.
-        for (final (i, split) in read.splits.indexed) {
-          if (m.typed.isNotEmpty) {
-            final share = m.minor * m.typed[i] / m.originalMinor!;
-            expect((split.amount.minor - share).abs(), lessThan(1));
-          }
-          expect(split.categoryId, m.splits[i].$1);
-        }
-        m.splits = [
-          for (final split in read.splits)
-            (split.categoryId, split.amount.minor),
-        ];
+        await reshare(m);
       }
     }
   }
@@ -881,6 +932,316 @@ Future<void> replay(int seed) async {
       final own = by.isAwaited || by.deleted ? null : by.repaidBy;
       expect(back?.id, by.isIncoming ? m.id : own?.id);
     }
+  }
+
+  // The files that are in, and the lines that an undo gave back.
+  final files = <({String id, String account, List<Shown> shown})>[];
+  final dropped = <(String, StatementLine)>[];
+  final completed = <String>{};
+  final aliased = <String>{};
+  // How often each kind of line was met.
+  final met = {
+    'new': 0,
+    'merge': 0,
+    'ask': 0,
+    'known': 0,
+    'cash': 0,
+    'twice': 0,
+  };
+  var serial = 0;
+
+  /// A file of a bank: lines of what is there, of what is not, and some that an
+  /// earlier file had.
+  Future<void> bring() async {
+    for (final payee in await store.payees.watch().first) {
+      if (!{'p0', 'p1'}.contains(payee.name) || !aliased.add(payee.name)) {
+        continue;
+      }
+      await store.payees.claim(
+        payee.id,
+        'NOM ${payee.name}',
+        changeAt(minute++),
+      );
+    }
+    final a = accounts[t.nextInt(accounts.length)];
+    StatementLine line(int day, int minor, String label, [Money? original]) =>
+        StatementLine(
+          line: 1,
+          day: d(day),
+          amount: money(minor, codes[a]!),
+          label: label,
+          original: original,
+        );
+
+    /// The line of a row: what it holds, or what the bank took at last.
+    StatementLine of(
+      int day,
+      int minor,
+      String label,
+      String? code,
+      int? typed, {
+      required bool realised,
+    }) {
+      final isOpen = code != null && !realised;
+      final taken = (typed ?? minor).sign * (1 + t.nextInt(90000));
+      return line(
+        max(1, min(22, day + t.nextInt(5) - 1)),
+        isOpen ? taken : minor,
+        label,
+        isOpen ? money(typed!, code) : null,
+      );
+    }
+
+    final there = <Shown>[
+      for (final m in all)
+        if (!m.deleted) ...[
+          if (m.account == a && m.line == null && !completed.contains(m.id))
+            Shown(
+              of(
+                m.day,
+                m.kind == 'pay' ? m.minor : -m.minor,
+                aliased.contains(m.payee) ? 'CB NOM ${m.payee} 12/12' : 'FILE',
+                m.originalCode,
+                m.originalMinor,
+                realised: m.realised,
+              ),
+              m,
+            ),
+          for (final MapEntry(key: id, value: fee) in m.fees.entries)
+            if (fee.account == a && !completed.contains(id))
+              Shown(
+                of(
+                  m.day,
+                  fee.minor,
+                  'FILE',
+                  fee.code,
+                  fee.typed,
+                  realised: fee.realised,
+                ),
+                m,
+                fee: id,
+              ),
+        ],
+    ]..shuffle(t);
+    // The bank wrote it otherwise since: a second import on the same entry.
+    final twice = [
+      for (final m in all)
+        if (!m.deleted && m.account == a && m.kind == 'pay' && m.line != null)
+          if (m.line!.day == d(m.day) && m.line!.amount.minor == m.minor)
+            Shown(line(m.day, m.minor, 'AUTRE ${++serial}'), m),
+    ]..shuffle(t);
+    final asked = [...there.take(t.nextInt(4)), ...twice.take(t.nextInt(2))];
+    met['twice'] = met['twice']! + asked.where(twice.contains).length;
+    final again = [
+      for (final m in all)
+        if (m.account == a && m.kind == 'pay' && m.line != null)
+          if (!asked.any((one) => one.m == m)) m.line!,
+    ]..shuffle(t);
+    final fresh = [
+      for (final (account, one) in dropped)
+        if (account == a) one,
+      for (var i = t.nextInt(4); i > 0; i--)
+        line(
+          1 + t.nextInt(22),
+          (t.nextInt(3) == 0 ? 1 : -1) * (2000000 + 7 * ++serial),
+          t.nextInt(4) == 0 ? 'RETRAIT DAB' : 'FILE',
+        ),
+    ];
+    final lines = [
+      for (final one in asked) one.line,
+      ...again.take(t.nextInt(3)),
+      ...fresh,
+    ]..shuffle(t);
+    if (lines.isEmpty) return;
+    log.add('import $a ${[for (final one in lines) (one.day, one.amount)]}');
+    final purse = accounts.indexed
+        .where(
+          (one) => one.$1.isOdd && one.$2 != a && codes[one.$2] == codes[a],
+        )
+        .map((one) => one.$2)
+        .firstOrNull;
+    final isLeftOut = <StatementLine>{};
+    final chosen = <ChosenLine>[];
+    for (final seen in await store.imports.judge(a, lines)) {
+      final one = asked.where((one) => one.line == seen.line).firstOrNull;
+      final why = 'seed $seed ${seen.line.day} ${seen.line.amount} ${log.last}';
+      final LineChoice? choice;
+      switch (seen) {
+        case KnownLine():
+          met['known'] = met['known']! + 1;
+          expect(again, contains(seen.line), reason: why);
+          choice = null;
+        case MergeLine(:final entry):
+          met['merge'] = met['merge']! + 1;
+          expect(entry.id, one?.fee ?? one?.m.id, reason: why);
+          choice = CompleteEntry(entry.id);
+        case AskLine(:final entries):
+          met['ask'] = met['ask']! + 1;
+          expect(one, isNotNull, reason: why);
+          final id = one!.fee ?? one.m.id;
+          expect([for (final e in entries) e.id], contains(id), reason: why);
+          choice = CompleteEntry(id);
+        case NewLine(:final isWithdrawal):
+          met['new'] = met['new']! + 1;
+          expect(fresh, contains(seen.line), reason: why);
+          if (t.nextInt(5) == 0) {
+            isLeftOut.add(seen.line);
+            choice = const LeaveOut();
+          } else if (isWithdrawal && purse != null) {
+            met['cash'] = met['cash']! + 1;
+            choice = CreateWithdrawal(purse);
+          } else {
+            choice = const CreateEntry();
+          }
+      }
+      chosen.add((seen: seen, choice: choice));
+    }
+    for (final one in asked) {
+      one
+        ..wasHeld = one.isHeld
+        ..earlier = one.fee == null ? one.m.line : null
+        ..former = one.money
+        ..minor = one.fee == null ? one.m.minor : one._fee!.minor
+        ..realised = one.fee == null ? one.m.realised : one._fee!.realised
+        ..splits = one.m.splits;
+    }
+    final id = await store.imports.save(
+      StatementImport(
+        accountId: a,
+        fileName: 'file',
+        sha256: '${++serial}',
+        lines: chosen,
+      ),
+      changeAt(minute++),
+    );
+    for (final one in asked) {
+      final (m, minor) = (one.m, one.line.amount.minor);
+      if (one._fee case final fee?) {
+        completed.add(one.fee!);
+        fee
+          ..minor = minor
+          ..realised = fee.code != null;
+      } else if (m.kind == 'move') {
+        completed.add(m.id);
+      } else {
+        m
+          ..line = one.line
+          ..realised = m.originalCode != null;
+        if (m.minor != minor) {
+          m.minor = minor;
+          await reshare(m);
+        }
+      }
+      one
+        ..written = one.money
+        ..after = m.splits;
+    }
+    final made = {
+      for (final row
+          in await db
+              .customSelect(
+                'SELECT id, amount_minor AS m FROM "transaction" WHERE '
+                'import_batch_id = ? AND import_hash IS NOT NULL',
+                variables: [Variable(id)],
+              )
+              .get())
+        row.read<int>('m'): row.read<String>('id'),
+    };
+    final shown = [...asked];
+    for (final (:seen, :choice) in chosen) {
+      if (choice is! CreateEntry && choice is! CreateWithdrawal) continue;
+      final (one, minor) = (seen.line, seen.line.amount.minor);
+      final isCash = choice is CreateWithdrawal;
+      final m = Model(made.remove(minor)!, isCash ? 'move' : 'pay')
+        ..account = a
+        ..day = one.day.day
+        ..minor = isCash ? -minor : minor
+        ..line = one;
+      if (isCash) {
+        m
+          ..to = purse
+          ..received = -minor;
+      } else {
+        m.splits = [(null, minor)];
+      }
+      all.add(m);
+      shown.add(Shown(one, m, isCreated: true));
+    }
+    expect(made, isEmpty, reason: log.last);
+    dropped.removeWhere(
+      (one) => fresh.contains(one.$2) && !isLeftOut.contains(one.$2),
+    );
+    files.add((id: id, account: a, shown: shown));
+  }
+
+  /// An import is undone, whatever happened since to what it brought.
+  Future<void> takeBack() async {
+    final place = t.nextInt(files.length);
+    final file = files.removeAt(place);
+    final since = [for (final later in files.skip(place)) ...later.shown];
+    log.add('undo import ${file.id}');
+    Shown? nextOf(Shown one) => since
+        .where((next) => next.row == one.row && !next.isCreated)
+        .firstOrNull;
+    final held = file.shown.any(
+      (one) => one.isCreated
+          ? isHeld(one.m)
+          : nextOf(one) == null &&
+                !one.isGone &&
+                !one.m.deleted &&
+                one.isHeld &&
+                !one.wasHeld,
+    );
+    await refused(held, () => store.imports.undo(file.id, changeAt(minute++)));
+    await store.imports.undo(file.id, changeAt(minute++), evenReconciled: held);
+    for (final one in file.shown) {
+      final m = one.m;
+      final next = nextOf(one);
+      if (!one.isCreated && next != null) {
+        // The later file gives back what was there before the first one.
+        if (next.former == one.written) {
+          next
+            ..former = one.former
+            ..minor = one.minor
+            ..realised = one.realised
+            ..splits = one.splits;
+        }
+        next
+          ..wasHeld = one.wasHeld
+          ..earlier = one.earlier;
+        continue;
+      }
+      if (one.isCreated) {
+        m
+          ..deleted = true
+          ..isForgotten = true
+          ..line = null;
+        dropped.add((file.account, one.line));
+        continue;
+      }
+      completed.remove(one.row);
+      if (m.line == one.line) m.line = one.earlier;
+      if (one.isGone || one.isHeld && !one.wasHeld) continue;
+      if (one.money != one.written || one.former == one.written) continue;
+      if (one._fee case final fee?) {
+        fee
+          ..minor = one.minor
+          ..realised = one.realised;
+        continue;
+      }
+      final wasWaiting = m.originalCode != null && one.minor == 0;
+      if (wasWaiting && m.splits.length > 1) continue;
+      final isAsWritten = '${m.splits}' == '${one.after}';
+      m
+        ..minor = one.minor
+        ..realised = one.realised;
+      if (isAsWritten) {
+        m.splits = one.splits;
+      } else if (!m.deleted) {
+        await reshare(m);
+      }
+    }
+    await settle();
   }
 
   /// A statement comes in. What it holds is confirmed when it agrees, less what
@@ -1310,7 +1671,8 @@ Future<void> replay(int seed) async {
         expect(read, isNull);
         continue;
       }
-      switch (read!) {
+      expect(read!.problems, isEmpty, reason: 'seed $seed ${log.last}');
+      switch (read) {
         case Payment(:final amount, :final splits, :final foreign, :final day):
           expect(amount.minor, m.minor);
           expect(day, d(m.day));
@@ -1341,7 +1703,7 @@ Future<void> replay(int seed) async {
     ];
     final gone = [
       for (final m in all)
-        if (m.deleted) m,
+        if (m.deleted && !m.isForgotten) m,
     ];
     final x = r.nextInt(114);
     String what;
@@ -1406,6 +1768,12 @@ Future<void> replay(int seed) async {
       await table();
     }
     counts[what] = (counts[what] ?? 0) + 1;
+    if (t.nextInt(5) == 0) {
+      final isBack = files.isNotEmpty && t.nextInt(3) == 0;
+      what = isBack ? 'undo import' : 'import';
+      counts[what] = (counts[what] ?? 0) + 1;
+      await (isBack ? takeBack() : bring());
+    }
     if (s.nextInt(3) == 0) await repay();
     await repaymentsHold();
     await check([1 + r.nextInt(22), 22]);
@@ -1421,7 +1789,8 @@ Future<void> replay(int seed) async {
   await check([for (var n = 1; n <= 22; n++) n]);
   await deep();
   // A history without one of these proves less than it says.
-  expect(counts.keys, hasLength(12), reason: '$counts');
+  expect(counts.keys, hasLength(14), reason: '$counts');
+  expect(met.values, everyElement(isPositive), reason: '$met');
   expect(said.values, everyElement(isPositive), reason: '$said');
   expect({
     for (final held in await store.accounts.watchBalances(d(22)).first)

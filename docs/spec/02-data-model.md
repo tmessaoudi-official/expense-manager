@@ -397,9 +397,9 @@ manager's export.*
 | Column | Type | Null | Notes |
 |---|---|---|---|
 | `name` | TEXT | no | |
-| `kind` | TEXT | no | `statement` = one account's movements from a bank (`ENG-015`). `migration` = many accounts in one file, each row naming its own (`ENG-027`) |
+| `kind` | TEXT | no | `statement` or `migration`. The first is one account's movements from a bank (`ENG-015`), the second many accounts in one file, each row naming its own (`ENG-027`) |
 | `preset_key` | TEXT | yes | The `ImportPreset.key` this profile was started from, when any |
-| `account_id` | TEXT | yes | Default target. Always null for a `migration` profile |
+| `account_id` | TEXT | yes | References `Account.id`. Default target. Always null for a `migration` profile |
 | `format` | TEXT | no | `csv` or `xlsx` in the first build; `ofx` and `qif` are added in v1 |
 | `encoding` | TEXT | yes | e.g. `windows-1252`. Null = detect |
 | `delimiter` | TEXT | yes | |
@@ -449,11 +449,11 @@ accounts and categories it created when nothing else uses them.*
 
 | Column | Type | Null | Notes |
 |---|---|---|---|
-| `profile_id` | TEXT | yes | |
+| `profile_id` | TEXT | yes | References `ImportProfile.id` |
 | `kind` | TEXT | no | `statement` or `migration` |
-| `account_id` | TEXT | yes | The one account of a `statement` batch. Null for a `migration`, whose rows carry their own account |
+| `account_id` | TEXT | yes | References `Account.id`. The one account of a `statement` batch. Null for a `migration`, whose rows carry their own account |
 | `file_name` | TEXT | no | |
-| `file_sha256` | TEXT | no | Importing the same file twice is refused |
+| `file_sha256` | TEXT | no | Importing the same file twice is refused, unless the first import was undone |
 | `imported_at` | INTEGER | no | |
 | `period_start` | TEXT | yes | |
 | `period_end` | TEXT | yes | |
@@ -464,6 +464,21 @@ accounts and categories it created when nothing else uses them.*
 | `left_out_count` | INTEGER | no | Rows the user left out or that could not be completed, each listed in the batch report |
 | `created_account_count` | INTEGER | no | Migration only |
 | `created_category_count` | INTEGER | no | Migration only |
+
+### Entity: ImportMerge
+
+*Phase: MVP-1 · Synced: yes · What an import changed in a transaction that was there, so that undoing the import can
+put it back (`ENG-015` rule 5).*
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `batch_id` | TEXT | no | References `ImportBatch.id` |
+| `transaction_id` | TEXT | no | References `Transaction.id` |
+| `previous_id` | TEXT | yes | References `ImportMerge.id`: the import that completed the same transaction before this one |
+| `former` | TEXT | no | JSON: before the import, each column of `Transaction` that a merge may change (`ENG-006` rules 5 and 6), and the amounts of its splits |
+| `written` | TEXT | no | JSON: the same, as the import left them |
+
+Indexes: `(batch_id)`, `(transaction_id)`.
 
 ### Entity: PendingCapture
 

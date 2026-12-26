@@ -4,6 +4,7 @@ import 'package:store/src/reference_rows.dart';
 import 'package:store/src/tables/columns.dart';
 import 'package:store/src/tables/device.dart';
 import 'package:store/src/tables/identity.dart';
+import 'package:store/src/tables/imports.dart';
 import 'package:store/src/tables/ledger.dart';
 import 'package:store/src/tables/rates.dart';
 import 'package:store/src/tables/reference.dart';
@@ -31,17 +32,20 @@ part 'database.g.dart';
     ConversionTable,
     CashCountTable,
     FxRateTable,
+    ImportProfileTable,
+    ImportBatchTable,
+    ImportMergeTable,
   ],
 )
 class StoreDatabase extends _$StoreDatabase {
   new(super.e);
 
   /// The same number, for whoever needs it before a database is open.
-  static const newestVersion = 2;
+  static const newestVersion = 3;
 
   /// Raised with every change of a table; `tool/check_store.dart` holds that.
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   /// What brings version `n` to version `n + 1`, by `n`.
   ///
@@ -61,6 +65,61 @@ class StoreDatabase extends _$StoreDatabase {
       '"adjustment_transaction_id" TEXT NULL REFERENCES "transaction" (id), '
       'PRIMARY KEY ("id")) STRICT',
     ),
+    2: (_) async {
+      await customStatement(
+        'CREATE TABLE "import_profile" ("household_id" TEXT NOT NULL '
+        'REFERENCES household (id), "id" TEXT NOT NULL '
+        'CHECK(LENGTH("id") = 36 AND "id" = LOWER("id")), "created_at" '
+        'INTEGER NOT NULL, "updated_at" INTEGER NOT NULL, "deleted_at" '
+        'INTEGER NULL, "name" TEXT NOT NULL, "kind" TEXT NOT NULL '
+        'CHECK("kind" IN (\'statement\', \'migration\')), "preset_key" '
+        'TEXT NULL, "account_id" TEXT NULL REFERENCES account (id), '
+        '"format" TEXT NOT NULL CHECK("format" IN (\'csv\', \'xlsx\')), '
+        '"encoding" TEXT NULL, "delimiter" TEXT NULL, "decimal_sep" '
+        'TEXT NULL, "date_format" TEXT NULL, "skip_rows" INTEGER NOT '
+        'NULL, "sign_convention" TEXT NOT NULL CHECK("sign_convention" '
+        "IN ('signed', 'debit_credit_columns', 'inverted')), "
+        '"column_map" TEXT NOT NULL, "type_values" TEXT NULL, PRIMARY '
+        'KEY ("id")) STRICT',
+      );
+      await customStatement(
+        'CREATE TABLE "import_batch" ("household_id" TEXT NOT NULL '
+        'REFERENCES household (id), "id" TEXT NOT NULL '
+        'CHECK(LENGTH("id") = 36 AND "id" = LOWER("id")), "created_at" '
+        'INTEGER NOT NULL, "updated_at" INTEGER NOT NULL, "deleted_at" '
+        'INTEGER NULL, "profile_id" TEXT NULL REFERENCES '
+        'import_profile (id), "kind" TEXT NOT NULL CHECK("kind" IN '
+        '(\'statement\', \'migration\')), "account_id" TEXT NULL '
+        'REFERENCES account (id), "file_name" TEXT NOT NULL, '
+        '"file_sha256" TEXT NOT NULL, "imported_at" INTEGER NOT NULL, '
+        '"period_start" TEXT NULL CHECK("period_start" LIKE '
+        '\'____-__-__\'), "period_end" TEXT NULL CHECK("period_end" LIKE '
+        '\'____-__-__\'), "row_count" INTEGER NOT NULL, "created_count" '
+        'INTEGER NOT NULL, "duplicate_count" INTEGER NOT NULL, '
+        '"matched_count" INTEGER NOT NULL, "left_out_count" INTEGER '
+        'NOT NULL, "created_account_count" INTEGER NOT NULL, '
+        '"created_category_count" INTEGER NOT NULL, PRIMARY KEY '
+        '("id")) STRICT',
+      );
+      await customStatement(
+        'CREATE TABLE "import_merge" ("household_id" TEXT NOT NULL '
+        'REFERENCES household (id), "id" TEXT NOT NULL '
+        'CHECK(LENGTH("id") = 36 AND "id" = LOWER("id")), "created_at" '
+        'INTEGER NOT NULL, "updated_at" INTEGER NOT NULL, "deleted_at" '
+        'INTEGER NULL, "batch_id" TEXT NOT NULL REFERENCES '
+        'import_batch (id), "transaction_id" TEXT NOT NULL REFERENCES '
+        '"transaction" (id), "previous_id" TEXT NULL REFERENCES '
+        'import_merge (id), "former" TEXT NOT NULL, "written" TEXT NOT '
+        'NULL, PRIMARY KEY ("id")) STRICT',
+      );
+      await customStatement(
+        'CREATE INDEX import_merge_batch ON import_merge (batch_id)',
+      );
+      await customStatement(
+        'CREATE INDEX import_merge_transaction ON import_merge '
+        '(transaction_id)',
+      );
+    },
   };
 
   @override

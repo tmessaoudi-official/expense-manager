@@ -18,3 +18,6 @@ transaction_tag
 conversion
 cash_count
 fx_rate
+import_profile
+import_batch
+import_merge

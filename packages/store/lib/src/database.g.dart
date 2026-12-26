@@ -13482,6 +13482,2845 @@ class FxRateTableCompanion extends UpdateCompanion<FxRateRow> {
   }
 }
 
+class $ImportProfileTableTable extends ImportProfileTable
+    with TableInfo<$ImportProfileTableTable, ImportProfileRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ImportProfileTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _householdIdMeta = const VerificationMeta(
+    'householdId',
+  );
+  @override
+  late final GeneratedColumn<String> householdId = GeneratedColumn<String>(
+    'household_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES household (id)',
+    ),
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    check: () => isIdentifier(id),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> createdAt =
+      GeneratedColumn<int>(
+        'created_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($ImportProfileTableTable.$convertercreatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> updatedAt =
+      GeneratedColumn<int>(
+        'updated_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($ImportProfileTableTable.$converterupdatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime?, int> deletedAt =
+      GeneratedColumn<int>(
+        'deleted_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>($ImportProfileTableTable.$converterdeletedAtn);
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<ImportKind, String> kind =
+      GeneratedColumn<String>(
+        'kind',
+        aliasedName,
+        false,
+        check: () => kind.isIn(const ['statement', 'migration']),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<ImportKind>($ImportProfileTableTable.$converterkind);
+  static const VerificationMeta _presetKeyMeta = const VerificationMeta(
+    'presetKey',
+  );
+  @override
+  late final GeneratedColumn<String> presetKey = GeneratedColumn<String>(
+    'preset_key',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+    'account_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES account (id)',
+    ),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<ImportFormat, String> format =
+      GeneratedColumn<String>(
+        'format',
+        aliasedName,
+        false,
+        check: () => format.isIn(const ['csv', 'xlsx']),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<ImportFormat>($ImportProfileTableTable.$converterformat);
+  static const VerificationMeta _encodingMeta = const VerificationMeta(
+    'encoding',
+  );
+  @override
+  late final GeneratedColumn<String> encoding = GeneratedColumn<String>(
+    'encoding',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _delimiterMeta = const VerificationMeta(
+    'delimiter',
+  );
+  @override
+  late final GeneratedColumn<String> delimiter = GeneratedColumn<String>(
+    'delimiter',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _decimalSepMeta = const VerificationMeta(
+    'decimalSep',
+  );
+  @override
+  late final GeneratedColumn<String> decimalSep = GeneratedColumn<String>(
+    'decimal_sep',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _dateFormatMeta = const VerificationMeta(
+    'dateFormat',
+  );
+  @override
+  late final GeneratedColumn<String> dateFormat = GeneratedColumn<String>(
+    'date_format',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _skipRowsMeta = const VerificationMeta(
+    'skipRows',
+  );
+  @override
+  late final GeneratedColumn<int> skipRows = GeneratedColumn<int>(
+    'skip_rows',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<SignConvention, String>
+  signConvention =
+      GeneratedColumn<String>(
+        'sign_convention',
+        aliasedName,
+        false,
+        check: () => signConvention.isIn(const [
+          'signed',
+          'debit_credit_columns',
+          'inverted',
+        ]),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<SignConvention>(
+        $ImportProfileTableTable.$convertersignConvention,
+      );
+  static const VerificationMeta _columnMapMeta = const VerificationMeta(
+    'columnMap',
+  );
+  @override
+  late final GeneratedColumn<String> columnMap = GeneratedColumn<String>(
+    'column_map',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _typeValuesMeta = const VerificationMeta(
+    'typeValues',
+  );
+  @override
+  late final GeneratedColumn<String> typeValues = GeneratedColumn<String>(
+    'type_values',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    name,
+    kind,
+    presetKey,
+    accountId,
+    format,
+    encoding,
+    delimiter,
+    decimalSep,
+    dateFormat,
+    skipRows,
+    signConvention,
+    columnMap,
+    typeValues,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'import_profile';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ImportProfileRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('household_id')) {
+      context.handle(
+        _householdIdMeta,
+        householdId.isAcceptableOrUnknown(
+          data['household_id']!,
+          _householdIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_householdIdMeta);
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('preset_key')) {
+      context.handle(
+        _presetKeyMeta,
+        presetKey.isAcceptableOrUnknown(data['preset_key']!, _presetKeyMeta),
+      );
+    }
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    }
+    if (data.containsKey('encoding')) {
+      context.handle(
+        _encodingMeta,
+        encoding.isAcceptableOrUnknown(data['encoding']!, _encodingMeta),
+      );
+    }
+    if (data.containsKey('delimiter')) {
+      context.handle(
+        _delimiterMeta,
+        delimiter.isAcceptableOrUnknown(data['delimiter']!, _delimiterMeta),
+      );
+    }
+    if (data.containsKey('decimal_sep')) {
+      context.handle(
+        _decimalSepMeta,
+        decimalSep.isAcceptableOrUnknown(data['decimal_sep']!, _decimalSepMeta),
+      );
+    }
+    if (data.containsKey('date_format')) {
+      context.handle(
+        _dateFormatMeta,
+        dateFormat.isAcceptableOrUnknown(data['date_format']!, _dateFormatMeta),
+      );
+    }
+    if (data.containsKey('skip_rows')) {
+      context.handle(
+        _skipRowsMeta,
+        skipRows.isAcceptableOrUnknown(data['skip_rows']!, _skipRowsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_skipRowsMeta);
+    }
+    if (data.containsKey('column_map')) {
+      context.handle(
+        _columnMapMeta,
+        columnMap.isAcceptableOrUnknown(data['column_map']!, _columnMapMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_columnMapMeta);
+    }
+    if (data.containsKey('type_values')) {
+      context.handle(
+        _typeValuesMeta,
+        typeValues.isAcceptableOrUnknown(data['type_values']!, _typeValuesMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ImportProfileRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ImportProfileRow(
+      householdId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}household_id'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: $ImportProfileTableTable.$convertercreatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}created_at'],
+        )!,
+      ),
+      updatedAt: $ImportProfileTableTable.$converterupdatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}updated_at'],
+        )!,
+      ),
+      deletedAt: $ImportProfileTableTable.$converterdeletedAtn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}deleted_at'],
+        ),
+      ),
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      kind: $ImportProfileTableTable.$converterkind.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}kind'],
+        )!,
+      ),
+      presetKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}preset_key'],
+      ),
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      ),
+      format: $ImportProfileTableTable.$converterformat.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}format'],
+        )!,
+      ),
+      encoding: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}encoding'],
+      ),
+      delimiter: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}delimiter'],
+      ),
+      decimalSep: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}decimal_sep'],
+      ),
+      dateFormat: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}date_format'],
+      ),
+      skipRows: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}skip_rows'],
+      )!,
+      signConvention: $ImportProfileTableTable.$convertersignConvention.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}sign_convention'],
+        )!,
+      ),
+      columnMap: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}column_map'],
+      )!,
+      typeValues: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}type_values'],
+      ),
+    );
+  }
+
+  @override
+  $ImportProfileTableTable createAlias(String alias) {
+    return $ImportProfileTableTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $convertercreatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterupdatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterdeletedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime?, int?> $converterdeletedAtn =
+      NullAwareTypeConverter.wrap($converterdeletedAt);
+  static TypeConverter<ImportKind, String> $converterkind = const EnumConverter(
+    ImportKind.values,
+  );
+  static TypeConverter<ImportFormat, String> $converterformat =
+      const EnumConverter(ImportFormat.values);
+  static TypeConverter<SignConvention, String> $convertersignConvention =
+      const EnumConverter(SignConvention.values);
+  @override
+  bool get isStrict => true;
+}
+
+class ImportProfileRow extends DataClass
+    implements Insertable<ImportProfileRow> {
+  final String householdId;
+  final String id;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String name;
+  final ImportKind kind;
+  final String? presetKey;
+  final String? accountId;
+  final ImportFormat format;
+  final String? encoding;
+  final String? delimiter;
+  final String? decimalSep;
+  final String? dateFormat;
+  final int skipRows;
+  final SignConvention signConvention;
+  final String columnMap;
+  final String? typeValues;
+  const ImportProfileRow({
+    required this.householdId,
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.name,
+    required this.kind,
+    this.presetKey,
+    this.accountId,
+    required this.format,
+    this.encoding,
+    this.delimiter,
+    this.decimalSep,
+    this.dateFormat,
+    required this.skipRows,
+    required this.signConvention,
+    required this.columnMap,
+    this.typeValues,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['household_id'] = Variable<String>(householdId);
+    map['id'] = Variable<String>(id);
+    {
+      map['created_at'] = Variable<int>(
+        $ImportProfileTableTable.$convertercreatedAt.toSql(createdAt),
+      );
+    }
+    {
+      map['updated_at'] = Variable<int>(
+        $ImportProfileTableTable.$converterupdatedAt.toSql(updatedAt),
+      );
+    }
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<int>(
+        $ImportProfileTableTable.$converterdeletedAtn.toSql(deletedAt),
+      );
+    }
+    map['name'] = Variable<String>(name);
+    {
+      map['kind'] = Variable<String>(
+        $ImportProfileTableTable.$converterkind.toSql(kind),
+      );
+    }
+    if (!nullToAbsent || presetKey != null) {
+      map['preset_key'] = Variable<String>(presetKey);
+    }
+    if (!nullToAbsent || accountId != null) {
+      map['account_id'] = Variable<String>(accountId);
+    }
+    {
+      map['format'] = Variable<String>(
+        $ImportProfileTableTable.$converterformat.toSql(format),
+      );
+    }
+    if (!nullToAbsent || encoding != null) {
+      map['encoding'] = Variable<String>(encoding);
+    }
+    if (!nullToAbsent || delimiter != null) {
+      map['delimiter'] = Variable<String>(delimiter);
+    }
+    if (!nullToAbsent || decimalSep != null) {
+      map['decimal_sep'] = Variable<String>(decimalSep);
+    }
+    if (!nullToAbsent || dateFormat != null) {
+      map['date_format'] = Variable<String>(dateFormat);
+    }
+    map['skip_rows'] = Variable<int>(skipRows);
+    {
+      map['sign_convention'] = Variable<String>(
+        $ImportProfileTableTable.$convertersignConvention.toSql(signConvention),
+      );
+    }
+    map['column_map'] = Variable<String>(columnMap);
+    if (!nullToAbsent || typeValues != null) {
+      map['type_values'] = Variable<String>(typeValues);
+    }
+    return map;
+  }
+
+  ImportProfileTableCompanion toCompanion(bool nullToAbsent) {
+    return ImportProfileTableCompanion(
+      householdId: Value(householdId),
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      name: Value(name),
+      kind: Value(kind),
+      presetKey: presetKey == null && nullToAbsent
+          ? const Value.absent()
+          : Value(presetKey),
+      accountId: accountId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(accountId),
+      format: Value(format),
+      encoding: encoding == null && nullToAbsent
+          ? const Value.absent()
+          : Value(encoding),
+      delimiter: delimiter == null && nullToAbsent
+          ? const Value.absent()
+          : Value(delimiter),
+      decimalSep: decimalSep == null && nullToAbsent
+          ? const Value.absent()
+          : Value(decimalSep),
+      dateFormat: dateFormat == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dateFormat),
+      skipRows: Value(skipRows),
+      signConvention: Value(signConvention),
+      columnMap: Value(columnMap),
+      typeValues: typeValues == null && nullToAbsent
+          ? const Value.absent()
+          : Value(typeValues),
+    );
+  }
+
+  factory ImportProfileRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ImportProfileRow(
+      householdId: serializer.fromJson<String>(json['householdId']),
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      name: serializer.fromJson<String>(json['name']),
+      kind: serializer.fromJson<ImportKind>(json['kind']),
+      presetKey: serializer.fromJson<String?>(json['presetKey']),
+      accountId: serializer.fromJson<String?>(json['accountId']),
+      format: serializer.fromJson<ImportFormat>(json['format']),
+      encoding: serializer.fromJson<String?>(json['encoding']),
+      delimiter: serializer.fromJson<String?>(json['delimiter']),
+      decimalSep: serializer.fromJson<String?>(json['decimalSep']),
+      dateFormat: serializer.fromJson<String?>(json['dateFormat']),
+      skipRows: serializer.fromJson<int>(json['skipRows']),
+      signConvention: serializer.fromJson<SignConvention>(
+        json['signConvention'],
+      ),
+      columnMap: serializer.fromJson<String>(json['columnMap']),
+      typeValues: serializer.fromJson<String?>(json['typeValues']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'householdId': serializer.toJson<String>(householdId),
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'name': serializer.toJson<String>(name),
+      'kind': serializer.toJson<ImportKind>(kind),
+      'presetKey': serializer.toJson<String?>(presetKey),
+      'accountId': serializer.toJson<String?>(accountId),
+      'format': serializer.toJson<ImportFormat>(format),
+      'encoding': serializer.toJson<String?>(encoding),
+      'delimiter': serializer.toJson<String?>(delimiter),
+      'decimalSep': serializer.toJson<String?>(decimalSep),
+      'dateFormat': serializer.toJson<String?>(dateFormat),
+      'skipRows': serializer.toJson<int>(skipRows),
+      'signConvention': serializer.toJson<SignConvention>(signConvention),
+      'columnMap': serializer.toJson<String>(columnMap),
+      'typeValues': serializer.toJson<String?>(typeValues),
+    };
+  }
+
+  ImportProfileRow copyWith({
+    String? householdId,
+    String? id,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? name,
+    ImportKind? kind,
+    Value<String?> presetKey = const Value.absent(),
+    Value<String?> accountId = const Value.absent(),
+    ImportFormat? format,
+    Value<String?> encoding = const Value.absent(),
+    Value<String?> delimiter = const Value.absent(),
+    Value<String?> decimalSep = const Value.absent(),
+    Value<String?> dateFormat = const Value.absent(),
+    int? skipRows,
+    SignConvention? signConvention,
+    String? columnMap,
+    Value<String?> typeValues = const Value.absent(),
+  }) => ImportProfileRow(
+    householdId: householdId ?? this.householdId,
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    name: name ?? this.name,
+    kind: kind ?? this.kind,
+    presetKey: presetKey.present ? presetKey.value : this.presetKey,
+    accountId: accountId.present ? accountId.value : this.accountId,
+    format: format ?? this.format,
+    encoding: encoding.present ? encoding.value : this.encoding,
+    delimiter: delimiter.present ? delimiter.value : this.delimiter,
+    decimalSep: decimalSep.present ? decimalSep.value : this.decimalSep,
+    dateFormat: dateFormat.present ? dateFormat.value : this.dateFormat,
+    skipRows: skipRows ?? this.skipRows,
+    signConvention: signConvention ?? this.signConvention,
+    columnMap: columnMap ?? this.columnMap,
+    typeValues: typeValues.present ? typeValues.value : this.typeValues,
+  );
+  ImportProfileRow copyWithCompanion(ImportProfileTableCompanion data) {
+    return ImportProfileRow(
+      householdId: data.householdId.present
+          ? data.householdId.value
+          : this.householdId,
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      name: data.name.present ? data.name.value : this.name,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      presetKey: data.presetKey.present ? data.presetKey.value : this.presetKey,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      format: data.format.present ? data.format.value : this.format,
+      encoding: data.encoding.present ? data.encoding.value : this.encoding,
+      delimiter: data.delimiter.present ? data.delimiter.value : this.delimiter,
+      decimalSep: data.decimalSep.present
+          ? data.decimalSep.value
+          : this.decimalSep,
+      dateFormat: data.dateFormat.present
+          ? data.dateFormat.value
+          : this.dateFormat,
+      skipRows: data.skipRows.present ? data.skipRows.value : this.skipRows,
+      signConvention: data.signConvention.present
+          ? data.signConvention.value
+          : this.signConvention,
+      columnMap: data.columnMap.present ? data.columnMap.value : this.columnMap,
+      typeValues: data.typeValues.present
+          ? data.typeValues.value
+          : this.typeValues,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ImportProfileRow(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('name: $name, ')
+          ..write('kind: $kind, ')
+          ..write('presetKey: $presetKey, ')
+          ..write('accountId: $accountId, ')
+          ..write('format: $format, ')
+          ..write('encoding: $encoding, ')
+          ..write('delimiter: $delimiter, ')
+          ..write('decimalSep: $decimalSep, ')
+          ..write('dateFormat: $dateFormat, ')
+          ..write('skipRows: $skipRows, ')
+          ..write('signConvention: $signConvention, ')
+          ..write('columnMap: $columnMap, ')
+          ..write('typeValues: $typeValues')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    name,
+    kind,
+    presetKey,
+    accountId,
+    format,
+    encoding,
+    delimiter,
+    decimalSep,
+    dateFormat,
+    skipRows,
+    signConvention,
+    columnMap,
+    typeValues,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ImportProfileRow &&
+          other.householdId == this.householdId &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.name == this.name &&
+          other.kind == this.kind &&
+          other.presetKey == this.presetKey &&
+          other.accountId == this.accountId &&
+          other.format == this.format &&
+          other.encoding == this.encoding &&
+          other.delimiter == this.delimiter &&
+          other.decimalSep == this.decimalSep &&
+          other.dateFormat == this.dateFormat &&
+          other.skipRows == this.skipRows &&
+          other.signConvention == this.signConvention &&
+          other.columnMap == this.columnMap &&
+          other.typeValues == this.typeValues);
+}
+
+class ImportProfileTableCompanion extends UpdateCompanion<ImportProfileRow> {
+  final Value<String> householdId;
+  final Value<String> id;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> name;
+  final Value<ImportKind> kind;
+  final Value<String?> presetKey;
+  final Value<String?> accountId;
+  final Value<ImportFormat> format;
+  final Value<String?> encoding;
+  final Value<String?> delimiter;
+  final Value<String?> decimalSep;
+  final Value<String?> dateFormat;
+  final Value<int> skipRows;
+  final Value<SignConvention> signConvention;
+  final Value<String> columnMap;
+  final Value<String?> typeValues;
+  final Value<int> rowid;
+  const ImportProfileTableCompanion({
+    this.householdId = const Value.absent(),
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.name = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.presetKey = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.format = const Value.absent(),
+    this.encoding = const Value.absent(),
+    this.delimiter = const Value.absent(),
+    this.decimalSep = const Value.absent(),
+    this.dateFormat = const Value.absent(),
+    this.skipRows = const Value.absent(),
+    this.signConvention = const Value.absent(),
+    this.columnMap = const Value.absent(),
+    this.typeValues = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ImportProfileTableCompanion.insert({
+    required String householdId,
+    required String id,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String name,
+    required ImportKind kind,
+    this.presetKey = const Value.absent(),
+    this.accountId = const Value.absent(),
+    required ImportFormat format,
+    this.encoding = const Value.absent(),
+    this.delimiter = const Value.absent(),
+    this.decimalSep = const Value.absent(),
+    this.dateFormat = const Value.absent(),
+    required int skipRows,
+    required SignConvention signConvention,
+    required String columnMap,
+    this.typeValues = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : householdId = Value(householdId),
+       id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       name = Value(name),
+       kind = Value(kind),
+       format = Value(format),
+       skipRows = Value(skipRows),
+       signConvention = Value(signConvention),
+       columnMap = Value(columnMap);
+  static Insertable<ImportProfileRow> custom({
+    Expression<String>? householdId,
+    Expression<String>? id,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? deletedAt,
+    Expression<String>? name,
+    Expression<String>? kind,
+    Expression<String>? presetKey,
+    Expression<String>? accountId,
+    Expression<String>? format,
+    Expression<String>? encoding,
+    Expression<String>? delimiter,
+    Expression<String>? decimalSep,
+    Expression<String>? dateFormat,
+    Expression<int>? skipRows,
+    Expression<String>? signConvention,
+    Expression<String>? columnMap,
+    Expression<String>? typeValues,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (householdId != null) 'household_id': householdId,
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (name != null) 'name': name,
+      if (kind != null) 'kind': kind,
+      if (presetKey != null) 'preset_key': presetKey,
+      if (accountId != null) 'account_id': accountId,
+      if (format != null) 'format': format,
+      if (encoding != null) 'encoding': encoding,
+      if (delimiter != null) 'delimiter': delimiter,
+      if (decimalSep != null) 'decimal_sep': decimalSep,
+      if (dateFormat != null) 'date_format': dateFormat,
+      if (skipRows != null) 'skip_rows': skipRows,
+      if (signConvention != null) 'sign_convention': signConvention,
+      if (columnMap != null) 'column_map': columnMap,
+      if (typeValues != null) 'type_values': typeValues,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ImportProfileTableCompanion copyWith({
+    Value<String>? householdId,
+    Value<String>? id,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? name,
+    Value<ImportKind>? kind,
+    Value<String?>? presetKey,
+    Value<String?>? accountId,
+    Value<ImportFormat>? format,
+    Value<String?>? encoding,
+    Value<String?>? delimiter,
+    Value<String?>? decimalSep,
+    Value<String?>? dateFormat,
+    Value<int>? skipRows,
+    Value<SignConvention>? signConvention,
+    Value<String>? columnMap,
+    Value<String?>? typeValues,
+    Value<int>? rowid,
+  }) {
+    return ImportProfileTableCompanion(
+      householdId: householdId ?? this.householdId,
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      name: name ?? this.name,
+      kind: kind ?? this.kind,
+      presetKey: presetKey ?? this.presetKey,
+      accountId: accountId ?? this.accountId,
+      format: format ?? this.format,
+      encoding: encoding ?? this.encoding,
+      delimiter: delimiter ?? this.delimiter,
+      decimalSep: decimalSep ?? this.decimalSep,
+      dateFormat: dateFormat ?? this.dateFormat,
+      skipRows: skipRows ?? this.skipRows,
+      signConvention: signConvention ?? this.signConvention,
+      columnMap: columnMap ?? this.columnMap,
+      typeValues: typeValues ?? this.typeValues,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (householdId.present) {
+      map['household_id'] = Variable<String>(householdId.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(
+        $ImportProfileTableTable.$convertercreatedAt.toSql(createdAt.value),
+      );
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(
+        $ImportProfileTableTable.$converterupdatedAt.toSql(updatedAt.value),
+      );
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(
+        $ImportProfileTableTable.$converterdeletedAtn.toSql(deletedAt.value),
+      );
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(
+        $ImportProfileTableTable.$converterkind.toSql(kind.value),
+      );
+    }
+    if (presetKey.present) {
+      map['preset_key'] = Variable<String>(presetKey.value);
+    }
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (format.present) {
+      map['format'] = Variable<String>(
+        $ImportProfileTableTable.$converterformat.toSql(format.value),
+      );
+    }
+    if (encoding.present) {
+      map['encoding'] = Variable<String>(encoding.value);
+    }
+    if (delimiter.present) {
+      map['delimiter'] = Variable<String>(delimiter.value);
+    }
+    if (decimalSep.present) {
+      map['decimal_sep'] = Variable<String>(decimalSep.value);
+    }
+    if (dateFormat.present) {
+      map['date_format'] = Variable<String>(dateFormat.value);
+    }
+    if (skipRows.present) {
+      map['skip_rows'] = Variable<int>(skipRows.value);
+    }
+    if (signConvention.present) {
+      map['sign_convention'] = Variable<String>(
+        $ImportProfileTableTable.$convertersignConvention.toSql(
+          signConvention.value,
+        ),
+      );
+    }
+    if (columnMap.present) {
+      map['column_map'] = Variable<String>(columnMap.value);
+    }
+    if (typeValues.present) {
+      map['type_values'] = Variable<String>(typeValues.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ImportProfileTableCompanion(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('name: $name, ')
+          ..write('kind: $kind, ')
+          ..write('presetKey: $presetKey, ')
+          ..write('accountId: $accountId, ')
+          ..write('format: $format, ')
+          ..write('encoding: $encoding, ')
+          ..write('delimiter: $delimiter, ')
+          ..write('decimalSep: $decimalSep, ')
+          ..write('dateFormat: $dateFormat, ')
+          ..write('skipRows: $skipRows, ')
+          ..write('signConvention: $signConvention, ')
+          ..write('columnMap: $columnMap, ')
+          ..write('typeValues: $typeValues, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ImportBatchTableTable extends ImportBatchTable
+    with TableInfo<$ImportBatchTableTable, ImportBatchRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ImportBatchTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _householdIdMeta = const VerificationMeta(
+    'householdId',
+  );
+  @override
+  late final GeneratedColumn<String> householdId = GeneratedColumn<String>(
+    'household_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES household (id)',
+    ),
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    check: () => isIdentifier(id),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> createdAt =
+      GeneratedColumn<int>(
+        'created_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($ImportBatchTableTable.$convertercreatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> updatedAt =
+      GeneratedColumn<int>(
+        'updated_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($ImportBatchTableTable.$converterupdatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime?, int> deletedAt =
+      GeneratedColumn<int>(
+        'deleted_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>($ImportBatchTableTable.$converterdeletedAtn);
+  static const VerificationMeta _profileIdMeta = const VerificationMeta(
+    'profileId',
+  );
+  @override
+  late final GeneratedColumn<String> profileId = GeneratedColumn<String>(
+    'profile_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES import_profile (id)',
+    ),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<ImportKind, String> kind =
+      GeneratedColumn<String>(
+        'kind',
+        aliasedName,
+        false,
+        check: () => kind.isIn(const ['statement', 'migration']),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<ImportKind>($ImportBatchTableTable.$converterkind);
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+    'account_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES account (id)',
+    ),
+  );
+  static const VerificationMeta _fileNameMeta = const VerificationMeta(
+    'fileName',
+  );
+  @override
+  late final GeneratedColumn<String> fileName = GeneratedColumn<String>(
+    'file_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fileSha256Meta = const VerificationMeta(
+    'fileSha256',
+  );
+  @override
+  late final GeneratedColumn<String> fileSha256 = GeneratedColumn<String>(
+    'file_sha256',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> importedAt =
+      GeneratedColumn<int>(
+        'imported_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($ImportBatchTableTable.$converterimportedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<Day?, String> periodStart =
+      GeneratedColumn<String>(
+        'period_start',
+        aliasedName,
+        true,
+        check: () => isDay(periodStart),
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<Day?>($ImportBatchTableTable.$converterperiodStartn);
+  @override
+  late final GeneratedColumnWithTypeConverter<Day?, String> periodEnd =
+      GeneratedColumn<String>(
+        'period_end',
+        aliasedName,
+        true,
+        check: () => isDay(periodEnd),
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<Day?>($ImportBatchTableTable.$converterperiodEndn);
+  static const VerificationMeta _rowCountMeta = const VerificationMeta(
+    'rowCount',
+  );
+  @override
+  late final GeneratedColumn<int> rowCount = GeneratedColumn<int>(
+    'row_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdCountMeta = const VerificationMeta(
+    'createdCount',
+  );
+  @override
+  late final GeneratedColumn<int> createdCount = GeneratedColumn<int>(
+    'created_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _duplicateCountMeta = const VerificationMeta(
+    'duplicateCount',
+  );
+  @override
+  late final GeneratedColumn<int> duplicateCount = GeneratedColumn<int>(
+    'duplicate_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _matchedCountMeta = const VerificationMeta(
+    'matchedCount',
+  );
+  @override
+  late final GeneratedColumn<int> matchedCount = GeneratedColumn<int>(
+    'matched_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _leftOutCountMeta = const VerificationMeta(
+    'leftOutCount',
+  );
+  @override
+  late final GeneratedColumn<int> leftOutCount = GeneratedColumn<int>(
+    'left_out_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAccountCountMeta =
+      const VerificationMeta('createdAccountCount');
+  @override
+  late final GeneratedColumn<int> createdAccountCount = GeneratedColumn<int>(
+    'created_account_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdCategoryCountMeta =
+      const VerificationMeta('createdCategoryCount');
+  @override
+  late final GeneratedColumn<int> createdCategoryCount = GeneratedColumn<int>(
+    'created_category_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    profileId,
+    kind,
+    accountId,
+    fileName,
+    fileSha256,
+    importedAt,
+    periodStart,
+    periodEnd,
+    rowCount,
+    createdCount,
+    duplicateCount,
+    matchedCount,
+    leftOutCount,
+    createdAccountCount,
+    createdCategoryCount,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'import_batch';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ImportBatchRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('household_id')) {
+      context.handle(
+        _householdIdMeta,
+        householdId.isAcceptableOrUnknown(
+          data['household_id']!,
+          _householdIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_householdIdMeta);
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('profile_id')) {
+      context.handle(
+        _profileIdMeta,
+        profileId.isAcceptableOrUnknown(data['profile_id']!, _profileIdMeta),
+      );
+    }
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    }
+    if (data.containsKey('file_name')) {
+      context.handle(
+        _fileNameMeta,
+        fileName.isAcceptableOrUnknown(data['file_name']!, _fileNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fileNameMeta);
+    }
+    if (data.containsKey('file_sha256')) {
+      context.handle(
+        _fileSha256Meta,
+        fileSha256.isAcceptableOrUnknown(data['file_sha256']!, _fileSha256Meta),
+      );
+    } else if (isInserting) {
+      context.missing(_fileSha256Meta);
+    }
+    if (data.containsKey('row_count')) {
+      context.handle(
+        _rowCountMeta,
+        rowCount.isAcceptableOrUnknown(data['row_count']!, _rowCountMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_rowCountMeta);
+    }
+    if (data.containsKey('created_count')) {
+      context.handle(
+        _createdCountMeta,
+        createdCount.isAcceptableOrUnknown(
+          data['created_count']!,
+          _createdCountMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_createdCountMeta);
+    }
+    if (data.containsKey('duplicate_count')) {
+      context.handle(
+        _duplicateCountMeta,
+        duplicateCount.isAcceptableOrUnknown(
+          data['duplicate_count']!,
+          _duplicateCountMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_duplicateCountMeta);
+    }
+    if (data.containsKey('matched_count')) {
+      context.handle(
+        _matchedCountMeta,
+        matchedCount.isAcceptableOrUnknown(
+          data['matched_count']!,
+          _matchedCountMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_matchedCountMeta);
+    }
+    if (data.containsKey('left_out_count')) {
+      context.handle(
+        _leftOutCountMeta,
+        leftOutCount.isAcceptableOrUnknown(
+          data['left_out_count']!,
+          _leftOutCountMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_leftOutCountMeta);
+    }
+    if (data.containsKey('created_account_count')) {
+      context.handle(
+        _createdAccountCountMeta,
+        createdAccountCount.isAcceptableOrUnknown(
+          data['created_account_count']!,
+          _createdAccountCountMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAccountCountMeta);
+    }
+    if (data.containsKey('created_category_count')) {
+      context.handle(
+        _createdCategoryCountMeta,
+        createdCategoryCount.isAcceptableOrUnknown(
+          data['created_category_count']!,
+          _createdCategoryCountMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_createdCategoryCountMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ImportBatchRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ImportBatchRow(
+      householdId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}household_id'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: $ImportBatchTableTable.$convertercreatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}created_at'],
+        )!,
+      ),
+      updatedAt: $ImportBatchTableTable.$converterupdatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}updated_at'],
+        )!,
+      ),
+      deletedAt: $ImportBatchTableTable.$converterdeletedAtn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}deleted_at'],
+        ),
+      ),
+      profileId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}profile_id'],
+      ),
+      kind: $ImportBatchTableTable.$converterkind.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}kind'],
+        )!,
+      ),
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      ),
+      fileName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}file_name'],
+      )!,
+      fileSha256: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}file_sha256'],
+      )!,
+      importedAt: $ImportBatchTableTable.$converterimportedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}imported_at'],
+        )!,
+      ),
+      periodStart: $ImportBatchTableTable.$converterperiodStartn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}period_start'],
+        ),
+      ),
+      periodEnd: $ImportBatchTableTable.$converterperiodEndn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}period_end'],
+        ),
+      ),
+      rowCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}row_count'],
+      )!,
+      createdCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_count'],
+      )!,
+      duplicateCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}duplicate_count'],
+      )!,
+      matchedCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}matched_count'],
+      )!,
+      leftOutCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}left_out_count'],
+      )!,
+      createdAccountCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_account_count'],
+      )!,
+      createdCategoryCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_category_count'],
+      )!,
+    );
+  }
+
+  @override
+  $ImportBatchTableTable createAlias(String alias) {
+    return $ImportBatchTableTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $convertercreatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterupdatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterdeletedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime?, int?> $converterdeletedAtn =
+      NullAwareTypeConverter.wrap($converterdeletedAt);
+  static TypeConverter<ImportKind, String> $converterkind = const EnumConverter(
+    ImportKind.values,
+  );
+  static TypeConverter<DateTime, int> $converterimportedAt =
+      const InstantConverter();
+  static TypeConverter<Day, String> $converterperiodStart =
+      const DayConverter();
+  static TypeConverter<Day?, String?> $converterperiodStartn =
+      NullAwareTypeConverter.wrap($converterperiodStart);
+  static TypeConverter<Day, String> $converterperiodEnd = const DayConverter();
+  static TypeConverter<Day?, String?> $converterperiodEndn =
+      NullAwareTypeConverter.wrap($converterperiodEnd);
+  @override
+  bool get isStrict => true;
+}
+
+class ImportBatchRow extends DataClass implements Insertable<ImportBatchRow> {
+  final String householdId;
+  final String id;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String? profileId;
+  final ImportKind kind;
+  final String? accountId;
+  final String fileName;
+  final String fileSha256;
+  final DateTime importedAt;
+  final Day? periodStart;
+  final Day? periodEnd;
+  final int rowCount;
+  final int createdCount;
+  final int duplicateCount;
+  final int matchedCount;
+  final int leftOutCount;
+  final int createdAccountCount;
+  final int createdCategoryCount;
+  const ImportBatchRow({
+    required this.householdId,
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    this.profileId,
+    required this.kind,
+    this.accountId,
+    required this.fileName,
+    required this.fileSha256,
+    required this.importedAt,
+    this.periodStart,
+    this.periodEnd,
+    required this.rowCount,
+    required this.createdCount,
+    required this.duplicateCount,
+    required this.matchedCount,
+    required this.leftOutCount,
+    required this.createdAccountCount,
+    required this.createdCategoryCount,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['household_id'] = Variable<String>(householdId);
+    map['id'] = Variable<String>(id);
+    {
+      map['created_at'] = Variable<int>(
+        $ImportBatchTableTable.$convertercreatedAt.toSql(createdAt),
+      );
+    }
+    {
+      map['updated_at'] = Variable<int>(
+        $ImportBatchTableTable.$converterupdatedAt.toSql(updatedAt),
+      );
+    }
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<int>(
+        $ImportBatchTableTable.$converterdeletedAtn.toSql(deletedAt),
+      );
+    }
+    if (!nullToAbsent || profileId != null) {
+      map['profile_id'] = Variable<String>(profileId);
+    }
+    {
+      map['kind'] = Variable<String>(
+        $ImportBatchTableTable.$converterkind.toSql(kind),
+      );
+    }
+    if (!nullToAbsent || accountId != null) {
+      map['account_id'] = Variable<String>(accountId);
+    }
+    map['file_name'] = Variable<String>(fileName);
+    map['file_sha256'] = Variable<String>(fileSha256);
+    {
+      map['imported_at'] = Variable<int>(
+        $ImportBatchTableTable.$converterimportedAt.toSql(importedAt),
+      );
+    }
+    if (!nullToAbsent || periodStart != null) {
+      map['period_start'] = Variable<String>(
+        $ImportBatchTableTable.$converterperiodStartn.toSql(periodStart),
+      );
+    }
+    if (!nullToAbsent || periodEnd != null) {
+      map['period_end'] = Variable<String>(
+        $ImportBatchTableTable.$converterperiodEndn.toSql(periodEnd),
+      );
+    }
+    map['row_count'] = Variable<int>(rowCount);
+    map['created_count'] = Variable<int>(createdCount);
+    map['duplicate_count'] = Variable<int>(duplicateCount);
+    map['matched_count'] = Variable<int>(matchedCount);
+    map['left_out_count'] = Variable<int>(leftOutCount);
+    map['created_account_count'] = Variable<int>(createdAccountCount);
+    map['created_category_count'] = Variable<int>(createdCategoryCount);
+    return map;
+  }
+
+  ImportBatchTableCompanion toCompanion(bool nullToAbsent) {
+    return ImportBatchTableCompanion(
+      householdId: Value(householdId),
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      profileId: profileId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(profileId),
+      kind: Value(kind),
+      accountId: accountId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(accountId),
+      fileName: Value(fileName),
+      fileSha256: Value(fileSha256),
+      importedAt: Value(importedAt),
+      periodStart: periodStart == null && nullToAbsent
+          ? const Value.absent()
+          : Value(periodStart),
+      periodEnd: periodEnd == null && nullToAbsent
+          ? const Value.absent()
+          : Value(periodEnd),
+      rowCount: Value(rowCount),
+      createdCount: Value(createdCount),
+      duplicateCount: Value(duplicateCount),
+      matchedCount: Value(matchedCount),
+      leftOutCount: Value(leftOutCount),
+      createdAccountCount: Value(createdAccountCount),
+      createdCategoryCount: Value(createdCategoryCount),
+    );
+  }
+
+  factory ImportBatchRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ImportBatchRow(
+      householdId: serializer.fromJson<String>(json['householdId']),
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      profileId: serializer.fromJson<String?>(json['profileId']),
+      kind: serializer.fromJson<ImportKind>(json['kind']),
+      accountId: serializer.fromJson<String?>(json['accountId']),
+      fileName: serializer.fromJson<String>(json['fileName']),
+      fileSha256: serializer.fromJson<String>(json['fileSha256']),
+      importedAt: serializer.fromJson<DateTime>(json['importedAt']),
+      periodStart: serializer.fromJson<Day?>(json['periodStart']),
+      periodEnd: serializer.fromJson<Day?>(json['periodEnd']),
+      rowCount: serializer.fromJson<int>(json['rowCount']),
+      createdCount: serializer.fromJson<int>(json['createdCount']),
+      duplicateCount: serializer.fromJson<int>(json['duplicateCount']),
+      matchedCount: serializer.fromJson<int>(json['matchedCount']),
+      leftOutCount: serializer.fromJson<int>(json['leftOutCount']),
+      createdAccountCount: serializer.fromJson<int>(
+        json['createdAccountCount'],
+      ),
+      createdCategoryCount: serializer.fromJson<int>(
+        json['createdCategoryCount'],
+      ),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'householdId': serializer.toJson<String>(householdId),
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'profileId': serializer.toJson<String?>(profileId),
+      'kind': serializer.toJson<ImportKind>(kind),
+      'accountId': serializer.toJson<String?>(accountId),
+      'fileName': serializer.toJson<String>(fileName),
+      'fileSha256': serializer.toJson<String>(fileSha256),
+      'importedAt': serializer.toJson<DateTime>(importedAt),
+      'periodStart': serializer.toJson<Day?>(periodStart),
+      'periodEnd': serializer.toJson<Day?>(periodEnd),
+      'rowCount': serializer.toJson<int>(rowCount),
+      'createdCount': serializer.toJson<int>(createdCount),
+      'duplicateCount': serializer.toJson<int>(duplicateCount),
+      'matchedCount': serializer.toJson<int>(matchedCount),
+      'leftOutCount': serializer.toJson<int>(leftOutCount),
+      'createdAccountCount': serializer.toJson<int>(createdAccountCount),
+      'createdCategoryCount': serializer.toJson<int>(createdCategoryCount),
+    };
+  }
+
+  ImportBatchRow copyWith({
+    String? householdId,
+    String? id,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    Value<String?> profileId = const Value.absent(),
+    ImportKind? kind,
+    Value<String?> accountId = const Value.absent(),
+    String? fileName,
+    String? fileSha256,
+    DateTime? importedAt,
+    Value<Day?> periodStart = const Value.absent(),
+    Value<Day?> periodEnd = const Value.absent(),
+    int? rowCount,
+    int? createdCount,
+    int? duplicateCount,
+    int? matchedCount,
+    int? leftOutCount,
+    int? createdAccountCount,
+    int? createdCategoryCount,
+  }) => ImportBatchRow(
+    householdId: householdId ?? this.householdId,
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    profileId: profileId.present ? profileId.value : this.profileId,
+    kind: kind ?? this.kind,
+    accountId: accountId.present ? accountId.value : this.accountId,
+    fileName: fileName ?? this.fileName,
+    fileSha256: fileSha256 ?? this.fileSha256,
+    importedAt: importedAt ?? this.importedAt,
+    periodStart: periodStart.present ? periodStart.value : this.periodStart,
+    periodEnd: periodEnd.present ? periodEnd.value : this.periodEnd,
+    rowCount: rowCount ?? this.rowCount,
+    createdCount: createdCount ?? this.createdCount,
+    duplicateCount: duplicateCount ?? this.duplicateCount,
+    matchedCount: matchedCount ?? this.matchedCount,
+    leftOutCount: leftOutCount ?? this.leftOutCount,
+    createdAccountCount: createdAccountCount ?? this.createdAccountCount,
+    createdCategoryCount: createdCategoryCount ?? this.createdCategoryCount,
+  );
+  ImportBatchRow copyWithCompanion(ImportBatchTableCompanion data) {
+    return ImportBatchRow(
+      householdId: data.householdId.present
+          ? data.householdId.value
+          : this.householdId,
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      profileId: data.profileId.present ? data.profileId.value : this.profileId,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      fileName: data.fileName.present ? data.fileName.value : this.fileName,
+      fileSha256: data.fileSha256.present
+          ? data.fileSha256.value
+          : this.fileSha256,
+      importedAt: data.importedAt.present
+          ? data.importedAt.value
+          : this.importedAt,
+      periodStart: data.periodStart.present
+          ? data.periodStart.value
+          : this.periodStart,
+      periodEnd: data.periodEnd.present ? data.periodEnd.value : this.periodEnd,
+      rowCount: data.rowCount.present ? data.rowCount.value : this.rowCount,
+      createdCount: data.createdCount.present
+          ? data.createdCount.value
+          : this.createdCount,
+      duplicateCount: data.duplicateCount.present
+          ? data.duplicateCount.value
+          : this.duplicateCount,
+      matchedCount: data.matchedCount.present
+          ? data.matchedCount.value
+          : this.matchedCount,
+      leftOutCount: data.leftOutCount.present
+          ? data.leftOutCount.value
+          : this.leftOutCount,
+      createdAccountCount: data.createdAccountCount.present
+          ? data.createdAccountCount.value
+          : this.createdAccountCount,
+      createdCategoryCount: data.createdCategoryCount.present
+          ? data.createdCategoryCount.value
+          : this.createdCategoryCount,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ImportBatchRow(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('profileId: $profileId, ')
+          ..write('kind: $kind, ')
+          ..write('accountId: $accountId, ')
+          ..write('fileName: $fileName, ')
+          ..write('fileSha256: $fileSha256, ')
+          ..write('importedAt: $importedAt, ')
+          ..write('periodStart: $periodStart, ')
+          ..write('periodEnd: $periodEnd, ')
+          ..write('rowCount: $rowCount, ')
+          ..write('createdCount: $createdCount, ')
+          ..write('duplicateCount: $duplicateCount, ')
+          ..write('matchedCount: $matchedCount, ')
+          ..write('leftOutCount: $leftOutCount, ')
+          ..write('createdAccountCount: $createdAccountCount, ')
+          ..write('createdCategoryCount: $createdCategoryCount')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    profileId,
+    kind,
+    accountId,
+    fileName,
+    fileSha256,
+    importedAt,
+    periodStart,
+    periodEnd,
+    rowCount,
+    createdCount,
+    duplicateCount,
+    matchedCount,
+    leftOutCount,
+    createdAccountCount,
+    createdCategoryCount,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ImportBatchRow &&
+          other.householdId == this.householdId &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.profileId == this.profileId &&
+          other.kind == this.kind &&
+          other.accountId == this.accountId &&
+          other.fileName == this.fileName &&
+          other.fileSha256 == this.fileSha256 &&
+          other.importedAt == this.importedAt &&
+          other.periodStart == this.periodStart &&
+          other.periodEnd == this.periodEnd &&
+          other.rowCount == this.rowCount &&
+          other.createdCount == this.createdCount &&
+          other.duplicateCount == this.duplicateCount &&
+          other.matchedCount == this.matchedCount &&
+          other.leftOutCount == this.leftOutCount &&
+          other.createdAccountCount == this.createdAccountCount &&
+          other.createdCategoryCount == this.createdCategoryCount);
+}
+
+class ImportBatchTableCompanion extends UpdateCompanion<ImportBatchRow> {
+  final Value<String> householdId;
+  final Value<String> id;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String?> profileId;
+  final Value<ImportKind> kind;
+  final Value<String?> accountId;
+  final Value<String> fileName;
+  final Value<String> fileSha256;
+  final Value<DateTime> importedAt;
+  final Value<Day?> periodStart;
+  final Value<Day?> periodEnd;
+  final Value<int> rowCount;
+  final Value<int> createdCount;
+  final Value<int> duplicateCount;
+  final Value<int> matchedCount;
+  final Value<int> leftOutCount;
+  final Value<int> createdAccountCount;
+  final Value<int> createdCategoryCount;
+  final Value<int> rowid;
+  const ImportBatchTableCompanion({
+    this.householdId = const Value.absent(),
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.profileId = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.fileName = const Value.absent(),
+    this.fileSha256 = const Value.absent(),
+    this.importedAt = const Value.absent(),
+    this.periodStart = const Value.absent(),
+    this.periodEnd = const Value.absent(),
+    this.rowCount = const Value.absent(),
+    this.createdCount = const Value.absent(),
+    this.duplicateCount = const Value.absent(),
+    this.matchedCount = const Value.absent(),
+    this.leftOutCount = const Value.absent(),
+    this.createdAccountCount = const Value.absent(),
+    this.createdCategoryCount = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ImportBatchTableCompanion.insert({
+    required String householdId,
+    required String id,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    this.profileId = const Value.absent(),
+    required ImportKind kind,
+    this.accountId = const Value.absent(),
+    required String fileName,
+    required String fileSha256,
+    required DateTime importedAt,
+    this.periodStart = const Value.absent(),
+    this.periodEnd = const Value.absent(),
+    required int rowCount,
+    required int createdCount,
+    required int duplicateCount,
+    required int matchedCount,
+    required int leftOutCount,
+    required int createdAccountCount,
+    required int createdCategoryCount,
+    this.rowid = const Value.absent(),
+  }) : householdId = Value(householdId),
+       id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       kind = Value(kind),
+       fileName = Value(fileName),
+       fileSha256 = Value(fileSha256),
+       importedAt = Value(importedAt),
+       rowCount = Value(rowCount),
+       createdCount = Value(createdCount),
+       duplicateCount = Value(duplicateCount),
+       matchedCount = Value(matchedCount),
+       leftOutCount = Value(leftOutCount),
+       createdAccountCount = Value(createdAccountCount),
+       createdCategoryCount = Value(createdCategoryCount);
+  static Insertable<ImportBatchRow> custom({
+    Expression<String>? householdId,
+    Expression<String>? id,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? deletedAt,
+    Expression<String>? profileId,
+    Expression<String>? kind,
+    Expression<String>? accountId,
+    Expression<String>? fileName,
+    Expression<String>? fileSha256,
+    Expression<int>? importedAt,
+    Expression<String>? periodStart,
+    Expression<String>? periodEnd,
+    Expression<int>? rowCount,
+    Expression<int>? createdCount,
+    Expression<int>? duplicateCount,
+    Expression<int>? matchedCount,
+    Expression<int>? leftOutCount,
+    Expression<int>? createdAccountCount,
+    Expression<int>? createdCategoryCount,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (householdId != null) 'household_id': householdId,
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (profileId != null) 'profile_id': profileId,
+      if (kind != null) 'kind': kind,
+      if (accountId != null) 'account_id': accountId,
+      if (fileName != null) 'file_name': fileName,
+      if (fileSha256 != null) 'file_sha256': fileSha256,
+      if (importedAt != null) 'imported_at': importedAt,
+      if (periodStart != null) 'period_start': periodStart,
+      if (periodEnd != null) 'period_end': periodEnd,
+      if (rowCount != null) 'row_count': rowCount,
+      if (createdCount != null) 'created_count': createdCount,
+      if (duplicateCount != null) 'duplicate_count': duplicateCount,
+      if (matchedCount != null) 'matched_count': matchedCount,
+      if (leftOutCount != null) 'left_out_count': leftOutCount,
+      if (createdAccountCount != null)
+        'created_account_count': createdAccountCount,
+      if (createdCategoryCount != null)
+        'created_category_count': createdCategoryCount,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ImportBatchTableCompanion copyWith({
+    Value<String>? householdId,
+    Value<String>? id,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String?>? profileId,
+    Value<ImportKind>? kind,
+    Value<String?>? accountId,
+    Value<String>? fileName,
+    Value<String>? fileSha256,
+    Value<DateTime>? importedAt,
+    Value<Day?>? periodStart,
+    Value<Day?>? periodEnd,
+    Value<int>? rowCount,
+    Value<int>? createdCount,
+    Value<int>? duplicateCount,
+    Value<int>? matchedCount,
+    Value<int>? leftOutCount,
+    Value<int>? createdAccountCount,
+    Value<int>? createdCategoryCount,
+    Value<int>? rowid,
+  }) {
+    return ImportBatchTableCompanion(
+      householdId: householdId ?? this.householdId,
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      profileId: profileId ?? this.profileId,
+      kind: kind ?? this.kind,
+      accountId: accountId ?? this.accountId,
+      fileName: fileName ?? this.fileName,
+      fileSha256: fileSha256 ?? this.fileSha256,
+      importedAt: importedAt ?? this.importedAt,
+      periodStart: periodStart ?? this.periodStart,
+      periodEnd: periodEnd ?? this.periodEnd,
+      rowCount: rowCount ?? this.rowCount,
+      createdCount: createdCount ?? this.createdCount,
+      duplicateCount: duplicateCount ?? this.duplicateCount,
+      matchedCount: matchedCount ?? this.matchedCount,
+      leftOutCount: leftOutCount ?? this.leftOutCount,
+      createdAccountCount: createdAccountCount ?? this.createdAccountCount,
+      createdCategoryCount: createdCategoryCount ?? this.createdCategoryCount,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (householdId.present) {
+      map['household_id'] = Variable<String>(householdId.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(
+        $ImportBatchTableTable.$convertercreatedAt.toSql(createdAt.value),
+      );
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(
+        $ImportBatchTableTable.$converterupdatedAt.toSql(updatedAt.value),
+      );
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(
+        $ImportBatchTableTable.$converterdeletedAtn.toSql(deletedAt.value),
+      );
+    }
+    if (profileId.present) {
+      map['profile_id'] = Variable<String>(profileId.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(
+        $ImportBatchTableTable.$converterkind.toSql(kind.value),
+      );
+    }
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (fileName.present) {
+      map['file_name'] = Variable<String>(fileName.value);
+    }
+    if (fileSha256.present) {
+      map['file_sha256'] = Variable<String>(fileSha256.value);
+    }
+    if (importedAt.present) {
+      map['imported_at'] = Variable<int>(
+        $ImportBatchTableTable.$converterimportedAt.toSql(importedAt.value),
+      );
+    }
+    if (periodStart.present) {
+      map['period_start'] = Variable<String>(
+        $ImportBatchTableTable.$converterperiodStartn.toSql(periodStart.value),
+      );
+    }
+    if (periodEnd.present) {
+      map['period_end'] = Variable<String>(
+        $ImportBatchTableTable.$converterperiodEndn.toSql(periodEnd.value),
+      );
+    }
+    if (rowCount.present) {
+      map['row_count'] = Variable<int>(rowCount.value);
+    }
+    if (createdCount.present) {
+      map['created_count'] = Variable<int>(createdCount.value);
+    }
+    if (duplicateCount.present) {
+      map['duplicate_count'] = Variable<int>(duplicateCount.value);
+    }
+    if (matchedCount.present) {
+      map['matched_count'] = Variable<int>(matchedCount.value);
+    }
+    if (leftOutCount.present) {
+      map['left_out_count'] = Variable<int>(leftOutCount.value);
+    }
+    if (createdAccountCount.present) {
+      map['created_account_count'] = Variable<int>(createdAccountCount.value);
+    }
+    if (createdCategoryCount.present) {
+      map['created_category_count'] = Variable<int>(createdCategoryCount.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ImportBatchTableCompanion(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('profileId: $profileId, ')
+          ..write('kind: $kind, ')
+          ..write('accountId: $accountId, ')
+          ..write('fileName: $fileName, ')
+          ..write('fileSha256: $fileSha256, ')
+          ..write('importedAt: $importedAt, ')
+          ..write('periodStart: $periodStart, ')
+          ..write('periodEnd: $periodEnd, ')
+          ..write('rowCount: $rowCount, ')
+          ..write('createdCount: $createdCount, ')
+          ..write('duplicateCount: $duplicateCount, ')
+          ..write('matchedCount: $matchedCount, ')
+          ..write('leftOutCount: $leftOutCount, ')
+          ..write('createdAccountCount: $createdAccountCount, ')
+          ..write('createdCategoryCount: $createdCategoryCount, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ImportMergeTableTable extends ImportMergeTable
+    with TableInfo<$ImportMergeTableTable, ImportMergeRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ImportMergeTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _householdIdMeta = const VerificationMeta(
+    'householdId',
+  );
+  @override
+  late final GeneratedColumn<String> householdId = GeneratedColumn<String>(
+    'household_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES household (id)',
+    ),
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    check: () => isIdentifier(id),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> createdAt =
+      GeneratedColumn<int>(
+        'created_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($ImportMergeTableTable.$convertercreatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> updatedAt =
+      GeneratedColumn<int>(
+        'updated_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($ImportMergeTableTable.$converterupdatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime?, int> deletedAt =
+      GeneratedColumn<int>(
+        'deleted_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>($ImportMergeTableTable.$converterdeletedAtn);
+  static const VerificationMeta _batchIdMeta = const VerificationMeta(
+    'batchId',
+  );
+  @override
+  late final GeneratedColumn<String> batchId = GeneratedColumn<String>(
+    'batch_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES import_batch (id)',
+    ),
+  );
+  static const VerificationMeta _transactionIdMeta = const VerificationMeta(
+    'transactionId',
+  );
+  @override
+  late final GeneratedColumn<String> transactionId = GeneratedColumn<String>(
+    'transaction_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES "transaction" (id)',
+    ),
+  );
+  static const VerificationMeta _previousIdMeta = const VerificationMeta(
+    'previousId',
+  );
+  @override
+  late final GeneratedColumn<String> previousId = GeneratedColumn<String>(
+    'previous_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES import_merge (id)',
+    ),
+  );
+  static const VerificationMeta _formerMeta = const VerificationMeta('former');
+  @override
+  late final GeneratedColumn<String> former = GeneratedColumn<String>(
+    'former',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _writtenMeta = const VerificationMeta(
+    'written',
+  );
+  @override
+  late final GeneratedColumn<String> written = GeneratedColumn<String>(
+    'written',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    batchId,
+    transactionId,
+    previousId,
+    former,
+    written,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'import_merge';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ImportMergeRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('household_id')) {
+      context.handle(
+        _householdIdMeta,
+        householdId.isAcceptableOrUnknown(
+          data['household_id']!,
+          _householdIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_householdIdMeta);
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('batch_id')) {
+      context.handle(
+        _batchIdMeta,
+        batchId.isAcceptableOrUnknown(data['batch_id']!, _batchIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_batchIdMeta);
+    }
+    if (data.containsKey('transaction_id')) {
+      context.handle(
+        _transactionIdMeta,
+        transactionId.isAcceptableOrUnknown(
+          data['transaction_id']!,
+          _transactionIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_transactionIdMeta);
+    }
+    if (data.containsKey('previous_id')) {
+      context.handle(
+        _previousIdMeta,
+        previousId.isAcceptableOrUnknown(data['previous_id']!, _previousIdMeta),
+      );
+    }
+    if (data.containsKey('former')) {
+      context.handle(
+        _formerMeta,
+        former.isAcceptableOrUnknown(data['former']!, _formerMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_formerMeta);
+    }
+    if (data.containsKey('written')) {
+      context.handle(
+        _writtenMeta,
+        written.isAcceptableOrUnknown(data['written']!, _writtenMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_writtenMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ImportMergeRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ImportMergeRow(
+      householdId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}household_id'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: $ImportMergeTableTable.$convertercreatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}created_at'],
+        )!,
+      ),
+      updatedAt: $ImportMergeTableTable.$converterupdatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}updated_at'],
+        )!,
+      ),
+      deletedAt: $ImportMergeTableTable.$converterdeletedAtn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}deleted_at'],
+        ),
+      ),
+      batchId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}batch_id'],
+      )!,
+      transactionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}transaction_id'],
+      )!,
+      previousId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}previous_id'],
+      ),
+      former: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}former'],
+      )!,
+      written: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}written'],
+      )!,
+    );
+  }
+
+  @override
+  $ImportMergeTableTable createAlias(String alias) {
+    return $ImportMergeTableTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $convertercreatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterupdatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterdeletedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime?, int?> $converterdeletedAtn =
+      NullAwareTypeConverter.wrap($converterdeletedAt);
+  @override
+  bool get isStrict => true;
+}
+
+class ImportMergeRow extends DataClass implements Insertable<ImportMergeRow> {
+  final String householdId;
+  final String id;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String batchId;
+  final String transactionId;
+
+  /// The merge that had completed the same transaction before this one.
+  final String? previousId;
+  final String former;
+  final String written;
+  const ImportMergeRow({
+    required this.householdId,
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.batchId,
+    required this.transactionId,
+    this.previousId,
+    required this.former,
+    required this.written,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['household_id'] = Variable<String>(householdId);
+    map['id'] = Variable<String>(id);
+    {
+      map['created_at'] = Variable<int>(
+        $ImportMergeTableTable.$convertercreatedAt.toSql(createdAt),
+      );
+    }
+    {
+      map['updated_at'] = Variable<int>(
+        $ImportMergeTableTable.$converterupdatedAt.toSql(updatedAt),
+      );
+    }
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<int>(
+        $ImportMergeTableTable.$converterdeletedAtn.toSql(deletedAt),
+      );
+    }
+    map['batch_id'] = Variable<String>(batchId);
+    map['transaction_id'] = Variable<String>(transactionId);
+    if (!nullToAbsent || previousId != null) {
+      map['previous_id'] = Variable<String>(previousId);
+    }
+    map['former'] = Variable<String>(former);
+    map['written'] = Variable<String>(written);
+    return map;
+  }
+
+  ImportMergeTableCompanion toCompanion(bool nullToAbsent) {
+    return ImportMergeTableCompanion(
+      householdId: Value(householdId),
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      batchId: Value(batchId),
+      transactionId: Value(transactionId),
+      previousId: previousId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(previousId),
+      former: Value(former),
+      written: Value(written),
+    );
+  }
+
+  factory ImportMergeRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ImportMergeRow(
+      householdId: serializer.fromJson<String>(json['householdId']),
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      batchId: serializer.fromJson<String>(json['batchId']),
+      transactionId: serializer.fromJson<String>(json['transactionId']),
+      previousId: serializer.fromJson<String?>(json['previousId']),
+      former: serializer.fromJson<String>(json['former']),
+      written: serializer.fromJson<String>(json['written']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'householdId': serializer.toJson<String>(householdId),
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'batchId': serializer.toJson<String>(batchId),
+      'transactionId': serializer.toJson<String>(transactionId),
+      'previousId': serializer.toJson<String?>(previousId),
+      'former': serializer.toJson<String>(former),
+      'written': serializer.toJson<String>(written),
+    };
+  }
+
+  ImportMergeRow copyWith({
+    String? householdId,
+    String? id,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? batchId,
+    String? transactionId,
+    Value<String?> previousId = const Value.absent(),
+    String? former,
+    String? written,
+  }) => ImportMergeRow(
+    householdId: householdId ?? this.householdId,
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    batchId: batchId ?? this.batchId,
+    transactionId: transactionId ?? this.transactionId,
+    previousId: previousId.present ? previousId.value : this.previousId,
+    former: former ?? this.former,
+    written: written ?? this.written,
+  );
+  ImportMergeRow copyWithCompanion(ImportMergeTableCompanion data) {
+    return ImportMergeRow(
+      householdId: data.householdId.present
+          ? data.householdId.value
+          : this.householdId,
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      batchId: data.batchId.present ? data.batchId.value : this.batchId,
+      transactionId: data.transactionId.present
+          ? data.transactionId.value
+          : this.transactionId,
+      previousId: data.previousId.present
+          ? data.previousId.value
+          : this.previousId,
+      former: data.former.present ? data.former.value : this.former,
+      written: data.written.present ? data.written.value : this.written,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ImportMergeRow(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('batchId: $batchId, ')
+          ..write('transactionId: $transactionId, ')
+          ..write('previousId: $previousId, ')
+          ..write('former: $former, ')
+          ..write('written: $written')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    batchId,
+    transactionId,
+    previousId,
+    former,
+    written,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ImportMergeRow &&
+          other.householdId == this.householdId &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.batchId == this.batchId &&
+          other.transactionId == this.transactionId &&
+          other.previousId == this.previousId &&
+          other.former == this.former &&
+          other.written == this.written);
+}
+
+class ImportMergeTableCompanion extends UpdateCompanion<ImportMergeRow> {
+  final Value<String> householdId;
+  final Value<String> id;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> batchId;
+  final Value<String> transactionId;
+  final Value<String?> previousId;
+  final Value<String> former;
+  final Value<String> written;
+  final Value<int> rowid;
+  const ImportMergeTableCompanion({
+    this.householdId = const Value.absent(),
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.batchId = const Value.absent(),
+    this.transactionId = const Value.absent(),
+    this.previousId = const Value.absent(),
+    this.former = const Value.absent(),
+    this.written = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ImportMergeTableCompanion.insert({
+    required String householdId,
+    required String id,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String batchId,
+    required String transactionId,
+    this.previousId = const Value.absent(),
+    required String former,
+    required String written,
+    this.rowid = const Value.absent(),
+  }) : householdId = Value(householdId),
+       id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       batchId = Value(batchId),
+       transactionId = Value(transactionId),
+       former = Value(former),
+       written = Value(written);
+  static Insertable<ImportMergeRow> custom({
+    Expression<String>? householdId,
+    Expression<String>? id,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? deletedAt,
+    Expression<String>? batchId,
+    Expression<String>? transactionId,
+    Expression<String>? previousId,
+    Expression<String>? former,
+    Expression<String>? written,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (householdId != null) 'household_id': householdId,
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (batchId != null) 'batch_id': batchId,
+      if (transactionId != null) 'transaction_id': transactionId,
+      if (previousId != null) 'previous_id': previousId,
+      if (former != null) 'former': former,
+      if (written != null) 'written': written,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ImportMergeTableCompanion copyWith({
+    Value<String>? householdId,
+    Value<String>? id,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? batchId,
+    Value<String>? transactionId,
+    Value<String?>? previousId,
+    Value<String>? former,
+    Value<String>? written,
+    Value<int>? rowid,
+  }) {
+    return ImportMergeTableCompanion(
+      householdId: householdId ?? this.householdId,
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      batchId: batchId ?? this.batchId,
+      transactionId: transactionId ?? this.transactionId,
+      previousId: previousId ?? this.previousId,
+      former: former ?? this.former,
+      written: written ?? this.written,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (householdId.present) {
+      map['household_id'] = Variable<String>(householdId.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(
+        $ImportMergeTableTable.$convertercreatedAt.toSql(createdAt.value),
+      );
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(
+        $ImportMergeTableTable.$converterupdatedAt.toSql(updatedAt.value),
+      );
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(
+        $ImportMergeTableTable.$converterdeletedAtn.toSql(deletedAt.value),
+      );
+    }
+    if (batchId.present) {
+      map['batch_id'] = Variable<String>(batchId.value);
+    }
+    if (transactionId.present) {
+      map['transaction_id'] = Variable<String>(transactionId.value);
+    }
+    if (previousId.present) {
+      map['previous_id'] = Variable<String>(previousId.value);
+    }
+    if (former.present) {
+      map['former'] = Variable<String>(former.value);
+    }
+    if (written.present) {
+      map['written'] = Variable<String>(written.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ImportMergeTableCompanion(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('batchId: $batchId, ')
+          ..write('transactionId: $transactionId, ')
+          ..write('previousId: $previousId, ')
+          ..write('former: $former, ')
+          ..write('written: $written, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$StoreDatabase extends GeneratedDatabase {
   _$StoreDatabase(QueryExecutor e) : super(e);
   late final $CurrencyTableTable currencyTable = $CurrencyTableTable(this);
@@ -13514,6 +16353,14 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
   );
   late final $CashCountTableTable cashCountTable = $CashCountTableTable(this);
   late final $FxRateTableTable fxRateTable = $FxRateTableTable(this);
+  late final $ImportProfileTableTable importProfileTable =
+      $ImportProfileTableTable(this);
+  late final $ImportBatchTableTable importBatchTable = $ImportBatchTableTable(
+    this,
+  );
+  late final $ImportMergeTableTable importMergeTable = $ImportMergeTableTable(
+    this,
+  );
   late final Index accountOrder = Index(
     'account_order',
     'CREATE INDEX account_order ON account (household_id, archived_at, sort_order)',
@@ -13574,6 +16421,14 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
     'fx_rate_published',
     'CREATE INDEX fx_rate_published ON fx_rate (provider, base, quote, published_date)',
   );
+  late final Index importMergeBatch = Index(
+    'import_merge_batch',
+    'CREATE INDEX import_merge_batch ON import_merge (batch_id)',
+  );
+  late final Index importMergeTransaction = Index(
+    'import_merge_transaction',
+    'CREATE INDEX import_merge_transaction ON import_merge (transaction_id)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -13598,6 +16453,9 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
     conversionTable,
     cashCountTable,
     fxRateTable,
+    importProfileTable,
+    importBatchTable,
+    importMergeTable,
     accountOrder,
     payeeAliasPattern,
     transactionAccountDate,
@@ -13613,5 +16471,7 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
     conversionOut,
     conversionIn,
     fxRatePublished,
+    importMergeBatch,
+    importMergeTransaction,
   ];
 }

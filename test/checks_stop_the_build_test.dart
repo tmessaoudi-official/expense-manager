@@ -153,7 +153,12 @@ void main() {
     write('app/android/app/build.gradle', '');
     write('tool/releve.txt', '12/12/2026;SALAIRE;1000,00');
     add('tool/built_tables.txt', 'budget');
-    change('packages/store/drift_schemas/drift_schema_v2.json', {
+    const schemas = 'packages/store/drift_schemas/drift_schema_v';
+    var newest = 1;
+    while (at('$schemas${newest + 1}.json').existsSync()) {
+      newest++;
+    }
+    change('$schemas$newest.json', {
       r'\"week_start\"': r'\"first_day\"',
       'CREATE INDEX': 'CREATE OTHER',
       'UNIQUE (': 'OTHER (',

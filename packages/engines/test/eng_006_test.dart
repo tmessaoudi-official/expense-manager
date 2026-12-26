@@ -134,7 +134,7 @@ void main() {
       expect(_judge([line(null)], [typed]), ['ask hotel']);
     });
 
-    test('4: two typed entries for one line are asked about', () {
+    test('eng_006_v_4', () {
       expect(
         _judge(
           [_line('03-03', -500, 'CB BOULANGERIE')],
@@ -144,7 +144,7 @@ void main() {
       );
     });
 
-    test('5: the other side in savings makes a transfer', () {
+    test('eng_006_v_5', () {
       final savings = _entry('in', '03-04', 20000, account: 'savings');
       expect(_judge([_line('03-03', -20000, 'VIR LIVRET A')], [savings]), [
         'new with in',
@@ -244,6 +244,11 @@ void main() {
       ]);
       expect(
         _judge([line], [_entry('i', '03-01', -500, ref: 'R1', hash: 'x')]),
+        ['ask i'],
+      );
+      // On the same day it is one entry all the same.
+      expect(
+        _judge([line], [_entry('i', '03-09', -500, ref: 'R1', hash: 'x')]),
         ['ask i'],
       );
     });

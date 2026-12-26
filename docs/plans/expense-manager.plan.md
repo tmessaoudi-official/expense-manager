@@ -168,6 +168,9 @@
 - [2026-12-26 01:15] ASSUMED (review): The duplicate guard is stricter than ENG-006 said where a line could be lost without a word — a reference counts only when it is alone and the amount is the same; an entry already shown by a file is no candidate for another line, but is asked about when the bank changed its text on the same day; an estimate of the same payee within 10 % is asked about when the file does not say what was charged; labels overlap when all the words of the shorter are in the other — because CAP-003 rule 3 says that it asks when it cannot decide and never drops a line. Alternatives: the literal rules, which would merge the same coffee of two days, or two shops of one street.
 - [2026-12-26 01:26] ASSUMED (review): The guard (ENG-006): a reference counts within 10 days and is asked about when the amount is another or an earlier file showed the entry; an amount that is only close is asked about for the same shop alone; a purchase that waits for a rate is always asked about - because CAP-003 rule 3 asks and never drops, a standing order has one reference for all its months, and what a waiting purchase takes is still in Needs input; advisor() asked for the first two on 2026-12-26. Alternatives: a new entry without a word; a question for every line near an open purchase.
 - [2026-12-26 02:15] ASSUMED (review): The guard (ENG-006): a line that goes the other way than an entry is never that entry, even with its reference; a purchase that waits for a rate is asked about when the file says the same charge, whatever its name - because a refund is a payment of its own, and what was charged abroad is the same to the cent; advisor() asked for both on 2026-12-26. Alternatives: a question for each refund; a second entry without a word.
+- [2026-12-26 03:02] ASSUMED (review): Undo of an import (ENG-015 rule 5) is built as planned in Needs input: amount, rate and parts go back together, each other value alone and only if nobody changed it; an entry the user deleted is never asked about; an entry brought back after the undo is known again — because advisor() agreed to the plan of slice 3 and it is reversible. Alternatives: refuse the undo once something was edited; put everything back.
+- [2026-12-26 03:02] ASSUMED (review): A new table import_merge (02-data-model) keeps what an import changed in a transaction, with previous_id to the import before it — because ENG-015 rule 5 cannot be kept without it, and a phone's clock may go back. Alternatives: a copy of the whole row in transaction; order by identifier.
+- [2026-12-26 03:02] ASSUMED (review): watchLink of a deleted purchase names no repayment any more — because the other side already treated deleted as gone, found by the replay on histories 13 and 25. Alternatives: leave the difference and teach it to the replay.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -271,9 +274,10 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 | 21 | WPK-012 Quick add | M | doing | a18067f | app/lib/ledger/**, app/lib/ui/entry/** |
 | 22 | WPK-011 Currencies | L | doing | be9112f | packages/engines/lib/src/fx/**, app/lib/rates/**, app/lib/ui/rates/** |
 | 23 | WPK-013 Search, reconciling, cash, money expected back | L | doing | c30178f | packages/store/**, app/lib/ui/accounts/** |
+| 24 | WPK-014 File import and the duplicate guard | L | doing | 267bc6c | packages/engines/lib/src/imports/**, packages/store/** |
 <!-- /progress-block -->
 
-Rows 15 to 21 are built and their acceptance tests pass on the build server. Rows 22 and 23 are built in part: what
+Rows 15 to 21 are built and their acceptance tests pass on the build server. Rows 22 to 24 are built in part: what
 they still lack is in the Handoff. They stay "doing" because 07 §2 calls a
 package done only when the user has used it on a real phone, and because of what "Needs input" lists.
 
@@ -320,8 +324,12 @@ iPhone before step 1 ends (`DCN-029`).
   what it can see there and says so, or it is left red until the emulator is repaired. The first may meet a fourth reader.
 - **A real export of a bank**, CSV or Excel, kept in `samples/` and never committed: the reading of files is built on invented
   ones, and each bank has its own habits.
-- **An import undone after one of its entries was edited.** Planned: the undo puts back what the import wrote and nobody changed
-  since; what the user typed afterwards stays. The other way is to refuse the undo, or to put everything back.
+- **An import undone after one of its entries was edited** (built 2026-12-26, `ENG-015` rule 5 and 6, new wording to ratify). The
+  undo puts back what the import wrote and nobody changed since; what the user typed afterwards stays. The amount, its rate and
+  its parts go back together, and parts divided again since keep their shares. A purchase that waited for a rate and was divided
+  since keeps the bank's amount, for without a rate there is nothing to divide. What a statement confirmed is asked about first and
+  keeps its amount, unless the user deleted the entry: then nothing is asked. An entry that a later import completed too stays as
+  the later one wrote it. The other way is to refuse the undo, or to put everything back.
 - **A bank line for a purchase that still waits for a rate.** By `ENG-006` rule 3 only an estimate can take the bank's amount, so
   the line would become a second entry. The other way is to let the bank's amount settle a purchase that waits, when its
   original amount is the same. Until this is ruled, the app asks about each such line.
@@ -508,9 +516,15 @@ whether the difference is in view above the button at text size 2.0: on the page
    over what the user deleted, marked, and leaves out what an undone import created; a merge writes the hash of the line.
    One side of a transfer, a fee and the adjustment of a count are handed over like any entry of the account, the first two
    marked as not alone. `StatementLine.original` serves the guard only and is never written on a new line (see "Needs input").
-3. *The store*: `import_profile`, `import_batch`, `import_merge`, version 3, one write for each import, undo, and imports in the
-   replay with a fee, a transfer, a count, a confirmed entry and a repayment among the rows. An estimate that an undo brings back
-   follows its rate again in the same write. `ENG-015` enters `tool/built_engines.txt` here: its vector 5 needs the store.
+3. *The store* — **built 2026-12-26** in `packages/store/lib/src/repositories/import_repository.dart` and
+   `import_profile_repository.dart`: three tables, version 3, one write for each import and one for its undo. The guard runs again
+   inside the write, so what the user was shown and what is written are the same (`LedgerMoved` otherwise). Two imports that
+   completed the same entry are linked by `previous_id`, not by the clock. The replay plays imports and undos on fees, transfers,
+   confirmed entries and entries of an earlier file. 10,000 lines, half of them completing an entry: 2.4 s to write, 0.9 s to undo
+   on the PC, in a database in memory and not encrypted: a phone is slower, by how much is not known. `ENG-006` is in `tool/built_engines.txt`; `ENG-015` waits for its Excel reader (see "Needs input").
+   To know until the next slices: both sides of a transfer found in two files count as spending and income until they are
+   linked (3b); undoing an import also removes lines that a later file only recognised, so the history page warns about it.
+   3b, still in WPK-014: two rows that are one transfer (`LED-005` 2, 3), "always call it so" (`LED-007` 1).
 4. *The screens* (`SCR-011`): pick a file, map its columns, preview, history and undo; "looks like a duplicate" on a typed entry.
 
 Excel files for the tests are written by LibreOffice, not by hand: a file made by the author of the reader shares its errors.

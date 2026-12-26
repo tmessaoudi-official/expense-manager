@@ -321,7 +321,7 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
 ### ENG-015 — Import parsing
 - **Phase:** MVP-1
 - **Basis:** account currency
-- **Data:** `ImportProfile`, `ImportBatch`, `Transaction.import_batch_id`
+- **Data:** `ImportProfile`, `ImportBatch`, `ImportMerge`, `Transaction.import_batch_id`
 - **Inputs:** a CSV or Excel (`.xlsx`) file of one account's movements and an `ImportProfile`, or none on first
   use. OFX and QIF join the same pipeline in v1.
 - **Outputs:** a preview of parsed lines with date, amount, label, reference and balance, each marked new, merge or
@@ -339,8 +339,13 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      out whether the file writes it with a minus or not; one written the other way round from the others is listed
      as unreadable.
   4. Nothing is written until the user confirms the preview. The whole import is one database transaction.
-  5. Undoing a batch soft-deletes exactly the transactions it created and reverts the ones it merged into.
-  6. The same file (same `file_sha256`) is refused with the date it was first imported.
+  5. Undoing a batch soft-deletes exactly the transactions it created and reverts the ones it merged into. What the
+     user changed since in one of those stays: the amount, its rate and its splits go back together, each other
+     value alone. An estimate that comes back follows its rate again. When a statement confirmed something of the
+     batch meanwhile, the undo asks first, as a deletion does, and what is confirmed keeps its amount; it does not
+     ask about a transaction the user deleted. A transaction that a later import completed too stays as that one
+     wrote it, and undoing the later one then gives back what was there before both.
+  6. The same file (same `file_sha256`) is refused with the date it was first imported, unless that import was undone.
   7. A line that cannot be parsed is listed with its line number; the rest of the file is still importable.
   8. An Excel file is read from its first sheet that has a header row. A date cell becomes a calendar date,
      in the 1900 date system or the 1904 one when the file says so. A number cell is read from its stored text

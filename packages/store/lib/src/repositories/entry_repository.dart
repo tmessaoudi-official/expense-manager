@@ -257,13 +257,25 @@ final class EntryRepository {
     String id,
     Change change, {
     bool evenReconciled = false,
+  }) => deleteAll([id], change, evenReconciled: evenReconciled);
+
+  /// [delete] for each of [ids], or for none.
+  Future<void> deleteAll(
+    List<String> ids,
+    Change change, {
+    bool evenReconciled = false,
   }) => _db.transaction(() async {
-    final row = await _live(id);
-    if (row == null) return;
-    if (!evenReconciled && await _isOnStatement([id])) {
+    final rows = await _in(
+      ids,
+      (some) => (_db.select(
+        _rows,
+      )..where((row) => row.id.isIn(some) & row.deletedAt.isNull())).get(),
+    );
+    if (!evenReconciled &&
+        await _isOnStatement([for (final row in rows) row.id])) {
       throw const EntryReconciled();
     }
-    await _mark(row, was: null, becomes: change.at, at: change.at);
+    await _mark(rows, was: null, becomes: change.at, at: change.at);
   });
 
   /// Undoes a [delete], and only what it hid.
@@ -271,17 +283,38 @@ final class EntryRepository {
     final query = _db.select(_rows)..where((row) => row.id.equals(id));
     final row = await query.getSingleOrNull();
     if (row?.deletedAt == null) return;
-    await _mark(row!, was: row.deletedAt, becomes: null, at: change.at);
+    await _mark([row!], was: row.deletedAt, becomes: null, at: change.at);
     await Settling(_db, change).entries([id]);
   });
 
   Future<void> _mark(
-    TransactionRow row, {
+    List<TransactionRow> rows, {
     required DateTime? was,
     required DateTime? becomes,
     required DateTime at,
   }) async {
-    final legs = [row.id, ?row.transferPeerId];
+    for (var i = 0; i < rows.length; i += _some) {
+      await _markSome(
+        rows.skip(i).take(_some),
+        was: was,
+        becomes: becomes,
+        at: at,
+      );
+    }
+  }
+
+  /// So few that SQLite takes them with their other sides and their fees.
+  static const int _some = _most ~/ 2;
+
+  Future<void> _markSome(
+    Iterable<TransactionRow> rows, {
+    required DateTime? was,
+    required DateTime? becomes,
+    required DateTime at,
+  }) async {
+    final legs = [
+      for (final row in rows) ...[row.id, ?row.transferPeerId],
+    ];
     final fees = await _db.feesUnder(legs, was: was);
     await (_db.update(_db.conversionTable)..where(
           (other) =>
