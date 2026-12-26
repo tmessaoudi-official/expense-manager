@@ -250,12 +250,12 @@ void main() {
           await open(folder, vault, opener: Opener.background) as StoreOpened;
       await Future.wait([
         for (var i = 0; i < 20; i++) ...[
-          app.store.settings.write('app.$i', '$i', now: now),
-          task.store.settings.write('task.$i', '$i', now: now),
+          app.store.settings.write(SettingKey.lastAccount, '$i', now: now),
+          task.store.settings.write(SettingKey.lastCurrency, '$i', now: now),
         ],
       ]);
-      expect(await app.store.settings.read('task.19'), '19');
-      expect(await task.store.settings.read('app.19'), '19');
+      expect(await app.store.settings.read(SettingKey.lastCurrency), '19');
+      expect(await task.store.settings.read(SettingKey.lastAccount), '19');
     });
 
     test('leaves an older ledger to the app', () async {

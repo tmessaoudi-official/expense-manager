@@ -11,10 +11,6 @@ final class HealthRepository {
 
   final StoreDatabase _db;
 
-  /// The day of the last look, and how much it found.
-  static const _day = 'health.checked_on';
-  static const _count = 'health.breaches';
-
   /// Everything that is wrong now.
   Future<List<Breach>> check() => _db.transaction(() async {
     // All in one: a change between two readings would look like a breach.
@@ -102,8 +98,10 @@ final class HealthRepository {
           splits.transactionId.equalsExp(table.id) & splits.deletedAt.isNull(),
         ),
     );
-    final converted = _db.selectOnly(conversions)
-      ..addColumns([conversions.legOutId])
+    JoinedSelectStatement<HasResultSet, Object?> ends(
+      GeneratedColumn<String> leg,
+    ) => _db.selectOnly(conversions)
+      ..addColumns([leg])
       ..where(conversions.deletedAt.isNull());
     return _db.selectOnly(table).join([
         leftOuterJoin(
@@ -122,7 +120,8 @@ final class HealthRepository {
                     coalesce([ofParts, const Constant(0)])
                         .equalsExp(table.amountMinor)
                         .not()) |
-            table.id.isInQuery(converted),
+            table.id.isInQuery(ends(conversions.legOutId)) |
+            table.id.isInQuery(ends(conversions.legInId)),
       );
   }
 
@@ -133,18 +132,27 @@ final class HealthRepository {
   /// read for it.
   Stream<List<Breach>> watchFound() =>
       _db.watching({..._read, _db.settingTable}, () async {
-        final found = await SettingRepository(_db).read(_count);
+        final found = await SettingRepository(_db).read(SettingKey.healthCount);
         return found == null || found == '0' ? const [] : await check();
       });
 
   /// Looks at the ledger when that was not done today. True when it was now.
   Future<bool> checkOnceADay(Change change) => _db.transaction(() async {
     final settings = SettingRepository(_db);
-    if (await settings.read(_day) == '${change.today}') return false;
-    final found = await check();
-    await settings.write(_day, '${change.today}', now: change.at);
-    await settings.write(_count, '${found.length}', now: change.at);
+    final day = await settings.read(SettingKey.healthDay);
+    if (day == '${change.today}') return false;
+    await look(change);
     return true;
+  });
+
+  /// Everything that is wrong now, kept as the result of the day.
+  Future<List<Breach>> look(Change change) => _db.transaction(() async {
+    final settings = SettingRepository(_db);
+    final found = await check();
+    final now = change.at;
+    await settings.write(SettingKey.healthDay, '${change.today}', now: now);
+    await settings.write(SettingKey.healthCount, '${found.length}', now: now);
+    return found;
   });
 
   Set<TableInfo<Table, Object?>> get _read => {

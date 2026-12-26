@@ -57,6 +57,8 @@ final _known = [
   RegExp(r'^packages/engines/data/(currencies\.(json|sha256)|LICENSE-CLDR)$'),
   RegExp(r'^packages/store/drift_schemas/drift_schema_v\d+\.json$'),
   RegExp(r'^packages/store/test/ledgers/v\d+\.sql$'),
+  // By name: any other backup could be the user's own.
+  RegExp(r'^app/test/backup/(version_\d+|by_python)\.backup$'),
 ];
 
 /// Why [path] may not be committed, or null when it may. [bytes] is the start

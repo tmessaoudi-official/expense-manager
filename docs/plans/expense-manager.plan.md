@@ -192,6 +192,9 @@
 - [2026-12-26 11:06] ASSUMED (review): A broken row hides nothing else: a leg that lost the other is shown and saved as an entry, and an amount in another currency than its account counts for nothing and marks the balance incomplete — because a test showed one such row made every transaction or every balance unreadable, and then nobody can mend it. Alternatives: refuse to show the ledger at all until it is mended.
 - [2026-12-26 11:06] ASSUMED (review): The ledger check looks at invariants 1, 2, 3, 6 and 7 (ENG-014 rule 2 reworded) — because 4 and 5 are about the past, which rows at rest do not hold; advisor() asked for it on 2026-12-26. Alternatives: keep a history of currencies and amounts only to check them.
 - [2026-12-26 11:31] ASSUMED (review): A purchase divided before its day changed to one without a rate keeps its parts, each at 0 (02 §1.3 invariant 6 reworded: it said a single split) — because the parts hold the shares the user typed, joining them would destroy these, and advisor() agreed on 2026-12-26. Alternatives: join the parts into one while it waits; refuse to move such a purchase to a day without a rate.
+- [2026-12-26 12:30] ASSUMED (review): A backup carries the language, the combined total, the last account and the last currency; an entry half typed and the result of the look at the ledger stay on the phone — because the first are choices, the others hold for this phone or another ledger only; advisor() agreed on 2026-12-26. Alternatives: carry every setting; carry none.
+- [2026-12-26 12:30] ASSUMED (review): The passphrase of a backup becomes bytes as it was typed, and the header names that rule (utf-8-as-typed) — because Dart has no normaliser built in, and a named rule can change without breaking old files; advisor() agreed on 2026-12-26. Alternatives: add a package that makes two ways to type one accent the same.
+- [2026-12-26 12:30] AGREED: Stop building: finish what is in progress, commit and push everything, the bank file reader and its three invented Excel files included, download the APK to this PC, then stop. The three files were searched on 2026-12-26 after this answer: no name, path or address in them.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -297,7 +300,7 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 | 23 | WPK-013 Search, reconciling, cash, money expected back | L | doing | c30178f | packages/store/**, app/lib/ui/accounts/** |
 | 24 | WPK-014 File import and the duplicate guard | L | doing | f119dda | packages/engines/lib/src/imports/**, packages/store/** |
 | 25 | WPK-016 Categorisation, category words, starter list | L | doing | a6b30a0 | packages/engines/lib/src/categories/**, app/lib/ui/entry/** |
-| 26 | WPK-018 Trust core and export | L | doing | a6b30a0 | packages/engines/lib/src/ledger/ledger_check.dart, app/lib/** |
+| 26 | WPK-018 Trust core and export | L | doing | affbee2 | packages/engines/lib/src/ledger/ledger_check.dart, app/lib/** |
 <!-- /progress-block -->
 
 Rows 15 to 21 are built and their acceptance tests pass on the build server. Rows 22 to 26 are built in part: what
@@ -334,10 +337,8 @@ iPhone before step 1 ends (`DCN-029`).
 - **Money that comes back in part.** A purchase has one repayment, as the data model says. When the health insurance pays
   70 % and the mutuelle the rest, only one of the two can be linked, and the purchase then counts as repaid, with the
   difference said. The other way is several repayments for one purchase, still expected back until they add up.
-- **Three Excel files to look at before they are public**: `app/test/fixtures/statement_1900.xlsx`, `statement_1904.xlsx` and
-  `statement_old.xls`, written by LibreOffice on this PC from invented rows. The search for a login name or a path inside
-  them was refused on 2026-12-26 by the permission engine, which asks for a human. Until then they, `app/lib/imports/`,
-  `app/test/imports/` and `.claude/rules/expertise-bank-files.md` stay on this PC, uncommitted.
+- **The passphrase of a backup** (slice 3 of `WPK-018`, the screen). The least length it may have; and what is said about a space typed
+  at its end, which a keyboard adds by itself: today the passphrase counts exactly as typed, and only an empty one is refused.
 - **`ENG-015` rules 2 and 3, new wording to ratify** (2026-12-26): a file that does not settle the order of its dates, its
   decimal mark or which way the money went is asked about; a debit written the other way round from the others is unreadable.
 - **A bank file with a column "Sens" (D or C)**: the amounts have no sign and another column says it. The list of columns in
@@ -503,6 +504,10 @@ The round before the certificate of this step is still to run, on the statement 
 
 ### Handoff — resume here (written 2026-12-22, brought up to date 2026-12-23, cloud session)
 
+**Stopped on 2026-12-26 at the user's request** ("no new features, just finish what is in progress"). Nothing is half done: slices 1 and
+2 of `WPK-018` and the reader of bank files are in. They test the APK next; their remarks come first. Then slice 3 of `WPK-018`
+(restore and its screen), slice 4 of `WPK-014` (the screens of the import), and the points of "Needs input".
+
 **What exists.** The three packages of 06 §4. `packages/engines`: money, the currency table generated from CLDR,
 display (`FND-005`), the amount reader (`ENG-004`), conversion (`ENG-002`), balances (`ENG-001`), what an entry is and
 why it is refused, the starting categories. `packages/store`: 19 of the 44 tables, opening with its start-up states,
@@ -649,6 +654,12 @@ whether the difference is in view above the button at text size 2.0: on the page
    Slice 2 looks at the ledger before each backup: keep that result too.
 2. *The backup file* (06 §9), without a screen: rows as lines per table, zip, sealed blocks, Argon2id off the main thread; read back
    into a new database. A test holds the list of the tables inside and outside; known answers; blocks moved, repeated, cut.
+   **Built 2026-12-26, no screen uses it yet.** `store.backup.read` looks at the ledger, keeps that result and refuses on a breach of 1, 2
+   or 3; `store.backup.fill` fills a new database or writes nothing, and gives what does not hold together. `app/lib/backup/` seals and
+   opens, and opens again what it wrote before giving it. Two files are kept beside the tests and never made again: one by the app, one by
+   `tools/backup_file.py` on libsodium, which also opens those of the app. They freeze version 5 of the tables: the next version needs
+   a step in `BackupRepository.fill`. The random histories leave their ledger and go on in the restored one. On this PC, 20,000 entries:
+   about a second to read, half a second to seal, one to two to fill; the key takes a third of a second. No phone was measured: do it in slice 3.
 3. *Restore*: the swap with its marker, killed at each step; the recovery screen offers it; `SCR-023` without the export; the reminder.
 4. *Lock and privacy* (`TRU-001`, `TRU-004`, `SCR-024`): PIN as a slow hash, waits, fingerprint, delay, covered task switcher, hidden amounts.
 5. *Export* (`ENG-028`, `TRU-003`): CSV, Excel, JSON, filters. Reading it back (vectors 2 to 5) needs `CAP-012` of `WPK-015`.

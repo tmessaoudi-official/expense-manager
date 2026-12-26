@@ -109,7 +109,7 @@ void main() {
       within: const Duration(milliseconds: 200),
     );
     await inTheApp((store) async {
-      expect(await store.settings.read('health.checked_on'), '2026-12-22');
+      expect(await store.settings.read(SettingKey.healthDay), '2026-12-22');
     });
   });
 

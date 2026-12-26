@@ -1,26 +1,61 @@
 import 'package:store/src/database.dart';
 
+/// Everything that is kept as a preference.
+enum SettingKey {
+  language('language', travels: true),
+
+  /// Whether the accounts are also shown in the common currency.
+  accountsCombined('accounts.combined', travels: true),
+  lastAccount('entry.account', travels: true),
+  lastCurrency('entry.currency', travels: true),
+
+  /// An entry half typed.
+  draft('entry.draft', travels: false),
+
+  /// The day of the last look at the ledger, and how much it found.
+  healthDay('health.checked_on', travels: false),
+  healthCount('health.breaches', travels: false);
+
+  new(this.key, {required this.travels});
+
+  final String key;
+
+  /// Whether it goes into a backup (06-architecture.md §9). What only holds for
+  /// this phone, or would tell of another ledger, stays.
+  final bool travels;
+
+  static final Map<String, SettingKey> _byKey = {
+    for (final one in values) one.key: one,
+  };
+
+  /// Null for one that another version kept.
+  static SettingKey? of(String key) => _byKey[key];
+}
+
 /// Preferences of this phone, as text under a key.
 final class SettingRepository {
   const new(this._db);
 
   final StoreDatabase _db;
 
-  Future<String?> read(String key) async {
+  Future<String?> read(SettingKey key) async {
     final query = _db.select(_db.settingTable)
-      ..where((row) => row.key.equals(key));
+      ..where((row) => row.key.equals(key.key));
     return (await query.getSingleOrNull())?.value;
   }
 
   /// All preferences, again after each change.
-  Stream<Map<String, String>> watchAll() => _db
+  Stream<Map<SettingKey, String>> watchAll() => _db
       .select(_db.settingTable)
       .watch()
-      .map((rows) => {for (final row in rows) row.key: row.value});
-
-  Future<void> write(String key, String value, {required DateTime now}) => _db
-      .into(_db.settingTable)
-      .insertOnConflictUpdate(
-        SettingRow(key: key, value: value, updatedAt: now),
+      .map(
+        (rows) => {for (final row in rows) ?SettingKey.of(row.key): row.value},
       );
+
+  Future<void> write(SettingKey key, String value, {required DateTime now}) =>
+      _db
+          .into(_db.settingTable)
+          .insertOnConflictUpdate(
+            SettingRow(key: key.key, value: value, updatedAt: now),
+          );
 }

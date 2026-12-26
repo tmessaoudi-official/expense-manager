@@ -302,9 +302,9 @@ Future<void> replay(int seed) async {
     'filled': 0,
     'taken back': 0,
   };
-  final db = StoreDatabase(memory());
-  addTearDown(db.close);
-  final store = Store(db);
+  var db = StoreDatabase(memory());
+  addTearDown(() => db.close());
+  var store = Store(db);
   await store.identity.createOwner(owner, changeAt(0));
   Day d(int n) => Day(2026, 12, n);
   final codes = <String, String>{}; // account -> currency
@@ -2264,6 +2264,28 @@ Future<void> replay(int seed) async {
     looks[ids.isEmpty] = looks[ids.isEmpty]! + 1;
   }
 
+  /// Out of the ledger and into a new one, where the history goes on: what a
+  /// restore loses is missed by what comes after.
+  Future<void> moveOut() async {
+    Future<Map<String, List<Object?>>> rows() async => {
+      for (final table in db.allTables)
+        if (table.actualTableName != 'setting')
+          table.actualTableName: [
+            for (final row in await db.select(table).get()) '$row',
+          ],
+    };
+    final before = await rows();
+    final (rows: ledger, blocking: _) = await store.backup.read(
+      changeAt(minute++),
+    );
+    final emptied = db;
+    db = StoreDatabase(memory());
+    store = Store(db);
+    expect(await store.backup.fill(ledger!), isEmpty);
+    await emptied.close();
+    expect(await rows(), before, reason: 'seed $seed');
+  }
+
   Future<void> deep() async {
     Future<List<QueryRow>> q(String sql) => db.customSelect(sql).get();
     expect(
@@ -2527,6 +2549,7 @@ Future<void> replay(int seed) async {
       await check([for (var n = 1; n <= 22; n++) n]);
       await deep();
       await yardsticks();
+      await moveOut();
     }
   }
   await yardsticks();

@@ -87,18 +87,21 @@ void main() {
     final paris = await account('Paris');
     Future<void> both({required bool fails}) => store.together(() async {
       await store.entries.save([spend(paris, -900)], changeAt(2));
-      await store.settings.write('entry.draft', '', now: DateTime.utc(2026));
+      await store.settings.write(SettingKey.draft, '', now: DateTime.utc(2026));
       if (fails) throw StateError('stopped');
     });
     Future<int> count() async =>
         (await store.entries.watchLatest(limit: 9).first).length;
     await expectLater(both(fails: true), throwsStateError);
     expect(
-      (await count(), await store.settings.read('entry.draft')),
+      (await count(), await store.settings.read(SettingKey.draft)),
       (0, null),
     );
     await both(fails: false);
-    expect((await count(), await store.settings.read('entry.draft')), (1, ''));
+    expect(
+      (await count(), await store.settings.read(SettingKey.draft)),
+      (1, ''),
+    );
   });
 
   test('the country of a purchase is kept when it is not the one of its '

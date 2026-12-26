@@ -15,39 +15,39 @@ final entryMemoryProvider = Provider<EntryMemory>(
 final class EntryMemory {
   const new(this._settings, this._clock);
 
-  static const _draft = 'entry.draft';
-  static const _account = 'entry.account';
-  static const _currency = 'entry.currency';
-
   final SettingRepository _settings;
   final DateTime Function() _clock;
 
-  Future<EntryForm?> draft() async =>
-      EntryForm.read(await _settings.read(_draft), today: dayOf(_clock()));
+  Future<EntryForm?> draft() async => EntryForm.read(
+    await _settings.read(SettingKey.draft),
+    today: dayOf(_clock()),
+  );
 
   /// Keeps what is typed so far. An empty form keeps nothing.
-  Future<void> keep(EntryForm form) =>
-      _write(_draft, form.isEmpty ? '' : form.toDraft(today: dayOf(_clock())));
+  Future<void> keep(EntryForm form) => _write(
+    SettingKey.draft,
+    form.isEmpty ? '' : form.toDraft(today: dayOf(_clock())),
+  );
 
-  Future<void> forget() => _write(_draft, '');
+  Future<void> forget() => _write(SettingKey.draft, '');
 
   /// An empty form that starts where the last entry was made.
   Future<EntryForm> start() async => EntryForm(
     kind: EntryKind.expense,
-    accountId: await _settings.read(_account),
-    currency: switch (await _settings.read(_currency)) {
+    accountId: await _settings.read(SettingKey.lastAccount),
+    currency: switch (await _settings.read(SettingKey.lastCurrency)) {
       null || '' => null,
       final code => Currency.of(code),
     },
   );
 
   Future<void> rememberUse(EntryForm form) async {
-    await _write(_account, form.accountId!);
+    await _write(SettingKey.lastAccount, form.accountId!);
     if (form.kind != EntryKind.transfer) {
-      await _write(_currency, form.currency?.code ?? '');
+      await _write(SettingKey.lastCurrency, form.currency?.code ?? '');
     }
   }
 
-  Future<void> _write(String key, String value) =>
+  Future<void> _write(SettingKey key, String value) =>
       _settings.write(key, value, now: _clock().toUtc());
 }

@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:expense_manager/start/start.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:store/store.dart';
 
 /// The language of the interface, a preference of this phone (`FND-008`).
 enum Language {
@@ -14,8 +15,6 @@ enum Language {
   /// Null to follow the phone.
   final Locale? locale;
 
-  static const settingKey = 'language';
-
   static Language ofSetting(String? value) => values.firstWhere(
     (language) => language.name == value,
     orElse: () => system,
@@ -27,7 +26,7 @@ final languageProvider = StreamProvider<Language>(
       .watch(storeProvider)
       .settings
       .watchAll()
-      .map((all) => Language.ofSetting(all[Language.settingKey])),
+      .map((all) => Language.ofSetting(all[SettingKey.language])),
 );
 
 /// Saves a choice. The screens follow [languageProvider].
@@ -37,7 +36,7 @@ final saveLanguageProvider = Provider<Future<void> Function(Language)>(
           .read(storeProvider)
           .settings
           .write(
-            Language.settingKey,
+            SettingKey.language,
             language.name,
             now: DateTime.now().toUtc(),
           ),

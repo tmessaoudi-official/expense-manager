@@ -179,16 +179,16 @@ void main() {
       settings.watchAll(),
       emitsInOrder([
         isEmpty,
-        {'theme': 'dark'},
-        {'theme': 'light'},
+        {SettingKey.language: 'dark'},
+        {SettingKey.language: 'light'},
       ]),
     );
     await pumpEventQueue();
-    await settings.write('theme', 'dark', now: now);
+    await settings.write(SettingKey.language, 'dark', now: now);
     await pumpEventQueue();
-    await settings.write('theme', 'light', now: now);
+    await settings.write(SettingKey.language, 'light', now: now);
     await seen;
-    expect(await settings.read('theme'), 'light');
-    expect(await settings.read('other'), isNull);
+    expect(await settings.read(SettingKey.language), 'light');
+    expect(await settings.read(SettingKey.draft), isNull);
   });
 }

@@ -17,6 +17,12 @@ void main() {
     );
   });
 
+  test('what is no object is refused', () {
+    for (final json in ['[1]', 'null', '7', '"a"', '']) {
+      expect(() => readWholeJson(json), throwsFormatException, reason: json);
+    }
+  });
+
   test('any other number is refused', () {
     for (final number in ['1.5', '14.0', '1e3', '9223372036854775808']) {
       expect(

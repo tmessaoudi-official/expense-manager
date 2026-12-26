@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart' show TableUpdate;
 import 'package:store/src/database.dart';
 import 'package:store/src/repositories/account_repository.dart';
+import 'package:store/src/repositories/backup_repository.dart';
 import 'package:store/src/repositories/category_repository.dart';
 import 'package:store/src/repositories/count_repository.dart';
 import 'package:store/src/repositories/entry_repository.dart';
@@ -36,6 +37,7 @@ final class Store {
   late final ImportProfileRepository profiles = ImportProfileRepository(_db);
   late final RateRepository rates = RateRepository(_db);
   late final HealthRepository health = HealthRepository(_db);
+  late final BackupRepository backup = BackupRepository(_db);
 
   /// Runs [writes] as one: all of them are kept, or none.
   Future<T> together<T>(Future<T> Function() writes) => _db.transaction(writes);

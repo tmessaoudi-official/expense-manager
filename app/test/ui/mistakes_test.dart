@@ -300,7 +300,7 @@ void main() {
       await type(tester, '9');
       await letLedgerWork(tester);
       Future<String?> draft() =>
-          readLedger(tester, store.settings.read('entry.draft'));
+          readLedger(tester, store.settings.read(SettingKey.draft));
       expect(await draft(), isNotEmpty);
       expect(isInOne, isNot(contains(true)));
       await save(tester);
@@ -319,7 +319,7 @@ void main() {
       final other = Completer<void>();
       unawaited(
         store.together(() async {
-          await store.settings.write('a', 'b', now: testNow);
+          await store.settings.write(SettingKey.lastCurrency, '', now: testNow);
           await other.future;
         }),
       );
@@ -330,7 +330,10 @@ void main() {
       other.complete();
       await letLedgerWork(tester);
       await tester.pumpAndSettle();
-      expect(await readLedger(tester, store.settings.read('entry.draft')), '');
+      expect(
+        await readLedger(tester, store.settings.read(SettingKey.draft)),
+        '',
+      );
       expect(
         (await newest<Payment>(tester, store)).amount,
         Money(-900, Currency.of('EUR')),
@@ -350,7 +353,10 @@ void main() {
       await tester.tap(find.text('Enregistrer'));
       await letLedgerWork(tester);
       await tester.pumpAndSettle();
-      expect(await readLedger(tester, store.settings.read('entry.draft')), '');
+      expect(
+        await readLedger(tester, store.settings.read(SettingKey.draft)),
+        '',
+      );
       expect(await entries(tester, store), hasLength(before + 1));
     });
 
@@ -366,7 +372,7 @@ void main() {
       final other = Completer<void>();
       unawaited(
         store.together(() async {
-          await store.settings.write('a', 'b', now: testNow);
+          await store.settings.write(SettingKey.lastCurrency, '', now: testNow);
           await other.future;
           final categories = await store.categories.watch().first;
           String of(String key) =>
@@ -388,7 +394,7 @@ void main() {
       await letLedgerWork(tester);
       expect(find.text('Enregistrer'), findsOneWidget);
       expect(
-        await readLedger(tester, store.settings.read('entry.draft')),
+        await readLedger(tester, store.settings.read(SettingKey.draft)),
         contains('"95"'),
       );
     });

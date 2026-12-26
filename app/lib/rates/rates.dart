@@ -55,7 +55,7 @@ final oldestWaitingProvider = FutureProvider.autoDispose
     );
 
 /// Preferences of this phone.
-final settingsProvider = StreamProvider<Map<String, String>>(
+final settingsProvider = StreamProvider<Map<SettingKey, String>>(
   (ref) => ref.watch(storeProvider).settings.watchAll(),
   retry: (_, _) => null,
 );
@@ -63,15 +63,15 @@ final settingsProvider = StreamProvider<Map<String, String>>(
 /// Whether the accounts are also shown in the common currency. Off until it is
 /// asked for (`CUR-001`).
 final seesAllInOneProvider = Provider<bool>(
-  (ref) => ref.watch(settingsProvider).value?[_allInOne] == 'yes',
+  (ref) =>
+      ref.watch(settingsProvider).value?[SettingKey.accountsCombined] == 'yes',
 );
-const _allInOne = 'accounts.combined';
 
 Future<void> showAllInOne(WidgetRef ref, {required bool isOn}) => ref
     .read(storeProvider)
     .settings
     .write(
-      _allInOne,
+      SettingKey.accountsCombined,
       isOn ? 'yes' : 'no',
       now: ref.read(clockProvider)().toUtc(),
     );

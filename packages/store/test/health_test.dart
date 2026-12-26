@@ -162,6 +162,15 @@ void main() {
       expect(await _found(), ['2 shop', '2 out']);
     });
 
+    test('a conversion into an entry that is right in itself', () async {
+      await _break('UPDATE conversion SET leg_in_id = ?', [_shop]);
+      await _break(
+        'UPDATE "transaction" SET deleted_at = 1 '
+        'WHERE transfer_peer_id IS NOT NULL',
+      );
+      expect(await _found(), ['3 out shop']);
+    });
+
     test('a conversion of an entry that is none', () async {
       await _break('UPDATE conversion SET leg_out_id = ?', [_shop]);
       expect(await _found(), ['3 out into', '3 shop into']);
@@ -353,7 +362,7 @@ void main() {
   });
 
   group('once a day', () {
-    Future<String?> kept() => _store.settings.read('health.checked_on');
+    Future<String?> kept() => _store.settings.read(SettingKey.healthDay);
 
     test('it is looked at, and the day is kept', () async {
       expect(await kept(), isNull);

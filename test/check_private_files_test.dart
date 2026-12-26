@@ -50,6 +50,18 @@ void main() {
     }
   });
 
+  test('accepts the backups the tests open, and no other', () {
+    expect(checkFile('app/test/backup/version_5.backup', _text('{')), isNull);
+    expect(checkFile('app/test/backup/by_python.backup', _text('{')), isNull);
+    for (final name in [
+      'app/test/backup/mine.backup',
+      'app/test/fixtures.backup',
+      'version_5.backup',
+    ]) {
+      expect(checkFile(name, _text('{')), isNotNull, reason: name);
+    }
+  });
+
   test('a folder that only looks like a listed one is refused', () {
     for (final name in [
       'test/fixtures.png',

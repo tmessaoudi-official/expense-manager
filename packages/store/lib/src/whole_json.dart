@@ -2,9 +2,12 @@ import 'dart:convert';
 
 /// Reads what the store wrote as JSON in one of its own columns. A number that
 /// is not whole is refused: an amount never goes through floating point
-/// (`FND-002`).
+/// (`FND-002`), and so is what is no object.
 Map<String, Object?> readWholeJson(String json) =>
-    jsonDecode(json, reviver: _whole) as Map<String, Object?>;
+    switch (jsonDecode(json, reviver: _whole)) {
+      final Map<String, Object?> object => object,
+      _ => throw const FormatException('no object'),
+    };
 
 /// A set of texts kept in one column.
 Set<String> readTexts(String? json) => json == null

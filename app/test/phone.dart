@@ -94,7 +94,7 @@ Future<Store> showApp(
   if (store == null) addTearDown(opened.close);
   // In real time: opening it waits for more than the clock of a test.
   await tester.runAsync(() async {
-    await opened.settings.read('');
+    await opened.settings.read(SettingKey.language);
     await ledger?.call(opened);
   });
 

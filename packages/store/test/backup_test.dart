@@ -1,0 +1,341 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/native.dart';
+import 'package:sqlite3/sqlite3.dart';
+import 'package:store/src/database.dart';
+import 'package:store/src/opening/cipher.dart';
+import 'package:store/src/opening/functions.dart';
+import 'package:store/store.dart';
+import 'package:test/test.dart';
+
+import 'ledger.dart';
+
+/// The ledger as rows, out and back (06-architecture.md §9).
+void main() {
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+  late Database raw;
+  late StoreDatabase db;
+  late Store store;
+
+  Future<StoreDatabase> empty() async {
+    final db = StoreDatabase(memory());
+    addTearDown(db.close);
+    return db;
+  }
+
+  /// Every row of [db] that a backup holds, as SQLite gives it.
+  Future<Map<String, List<Object?>>> all(StoreDatabase db) async => {
+    for (final table in BackupRepository.carried)
+      table: [
+        for (final row
+            in await db
+                .customSelect('SELECT * FROM "$table" ORDER BY rowid')
+                .get())
+          if (table != 'setting' || SettingKey.of(row.read('key'))!.travels)
+            row.data,
+      ],
+  };
+
+  Future<LedgerRows> out() async =>
+      (await store.backup.read(changeAt(5))).rows!;
+
+  LedgerRows having(LedgerRows rows, String table, String lines) => (
+    version: rows.version,
+    tables: {...rows.tables, table: utf8.encode(lines)},
+  );
+
+  String lines(LedgerRows rows, String table) =>
+      utf8.decode(rows.tables[table]!);
+
+  Matcher refused(LoadProblem problem, [String? table]) => throwsA(
+    isA<RowsRefused>()
+        .having((it) => it.problem, 'problem', problem)
+        .having((it) => it.table, 'table', table),
+  );
+
+  /// Each table with two rows and each column once with a value, once without.
+  setUp(() async {
+    raw = sqlite3.openInMemory();
+    installFunctions(raw);
+    db = StoreDatabase(NativeDatabase.opened(raw));
+    addTearDown(db.close);
+    store = Store(db);
+    await store.settings.write(SettingKey.language, 'french', now: now);
+    raw.execute('PRAGMA foreign_keys = OFF');
+    for (final table in BackupRepository.leftOut) {
+      raw.execute('DELETE FROM "$table"');
+    }
+    raw
+      ..execute(
+        File('test/ledgers/v${db.schemaVersion}.sql').readAsStringSync(),
+      )
+      ..execute("DELETE FROM setting WHERE key = 'privacy.hide_amounts'")
+      // Rows made for the columns: some do not add up.
+      ..execute(
+        'UPDATE "transaction" SET deleted_at = 7 WHERE substr(id, 35) '
+        "IN ('60', '62', '63', '64')",
+      );
+  });
+
+  test('each table is in a backup, or left out of it on purpose', () {
+    const carried = BackupRepository.carried;
+    const leftOut = BackupRepository.leftOut;
+    expect(carried.intersection(leftOut), isEmpty);
+    expect(
+      {...carried, ...leftOut},
+      {for (final table in db.allTables) table.actualTableName},
+    );
+  });
+
+  test('all rows come back as they were, deleted ones too', () async {
+    final before = await all(db);
+    expect(before.values, everyElement(isNotEmpty));
+    final other = await empty();
+    await Store(other).backup.fill(await out());
+    expect(await all(other), before);
+  });
+
+  test('more rows than are read at a time all come back, in order', () async {
+    raw.execute('''
+      WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n
+        WHERE i < 2500)
+      INSERT INTO tag (household_id, id, created_at, updated_at, name)
+      SELECT (SELECT min(id) FROM household),
+        printf('0198c0de-0000-7000-8000-%012x', 9000 - i), 1, 1, 'tag ' || i
+      FROM n''');
+    final before = await all(db);
+    expect(before['tag'], hasLength(greaterThan(2500)));
+    final other = await empty();
+    await Store(other).backup.fill(await out());
+    expect((await all(other))['tag'], before['tag']);
+  });
+
+  test('a row may come before the one it points to', () async {
+    final rows = await out();
+    final other = await empty();
+    await Store(other).backup.fill((
+      version: rows.version,
+      tables: {
+        for (final table in rows.tables.keys)
+          table: utf8.encode(
+            const LineSplitter()
+                .convert(lines(rows, table))
+                .reversed
+                .map((line) => '$line\n')
+                .join(),
+          ),
+      },
+    ));
+    expect((await all(other))['category'], hasLength(3));
+  });
+
+  test('what only holds for this phone does not travel', () async {
+    for (final key in SettingKey.values) {
+      await store.settings.write(key, 'here', now: now);
+    }
+    raw.execute("INSERT INTO setting VALUES ('of.tomorrow', 'x', 1)");
+    final rows = await out();
+    expect(lines(rows, 'setting'), contains('"language"'));
+    for (final kept in ['entry.draft', 'health.', 'of.tomorrow']) {
+      expect(lines(rows, 'setting'), isNot(contains(kept)));
+    }
+    final other = await empty();
+    await Store(other).backup.fill(rows);
+    expect((await Store(other).settings.watchAll().first).keys, {
+      SettingKey.language,
+      SettingKey.accountsCombined,
+      SettingKey.lastAccount,
+      SettingKey.lastCurrency,
+    });
+    // Nor when a file has it: that look was at another ledger.
+    final third = await empty();
+    await Store(third).backup.fill(
+      having(
+        rows,
+        'setting',
+        [
+          for (final key in ['health.checked_on', 'of.tomorrow', 'language'])
+            '{"key":"$key","value":"x","updated_at":1}\n',
+        ].join(),
+      ),
+    );
+    expect(
+      await third.customSelect('SELECT "key" FROM setting').get(),
+      hasLength(1),
+    );
+  });
+
+  group('is not made while', () {
+    for (final (what, sql) in [
+      (
+        'parts do not add up',
+        'UPDATE "transaction" SET deleted_at = NULL WHERE substr(id, 35) = '
+            "'60'",
+      ),
+      (
+        'a transfer has one side',
+        'UPDATE "transaction" SET deleted_at = NULL WHERE substr(id, 35) = '
+            "'63'",
+      ),
+      (
+        'an account is in another currency',
+        "UPDATE account SET currency = iif(currency = 'TND', 'EUR', 'TND')",
+      ),
+    ]) {
+      test(what, () async {
+        raw.execute(sql);
+        final (:blocking, :rows) = await store.backup.read(changeAt(5));
+        expect(rows, isNull);
+        expect(blocking, isNotEmpty);
+        // The settings tell it at once, not tomorrow.
+        expect(await store.health.watchFound().first, isNotEmpty);
+      });
+    }
+  });
+
+  test('is made when only a rate is wrong', () async {
+    raw.execute(
+      'UPDATE "transaction" SET fx_status = \'estimated\', fx_rate = NULL '
+      'WHERE deleted_at IS NULL',
+    );
+    expect(await store.health.check(), isNotEmpty);
+    expect((await store.backup.read(changeAt(5))).rows, isNotNull);
+  });
+
+  test('says what does not hold together in what was loaded', () async {
+    final rows = await out();
+    final other = await empty();
+    final parts = lines(rows, 'transaction_split').split('\n');
+    final found = await Store(other).backup
+        .fill(having(rows, 'transaction_split', parts.first));
+    expect(found, isNotEmpty);
+  });
+
+  group('is refused, and nothing is written, when', () {
+    Future<void> fails(LedgerRows rows, Matcher matcher) async {
+      final other = await empty();
+      await expectLater(Store(other).backup.fill(rows), matcher);
+      for (final table in BackupRepository.carried) {
+        final held = await other.customSelect('SELECT 1 FROM "$table"').get();
+        expect(held, isEmpty, reason: table);
+      }
+      // It is still good for the right file.
+      await Store(other).backup.fill(await out());
+    }
+
+    test('a newer app wrote it', () async {
+      final rows = await out();
+      await fails((
+        version: rows.version + 1,
+        tables: rows.tables,
+      ), refused(LoadProblem.newer));
+    });
+
+    test('its version never made a backup', () async {
+      final rows = await out();
+      await fails((
+        version: BackupRepository.oldestVersion - 1,
+        tables: rows.tables,
+      ), refused(LoadProblem.damaged));
+    });
+
+    test('a table is missing, or one too many', () async {
+      final rows = await out();
+      await fails((
+        version: rows.version,
+        tables: {...rows.tables}..remove('tag'),
+      ), refused(LoadProblem.damaged));
+      await fails(having(rows, 'currency', ''), refused(LoadProblem.damaged));
+    });
+
+    for (final (what, table, change) in [
+      ('a line is cut', 'tag', (String all) => all.substring(0, 40)),
+      ('a line is no object', 'tag', (String all) => '[1]\n$all'),
+      (
+        'a column has another name',
+        'tag',
+        (String all) => all.replaceAll('"name"', r'"name\") --"'),
+      ),
+      ('a column is missing', 'tag', (String all) => '{"id":"a"}\n'),
+      (
+        'there is a column too many',
+        'tag',
+        (String all) => all.replaceAll('}', ',"more":1}'),
+      ),
+      (
+        'an amount is no whole number',
+        'account',
+        (String all) => all.replaceAll(
+          RegExp('(?<="opening_balance_minor":)-?[0-9]+'),
+          '1.5',
+        ),
+      ),
+      (
+        'an amount is a word',
+        'account',
+        (String all) => all.replaceAll(
+          RegExp('(?<="opening_balance_minor":)-?[0-9]+'),
+          '"much"',
+        ),
+      ),
+      (
+        'a value is a list',
+        'tag',
+        (String all) => all.replaceAll(RegExp('(?<="name":)"[^"]*"'), '[1]'),
+      ),
+      ('a row is there twice', 'tag', (String all) => '$all$all'),
+      ('a row points to nothing', 'tag', (String all) => ''),
+    ]) {
+      test(what, () async {
+        final rows = await out();
+        final changed = change(lines(rows, table));
+        expect(changed, isNot(lines(rows, table)));
+        final where = what.contains('points') ? 'transaction_tag' : table;
+        await fails(
+          having(rows, table, changed),
+          refused(LoadProblem.damaged, where),
+        );
+      });
+    }
+
+    test('there is a ledger already', () async {
+      final rows = await out();
+      final other = await empty();
+      await Store(other).identity.createOwner(owner, changeAt(1));
+      final before = await all(other);
+      await expectLater(Store(other).backup.fill(rows), throwsStateError);
+      expect(await all(other), before);
+    });
+  });
+
+  test('comes back in the encrypted file of a phone, or is refused there '
+      'as well', () async {
+    final folder = newFolder();
+    StoreDatabase phone(String name) {
+      final db = StoreDatabase(
+        openEncrypted(
+          File('${folder.path}/$name'),
+          keyOf(1),
+          newestVersion: StoreDatabase.newestVersion,
+          mayMigrate: true,
+          mayCreate: true,
+        ),
+      );
+      addTearDown(db.close);
+      return db;
+    }
+
+    final rows = await out();
+    final other = phone('good');
+    await Store(other).backup.fill(rows);
+    expect(await all(other), await all(db));
+    final tags = lines(rows, 'tag');
+    await expectLater(
+      Store(phone('twice')).backup.fill(having(rows, 'tag', '$tags$tags')),
+      refused(LoadProblem.damaged, 'tag'),
+    );
+    expect(filesHolding(folder, 'Maison'), isEmpty);
+  });
+}

@@ -210,7 +210,8 @@ starts again from a whole database, a step that breaks a link is not saved, and 
 schema version is exported to a file that is committed. A test builds every earlier version, fills it, migrates it and
 compares both the shape and the rows. A build whose tables changed without a new version number fails. One more test
 alters a column in a copy and requires the migration tests to notice (`FND-003`). Version 1 is the one of the trial of
-2026-12-23 and never changes again. A version that was given to nobody yet may still be changed in place. The statements
+2026-12-23 and never changes again. Neither does version 5: it is the first that a backup file can hold, and a sample
+of one is committed (`app/test/backup/`). Another version that was given to nobody yet may still be changed in place. The statements
 of a step are written out, so that it goes on making what its version had. `tool/check_store.dart` holds the export, `tool/check_tables.dart` compares it
 with [02-data-model.md](02-data-model.md), and the migration tests read the sample rows of each version.
 
@@ -378,9 +379,22 @@ One file the user keeps wherever they like, readable on both platforms (`TRU-002
 | Header, readable | A format name, the format version, the settings of the key function, a fresh random salt, the block size, whether photos are inside |
 | Blocks, each sealed separately: 24-byte nonce, sealed bytes, 16-byte seal | 1 MiB each of a zip that holds the schema version, the rows as JSON lines per table, and the photos when the user includes them |
 
+The header is one line of JSON that ends with a line feed:
+
+```json
+{"format":"expense-manager-backup","version":1,"key":{"function":"argon2id","memory_kib":19456,"passes":2,"lanes":1,
+"salt":"<16 bytes, base64>","passphrase":"utf-8-as-typed"},"cipher":"xchacha20-poly1305","block":1048576,"photos":false}
+```
+
+Each block is sealed together with that line as it stands in the file, its own number (8 bytes, big-endian, from 0)
+and one byte, 1 for the last block and 0 for the others. The zip holds `ledger.json` (`{"schema":5}`) and one
+`rows/<table>.jsonl` for each table: a row on each line, its columns by name, whole numbers, texts and nulls only.
+`tools/backup_file.py` opens and writes such a file without the app, on another library.
+
 1. The key comes from the passphrase through Argon2id (19 MiB of memory, 2 passes, 1 lane, the minimum OWASP names).
-   The settings are in the header, so they can be raised later without breaking old files. It runs off the main
-   thread, with progress.
+   The settings are in the header, so they can be raised later without breaking old files. A header that asks for more
+   than 256 MiB, 16 passes or 8 lanes is refused before any work. It runs off the main thread, with progress. The
+   passphrase becomes bytes as it was typed; the header names that rule, so that it can change.
 2. Each block is sealed with XChaCha20-Poly1305 and a fresh random nonce. A test reads a file and fails when two
    blocks share a nonce. Its number, a "last block" mark and the header are part of what is authenticated, so a block
    cannot be moved, repeated or cut off unnoticed. The package's own streaming mode is not used: it hands out data
@@ -394,7 +408,8 @@ One file the user keeps wherever they like, readable on both platforms (`TRU-002
 4. Rows, not the database file, go into the backup: that is what lets a backup from Android open on iPhone and in a
    later version.
 5. **Tables inside:** every synced table; plus `Setting`, `CaptureTemplate` rows made by the user, and `FxRate`,
-   because transactions point to its rows. **Left out:** `ScheduledNotification`, `PendingCapture`, `AskHistory`,
+   because transactions point to its rows. Each key of `Setting` says whether it travels: an entry half typed and the
+   result of the last look at the ledger stay. **Left out:** `ScheduledNotification`, `PendingCapture`, `AskHistory`,
    `HorizonCache` and the shipped reference tables, which are rebuilt or belong to one phone. The
    lock's PIN is never in it: after a restore on another phone the lock is off, and the app offers to set it again. A
    test lists the tables of the schema and fails when one is named in neither list.
