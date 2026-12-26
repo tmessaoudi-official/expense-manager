@@ -16,10 +16,12 @@ import 'ledger.dart';
 /// Rates come late, out of order and corrected, as they do.
 const _operations = 300;
 
-/// The second and the last meet a table corrected after it was carried to
-/// another day. A new kind of operation gives every seed another history: look
-/// for those again, by taking `_correct` out of the rate repository.
-const _seeds = [1, 2, 19];
+/// The last two meet a table corrected after it was carried to another day, and
+/// the last one the undo of the first of two imports on one entry. A new kind
+/// of operation gives every seed another history: look for those again, by
+/// taking `_correct` out of the rate repository and `_handOver` out of the
+/// imports.
+const _seeds = [1, 2, 11];
 
 /// Money that comes or goes on a day.
 class Move {
@@ -1206,9 +1208,8 @@ Future<void> replay(int seed) async {
             ..realised = one.realised
             ..splits = one.splits;
         }
-        next
-          ..wasHeld = one.wasHeld
-          ..earlier = one.earlier;
+        next.wasHeld = one.wasHeld;
+        if (next.earlier == one.line) next.earlier = one.earlier;
         continue;
       }
       if (one.isCreated) {
@@ -1636,6 +1637,27 @@ Future<void> replay(int seed) async {
       isEmpty,
       reason: 'invariant 3',
     );
+    // Which entries carry the mark of a file, and of which line.
+    final marks = {
+      for (final row in await q(
+        'SELECT id, import_hash AS h, booked_on AS b FROM "transaction"',
+      ))
+        row.read<String>('id'): (
+          row.readNullable<String>('h'),
+          row.readNullable<String>('b'),
+        ),
+    };
+    for (final m in all) {
+      if (m.kind != 'pay' || m.deleted) continue;
+      final mark = switch (m.line) {
+        final line? => (
+          importHashesOf([line], m.account).single,
+          '${line.day}',
+        ),
+        null => (null, null),
+      };
+      expect(marks[m.id], mark, reason: 'seed $seed ${m.id} ${log.last}');
+    }
     // What each category got.
     final wanted = <String?, Map<String, int>>{};
     void add(String? category, String code, int minor) {
