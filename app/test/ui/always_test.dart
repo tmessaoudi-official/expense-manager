@@ -255,6 +255,37 @@ void main() {
     });
   });
 
+  testWidgets('a category filled in and saved as it is does not ask', (
+    tester,
+  ) async {
+    final store = await showApp(tester, ledger: fillLedger);
+    await buyAtZoe(tester);
+    for (var i = 0; i < 2; i++) {
+      await add(tester);
+      await type(tester, '9');
+      await tester.enterText(find.byType(TextField), 'Chez Zoé');
+      await work(tester);
+      expect(says('Courses, proposée'), findsOneWidget);
+      await save(tester);
+      await work(tester);
+      expect(question, findsNothing);
+    }
+    expect(await stillAsks(tester, store, 'Chez Zoé'), isFalse);
+  });
+
+  testWidgets('the settings follow an undo', (tester) async {
+    await showApp(tester, ledger: fillGuesses);
+    await openBlocks(tester);
+    await tapAndSettle(tester, find.text('Confirmer').first);
+    await tapAndSettle(tester, find.byType(BackButton));
+    await tapAndSettle(tester, find.byIcon(Icons.account_circle_outlined));
+    await work(tester);
+    expect(says('3 sur 3'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Annuler'));
+    await work(tester);
+    expect(says('Catégories proposées'), findsNothing);
+  });
+
   testWidgets('the settings say how many proposals were kept', (tester) async {
     await showApp(tester, ledger: fillLedger);
     Future<void> buy(String name, {String? tapped}) async {

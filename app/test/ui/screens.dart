@@ -196,6 +196,15 @@ final List<ScreenUnderTest> _ledgerScreens = [
       'always this category',
       [Icons.auto_awesome_outlined, TextButton, Icons.home_outlined],
     ),
+    (
+      'always, said',
+      [
+        Icons.auto_awesome_outlined,
+        TextButton,
+        Icons.home_outlined,
+        (last: FilledButton),
+      ],
+    ),
   ])
     _filled(name, [_transactions, ...path], ledger: fillGuesses),
   _filled('categories to pick', [Icons.add, Icons.apps]),

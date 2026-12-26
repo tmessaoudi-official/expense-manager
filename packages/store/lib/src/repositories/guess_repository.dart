@@ -320,6 +320,10 @@ final class GuessRepository {
     },
   );
 
+  /// What [kept] says, now and after each change.
+  Stream<({int kept, int all})> watchKept() =>
+      _db.watching({_splits, _entries}, kept);
+
   /// Of the [last] proposals that the user answered, how many were [kept]
   /// (`RUL-004`).
   Future<({int kept, int all})> kept({

@@ -622,7 +622,21 @@ whether the difference is in view above the button at text size 2.0: on the page
    choice by hand, in "to confirm" and after an entry is saved; the settings say how many of the last proposals were kept. `ENG-005`
    and `ENG-026` are on the list of built engines: every vector runs. Not built: the rules of the user in the ledger (the table waits
    for an answer in "Needs input"), the "More options" of rule 9 that opens a rule, and the lines of receipts (`WPK-017`).
-   Known fault: the line in the settings does not follow an undo that is tapped there. It is the next thing to mend.
+   The line in the settings follows an undo that is tapped there (mended after `e261679`).
+
+**`WPK-018`, the trust core: the plan (2026-12-26).** Six slices, each tested, broken on purpose, checked whole and committed.
+
+1. *Data health* (`ENG-014`, `TRU-007`). A pure function in `packages/engines` reads plain rows and gives the breaches, each with its
+   invariant and entries; the store hands it the rows. Once a day (at the first opening and in the daily task) and on demand. The
+   settings keep the day and the number found; a line at the top of the settings, and a page that opens each entry. It repairs nothing.
+2. *The backup file* (06 §9), without a screen: rows as lines per table, zip, sealed blocks, Argon2id off the main thread; read back
+   into a new database. A test holds the list of the tables inside and outside; known answers; blocks moved, repeated, cut.
+3. *Restore*: the swap with its marker, killed at each step; the recovery screen offers it; `SCR-023` without the export; the reminder.
+4. *Lock and privacy* (`TRU-001`, `TRU-004`, `SCR-024`): PIN as a slow hash, waits, fingerprint, delay, covered task switcher, hidden amounts.
+5. *Export* (`ENG-028`, `TRU-003`): CSV, Excel, JSON, filters. Reading it back (vectors 2 to 5) needs `CAP-012` of `WPK-015`.
+6. *Delete everything* (`TRU-006`), and the two guards of the network (`GRD-011`, `GRD-015`).
+
+Receipt photos do not exist yet: the file has a place for them, and what concerns them comes with `WPK-017`.
 
 `cleanLabel` and `placeWords` are not to be changed for this: the mark of each line that was imported rests on the first.
 
