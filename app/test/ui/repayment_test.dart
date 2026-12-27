@@ -686,6 +686,40 @@ void main() {
     expect(await repaying(tester, store, 'Chez Nadia'), ['Nadia']);
   });
 
+  testWidgets('a repayment that is itself an estimate says so on both sides', (
+    tester,
+  ) async {
+    final store = await open(tester);
+    await keepRate(tester, store);
+    final (eur, tnd) = (Currency.of('EUR'), Currency.of('TND'));
+    final purchase = await named(tester, store, 'Chez Nadia');
+    await readLedger(
+      tester,
+      store.together(() async {
+        final [samir] = await store.entries.save([
+          Payment(
+            accountId: purchase.accountId,
+            day: testDay,
+            amount: Money.zero(eur),
+            splits: [Split(amount: Money.zero(eur))],
+            payee: 'Samir',
+            foreign: ForeignAmount(
+              original: Money(34000, tnd),
+              status: FxStatus.unconverted,
+            ),
+          ),
+        ], testChange());
+        await store.repayments.link(purchase.id!, samir, testChange());
+        return samir;
+      }),
+    );
+    await tapAndSettle(tester, find.text('Samir'));
+    expect(says('il manquera 35,00 € · estimé'), findsOneWidget);
+    await tapAndSettle(tester, find.byType(CloseButton));
+    await tapAndSettle(tester, find.text('Chez Nadia'));
+    expect(says('10,00 € · Aujourd’hui · estimé'), findsOneWidget);
+  });
+
   testWidgets('a repayment without a rate is told on the other one, and by '
       'what was typed', (tester) async {
     final store = await open(tester);

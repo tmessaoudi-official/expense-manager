@@ -337,7 +337,7 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 | 20 | WPK-010 Ledger | L | doing | a18067f | packages/store/**, app/lib/ui/** |
 | 21 | WPK-012 Quick add | M | doing | a18067f | app/lib/ledger/**, app/lib/ui/entry/** |
 | 22 | WPK-011 Currencies | L | doing | be9112f | packages/engines/lib/src/fx/**, app/lib/rates/**, app/lib/ui/rates/** |
-| 23 | WPK-013 Search, reconciling, cash, money expected back | L | doing | c30178f | packages/store/**, app/lib/ui/accounts/** |
+| 23 | WPK-013 Search, reconciling, cash, money expected back | L | doing | a6cf477 | packages/store/**, app/lib/ui/accounts/** |
 | 24 | WPK-014 File import and the duplicate guard | L | doing | f119dda | packages/engines/lib/src/imports/**, packages/store/** |
 | 25 | WPK-016 Categorisation, category words, starter list | L | doing | a6b30a0 | packages/engines/lib/src/categories/**, app/lib/ui/entry/** |
 | 26 | WPK-018 Trust core and export | L | doing | affbee2 | packages/engines/lib/src/ledger/ledger_check.dart, app/lib/** |
@@ -516,6 +516,10 @@ The round before the certificate of this step is still to run, on the statement 
 question: the 24 AGREED entries of 2026-12-27 in the Decisions Log. A long run started at 10:26 and the user ended it about 13:00:
 "wrap up and stop". Step 1 is done; of step 2, several repayments are done on `master`.
 
+Progress on 2026-12-27, by the likely hours of 07: about 32 % of the first complete version (376 of 1,171 hours), about 28 % with
+step 2 (of 1,322). The same share as the day before: the six additions made the whole larger. The built share of each package is
+an estimate.
+
 Written and tested, not reviewed, not on `master`: the branch `wip/count-and-coverage`. It holds the question of a cash count (`LED-010`
 acceptance 5), a purchase that waits for a rate settled by the bank's line (`ENG-006` vector 6), and coverage of typed lines only
 (`ENG-007` vectors 4 and 5). To resume: break it, have it reviewed, then bring it to `master` as one or two commits.
@@ -539,12 +543,12 @@ files are asked for one by one, only once they say so. The ASSUMED entries of ea
 
 **What exists.** The three packages of 06 §4. `packages/engines`: money, the currency table generated from CLDR,
 display (`FND-005`), the amount reader (`ENG-004`), conversion (`ENG-002`), balances (`ENG-001`), what an entry is and
-why it is refused, the starting categories. `packages/store`: 19 of the 44 tables, opening with its start-up states,
+why it is refused, the starting categories. `packages/store`: 22 of the 47 tables, opening with its start-up states,
 migrations and their harness, and one repository for each thing the user keeps: accounts, entries, categories, payees,
 tags, settings, the owner, the rates, the counts of cash. `app`: home with one card for each currency, the list of entries, one page to add, change,
 repeat, delete and divide an entry, accounts, categories, payees, the language, the start-up and recovery screens;
 transfers between two currencies, purchases in another one, the rates, what conversions cost, and the list of what the
-app contacts. `tool/check code` runs everything a Linux machine can: 1,853 tests on 2026-12-23.
+app contacts. `tool/check code` runs everything a Linux machine can: 2,838 tests on 2026-12-27.
 
 **What `WPK-011` still lacks.** The bank's line replacing an estimate (`CUR-003` acceptance 2, with `WPK-014`), and the
 typed rate of "Needs input". Done since: the check that refuses sums of two currencies (`CUR-001` acceptance 3), the

@@ -1230,11 +1230,27 @@ void main() {
         rate('EUR', 'USD', '1.1', 5, provider: FxProvider.ecb),
       ], changeAt(5));
       expect(await oldest(), isNull);
-      // One that comes later still waits, and an older purchase goes first.
+      // An earlier day still waits, and the older of the two goes first.
       await store.entries.delete(back, changeAt(6));
       final early = await save(paid(tunis, Money(34000, tnd), 3));
       await store.repayments.link(lunch, early, changeAt(7));
       expect(await oldest(), december(3));
+      Future<void> buy(int day) => save(
+        Payment(
+          accountId: tunis,
+          day: december(day),
+          amount: Money.zero(tnd),
+          splits: [Split(amount: Money.zero(tnd))],
+          foreign: ForeignAmount(
+            original: Money(-700, usd),
+            status: FxStatus.unconverted,
+          ),
+        ),
+      );
+      await buy(4);
+      expect(await oldest(), december(3));
+      await buy(1);
+      expect(await oldest(), december(1));
     });
 
     test('needed include the currency everything is seen in', () async {
