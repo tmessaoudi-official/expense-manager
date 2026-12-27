@@ -231,6 +231,14 @@ final List<ScreenUnderTest> _ledgerScreens = [
     Icons.hourglass_empty,
     (last: EntryTile),
   ], ledger: fillLent),
+  _filled('a purchase paid back in part', [
+    _transactions,
+    'Chez Nadia',
+  ], ledger: fillPaidBack),
+  _filled('an income that pays back a part', [
+    _transactions,
+    'Samir',
+  ], ledger: fillPaidBack),
   _filled('an income that could pay back', [
     Icons.add,
     (nth: 1, of: ChoiceChip),

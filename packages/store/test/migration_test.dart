@@ -9,6 +9,7 @@ import 'package:test/test.dart';
 
 import 'ledger.dart';
 import 'migration_harness.dart';
+import 'repaid_links.dart';
 
 /// A next version that does not exist, to prove that the harness can fail.
 final class _Next extends StoreDatabase {
@@ -108,6 +109,52 @@ void main() {
           row['p'],
       ],
       [null, id, null],
+    );
+  });
+
+  test('version 6 lets each repayment name its purchase', () async {
+    final db = raw.sqlite3.openInMemory();
+    addTearDown(db.close);
+    creation(schemas[5]!).forEach(db.execute);
+    db.execute(samples(5));
+    addLinksOfFive(db);
+    db.userVersion = 5;
+    final store = StoreDatabase(
+      NativeDatabase.opened(db, closeUnderlyingOnClose: false),
+    );
+    addTearDown(store.close);
+    await store.customSelect('SELECT 1').get();
+    expect({
+      for (final row in db.select(
+        'SELECT id, repays_transaction_id AS repays FROM "transaction" '
+        'WHERE amount_minor > 0 AND transfer_peer_id IS NULL',
+      ))
+        row['id']: row['repays'],
+    }, linksOfSix);
+  });
+
+  test('version 6 takes a column that says which way the money went', () async {
+    final db = raw.sqlite3.openInMemory();
+    addTearDown(db.close);
+    creation(schemas[5]!).forEach(db.execute);
+    db.execute(samples(5));
+    void change() => db.execute(
+      "UPDATE import_profile SET sign_convention = 'direction_column'",
+    );
+    expect(change, throwsA(isA<raw.SqliteException>()));
+    final batches = db.select('SELECT id, profile_id FROM import_batch').rows;
+    db.userVersion = 5;
+    final store = StoreDatabase(
+      NativeDatabase.opened(db, closeUnderlyingOnClose: false),
+    );
+    addTearDown(store.close);
+    await store.customSelect('SELECT 1').get();
+    change();
+    expect(db.select('SELECT id, profile_id FROM import_batch').rows, batches);
+    // The links still lead to the table that was made again.
+    expect(
+      () => db.execute("UPDATE import_batch SET profile_id = 'nobody'"),
+      throwsA(isA<raw.SqliteException>()),
     );
   });
 

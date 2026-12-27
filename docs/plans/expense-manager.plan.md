@@ -230,6 +230,11 @@
 - [2026-12-27 10:37] ASSUMED (review): Zakat: a day without a rate neither starts nor breaks the year; a day before the first threshold typed uses the first one; a negative balance lowers the total (ENG-032) — because a missing rate is not a fall below. Alternatives: carry the total of the day before.
 - [2026-12-27 10:37] ASSUMED (review): Hours of the additions: 10/18/30 (month, year, occasional), 4/8/14 (Hijri), 12/20/34 (zakat); step 1 with Foundations is 688/1171/1994 — because they were sized beside the packages they look like. Alternatives: none measured.
 - [2026-12-27 10:37] ASSUMED (review): Working files of this run are kept in var/claude/run-1227 of the project, not in the scratch folder of the session — because the bypass of the user covers this folder only. Alternatives: ask for a wider bypass.
+- [2026-12-27 11:10] ASSUMED (review): Money can be linked to a purchase that is not marked « expected back »: a shop that refunds. It is then paid back in part or whole like any other. Basis: LED-011 acceptance 4 (taking the mark off keeps the links). Alternative: refuse the link until the purchase is marked.
+- [2026-12-27 11:10] ASSUMED (review): A purchase that itself waits for a rate stays expected back, and no sum is shown. Basis: nobody knows what it cost (DCN on unknown amounts: never zero). Alternative: hide it from what is owed.
+- [2026-12-27 11:10] ASSUMED (review): Words of the repayment lines: Remboursé en partie, Il manque, à votre charge, Il manquera, déjà remboursés, environ, sans taux connu ne compte pas encore. Basis: LED-011 acceptance 3 and 6. To ratify with the screens.
+- [2026-12-27 12:05] ASSUMED (review): Wording of what came back: "Déjà reçu" when the cost of the purchase is not known, "compte pour" with the amount an income counts for, and "ce revenu ne compte pas encore, faute de taux" - because LED-011 asks to say what is missing and what is not known. Alternatives: one neutral line for all cases.
+- [2026-12-27 12:05] ASSUMED (review): Version 6 of the tables also takes the columns of the rulings of 27 December: is_occasional, is_zakat_counted and the sign convention direction_column - because no phone has version 6 yet, so one step does for all. Alternatives: a version for each feature.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -432,6 +437,8 @@ iPhone before step 1 ends (`DCN-029`).
 - The scratchpad of session 52ccc120 was cleared by the reboot of 2026-11-30 09:32. Its patch scripts and
   `pre-resume-snapshot.tgz` are gone; the patches had all been applied. The snapshot named in the Handoff
   section replaces it.
+- The form offers the 50 newest incomes to link to a purchase, not all of them: `LED-011` acceptance 1 says any. An older one
+  is linked from the income itself, or needs a search in that list (to do with the import screens).
 - Fixed 2026-11-30 in `0cf9c8d`: `__pycache__/` and `samples/` are in `.gitignore`.
 - `docs/research/` keeps the figures of its own date. Where it differs from `docs/spec/`, the spec wins; its banners
   say so.
@@ -506,13 +513,24 @@ The round before the certificate of this step is still to run, on the statement 
 ### Handoff — resume here (written 2026-12-22, brought up to date 2026-12-23, cloud session)
 
 **Start here (written 2026-12-27, day).** The user tested the APK of `77df8cf` ("fluid, but very basic") and answered every open
-question: the 24 AGREED entries of 2026-12-27 in the Decisions Log. The run started on 2026-12-27 at 10:26, autonomous until 20:26.
-Step 1 is done: the answers are in the spec. In order:
+question: the 24 AGREED entries of 2026-12-27 in the Decisions Log. A long run started at 10:26 and the user ended it about 13:00:
+"wrap up and stop". Step 1 is done; of step 2, several repayments are done on `master`.
+
+Written and tested, not reviewed, not on `master`: the branch `wip/count-and-coverage`. It holds the question of a cash count (`LED-010`
+acceptance 5), a purchase that waits for a rate settled by the bank's line (`ENG-006` vector 6), and coverage of typed lines only
+(`ENG-007` vectors 4 and 5). To resume: break it, have it reviewed, then bring it to `master` as one or two commits.
+
+`tool/built_engines.txt` now says which vectors "wait" for their code: the spec was ahead of the code, the check was red, and the
+build server then ran no test at all. Take a number off when its test is written; the check refuses one that is tested.
+
+In order:
 
 1. DONE 2026-12-27. Strike the answered points of "Needs input". Write the six additions and the changed rules into the spec (01, 02, 03, 05, 07), with
    new items, hours and packages; `python3 tools/spec_lint.py` at 0 findings.
-2. Apply the answers to what is built: several repayments (a new version of the tables, and a step in `BackupRepository.fill`), saving
-   confirms a suggestion, the look at Save, the count of cash, coverage, the search total, the Android 17 check.
+2. Apply the answers to what is built. DONE: several repayments, version 6 of the tables. On the branch above: the count of cash,
+   coverage. Left: two rows already in the ledger proposed as one transfer, with a no that is remembered (`ENG-006` vector 7,
+   `DeclinedTransfer`); such a transfer made two entries by hand; saving confirms a suggestion; the look at Save; "forget" learns from
+   today; the category offered to a refund; what was paid back in the search total; a column D or C; the Android 17 check.
 3. The rest of `WPK-018` from slice 3 (restore, reminder, lock, export, delete everything), the import screens (`WPK-014` slice 4), the
    rest of the notebook without the user's files, then milestones B and C, Hijri dates and zakat.
 

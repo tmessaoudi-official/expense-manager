@@ -1013,7 +1013,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get rateDay => 'Jour';
 
   @override
-  String get rateDayWaiting => 'Celui du plus ancien achat qui attend ce taux';
+  String get rateDayWaiting =>
+      'Celui de la plus ancienne opération qui attend ce taux';
 
   @override
   String get commonCurrency => 'Devise commune';
@@ -1374,12 +1375,62 @@ class AppLocalizationsFr extends AppLocalizations {
   String get repaymentPick => 'Quel argent vous a remboursé ?';
 
   @override
-  String get notItsRepayment => 'Ce n’est pas son remboursement';
+  String notItsRepayment(String name, String amount) {
+    return 'Ce n’est pas son remboursement : $name, $amount';
+  }
 
   @override
-  String repaidLess(String amount) {
-    return '$amount de moins que l’achat';
+  String get repaidInPart => 'Remboursé en partie';
+
+  @override
+  String get repaymentAdd => 'Ajouter un remboursement';
+
+  @override
+  String get cameBackSoFar => 'Déjà reçu';
+
+  @override
+  String countsFor(String amount) {
+    return 'compte pour $amount';
   }
+
+  @override
+  String get countsNotYet => 'ce revenu ne compte pas encore, faute de taux';
+
+  @override
+  String missingBack(String amount) {
+    return 'Il manque $amount';
+  }
+
+  @override
+  String missingKept(String amount) {
+    return '$amount à votre charge';
+  }
+
+  @override
+  String missingAfter(String amount) {
+    return 'il manquera $amount';
+  }
+
+  @override
+  String get missingUnknown =>
+      'on ne sait pas encore ce qui manquera, faute de taux';
+
+  @override
+  String get anotherCountsNotYet =>
+      'un autre remboursement ne compte pas encore, faute de taux';
+
+  @override
+  String repaidBefore(String amount) {
+    return 'déjà remboursé : $amount';
+  }
+
+  @override
+  String repaymentWorth(String amount) {
+    return 'environ $amount';
+  }
+
+  @override
+  String get repaymentUnknown => 'sans taux connu, ne compte pas encore';
 
   @override
   String repaidMore(String amount) {

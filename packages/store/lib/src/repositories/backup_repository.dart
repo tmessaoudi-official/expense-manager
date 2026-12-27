@@ -15,6 +15,15 @@ import 'package:store/src/whole_json.dart';
 /// its rows as lines of JSON, and the version of the tables.
 typedef LedgerRows = ({int version, Map<String, Uint8List> tables});
 
+typedef _Row = Map<String, Object?>;
+
+/// A row of the table of that name, as the next version has it; and, once all
+/// rows are read, whether what they named was there.
+typedef _Step = ({
+  _Row Function(String table, _Row row) row,
+  bool Function() isWhole,
+});
+
 /// Why rows were not loaded.
 enum LoadProblem {
   /// A newer version of the app wrote them.
@@ -92,22 +101,29 @@ final class BackupRepository {
     if (rows.version > _db.schemaVersion) {
       throw const RowsRefused(LoadProblem.newer);
     }
-    // The day the tables change, the rows of version 5 need a step of their own
-    // here: the sample in the tests of the app fails until it is written.
-    if (rows.version != _db.schemaVersion) {
+    if (rows.version < oldestVersion) {
       throw const RowsRefused(LoadProblem.damaged);
     }
     final names = rows.tables.keys.toSet();
     if (names.length != carried.length || !names.containsAll(carried)) {
       throw const RowsRefused(LoadProblem.damaged);
     }
+    final steps = [
+      for (var version = rows.version; version < _db.schemaVersion; version++)
+        // Without its step, the rows of a backup would be refused one by one.
+        _steps[version]!(rows),
+    ];
     return await _db.transaction(() async {
       final held = await _db.select(_db.householdTable).get();
       if (held.isNotEmpty) throw StateError('There is a ledger here');
       // A row may come before the one it points to.
       await _db.customStatement('PRAGMA defer_foreign_keys = ON');
       for (final table in _tables) {
-        await _load(table, rows.tables[table.actualTableName]!);
+        await _load(table, rows.tables[table.actualTableName]!, steps);
+      }
+      // The check below no longer sees what a step took out of the rows.
+      if (!steps.every((step) => step.isWhole())) {
+        throw const RowsRefused(LoadProblem.damaged, _transaction);
       }
       final loose = await _db.customSelect('PRAGMA foreign_key_check').get();
       if (loose.isNotEmpty) {
@@ -152,7 +168,74 @@ final class BackupRepository {
 
   static const _row = '_row';
 
-  Future<void> _load(TableInfo<Table, Object?> table, Uint8List lines) async {
+  /// What brings the rows of version `n` to version `n + 1`, by `n`: the same
+  /// as the step of the database, on rows that never were in one.
+  static final Map<int, _Step Function(LedgerRows)> _steps = {5: _fromFive};
+
+  /// A purchase named its one repayment. Now the repayment names the purchase.
+  static _Step _fromFive(LedgerRows rows) {
+    const former = 'reimbursed_transaction_id';
+    final repaid = <String, _Row>{};
+    try {
+      final text = utf8.decode(rows.tables[_transaction]!);
+      for (final line in const LineSplitter().convert(text)) {
+        // Few rows have one: the others are not read twice.
+        if (!_names.hasMatch(line)) continue;
+        final row = readWholeJson(line);
+        if (row[former] case final id?) {
+          if (id is! String) throw const FormatException('no name of a row');
+          final other = repaid[id];
+          if (other == null || _isBefore(row, other)) repaid[id] = row;
+        }
+      }
+    } on FormatException catch (_, trace) {
+      Error.throwWithStackTrace(
+        const RowsRefused(LoadProblem.damaged, _transaction),
+        trace,
+      );
+    }
+    return (
+      row: (table, row) {
+        if (table == 'account') return {...row, 'is_zakat_counted': 0};
+        if (table != _transaction) return row;
+        if (!row.containsKey(former)) {
+          throw const FormatException('other columns');
+        }
+        return {...row}
+          ..remove(former)
+          ..['repays_transaction_id'] = repaid.remove(row['id'])?['id']
+          ..['is_occasional'] = 0;
+      },
+      isWhole: () => repaid.isEmpty,
+    );
+  }
+
+  static final _names = RegExp(
+    r'"reimbursed_transaction_id"\s*:\s*(?!\s|null)',
+  );
+
+  /// The one that is there, then the one that changed last.
+  static bool _isBefore(_Row one, _Row other) {
+    final (isGone, isOtherGone) = (
+      one['deleted_at'] != null,
+      other['deleted_at'] != null,
+    );
+    if (isGone != isOtherGone) return isOtherGone;
+    final (at, otherAt) = (one['updated_at'], other['updated_at']);
+    final (id, otherId) = (one['id'], other['id']);
+    if (at is! int || otherAt is! int || id is! String || otherId is! String) {
+      throw const FormatException('no value of a row');
+    }
+    return at == otherAt ? id.compareTo(otherId) < 0 : at > otherAt;
+  }
+
+  static const _transaction = 'transaction';
+
+  Future<void> _load(
+    TableInfo<Table, Object?> table,
+    Uint8List lines,
+    List<_Step> steps,
+  ) async {
     final name = table.actualTableName;
     final columns = [for (final column in table.$columns) column.name];
     // The names are those of the table: nothing of the file becomes SQL.
@@ -164,7 +247,14 @@ final class BackupRepository {
       for (var from = 0; from < all.length; from += _page) {
         final rows = [
           for (final line in all.skip(from).take(_page))
-            ?_values(name, columns, readWholeJson(line)),
+            ?_values(
+              name,
+              columns,
+              steps.fold(
+                readWholeJson(line),
+                (row, step) => step.row(name, row),
+              ),
+            ),
         ];
         await _db.batch((batch) {
           for (final row in rows) {

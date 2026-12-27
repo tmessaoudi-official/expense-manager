@@ -13,7 +13,7 @@ enum ImportKind { statement, migration }
 enum ImportFormat { csv, xlsx }
 
 /// How a file says which way the money went.
-enum SignConvention { signed, debitCreditColumns, inverted }
+enum SignConvention { signed, debitCreditColumns, inverted, directionColumn }
 
 @DataClassName('ImportProfileRow')
 class ImportProfileTable extends SyncedTable {
@@ -37,7 +37,7 @@ class ImportProfileTable extends SyncedTable {
   TextColumn get signConvention => text()
       .check(
         signConvention.isIn(const [
-          'signed', 'debit_credit_columns', 'inverted', //
+          'signed', 'debit_credit_columns', 'inverted', 'direction_column', //
         ]),
       )
       .map(const EnumConverter(SignConvention.values))();

@@ -4486,6 +4486,21 @@ class $AccountTableTable extends AccountTable
       'CHECK ("is_on_budget" IN (0, 1))',
     ),
   );
+  static const VerificationMeta _isZakatCountedMeta = const VerificationMeta(
+    'isZakatCounted',
+  );
+  @override
+  late final GeneratedColumn<bool> isZakatCounted = GeneratedColumn<bool>(
+    'is_zakat_counted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_zakat_counted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _institutionNameMeta = const VerificationMeta(
     'institutionName',
   );
@@ -4583,6 +4598,7 @@ class $AccountTableTable extends AccountTable
     isOpeningKnown,
     openingDate,
     isOnBudget,
+    isZakatCounted,
     institutionName,
     captureSenderKey,
     icon,
@@ -4679,6 +4695,15 @@ class $AccountTableTable extends AccountTable
       );
     } else if (isInserting) {
       context.missing(_isOnBudgetMeta);
+    }
+    if (data.containsKey('is_zakat_counted')) {
+      context.handle(
+        _isZakatCountedMeta,
+        isZakatCounted.isAcceptableOrUnknown(
+          data['is_zakat_counted']!,
+          _isZakatCountedMeta,
+        ),
+      );
     }
     if (data.containsKey('institution_name')) {
       context.handle(
@@ -4804,6 +4829,10 @@ class $AccountTableTable extends AccountTable
         DriftSqlType.bool,
         data['${effectivePrefix}is_on_budget'],
       )!,
+      isZakatCounted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_zakat_counted'],
+      )!,
       institutionName: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}institution_name'],
@@ -4889,6 +4918,9 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
   final bool isOpeningKnown;
   final Day openingDate;
   final bool isOnBudget;
+
+  /// The user counts it for zakat (`ENG-032`).
+  final bool isZakatCounted;
   final String? institutionName;
   final String? captureSenderKey;
   final String? icon;
@@ -4912,6 +4944,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
     required this.isOpeningKnown,
     required this.openingDate,
     required this.isOnBudget,
+    required this.isZakatCounted,
     this.institutionName,
     this.captureSenderKey,
     this.icon,
@@ -4962,6 +4995,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       );
     }
     map['is_on_budget'] = Variable<bool>(isOnBudget);
+    map['is_zakat_counted'] = Variable<bool>(isZakatCounted);
     if (!nullToAbsent || institutionName != null) {
       map['institution_name'] = Variable<String>(institutionName);
     }
@@ -5011,6 +5045,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       isOpeningKnown: Value(isOpeningKnown),
       openingDate: Value(openingDate),
       isOnBudget: Value(isOnBudget),
+      isZakatCounted: Value(isZakatCounted),
       institutionName: institutionName == null && nullToAbsent
           ? const Value.absent()
           : Value(institutionName),
@@ -5059,6 +5094,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       isOpeningKnown: serializer.fromJson<bool>(json['isOpeningKnown']),
       openingDate: serializer.fromJson<Day>(json['openingDate']),
       isOnBudget: serializer.fromJson<bool>(json['isOnBudget']),
+      isZakatCounted: serializer.fromJson<bool>(json['isZakatCounted']),
       institutionName: serializer.fromJson<String?>(json['institutionName']),
       captureSenderKey: serializer.fromJson<String?>(json['captureSenderKey']),
       icon: serializer.fromJson<String?>(json['icon']),
@@ -5089,6 +5125,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       'isOpeningKnown': serializer.toJson<bool>(isOpeningKnown),
       'openingDate': serializer.toJson<Day>(openingDate),
       'isOnBudget': serializer.toJson<bool>(isOnBudget),
+      'isZakatCounted': serializer.toJson<bool>(isZakatCounted),
       'institutionName': serializer.toJson<String?>(institutionName),
       'captureSenderKey': serializer.toJson<String?>(captureSenderKey),
       'icon': serializer.toJson<String?>(icon),
@@ -5117,6 +5154,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
     bool? isOpeningKnown,
     Day? openingDate,
     bool? isOnBudget,
+    bool? isZakatCounted,
     Value<String?> institutionName = const Value.absent(),
     Value<String?> captureSenderKey = const Value.absent(),
     Value<String?> icon = const Value.absent(),
@@ -5140,6 +5178,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
     isOpeningKnown: isOpeningKnown ?? this.isOpeningKnown,
     openingDate: openingDate ?? this.openingDate,
     isOnBudget: isOnBudget ?? this.isOnBudget,
+    isZakatCounted: isZakatCounted ?? this.isZakatCounted,
     institutionName: institutionName.present
         ? institutionName.value
         : this.institutionName,
@@ -5187,6 +5226,9 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       isOnBudget: data.isOnBudget.present
           ? data.isOnBudget.value
           : this.isOnBudget,
+      isZakatCounted: data.isZakatCounted.present
+          ? data.isZakatCounted.value
+          : this.isZakatCounted,
       institutionName: data.institutionName.present
           ? data.institutionName.value
           : this.institutionName,
@@ -5225,6 +5267,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
           ..write('isOpeningKnown: $isOpeningKnown, ')
           ..write('openingDate: $openingDate, ')
           ..write('isOnBudget: $isOnBudget, ')
+          ..write('isZakatCounted: $isZakatCounted, ')
           ..write('institutionName: $institutionName, ')
           ..write('captureSenderKey: $captureSenderKey, ')
           ..write('icon: $icon, ')
@@ -5253,6 +5296,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
     isOpeningKnown,
     openingDate,
     isOnBudget,
+    isZakatCounted,
     institutionName,
     captureSenderKey,
     icon,
@@ -5280,6 +5324,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
           other.isOpeningKnown == this.isOpeningKnown &&
           other.openingDate == this.openingDate &&
           other.isOnBudget == this.isOnBudget &&
+          other.isZakatCounted == this.isZakatCounted &&
           other.institutionName == this.institutionName &&
           other.captureSenderKey == this.captureSenderKey &&
           other.icon == this.icon &&
@@ -5305,6 +5350,7 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
   final Value<bool> isOpeningKnown;
   final Value<Day> openingDate;
   final Value<bool> isOnBudget;
+  final Value<bool> isZakatCounted;
   final Value<String?> institutionName;
   final Value<String?> captureSenderKey;
   final Value<String?> icon;
@@ -5329,6 +5375,7 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
     this.isOpeningKnown = const Value.absent(),
     this.openingDate = const Value.absent(),
     this.isOnBudget = const Value.absent(),
+    this.isZakatCounted = const Value.absent(),
     this.institutionName = const Value.absent(),
     this.captureSenderKey = const Value.absent(),
     this.icon = const Value.absent(),
@@ -5354,6 +5401,7 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
     required bool isOpeningKnown,
     required Day openingDate,
     required bool isOnBudget,
+    this.isZakatCounted = const Value.absent(),
     this.institutionName = const Value.absent(),
     this.captureSenderKey = const Value.absent(),
     this.icon = const Value.absent(),
@@ -5392,6 +5440,7 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
     Expression<bool>? isOpeningKnown,
     Expression<String>? openingDate,
     Expression<bool>? isOnBudget,
+    Expression<bool>? isZakatCounted,
     Expression<String>? institutionName,
     Expression<String>? captureSenderKey,
     Expression<String>? icon,
@@ -5418,6 +5467,7 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
       if (isOpeningKnown != null) 'is_opening_known': isOpeningKnown,
       if (openingDate != null) 'opening_date': openingDate,
       if (isOnBudget != null) 'is_on_budget': isOnBudget,
+      if (isZakatCounted != null) 'is_zakat_counted': isZakatCounted,
       if (institutionName != null) 'institution_name': institutionName,
       if (captureSenderKey != null) 'capture_sender_key': captureSenderKey,
       if (icon != null) 'icon': icon,
@@ -5446,6 +5496,7 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
     Value<bool>? isOpeningKnown,
     Value<Day>? openingDate,
     Value<bool>? isOnBudget,
+    Value<bool>? isZakatCounted,
     Value<String?>? institutionName,
     Value<String?>? captureSenderKey,
     Value<String?>? icon,
@@ -5471,6 +5522,7 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
       isOpeningKnown: isOpeningKnown ?? this.isOpeningKnown,
       openingDate: openingDate ?? this.openingDate,
       isOnBudget: isOnBudget ?? this.isOnBudget,
+      isZakatCounted: isZakatCounted ?? this.isZakatCounted,
       institutionName: institutionName ?? this.institutionName,
       captureSenderKey: captureSenderKey ?? this.captureSenderKey,
       icon: icon ?? this.icon,
@@ -5541,6 +5593,9 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
     if (isOnBudget.present) {
       map['is_on_budget'] = Variable<bool>(isOnBudget.value);
     }
+    if (isZakatCounted.present) {
+      map['is_zakat_counted'] = Variable<bool>(isZakatCounted.value);
+    }
     if (institutionName.present) {
       map['institution_name'] = Variable<String>(institutionName.value);
     }
@@ -5596,6 +5651,7 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
           ..write('isOpeningKnown: $isOpeningKnown, ')
           ..write('openingDate: $openingDate, ')
           ..write('isOnBudget: $isOnBudget, ')
+          ..write('isZakatCounted: $isZakatCounted, ')
           ..write('institutionName: $institutionName, ')
           ..write('captureSenderKey: $captureSenderKey, ')
           ..write('icon: $icon, ')
@@ -8234,12 +8290,27 @@ class $TransactionTableTable extends TransactionTable
       'CHECK ("is_reimbursable" IN (0, 1))',
     ),
   );
-  static const VerificationMeta _reimbursedTransactionIdMeta =
-      const VerificationMeta('reimbursedTransactionId');
+  static const VerificationMeta _isOccasionalMeta = const VerificationMeta(
+    'isOccasional',
+  );
   @override
-  late final GeneratedColumn<String> reimbursedTransactionId =
+  late final GeneratedColumn<bool> isOccasional = GeneratedColumn<bool>(
+    'is_occasional',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_occasional" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _repaysTransactionIdMeta =
+      const VerificationMeta('repaysTransactionId');
+  @override
+  late final GeneratedColumn<String> repaysTransactionId =
       GeneratedColumn<String>(
-        'reimbursed_transaction_id',
+        'repays_transaction_id',
         aliasedName,
         true,
         type: DriftSqlType.string,
@@ -8283,7 +8354,8 @@ class $TransactionTableTable extends TransactionTable
     transferPeerId,
     jurisdictionOverride,
     isReimbursable,
-    reimbursedTransactionId,
+    isOccasional,
+    repaysTransactionId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -8476,12 +8548,21 @@ class $TransactionTableTable extends TransactionTable
     } else if (isInserting) {
       context.missing(_isReimbursableMeta);
     }
-    if (data.containsKey('reimbursed_transaction_id')) {
+    if (data.containsKey('is_occasional')) {
       context.handle(
-        _reimbursedTransactionIdMeta,
-        reimbursedTransactionId.isAcceptableOrUnknown(
-          data['reimbursed_transaction_id']!,
-          _reimbursedTransactionIdMeta,
+        _isOccasionalMeta,
+        isOccasional.isAcceptableOrUnknown(
+          data['is_occasional']!,
+          _isOccasionalMeta,
+        ),
+      );
+    }
+    if (data.containsKey('repays_transaction_id')) {
+      context.handle(
+        _repaysTransactionIdMeta,
+        repaysTransactionId.isAcceptableOrUnknown(
+          data['repays_transaction_id']!,
+          _repaysTransactionIdMeta,
         ),
       );
     }
@@ -8648,9 +8729,13 @@ class $TransactionTableTable extends TransactionTable
         DriftSqlType.bool,
         data['${effectivePrefix}is_reimbursable'],
       )!,
-      reimbursedTransactionId: attachedDatabase.typeMapping.read(
+      isOccasional: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_occasional'],
+      )!,
+      repaysTransactionId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
-        data['${effectivePrefix}reimbursed_transaction_id'],
+        data['${effectivePrefix}repays_transaction_id'],
       ),
     );
   }
@@ -8733,7 +8818,12 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
   final String? transferPeerId;
   final String? jurisdictionOverride;
   final bool isReimbursable;
-  final String? reimbursedTransactionId;
+
+  /// The user calls this expense occasional (`LED-013`).
+  final bool isOccasional;
+
+  /// On money that came in: the purchase it repays (`LED-011`).
+  final String? repaysTransactionId;
   const TransactionRow({
     required this.householdId,
     required this.id,
@@ -8768,7 +8858,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     this.transferPeerId,
     this.jurisdictionOverride,
     required this.isReimbursable,
-    this.reimbursedTransactionId,
+    required this.isOccasional,
+    this.repaysTransactionId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -8880,10 +8971,9 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       map['jurisdiction_override'] = Variable<String>(jurisdictionOverride);
     }
     map['is_reimbursable'] = Variable<bool>(isReimbursable);
-    if (!nullToAbsent || reimbursedTransactionId != null) {
-      map['reimbursed_transaction_id'] = Variable<String>(
-        reimbursedTransactionId,
-      );
+    map['is_occasional'] = Variable<bool>(isOccasional);
+    if (!nullToAbsent || repaysTransactionId != null) {
+      map['repays_transaction_id'] = Variable<String>(repaysTransactionId);
     }
     return map;
   }
@@ -8961,9 +9051,10 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           ? const Value.absent()
           : Value(jurisdictionOverride),
       isReimbursable: Value(isReimbursable),
-      reimbursedTransactionId: reimbursedTransactionId == null && nullToAbsent
+      isOccasional: Value(isOccasional),
+      repaysTransactionId: repaysTransactionId == null && nullToAbsent
           ? const Value.absent()
-          : Value(reimbursedTransactionId),
+          : Value(repaysTransactionId),
     );
   }
 
@@ -9010,8 +9101,9 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
         json['jurisdictionOverride'],
       ),
       isReimbursable: serializer.fromJson<bool>(json['isReimbursable']),
-      reimbursedTransactionId: serializer.fromJson<String?>(
-        json['reimbursedTransactionId'],
+      isOccasional: serializer.fromJson<bool>(json['isOccasional']),
+      repaysTransactionId: serializer.fromJson<String?>(
+        json['repaysTransactionId'],
       ),
     );
   }
@@ -9052,9 +9144,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       'transferPeerId': serializer.toJson<String?>(transferPeerId),
       'jurisdictionOverride': serializer.toJson<String?>(jurisdictionOverride),
       'isReimbursable': serializer.toJson<bool>(isReimbursable),
-      'reimbursedTransactionId': serializer.toJson<String?>(
-        reimbursedTransactionId,
-      ),
+      'isOccasional': serializer.toJson<bool>(isOccasional),
+      'repaysTransactionId': serializer.toJson<String?>(repaysTransactionId),
     };
   }
 
@@ -9092,7 +9183,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     Value<String?> transferPeerId = const Value.absent(),
     Value<String?> jurisdictionOverride = const Value.absent(),
     bool? isReimbursable,
-    Value<String?> reimbursedTransactionId = const Value.absent(),
+    bool? isOccasional,
+    Value<String?> repaysTransactionId = const Value.absent(),
   }) => TransactionRow(
     householdId: householdId ?? this.householdId,
     id: id ?? this.id,
@@ -9143,9 +9235,10 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
         ? jurisdictionOverride.value
         : this.jurisdictionOverride,
     isReimbursable: isReimbursable ?? this.isReimbursable,
-    reimbursedTransactionId: reimbursedTransactionId.present
-        ? reimbursedTransactionId.value
-        : this.reimbursedTransactionId,
+    isOccasional: isOccasional ?? this.isOccasional,
+    repaysTransactionId: repaysTransactionId.present
+        ? repaysTransactionId.value
+        : this.repaysTransactionId,
   );
   TransactionRow copyWithCompanion(TransactionTableCompanion data) {
     return TransactionRow(
@@ -9214,9 +9307,12 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       isReimbursable: data.isReimbursable.present
           ? data.isReimbursable.value
           : this.isReimbursable,
-      reimbursedTransactionId: data.reimbursedTransactionId.present
-          ? data.reimbursedTransactionId.value
-          : this.reimbursedTransactionId,
+      isOccasional: data.isOccasional.present
+          ? data.isOccasional.value
+          : this.isOccasional,
+      repaysTransactionId: data.repaysTransactionId.present
+          ? data.repaysTransactionId.value
+          : this.repaysTransactionId,
     );
   }
 
@@ -9256,7 +9352,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           ..write('transferPeerId: $transferPeerId, ')
           ..write('jurisdictionOverride: $jurisdictionOverride, ')
           ..write('isReimbursable: $isReimbursable, ')
-          ..write('reimbursedTransactionId: $reimbursedTransactionId')
+          ..write('isOccasional: $isOccasional, ')
+          ..write('repaysTransactionId: $repaysTransactionId')
           ..write(')'))
         .toString();
   }
@@ -9296,7 +9393,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     transferPeerId,
     jurisdictionOverride,
     isReimbursable,
-    reimbursedTransactionId,
+    isOccasional,
+    repaysTransactionId,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -9335,7 +9433,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           other.transferPeerId == this.transferPeerId &&
           other.jurisdictionOverride == this.jurisdictionOverride &&
           other.isReimbursable == this.isReimbursable &&
-          other.reimbursedTransactionId == this.reimbursedTransactionId);
+          other.isOccasional == this.isOccasional &&
+          other.repaysTransactionId == this.repaysTransactionId);
 }
 
 class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
@@ -9372,7 +9471,8 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
   final Value<String?> transferPeerId;
   final Value<String?> jurisdictionOverride;
   final Value<bool> isReimbursable;
-  final Value<String?> reimbursedTransactionId;
+  final Value<bool> isOccasional;
+  final Value<String?> repaysTransactionId;
   final Value<int> rowid;
   const TransactionTableCompanion({
     this.householdId = const Value.absent(),
@@ -9408,7 +9508,8 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
     this.transferPeerId = const Value.absent(),
     this.jurisdictionOverride = const Value.absent(),
     this.isReimbursable = const Value.absent(),
-    this.reimbursedTransactionId = const Value.absent(),
+    this.isOccasional = const Value.absent(),
+    this.repaysTransactionId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   TransactionTableCompanion.insert({
@@ -9445,7 +9546,8 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
     this.transferPeerId = const Value.absent(),
     this.jurisdictionOverride = const Value.absent(),
     required bool isReimbursable,
-    this.reimbursedTransactionId = const Value.absent(),
+    this.isOccasional = const Value.absent(),
+    this.repaysTransactionId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : householdId = Value(householdId),
        id = Value(id),
@@ -9494,7 +9596,8 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
     Expression<String>? transferPeerId,
     Expression<String>? jurisdictionOverride,
     Expression<bool>? isReimbursable,
-    Expression<String>? reimbursedTransactionId,
+    Expression<bool>? isOccasional,
+    Expression<String>? repaysTransactionId,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -9533,8 +9636,9 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
       if (jurisdictionOverride != null)
         'jurisdiction_override': jurisdictionOverride,
       if (isReimbursable != null) 'is_reimbursable': isReimbursable,
-      if (reimbursedTransactionId != null)
-        'reimbursed_transaction_id': reimbursedTransactionId,
+      if (isOccasional != null) 'is_occasional': isOccasional,
+      if (repaysTransactionId != null)
+        'repays_transaction_id': repaysTransactionId,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -9573,7 +9677,8 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
     Value<String?>? transferPeerId,
     Value<String?>? jurisdictionOverride,
     Value<bool>? isReimbursable,
-    Value<String?>? reimbursedTransactionId,
+    Value<bool>? isOccasional,
+    Value<String?>? repaysTransactionId,
     Value<int>? rowid,
   }) {
     return TransactionTableCompanion(
@@ -9610,8 +9715,8 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
       transferPeerId: transferPeerId ?? this.transferPeerId,
       jurisdictionOverride: jurisdictionOverride ?? this.jurisdictionOverride,
       isReimbursable: isReimbursable ?? this.isReimbursable,
-      reimbursedTransactionId:
-          reimbursedTransactionId ?? this.reimbursedTransactionId,
+      isOccasional: isOccasional ?? this.isOccasional,
+      repaysTransactionId: repaysTransactionId ?? this.repaysTransactionId,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -9742,9 +9847,12 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
     if (isReimbursable.present) {
       map['is_reimbursable'] = Variable<bool>(isReimbursable.value);
     }
-    if (reimbursedTransactionId.present) {
-      map['reimbursed_transaction_id'] = Variable<String>(
-        reimbursedTransactionId.value,
+    if (isOccasional.present) {
+      map['is_occasional'] = Variable<bool>(isOccasional.value);
+    }
+    if (repaysTransactionId.present) {
+      map['repays_transaction_id'] = Variable<String>(
+        repaysTransactionId.value,
       );
     }
     if (rowid.present) {
@@ -9789,7 +9897,8 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
           ..write('transferPeerId: $transferPeerId, ')
           ..write('jurisdictionOverride: $jurisdictionOverride, ')
           ..write('isReimbursable: $isReimbursable, ')
-          ..write('reimbursedTransactionId: $reimbursedTransactionId, ')
+          ..write('isOccasional: $isOccasional, ')
+          ..write('repaysTransactionId: $repaysTransactionId, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -13937,6 +14046,7 @@ class $ImportProfileTableTable extends ImportProfileTable
           'signed',
           'debit_credit_columns',
           'inverted',
+          'direction_column',
         ]),
         type: DriftSqlType.string,
         requiredDuringInsert: true,
@@ -16732,6 +16842,10 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
     'transaction_history',
     'CREATE INDEX transaction_history ON "transaction" (is_history, date)',
   );
+  late final Index transactionRepays = Index(
+    'transaction_repays',
+    'CREATE INDEX transaction_repays ON "transaction" (repays_transaction_id) WHERE repays_transaction_id IS NOT NULL',
+  );
   late final Index splitTransaction = Index(
     'split_transaction',
     'CREATE INDEX split_transaction ON transaction_split (transaction_id)',
@@ -16797,6 +16911,7 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
     transactionPeer,
     transactionStatus,
     transactionHistory,
+    transactionRepays,
     splitTransaction,
     splitCategory,
     conversionOut,

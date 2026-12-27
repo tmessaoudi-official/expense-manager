@@ -1790,7 +1790,7 @@ abstract class AppLocalizations {
   /// Under the day the form proposes: a rate converts nothing dated before its own day.
   ///
   /// In fr, this message translates to:
-  /// **'Celui du plus ancien achat qui attend ce taux'**
+  /// **'Celui de la plus ancienne opération qui attend ce taux'**
   String get rateDayWaiting;
 
   /// The currency everything can be seen in (CUR-004).
@@ -2372,16 +2372,88 @@ abstract class AppLocalizations {
   /// Button beside what repaid a purchase: takes the link away.
   ///
   /// In fr, this message translates to:
-  /// **'Ce n’est pas son remboursement'**
-  String get notItsRepayment;
+  /// **'Ce n’est pas son remboursement : {name}, {amount}'**
+  String notItsRepayment(String name, String amount);
 
-  /// The repayment is smaller than the purchase.
+  /// On a purchase: some of the money has come back. Under it, what is missing.
   ///
   /// In fr, this message translates to:
-  /// **'{amount} de moins que l’achat'**
-  String repaidLess(String amount);
+  /// **'Remboursé en partie'**
+  String get repaidInPart;
 
-  /// The repayment is larger than the purchase.
+  /// Under what repaid a purchase: opens the list of what came in since.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter un remboursement'**
+  String get repaymentAdd;
+
+  /// On a purchase nobody knows the cost of yet, above the money that came back for it.
+  ///
+  /// In fr, this message translates to:
+  /// **'Déjà reçu'**
+  String get cameBackSoFar;
+
+  /// On an income in another currency than the purchase it repays: what it is worth in that one. It follows what the purchase cost.
+  ///
+  /// In fr, this message translates to:
+  /// **'compte pour {amount}'**
+  String countsFor(String amount);
+
+  /// On an income in another currency than the purchase it repays, while no rate is known. It follows what the purchase cost.
+  ///
+  /// In fr, this message translates to:
+  /// **'ce revenu ne compte pas encore, faute de taux'**
+  String get countsNotYet;
+
+  /// On a purchase that is expected back: what has not come back yet.
+  ///
+  /// In fr, this message translates to:
+  /// **'Il manque {amount}'**
+  String missingBack(String amount);
+
+  /// On a purchase that is not expected back any more: what did not come back.
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} à votre charge'**
+  String missingKept(String amount);
+
+  /// Beside an income that repays a purchase: what is still missing after it.
+  ///
+  /// In fr, this message translates to:
+  /// **'il manquera {amount}'**
+  String missingAfter(String amount);
+
+  /// On an income: the purchase it repays waits for a rate, so nobody knows what it cost. It follows what was typed.
+  ///
+  /// In fr, this message translates to:
+  /// **'on ne sait pas encore ce qui manquera, faute de taux'**
+  String get missingUnknown;
+
+  /// On an income, after what will be missing of its purchase: another one repaid it too, in a currency without a rate.
+  ///
+  /// In fr, this message translates to:
+  /// **'un autre remboursement ne compte pas encore, faute de taux'**
+  String get anotherCountsNotYet;
+
+  /// Beside a purchase that an income could repay: what others brought back.
+  ///
+  /// In fr, this message translates to:
+  /// **'déjà remboursé : {amount}'**
+  String repaidBefore(String amount);
+
+  /// Beside a repayment in another currency: what it is worth in the one of the purchase.
+  ///
+  /// In fr, this message translates to:
+  /// **'environ {amount}'**
+  String repaymentWorth(String amount);
+
+  /// Beside a repayment in another currency, while no rate is known. It follows an amount and a day.
+  ///
+  /// In fr, this message translates to:
+  /// **'sans taux connu, ne compte pas encore'**
+  String get repaymentUnknown;
+
+  /// What came back is more than the purchase.
   ///
   /// In fr, this message translates to:
   /// **'{amount} de plus que l’achat'**

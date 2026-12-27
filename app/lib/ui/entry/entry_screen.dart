@@ -120,11 +120,11 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
 
   /// Gets the rate of another currency for the day, when it is not here yet.
   /// Those of the accounts come by themselves.
-  void _askRates() {
+  void _askRates({Day? of}) {
     final form = _form!;
     ref
         .read(rateRefresherProvider)
-        .refresh(also: form.currency, day: form.day)
+        .refresh(also: form.currency, day: of ?? form.day)
         .ignore();
   }
 
@@ -334,15 +334,31 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     Repayment? repayment,
     Change change,
   ) async {
-    // Nothing was said, or what it is linked to is of no use any more.
-    if (form.link == null || repayment == null) return;
-    final other = repayment.linked?.id;
-    if (form.kind == EntryKind.income) {
-      await store.repayments.assign(id, other, change);
-    } else if (other == null) {
-      await store.repayments.unlink(id, change);
-    } else {
-      await store.repayments.link(id, other, change);
+    // Only what was said: the rest may have changed since it was read.
+    switch (repayment) {
+      case null:
+        return;
+      case Repays(:final linked):
+        final link = form.link;
+        if (link == null) return;
+        // One that was ticked and not read yet is looked for now. One that was
+        // repaid meanwhile is out of view, and stays as it is.
+        final owed = link.id == null
+            ? null
+            : linked?.owed ??
+                  await store.repayments.watchAwaited(link.id!).first;
+        await store.repayments.assign(id, owed?.purchase.id, change);
+      case RepaidBy(:final linked, :final others):
+        for (final (:payment, returned: _, :isLinked) in others) {
+          if (isLinked) {
+            await store.repayments.assign(payment.id!, null, change);
+          }
+        }
+        for (final (:payment, returned: _, :isLinked) in linked) {
+          if (!isLinked) {
+            await store.repayments.link(id, payment.id!, change);
+          }
+        }
     }
   }
 
@@ -539,10 +555,8 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     final total = _total(current, account, rates, day);
     final repayment = repaymentIn(ref, current, total: total, day: day);
     _follow(
-      isOffering:
-          current.kind == EntryKind.income &&
-          // A tick changes nothing of what is in view.
-          (repayment!.linked != null || repayment.others.isNotEmpty),
+      // A tick changes nothing of what is in view.
+      isOffering: repayment is Repays && !repayment.isEmpty,
     );
     final fields = ListView(
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -578,13 +592,29 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
           _charged(context, current, account, rates, day),
         if (isExchange)
           _arrived(context, current, account, to, rates ?? const [], day),
-        if (repayment != null)
-          RepaymentTile(
+        if (repayment case final Repays repays)
+          RepaysTile(
             key: _offerKey,
-            repayment: repayment,
-            isIncome: current.kind == EntryKind.income,
-            total: total,
+            repays: repays,
             onChanged: (id) => _change(_form!.copyWith(link: () => (id: id))),
+          ),
+        if (repayment case final RepaidBy repaid)
+          RepaidTile(
+            repaid: repaid,
+            onChanged: (id, {required isLinked}) {
+              _change(
+                _form!.copyWith(repaid: {..._form!.repaid, id: isLinked}),
+              );
+              for (final (:payment, returned: _, isLinked: _)
+                  in repaid.others) {
+                // Its day may be older than all the rates that are here.
+                if (payment.id == id &&
+                    payment.amount.currency.code !=
+                        (form.saved! as Payment).amount.currency.code) {
+                  _askRates(of: payment.day);
+                }
+              }
+            },
           ),
         const SizedBox(height: 8),
         _where(context, current, accounts),
@@ -702,16 +732,34 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     });
   }
 
-  /// What the account gets or gives, once it is known.
-  Money? _total(EntryForm form, Account account, List<FxRate>? rates, Day day) {
+  /// What the account gets or gives. Null while nothing is typed, or the rates
+  /// are read.
+  Returned? _total(
+    EntryForm form,
+    Account account,
+    List<FxRate>? rates,
+    Day day,
+  ) {
     final typed = form.amount.money(form.currencyOn(account));
     if (form.kind == EntryKind.transfer || typed.isZero) return null;
     if (!form.isForeignOn(account)) {
-      return form.kind == EntryKind.expense ? -typed : typed;
+      return (
+        value: Converted(form.kind == EntryKind.expense ? -typed : typed, null),
+        isEstimated: false,
+      );
     }
     if (rates == null) return null;
-    final settled = form.settledOn(account, rates: rates, day: day);
-    return settled.amount.isZero ? null : settled.amount;
+    final (:amount, :foreign, rate: _) = form.settledOn(
+      account,
+      rates: rates,
+      day: day,
+    );
+    return (
+      value: foreign.status == FxStatus.unconverted || amount.isZero
+          ? Unconverted(typed)
+          : Converted(amount, null),
+      isEstimated: foreign.status == FxStatus.estimated,
+    );
   }
 
   List<Widget> _actions(BuildContext context, EntryForm form) => [
@@ -1231,9 +1279,8 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
                 showCheckmark: false,
                 label: ChipText(texts.expectBack),
                 selected: form.isExpectedBack,
-                onSelected: (isOn) => _change(
-                  _form!.copyWith(isExpectedBack: isOn, link: () => null),
-                ),
+                onSelected: (isOn) =>
+                    _change(_form!.copyWith(isExpectedBack: isOn)),
               ),
             for (final tag in form.tags)
               InputChip(

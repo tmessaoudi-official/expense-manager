@@ -670,9 +670,6 @@ final class _Writer {
       fxRateDate: Value(foreign?.rateDay),
       referenceRateId: Value(yardstick),
       isReimbursable: Value(isExpectedBack),
-      reimbursedTransactionId: isExpectedBack
-          ? const Value.absent()
-          : const Value(null),
     );
     final id = entry.id ?? _change.newId();
     if (entry.id == null) {

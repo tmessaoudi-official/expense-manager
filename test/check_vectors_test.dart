@@ -18,12 +18,16 @@ const _spec = '''
 - **Source:** y
 ''';
 
-List<String> _check(String body, {Set<String> built = const {'ENG-002'}}) =>
-    checkVectors(
-      spec: _spec,
-      built: built,
-      tests: {'a_test.dart': 'void main() {\n$body\n}'},
-    );
+List<String> _check(
+  String body, {
+  Set<String> built = const {'ENG-002'},
+  Set<String> waiting = const {},
+}) => checkVectors(
+  spec: _spec,
+  built: built,
+  waiting: waiting,
+  tests: {'a_test.dart': 'void main() {\n$body\n}'},
+);
 
 const _complete = "test('eng_002_v_1', f); test('eng_002_v_2', f);";
 
@@ -31,6 +35,33 @@ void main() {
   test('reads the vectors of each engine, and only those', () {
     expect(readVectors(_spec), {'ENG-002': 2, 'ENG-004': 1});
     expect(readBuilt('# a\nENG-002 # b\n\n'), {'ENG-002'});
+  });
+
+  test('reads the vectors that wait for their code', () {
+    const list = 'ENG-002 waits 2, 3 # why\nENG-004\n# ENG-004 waits 1\n';
+    expect(readBuilt(list), {'ENG-002', 'ENG-004'});
+    expect(readWaiting(list), {'eng_002_v_2', 'eng_002_v_3'});
+  });
+
+  test('a vector that waits needs no test, and the others do', () {
+    const waiting = {'eng_002_v_2'};
+    expect(_check("test('eng_002_v_1', f);", waiting: waiting), isEmpty);
+    expect(_check('', waiting: waiting), ['ENG-002: vector 1 has no test']);
+  });
+
+  test('refuses an engine of which every vector waits: it is not built', () {
+    expect(_check('', waiting: {'eng_002_v_1', 'eng_002_v_2'}), [
+      'ENG-002 is in $builtList and has no tested vector: it is not built',
+    ]);
+  });
+
+  test('refuses a vector that waits though it is tested, or is not there', () {
+    expect(_check(_complete, waiting: {'eng_002_v_2'}), [
+      'eng_002_v_2 has a test: it waits no more in $builtList',
+    ]);
+    expect(_check(_complete, waiting: {'eng_002_v_3'}), [
+      'eng_002_v_3 waits in $builtList and is no vector of a built engine',
+    ]);
   });
 
   test('accepts a built engine with all of its vectors', () {

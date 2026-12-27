@@ -37,13 +37,68 @@ void main() {
       if (entry is Payment) entry.payee,
   ];
 
-  Future<String?> linkOf(WidgetTester tester, Store store, String payee) async {
+  /// What repays a purchase, by name or by amount.
+  Future<List<String>> repaying(
+    WidgetTester tester,
+    Store store,
+    String payee,
+  ) async {
     final entry = await named(tester, store, payee);
-    final other = await readLedger(
+    return [
+      for (final one in await readLedger(
+        tester,
+        store.repayments.watchCameIn(entry.id!).first,
+      ))
+        if (one.isLinked) one.payment.payee ?? '${one.payment.amount.minor}',
+    ];
+  }
+
+  /// 1 EUR is 3,4 TND.
+  Future<void> keepRate(WidgetTester tester, Store store) {
+    // Before all that is bought here.
+    final day = Day(2026, 12, 18);
+    return readLedger(
       tester,
-      store.repayments.watchLink(entry.id!).first,
+      store.rates.keep([
+        DatedRate(
+          day: day,
+          rate: FxRate(
+            base: Currency.of('EUR'),
+            quote: Currency.of('TND'),
+            value: Decimal.parse('3.4'),
+            day: day,
+            provider: FxProvider.bct,
+          ),
+        ),
+      ], testChange()),
     );
-    return other?.payee ?? other?.amount.minor.toString();
+  }
+
+  Future<void> comeIn(
+    WidgetTester tester,
+    Store store,
+    int minor, {
+    required String payee,
+    String account = 'Compte courant',
+    String currency = 'EUR',
+  }) async {
+    final into = (await accounts(
+      tester,
+      store,
+    )).firstWhere((one) => one.name == account);
+    final money = Money(minor, Currency.of(currency));
+    await readLedger(
+      tester,
+      store.entries.save([
+        Payment(
+          accountId: into.id!,
+          day: testDay,
+          amount: money,
+          splits: [Split(amount: money)],
+          payee: payee,
+        ),
+      ], testChange()),
+    );
   }
 
   Future<void> income(WidgetTester tester, String amount) async {
@@ -140,7 +195,7 @@ void main() {
     expect(await owed(tester, store), hasLength(2));
     await save(tester);
     expect(await owed(tester, store), ['Billets de train']);
-    expect(await linkOf(tester, store, 'Chez Nadia'), '4500');
+    expect(await repaying(tester, store, 'Chez Nadia'), ['4500']);
 
     await tapAndSettle(tester, find.text('Annuler'));
     expect(await owed(tester, store), hasLength(2));
@@ -156,13 +211,13 @@ void main() {
     await letLedgerWork(tester);
     await tester.pumpAndSettle();
     expect(isTicked(tester, 'Chez Nadia'), isTrue);
-    expect(says('41,00 € de moins que l’achat'), findsOneWidget);
+    expect(says('il manquera 41,00 €'), findsOneWidget);
     await type(tester, '8');
     await letLedgerWork(tester);
     await tester.pumpAndSettle();
     expect(says('3,00 € de plus que l’achat'), findsOneWidget);
     await save(tester);
-    expect(await linkOf(tester, store, 'Chez Nadia'), '4800');
+    expect(await repaying(tester, store, 'Chez Nadia'), ['4800']);
   });
 
   testWidgets(
@@ -199,14 +254,15 @@ void main() {
     await tapAndSettle(tester, find.text('Pas encore remboursé'));
     expect(find.text('Quel argent vous a remboursé\u00a0?'), findsOneWidget);
     await tapAndSettle(tester, find.text('Nadia'));
-    expect(find.text('Remboursé'), findsOneWidget);
-    expect(says('Nadia · 31,50 € · Hier'), findsOneWidget);
-    expect(says('13,50 € de moins que l’achat'), findsOneWidget);
+    expect(find.text('Remboursé en partie'), findsOneWidget);
+    expect(find.text('Nadia'), findsOneWidget);
+    expect(says('31,50 € · Hier'), findsOneWidget);
+    expect(find.text('Il manque 13,50\u00a0€'), findsOneWidget);
     // Only with the save.
     expect(await owed(tester, store), hasLength(2));
     await save(tester);
-    expect(await linkOf(tester, store, 'Chez Nadia'), 'Nadia');
-    expect(await owed(tester, store), ['Billets de train']);
+    expect(await repaying(tester, store, 'Chez Nadia'), ['Nadia']);
+    expect(await owed(tester, store), hasLength(2));
 
     // The other side says so, and it is offered to nobody else.
     await tapAndSettle(tester, find.text('Nadia'));
@@ -219,7 +275,7 @@ void main() {
     await tapAndSettle(tester, find.text('Chez Nadia'));
     await tapAndSettle(
       tester,
-      find.byTooltip('Ce n’est pas son remboursement'),
+      find.byTooltip(RegExp('^Ce n’est pas son remboursement')),
     );
     expect(find.text('Pas encore remboursé'), findsOneWidget);
     await save(tester);
@@ -237,7 +293,7 @@ void main() {
       await tester.enterText(find.byType(TextField).first, payee);
       await tester.pumpAndSettle();
       await save(tester);
-      expect(await linkOf(tester, store, 'Chez Nadia'), 'Nadia');
+      expect(await repaying(tester, store, 'Chez Nadia'), ['Nadia']);
     }
   });
 
@@ -259,15 +315,16 @@ void main() {
       store: store,
       phone: _tall,
       overrides: [
-        repaymentLinkProvider.overrideWith((ref, id) => const Stream.empty()),
+        repaidProvider.overrideWith((ref, id) => const Stream.empty()),
+        cameInProvider.overrideWith((ref, id) => const Stream.empty()),
       ],
     );
     await tapAndSettle(tester, find.byIcon(Icons.receipt_long_outlined));
     for (final payee in ['Chez Nadia', 'Nadia']) {
       await tapAndSettle(tester, find.text(payee));
-      expect(find.text('Remboursé'), findsNothing);
+      expect(says('Remboursé en partie'), findsNothing);
       await save(tester);
-      expect(await linkOf(tester, store, 'Chez Nadia'), 'Nadia');
+      expect(await repaying(tester, store, 'Chez Nadia'), ['Nadia']);
     }
   });
 
@@ -283,7 +340,9 @@ void main() {
     await tapAndSettle(tester, chip('Revenu'));
     expect(find.byType(CheckboxListTile), findsNothing);
     await tapAndSettle(tester, chip('Dépense'));
-    expect(find.text('Remboursé'), findsNothing);
+    // The mark went with the change. What came back is still there.
+    expect(find.text('Remboursé en partie'), findsOneWidget);
+    expect(says('13,50 € à votre charge'), findsOneWidget);
     await tapAndSettle(tester, find.byType(CloseButton));
     await tapAndSettle(tester, find.text('Quitter'));
 
@@ -316,30 +375,363 @@ void main() {
     tester,
   ) async {
     final store = await open(tester);
-    final tunis = (await accounts(
+    await comeIn(
       tester,
       store,
-    )).firstWhere((account) => account.name == 'Compte à Tunis');
-    final dinars = Money(150000, Currency.of('TND'));
-    await readLedger(
-      tester,
-      store.entries.save([
-        Payment(
-          accountId: tunis.id!,
-          day: testDay,
-          amount: dinars,
-          splits: [Split(amount: dinars)],
-          payee: 'Samir',
-        ),
-      ], testChange()),
+      150000,
+      payee: 'Samir',
+      account: 'Compte à Tunis',
+      currency: 'TND',
     );
     await tapAndSettle(tester, find.text('Chez Nadia'));
     await tapAndSettle(tester, find.text('Pas encore remboursé'));
     await tapAndSettle(tester, find.text('Samir'));
-    expect(says('Samir · 150,000 TND · Aujourd’hui'), findsOneWidget);
-    expect(says('l’achat'), findsNothing);
+    expect(says('150,000 TND · Aujourd’hui'), findsOneWidget);
+    expect(says('sans taux connu, ne compte pas encore'), findsOneWidget);
+    expect(find.text('Pas encore remboursé'), findsOneWidget);
+    expect(find.text('Il manque 45,00\u00a0€'), findsOneWidget);
     await save(tester);
-    expect(await linkOf(tester, store, 'Chez Nadia'), 'Samir');
+    expect(await repaying(tester, store, 'Chez Nadia'), ['Samir']);
+  });
+
+  testWidgets('another currency counts at its rate, and says so', (
+    tester,
+  ) async {
+    final store = await open(tester);
+    await keepRate(tester, store);
+    await comeIn(
+      tester,
+      store,
+      136000,
+      payee: 'Samir',
+      account: 'Compte à Tunis',
+      currency: 'TND',
+    );
+    await tapAndSettle(tester, find.text('Chez Nadia'));
+    await tapAndSettle(tester, find.text('Pas encore remboursé'));
+    await tapAndSettle(tester, find.text('Samir'));
+    expect(says('136,000 TND · Aujourd’hui · environ 40,00 €'), findsOneWidget);
+    expect(says('Il manque 5,00 € · estimé'), findsOneWidget);
+    // On an account in dinars, nothing says what is missing.
+    await tapAndSettle(tester, chip('Compte courant'));
+    await tapAndSettle(tester, find.text('Compte à Tunis').last);
+    expect(says('Il manque'), findsNothing);
+    expect(find.text('Déjà reçu'), findsOneWidget);
+    expect(says('Pas encore'), findsNothing);
+    expect(find.text('Samir'), findsOneWidget);
+  });
+
+  testWidgets('two repayments make a purchase whole, and each can be taken '
+      'off', (tester) async {
+    final store = await open(tester);
+    await comeIn(tester, store, 1350, payee: 'Samir');
+    await tapAndSettle(tester, find.text('Chez Nadia'));
+    await tapAndSettle(tester, find.text('Pas encore remboursé'));
+    await tapAndSettle(tester, find.text('Nadia'));
+    await tapAndSettle(tester, find.text('Ajouter un remboursement'));
+    await tapAndSettle(tester, find.text('Samir'));
+    expect(find.text('Remboursé'), findsOneWidget);
+    expect(says('Il manque'), findsNothing);
+    expect(find.text('Ajouter un remboursement'), findsNothing);
+    await save(tester);
+    expect(await owed(tester, store), ['Billets de train']);
+    expect(await repaying(tester, store, 'Chez Nadia'), ['Nadia', 'Samir']);
+
+    // From the other side: what was there before it.
+    await tapAndSettle(tester, find.text('Samir'));
+    expect(isTicked(tester, 'Chez Nadia'), isTrue);
+    expect(
+      says('45,00 € · 20 déc. · déjà remboursé : 31,50 €'),
+      findsOneWidget,
+    );
+    await tapAndSettle(tester, find.byType(CloseButton));
+
+    await tapAndSettle(tester, find.text('Chez Nadia'));
+    await tapAndSettle(
+      tester,
+      find.byTooltip(RegExp('^Ce n’est pas son remboursement')).first,
+    );
+    expect(says('Il manque 31,50 €'), findsOneWidget);
+    await save(tester);
+    expect(await repaying(tester, store, 'Chez Nadia'), ['Samir']);
+    expect(await owed(tester, store), hasLength(2));
+  });
+
+  testWidgets('what is missing is proposed, once a part came back', (
+    tester,
+  ) async {
+    final store = await open(tester);
+    await tapAndSettle(tester, find.text('Chez Nadia'));
+    await tapAndSettle(tester, find.text('Pas encore remboursé'));
+    await tapAndSettle(tester, find.text('Nadia'));
+    await save(tester);
+    await income(tester, '13,5');
+    expect(isTicked(tester, 'Chez Nadia'), isFalse);
+    await tapAndSettle(tester, box('Chez Nadia'));
+    await save(tester);
+    expect(await owed(tester, store), ['Billets de train']);
+  });
+
+  testWidgets('taking the mark off keeps what came back', (tester) async {
+    final store = await open(tester);
+    await tapAndSettle(tester, find.text('Chez Nadia'));
+    await tapAndSettle(tester, find.text('Pas encore remboursé'));
+    await tapAndSettle(tester, find.text('Nadia'));
+    await tapAndSettle(tester, chip('On doit me rembourser'));
+    expect(find.text('Remboursé en partie'), findsOneWidget);
+    expect(says('13,50 € à votre charge'), findsOneWidget);
+    await save(tester);
+    expect(await repaying(tester, store, 'Chez Nadia'), ['Nadia']);
+    expect(await owed(tester, store), ['Billets de train']);
+  });
+
+  testWidgets('the last repayment of a purchase nobody waits for is taken '
+      'off', (tester) async {
+    final store = await open(tester);
+    await tapAndSettle(tester, find.text('Chez Nadia'));
+    await tapAndSettle(tester, find.text('Pas encore remboursé'));
+    await tapAndSettle(tester, find.text('Nadia'));
+    await tapAndSettle(tester, chip('On doit me rembourser'));
+    await save(tester);
+    expect(await repaying(tester, store, 'Chez Nadia'), ['Nadia']);
+
+    await tapAndSettle(tester, find.text('Chez Nadia'));
+    await tapAndSettle(
+      tester,
+      find.byTooltip(RegExp('^Ce n’est pas son remboursement')),
+    );
+    // It can be put back until it is saved.
+    expect(find.text('Pas encore remboursé'), findsOneWidget);
+    await save(tester);
+    expect(await repaying(tester, store, 'Chez Nadia'), isEmpty);
+    await tapAndSettle(tester, find.text('Chez Nadia'));
+    expect(says('emboursé'), findsNothing);
+  });
+
+  testWidgets('a repayment is taken off with the mark', (tester) async {
+    final store = await open(tester);
+    await tapAndSettle(tester, find.text('Chez Nadia'));
+    await tapAndSettle(tester, find.text('Pas encore remboursé'));
+    await tapAndSettle(tester, find.text('Nadia'));
+    await save(tester);
+    await tapAndSettle(tester, find.text('Chez Nadia'));
+    await tapAndSettle(
+      tester,
+      find.byTooltip(RegExp('^Ce n’est pas son remboursement')),
+    );
+    await tapAndSettle(tester, chip('On doit me rembourser'));
+    await save(tester);
+    expect(await repaying(tester, store, 'Chez Nadia'), isEmpty);
+    expect(await owed(tester, store), ['Billets de train']);
+  });
+
+  testWidgets('a link that sleeps is shown before it is woken', (tester) async {
+    final store = await open(tester);
+    await tapAndSettle(tester, find.text('Chez Nadia'));
+    await tapAndSettle(tester, find.text('Pas encore remboursé'));
+    await tapAndSettle(tester, find.text('Nadia'));
+    await save(tester);
+    await tapAndSettle(tester, find.text('Nadia'));
+    await tapAndSettle(tester, chip('Dépense'));
+    await save(tester);
+    expect(await repaying(tester, store, 'Chez Nadia'), isEmpty);
+    // An income again: what the form shows is what is saved.
+    await tapAndSettle(tester, find.text('Nadia'));
+    await tapAndSettle(tester, chip('Revenu'));
+    expect(isTicked(tester, 'Chez Nadia'), isTrue);
+    await tapAndSettle(tester, box('Chez Nadia'));
+    await save(tester);
+    expect(await repaying(tester, store, 'Chez Nadia'), isEmpty);
+  });
+
+  testWidgets('a tick that was not read yet is saved', (tester) async {
+    final store = await open(tester);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await showApp(
+      tester,
+      store: store,
+      phone: _tall,
+      overrides: [
+        awaitedProvider.overrideWith((ref, id) => const Stream.empty()),
+      ],
+    );
+    await tapAndSettle(tester, find.byIcon(Icons.receipt_long_outlined));
+    await income(tester, '45');
+    await tapAndSettle(tester, box('Chez Nadia'));
+    // Another amount: the purchase is no more among the equal ones.
+    await type(tester, '0');
+    expect(find.byType(CheckboxListTile), findsNothing);
+    await save(tester);
+    expect(await repaying(tester, store, 'Chez Nadia'), ['45000']);
+  });
+
+  testWidgets('an income in another currency says what it counts for', (
+    tester,
+  ) async {
+    final store = await open(tester);
+    await comeIn(
+      tester,
+      store,
+      136000,
+      payee: 'Samir',
+      account: 'Compte à Tunis',
+      currency: 'TND',
+    );
+    final (samir, purchase) = (
+      await named(tester, store, 'Samir'),
+      await named(tester, store, 'Chez Nadia'),
+    );
+    await readLedger(
+      tester,
+      store.repayments
+          .link(purchase.id!, samir.id!, testChange())
+          .then((_) => 0),
+    );
+    await tapAndSettle(tester, find.text('Samir'));
+    expect(
+      says('ce revenu ne compte pas encore, faute de taux'),
+      findsOneWidget,
+    );
+    expect(says('il manquera'), findsNothing);
+    await keepRate(tester, store);
+    await tester.pumpAndSettle();
+    expect(
+      says('compte pour 40,00 € · il manquera 5,00 € · estimé'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('what rests on the rate of the entry itself is estimated', (
+    tester,
+  ) async {
+    final store = await open(tester);
+    await keepRate(tester, store);
+    await tapAndSettle(tester, find.text('Chez Nadia'));
+    await tapAndSettle(tester, find.text('Pas encore remboursé'));
+    await tapAndSettle(tester, find.text('Nadia'));
+    await pick(tester, 'TND');
+    expect(says('estimé'), findsWidgets);
+    expect(says('de plus que l’achat · estimé'), findsOneWidget);
+  });
+
+  testWidgets('a purchase whose cost is an estimate says so, even when the '
+      'income is just as much', (tester) async {
+    final store = await open(tester);
+    final account = (await accounts(
+      tester,
+      store,
+    )).firstWhere((one) => one.name == 'Compte courant');
+    final (eur, tnd) = (Currency.of('EUR'), Currency.of('TND'));
+    await readLedger(
+      tester,
+      store.entries.save([
+        Payment(
+          accountId: account.id!,
+          day: Day(2026, 12, 19),
+          amount: Money.zero(eur),
+          splits: [Split(amount: Money.zero(eur))],
+          payee: 'Riad',
+          isExpectedBack: true,
+          foreign: ForeignAmount(
+            original: Money(-170000, tnd),
+            status: FxStatus.unconverted,
+          ),
+        ),
+      ], testChange()),
+    );
+    // An income that repaid it before anyone knew what it cost.
+    final (riad, nadia) = (
+      await named(tester, store, 'Riad'),
+      await named(tester, store, 'Nadia'),
+    );
+    Future<void> link(String? purchase) => readLedger(
+      tester,
+      store.repayments.assign(nadia.id!, purchase, testChange()).then((_) => 0),
+    );
+    await link(riad.id);
+    await tapAndSettle(tester, find.text('Nadia'));
+    expect(
+      says(
+        '170,000 TND · 19 déc. · on ne sait pas encore ce qui manquera, '
+        'faute de taux',
+      ),
+      findsOneWidget,
+    );
+    await tapAndSettle(tester, find.byType(CloseButton));
+    await link(null);
+    await keepRate(tester, store);
+    await income(tester, '50');
+    expect(says('50,00 € · 19 déc. · estimé'), findsOneWidget);
+    await tapAndSettle(tester, box('Riad'));
+    expect(says('50,00 € · 19 déc. · estimé'), findsOneWidget);
+    await save(tester);
+    expect(await repaying(tester, store, 'Riad'), ['5000']);
+  });
+
+  testWidgets('each repayment has a button of its own name', (tester) async {
+    final store = await showApp(tester, ledger: fillPaidBack, phone: _tall);
+    await tapAndSettle(tester, find.byIcon(Icons.receipt_long_outlined));
+    await tapAndSettle(tester, find.text('Chez Nadia'));
+    for (final what in ['Nadia, 31,50\u00a0€', 'Samir, 34,000\u00a0TND']) {
+      expect(
+        find.byTooltip('Ce n’est pas son remboursement\u00a0: $what'),
+        findsOneWidget,
+      );
+    }
+    await tapAndSettle(
+      tester,
+      find.byTooltip(RegExp('^Ce n’est pas son remboursement\u00a0: Samir')),
+    );
+    await save(tester);
+    expect(await repaying(tester, store, 'Chez Nadia'), ['Nadia']);
+  });
+
+  testWidgets('a repayment without a rate is told on the other one, and by '
+      'what was typed', (tester) async {
+    final store = await open(tester);
+    final (eur, tnd) = (Currency.of('EUR'), Currency.of('TND'));
+    final (nadia, purchase) = (
+      await named(tester, store, 'Nadia'),
+      await named(tester, store, 'Chez Nadia'),
+    );
+    await readLedger(
+      tester,
+      store.together(() async {
+        final [samir] = await store.entries.save([
+          Payment(
+            accountId: nadia.accountId,
+            day: testDay,
+            amount: Money.zero(eur),
+            splits: [Split(amount: Money.zero(eur))],
+            payee: 'Samir',
+            foreign: ForeignAmount(
+              original: Money(34000, tnd),
+              status: FxStatus.unconverted,
+            ),
+          ),
+        ], testChange());
+        for (final id in [nadia.id!, samir]) {
+          await store.repayments.link(purchase.id!, id, testChange());
+        }
+        return samir;
+      }),
+    );
+    await tapAndSettle(tester, find.text('Nadia'));
+    expect(
+      says(
+        'il manquera 13,50 € · un autre remboursement ne compte pas encore, '
+        'faute de taux',
+      ),
+      findsOneWidget,
+    );
+    await tapAndSettle(tester, find.byType(CloseButton));
+    await tapAndSettle(tester, find.text('Chez Nadia'));
+    expect(
+      find.byTooltip(
+        'Ce n’est pas son remboursement\u00a0: Samir, 34,000\u00a0TND',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a copy is neither marked nor linked', (tester) async {
@@ -367,8 +759,9 @@ void main() {
     tester,
   ) async {
     final store = await open(tester);
-    final (nadia, purchase) = (
-      await named(tester, store, 'Nadia'),
+    await comeIn(tester, store, 4500, payee: 'Samir');
+    final (samir, purchase) = (
+      await named(tester, store, 'Samir'),
       await named(tester, store, 'Chez Nadia'),
     );
     await income(tester, '45');
@@ -376,7 +769,7 @@ void main() {
     await readLedger(
       tester,
       store.repayments
-          .link(purchase.id!, nadia.id!, testChange())
+          .link(purchase.id!, samir.id!, testChange())
           .then((_) => 0),
     );
     await letLedgerWork(tester);
@@ -384,7 +777,7 @@ void main() {
     expect(find.byType(CheckboxListTile), findsNothing);
     await save(tester);
     expect(find.byType(EntryScreen), findsNothing);
-    expect(await linkOf(tester, store, 'Chez Nadia'), 'Nadia');
+    expect(await repaying(tester, store, 'Chez Nadia'), ['Samir']);
   });
 
   testWidgets('what is still owed is a filter, with what it comes to', (

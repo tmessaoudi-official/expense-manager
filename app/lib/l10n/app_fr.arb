@@ -1416,7 +1416,7 @@
   "@rateDay": {
     "description": "Label of the day of a rate."
   },
-  "rateDayWaiting": "Celui du plus ancien achat qui attend ce taux",
+  "rateDayWaiting": "Celui de la plus ancienne opération qui attend ce taux",
   "@rateDayWaiting": {
     "description": "Under the day the form proposes: a rate converts nothing dated before its own day."
   },
@@ -1936,22 +1936,105 @@
   "@repaymentPick": {
     "description": "Title of the list of what came in since a purchase."
   },
-  "notItsRepayment": "Ce n’est pas son remboursement",
+  "notItsRepayment": "Ce n’est pas son remboursement : {name}, {amount}",
   "@notItsRepayment": {
-    "description": "Button beside what repaid a purchase: takes the link away."
+    "description": "Button beside what repaid a purchase: takes the link away.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Nadia"
+      },
+      "amount": {
+        "type": "String",
+        "example": "31,50 €"
+      }
+    }
   },
-  "repaidLess": "{amount} de moins que l’achat",
-  "@repaidLess": {
-    "description": "The repayment is smaller than the purchase.",
+  "repaidInPart": "Remboursé en partie",
+  "@repaidInPart": {
+    "description": "On a purchase: some of the money has come back. Under it, what is missing."
+  },
+  "repaymentAdd": "Ajouter un remboursement",
+  "@repaymentAdd": {
+    "description": "Under what repaid a purchase: opens the list of what came in since."
+  },
+  "cameBackSoFar": "Déjà reçu",
+  "@cameBackSoFar": {
+    "description": "On a purchase nobody knows the cost of yet, above the money that came back for it."
+  },
+  "countsFor": "compte pour {amount}",
+  "@countsFor": {
+    "description": "On an income in another currency than the purchase it repays: what it is worth in that one. It follows what the purchase cost.",
     "placeholders": {
       "amount": {
         "type": "String"
       }
     }
   },
+  "countsNotYet": "ce revenu ne compte pas encore, faute de taux",
+  "@countsNotYet": {
+    "description": "On an income in another currency than the purchase it repays, while no rate is known. It follows what the purchase cost."
+  },
+  "missingBack": "Il manque {amount}",
+  "@missingBack": {
+    "description": "On a purchase that is expected back: what has not come back yet.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "missingKept": "{amount} à votre charge",
+  "@missingKept": {
+    "description": "On a purchase that is not expected back any more: what did not come back.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "missingAfter": "il manquera {amount}",
+  "@missingAfter": {
+    "description": "Beside an income that repays a purchase: what is still missing after it.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "missingUnknown": "on ne sait pas encore ce qui manquera, faute de taux",
+  "@missingUnknown": {
+    "description": "On an income: the purchase it repays waits for a rate, so nobody knows what it cost. It follows what was typed."
+  },
+  "anotherCountsNotYet": "un autre remboursement ne compte pas encore, faute de taux",
+  "@anotherCountsNotYet": {
+    "description": "On an income, after what will be missing of its purchase: another one repaid it too, in a currency without a rate."
+  },
+  "repaidBefore": "déjà remboursé : {amount}",
+  "@repaidBefore": {
+    "description": "Beside a purchase that an income could repay: what others brought back.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "repaymentWorth": "environ {amount}",
+  "@repaymentWorth": {
+    "description": "Beside a repayment in another currency: what it is worth in the one of the purchase.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "repaymentUnknown": "sans taux connu, ne compte pas encore",
+  "@repaymentUnknown": {
+    "description": "Beside a repayment in another currency, while no rate is known. It follows an amount and a day."
+  },
   "repaidMore": "{amount} de plus que l’achat",
   "@repaidMore": {
-    "description": "The repayment is larger than the purchase.",
+    "description": "What came back is more than the purchase.",
     "placeholders": {
       "amount": {
         "type": "String"

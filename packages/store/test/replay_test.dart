@@ -4,6 +4,7 @@ import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:engines/engines.dart';
 import 'package:store/src/database.dart';
 import 'package:store/src/repositories/categoriser.dart';
+import 'package:store/src/repositories/repayment_repository.dart';
 import 'package:store/store.dart';
 import 'package:test/test.dart';
 
@@ -16,12 +17,17 @@ import 'ledger.dart';
 /// Rates come late, out of order and corrected, as they do.
 const _operations = 300;
 
-/// The first meets a table corrected after it was carried to another day, the
-/// second an exchange that is two payments again, and the last the undo of the
-/// first of two imports on one entry. A new kind of operation gives every seed
-/// another history: look for those again, by taking `_correct` out of the rate
-/// repository, and the end of a conversion and `_handOver` out of the imports.
-const _seeds = [2, 46, 51];
+/// How many kinds of things a history can meet: what is done, what becomes of
+/// it, and what is said of repayments.
+const int _kinds = 14 + 22 + 9;
+
+/// The second meets the undo of the first of two imports on one entry, and the
+/// last a table corrected after it was carried to another day. A new kind of
+/// operation gives every seed another history: look for those again, by taking
+/// `_handOver` out of the imports, and `_correct` out of the rate repository.
+/// An exchange that is two payments again was met by none of a hundred: a test
+/// of `health_test.dart` holds the end of its conversion.
+const _seeds = [2, 42, 130];
 
 /// Money that comes or goes on a day.
 class Move {
@@ -74,9 +80,9 @@ class Model {
   Set<String> tags = {};
   // the line of a file it came from or was completed by, while it is kept
   StatementLine? line;
-  // expected back, and what the user said repaid it
+  // expected back, and what the user said it repays
   bool isExpected = false;
-  Model? repaidBy;
+  Model? repays;
   // what a count of the cash found missing, or too much
   bool isFromCount = false;
   // two payments that an import made one transfer of
@@ -88,11 +94,12 @@ class Model {
   /// How often the user saved it.
   int edits = 0;
 
-  /// Money that came in, and is still there.
-  bool get isIncoming => !deleted && kind == 'pay' && minor > 0;
+  /// Which way the money went, though its amount waits for a rate.
+  int get sign => (minor == 0 ? originalMinor ?? 0 : minor).sign;
 
-  bool get isAwaited =>
-      !deleted && isExpected && !(repaidBy?.isIncoming ?? false);
+  /// Money that came in, or left, and is still there.
+  bool get isIncoming => !deleted && kind == 'pay' && sign > 0;
+  bool get isOutgoing => !deleted && kind == 'pay' && sign < 0;
 
   Iterable<Move> moves() sync* {
     if (deleted) return;
@@ -257,16 +264,27 @@ class Tables {
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+  final met = <String, int>{};
   for (final seed in _seeds) {
-    test(
-      'a random history gives what a naive ledger gives ($seed)',
-      () => replay(seed),
-      timeout: const Timeout(Duration(minutes: 5)),
-    );
+    test('a random history gives what a naive ledger gives ($seed)', () async {
+      for (final MapEntry(key: kind, value: times) in (await replay(
+        seed,
+      )).entries) {
+        met[kind] = (met[kind] ?? 0) + times;
+      }
+    }, timeout: const Timeout(Duration(minutes: 5)));
   }
+
+  // Without one of these they prove less than they say. Run with the others:
+  // it only adds up what they met.
+  test('between them, the histories meet every kind of thing', () {
+    expect(met, hasLength(_kinds), reason: '$met');
+    expect(met.values, everyElement(isPositive), reason: '$met');
+  });
 }
 
-Future<void> replay(int seed) async {
+/// Gives how often each kind of thing was met.
+Future<Map<String, int>> replay(int seed) async {
   final r = Random(seed);
   // Of its own, so that the marks and the repayments leave every other history
   // as it was.
@@ -664,7 +682,6 @@ Future<void> replay(int seed) async {
     guessed.remove(m.id);
     agreed.remove(m.id);
     m.edits++;
-    if (!m.isExpected) m.repaidBy = null;
     if (hasMoved) m.line = null;
     await readFees(m, fees);
   }
@@ -966,81 +983,139 @@ Future<void> replay(int seed) async {
     );
   }
 
-  // How often each way to say what repaid what was played.
-  final said = {'link': 0, 'refused': 0, 'unlink': 0, 'given': 0, 'none': 0};
+  // How often each way to say what repaid what was played, and each way a
+  // purchase came back.
+  final said = {
+    'link': 0, 'refused': 0, 'given': 0, 'none': 0, //
+    'several': 0, 'whole': 0, 'in part': 0, 'abroad': 0, 'unmarked': 0,
+  };
 
   /// The user says what repaid a purchase, from either side, or takes it back.
   Future<void> repay() async {
+    // A shop gives money back that nobody waited for.
+    final isAsked = s.nextInt(5) > 0;
     final expected = [
       for (final m in all)
-        if (!m.deleted && m.isExpected) m,
+        if (m.isOutgoing && (m.isExpected || !isAsked)) m,
     ];
     final came = [
       for (final m in all)
         if (m.isIncoming) m,
     ];
     if (expected.isEmpty || came.isEmpty) return;
-    final m = expected[s.nextInt(expected.length)];
+    // Often the same few, so that some are repaid by several.
+    final m = expected[s.nextInt(min(3, expected.length))];
     final by = came[s.nextInt(came.length)];
     void count(String what) => said[what] = said[what]! + 1;
-    void free(Model by) {
-      for (final one in all) {
-        if (one.repaidBy == by) one.repaidBy = null;
-      }
-    }
-
+    log.add('repay ${m.id} by ${by.id}');
     switch (s.nextInt(8)) {
-      case 0 || 1:
-        count('unlink');
-        await store.repayments.unlink(m.id, changeAt(minute++));
-        m.repaidBy = null;
-      case 2:
+      case 0:
         count('none');
         await store.repayments.assign(by.id, null, changeAt(minute++));
-        free(by);
-      case 3:
+        by.repays = null;
+      case 1:
         // Taken from the purchase it repaid, if there was one.
         count('given');
         await store.repayments.assign(by.id, m.id, changeAt(minute++));
-        free(by);
-        m.repaidBy = by;
+        by.repays = m;
       case _:
         final link = store.repayments.link(m.id, by.id, changeAt(minute++));
-        if (all.any((one) => one != m && !one.deleted && one.repaidBy == by)) {
+        if (by.repays case final other? when other != m && other.isOutgoing) {
           count('refused');
           await expectLater(link, throwsArgumentError);
           return;
         }
         count('link');
         await link;
-        free(by);
-        m.repaidBy = by;
+        by.repays = m;
     }
+  }
+
+  /// Whether the amount of [m] waits for a rate.
+  bool waits(Model m) =>
+      m.originalCode != null &&
+      !m.realised &&
+      tables.convert(
+            m.originalMinor!,
+            m.originalCode!,
+            codes[m.account]!,
+            m.day,
+          ) ==
+          null;
+
+  /// What came back for [m], and how many repayments nobody can tell.
+  (int, int) backFor(Model m) {
+    var (back, unknown) = (0, 0);
+    for (final by in all) {
+      if (by.repays != m || !by.isIncoming) continue;
+      final (code, into) = (codes[by.account]!, codes[m.account]!);
+      final worth = waits(by)
+          ? null
+          : code == into
+          ? by.minor
+          : tables.convert(by.minor, code, into, by.day);
+      if (code != into) said['abroad'] = said['abroad']! + 1;
+      worth == null ? unknown++ : back += worth;
+    }
+    return (back, unknown);
   }
 
   /// What is still expected back, and both ends of each link.
   Future<void> repaymentsHold() async {
     const filter = EntryFilter(isAwaited: true);
     final found = await store.entries.watchFound(filter, limit: 100000).first;
+    final why = 'seed $seed after ${log.last}';
     expect(
       {for (final entry in found.entries) entry.id},
       {
         for (final m in all)
-          if (m.isAwaited) m.id,
+          if (m.isOutgoing &&
+              m.isExpected &&
+              (waits(m) || backFor(m).$1 < -m.minor))
+            m.id,
       },
-      reason: 'seed $seed after ${log.last}',
+      reason: why,
     );
-    for (final m in all) {
-      final by = m.repaidBy;
-      if (m.deleted || by == null) continue;
-      final (there, back) = (
-        await store.repayments.watchLink(m.id).first,
-        await store.repayments.watchLink(by.id).first,
+    for (final m in {
+      for (final by in all)
+        if (by.isIncoming) ?by.repays,
+    }) {
+      final linked = {
+        for (final one in await store.repayments.watchCameIn(m.id).first)
+          if (one.isLinked) one.payment.id,
+      };
+      final mine = {
+        for (final by in all)
+          if (by.repays == m && by.isIncoming) by.id,
+      };
+      // One that was made an income is told what would repay it.
+      expect(linked, m.deleted ? isEmpty : mine, reason: why);
+      expect(
+        (await db.cameBack('p.id = ?', [Variable(m.id)])).keys,
+        m.isOutgoing ? [m.id] : isEmpty,
+        reason: why,
       );
-      expect(there?.id, by.isIncoming ? by.id : null);
-      // Turned into a purchase since, it may have a repayment of its own.
-      final own = by.isAwaited || by.deleted ? null : by.repaidBy;
-      expect(back?.id, by.isIncoming ? m.id : own?.id);
+      if (mine.length > 1) said['several'] = said['several']! + 1;
+      final by = all.firstWhere((by) => by.repays == m && by.isIncoming);
+      final repaid = await store.repayments.watchRepaid(by.id).first;
+      expect(repaid?.purchase.id, m.isOutgoing ? m.id : null, reason: why);
+      if (!m.isOutgoing) continue;
+      if (!m.isExpected) said['unmarked'] = said['unmarked']! + 1;
+      final (back, unknown) = backFor(m);
+      final sum = (await db.cameBack('p.id = ?', [Variable(m.id)]))[m.id];
+      if (waits(m)) {
+        expect(sum, isNull, reason: why);
+        continue;
+      }
+      final cost = -m.minor;
+      expect(
+        (sum!.back.minor, sum.missing.minor, sum.beyond.minor),
+        (min(back, cost), max(0, cost - back), max(0, back - cost)),
+        reason: why,
+      );
+      expect(sum.unconverted, unknown, reason: why);
+      final what = back < cost ? 'in part' : 'whole';
+      said[what] = said[what]! + 1;
     }
   }
 
@@ -1375,7 +1450,8 @@ Future<void> replay(int seed) async {
       m.originalCode == null &&
       !m.isExpected &&
       !m.isFromCount &&
-      !all.any((one) => one.repaidBy == m);
+      m.repays == null &&
+      !all.any((one) => one.repays == m);
 
   /// Makes one transfer of [m] and of the row [id] that [line] became on [a].
   Model join(Model m, String id, StatementLine line, String a, String file) {
@@ -2555,14 +2631,17 @@ Future<void> replay(int seed) async {
   await yardsticks();
   await check([for (var n = 1; n <= 22; n++) n]);
   await deep();
-  // A history without one of these proves less than it says.
-  expect(counts.keys, hasLength(14), reason: '$counts');
-  expect(met.values, everyElement(isPositive), reason: '$met');
-  expect(said.values, everyElement(isPositive), reason: '$said');
   expect({
     for (final held in await store.accounts.watchBalances(d(22)).first)
       if (held.count case (:final day, counted: final money))
         held.account.id: (day, money.minor),
   }, counted.map((id, minor) => MapEntry(id, (d(22), minor))));
   expect(looks[false], greaterThan(_operations ~/ 4), reason: '$looks');
+  return {
+    for (final MapEntry(key: kind, value: times) in counts.entries)
+      'done: $kind': times,
+    ...met,
+    for (final MapEntry(key: kind, value: times) in said.entries)
+      'repaid: $kind': times,
+  };
 }

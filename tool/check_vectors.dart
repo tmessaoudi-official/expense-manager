@@ -1,6 +1,7 @@
 /// Every test vector of 03-engines.md has a test named after it that really
 /// runs (06-architecture.md §10.3). `tool/built_engines.txt` lists the engines
-/// that are built; each of them is complete, and no other has a test yet.
+/// that are built; each of them is complete but for the vectors it says are
+/// waiting, and no other has a test yet.
 library;
 
 import 'dart:io';
@@ -33,8 +34,22 @@ Map<String, int> readVectors(String spec) {
 
 Set<String> readBuilt(String list) => {
   for (final line in list.split('\n'))
-    if (line.split('#').first.trim() case final id when id.isNotEmpty) id,
+    if (line.split('#').first.split(' waits ').first.trim() case final id
+        when id.isNotEmpty)
+      id,
 };
+
+/// The vectors that the chapter already has and the code does not: written as
+/// "ENG-000 waits 1, 2", for all to see.
+Set<String> readWaiting(String list) => {
+  for (final line in list.split('\n'))
+    if (line.split('#').first.split(' waits ') case [final id, final numbers])
+      for (final number in numbers.split(','))
+        _nameOf(id.trim(), number.trim()),
+};
+
+String _nameOf(String id, Object number) =>
+    '${id.toLowerCase().replaceAll('-', '_')}_v_$number';
 
 /// What keeps a test, a file or the others of a file from running.
 const _switches = {
@@ -109,6 +124,7 @@ List<String> checkVectors({
   required String spec,
   required Set<String> built,
   required Map<String, String> tests,
+  Set<String> waiting = const {},
   List<String> settings = const [],
 }) {
   final vectors = readVectors(spec);
@@ -135,10 +151,27 @@ List<String> checkVectors({
       problems.add('$id is in $builtList and has no vector in $chapter');
       continue;
     }
+    final names = {for (var n = 1; n <= count; n++) _nameOf(id, n)};
+    if (waiting.containsAll(names)) {
+      problems.add(
+        '$id is in $builtList and has no tested vector: it is not built',
+      );
+    }
     for (var n = 1; n <= count; n++) {
-      final name = '${id.toLowerCase().replaceAll('-', '_')}_v_$n';
+      final name = _nameOf(id, n);
       wanted.add(name);
-      if (!tested.contains(name)) problems.add('$id: vector $n has no test');
+      if (!tested.contains(name) && !waiting.contains(name)) {
+        problems.add('$id: vector $n has no test');
+      }
+    }
+  }
+  for (final name in waiting) {
+    if (!wanted.contains(name)) {
+      problems.add(
+        '$name waits in $builtList and is no vector of a built engine',
+      );
+    } else if (tested.contains(name)) {
+      problems.add('$name has a test: it waits no more in $builtList');
     }
   }
   for (final name in tested.difference(wanted)) {
@@ -151,10 +184,12 @@ List<String> checkVectors({
 
 void main() {
   final spec = File(chapter).readAsStringSync();
-  final built = readBuilt(File(builtList).readAsStringSync());
+  final list = File(builtList).readAsStringSync();
+  final (built, waiting) = (readBuilt(list), readWaiting(list));
   final problems = checkVectors(
     spec: spec,
     built: built,
+    waiting: waiting,
     tests: {
       for (final folder in testFolders)
         for (final entry in Directory(folder).listSync(recursive: true))
@@ -170,7 +205,8 @@ void main() {
   )..forEach(stderr.writeln);
   stdout.writeln(
     'check_vectors: ${problems.length} problem(s), ${built.length} of '
-    '${readVectors(spec).length} engines built',
+    '${readVectors(spec).length} engines built, '
+    '${waiting.length} vector(s) wait for their code',
   );
   if (problems.isNotEmpty) exitCode = 1;
 }

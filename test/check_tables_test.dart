@@ -29,7 +29,7 @@ void main() {
     expect(member['deleted_at']!.nullable, isTrue);
     expect(described['household']!.keys, isNot(contains('household_id')));
     expect(described['setting']!.keys, ['key', 'value', 'updated_at']);
-    expect(described, hasLength(43));
+    expect(described, hasLength(47));
   });
 
   test('the real tables pass', () {
@@ -101,7 +101,7 @@ void main() {
     expect(compare('tag', {}), isEmpty);
     expect(
       describedIndexes(chapter)['transaction'],
-      hasLength(8),
+      hasLength(9),
       reason: 'the list goes over two lines',
     );
   });

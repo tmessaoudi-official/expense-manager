@@ -1212,11 +1212,31 @@ void main() {
         ),
         _typed(3, -20000, 'B', isExpectedBack: true),
       ];
+
       Future<String?> peer(List<StatementLine> lines, String account) async {
         final seen = await _store.imports.judge(account, lines);
         return (seen.single as NewLine).peerId;
       }
 
+      // One that a shop paid back, though nobody waited for it.
+      final bought = await _save(_typed(3, -20000, 'C'));
+      expect(await peer(came, _other), bought);
+      final refund = await _save(_typed(4, 300, 'C'));
+      await _store.repayments.link(bought, refund, _change());
+      expect(await peer(came, _other), isNull);
+      // What is gone repays nothing.
+      await _store.entries.delete(refund, _change());
+      expect(await peer(came, _other), bought);
+      await _store.entries.delete(bought, _change());
+      final advance = await _save(_typed(2, -20000, 'D'));
+      final returned = await _save(_typed(3, 20000, 'D'));
+      final went = [_line(3, -20000, 'VIR')];
+      expect(await peer(went, _other), returned);
+      await _store.repayments.link(advance, returned, _change());
+      expect(await peer(went, _other), isNull);
+      await _store.entries.delete(advance, _change());
+      expect(await peer(went, _other), returned);
+      await _store.entries.delete(returned, _change());
       for (final payment in payments) {
         final id = await _save(payment);
         expect(await peer(came, _other), isNull, reason: payment.payee);

@@ -3,18 +3,110 @@ import 'package:engines/engines.dart';
 import 'package:store/src/change.dart';
 import 'package:store/src/database.dart';
 import 'package:store/src/repositories/entry_repository.dart';
+import 'package:store/src/repositories/moved.dart';
+import 'package:store/src/repositories/rate_repository.dart';
 
-/// [row] is money that came in from outside, and is still there.
-String isIncoming(String row) =>
-    '($row.deleted_at IS NULL AND $row.transfer_peer_id IS NULL '
-    'AND $row.amount_minor > 0)';
+/// A purchase, and what came back for it. That is null while the purchase
+/// waits for a rate: nobody knows what it cost.
+typedef Owed = ({Payment purchase, CameBack? sum});
 
-/// [row] is expected back and nothing repaid it. Worked out from both rows each
-/// time: whatever happens to either, it is never repaid by something that is
-/// gone.
-String isAwaited(String row) =>
-    '($row.is_reimbursable = 1 AND NOT EXISTS (SELECT 1 FROM "transaction" r '
-    'WHERE r.id = $row.reimbursed_transaction_id AND ${isIncoming('r')}))';
+/// Money that came in: what it is worth in the currency of a purchase, and
+/// whether it repays it.
+typedef CameIn = ({Payment payment, Returned returned, bool isLinked});
+
+/// A link counts while both of its rows are what it was made for. Worked out
+/// from the rows each time: whatever happens to either, a purchase is never
+/// repaid by something that is gone.
+extension Repaid on StoreDatabase {
+  /// What came back for the purchases that [which] holds for, oldest first.
+  /// It names them `p`. [without] is a repayment that is left out.
+  Future<Map<String, CameBack?>> cameBack(
+    String which, [
+    List<Variable> variables = const [],
+    String? without,
+  ]) async {
+    final rows = await customSelect(
+      'SELECT p.id, p.currency, p.amount_minor AS cost, '
+      'p.fx_status AS status, r.date, r.currency AS back_currency, '
+      'r.amount_minor AS back, r.fx_status AS back_status '
+      'FROM "transaction" p LEFT JOIN "transaction" r '
+      'ON r.repays_transaction_id = p.id AND ${isIncoming('r')} '
+      'AND r.id IS NOT ? '
+      'WHERE ${isOutgoing('p')} AND $which '
+      'ORDER BY p.date, p.created_at, p.id',
+      variables: [Variable(without), ...variables],
+    ).get();
+    final kinds = transactionTable.fxStatus.converter;
+    final costs = <String, ({Money money, FxStatus status})>{};
+    final returned = <String, List<Returned>>{};
+    final worth = Worth(this);
+    for (final row in rows) {
+      final id = row.read<String>('id');
+      final into = Currency.of(row.read<String>('currency'));
+      costs[id] = (
+        money: Money(-row.read<int>('cost'), into),
+        status: kinds.fromSql(row.read<String>('status')),
+      );
+      if (row.read<String?>('back_currency') case final code?) {
+        (returned[id] ??= []).add(
+          await worth.of(
+            Money(row.read<int>('back'), Currency.of(code)),
+            kinds.fromSql(row.read<String>('back_status')),
+            Day.parse(row.read<String>('date')),
+            into,
+          ),
+        );
+      }
+    }
+    return {
+      for (final MapEntry(key: id, value: (:money, :status)) in costs.entries)
+        id: status == FxStatus.unconverted
+            ? null
+            : CameBack.of(
+                money,
+                returned[id] ?? const [],
+                isEstimated: status == FxStatus.estimated,
+              ),
+    };
+  }
+
+  /// The purchases of the user that are expected back, and have not come back
+  /// whole. Those that [which] holds for, when it is given.
+  Future<Map<String, CameBack?>> awaited([
+    String which = '1',
+    List<Variable> variables = const [],
+    String? without,
+  ]) async => {
+    ...await cameBack('p.is_reimbursable = 1 AND $which', variables, without),
+  }..removeWhere((_, sum) => sum != null && sum.missing.isZero);
+}
+
+/// What money of one day is in the currency of a purchase (`ENG-002`).
+final class Worth {
+  new(this._db);
+
+  final StoreDatabase _db;
+  final _rates = <Day, List<FxRate>>{};
+
+  Future<Returned> of(
+    Money money,
+    FxStatus status,
+    Day day,
+    Currency into,
+  ) async {
+    // The amount of one that waits for a rate says nothing.
+    if (status == FxStatus.unconverted) {
+      return (value: Unconverted(money), isEstimated: false);
+    }
+    final rates = money.currency.code == into.code
+        ? const <FxRate>[]
+        : _rates[day] ??= await _db.ratesOn(day);
+    return (
+      value: convert(money, into, rates: rates, day: day),
+      isEstimated: status == FxStatus.estimated,
+    );
+  }
+}
 
 /// What repaid the purchases of the user (`LED-011`). It moves no money, and
 /// changes nothing a statement confirms.
@@ -23,92 +115,124 @@ final class RepaymentRepository {
 
   final StoreDatabase _db;
 
-  /// The purchases a payment of [money] on a [day] could be the repayment of,
-  /// oldest first. Never one that was recorded late (`GRD-016`).
-  Stream<List<Payment>> watchMatching(Money money, Day day) => _watch(
-    'SELECT t.id FROM "transaction" t WHERE t.deleted_at IS NULL '
-    'AND ${isAwaited('t')} AND t.is_history = 0 AND t.amount_minor < 0 '
-    'AND t.amount_minor = ? AND t.currency = ? AND t.date <= ? '
-    'ORDER BY t.date, t.created_at, t.id',
-    [Variable(-money.minor), Variable(money.currency.code), Variable('$day')],
+  EntryRepository get _entries => EntryRepository(_db);
+
+  Stream<T> _watching<T>(Future<T> Function() read) =>
+      _db.watching(_entries.readTables, read);
+
+  Future<Payment> _payment(String id) async =>
+      (await _entries.read(id))! as Payment;
+
+  Future<List<Owed>> _owed(Map<String, CameBack?> sums) async => [
+    for (final MapEntry(key: id, value: sum) in sums.entries)
+      (purchase: await _payment(id), sum: sum),
+  ];
+
+  /// The purchases of which [money], that comes in on a [day], is just what is
+  /// missing: oldest first. Never one that was recorded late (`GRD-016`).
+  Stream<List<Owed>> watchMatching(Money money, Day day) => _watching(
+    () async => await _owed(
+      await _db.awaited('p.is_history = 0 AND p.currency = ? AND p.date <= ?', [
+          Variable(money.currency.code),
+          Variable('$day'),
+        ])
+        ..removeWhere((_, sum) => sum?.missing != money),
+    ),
   );
 
   /// The purchase, while it is still expected back.
-  Stream<Payment?> watchAwaited(String purchaseId) => _watch(
-    'SELECT t.id FROM "transaction" t WHERE t.id = ? '
-    'AND t.deleted_at IS NULL AND ${isAwaited('t')}',
-    [Variable(purchaseId)],
-  ).map((found) => found.firstOrNull);
-
-  /// What came in since the purchase and repays no other: the same amount
-  /// first, then the newest.
-  Stream<List<Payment>> watchOffered(String purchaseId) => _watch(
-    'SELECT t.id FROM "transaction" p ' // one currency: compared just before
-    'JOIN "transaction" t ON t.date >= p.date AND ${isIncoming('t')} '
-    // The list inside knows nothing of p: SQLite then makes it once, and not
-    // again for each row.
-    'WHERE p.id = ? AND (t.id = p.reimbursed_transaction_id OR t.id NOT IN '
-    '(SELECT u.reimbursed_transaction_id FROM "transaction" u '
-    'WHERE u.reimbursed_transaction_id IS NOT NULL AND u.deleted_at IS NULL)) '
-    'ORDER BY t.currency = p.currency AND t.amount_minor = -p.amount_minor '
-    'DESC, t.date DESC, t.created_at DESC, t.id DESC LIMIT 50',
-    [Variable(purchaseId)],
+  Stream<Owed?> watchAwaited(String purchaseId) => _watching(
+    () async =>
+        (await _owed(await _db.awaited('p.id = ?', [Variable(purchaseId)])))
+            .firstOrNull,
   );
 
-  /// The other side: what repaid this purchase, or the purchase this repaid.
-  Stream<Payment?> watchLink(String id) => _watch(
-    'SELECT r.id FROM "transaction" p JOIN "transaction" r '
-    'ON r.id = p.reimbursed_transaction_id '
-    'WHERE p.id = ?1 AND p.deleted_at IS NULL AND ${isIncoming('r')} '
-    'UNION ALL SELECT p.id FROM "transaction" p JOIN "transaction" r '
-    'ON r.id = p.reimbursed_transaction_id '
-    'WHERE r.id = ?1 AND p.deleted_at IS NULL AND ${isIncoming('r')}',
-    [Variable(id)],
-  ).map((found) => found.firstOrNull);
+  /// The purchase that [repaymentId] names, and what the others brought back
+  /// for it. It repays it while it is money that came in: a form that makes it
+  /// that again shows the link it brings back.
+  Stream<Owed?> watchRepaid(String repaymentId) => _watching(
+    () async => (await _owed(
+      await _db.cameBack(
+        'p.id = (SELECT r.repays_transaction_id FROM "transaction" r '
+        'WHERE r.id = ?)',
+        [Variable(repaymentId)],
+        repaymentId,
+      ),
+    )).firstOrNull,
+  );
 
-  Stream<List<Payment>> _watch(String sql, List<Variable> variables) {
-    final entries = EntryRepository(_db);
-    return _db.watching(entries.readTables, () async {
-      final rows = await _db.customSelect(sql, variables: variables).get();
-      return [
-        for (final row in rows)
-          (await entries.read(row.read<String>('id')))! as Payment,
-      ];
-    });
-  }
+  /// What [money] of a [day] is worth in the currency of a purchase.
+  Stream<Returned> watchWorth(Money money, Day day, Currency into) =>
+      _db.watching({
+        _db.fxRateTable,
+      }, () => Worth(_db).of(money, FxStatus.none, day, into));
 
-  /// The user says that [repaymentId] is the money of [purchaseId].
-  Future<void> link(
-    String purchaseId,
-    String repaymentId,
-    Change change,
-  ) => _db.transaction(() async {
-    final purchase = await _live(purchaseId);
-    if (purchase == null || !purchase.isReimbursable) {
-      throw ArgumentError.value(purchaseId, 'purchaseId', 'not expected');
+  /// What repaid the purchase, in the order it came. Then what came in since
+  /// and repays no other: the amount that is missing first, then the newest.
+  /// A purchase that was made an income has them too: a form that makes it a
+  /// purchase again brings its links back.
+  Stream<List<CameIn>> watchCameIn(String purchaseId) => _watching(() async {
+    final held = await _row(purchaseId);
+    if (held == null || held.deletedAt != null || held.transferPeerId != null) {
+      return const [];
     }
-    final repayment = await _live(repaymentId);
-    if (repayment == null ||
-        repayment.amountMinor <= 0 ||
-        repayment.transferPeerId != null) {
-      throw ArgumentError.value(repaymentId, 'repaymentId', 'came not in');
-    }
-    final table = _db.transactionTable;
-    final others = await (_db.select(
-      table,
-    )..where((row) => row.reimbursedTransactionId.equals(repaymentId))).get();
-    if (others.any((row) => row.deletedAt == null && row.id != purchaseId)) {
-      throw ArgumentError.value(repaymentId, 'repaymentId', 'repaid another');
-    }
-    // One that was deleted may come back: not with this repayment.
-    for (final row in others) {
-      if (row.id != purchaseId) await _set(row.id, null, change);
-    }
-    await _set(purchaseId, repaymentId, change);
+    final sums = await _db.cameBack('p.id = ?', [Variable(purchaseId)]);
+    final missing = sums[purchaseId]?.missing;
+    final linked = await _ids(
+      'SELECT t.id FROM "transaction" t WHERE t.repays_transaction_id = ? '
+      'AND ${isIncoming('t')} ORDER BY t.date, t.created_at, t.id',
+      [Variable(purchaseId)],
+    );
+    final others = await _ids(
+      'SELECT t.id FROM "transaction" p '
+      'JOIN "transaction" t ON t.date >= p.date AND ${isIncoming('t')} '
+      'WHERE p.id = ? AND t.id <> p.id AND t.repays_transaction_id IS NOT p.id '
+      'AND NOT EXISTS (SELECT 1 FROM "transaction" o '
+      'WHERE o.id = t.repays_transaction_id AND ${isOutgoing('o')}) '
+      // While nobody knows what is missing, no amount is the one.
+      'ORDER BY ifnull(t.currency = p.currency AND t.amount_minor = ?, 0) '
+      'DESC, t.date DESC, t.created_at DESC, t.id DESC LIMIT 50',
+      [Variable(purchaseId), Variable(missing?.minor)],
+    );
+    final into = Currency.of(held.currency);
+    final worth = Worth(_db);
+    return [
+      for (final id in [...linked, ...others])
+        if (await _payment(id) case final payment)
+          (
+            payment: payment,
+            returned: await worth.of(
+              payment.amount,
+              payment.foreign?.status ?? FxStatus.none,
+              payment.day,
+              into,
+            ),
+            isLinked: linked.contains(id),
+          ),
+    ];
   });
 
-  Future<void> unlink(String purchaseId, Change change) =>
-      _set(purchaseId, null, change);
+  Future<List<String>> _ids(String sql, List<Variable> variables) async => [
+    for (final row in await _db.customSelect(sql, variables: variables).get())
+      row.read<String>('id'),
+  ];
+
+  /// The user says that [repaymentId] is the money of [purchaseId]. It is not
+  /// taken from another purchase: see [assign].
+  Future<void> link(String purchaseId, String repaymentId, Change change) =>
+      _db.transaction(() async {
+        final other = (await _row(repaymentId))?.repaysTransactionId;
+        if (other != null &&
+            other != purchaseId &&
+            (await _db.cameBack('p.id = ?', [Variable(other)])).isNotEmpty) {
+          throw ArgumentError.value(
+            repaymentId,
+            'repaymentId',
+            'repaid another',
+          );
+        }
+        await assign(repaymentId, purchaseId, change);
+      });
 
   /// The user says which purchase [repaymentId] is the money of, or that it is
   /// of none. It is the money of no other from then on.
@@ -117,28 +241,31 @@ final class RepaymentRepository {
     String? purchaseId,
     Change change,
   ) => _db.transaction(() async {
-    final table = _db.transactionTable;
-    final others = await (_db.select(
-      table,
-    )..where((row) => row.reimbursedTransactionId.equals(repaymentId))).get();
-    for (final row in others) {
-      if (row.id != purchaseId) await _set(row.id, null, change);
+    if (purchaseId != null) {
+      final purchase = await _db.cameBack('p.id = ?', [Variable(purchaseId)]);
+      if (purchase.isEmpty) {
+        throw ArgumentError.value(purchaseId, 'purchaseId', 'no purchase');
+      }
+      final came = await _ids(
+        'SELECT t.id FROM "transaction" t WHERE t.id = ? '
+        'AND ${isIncoming('t')}',
+        [Variable(repaymentId)],
+      );
+      if (came.isEmpty) {
+        throw ArgumentError.value(repaymentId, 'repaymentId', 'came not in');
+      }
     }
-    if (purchaseId != null) await link(purchaseId, repaymentId, change);
+    await (_db.update(
+      _db.transactionTable,
+    )..where((row) => row.id.equals(repaymentId))).write(
+      TransactionTableCompanion(
+        repaysTransactionId: Value(purchaseId),
+        updatedAt: Value(change.at),
+      ),
+    );
   });
 
-  Future<TransactionRow?> _live(String id) =>
-      (_db.select(_db.transactionTable)
-            ..where((row) => row.id.equals(id) & row.deletedAt.isNull()))
-          .getSingleOrNull();
-
-  Future<void> _set(String id, String? repayment, Change change) =>
-      (_db.update(
-        _db.transactionTable,
-      )..where((row) => row.id.equals(id))).write(
-        TransactionTableCompanion(
-          reimbursedTransactionId: Value(repayment),
-          updatedAt: Value(change.at),
-        ),
-      );
+  Future<TransactionRow?> _row(String id) => (_db.select(
+    _db.transactionTable,
+  )..where((row) => row.id.equals(id))).getSingleOrNull();
 }

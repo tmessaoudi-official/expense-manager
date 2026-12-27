@@ -54,6 +54,10 @@ class AccountTable extends SyncedTable {
   TextColumn get openingDate =>
       text().check(isDay(openingDate)).map(const DayConverter())();
   BoolColumn get isOnBudget => boolean()();
+
+  /// The user counts it for zakat (`ENG-032`).
+  BoolColumn get isZakatCounted =>
+      boolean().withDefault(const Constant(false))();
   TextColumn get institutionName => text().nullable()();
   TextColumn get captureSenderKey => text().nullable()();
   TextColumn get icon => text().nullable()();
@@ -142,6 +146,11 @@ class PayeeAliasTable extends SyncedTable {
 @TableIndex(name: 'transaction_peer', columns: {#transferPeerId})
 @TableIndex(name: 'transaction_status', columns: {#status})
 @TableIndex(name: 'transaction_history', columns: {#isHistory, #date})
+@TableIndex.sql(
+  'CREATE INDEX transaction_repays '
+  'ON "transaction" (repays_transaction_id) '
+  'WHERE repays_transaction_id IS NOT NULL',
+)
 class TransactionTable extends SyncedTable {
   @override
   String get tableName => 'transaction';
@@ -213,7 +222,12 @@ class TransactionTable extends SyncedTable {
   TextColumn get jurisdictionOverride =>
       text().check(isCountryCode(jurisdictionOverride)).nullable()();
   BoolColumn get isReimbursable => boolean()();
-  TextColumn get reimbursedTransactionId =>
+
+  /// The user calls this expense occasional (`LED-013`).
+  BoolColumn get isOccasional => boolean().withDefault(const Constant(false))();
+
+  /// On money that came in: the purchase it repays (`LED-011`).
+  TextColumn get repaysTransactionId =>
       text().nullable().references(TransactionTable, #id)();
 
   @override

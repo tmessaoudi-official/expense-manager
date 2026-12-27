@@ -71,13 +71,51 @@ Future<List<String?>> _proposed(int minor, {Day? day, Currency? currency}) =>
     _store.repayments
         .watchMatching(Money(minor, currency ?? _eur), day ?? today)
         .first
-        .then((found) => [for (final one in found) one.id]);
+        .then((found) => [for (final one in found) one.purchase.id]);
 
 Future<Payment> _read(String id) async =>
     (await _store.entries.read(id))! as Payment;
 
-Future<String?> _other(String id) async =>
-    (await _store.repayments.watchLink(id).first)?.id;
+/// The purchase that [id] repays.
+Future<String?> _repaid(String id) async =>
+    (await _store.repayments.watchRepaid(id).first)?.purchase.id;
+
+/// What repays the purchase [id], in the order it came.
+Future<List<String?>> _repaying(String id) async => [
+  for (final one in await _store.repayments.watchCameIn(id).first)
+    if (one.isLinked) one.payment.id,
+];
+
+/// What could repay the purchase [id].
+Future<List<String?>> _offered(String id) async => [
+  for (final one in await _store.repayments.watchCameIn(id).first)
+    if (!one.isLinked) one.payment.id,
+];
+
+Future<void> _assign(String repayment, String? purchase) =>
+    _store.repayments.assign(repayment, purchase, _change());
+
+/// What came back for a purchase that is still expected, what is missing of
+/// it, and how many repayments wait for a rate.
+Future<(int, int, int)?> _sum(String id) async =>
+    switch ((await _store.repayments.watchAwaited(id).first)?.sum) {
+      final sum? => (sum.back.minor, sum.missing.minor, sum.unconverted),
+      null => null,
+    };
+
+Future<void> _rate(String rate, {Day? day, FxProvider? by}) =>
+    _store.rates.keep([
+      DatedRate(
+        day: day ?? today,
+        rate: FxRate(
+          base: _eur,
+          quote: _tnd,
+          value: Decimal.parse(rate),
+          day: day ?? today,
+          provider: by ?? FxProvider.bct,
+        ),
+      ),
+    ], _change());
 
 /// Keeps the questions put to the database.
 final class _Recorder extends QueryInterceptor {
@@ -105,19 +143,114 @@ void main() {
     _dinars = await _account(_tnd);
   });
 
-  test(
-    'a purchase that is deleted names no repayment, until it is back',
-    () async {
-      final (lunch, back) = (await _lent(4500), await _save(_payment(4500)));
-      await _link(lunch, back);
-      await _store.entries.delete(lunch, _change());
-      expect(await _other(lunch), isNull);
-      expect(await _other(back), isNull);
-      await _store.entries.bringBack(lunch, _change());
-      expect(await _other(lunch), back);
-      expect(await _other(back), lunch);
-    },
-  );
+  test('a purchase that is deleted is repaid by nothing, until it is '
+      'back', () async {
+    final (lunch, back) = (await _lent(4500), await _save(_payment(4500)));
+    await _link(lunch, back);
+    await _store.entries.delete(lunch, _change());
+    expect(await _repaying(lunch), isEmpty);
+    expect(await _repaid(back), isNull);
+    await _store.entries.bringBack(lunch, _change());
+    expect(await _repaying(lunch), [back]);
+    expect(await _repaid(back), lunch);
+  });
+
+  // LED-011 acceptance 3 and 7.
+  test('repayments add up to the purchase', () async {
+    final lunch = await _lent(5000, day: today.addDays(-3));
+    final second = await _save(_payment(1500));
+    final first = await _save(_payment(3500, day: today.addDays(-1)));
+    expect(await _sum(lunch), (0, 5000, 0));
+    await _link(lunch, second);
+    expect(await _sum(lunch), (1500, 3500, 0));
+    expect(await _awaited(), [lunch]);
+    await _link(lunch, first);
+    expect(await _awaited(), isEmpty);
+    expect(await _sum(lunch), isNull);
+    expect(await _repaying(lunch), [first, second]);
+    await _assign(first, null);
+    expect(await _sum(lunch), (1500, 3500, 0));
+    expect(await _repaying(lunch), [second]);
+  });
+
+  test('more than the purchase ends the wait as well', () async {
+    final (lunch, back) = (await _lent(5000), await _save(_payment(6000)));
+    await _link(lunch, back);
+    expect(await _awaited(), isEmpty);
+  });
+
+  // LED-011 acceptance 6.
+  test('another currency counts at the rate of its own day', () async {
+    final lunch = await _lent(5000, day: today.addDays(-3));
+    await _rate('4', day: today.addDays(-3));
+    await _rate('3.4', day: today.addDays(-1));
+    await _rate('3');
+    final dinars = await _save(
+      _payment(136000, account: _dinars, day: today.addDays(-1)),
+    );
+    await _link(lunch, dinars);
+    expect(await _sum(lunch), (4000, 1000, 0));
+    final sum = (await _store.repayments.watchAwaited(lunch).first)!.sum!;
+    expect(sum.isEstimated, isTrue);
+    // And the reverse: what is missing of a purchase in dinars.
+    final hotel = await _lent(34000, account: _dinars);
+    await _link(hotel, await _save(_payment(1000)));
+    expect(await _sum(hotel), (30000, 4000, 0));
+  });
+
+  test('without a rate it lowers nothing, until the rate is there', () async {
+    final lunch = await _lent(5000);
+    final dinars = await _save(_payment(170000, account: _dinars));
+    await _link(lunch, dinars);
+    expect(await _sum(lunch), (0, 5000, 1));
+    final heard = <int>[];
+    final watched = _store.repayments
+        .watchAwaited(lunch)
+        .listen((one) => heard.add(one?.sum?.missing.minor ?? 0));
+    addTearDown(watched.cancel);
+    await pumpEventQueue();
+    await _rate('3.4');
+    await pumpEventQueue();
+    expect(heard, [5000, 0]);
+    expect(await _awaited(), isEmpty);
+  });
+
+  test('money that came in and waits for its own rate is linked too', () async {
+    final lunch = await _lent(5000);
+    final far = await _save(
+      _payment(
+        0,
+        foreign: ForeignAmount(
+          original: Money(170000, _tnd),
+          status: FxStatus.unconverted,
+        ),
+      ),
+    );
+    expect(await _offered(lunch), [far]);
+    await _link(lunch, far);
+    expect(await _sum(lunch), (0, 5000, 1));
+    expect(await _repaid(far), lunch);
+    await _rate('3.4');
+    expect(await _awaited(), isEmpty);
+  });
+
+  test('a purchase that waits for a rate stays expected', () async {
+    final far = await _save(
+      _payment(
+        0,
+        isExpectedBack: true,
+        foreign: ForeignAmount(
+          original: Money(-17000, _tnd),
+          status: FxStatus.unconverted,
+        ),
+      ),
+    );
+    await _link(far, await _save(_payment(500)));
+    final held = await _store.repayments.watchAwaited(far).first;
+    expect((held?.purchase.id, held?.sum), (far, null));
+    await _rate('3.4');
+    expect(await _awaited(), isEmpty);
+  });
 
   test('what is expected back is listed, with one total by currency', () async {
     await _save(_payment(-999));
@@ -140,8 +273,13 @@ void main() {
     expect(await _proposed(4500, currency: _tnd), isEmpty);
     expect(await _proposed(4500, day: today.addDays(-3)), isEmpty);
     expect(await _proposed(4500, day: today.addDays(-2)), [lunch]);
-    await _link(lunch, await _save(_payment(4500)));
+    // Then what is missing, and no more what it cost.
+    await _link(lunch, await _save(_payment(3000)));
     expect(await _proposed(4500), isEmpty);
+    expect(await _proposed(1500), [lunch]);
+    await _link(lunch, await _save(_payment(1500)));
+    expect(await _proposed(1500), isEmpty);
+    expect(await _proposed(0), isEmpty);
   });
 
   test('the oldest is proposed first', () async {
@@ -179,12 +317,29 @@ void main() {
 
   test('each side of a link knows the other', () async {
     final (lunch, back) = (await _lent(4500), await _save(_payment(4500)));
-    expect((await _other(lunch), await _other(back)), (null, null));
+    expect(await _repaying(lunch), isEmpty);
+    expect(await _repaid(back), isNull);
     await _link(lunch, back);
-    expect((await _other(lunch), await _other(back)), (back, lunch));
-    await _store.repayments.unlink(lunch, _change());
-    expect((await _other(lunch), await _other(back)), (null, null));
+    expect(await _repaying(lunch), [back]);
+    expect(await _repaid(back), lunch);
+    expect(await _repaid(lunch), isNull);
+    await _assign(back, null);
+    expect(await _repaying(lunch), isEmpty);
+    expect(await _repaid(back), isNull);
     expect(await _awaited(), [lunch]);
+  });
+
+  test('a repayment is told what the others brought back', () async {
+    final lunch = await _lent(5000);
+    final (one, two) = (
+      await _save(_payment(3500)),
+      await _save(_payment(1000)),
+    );
+    await _link(lunch, one);
+    await _link(lunch, two);
+    Future<int> missing(String id) async =>
+        (await _store.repayments.watchRepaid(id).first)!.sum!.missing.minor;
+    expect((await missing(one), await missing(two)), (4000, 1500));
   });
 
   test('a repayment that is deleted repays nothing until it is back', () async {
@@ -192,13 +347,9 @@ void main() {
     await _link(lunch, back);
     await _store.entries.delete(back, _change());
     expect(await _awaited(), [lunch]);
-    expect(await _other(lunch), isNull);
+    expect(await _repaying(lunch), isEmpty);
     await _store.entries.bringBack(back, _change());
     expect(await _awaited(), isEmpty);
-    await _store.entries.delete(lunch, _change());
-    expect(await _other(back), isNull);
-    await _store.entries.bringBack(lunch, _change());
-    expect(await _other(back), lunch);
   });
 
   test('a repayment turned into an expense repays nothing', () async {
@@ -206,6 +357,71 @@ void main() {
     await _link(lunch, back);
     await _save(_payment(-4500, id: back));
     expect(await _awaited(), [lunch]);
+    expect(await _repaying(lunch), isEmpty);
+    // The link sleeps. Whoever would wake it is told.
+    expect(await _repaid(back), lunch);
+    await _save(_payment(4500, id: back));
+    expect(await _awaited(), isEmpty);
+  });
+
+  test('a purchase turned into an income is repaid by nothing, and knows '
+      'what would be', () async {
+    final (lunch, back) = (await _lent(4500), await _save(_payment(3000)));
+    final other = await _save(_payment(700));
+    await _link(lunch, back);
+    await _save(_payment(4500, id: lunch));
+    expect(await _awaited(), isEmpty);
+    expect(await _repaying(lunch), [back]);
+    expect(await _offered(lunch), [other]);
+    await _save(_payment(-4500, id: lunch, isExpectedBack: true));
+    expect(await _sum(lunch), (3000, 1500, 0));
+  });
+
+  // LED-011 acceptance 6.
+  test('what rests on a rate is estimated, on either side', () async {
+    await _rate('3.4');
+    Payment abroad(int minor, int original, {bool isExpectedBack = false}) =>
+        _payment(
+          minor,
+          isExpectedBack: isExpectedBack,
+          foreign: ForeignAmount(
+            original: Money(original, _tnd),
+            status: FxStatus.estimated,
+            source: FxSource.reference,
+            rate: Decimal.parse('0.294117647'),
+            rateDay: today,
+          ),
+        );
+    Future<bool> isEstimated(String id) async =>
+        (await _store.repayments.watchAwaited(id).first)!.sum!.isEstimated;
+    final lunch = await _lent(5000);
+    await _link(lunch, await _save(_payment(500)));
+    expect(await isEstimated(lunch), isFalse);
+    await _link(lunch, await _save(abroad(1000, 34000)));
+    expect(await _sum(lunch), (1500, 3500, 0));
+    expect(await isEstimated(lunch), isTrue);
+    final hotel = await _save(abroad(-5000, -170000, isExpectedBack: true));
+    await _link(hotel, await _save(_payment(500)));
+    expect(await _sum(hotel), (500, 4500, 0));
+    expect(await isEstimated(hotel), isTrue);
+  });
+
+  test('money is told in the currency of a purchase, once a rate is '
+      'there', () async {
+    final heard = <int?>[];
+    final watched = _store.repayments
+        .watchWorth(Money(34000, _tnd), today, _eur)
+        .listen(
+          (worth) => heard.add(switch (worth.value) {
+            Converted(:final money) => money.minor,
+            Unconverted() => null,
+          }),
+        );
+    addTearDown(watched.cancel);
+    await pumpEventQueue();
+    await _rate('3.4');
+    await pumpEventQueue();
+    expect(heard, [null, 1000]);
   });
 
   // A rate moves an estimate; what the user said stays.
@@ -213,26 +429,30 @@ void main() {
     final (lunch, back) = (await _lent(4500), await _save(_payment(4500)));
     await _link(lunch, back);
     await _save(_payment(-4512, id: lunch, isExpectedBack: true));
-    expect(await _other(lunch), back);
+    expect(await _sum(lunch), (4500, 12, 0));
     await _save(_payment(3000, id: back));
-    expect(await _awaited(), isEmpty);
+    expect(await _sum(lunch), (3000, 1512, 0));
   });
 
   test('an ordinary change keeps the mark and the link', () async {
     final (lunch, back) = (await _lent(4500), await _save(_payment(4500)));
     await _link(lunch, back);
     await _save(await _read(lunch));
+    await _save(await _read(back));
     expect((await _read(lunch)).isExpectedBack, isTrue);
-    expect(await _other(lunch), back);
+    expect(await _repaid(back), lunch);
   });
 
-  test('taking the mark off takes the link with it', () async {
-    final (lunch, back) = (await _lent(4500), await _save(_payment(4500)));
+  // LED-011 acceptance 4.
+  test('taking the mark off ends the wait and keeps the links', () async {
+    final (lunch, back) = (await _lent(4500), await _save(_payment(3000)));
     await _link(lunch, back);
     await _save(_payment(-4500, id: lunch));
-    expect(await _other(back), isNull);
+    expect(await _awaited(), isEmpty);
+    expect(await _repaying(lunch), [back]);
+    expect(await _repaid(back), lunch);
     await _save(_payment(-4500, id: lunch, isExpectedBack: true));
-    expect(await _awaited(), [lunch]);
+    expect(await _sum(lunch), (3000, 1500, 0));
   });
 
   test('only money that left can be expected back', () async {
@@ -272,13 +492,12 @@ void main() {
     await _store.entries.delete(one, _change());
     await _link(two, back);
     await _store.entries.bringBack(one, _change());
-    expect(await _other(back), two);
+    expect(await _repaid(back), two);
     expect(await _awaited(), [one]);
   });
 
-  test('a link is from a marked purchase to money that came in', () async {
+  test('a link is from money that left to money that came in', () async {
     final lunch = await _lent(4500);
-    final plain = await _save(_payment(-4500));
     final back = await _save(_payment(4500));
     final moved = await _save(
       Transfer(
@@ -293,9 +512,11 @@ void main() {
       _db.transactionTable,
     )..where((row) => row.transferPeerId.equals(moved))).getSingle()).id;
     for (final (from, to) in [
-      (plain, back),
       (back, lunch),
-      (lunch, plain),
+      (back, back),
+      (moved, back),
+      (arrived, back),
+      ('nobody', back),
       (lunch, lunch),
       (lunch, moved),
       (lunch, arrived),
@@ -304,6 +525,10 @@ void main() {
       await expectLater(_link(from, to), throwsArgumentError);
     }
     expect(await _awaited(), [lunch]);
+    // A shop gives money back that nobody waited for.
+    final plain = await _save(_payment(-4500));
+    await _link(plain, back);
+    expect(await _repaying(plain), [back]);
   });
 
   test('a confirmed purchase is linked without a question', () async {
@@ -340,10 +565,7 @@ void main() {
     );
     await _save(_payment(-4500));
     await _save(_payment(4500, day: today.addDays(-5)));
-    Future<List<String?>> offered() async => [
-      for (final one in await _store.repayments.watchOffered(lunch).first)
-        one.id,
-    ];
+    Future<List<String?>> offered() => _offered(lunch);
     final first = await offered();
     expect(first.first, equal);
     expect(first.skip(1), unorderedEquals([part, dinars, sameDay]));
@@ -353,44 +575,75 @@ void main() {
     expect(await offered(), contains(used));
   });
 
-  test('what repays a purchase is still offered for it', () async {
+  test('while nobody knows what is missing, the newest comes first', () async {
+    final far = await _save(
+      _payment(
+        0,
+        day: today.addDays(-4),
+        isExpectedBack: true,
+        foreign: ForeignAmount(
+          original: Money(-17000, _tnd),
+          status: FxStatus.unconverted,
+        ),
+      ),
+    );
+    final dinars = await _save(
+      _payment(4500, account: _dinars, day: today.addDays(-3)),
+    );
+    final older = await _save(_payment(70, day: today.addDays(-2)));
+    final newest = await _save(_payment(80));
+    expect(await _offered(far), [newest, older, dinars]);
+  });
+
+  test('what is missing comes first, once a part came back', () async {
     final lunch = await _lent(4500);
-    final other = await _lent(100);
-    final back = await _save(_payment(4500));
-    await _link(lunch, back);
-    Future<List<String?>> offered(String id) async => [
-      for (final one in await _store.repayments.watchOffered(id).first) one.id,
-    ];
-    expect(await offered(lunch), [back]);
-    expect(await offered(other), isEmpty);
+    final rest = await _save(_payment(1500));
+    await _save(_payment(4500));
+    final part = await _save(_payment(3000));
+    await _link(lunch, part);
+    expect((await _offered(lunch)).first, rest);
+    expect(await _offered(lunch), isNot(contains(part)));
   });
 
   test('a repayment is given to another purchase, or to none', () async {
     final lunch = await _lent(4500);
     final dinner = await _lent(4500);
     final back = await _save(_payment(4500));
-    Future<void> assign(String? purchase) =>
-        _store.repayments.assign(back, purchase, _change());
+    Future<void> assign(String? purchase) => _assign(back, purchase);
     await assign(lunch);
     expect(await _awaited(), [dinner]);
     await assign(dinner);
     expect(await _awaited(), [lunch]);
-    expect(await _other(back), dinner);
+    expect(await _repaid(back), dinner);
     await assign(null);
     expect(await _awaited(), unorderedEquals([lunch, dinner]));
-    final plain = await _save(_payment(-4500));
     await assign(lunch);
-    await expectLater(assign(plain), throwsArgumentError);
-    expect(await _other(back), lunch);
+    await expectLater(assign(back), throwsArgumentError);
+    expect(await _repaid(back), lunch);
   });
 
   test('what is offered is not looked for again for each row', () async {
     final recorder = _Recorder();
     final db = StoreDatabase(NativeDatabase.memory().interceptWith(recorder));
     addTearDown(db.close);
-    await Store(db).repayments.watchOffered('nothing').first;
+    final store = Store(db);
+    await store.identity.createOwner(owner, changeAt(1));
+    final bank = await store.accounts.save(
+      Account(
+        name: 'Bank',
+        type: AccountType.current,
+        country: 'FR',
+        opening: Money.zero(_eur),
+        openingDay: today,
+      ),
+      changeAt(2),
+    );
+    final [lunch] = await store.entries.save([
+      _payment(-1, account: bank),
+    ], changeAt(3));
+    await store.repayments.watchCameIn(lunch).first;
     final (sql, values) = recorder.selects.lastWhere(
-      (one) => one.$1.contains('NOT IN'),
+      (one) => one.$1.contains('NOT EXISTS'),
     );
     final plan = await db
         .customSelect(
@@ -399,15 +652,15 @@ void main() {
         )
         .get();
     final steps = [for (final row in plan) row.read<String>('detail')];
-    // With 20,000 rows, a list that is made for each one takes a minute.
-    expect(steps, contains(startsWith('LIST SUBQUERY')));
-    expect(steps, everyElement(isNot(contains('CORRELATED'))));
+    // With 20,000 rows, one look at the whole table for each takes a minute.
+    expect(steps, contains(matches('SEARCH o USING .*INDEX')));
+    expect(steps, everyElement(isNot(startsWith('SCAN'))));
   });
 
   test('one purchase is watched while it is expected back', () async {
     final lunch = await _lent(4500);
     Future<String?> held(String id) async =>
-        (await _store.repayments.watchAwaited(id).first)?.id;
+        (await _store.repayments.watchAwaited(id).first)?.purchase.id;
     expect(await held(lunch), lunch);
     expect(await held(await _save(_payment(-4500))), isNull);
     await _link(lunch, await _save(_payment(4500)));

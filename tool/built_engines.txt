@@ -1,11 +1,12 @@
 # The engines that are built. `tool/check_vectors.dart` wants a running test for every vector of each.
+# "waits": vectors of the rulings of 27 December 2026 whose code comes next (plan, "Start here", step 2).
 ENG-001
 ENG-002
 ENG-003
 ENG-004
 ENG-005
-ENG-006
-ENG-007
+ENG-006 waits 6, 7
+ENG-007 waits 4, 5
 ENG-013
 ENG-014
 ENG-026

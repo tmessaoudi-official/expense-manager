@@ -142,38 +142,48 @@ final isReconciledProvider = FutureProvider.autoDispose.family<bool, String>(
   retry: _never,
 );
 
-/// What repaid a purchase, or the purchase an income repaid (`LED-011`).
+/// The purchase that an income repays (`LED-011`).
 // The type of a family is not exported.
 // ignore: specify_nonobvious_property_types
-final repaymentLinkProvider = StreamProvider.autoDispose
-    .family<Payment?, String>(
-      (ref, id) => ref.watch(storeProvider).repayments.watchLink(id),
-      retry: _never,
-    );
+final repaidProvider = StreamProvider.autoDispose.family<Owed?, String>(
+  (ref, id) => ref.watch(storeProvider).repayments.watchRepaid(id),
+  retry: _never,
+);
 
 /// A purchase, while it is still expected back.
 // The type of a family is not exported.
 // ignore: specify_nonobvious_property_types
-final awaitedProvider = StreamProvider.autoDispose.family<Payment?, String>(
+final awaitedProvider = StreamProvider.autoDispose.family<Owed?, String>(
   (ref, id) => ref.watch(storeProvider).repayments.watchAwaited(id),
   retry: _never,
 );
 
-/// What came in since a purchase, and could be its repayment.
+typedef WorthOf = ({Money money, Day day, Currency into});
+
+/// What money of a day is in the currency of the purchase it repays.
 // The type of a family is not exported.
 // ignore: specify_nonobvious_property_types
-final cameInProvider = StreamProvider.autoDispose.family<List<Payment>, String>(
-  (ref, id) => ref.watch(storeProvider).repayments.watchOffered(id),
+final worthProvider = StreamProvider.autoDispose.family<Returned, WorthOf>(
+  (ref, of) =>
+      ref.watch(storeProvider).repayments.watchWorth(of.money, of.day, of.into),
+  retry: _never,
+);
+
+/// What repaid a purchase, and what came in since and could.
+// The type of a family is not exported.
+// ignore: specify_nonobvious_property_types
+final cameInProvider = StreamProvider.autoDispose.family<List<CameIn>, String>(
+  (ref, id) => ref.watch(storeProvider).repayments.watchCameIn(id),
   retry: _never,
 );
 
 typedef Incoming = ({Money money, Day day});
 
-/// The purchases an income of the same amount could repay.
+/// The purchases of which an income is just what is missing.
 // The type of a family is not exported.
 // ignore: specify_nonobvious_property_types
 final repaidByProvider = StreamProvider.autoDispose
-    .family<List<Payment>, Incoming>(
+    .family<List<Owed>, Incoming>(
       (ref, incoming) => ref
           .watch(storeProvider)
           .repayments

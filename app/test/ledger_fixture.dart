@@ -219,6 +219,49 @@ Future<void> fillLent(Store store) async {
   ], testChange());
 }
 
+/// Part of the dinner came back: 31,50 €, and 34,000 TND that are 10,00 €.
+Future<void> fillPaidBack(Store store) async {
+  await fillLent(store);
+  final (eur, tnd) = (Currency.of('EUR'), Currency.of('TND'));
+  final day = Day(2026, 12, 21);
+  await store.rates.keep([
+    DatedRate(
+      day: day,
+      rate: FxRate(
+        base: eur,
+        quote: tnd,
+        value: Decimal.parse('3.4'),
+        day: day,
+        provider: FxProvider.bct,
+      ),
+    ),
+  ], testChange());
+  final accounts = {
+    for (final account in await store.accounts.watch().first)
+      account.name: account.id!,
+  };
+  final [samir, _] = await store.entries.save([
+    for (final (payee, account, money) in [
+      ('Samir', 'Compte à Tunis', Money(34000, tnd)),
+      ('Paul', 'Compte courant', Money(500, eur)),
+    ])
+      Payment(
+        accountId: accounts[account]!,
+        day: day,
+        amount: money,
+        splits: [Split(amount: money)],
+        payee: payee,
+      ),
+  ], testChange());
+  final ids = {
+    for (final entry in await store.entries.watchLatest(limit: 99).first)
+      if (entry case Payment(:final payee?, :final id?)) payee: id,
+  };
+  for (final repayment in [ids['Nadia']!, samir]) {
+    await store.repayments.link(ids['Chez Nadia']!, repayment, testChange());
+  }
+}
+
 /// The same life, with a file of the bank in it. The app found six categories
 /// by itself: three from what was paid at Nadia's, three from its own list.
 Future<void> fillGuesses(Store store) async {

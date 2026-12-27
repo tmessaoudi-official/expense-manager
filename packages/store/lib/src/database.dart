@@ -41,11 +41,11 @@ class StoreDatabase extends _$StoreDatabase {
   new(super.e);
 
   /// The same number, for whoever needs it before a database is open.
-  static const newestVersion = 5;
+  static const newestVersion = 6;
 
   /// Raised with every change of a table; `tool/check_store.dart` holds that.
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   /// What brings version `n` to version `n + 1`, by `n`.
   ///
@@ -140,6 +140,67 @@ class StoreDatabase extends _$StoreDatabase {
         'UPDATE "transaction_split" SET "proposed_category_id" = '
         '"category_id" WHERE "category_source" IN '
         "('learned', 'words', 'starter')",
+      );
+    },
+    5: (_) async {
+      // A purchase named its one repayment. Now each repayment names what it
+      // repays, so that a purchase can have several.
+      await customStatement(
+        'ALTER TABLE "transaction" ADD COLUMN "repays_transaction_id" '
+        'TEXT NULL REFERENCES "transaction" (id)',
+      );
+      // Of two that name the same money one at most is there; the other was
+      // deleted. The backups have the same step: `BackupRepository`.
+      await customStatement(
+        'UPDATE "transaction" AS r SET repays_transaction_id = '
+        '(SELECT p.id FROM "transaction" p '
+        'WHERE p.reimbursed_transaction_id = r.id '
+        'ORDER BY p.deleted_at IS NOT NULL, p.updated_at DESC, p.id LIMIT 1) '
+        'WHERE r.id IN (SELECT reimbursed_transaction_id FROM "transaction")',
+      );
+      await customStatement(
+        'ALTER TABLE "transaction" DROP COLUMN "reimbursed_transaction_id"',
+      );
+      await customStatement(
+        'CREATE INDEX transaction_repays '
+        'ON "transaction" (repays_transaction_id) '
+        'WHERE repays_transaction_id IS NOT NULL',
+      );
+      for (final (table, column) in const [
+        ('transaction', 'is_occasional'),
+        ('account', 'is_zakat_counted'),
+      ]) {
+        await customStatement(
+          'ALTER TABLE "$table" ADD COLUMN "$column" INTEGER NOT NULL '
+          'DEFAULT 0 CHECK("$column" IN (0, 1))',
+        );
+      }
+      // A condition cannot be changed: the table is made again. The links to it
+      // go by its name, and are looked at once the step is done.
+      await customStatement(
+        'CREATE TABLE "import_profile_of_six" ("household_id" TEXT NOT NULL '
+        'REFERENCES household (id), "id" TEXT NOT NULL '
+        'CHECK(LENGTH("id") = 36 AND "id" = LOWER("id")), "created_at" '
+        'INTEGER NOT NULL, "updated_at" INTEGER NOT NULL, "deleted_at" '
+        'INTEGER NULL, "name" TEXT NOT NULL, "kind" TEXT NOT NULL '
+        'CHECK("kind" IN (\'statement\', \'migration\')), "preset_key" '
+        'TEXT NULL, "account_id" TEXT NULL REFERENCES account (id), '
+        '"format" TEXT NOT NULL CHECK("format" IN (\'csv\', \'xlsx\')), '
+        '"encoding" TEXT NULL, "delimiter" TEXT NULL, "decimal_sep" '
+        'TEXT NULL, "date_format" TEXT NULL, "skip_rows" INTEGER NOT '
+        'NULL, "sign_convention" TEXT NOT NULL CHECK("sign_convention" '
+        "IN ('signed', 'debit_credit_columns', 'inverted', "
+        "'direction_column')), "
+        '"column_map" TEXT NOT NULL, "type_values" TEXT NULL, PRIMARY '
+        'KEY ("id")) STRICT',
+      );
+      await customStatement(
+        'INSERT INTO "import_profile_of_six" SELECT * FROM "import_profile" '
+        'ORDER BY rowid',
+      );
+      await customStatement('DROP TABLE "import_profile"');
+      await customStatement(
+        'ALTER TABLE "import_profile_of_six" RENAME TO "import_profile"',
       );
     },
   };

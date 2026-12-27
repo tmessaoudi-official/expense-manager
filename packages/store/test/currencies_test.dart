@@ -1171,6 +1171,72 @@ void main() {
       expect((await store.rates.needed(today)).since, today);
     });
 
+    test('needed start at the first repayment in another currency', () async {
+      Payment paid(int day, int minor, {bool isAtTunis = false, String? id}) {
+        final money = Money(minor, isAtTunis ? tnd : eur);
+        return Payment(
+          id: id,
+          accountId: isAtTunis ? tunis : paris,
+          day: december(day),
+          amount: money,
+          splits: [Split(amount: money)],
+        );
+      }
+
+      final lunch = await save(paid(2, -5000));
+      final (near, far) = (
+        await save(paid(4, 700)),
+        await save(paid(6, 34000, isAtTunis: true)),
+      );
+      Future<(Day, Day?, Day?)> asked() async => (
+        (await store.rates.needed(today)).since,
+        await store.rates.oldestWaiting(eur, tnd),
+        await store.rates.oldestWaiting(tnd, usd),
+      );
+      await store.repayments.link(lunch, near, changeAt(3));
+      expect(await asked(), (today, null, null));
+      await store.repayments.link(lunch, far, changeAt(3));
+      expect(await asked(), (december(6), december(6), null));
+      // A table of a later day says nothing of it; one from before does.
+      await store.rates.keep([rate('EUR', 'TND', '3.4', 7)], changeAt(4));
+      expect(await asked(), (december(6), december(6), null));
+      await store.rates.keep([rate('EUR', 'TND', '3.4', 5)], changeAt(5));
+      expect(await asked(), (december(6), null, null));
+      // Money that went out repays nothing: its link sleeps.
+      await save(paid(6, -34000, isAtTunis: true, id: far), 6);
+      expect(await asked(), (today, null, null));
+      await save(paid(6, 34000, isAtTunis: true, id: far), 7);
+      expect(await asked(), (december(6), null, null));
+      await store.entries.delete(far, changeAt(8));
+      expect(await asked(), (today, null, null));
+    });
+
+    test('the oldest is no repayment that two rates convert', () async {
+      final york = await account('New York', usd);
+      Payment paid(String account, Money money, int day) => Payment(
+        accountId: account,
+        day: december(day),
+        amount: money,
+        splits: [Split(amount: money)],
+      );
+      final lunch = await save(paid(york, Money(-5000, usd), 2));
+      final back = await save(paid(tunis, Money(34000, tnd), 6));
+      await store.repayments.link(lunch, back, changeAt(3));
+      Future<Day?> oldest() => store.rates.oldestWaiting(tnd, usd);
+      expect(await oldest(), december(6));
+      await store.rates.keep([rate('EUR', 'TND', '3.4', 5)], changeAt(4));
+      expect(await oldest(), december(6));
+      await store.rates.keep([
+        rate('EUR', 'USD', '1.1', 5, provider: FxProvider.ecb),
+      ], changeAt(5));
+      expect(await oldest(), isNull);
+      // One that comes later still waits, and an older purchase goes first.
+      await store.entries.delete(back, changeAt(6));
+      final early = await save(paid(tunis, Money(34000, tnd), 3));
+      await store.repayments.link(lunch, early, changeAt(7));
+      expect(await oldest(), december(3));
+    });
+
     test('needed include the currency everything is seen in', () async {
       await store.identity.reportIn(usd, changeAt(1));
       expect((await store.rates.needed(today)).currencies, {eur, tnd, usd});

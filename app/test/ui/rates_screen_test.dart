@@ -135,8 +135,14 @@ void main() {
     Future<Store> start(
       WidgetTester tester, {
       Future<void> Function(Store) ledger = fillLedger,
+      Size phone = ordinaryPhone,
     }) async {
-      final store = await showApp(tester, ledger: ledger, network: network);
+      final store = await showApp(
+        tester,
+        ledger: ledger,
+        network: network,
+        phone: phone,
+      );
       expect(asked(), {'EUR>TND since 2026-12-12'});
       return store;
     }
@@ -155,6 +161,44 @@ void main() {
         'EUR>MAD since 2026-12-04',
         'MAD>TND since 2026-12-04',
       });
+    });
+
+    testWidgets('of the day of an old repayment, once it is picked', (
+      tester,
+    ) async {
+      // High enough for the whole list.
+      final store = await start(tester, phone: const Size(360, 2400));
+      final ids = {
+        for (final account in await accounts(tester, store))
+          account.name: account.id!,
+      };
+      await readLedger(
+        tester,
+        store.entries.save([
+          for (final (payee, account, minor, code, day) in [
+            ('Hôtel', 'Compte courant', -4500, 'EUR', 2),
+            ('Samir', 'Compte à Tunis', 34000, 'TND', 3),
+            ('Paul', 'Compte courant', 500, 'EUR', 4),
+          ])
+            Payment(
+              accountId: ids[account]!,
+              day: Day(2026, 11, day),
+              amount: Money(minor, Currency.of(code)),
+              splits: [Split(amount: Money(minor, Currency.of(code)))],
+              payee: payee,
+              isExpectedBack: minor < 0,
+            ),
+        ], testChange()),
+      );
+      await tapAndSettle(tester, find.byIcon(Icons.receipt_long_outlined));
+      await tapAndSettle(tester, find.text('Hôtel'));
+      asked();
+      await tapAndSettle(tester, find.text('Pas encore remboursé'));
+      await tapAndSettle(tester, find.text('Paul'));
+      expect(asked(), isEmpty);
+      await tapAndSettle(tester, find.text('Ajouter un remboursement'));
+      await tapAndSettle(tester, find.text('Samir'));
+      expect(asked(), {'EUR>TND since 2026-10-24'});
     });
 
     testWidgets('of the common currency that is picked', (tester) async {

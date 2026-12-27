@@ -126,8 +126,8 @@ final class FormPart {
       : FormPart(amount: amount, categoryId: categoryId, memo: memo);
 }
 
-/// What the user said the entry is linked to: for a purchase, the money that
-/// repaid it; for an income, the purchase it repays. None is said too.
+/// What the user said an income is linked to: the purchase it repays. None is
+/// said too.
 typedef RepaymentLink = ({String? id});
 
 /// Who chose a category, and the words that pointed to it.
@@ -160,6 +160,7 @@ final class EntryForm {
     this.country,
     this.isExpectedBack = false,
     this.link,
+    this.repaid = const {},
     this.saved,
   });
 
@@ -324,6 +325,10 @@ final class EntryForm {
 
   /// Null while the user said nothing: it is linked as it was.
   final RepaymentLink? link;
+
+  /// What the user said of the money that came in since a purchase: that it
+  /// repaid it, or that it did not. The rest is linked as it was.
+  final Map<String, bool> repaid;
 
   /// The entry being changed, null for a new one.
   final Entry? saved;
@@ -653,7 +658,11 @@ final class EntryForm {
                     fee: const TypedAmount(),
                     other: const TypedAmount(),
                   ))
-            .copyWith(isExpectedBack: false, link: () => null);
+            .copyWith(
+              isExpectedBack: false,
+              link: () => null,
+              repaid: const {},
+            );
     final own = form._withoutGuesses().copyWith(kind: kind);
     if (kind != EntryKind.expense) return own;
     return own._withCategories((id) => !incomeCategories.contains(id));
@@ -759,6 +768,7 @@ final class EntryForm {
     String? Function()? country,
     bool? isExpectedBack,
     RepaymentLink? Function()? link,
+    Map<String, bool>? repaid,
   }) => EntryForm(
     kind: kind ?? this.kind,
     amount: amount ?? this.amount,
@@ -779,6 +789,7 @@ final class EntryForm {
     country: country == null ? this.country : country(),
     isExpectedBack: isExpectedBack ?? this.isExpectedBack,
     link: link == null ? this.link : link(),
+    repaid: repaid ?? this.repaid,
     saved: saved,
   );
 

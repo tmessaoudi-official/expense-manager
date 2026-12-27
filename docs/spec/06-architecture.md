@@ -387,7 +387,7 @@ The header is one line of JSON that ends with a line feed:
 ```
 
 Each block is sealed together with that line as it stands in the file, its own number (8 bytes, big-endian, from 0)
-and one byte, 1 for the last block and 0 for the others. The zip holds `ledger.json` (`{"schema":5}`) and one
+and one byte, 1 for the last block and 0 for the others. The zip holds `ledger.json` (`{"schema":6}`) and one
 `rows/<table>.jsonl` for each table: a row on each line, its columns by name, whole numbers, texts and nulls only.
 `tools/backup_file.py` opens and writes such a file without the app, on another library.
 

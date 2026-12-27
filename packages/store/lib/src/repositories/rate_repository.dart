@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:engines/engines.dart';
 import 'package:store/src/change.dart';
 import 'package:store/src/database.dart';
+import 'package:store/src/repositories/moved.dart';
 import 'package:store/src/repositories/settling.dart';
 
 /// The reference rates kept on this phone (`CUR-002`, `ENG-013`).
@@ -11,6 +12,12 @@ final class RateRepository {
   final StoreDatabase _db;
 
   $FxRateTableTable get _rates => _db.fxRateTable;
+
+  /// What came in, in another currency than the purchase it repays: `r`.
+  static final _repaidAbroad =
+      'FROM "transaction" r JOIN "transaction" p '
+      'ON p.id = r.repays_transaction_id AND p.currency <> r.currency '
+      'WHERE ${isIncoming('r')} AND ${isOutgoing('p')}';
 
   /// The currencies that need a rate, and the first day one is needed for.
   Future<({Set<Currency> currencies, Day since})> needed(Day today) =>
@@ -26,9 +33,10 @@ final class RateRepository {
             .get();
         final first = await _db
             .customSelect(
-              'SELECT min(date) AS day FROM "transaction" '
+              'SELECT min(date) AS day FROM (SELECT date FROM "transaction" '
               "WHERE deleted_at IS NULL AND (fx_status <> 'none' OR id IN "
-              '(SELECT leg_out_id FROM conversion WHERE deleted_at IS NULL))',
+              '(SELECT leg_out_id FROM conversion WHERE deleted_at IS NULL)) '
+              'UNION ALL SELECT r.date $_repaidAbroad)',
             )
             .getSingle();
         final day = first.read<String?>('day');
@@ -40,20 +48,46 @@ final class RateRepository {
         );
       });
 
-  /// The day of the oldest purchase that waits for a rate between the two.
-  Future<Day?> oldestWaiting(Currency one, Currency other) async {
-    final row = await _db
-        .customSelect(
-          'SELECT min(date) AS day FROM "transaction" '
-          "WHERE deleted_at IS NULL AND fx_status = 'unconverted' "
-          'AND (original_currency = ?1 AND currency = ?2 '
-          'OR original_currency = ?2 AND currency = ?1)',
-          variables: [Variable(one.code), Variable(other.code)],
-        )
-        .getSingle();
-    final day = row.read<String?>('day');
-    return day == null ? null : Day.parse(day);
-  }
+  /// The day of the oldest purchase, or repayment, that waits for a rate
+  /// between the two.
+  Future<Day?> oldestWaiting(Currency one, Currency other) =>
+      _db.transaction(() async {
+        final pair = [Variable<String>(one.code), Variable<String>(other.code)];
+        final row = await _db
+            .customSelect(
+              'SELECT min(date) AS day FROM "transaction" '
+              "WHERE deleted_at IS NULL AND fx_status = 'unconverted' "
+              'AND (original_currency = ?1 AND currency = ?2 '
+              'OR original_currency = ?2 AND currency = ?1)',
+              variables: pair,
+            )
+            .getSingle();
+        final bought = switch (row.read<String?>('day')) {
+          final day? => Day.parse(day),
+          null => null,
+        };
+        final repaid = await _db
+            .customSelect(
+              'SELECT DISTINCT r.date $_repaidAbroad '
+              'AND (r.currency = ?1 AND p.currency = ?2 '
+              'OR r.currency = ?2 AND p.currency = ?1) ORDER BY r.date',
+              variables: pair,
+            )
+            .get();
+        for (final row in repaid) {
+          final day = Day.parse(row.read<String>('date'));
+          if (bought != null && bought <= day) break;
+          // Two rates can make one: only the calculation itself knows.
+          final worth = convert(
+            Money(1, one),
+            other,
+            rates: await _db.ratesOn(day),
+            day: day,
+          );
+          if (worth is Unconverted) return day;
+        }
+        return bought;
+      });
 
   /// What was fetched so far, one line for each pair. A fetch later than [now]
   /// was made while the clock was wrong, and does not count as one.

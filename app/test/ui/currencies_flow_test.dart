@@ -223,7 +223,7 @@ void main() {
     await tapAndSettle(tester, find.text('Aucun taux connu'));
     // The ride was yesterday.
     expect(
-      says('Hier\nCelui du plus ancien achat qui attend ce taux'),
+      says('Hier\nCelui de la plus ancienne opération qui attend ce taux'),
       findsOneWidget,
     );
     await tester.enterText(find.byType(TextField), '655,957');

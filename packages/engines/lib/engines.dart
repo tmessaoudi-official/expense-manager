@@ -31,6 +31,7 @@ export 'src/ledger/ledger_check.dart';
 export 'src/ledger/names.dart';
 export 'src/ledger/quick_categories.dart';
 export 'src/ledger/reconciling.dart';
+export 'src/ledger/repayment.dart';
 export 'src/ledger/starting_categories.dart';
 export 'src/money/amount_parser.dart';
 export 'src/money/amount_words.dart';

@@ -103,7 +103,10 @@ FROM hit GROUP BY currency ORDER BY currency""",
           'WHERE l.deleted_at IS NULL AND g.name = ?)',
           [Variable(tag)],
         ),
-      if (filter.isAwaited) _Condition(isAwaited('t')),
+      if (filter.isAwaited)
+        _Condition('t.id IN (SELECT value FROM json_each(?))', [
+          Variable(jsonEncode([...(await awaited()).keys])),
+        ]),
       if (filter.categoryId case final id?) _hasPartIn(_isIn(id)),
       ?_amount(filter),
     ];

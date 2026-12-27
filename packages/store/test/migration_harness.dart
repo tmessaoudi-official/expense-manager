@@ -26,6 +26,10 @@ List<String> creation(Map<String, Object?> schema) => [
 /// change on purpose (`refreshReferenceRows`), so only their shape is compared.
 const _refreshed = {'currency', 'currency_format'};
 
+/// Columns that a later version dropped. What became of their values has a test
+/// of its own.
+const _dropped = {'transaction.reimbursed_transaction_id'};
+
 typedef Rows = Map<String, List<Map<String, Object?>>>;
 
 Rows readRows(raw.Database db) => {
@@ -81,8 +85,9 @@ Future<List<String>> migrationProblems({
       for (final row in rows) {
         final kept = (after[table] ?? []).any(
           (now) => row.entries.every(
-            // A column a later version drops on purpose needs its own test.
-            (cell) => now.containsKey(cell.key) && now[cell.key] == cell.value,
+            (cell) => now.containsKey(cell.key)
+                ? now[cell.key] == cell.value
+                : _dropped.contains('$table.${cell.key}'),
           ),
         );
         if (!kept) problems.add('$table lost or changed $row');

@@ -1009,7 +1009,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rateDayWaiting =>
-      'That of the oldest purchase waiting for this rate';
+      'That of the oldest transaction waiting for this rate';
 
   @override
   String get commonCurrency => 'Common currency';
@@ -1370,12 +1370,63 @@ class AppLocalizationsEn extends AppLocalizations {
   String get repaymentPick => 'Which money paid you back?';
 
   @override
-  String get notItsRepayment => 'This is not its repayment';
+  String notItsRepayment(String name, String amount) {
+    return 'This is not its repayment: $name, $amount';
+  }
 
   @override
-  String repaidLess(String amount) {
-    return '$amount less than the purchase';
+  String get repaidInPart => 'Paid back in part';
+
+  @override
+  String get repaymentAdd => 'Add a repayment';
+
+  @override
+  String get cameBackSoFar => 'Received so far';
+
+  @override
+  String countsFor(String amount) {
+    return 'counts for $amount';
   }
+
+  @override
+  String get countsNotYet =>
+      'this income does not count yet, for want of a rate';
+
+  @override
+  String missingBack(String amount) {
+    return '$amount still missing';
+  }
+
+  @override
+  String missingKept(String amount) {
+    return '$amount left for you to bear';
+  }
+
+  @override
+  String missingAfter(String amount) {
+    return '$amount will still be missing';
+  }
+
+  @override
+  String get missingUnknown =>
+      'what will be missing is not known yet, for lack of a rate';
+
+  @override
+  String get anotherCountsNotYet =>
+      'another repayment does not count yet, for lack of a rate';
+
+  @override
+  String repaidBefore(String amount) {
+    return 'already paid back: $amount';
+  }
+
+  @override
+  String repaymentWorth(String amount) {
+    return 'about $amount';
+  }
+
+  @override
+  String get repaymentUnknown => 'no known rate, does not count yet';
 
   @override
   String repaidMore(String amount) {

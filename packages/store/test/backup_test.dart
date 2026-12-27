@@ -11,6 +11,8 @@ import 'package:store/store.dart';
 import 'package:test/test.dart';
 
 import 'ledger.dart';
+import 'migration_harness.dart';
+import 'repaid_links.dart';
 
 /// The ledger as rows, out and back (06-architecture.md §9).
 void main() {
@@ -95,6 +97,90 @@ void main() {
     final other = await empty();
     await Store(other).backup.fill(await out());
     expect(await all(other), before);
+  });
+
+  // Each row takes the same way in a file as it does on a phone.
+  for (final spaced in [false, true]) {
+    test('what version 5 wrote ${spaced ? 'with spaces ' : ''}comes back as '
+        'its migration leaves it', () async {
+      final old = sqlite3.openInMemory();
+      creation(exportedSchemas()[5]!).forEach(old.execute);
+      old
+        ..execute(File('test/ledgers/v5.sql').readAsStringSync())
+        ..execute("UPDATE setting SET key = 'language'");
+      addLinksOfFive(old);
+      old.userVersion = 5;
+      final held = readRows(old);
+      const pretty = JsonEncoder.withIndent(' ');
+      final rows = (
+        version: 5,
+        tables: {
+          for (final table in BackupRepository.carried)
+            table: utf8.encode(
+              [
+                for (final row in held[table]!)
+                  if (spaced)
+                    '${pretty.convert(row).replaceAll('\n', ' ')}\n'
+                  else
+                    '${jsonEncode(row)}\n',
+              ].join(),
+            ),
+        },
+      );
+      final migrated = StoreDatabase(NativeDatabase.opened(old));
+      addTearDown(migrated.close);
+      final other = await empty();
+      await Store(other).backup.fill(rows);
+      expect(await all(other), await all(migrated));
+      expect(
+        lines(await out(), 'transaction'),
+        contains('"repays_transaction_id":"'),
+      );
+    });
+  }
+
+  // No check of the database sees a column that is there no more.
+  for (final (what, named) in [
+    ('a row that is not there', '"0198c0de-0000-7000-8000-00000000dead"'),
+    ('no row', '7'),
+  ]) {
+    test('rows of version 5 are refused when a purchase names '
+        '$what', () async {
+      final rows = await out();
+      final now = RegExp('"repays_transaction_id":(null|"[^"]*")');
+      final sixes = const LineSplitter().convert(lines(rows, 'transaction'));
+      LedgerRows five(String named) => (
+        version: 5,
+        tables: having(
+          rows,
+          'transaction',
+          [
+            for (final (index, line) in sixes.indexed)
+              line.replaceFirst(
+                now,
+                '"reimbursed_transaction_id":${index == 0 ? named : null}',
+              ),
+            '',
+          ].join('\n'),
+        ).tables,
+      );
+      await Store(await empty()).backup.fill(five('null'));
+      final other = await empty();
+      await expectLater(
+        Store(other).backup.fill(five(named)),
+        refused(LoadProblem.damaged, 'transaction'),
+      );
+      expect((await all(other)).values, everyElement(isEmpty));
+    });
+  }
+
+  test('rows of version 5 without the column it had are refused', () async {
+    final rows = await out();
+    final other = await empty();
+    await expectLater(
+      Store(other).backup.fill((version: 5, tables: rows.tables)),
+      refused(LoadProblem.damaged, 'transaction'),
+    );
   });
 
   test('more rows than are read at a time all come back, in order', () async {

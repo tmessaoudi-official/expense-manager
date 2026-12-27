@@ -246,7 +246,8 @@ later are at feature level: a title, a phase and a short description.
      never for less than zero. A repayment is not income. What came back beyond the purchase is: it counts in the
      category and on the day of the last repayment.
   3. A purchase can have several repayments, and is expected back until they add up to it. One incoming transaction
-     repays one purchase. Only one that is there and is money that came in counts. What is missing is said.
+     repays one purchase. Only one that is there and is money that came in counts. What is missing is said. While
+     the purchase itself waits for a rate, nobody knows what is missing, and it stays expected back.
   4. Taking off "I expect this back" ends the wait and keeps the links: what came back still lowers the spending.
   5. What comes back for a divided purchase lowers each part by its share, with the largest-remainder method.
   6. A repayment in another currency is compared at the reference rate of its own day (`ENG-002`), and every figure that
