@@ -15,6 +15,31 @@ final class BalanceMoved implements Exception {
   String toString() => 'BalanceMoved';
 }
 
+/// A count of the cash that an entry of an earlier day could explain.
+final class ExplainedCount {
+  const new _({
+    required this.accountId,
+    required this.accountName,
+    required this.day,
+    required this.gap,
+    required this.left,
+    required this._entryId,
+  });
+
+  final String accountId;
+  final String accountName;
+
+  /// When it was counted.
+  final Day day;
+
+  /// What it booked as "Untracked cash", and what would be [left] of it.
+  final Money gap;
+  final Money left;
+
+  /// What the count wrote.
+  final String _entryId;
+}
+
 /// The counts of the cash accounts (`LED-010`, `ENG-007` rule 5).
 final class CountRepository {
   const new(this._db);
@@ -47,12 +72,6 @@ final class CountRepository {
     final gap = gapBetween(stated: counted, computed: expected);
     String? made;
     if (!gap.isZero) {
-      final untracked = _db.select(_db.categoryTable)
-        ..where(
-          (row) =>
-              row.systemKey.equalsValue(SystemCategory.untrackedCash) &
-              row.deletedAt.isNull(),
-        );
       made = (await EntryRepository(_db).save([
         Payment(
           accountId: accountId,
@@ -61,7 +80,7 @@ final class CountRepository {
           splits: [
             Split(
               amount: gap,
-              categoryId: (await untracked.getSingle()).id,
+              categoryId: await _untracked(),
               source: CategorySource.user,
             ),
           ],
@@ -87,6 +106,156 @@ final class CountRepository {
           ),
         );
   });
+
+  /// The counts that may have held [entry] all along, before it is saved: of
+  /// each cash account it moves, the first one from its day on whose gap it
+  /// makes smaller. Only a new entry is asked about: a change may put a slip
+  /// right, and nothing here tells. Nothing is asked either when the account
+  /// comes to what was counted without a yes.
+  Future<List<ExplainedCount>> explainedBy(Entry entry) => _db.transaction(
+    () async => [
+      if (entry.id == null)
+        for (final accountId in {
+          for (final move in entry.moves) move.accountId,
+        })
+          ?await _explained(accountId, [
+            for (final move in entry.moves)
+              if (move.accountId == accountId) DayTotal(move.day, move.amount),
+          ]),
+    ],
+  );
+
+  Future<ExplainedCount?> _explained(
+    String accountId,
+    List<DayTotal> moves,
+  ) async {
+    final account = await AccountRepository(_db).read(accountId);
+    if (account?.type != AccountType.cash) return null;
+    final counts = _db.select(_db.cashCountTable)
+      ..where((row) => row.accountId.equals(accountId) & row.deletedAt.isNull())
+      ..orderBy([
+        (row) => OrderingTerm(expression: row.countedOn),
+        (row) => OrderingTerm(expression: row.createdAt),
+        (row) => OrderingTerm(expression: row.id),
+      ]);
+    final all = await counts.get();
+    Money upTo(Day day) => balanceOn(
+      day,
+      opening: Money.zero(account!.currency),
+      since: account.since,
+      movements: moves,
+    );
+
+    /// Whether the account comes to what the last count of [day] found, once
+    /// the entry is saved.
+    Future<bool> isRightOn(Day day) async {
+      final last = all.lastWhere((count) => count.countedOn == day);
+      final counted = Money(last.countedMinor, account!.currency);
+      final held = (await _held(accountId, day)).balance;
+      return (held + upTo(day) - counted).isZero;
+    }
+
+    for (final (i, count) in all.indexed) {
+      final made = count.adjustmentTransactionId;
+      final booked = made == null ? null : await _booked(accountId, made);
+      if (booked == null) continue;
+      final moved = upTo(count.countedOn);
+      final rest = gapLeft(booked.amount, moved: moved);
+      if (rest == booked.amount) continue;
+      // A yes moves every later count too: none may be right already, or see
+      // something else of the entry, as cash that arrives after this one.
+      var isRight = false;
+      for (final day in {for (final one in all.skip(i)) one.countedOn}) {
+        isRight |= upTo(day) != moved || await isRightOn(day);
+      }
+      if (isRight) continue;
+      return ExplainedCount._(
+        accountId: accountId,
+        accountName: account!.name,
+        day: count.countedOn,
+        gap: booked.amount,
+        left: rest,
+        entryId: made!,
+      );
+    }
+    return null;
+  }
+
+  /// What a count wrote, while it is still what nobody can explain.
+  Future<Payment?> _booked(String accountId, String id) async {
+    final entry = await EntryRepository(_db).read(id);
+    if (entry is! Payment ||
+        entry.foreign != null ||
+        entry.fees.isNotEmpty ||
+        entry.accountId != accountId ||
+        entry.splits.length != 1 ||
+        entry.splits.single.categoryId != await _untracked() ||
+        entry.status == EntryStatus.reconciled) {
+      return null;
+    }
+    return entry;
+  }
+
+  /// Writes what is left of the gap: the user said that the count held the
+  /// entry. The balance of the account is the one that was counted again. What
+  /// the user explained in the meantime is left to them.
+  Future<void> explain(ExplainedCount count, Change change) =>
+      _db.transaction(() async {
+        final booked = await _booked(count.accountId, count._entryId);
+        if (booked == null) return;
+        final part = count.gap - count.left;
+        await _rewrite(booked, gapLeft(booked.amount, moved: part), change);
+      });
+
+  /// Undoes [explain]: gives its part of the gap back, and no other's.
+  Future<void> unexplain(ExplainedCount count, Change change) =>
+      _db.transaction(() async {
+        final part = count.gap - count.left;
+        final booked = await _booked(count.accountId, count._entryId);
+        if (booked != null) {
+          return await _rewrite(booked, booked.amount + part, change);
+        }
+        // Nothing was left of it.
+        await EntryRepository(_db).bringBack(count._entryId, change);
+        final back = await _booked(count.accountId, count._entryId);
+        if (back != null) await _rewrite(back, part, change);
+      });
+
+  Future<void> _rewrite(Payment booked, Money gap, Change change) async {
+    if (gap == booked.amount) return;
+    if (gap.isZero) {
+      await EntryRepository(_db).delete(booked.id!, change);
+      return;
+    }
+    await EntryRepository(_db).save([
+      Payment(
+        id: booked.id,
+        accountId: booked.accountId,
+        day: booked.day,
+        amount: gap,
+        splits: [booked.splits.single.of(gap)],
+        payee: booked.payee,
+        rawText: booked.rawText,
+        occurredAt: booked.occurredAt,
+        note: booked.note,
+        tags: booked.tags,
+        source: booked.source,
+        status: booked.status,
+        isExpectedBack: booked.isExpectedBack,
+        country: booked.country,
+      ),
+    ], change);
+  }
+
+  Future<String> _untracked() async {
+    final query = _db.select(_db.categoryTable)
+      ..where(
+        (row) =>
+            row.systemKey.equalsValue(SystemCategory.untrackedCash) &
+            row.deletedAt.isNull(),
+      );
+    return (await query.getSingle()).id;
+  }
 
   Future<AccountBalance> _held(String accountId, Day today) async =>
       (await AccountRepository(_db).balancesOn(today)).singleWhere(

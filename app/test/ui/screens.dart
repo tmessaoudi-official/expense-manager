@@ -47,6 +47,7 @@ Future<void> Function(WidgetTester) _path(List<Object> steps) =>
           final Type type => find.byType(type),
           (typed: final String _) => find.byType(TextField),
           (last: final Type type) => find.byType(type).last,
+          (lastText: final String text) => find.text(text).last,
           (nth: final int nth, of: final Type type) =>
             find.byType(type).at(nth),
           (key: final String key) => find.descendant(
@@ -306,6 +307,18 @@ final List<ScreenUnderTest> _ledgerScreens = [
     ..._count,
     Icons.chevron_right,
     ..._keys('150'),
+    FilledButton,
+  ]),
+  _filled('an entry of a day that was counted', [
+    ..._count,
+    Icons.chevron_right,
+    ..._keys('150'),
+    FilledButton,
+    BackButton,
+    Icons.add,
+    (key: '2'),
+    'Compte courant',
+    (lastText: 'Espèces'),
     FilledButton,
   ]),
   _filled('new account', [_profile, Icons.account_balance_outlined, Icons.add]),

@@ -1,0 +1,37 @@
+import 'package:engines/engines.dart';
+import 'package:expense_manager/ui/form.dart';
+import 'package:expense_manager/ui/formats.dart';
+import 'package:flutter/widgets.dart';
+import 'package:store/store.dart';
+
+/// Asks whether a count of the cash held [entry] already, before it is saved
+/// (`LED-010` acceptance 5). Gives the counts that did, and null when the user
+/// closed the question: the entry is not saved then.
+Future<List<ExplainedCount>?> askIfCounted(
+  BuildContext context,
+  CountRepository counts,
+  Entry entry, {
+  required Day today,
+}) async {
+  final held = <ExplainedCount>[];
+  for (final count in await counts.explainedBy(entry)) {
+    if (!context.mounted) return null;
+    final texts = context.texts;
+    final answer = await ask(
+      context,
+      title: texts.countHeldAsk(
+        count.accountName,
+        context.dayInside(count.day, today: today),
+      ),
+      body: texts.countHeldBody(
+        context.money(count.gap.abs()),
+        context.money(count.left.abs()),
+      ),
+      yes: texts.countHeldYes,
+      no: texts.countHeldNo,
+    );
+    if (answer == null) return null;
+    if (answer) held.add(count);
+  }
+  return held;
+}

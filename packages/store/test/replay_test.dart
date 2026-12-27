@@ -19,15 +19,15 @@ const _operations = 300;
 
 /// How many kinds of things a history can meet: what is done, what becomes of
 /// it, and what is said of repayments.
-const int _kinds = 14 + 22 + 9;
+const int _kinds = 14 + 29 + 6;
 
-/// The second meets the undo of the first of two imports on one entry, and the
-/// last a table corrected after it was carried to another day. A new kind of
+/// The last meets the undo of the first of two imports on one entry, and the
+/// first a table corrected after it was carried to another day. A new kind of
 /// operation gives every seed another history: look for those again, by taking
 /// `_handOver` out of the imports, and `_correct` out of the rate repository.
 /// An exchange that is two payments again was met by none of a hundred: a test
 /// of `health_test.dart` holds the end of its conversion.
-const _seeds = [2, 42, 130];
+const _seeds = [4, 42, 73];
 
 /// Money that comes or goes on a day.
 class Move {
@@ -293,6 +293,7 @@ Future<Map<String, int>> replay(int seed) async {
   final u = Random(3000 + seed);
   final w = Random(4000 + seed);
   final v = Random(5000 + seed);
+  final y = Random(6000 + seed);
   final met = {
     'new': 0,
     'merge': 0,
@@ -319,6 +320,11 @@ Future<Map<String, int>> replay(int seed) async {
     'always': 0,
     'filled': 0,
     'taken back': 0,
+    // what a count held already
+    'held': 0,
+    'held whole': 0,
+    'not held': 0,
+    'let go': 0,
   };
   var db = StoreDatabase(memory());
   addTearDown(() => db.close());
@@ -356,7 +362,7 @@ Future<Map<String, int>> replay(int seed) async {
       if (i.isOdd) id,
   ];
   // What was in each the last time it was counted.
-  final counted = <String, int>{};
+  final counted = <String, (int, int)>{};
   final categories = [
     for (final row
         in await db
@@ -551,6 +557,133 @@ Future<Map<String, int>> replay(int seed) async {
     expect(left, isEmpty, reason: 'fees of ${log.last}');
   }
 
+  /// What [m] does to the accounts, as it is now.
+  List<(String, int, int)> movesOf(Model? m) => [
+    for (final move in m?.moves() ?? const <Move>[])
+      (move.account, move.day, move.minor),
+  ];
+
+  /// What they did to [a] at the end of [day].
+  int upTo(String a, int day, List<(String, int, int)> moves) => [
+    for (final (on, at, minor) in moves)
+      if (on == a && at <= day && !isOpenedWith(a, at)) minor,
+  ].fold(0, (sum, minor) => sum + minor);
+
+  // Every count: where, of which day, the line that it wrote, what was found.
+  final sheets = <(String, int, Model?, int)>[];
+
+  /// What the ledger says was in [a] at the end of [day].
+  int inside(String a, int day) {
+    var has = opening[a]!;
+    for (final m in all) {
+      has += upTo(a, day, movesOf(m));
+    }
+    return has;
+  }
+
+  /// Whether [m] still says what nobody can explain about [a].
+  bool isGap(String a, Model m) =>
+      !m.deleted &&
+      !m.heldOut &&
+      m.kind == 'pay' &&
+      m.account == a &&
+      m.originalCode == null &&
+      m.fees.isEmpty &&
+      m.splits.length == 1 &&
+      m.splits.single.$1 == untracked;
+
+  void leave(Model gap, int minor) {
+    gap
+      ..edits += 1
+      ..deleted = minor == 0;
+    if (minor == 0) return;
+    gap
+      ..minor = minor
+      ..splits = [(untracked, minor)];
+  }
+
+  // A new entry, and what the user said that the counts held of it.
+  (Model, List<(ExplainedCount, String, Model, int)>)? sayable;
+
+  /// The days when [a] comes to what the last count of that day found.
+  Set<int> rightOn(String a) => {
+    for (final day in {
+      for (final one in sheets)
+        if (one.$1 == a) one.$2,
+    })
+      if (inside(a, day) ==
+          sheets.lastWhere((one) => one.$1 == a && one.$2 == day).$4)
+        day,
+  };
+
+  /// The user is asked whether a count held [m], which was just saved, and says
+  /// so half of the time.
+  Future<void> hold(
+    Model m,
+    List<ExplainedCount> asked, {
+    required bool isNew,
+  }) async {
+    if (!isNew) {
+      expect(asked, isEmpty, reason: 'a change, seed $seed ${log.last}');
+      return;
+    }
+    final moves = movesOf(m);
+    int moved(String a, int day) => upTo(a, day, moves);
+    final expected = <String, (Model, int, int, int)>{};
+    for (final a in cash) {
+      // The days are two, and those of one day are in the order they came.
+      final mine = [
+        for (final day in [15, 22])
+          for (final sheet in sheets)
+            if (sheet.$1 == a && sheet.$2 == day) sheet,
+      ];
+      for (final (i, (_, day, gap, _)) in mine.indexed) {
+        final by = moved(a, day);
+        if (gap == null || !isGap(a, gap)) continue;
+        if (gap.minor.sign * by <= 0) continue;
+        // Too exact for chance to meet: `counting_test.dart` holds both.
+        final later = mine.skip(i);
+        if (later.any((one) => moved(a, one.$2) != by)) continue;
+        if (later.any((one) => rightOn(a).contains(one.$2))) continue;
+        final left = max(0, gap.minor.abs() - by.abs()) * gap.minor.sign;
+        expected[a] = (gap, gap.minor, left, day);
+        break;
+      }
+    }
+    expect(
+      {
+        for (final one in asked)
+          one.accountId: (one.day, one.gap.minor, one.left.minor),
+      },
+      expected.map((a, one) => MapEntry(a, (d(one.$4), one.$2, one.$3))),
+      reason: 'what a count may have held, seed $seed ${log.last}',
+    );
+    final said = <(ExplainedCount, String, Model, int)>[];
+    for (final one in asked) {
+      final a = one.accountId;
+      final (gap, before, left, _) = expected[a]!;
+      if (y.nextBool()) {
+        met['not held'] = met['not held']! + 1;
+        continue;
+      }
+      log.add('held ${m.id} by ${gap.id} $before>$left');
+      await store.counts.explain(one, changeAt(minute++));
+      final what = left == 0 ? 'held whole' : 'held';
+      met[what] = met[what]! + 1;
+      final day = expected[a]!.$4;
+      final held = inside(a, day);
+      final right = rightOn(a);
+      leave(gap, left);
+      expect(rightOn(a), containsAll(right), reason: log.last);
+      said.add((one, a, gap, before - left));
+      // It was held all along: nothing moves, but what is more than the gap.
+      final by = moved(a, day);
+      final rest = max(0, by.abs() - before.abs()) * by.sign;
+      expect(inside(a, day), held - by + rest, reason: log.last);
+    }
+    if (said.isNotEmpty) sayable = (m, said);
+  }
+
   Future<void> pay(Model? before) async {
     final a = before != null && r.nextBool() ? before.account : pick(accounts);
     final code = codes[a]!;
@@ -646,6 +779,7 @@ Future<Map<String, int>> replay(int seed) async {
       tags: tags,
       isExpectedBack: isMarked,
     );
+    final asked = await store.counts.explainedBy(entry);
     await refused(
       isHeld(before),
       () => store.entries.save([entry], changeAt(minute++)),
@@ -684,6 +818,7 @@ Future<Map<String, int>> replay(int seed) async {
     m.edits++;
     if (hasMoved) m.line = null;
     await readFees(m, fees);
+    await hold(m, asked, isNew: before == null);
   }
 
   Future<void> move(Model? before, {bool isTurned = false}) async {
@@ -725,6 +860,7 @@ Future<Map<String, int>> replay(int seed) async {
       fees: fees,
       note: note,
     );
+    final asked = await store.counts.explainedBy(entry);
     await refused(
       isHeld(before),
       () => store.entries.save([entry], changeAt(minute++)),
@@ -770,6 +906,7 @@ Future<Map<String, int>> replay(int seed) async {
       ..tags = {}
       ..note = note;
     await readFees(m, fees);
+    await hold(m, asked, isNew: before == null);
   }
 
   /// The parts of [m] once its amount is another: the shares of what was typed,
@@ -945,42 +1082,42 @@ Future<Map<String, int>> replay(int seed) async {
     fee.minor = worth(fee, m.day);
   }
 
-  /// A purse is counted on the 22nd, which is today. The gap is one more line,
-  /// and an entry like any other from there on.
+  /// A purse is counted on the 22nd, which is today, or was on the 15th. The
+  /// gap is one more line, and an entry like any other from there on.
   Future<void> count() async {
     final a = pick(cash);
-    var has = opening[a]!;
-    for (final m in all) {
-      for (final move in m.moves()) {
-        if (move.account == a && !isOpenedWith(a, move.day)) has += move.minor;
-      }
-    }
+    final day = y.nextInt(3) == 0 ? 15 : 22;
+    final has = inside(a, day);
     final found = r.nextInt(4) == 0 ? max(0, has) : r.nextInt(300000);
-    log.add('count $a has $has found $found');
+    log.add('count $a on $day has $has found $found');
+    final Change(:at, :newId) = changeAt(minute++);
     Future<void> save(int expected) => store.counts.save(
       a,
       counted: money(found, codes[a]!),
       expected: money(expected, codes[a]!),
-      change: changeAt(minute++),
+      change: Change(at: at, today: d(day), newId: newId),
     );
     await expectLater(save(has + 1), throwsA(isA<BalanceMoved>()));
     await save(has);
-    counted[a] = found;
+    if (day >= (counted[a]?.$1 ?? 0)) counted[a] = (day, found);
     final row = await db
         .customSelect('SELECT * FROM cash_count ORDER BY created_at DESC')
         .get();
     expect(row.first.read<int>('expected_minor'), has, reason: log.last);
     final made = row.first.readNullable<String>('adjustment_transaction_id');
     expect(made == null, found == has, reason: log.last);
-    if (made == null) return;
-    all.add(
-      Model(made, 'pay')
-        ..account = a
-        ..day = 22
-        ..isFromCount = true
-        ..minor = found - has
-        ..splits = [(untracked, found - has)],
-    );
+    if (made == null) {
+      sheets.add((a, day, null, found));
+      return;
+    }
+    final gap = Model(made, 'pay')
+      ..account = a
+      ..day = day
+      ..isFromCount = true
+      ..minor = found - has
+      ..splits = [(untracked, found - has)];
+    all.add(gap);
+    sheets.add((a, day, gap, found));
   }
 
   // How often each way to say what repaid what was played, and each way a
@@ -1450,8 +1587,10 @@ Future<Map<String, int>> replay(int seed) async {
       m.originalCode == null &&
       !m.isExpected &&
       !m.isFromCount &&
-      m.repays == null &&
-      !all.any((one) => one.repays == m);
+      // The purchase that is gone leaves the money free, and so does the
+      // repayment.
+      (m.repays?.deleted ?? true) &&
+      !all.any((one) => one.repays == m && !one.deleted);
 
   /// Makes one transfer of [m] and of the row [id] that [line] became on [a].
   Model join(Model m, String id, StatementLine line, String a, String file) {
@@ -2535,6 +2674,28 @@ Future<Map<String, int>> replay(int seed) async {
     m.deleted = true;
   }
 
+  /// The user undoes a new entry, and with it what the counts held of it.
+  Future<void> letGo() async {
+    final last = sayable;
+    sayable = null;
+    if (last == null) return;
+    final (m, said) = last;
+    if (m.deleted || isHeld(m)) return;
+    await remove(m);
+    for (final (one, a, gap, part) in said) {
+      log.add('let go ${gap.id} $part');
+      await store.counts.unexplain(one, changeAt(minute++));
+      if (isGap(a, gap)) {
+        leave(gap, gap.minor + part);
+      } else if (gap.deleted) {
+        gap.deleted = false;
+        if (isGap(a, gap)) leave(gap, part);
+      }
+    }
+    met['let go'] = met['let go']! + 1;
+    await settle();
+  }
+
   final counts = <String, int>{};
   for (var i = 0; i < _operations; i++) {
     final live = [
@@ -2616,6 +2777,7 @@ Future<Map<String, int>> replay(int seed) async {
       if (chance == 1) await move(pair, isTurned: true);
     }
     if (v.nextInt(2) == 0) await answer();
+    if (y.nextInt(4) == 0) await letGo();
     if (s.nextInt(3) == 0) await repay();
     await repaymentsHold();
     await check([1 + r.nextInt(22), 22]);
@@ -2635,7 +2797,7 @@ Future<Map<String, int>> replay(int seed) async {
     for (final held in await store.accounts.watchBalances(d(22)).first)
       if (held.count case (:final day, counted: final money))
         held.account.id: (day, money.minor),
-  }, counted.map((id, minor) => MapEntry(id, (d(22), minor))));
+  }, counted.map((id, one) => MapEntry(id, (d(one.$1), one.$2))));
   expect(looks[false], greaterThan(_operations ~/ 4), reason: '$looks');
   return {
     for (final MapEntry(key: kind, value: times) in counts.entries)

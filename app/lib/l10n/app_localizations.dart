@@ -2273,6 +2273,30 @@ abstract class AppLocalizations {
   /// **'Enregistrer cet écart'**
   String get countSaveGap;
 
+  /// Question when an entry dated before a count of the cash is saved. The account is the one that was counted.
+  ///
+  /// In fr, this message translates to:
+  /// **'{account} : le comptage du {day} en tenait-il déjà compte ?'**
+  String countHeldAsk(String account, String day);
+
+  /// Under that question: the difference now, and after a yes.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce comptage a laissé un écart de {gap}. Si l’argent avait déjà bougé ce jour-là, cet écart devient {left}.'**
+  String countHeldBody(String gap, String left);
+
+  /// Button: the count held the entry, the difference is made smaller.
+  ///
+  /// In fr, this message translates to:
+  /// **'Oui, déjà compté'**
+  String get countHeldYes;
+
+  /// Button: the count did not hold the entry, and stays as it is.
+  ///
+  /// In fr, this message translates to:
+  /// **'Non'**
+  String get countHeldNo;
+
   /// Nothing was saved: something was recorded on the account meanwhile.
   ///
   /// In fr, this message translates to:

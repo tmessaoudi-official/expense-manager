@@ -18,6 +18,7 @@ final class KnownEntry {
     this.payeeId,
     this.bookedOn,
     this.importHash,
+    this.isFromFile = false,
     this.externalRef,
     this.original,
     this.fxStatus = FxStatus.none,
@@ -38,6 +39,9 @@ final class KnownEntry {
 
   /// Set once a line of a file was seen to be this one.
   final String? importHash;
+
+  /// A file brought it, on this account or on another.
+  final bool isFromFile;
   final String? externalRef;
   final Money? original;
   final FxStatus fxStatus;
@@ -172,12 +176,8 @@ const _estimateTolerance = 1000; // not money: a tenth
 
 /// How the amount of a line fits an entry.
 enum _Fit {
-  /// It is the same, and completes the entry.
+  /// It is the same, or what was charged is, and it completes the entry.
   same,
-
-  /// What was charged is the same, but a purchase that waits for a rate is
-  /// settled by the user alone.
-  unsettled,
 
   /// It is close: that says nothing without the shop.
   close,
@@ -367,13 +367,12 @@ final class _Guard {
       return entry.amount == line.amount ? _Fit.same : null;
     }
     if (original.isNegative != line.amount.isNegative) return null;
-    final isWaiting = entry.fxStatus == FxStatus.unconverted;
     // Another currency is no charge of this purchase: "PIZZA 4 ALL".
     if (charged != null && charged.currency.code == original.currency.code) {
-      if (charged != original) return null;
-      return isWaiting ? _Fit.unsettled : _Fit.same;
+      return charged == original ? _Fit.same : null;
     }
-    if (isWaiting) return _Fit.close;
+    // Nobody knows what it cost.
+    if (entry.fxStatus == FxStatus.unconverted) return _Fit.close;
     final gap = (line.amount - entry.amount).abs();
     return gap.minor * 10000 <= entry.amount.minor.abs() * _estimateTolerance
         ? _Fit.close

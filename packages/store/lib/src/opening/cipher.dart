@@ -77,7 +77,7 @@ QueryExecutor openEncrypted(
       ..execute('PRAGMA temp_store = MEMORY');
     installFunctions(db);
   },
-).interceptWith(_CleanErrors());
+).interceptWith(CleanErrors());
 
 void _unlock(Database db, Uint8List key) {
   if (key.length != keyLength) throw ArgumentError('A key has 32 bytes');
@@ -103,7 +103,7 @@ const Set<int> _damage = {SqlError.SQLITE_NOTADB, SqlError.SQLITE_CORRUPT};
 const _cutShort = 522;
 
 /// Every error that leaves the database passes here.
-final class _CleanErrors extends QueryInterceptor {
+final class CleanErrors extends QueryInterceptor {
   Future<T> _clean<T>(Future<T> Function() run) async {
     try {
       return await run();

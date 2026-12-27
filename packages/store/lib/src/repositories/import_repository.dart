@@ -248,6 +248,22 @@ final class ImportRepository {
         return batch;
       });
 
+  /// What the ledger had of a line before this file.
+  static HeldLine _heldBefore(LineVerdict seen, LineChoice? choice) {
+    final entry = switch ((seen, choice)) {
+      (KnownLine(:final entry), _) => entry,
+      (MergeLine(:final entry), CompleteEntry()) => entry,
+      (AskLine(:final entries), CompleteEntry(:final id)) => entries.firstWhere(
+        (entry) => entry.id == id,
+      ),
+      _ => null,
+    };
+    if (entry == null) return HeldLine.missing;
+    return entry.importHash == null && !entry.isFromFile
+        ? HeldLine.written
+        : HeldLine.imported;
+  }
+
   static bool _isAnswer(LineVerdict seen, LineChoice? choice) => switch ((
     seen,
     choice,
@@ -317,10 +333,7 @@ final class ImportRepository {
             createdCategoryCount: 0,
             coverageBp: coverageOf([
               for (final (:seen, :choice) in file.lines)
-                (
-                  amount: seen.line.amount,
-                  wasThere: seen is KnownLine || choice is CompleteEntry,
-                ),
+                (amount: seen.line.amount, held: _heldBefore(seen, choice)),
             ]),
           ),
         );
@@ -831,10 +844,17 @@ final class ImportRepository {
       for (final name in _facts)
         if (found[name] == written[name]) name: former[name],
     };
+    // What a statement confirmed between the two came after both now, so that
+    // undoing [next] asks.
+    final after = {
+      ...readWholeJson(next.written),
+      if (written['status'] != 'reconciled') 'status': written['status'],
+    };
     await (_db.update(_merges)..where((row) => row.id.equals(next.id))).write(
       ImportMergeTableCompanion(
         previousId: Value(merge.previousId),
         former: Value(jsonEncode(before)),
+        written: Value(jsonEncode(after)),
         updatedAt: Value(change.at),
       ),
     );
@@ -998,6 +1018,7 @@ final class ImportRepository {
             payeeId: row.payeeId,
             bookedOn: row.bookedOn,
             importHash: row.importHash,
+            isFromFile: row.source == EntrySource.import,
             externalRef: row.externalRef,
             original: row.originalCurrency == null
                 ? null

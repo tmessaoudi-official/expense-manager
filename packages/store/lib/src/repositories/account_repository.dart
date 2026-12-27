@@ -112,6 +112,10 @@ final class AccountRepository {
   Stream<List<Account>> watch() =>
       _db.watching({_accounts}, () async => (await _rows()).map(_of).toList());
 
+  /// Null when there is no such account or it was deleted.
+  Future<Account?> read(String id) async =>
+      (await _rows()).where((row) => row.id == id).map(_of).firstOrNull;
+
   /// Every account with its balance at the end of [day] (`ENG-001`).
   Stream<List<AccountBalance>> watchBalances(Day day) => _db.watching({
     _accounts,

@@ -32,8 +32,12 @@ mixin SavingForm<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     final navigator = Navigator.of(context);
     final route = ModalRoute.of(context)!;
     setState(() => _isSaving = true);
+    var isAgreed = true;
     final isSaved =
-        (asks == null || await asks()) &&
+        // A question that cannot be asked is told like a change that fails.
+        (asks == null ||
+            await tryToSave(context, () async => isAgreed = await asks())) &&
+        isAgreed &&
         mounted &&
         await tryToSave(context, change);
     if (!isSaved) {

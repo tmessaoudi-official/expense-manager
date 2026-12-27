@@ -1,7 +1,9 @@
 import 'package:engines/engines.dart';
+import 'package:expense_manager/ui/entry/entry_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Split;
 import 'package:store/store.dart';
+import 'package:store/testing.dart';
 
 import '../ledger_fixture.dart';
 import '../phone.dart';
@@ -200,5 +202,111 @@ void main() {
     await count(tester, '150');
     await tapAndSettle(tester, find.byType(CloseButton));
     expect(find.byType(AlertDialog), findsOneWidget);
+  });
+
+  group('an entry of a day that was counted', () {
+    /// The purse was counted: 7,50 € were missing. Then something is bought
+    /// with it.
+    Future<Store> bought(
+      WidgetTester tester,
+      String amount, {
+      bool isSaved = true,
+    }) async {
+      final store = await open(tester);
+      await count(tester, '150');
+      await tapAndSettle(tester, button('Enregistrer cet écart'));
+      await tapAndSettle(tester, find.byType(BackButton));
+      await add(tester);
+      await type(tester, amount);
+      await tapAndSettle(tester, chip('Compte courant'));
+      await tapAndSettle(tester, find.text('Espèces').last);
+      await tapAndSettle(tester, chip('Café'));
+      if (isSaved) await save(tester);
+      return store;
+    }
+
+    /// What the counts booked, without the purchase.
+    Future<List<int>> gaps(WidgetTester tester, Store store) async {
+      final untracked = (await readLedger(
+        tester,
+        store.categories.watch().first,
+      )).firstWhere((one) => one.system == SystemCategory.untrackedCash);
+      return [
+        for (final entry in await entries(tester, store))
+          if (entry
+              case Payment(splits: [Split(:final categoryId)], :final amount)
+              when categoryId == untracked.id)
+            amount.minor,
+      ];
+    }
+
+    testWidgets('asks whether the count held it', (tester) async {
+      final store = await bought(tester, '2');
+      expect(
+        says('Espèces : le comptage du 22 déc. en tenait-il déjà compte ?'),
+        findsOneWidget,
+      );
+      expect(says('un écart de 7,50 €.'), findsOneWidget);
+      expect(says('cet écart devient 5,50 €.'), findsOneWidget);
+      expect((await held(tester, store)).balance.minor, 15000);
+      await tapAndSettle(tester, find.text('Oui, déjà compté'));
+      expect(find.text('Enregistré'), findsOneWidget);
+      expect((await held(tester, store)).balance.minor, 15000);
+      expect(await gaps(tester, store), [-550]);
+
+      await tapAndSettle(tester, find.text('Annuler'));
+      expect((await held(tester, store)).balance.minor, 15000);
+      expect(await gaps(tester, store), [-750]);
+    });
+
+    testWidgets('a no leaves the count as it is', (tester) async {
+      final store = await bought(tester, '2');
+      await tapAndSettle(tester, find.text('Non'));
+      expect((await held(tester, store)).balance.minor, 14800);
+      expect(await gaps(tester, store), [-750]);
+    });
+
+    testWidgets('closing the question saves nothing', (tester) async {
+      final store = await bought(tester, '2');
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(find.byType(EntryScreen), findsOneWidget);
+      expect((await held(tester, store)).balance.minor, 15000);
+      await save(tester);
+      await tapAndSettle(tester, find.text('Oui, déjà compté'));
+      expect(await gaps(tester, store), [-550]);
+    });
+
+    testWidgets('saves nothing when the question cannot be asked', (
+      tester,
+    ) async {
+      final store = await bought(tester, '2', isSaved: false);
+      Future<void> rename(String from, String to) => tester.runAsync(
+        () => breakLedger(store, 'ALTER TABLE $from RENAME TO $to'),
+      );
+      await rename('cash_count', 'elsewhere');
+      await save(tester);
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(find.byType(EntryScreen), findsOneWidget);
+      await rename('elsewhere', 'cash_count');
+      expect((await held(tester, store)).balance.minor, 15000);
+
+      await save(tester);
+      await tapAndSettle(tester, find.text('Oui, déjà compté'));
+      expect(await gaps(tester, store), [-550]);
+    });
+
+    testWidgets('a change asks nothing', (tester) async {
+      final store = await bought(tester, '2');
+      await tapAndSettle(tester, find.text('Oui, déjà compté'));
+      await tapAndSettle(tester, find.byIcon(Icons.receipt_long_outlined));
+      await tapAndSettle(tester, amount('-2,00 €').first);
+      await tester.longPress(find.byIcon(Icons.backspace_outlined));
+      await type(tester, '3');
+      await save(tester);
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(await gaps(tester, store), [-550]);
+      expect((await held(tester, store)).balance.minor, 14900);
+    });
   });
 }

@@ -152,6 +152,27 @@ void main() {
     });
   });
 
+  test('eng_006_v_6', () {
+    KnownEntry hotel(String id, String day) => _entry(
+      id,
+      day,
+      0,
+      names: ['Hotel Africa'],
+      original: Money(-100000, _tnd),
+      fxStatus: FxStatus.unconverted,
+    );
+    final line = _line(
+      '03-05',
+      -3055,
+      'CB HOTEL AFRICA',
+      original: Money(-100000, _tnd),
+    );
+    expect(_judge([line], [hotel('a', '03-03')]), ['merge a']);
+    expect(_judge([line], [hotel('a', '03-03'), hotel('b', '03-04')]), [
+      'ask a b',
+    ]);
+  });
+
   group('a line that came in before', () {
     test('is known in a file that starts or ends elsewhere', () {
       final march = [
@@ -547,8 +568,8 @@ void main() {
       final waiting = hotel(FxStatus.unconverted, 0);
       expect(of(waiting, -9999), 'ask hotel');
       expect(of(waiting, 9999), 'new');
-      // Even with what was charged: only an estimate takes the bank's amount.
-      expect(of(waiting, -9999, original: Money(-100000, _tnd)), 'ask hotel');
+      expect(of(waiting, -9999, original: Money(-100000, _tnd)), 'merge hotel');
+      expect(of(waiting, 9999, original: Money(100000, _tnd)), 'new');
       expect(of(waiting, -9999, original: Money(-100001, _tnd)), 'new');
       // What was charged is the same to the cent, whatever the name.
       for (final names in [

@@ -235,6 +235,8 @@
 - [2026-12-27 11:10] ASSUMED (review): Words of the repayment lines: Remboursé en partie, Il manque, à votre charge, Il manquera, déjà remboursés, environ, sans taux connu ne compte pas encore. Basis: LED-011 acceptance 3 and 6. To ratify with the screens.
 - [2026-12-27 12:05] ASSUMED (review): Wording of what came back: "Déjà reçu" when the cost of the purchase is not known, "compte pour" with the amount an income counts for, and "ce revenu ne compte pas encore, faute de taux" - because LED-011 asks to say what is missing and what is not known. Alternatives: one neutral line for all cases.
 - [2026-12-27 12:05] ASSUMED (review): Version 6 of the tables also takes the columns of the rulings of 27 December: is_occasional, is_zakat_counted and the sign convention direction_column - because no phone has version 6 yet, so one step does for all. Alternatives: a version for each feature.
+- [2026-12-27 14:48] ASSUMED (review): The question of a cash count compares with what was counted: nothing is asked when the account comes to it without a yes, when the entry left the counted days, or when a yes would put a later count off - because ENG-007 rule 5 says the balance stays the one that was counted, and two reviews showed a truthful yes making it wrong. Alternatives: ask at every entry dated before a count. (Replaced by the ruling of 15:37: a change never asks.)
+- [2026-12-27 15:37] AGREED: The question of a cash count is asked for new entries only: a changed entry never asks (LED-010 acceptance 5, ENG-007 rule 5).
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -371,6 +373,12 @@ iPhone before step 1 ends (`DCN-029`).
   phone app" and "money screens in French" could become `domain-*` packs for other projects: say yes and they are written.
 - **The words changed on 2026-12-23**, in 07-delivery "Defaults to ratify".
 - RULED 2026-12-27: an entry dated before a count asks, and offers to lower the gap (`LED-010` acceptance 5). (What a count of cash confirms)
+- **After a yes to that question**, these cases are left as they are until you say (found by the reviews of 2026-12-27): an entry corrected
+  or deleted later does not raise the gap again, and a wrong one deleted does not lower it; a cash purchase whose rate comes or changes
+  later moves the balance without a question; a withdrawal that an import adds, or an entry brought back, dated before a count, does not ask.
+- RULED 2026-12-27: that question is asked for new entries only. One limit stays: an entry that the count held, deleted and typed
+  again, looks like a forgotten one when its amount is another or the account is off for another reason (cash that moved later that
+  day, an earlier no). An honest yes then puts the balance off, until the next count.
 - RULED 2026-12-27: several repayments (`LED-011`). (Money that comes back in part)
 - RULED 2026-12-27: 12 characters, typed twice; a space at the end is shown and the user chooses (`TRU-002`). (The passphrase of a backup)
 - **`ENG-015` rules 2 and 3, new wording to ratify** (2026-12-26): a file that does not settle the order of its dates, its
@@ -520,9 +528,9 @@ Progress on 2026-12-27, by the likely hours of 07: about 32 % of the first compl
 step 2 (of 1,322). The same share as the day before: the six additions made the whole larger. The built share of each package is
 an estimate.
 
-Written and tested, not reviewed, not on `master`: the branch `wip/count-and-coverage`. It holds the question of a cash count (`LED-010`
-acceptance 5), a purchase that waits for a rate settled by the bank's line (`ENG-006` vector 6), and coverage of typed lines only
-(`ENG-007` vectors 4 and 5). To resume: break it, have it reviewed, then bring it to `master` as one or two commits.
+The question of a cash count (`LED-010` acceptance 5), a purchase that waits for a rate settled by the bank's line (`ENG-006`
+vector 6) and coverage of typed lines only (`ENG-007` vectors 4 and 5) were reviewed and brought to `master` on 2026-12-27, at the
+user's word. The branch `wip/count-and-coverage` holds an older state of them and is of no use any more.
 
 `tool/built_engines.txt` now says which vectors "wait" for their code: the spec was ahead of the code, the check was red, and the
 build server then ran no test at all. Take a number off when its test is written; the check refuses one that is tested.
@@ -531,8 +539,8 @@ In order:
 
 1. DONE 2026-12-27. Strike the answered points of "Needs input". Write the six additions and the changed rules into the spec (01, 02, 03, 05, 07), with
    new items, hours and packages; `python3 tools/spec_lint.py` at 0 findings.
-2. Apply the answers to what is built. DONE: several repayments, version 6 of the tables. On the branch above: the count of cash,
-   coverage. Left: two rows already in the ledger proposed as one transfer, with a no that is remembered (`ENG-006` vector 7,
+2. Apply the answers to what is built. DONE: several repayments, version 6 of the tables, the count of cash, coverage, a
+   waiting purchase settled by the bank. Left: two rows already in the ledger proposed as one transfer, with a no that is remembered (`ENG-006` vector 7,
    `DeclinedTransfer`); such a transfer made two entries by hand; saving confirms a suggestion; the look at Save; "forget" learns from
    today; the category offered to a refund; what was paid back in the search total; a column D or C; the Android 17 check.
 3. The rest of `WPK-018` from slice 3 (restore, reminder, lock, export, delete everything), the import screens (`WPK-014` slice 4), the
@@ -548,7 +556,7 @@ migrations and their harness, and one repository for each thing the user keeps: 
 tags, settings, the owner, the rates, the counts of cash. `app`: home with one card for each currency, the list of entries, one page to add, change,
 repeat, delete and divide an entry, accounts, categories, payees, the language, the start-up and recovery screens;
 transfers between two currencies, purchases in another one, the rates, what conversions cost, and the list of what the
-app contacts. `tool/check code` runs everything a Linux machine can: 2,838 tests on 2026-12-27.
+app contacts. `tool/check code` runs everything a Linux machine can: 2,888 tests on 2026-12-27.
 
 **What `WPK-011` still lacks.** The bank's line replacing an estimate (`CUR-003` acceptance 2, with `WPK-014`), and the
 typed rate of "Needs input". Done since: the check that refuses sums of two currencies (`CUR-001` acceptance 3), the

@@ -229,8 +229,9 @@ later are at feature level: a title, a phase and a short description.
   3. Reconciled transactions ask for confirmation before they can be edited. The question comes when the change is
      saved, or the transaction deleted: reading one asks nothing.
   4. A transaction the statement does not show yet can be left out: it stays open, and waits for the next statement.
-  5. A new or changed entry of a cash account that is dated before a count asks whether the count already held it. A yes
-     lowers the difference that the count booked by the same amount; a no leaves the count as it is.
+  5. A new entry of a cash account that is dated up to the day of a count asks whether the count already held it. A yes
+     lowers the difference that the count booked by the same amount; a no leaves the count as it is. A changed entry
+     never asks. When nothing is asked is in `ENG-007` rule 5.
 - **Source:** research 07 §6
 
 ### LED-011 — Money expected back

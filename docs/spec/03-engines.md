@@ -301,7 +301,7 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
 - **Outputs:** coverage in basis points; a balance difference.
 - **Rules:**
   1. Coverage of a batch = the sum of absolute amounts of its lines that matched a transaction the user had typed or
-     captured, divided by the sum of absolute amounts of all its lines. A line that an earlier file brought is left out
+     captured, divided by the sum of absolute amounts of all its lines. A line that an earlier file brought, to any account, is left out
      of both sums: it says nothing of what was typed. One that could not be read has no amount, and is not counted. The share is cut to a whole basis point, so 100 % says that
      nothing was missing.
   2. An account's coverage is that of its latest batch, shown beside the account with the batch date.
@@ -318,10 +318,13 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      counted less the balance at the end of today. A count that agrees keeps its row and creates no transaction. When
      the balance is no longer the one the user was shown, nothing is written. A count confirms no other line, and a
      purchase without a rate is not in it: the screen says so. When the opening balance was never given, the app offers
-     to set it so that the account agrees, as on a statement. An entry written or changed later with a date up to the
-     day of a count asks whether that count already held it. A yes changes the difference that the count booked by the
-     amount of the entry, so that the balance stays the one that was counted; the entry goes to zero difference, not
-     past it, when the count found nothing missing.
+     to set it so that the account agrees, as on a statement. A new entry with a date up to the day of a
+     count asks whether that count already held it. A yes changes the difference that the count booked by the amount of
+     the entry, so that the balance does not move; the difference goes to zero, not past it. Nothing is asked when the
+     account comes to what was counted without a yes, on that day or at a later count, or when a later count would see
+     something else of the entry. A changed entry never asks: the app sees amounts and days, not why an account is
+     off, and a change can put a slip right. For the same reason an entry deleted and typed again can be asked about
+     though the count held it; a yes then moves the balance, until the next count.
   6. A single line can explain the difference: the statement does not hold it yet; another one of the same amount is
      within three days of it; its double is the difference, so it is on the wrong side; it is dated within seven days
      after the closing date. Each is a proposal, never a correction.

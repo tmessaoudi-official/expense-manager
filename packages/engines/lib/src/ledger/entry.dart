@@ -64,6 +64,12 @@ sealed class Entry {
 
   Set<EntryProblem> get problems;
 
+  /// What it does to each account it touches, and when: its fees too.
+  List<({String accountId, Day day, Money amount})> get moves => [
+    for (final fee in fees)
+      (accountId: fee.accountId, day: day, amount: -fee.amount),
+  ];
+
   Set<EntryProblem> get _feeProblems => {
     for (final Fee(:amount, :isWaiting) in fees)
       if (_isTooLarge(amount))
@@ -201,6 +207,12 @@ final class Payment extends Entry {
   /// an account, and not for a fee: the store takes it off anything else.
   final bool isExpectedBack;
 
+  @override
+  List<({String accountId, Day day, Money amount})> get moves => [
+    (accountId: accountId, day: day, amount: amount),
+    ...super.moves,
+  ];
+
   /// What the parts do not cover yet. The form saves at zero only.
   Money get leftToAssign => splits.fold(amount, (left, s) => left - s.amount);
 
@@ -288,6 +300,13 @@ final class Transfer extends Entry {
   /// The stored rate its cost is measured against, null when there is none or
   /// when it needs none. The store finds it.
   final FxRate? reference;
+
+  @override
+  List<({String accountId, Day day, Money amount})> get moves => [
+    (accountId: fromId, day: day, amount: -sent),
+    (accountId: toId, day: arrivalDay ?? day, amount: received),
+    ...super.moves,
+  ];
 
   @override
   Set<EntryProblem> get problems => {

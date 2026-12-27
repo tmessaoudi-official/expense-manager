@@ -1313,6 +1313,22 @@ class AppLocalizationsFr extends AppLocalizations {
   String get countSaveGap => 'Enregistrer cet écart';
 
   @override
+  String countHeldAsk(String account, String day) {
+    return '$account : le comptage du $day en tenait-il déjà compte ?';
+  }
+
+  @override
+  String countHeldBody(String gap, String left) {
+    return 'Ce comptage a laissé un écart de $gap. Si l’argent avait déjà bougé ce jour-là, cet écart devient $left.';
+  }
+
+  @override
+  String get countHeldYes => 'Oui, déjà compté';
+
+  @override
+  String get countHeldNo => 'Non';
+
+  @override
   String get balanceMoved =>
       'Le solde vient de changer. Vérifiez l’écart avant de recommencer.';
 

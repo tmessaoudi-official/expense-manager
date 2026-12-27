@@ -471,6 +471,29 @@ void main() {
       expect((await _read(typed)).amount, _money(-3000));
     });
 
+    test('a purchase that waits takes the amount of the bank', () async {
+      final typed = await _save(await _hotel(3));
+      final lines = [
+        _line(5, -3055, 'CB HOTEL AFRICA', original: Money(-100000, _tnd)),
+      ];
+      expect(await _said(lines), ['merge']);
+      final batch = await _import(lines);
+      Future<void> holds() async {
+        final after = await _read(typed);
+        expect(after.amount, _money(-3055));
+        expect(after.foreign!.status, FxStatus.realised);
+        expect(after.splits.single.amount, _money(-3055));
+      }
+
+      await holds();
+      await _rate(3, '3.3333');
+      await holds();
+      // It waits no more once the import is undone: there is a rate by now.
+      await _store.imports.undo(batch, _change());
+      expect((await _read(typed)).amount, _money(-3000));
+      expect((await _read(typed)).foreign!.status, FxStatus.estimated);
+    });
+
     test('an entry on a statement stays there', () async {
       final typed = await _save(_typed(3, -1000, 'Boulangerie'));
       Future<EntryStatus> status() async => (await _read(typed)).status;
@@ -839,11 +862,11 @@ void main() {
       expect(record.known, 1);
       expect(record.completed, 1);
       expect(record.leftOut, 3);
-      // 1,00 known and 5,00 completed, out of the 28,00 that could be read.
-      expect(record.coverage, 2142);
+      // 5,00 written, out of the 27,00 that no file had brought before.
+      expect(record.coverage, 1851);
     });
 
-    test('counts as known what was in the account, and nothing else', () async {
+    test('measures what was written before, and nothing else', () async {
       Future<int?> last(String account) async =>
           (await _store.imports.watchLatest().first)[account]?.coverage;
       // Left out: the ledger had nothing of it.
@@ -853,10 +876,19 @@ void main() {
         answers: {1: const LeaveOut()},
       );
       expect(await last(_bank), 2500);
-      // Known, though the user deleted it since.
+      // An earlier file brought it: that says nothing of what was written.
       final entry = (await _entries()).single;
       await _store.entries.delete(entry.id!, _change());
       await _import([_line(5, -500, 'CB CAFE')]);
+      expect(await last(_bank), isNull);
+      await _import([_line(8, -100, 'CB B')]);
+      expect(await last(_bank), 0);
+      // The bank changed its text, and the user says that it is the same.
+      final booked = [_line(8, -100, 'CB B LYON'), _line(9, -300, 'CB TABAC')];
+      final former = await _store.imports.judge(_bank, booked);
+      final it = (former.first as AskLine).entries.single.id;
+      await _save(_typed(9, -300, 'Tabac'));
+      await _import(booked, answers: {0: CompleteEntry(it)});
       expect(await last(_bank), 10000);
       // The other side of a transfer is money that this account did not have.
       await _save(_typed(3, -20000, 'Livret'));
@@ -865,6 +897,29 @@ void main() {
       final peer = (seen.single as NewLine).peerId!;
       await _import(came, account: _other, answers: {0: JoinTransfer(peer)});
       expect(await last(_other), 0);
+    });
+
+    test('knows a line that a file brought to another account', () async {
+      await _import([_line(5, -500, 'CB CAFE')], account: _other);
+      final came = (await _entries()).single as Payment;
+      await _store.entries.save([
+        Payment(
+          id: came.id,
+          accountId: _bank,
+          day: came.day,
+          amount: came.amount,
+          splits: came.splits,
+          payee: came.payee,
+          rawText: came.rawText,
+          source: came.source,
+        ),
+      ], _change());
+      await _import([_line(5, -500, 'CB CAFE')]);
+      expect(await _entries(), hasLength(1));
+      expect(
+        (await _store.imports.watchLatest().first)[_bank]?.coverage,
+        isNull,
+      );
     });
 
     test('says how complete each account was, by its last file', () async {
@@ -883,7 +938,7 @@ void main() {
       };
       final now = await latest();
       expect(now.keys, unorderedEquals([_bank, _other]));
-      expect(now[_bank], (second, 2500));
+      expect(now[_bank], (second, 0));
       expect(now[_other]?.$2, 0);
       await _store.imports.undo(second, _change());
       expect((await latest())[_bank], (first, 10000));
@@ -1624,9 +1679,59 @@ void main() {
       ], answers: answers);
       // The second still shows it: there is nothing to ask yet.
       await _store.imports.undo(first, _change());
-      await _store.imports.undo(second, _change());
+      await _store.imports.undo(second, _change(), evenReconciled: true);
       expect((await _read(typed)).status, EntryStatus.reconciled);
       expect((await _read(typed)).rawText, isNull);
+    });
+
+    test('of both asks about an amount confirmed between them', () async {
+      await _rate(3, '3.3333');
+      final typed = await _save(await _hotel(3));
+      final first = await _import([
+        _line(4, -3055, 'CB HOTEL AFRICA', original: Money(-100000, _tnd)),
+      ]);
+      await _store.accounts.reconcile(
+        _bank,
+        day: _day(10),
+        stated: _money(96945),
+        change: _change(),
+      );
+      final second = await _import(
+        [_line(4, -3055, 'HOTEL AFR TUNIS')],
+        answers: {0: CompleteEntry(typed)},
+      );
+      await _store.imports.undo(first, _change());
+      await expectLater(
+        _store.imports.undo(second, _change()),
+        throwsA(isA<EntryReconciled>()),
+      );
+      await _store.imports.undo(second, _change(), evenReconciled: true);
+      final after = await _read(typed);
+      expect(after.amount, _money(-3055));
+      expect(after.status, EntryStatus.reconciled);
+      expect(after.rawText, isNull);
+    });
+
+    test('of both gives back what was confirmed before them', () async {
+      final typed = await _save(_typed(3, -500, null));
+      final answers = {0: CompleteEntry(typed)};
+      await _store.accounts.reconcile(
+        _bank,
+        day: _day(10),
+        stated: _money(99500),
+        change: _change(),
+      );
+      final first = await _import([_line(3, -500, 'CB UN')], answers: answers);
+      // Changed since, it is on no statement any more.
+      await _save(_typed(3, -600, null, id: typed), evenReconciled: true);
+      final before = (await _read(typed)).status;
+      final second = await _import([
+        _line(3, -600, 'CB DEUX'),
+      ], answers: answers);
+      expect((await _read(typed)).status, EntryStatus.cleared);
+      await _store.imports.undo(first, _change());
+      await _store.imports.undo(second, _change());
+      expect((await _read(typed)).status, before);
     });
 
     test('says nothing on the account an entry moved to', () async {

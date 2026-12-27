@@ -9,6 +9,7 @@ import 'package:expense_manager/rates/rates.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/accounts/account_form.dart';
 import 'package:expense_manager/ui/entry/always.dart';
+import 'package:expense_manager/ui/entry/counted.dart';
 import 'package:expense_manager/ui/entry/keypad.dart';
 import 'package:expense_manager/ui/entry/parts_screen.dart';
 import 'package:expense_manager/ui/entry/pickers.dart';
@@ -378,27 +379,33 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
       ref.read(changeProvider),
       ref.read(entryMemoryProvider),
     );
+    final today = ref.read(todayProvider);
     final entry = form.toEntry(
       accounts,
       now: ref.read(clockProvider)(),
-      today: ref.read(todayProvider),
+      today: today,
       rates: rates,
     );
     late final String id;
     final (isNew, hasDraft) = (_isNew, _hasDraft);
     var evenReconciled = false;
+    var explained = <ExplainedCount>[];
     final isSaved = await saveAndClose(
-      asks: isNew
-          ? null
-          : () async {
-              final agreed = await agreeToChange(
-                context,
-                store.entries,
-                entry.id!,
-              );
-              evenReconciled = agreed.evenReconciled;
-              return agreed.isGiven;
-            },
+      asks: () async {
+        if (!isNew) {
+          final agreed = await agreeToChange(context, store.entries, entry.id!);
+          evenReconciled = agreed.evenReconciled;
+          if (!agreed.isGiven || !mounted) return false;
+        }
+        final held = await askIfCounted(
+          context,
+          store.counts,
+          entry,
+          today: today,
+        );
+        explained = held ?? const [];
+        return held != null;
+      },
       // Together: an app stopped between the two would offer the entry again
       // as a draft, and it would be saved twice.
       () => store.together(() async {
@@ -408,6 +415,9 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
           evenReconciled: evenReconciled,
         );
         await _link(store, id, form, repayment, change());
+        for (final count in explained) {
+          await store.counts.explain(count, change());
+        }
         if (!hasDraft) return;
         try {
           await memory.forget();
@@ -433,7 +443,12 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
       isNew
           ? (
               done: texts.entrySaved,
-              undo: () => store.entries.delete(id, change()),
+              undo: () => store.together(() async {
+                await store.entries.delete(id, change());
+                for (final count in explained) {
+                  await store.counts.unexplain(count, change());
+                }
+              }),
             )
           : (done: null, undo: null),
       payeeId: picked == null ? null : await _payeeNamed(store, form.payee),

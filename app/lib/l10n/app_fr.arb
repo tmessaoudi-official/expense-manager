@@ -1836,6 +1836,38 @@
   "@countSaveGap": {
     "description": "Button, when the count does not agree."
   },
+  "countHeldAsk": "{account} : le comptage du {day} en tenait-il déjà compte ?",
+  "@countHeldAsk": {
+    "description": "Question when an entry dated before a count of the cash is saved. The account is the one that was counted.",
+    "placeholders": {
+      "account": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "countHeldBody": "Ce comptage a laissé un écart de {gap}. Si l’argent avait déjà bougé ce jour-là, cet écart devient {left}.",
+  "@countHeldBody": {
+    "description": "Under that question: the difference now, and after a yes.",
+    "placeholders": {
+      "gap": {
+        "type": "String"
+      },
+      "left": {
+        "type": "String"
+      }
+    }
+  },
+  "countHeldYes": "Oui, déjà compté",
+  "@countHeldYes": {
+    "description": "Button: the count held the entry, the difference is made smaller."
+  },
+  "countHeldNo": "Non",
+  "@countHeldNo": {
+    "description": "Button: the count did not hold the entry, and stays as it is."
+  },
   "balanceMoved": "Le solde vient de changer. Vérifiez l’écart avant de recommencer.",
   "@balanceMoved": {
     "description": "Nothing was saved: something was recorded on the account meanwhile."

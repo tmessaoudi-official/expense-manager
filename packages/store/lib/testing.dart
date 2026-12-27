@@ -4,6 +4,7 @@ library;
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:store/src/database.dart';
+import 'package:store/src/opening/cipher.dart';
 import 'package:store/src/opening/functions.dart';
 import 'package:store/src/store.dart';
 
@@ -13,7 +14,8 @@ Store memoryStore() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   final db = StoreDatabase(
     DatabaseConnection(
-      NativeDatabase.memory(setup: installFunctions),
+      NativeDatabase.memory(setup: installFunctions)
+          .interceptWith(CleanErrors()),
       // Widget tests fail on a timer left behind.
       closeStreamsSynchronously: true,
     ),

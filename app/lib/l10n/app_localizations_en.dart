@@ -1308,6 +1308,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get countSaveGap => 'Save this difference';
 
   @override
+  String countHeldAsk(String account, String day) {
+    return '$account: did the count of $day already include it?';
+  }
+
+  @override
+  String countHeldBody(String gap, String left) {
+    return 'This count left a difference of $gap. If the money had already moved that day, the difference becomes $left.';
+  }
+
+  @override
+  String get countHeldYes => 'Yes, already counted';
+
+  @override
+  String get countHeldNo => 'No';
+
+  @override
   String get balanceMoved =>
       'The balance has just changed. Check the difference before you try again.';
 

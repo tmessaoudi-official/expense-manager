@@ -31,6 +31,17 @@ enum Clue {
 Money gapBetween({required Money stated, required Money computed}) =>
     stated - computed;
 
+/// What is left of the [gap] that a count booked, once the user says that it
+/// held a line which [moved] the account all along (`ENG-007` rule 5). The gap
+/// shrinks, to nothing at most: a line on its other side explains none of it.
+Money gapLeft(Money gap, {required Money moved}) {
+  final left = gap - moved;
+  if (gap.isZero || moved.isZero || moved.isNegative != gap.isNegative) {
+    return gap;
+  }
+  return left.isNegative == gap.isNegative ? left : Money.zero(gap.currency);
+}
+
 /// What each single line could explain of [gap], the surest first. [later] are
 /// dated after the closing day. Nothing is ever corrected from here.
 List<({Clue clue, OpenLine line})> cluesTo(
