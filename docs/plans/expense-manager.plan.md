@@ -195,6 +195,30 @@
 - [2026-12-26 12:30] ASSUMED (review): A backup carries the language, the combined total, the last account and the last currency; an entry half typed and the result of the look at the ledger stay on the phone — because the first are choices, the others hold for this phone or another ledger only; advisor() agreed on 2026-12-26. Alternatives: carry every setting; carry none.
 - [2026-12-26 12:30] ASSUMED (review): The passphrase of a backup becomes bytes as it was typed, and the header names that rule (utf-8-as-typed) — because Dart has no normaliser built in, and a named rule can change without breaking old files; advisor() agreed on 2026-12-26. Alternatives: add a package that makes two ways to type one accent the same.
 - [2026-12-26 12:30] AGREED: Stop building: finish what is in progress, commit and push everything, the bank file reader and its three invented Excel files included, download the APK to this PC, then stop. The three files were searched on 2026-12-26 after this answer: no name, path or address in them.
+- [2026-12-27 01:03] AGREED: Scope: all six additions go in (monthly result, occasional mark, year-end projection, yearly budget with an end-of-month figure, Hijri dates, zakat al-mal). The money ones come with the budgets and the look ahead, then Hijri dates and zakat. None of the sixteen later ideas comes now.
+- [2026-12-27 01:03] AGREED: Net worth: the zakat page is the one exception to "no net-worth tracking"; the user picks the accounts and types what the app cannot see; the total is shown nowhere else.
+- [2026-12-27 01:03] AGREED: Milestones: build on without waiting for the weeks of real use (changes the exits of DCN-028); a test APK at the end of each milestone; the user's remarks come first.
+- [2026-12-27 01:03] AGREED: Order: the notebook first, then bills and budgets, the look ahead, the coach. What needs the user's files is skipped until they are here.
+- [2026-12-27 01:03] AGREED: Signing key: a script prepared here and run by the user, who alone chooses and types the password. The application id io.github.tmessaoudiofficial.expense_manager is kept. A simple icon is drawn and shown in the next test APK.
+- [2026-12-27 01:03] AGREED: Files: the user gives the Money Manager export and backup, a real bank file and 20 receipts later, one by one, and says when. Do not ask before.
+- [2026-12-27 01:03] AGREED: Android 17 on the build server: the check stops before the crash of the emulator and says what it did not check.
+- [2026-12-27 01:03] AGREED: Starter words: a page with the whole list for the user to correct; the words stay as they are until then.
+- [2026-12-27 01:03] AGREED: Downloads allowed without asking: the APK this repository builds on GitHub, and free packages the app needs, pinned and listed in the spec. Each one is reported. Anything else is asked.
+- [2026-12-27 01:03] AGREED: Zakat: dropping below the threshold restarts the year, with a setting for the rule "start and end only". Two thresholds are kept, France in EUR and Tunisia in TND, typed by the user, who chooses which applies. EUR and TND make one total at the rate of the day, labelled as an estimate.
+- [2026-12-27 01:03] AGREED: Hijri dates: calculated, with a correction by month; shown small beside the normal date; can be turned off.
+- [2026-12-27 01:03] AGREED: Occasional expenses: three behaviours, each a switch in the settings (out of usual spending; a switch in the reports; out of budgets). Starts with: out of usual spending, always in balances and real savings, a switch in reports and budgets.
+- [2026-12-27 01:03] AGREED: Monthly result: money in, money out and the difference, with "about even" within 2 % of the income of the month. No shares and no assignment by income.
+- [2026-12-27 01:03] AGREED: Yearly budget: a separate yearly limit for each category, beside the monthly one.
+- [2026-12-27 01:03] AGREED: Categories: saving an entry with the suggestion on the screen confirms it. A name saved before the answer is looked up once more at Save and waits in "to confirm". Only what the user chose or confirmed teaches. "Always?" is asked at once after a block of two or more entries; an untouched suggestion is not counted as a choice for it.
+- [2026-12-27 01:03] AGREED: Refund: the category of the original purchase is offered, in the form and in a file. "Forget the learned words" means learn from today on. The line that says why a category was chosen stays in sight. Own rules: a simple version from an entry ("More options"), with the table; the editor stays in v1.
+- [2026-12-27 01:03] AGREED: Import: a column D/C is supported. Undoing an import keeps what the user edited. A transfer made of two lines can be made two payments again by hand. Two rows already in the ledger can be proposed as one transfer; a no is remembered.
+- [2026-12-27 01:03] AGREED: Import: the bank's amount settles a purchase that waits for a rate when the original amount is the same; the app asks when two fit. What was charged abroad is proposed in the preview and written only when ticked. Coverage counts only what the user typed. The limits (10 days, 10 %) and the wording of ENG-006 and ENG-015 stay, to be checked on a real file.
+- [2026-12-27 01:03] AGREED: Cash count: an entry dated before a count asks, and offers to lower the gap. A purchase can have several repayments. A repayment in another currency is compared at the rate of the day, as an estimate. The total of a search counts both and says what was paid back.
+- [2026-12-27 01:03] AGREED: Statement: what the bank said stays, and the app says that the account no longer agrees. Data health advises: the entry first, then a backup, with what would be lost; no log of the data.
+- [2026-12-27 01:03] AGREED: Backup: at least 12 characters, typed twice; a space at the end is shown and the user chooses; a reminder every month when something changed, which can be changed or turned off.
+- [2026-12-27 01:03] AGREED: Run: a new product question gets the recommended option, is logged ASSUMED (review) and listed at each milestone. Destructive, public, paid or hard-to-undo steps still ask.
+- [2026-12-27 01:03] AGREED: The ASSUMED (review) entries of earlier sessions and the reworded rules are NOT ratified: they are kept for later, when the user has time. Do not ask before.
+- [2026-12-27 01:03] AGREED: Cloud: write and test .claude/cloud-setup.sh, and give the user the steps for a GitHub rule that protects master without stopping pushes from this PC. iPhone on a real device: decided after the first version.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -504,9 +528,19 @@ The round before the certificate of this step is still to run, on the statement 
 
 ### Handoff — resume here (written 2026-12-22, brought up to date 2026-12-23, cloud session)
 
-**Stopped on 2026-12-26 at the user's request** ("no new features, just finish what is in progress"). Nothing is half done: slices 1 and
-2 of `WPK-018` and the reader of bank files are in. They test the APK next; their remarks come first. Then slice 3 of `WPK-018`
-(restore and its screen), slice 4 of `WPK-014` (the screens of the import), and the points of "Needs input".
+**Start here (written 2026-12-27, night).** The user tested the APK of `77df8cf` ("fluid, but very basic") and answered every open
+question: the 24 AGREED entries of 2026-12-27 in the Decisions Log. They win over "Needs input", whose points they answer have not been
+struck yet. Nothing of them is built. The user starts the run with `/gates-bypass away` and "go". Then, in order:
+
+1. Strike the answered points of "Needs input". Write the six additions and the changed rules into the spec (01, 02, 03, 05, 07), with
+   new items, hours and packages; `python3 tools/spec_lint.py` at 0 findings.
+2. Apply the answers to what is built: several repayments (a new version of the tables, and a step in `BackupRepository.fill`), saving
+   confirms a suggestion, the look at Save, the count of cash, coverage, the search total, the Android 17 check.
+3. The rest of `WPK-018` from slice 3 (restore, reminder, lock, export, delete everything), the import screens (`WPK-014` slice 4), the
+   rest of the notebook without the user's files, then milestones B and C, Hijri dates and zakat.
+
+For the user when reached: the script for the signing key, the page of starter words, the steps for the GitHub rule on `master`. Their
+files are asked for one by one, only once they say so. The ASSUMED entries of earlier sessions stay to review.
 
 **What exists.** The three packages of 06 §4. `packages/engines`: money, the currency table generated from CLDR,
 display (`FND-005`), the amount reader (`ENG-004`), conversion (`ENG-002`), balances (`ENG-001`), what an entry is and
