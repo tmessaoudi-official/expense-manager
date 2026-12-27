@@ -196,6 +196,7 @@ newer version of the app; the user can add their own.* Source: research 07 §6.
 | `sort_order` | INTEGER | no | |
 | `last_reconciled_on` | TEXT | yes | |
 | `last_reconciled_balance_minor` | INTEGER | yes | |
+| `is_zakat_counted` | INTEGER | no | 1 = the user counts it for zakat (`ENG-032`). 0 at first |
 | `archived_at` | INTEGER | yes | |
 
 Index: `(household_id, archived_at, sort_order)`.
@@ -278,14 +279,15 @@ Index: `(household_id, pattern)`.
 | `transfer_peer_id` | TEXT | yes | References `Transaction.id`. The other leg of a transfer |
 | `jurisdiction_override` | TEXT(2) | yes | Place of spending when it differs from the account's country |
 | `is_reimbursable` | INTEGER | no | The user expects this money back. Only on money that left, and never on a fee |
-| `reimbursed_transaction_id` | TEXT | yes | References `Transaction.id`. The incoming transaction that repaid it. While that one is deleted, or no longer money that came in, the purchase is expected back again |
+| `repays_transaction_id` | TEXT | yes | References `Transaction.id`. On money that came in: the purchase it repays, in whole or in part. It counts only while both are there, this one is money that came in and that one money that left. Several rows may name one purchase |
+| `is_occasional` | INTEGER | no | 1 = the user calls this expense occasional (`LED-013`). Only on money that left, and never on a leg of a transfer |
 
 Constraints: `fx_status = 'none'` exactly when `original_currency` is null; a row has `transfer_peer_id` or
 `fee_of_id` or neither, never both.
 Indexes: `(account_id, date)`, `(household_id, date)`, `(payee_id, date)`, `(import_hash)`,
-`(account_id, external_ref)`, `(transfer_peer_id)`, `(status)`, `(is_history, date)`.
+`(account_id, external_ref)`, `(transfer_peer_id)`, `(status)`, `(is_history, date)`, `(repays_transaction_id)`.
 
-The index on `external_ref` holds only the rows that have one.
+The indexes on `external_ref` and `repays_transaction_id` hold only the rows that have one.
 
 ### Entity: TransactionSplit
 
@@ -339,6 +341,18 @@ conversion is computed from it, never stored.* Source: research 07 §3.d.
 | `method_label` | TEXT | yes | The user's own free text for how they converted. The app ships no preset labels |
 
 Indexes: `(leg_out_id)`, `(leg_in_id)`.
+
+### Entity: DeclinedTransfer
+
+*Phase: MVP-1 · Synced: yes · Two entries that the user said are not one transfer, so that nobody proposes it again
+(`ENG-006` rule 8).*
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `outgoing_id` | TEXT | no | References `Transaction.id` |
+| `incoming_id` | TEXT | no | References `Transaction.id` |
+
+Unique: `(outgoing_id, incoming_id)`.
 
 ### Entity: Attachment
 
@@ -412,9 +426,9 @@ manager's export.*
 | `decimal_sep` | TEXT | yes | |
 | `date_format` | TEXT | yes | e.g. `dd/MM/yyyy` |
 | `skip_rows` | INTEGER | no | |
-| `sign_convention` | TEXT | no | `signed`, `debit_credit_columns`, `inverted` |
-| `column_map` | TEXT | no | JSON: column index or header per field. For a statement: `date`, `amount`, `debit`, `credit`, `label`, `ref`, `balance`. For a migration, also: `account`, `type`, `category`, `subcategory`, `currency`, `amount_in_account_currency`, `payee`, `transfer_account`, `transfer_amount`, `transfer_currency`, `note`, `tags`, `transaction_id`, `split_index` |
-| `type_values` | TEXT | yes | JSON, migration only: the texts that mean expense, income, transfer out and transfer in in this source, e.g. `{"expense": ["Exp.", "Dépense"]}`. Keys: `expense`, `income`, `transfer`, `transfer_out`, `transfer_in`, `opening` |
+| `sign_convention` | TEXT | no | `signed`, `debit_credit_columns`, `inverted`, `direction_column`: the amounts have no sign, and another column says which way the money went |
+| `column_map` | TEXT | no | JSON: column index or header per field. For a statement: `date`, `amount`, `debit`, `credit`, `direction`, `label`, `ref`, `balance`. For a migration, also: `account`, `type`, `category`, `subcategory`, `currency`, `amount_in_account_currency`, `payee`, `transfer_account`, `transfer_amount`, `transfer_currency`, `note`, `tags`, `transaction_id`, `split_index` |
+| `type_values` | TEXT | yes | JSON: the texts that mean expense, income, transfer out and transfer in in this source, e.g. `{"expense": ["Exp.", "Dépense"]}`. Keys of a migration: `expense`, `income`, `transfer`, `transfer_out`, `transfer_in`, `opening`. Keys of a statement with a column of direction: `debit`, `credit` |
 
 ### Entity: ImportPreset
 
@@ -598,13 +612,15 @@ the same category replaces it. A budget is never copied month by month.*
 | `budget_id` | TEXT | no | |
 | `category_id` | TEXT | no | A group or a child category |
 | `currency` | TEXT(3) | no | The line's own currency. Spending is compared in this currency only |
+| `span` | TEXT | no | `period`, the limit of each period of the budget, or `year`, the limit of a calendar year (`BUD-008`) |
 | `effective_from` | TEXT | no | First day of the first period this limit applies to |
 | `limit_minor` | INTEGER | no | |
 | `count_basis` | TEXT | no | `account_amount` (what left the account, the default) or `original_amount` (what the merchant charged) |
 | `rollover_policy` | TEXT | no | `none` (the default), `carry_surplus`, `carry_both` |
 | `origin` | TEXT | no | `user`, or `proposed` when it came from an accepted budget proposal |
 
-Unique: `(budget_id, category_id, currency, effective_from)`.
+Unique: `(budget_id, category_id, currency, span, effective_from)`. A `year` row has `effective_from` on 1 January and
+`rollover_policy = 'none'`.
 
 ## 8. Obligations
 
@@ -803,6 +819,50 @@ Index: `(prompt_on, rated_at)`.
 | `plan` | TEXT | yes | JSON: the query plan that was run |
 | `was_answered` | INTEGER | no | |
 
+### Entity: ZakatThreshold
+
+*Phase: MVP-1 · Synced: yes · The nisab, as the user typed it for a country and a time (`ENG-032`).*
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `country` | TEXT(2) | no | `FR` or `TN` |
+| `currency` | TEXT(3) | no | `EUR` for France, `TND` for Tunisia |
+| `amount_minor` | INTEGER | no | Above zero |
+| `valid_from` | TEXT | no | The first day it applies, until a later one of the same country |
+| `note` | TEXT | yes | Where the figure comes from, in the user's words |
+
+Unique: `(country, valid_from)`.
+
+### Entity: ZakatItem
+
+*Phase: MVP-1 · Synced: yes · What counts for zakat and is in no account: gold, cash kept elsewhere, money lent, a debt
+that is due.*
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `label` | TEXT | no | |
+| `kind` | TEXT | no | `owned` adds to the total, `owed` lowers it |
+| `currency` | TEXT(3) | no | References `Currency.code` |
+| `amount_minor` | INTEGER | no | Above zero |
+| `held_from` | TEXT | no | The first day it counts |
+| `held_until` | TEXT | yes | The last day it counts. A new value ends the row and starts another, so that past days keep theirs |
+
+### Entity: ZakatRecord
+
+*Phase: MVP-1 · Synced: yes · What was due on one day, kept by the user. Never worked out again.*
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `started_on` | TEXT | no | The first day of the lunar year |
+| `due_on` | TEXT | no | The same Hijri day one year later |
+| `currency` | TEXT(3) | no | That of the threshold |
+| `threshold_minor` | INTEGER | no | |
+| `total_minor` | INTEGER | no | |
+| `due_minor` | INTEGER | no | |
+| `paid_transaction_id` | TEXT | yes | References `Transaction.id` |
+
+Unique: `(due_on, currency)`.
+
 ## 10. Device-local state
 
 ### Entity: Setting
@@ -840,7 +900,11 @@ A cache: dropped and rebuilt at will.*
 | Occurrence state and next due date | `Series.rrule`, matched transactions, today | `ENG-008` |
 | Safe-to-spend per pocket | Balances, upcoming occurrences, saving series, buffer | `ENG-009` |
 | Horizon and low point | The same plus the variable-spending model | `ENG-010` |
-| Feed coverage per account | Share of a statement's total that capture had already caught | `ENG-007` |
+| Feed coverage per account | Share of a statement's total that the user had typed or captured | `ENG-007` |
+| Result of a month | Splits by direction, less what was paid back | `ENG-029` |
+| End of the month and of the year | The horizon, the results so far, the bills to come, usual spending, the budgets | `ENG-030` |
+| Hijri date | The date, and the starts of months that the user moved | `ENG-031` |
+| Zakat | Balances of each day, typed items, the threshold, the reference rates | `ENG-032` |
 | Proposed category of a new expense | Rules, payee history, the words of the confirmed splits, the starter list of the app | `ENG-005`, `ENG-026` |
 | How often a word went with a category | The labels of the user's confirmed splits, counted when they are asked for | `ENG-026` |
 | Receipt fields and lines | The lines read from the photo | `ENG-025` |

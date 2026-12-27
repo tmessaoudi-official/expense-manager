@@ -67,9 +67,11 @@ Each guardrail has a test that runs in the build. The tests live in the work pac
 
 ### GRD-005 — One currency per figure
 - **Rule:** Every figure carries its basis. Amounts of different currencies are never added, compared or
-  ranked by amount. A combined figure is a display value labelled with its rate basis.
+  ranked by amount. A combined figure is a display value labelled with its rate basis. One exception: the zakat total
+  (`DCN-031`), on its own page, at the rate of each day and labelled as an estimate.
 - **Check:** `guard_basis_declared` fails when an item has no basis, when a fact is built from rows of two
-  currencies, or when a template shows a combined figure without the basis placeholder.
+  currencies, or when a template shows a combined figure without the basis placeholder. It also fails when the zakat
+  total is read outside its page.
 
 ### GRD-006 — Not enough data means silence
 - **Rule:** An item below its minimum data is not shown. Its place shows the cold-start state, which says what
@@ -428,8 +430,8 @@ exists, and a statement of how it is proved afterwards.
 ### SUG-007 — Money you are still waiting for
 - **Phase:** MVP-1
 - **Basis:** account currency
-- **Data:** `Transaction.is_reimbursable`, `Transaction.reimbursed_transaction_id`
-- **Trigger:** A purchase marked "I expect this back" has had no repayment for 30 days.
+- **Data:** `Transaction.is_reimbursable`, `Transaction.repays_transaction_id`
+- **Trigger:** A purchase marked "I expect this back" is not repaid in full, and nothing came back for 30 days.
 - **Text:** "{amount} from {date} ({payee}) has not come back yet. {count} such amounts are open: {total}."
 - **Action:** "It came back" links the repayment (`mark_reimbursed`), or "Remind me in two weeks".
 - **Impact:** None claimed: it is the user's own money.

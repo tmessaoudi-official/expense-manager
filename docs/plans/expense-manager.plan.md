@@ -219,6 +219,17 @@
 - [2026-12-27 01:03] AGREED: Run: a new product question gets the recommended option, is logged ASSUMED (review) and listed at each milestone. Destructive, public, paid or hard-to-undo steps still ask.
 - [2026-12-27 01:03] AGREED: The ASSUMED (review) entries of earlier sessions and the reworded rules are NOT ratified: they are kept for later, when the user has time. Do not ask before.
 - [2026-12-27 01:03] AGREED: Cloud: write and test .claude/cloud-setup.sh, and give the user the steps for a GitHub rule that protects master without stopping pushes from this PC. iPhone on a real device: decided after the first version.
+- [2026-12-27 10:37] ASSUMED (review): What was paid back lowers the spending of the day of the purchase, each part by its share, never below zero; what comes back beyond it is money in on its own day (LED-011, DCN-032) — because past months then show what the purchase really cost. Alternatives: count it on the day it came back; leave both out of every figure as before.
+- [2026-12-27 10:37] ASSUMED (review): Taking off 'I expect this back' ends the wait and keeps the links (LED-011) — because a mutuelle that pays less than the whole must be able to end the wait. Alternatives: a separate 'closed' state.
+- [2026-12-27 10:37] ASSUMED (review): A repayment names the purchase it repays (repays_transaction_id on the incoming entry), replacing the link on the purchase — because one purchase can then have several and one repayment still has one purchase. Alternatives: a table of links.
+- [2026-12-27 10:37] ASSUMED (review): Coverage leaves out of both sums the lines that an earlier file brought (ENG-007 rule 1) — because they say nothing of what was typed, and overlapping files would lower the share. Alternatives: count them as missing.
+- [2026-12-27 10:37] ASSUMED (review): The yearly limit is of the calendar year, carries nothing, is silent before 1 April, and warns from 30 days before the end (BUD-008, ENG-011 rule 11) — because a year mirrors the quarter-of-the-period rule. Alternatives: a year from the start day of the budget.
+- [2026-12-27 10:37] ASSUMED (review): The result of a month counts every account of the currency and leaves transfers out; the month that runs gets no verdict (ENG-029) — because money put aside is not spent. Alternatives: only the accounts on budget.
+- [2026-12-27 10:37] ASSUMED (review): The figure at the end of the year waits for 3 complete months and counts guaranteed income only; the end of the month is the balance the 45-day view expects on its last day (ENG-030) — because the user was told so on 2026-12-26. Alternatives: count all planned income.
+- [2026-12-27 10:37] ASSUMED (review): Hijri dates use the arithmetic civil calendar, with a month moved by 2 days at most and its neighbours moved as little as needed (ENG-031) — because it needs no table, and two implementations agree. Alternatives: the Umm al-Qura table of Saudi Arabia, a day apart in June 2026.
+- [2026-12-27 10:37] ASSUMED (review): Zakat: a day without a rate neither starts nor breaks the year; a day before the first threshold typed uses the first one; a negative balance lowers the total (ENG-032) — because a missing rate is not a fall below. Alternatives: carry the total of the day before.
+- [2026-12-27 10:37] ASSUMED (review): Hours of the additions: 10/18/30 (month, year, occasional), 4/8/14 (Hijri), 12/20/34 (zakat); step 1 with Foundations is 688/1171/1994 — because they were sized beside the packages they look like. Alternatives: none measured.
+- [2026-12-27 10:37] ASSUMED (review): Working files of this run are kept in var/claude/run-1227 of the project, not in the scratch folder of the session — because the bypass of the user covers this folder only. Alternatives: ask for a wider bypass.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -336,9 +347,9 @@ package done only when the user has used it on a real phone, and because of what
 Only the user can do these. None of them stops the next package.
 
 - **Android signing key.** Nobody else should make it. Without it a release carries another identity (`.nokey`) and
-  must not hold real data. The two places where it is kept are the user's choice (06 §11.4).
-- **The application id**, today `io.github.tmessaoudiofficial.expense_manager`. It can change freely until the first
-  install that holds real data, and never after.
+  must not hold real data. The two places where it is kept are the user's choice (06 §11.4). RULED 2026-12-27: a script is
+  prepared here and the user runs it.
+- RULED 2026-12-27: kept as it is. (The application id)
 - **A first install on the user's Android phone**: closes rows 15 to 22, and `VER-001` once a reminder has fired there. The emulators of the build
   server prove less than a real phone does.
 - **Files from the user's phone**, kept in `samples/`, never committed: a Money Manager `.xlsx` export and
@@ -346,7 +357,7 @@ Only the user can do these. None of them stops the next package.
   `WPK-006` waits for them.
 - **The `ASSUMED (review)` entries of 2026-12-22** in the Decisions Log: rewrite each to `AGREED` or `REJECTED`.
 - **`.claude/push-batch`** is still 1; the repository now has a build server.
-- **The picture of the app** on the home screen of the phone is still Flutter's own: a drawing, or a go to make one.
+- RULED 2026-12-27: a simple one is drawn and shown in the next test APK. (The picture of the app)
 
 Known gap, no code yet: on iPhone the database must be excluded from backups (06 §5.2). Nothing is installed on an
 iPhone before step 1 ends (`DCN-029`).
@@ -354,22 +365,13 @@ iPhone before step 1 ends (`DCN-029`).
 - **Reusable expertise.** The five expertise files belong to this project. "Exact money and exchange rates", "privacy of a
   phone app" and "money screens in French" could become `domain-*` packs for other projects: say yes and they are written.
 - **The words changed on 2026-12-23**, in 07-delivery "Defaults to ratify".
-- **What a count of cash confirms.** Built: it books the difference and leaves every other line as it is. So a purchase
-  entered later with an older date, or one whose rate comes in afterwards, moves the balance away from what was
-  counted, and only the date and the amount of the count say so. The other way is to treat a count like a statement:
-  lines before it are confirmed, and changing one asks first.
-- **Money that comes back in part.** A purchase has one repayment, as the data model says. When the health insurance pays
-  70 % and the mutuelle the rest, only one of the two can be linked, and the purchase then counts as repaid, with the
-  difference said. The other way is several repayments for one purchase, still expected back until they add up.
-- **The passphrase of a backup** (slice 3 of `WPK-018`, the screen). The least length it may have; and what is said about a space typed
-  at its end, which a keyboard adds by itself: today the passphrase counts exactly as typed, and only an empty one is refused.
+- RULED 2026-12-27: an entry dated before a count asks, and offers to lower the gap (`LED-010` acceptance 5). (What a count of cash confirms)
+- RULED 2026-12-27: several repayments (`LED-011`). (Money that comes back in part)
+- RULED 2026-12-27: 12 characters, typed twice; a space at the end is shown and the user chooses (`TRU-002`). (The passphrase of a backup)
 - **`ENG-015` rules 2 and 3, new wording to ratify** (2026-12-26): a file that does not settle the order of its dates, its
   decimal mark or which way the money went is asked about; a debit written the other way round from the others is unreadable.
-- **A bank file with a column "Sens" (D or C)**: the amounts have no sign and another column says it. The list of columns in
-  `ImportProfile.column_map` has no such field, so today no answer reads that file right. Add the field, or refuse the file.
-- **Android 17 on the build server** stays red for a fault of the emulator (see "The start on Android 17 is red"). Either
-  the check goes on without leaving the app by its home button, which is what makes Android take the picture, or it stops after
-  what it can see there and says so, or it is left red until the emulator is repaired. The first may meet a fourth reader.
+- RULED 2026-12-27: supported (`ENG-015` rule 2). (A bank file with a column "Sens" (D or C))
+- RULED 2026-12-27: the check stops before the crash and says what it did not check. (Android 17 on the build server)
 - **A real export of a bank**, CSV or Excel, kept in `samples/` and never committed: the reading of files is built on invented
   ones, and each bank has its own habits.
 - **An import undone after one of its entries was edited** (built 2026-12-26, `ENG-015` rule 5 and 6, new wording to ratify). The
@@ -381,61 +383,36 @@ iPhone before step 1 ends (`DCN-029`).
 - **Two rows that became one transfer** (built 2026-12-26, `ENG-006` rule 8 and `ENG-015` rule 5, new wording to ratify). A transfer has
   no category and no payee: those of the two rows are put aside, and come back when one of the files is undone. The note and the
   tags of the row that was there stay on the transfer, and on both rows once they part. A row with a fee, an amount in another currency, an amount expected back or a
-  repayment is not proposed: it would lose something; nor is what a count of the cash found missing. Two things to decide: whether the user may part a transfer by hand (today only
-  the undo of a file does it), and whether two rows that are both in the ledger already should be proposed too.
-- **What "already known" means in the coverage of an account** (built 2026-12-26, `ENG-007` rule 1). A line that an earlier file brought
-  counts as known, as the rule says, even when its entry was deleted since. So the same month imported again reads 100 %. A line that is
-  left out, and one that becomes a transfer with a row of another account, count as missing. The other way is to count only what
-  was typed.
-- **What teaches the app a category** (`ENG-026` rule 2, `ENG-005` rule 8). By the letter, only a category that the user chose or
-  confirmed, or that came with an import from another app. One given by a rule or by the usual category of a payee needs no
-  confirmation, and yet teaches nothing. The other way is to let those two teach too.
-- **"Forget the learned words"**, promised by the settings screen, against `ENG-026` rule 9: the words are counted from the confirmed
-  purchases, so they would come back at the next count. Either the button goes, or it means "count from today on".
-- **A refund that a file brings has no category.** The form already guesses only an income category for money that comes in, and an
-  import now does the same, so a refund from a shop waits for the user. The other way is to offer it the category of the purchase.
+  repayment is not proposed: it would lose something; nor is what a count of the cash found missing. RULED 2026-12-27: the user can part
+  such a transfer by hand, and two rows already in the ledger are proposed too. The wording stays to ratify.
+- RULED 2026-12-27: only what the user typed counts (`ENG-007` rule 1). (What "already known" means in the coverage of an account)
+- RULED 2026-12-27: only what the user chose or confirmed. (What teaches the app a category)
+- RULED 2026-12-27: it means learn from today on (`RUL-004` acceptance 8). ("Forget the learned words")
+- RULED 2026-12-27: the category of the purchase is offered (`RUL-004` acceptance 9). (A refund that a file brings has no category)
 - **The words the app starts with** (`RUL-004`). 130 words, such as `PHARMACIE`, `STEG` or `SNCF`, in
   `packages/engines/lib/src/categories/starter_words.dart`. They were written from general knowledge, not from a source, so read them
   once: each must mean one thing only on a bank line. Take out what is wrong, add the shops you use in France and in Tunisia.
-- **Must an entry you type yourself wait to be confirmed?** (`RUL-004`). When the app finds "Pharmacie" for a name it never saw and
-  you press Save without touching the category, the entry now waits in "to confirm" like a line of a bank file, and teaches nothing
-  until then. The other way: saving counts as a yes. It is quicker, but the app then learns from its own guesses.
-- **A name typed and saved at once** (within a quarter of a second, before the answer) gets no category, and nothing asks again. Today
-  what is on the screen is what is saved. The other way: the app looks once more at Save, so the entry gets one you did not see, and it
-  waits in "to confirm".
-- **"Why this category?"** (`05-ux` 1.2). The spec said that holding a chip answers it. The app now shows the answer in one line under the
-  category, always in sight. If you prefer the long press, say so: the line takes a little room.
+- RULED 2026-12-27: saving with the suggestion on the screen confirms it. (Must an entry you type yourself wait to be confirmed?)
+- RULED 2026-12-27: the app looks once more at Save; the entry waits in "to confirm". (A name typed and saved at once)
+- RULED 2026-12-27: the line stays always in sight. ("Why this category?")
 - **When the ledger does not hold together** (`TRU-007`). The page names what is wrong and opens the entry; it says that the app corrects
-  nothing by itself. What should it advise: check the entry, restore a backup (once there is one), or both? And `ENG-014` said a breach is
+  nothing by itself. RULED 2026-12-27: it advises the entry first, then a backup. And `ENG-014` said a breach is
   "logged": the app has no log, and the system's log may hold nothing of the ledger. Today the day and the number are kept in the settings.
   To ratify, as the spec says it now: `02` §1.3 (6), a divided purchase that waits for a rate keeps its parts at 0; `ENG-014` rule 2
   (what rows can show), rule 3 (nothing logged) and rule 5 (a broken row hides nothing else).
-- **"Always this category for this payee?"** (`RUL-002`). One tap that corrects a block of two or more entries counts as that many choices,
-  so the question comes at once. The other way: count taps, and ask at the second block. In the entry form, a category that the app
-  filled in and that you save as it is does not count as your choice, so nothing is asked. The other way: it counts, and the question
-  comes at the second entry with the same shop.
-- **A guess for money that comes in**: when an entry with a proposed expense category becomes an income, the proposal goes. It could
-  still be offered as a chip, for a refund from that shop.
-- **`rule`, the table of the user's own rules** (`RUL-001`, `WPK-016`). The engine is built. Nothing writes a rule before the editor of
-  `v1`, except the "rule draft" behind "more options". Proposed: the table comes with whichever of the two is built first.
-- **A bank line for a purchase that still waits for a rate.** By `ENG-006` rule 3 only an estimate can take the bank's amount, so
-  the line would become a second entry. The other way is to let the bank's amount settle a purchase that waits, when its
-  original amount is the same. Until this is ruled, the app asks about each such line.
+- RULED 2026-12-27: asked at once after a block; an untouched suggestion is no choice. ("Always this category for this payee?")
+- RULED 2026-12-27: offered as a chip marked "refund" (`RUL-004` acceptance 9). (A guess for money that comes in)
+- RULED 2026-12-27: a simple version from an entry, with the table (`RUL-002` acceptance 4). (`rule`, the table of the user's own rules)
+- RULED 2026-12-27: the bank's amount settles it when the original amount is the same (`ENG-006` rule 4). (A bank line for a purchase that still waits for a rate)
 - **`ENG-006` rules 1 to 4, new wording to ratify** (2026-12-26), and the row "An estimate the bank's line may be" in
   07-delivery "Defaults to ratify" (10 %): a reference counts within 10 days, and is asked about when the amount is another;
   an entry a file has shown is no candidate for another line; labels overlap when all the words of the shorter are in the other;
   money that goes the other way is another payment, even with the same reference; a purchase that waits for a rate is asked about
   when the file says the same charge, whatever its name.
-- **What was charged abroad, read in the bank's text.** "HOTEL TUNIS 1 100,500 TND" says it, and "PIZZA 4 ALL" seems to say
-  4 Albanian leks. So the app uses it to recognise a purchase that was typed, and does not write it on a new line. The other
-  way is to propose it on the preview, for the user to tick.
-- **A repayment in another currency.** One of the same amount and currency is proposed by itself; another one is picked by
-  hand, and then nothing says whether it covers the purchase. The other way is to compare the two through the rate of the day.
-- **The total of a search** adds every line that is shown, so a repaid purchase and its repayment both count and cancel
-  out. The other way is to leave both out of the total too.
-- **When something a statement confirmed is changed afterwards**, the app keeps the day and the balance of the statement
-  and says that the account no longer agrees with it (`ENG-007` rule 7). The other way is to forget the statement.
-  The first is built: what the bank said stays true.
+- RULED 2026-12-27: proposed on the preview, written when ticked (`CUR-003` acceptance 5). (What was charged abroad, read in the bank's text)
+- RULED 2026-12-27: compared at the rate of the day, as an estimate (`LED-011` acceptance 6). (A repayment in another currency)
+- RULED 2026-12-27: both count, and a line says what was paid back (`LED-009` acceptance 3). (The total of a search)
+- RULED 2026-12-27: the statement stays (`ENG-007` rule 7). (When something a statement confirmed is changed afterwards)
 
 ### Needs research
 - Commercial aggregator quotes; Play stance on notification-listener access; Drift+PowerSync+SQLite3MC triple (Phase 0 spike).
@@ -528,11 +505,11 @@ The round before the certificate of this step is still to run, on the statement 
 
 ### Handoff — resume here (written 2026-12-22, brought up to date 2026-12-23, cloud session)
 
-**Start here (written 2026-12-27, night).** The user tested the APK of `77df8cf` ("fluid, but very basic") and answered every open
-question: the 24 AGREED entries of 2026-12-27 in the Decisions Log. They win over "Needs input", whose points they answer have not been
-struck yet. Nothing of them is built. The user starts the run with `/gates-bypass away` and "go". Then, in order:
+**Start here (written 2026-12-27, day).** The user tested the APK of `77df8cf` ("fluid, but very basic") and answered every open
+question: the 24 AGREED entries of 2026-12-27 in the Decisions Log. The run started on 2026-12-27 at 10:26, autonomous until 20:26.
+Step 1 is done: the answers are in the spec. In order:
 
-1. Strike the answered points of "Needs input". Write the six additions and the changed rules into the spec (01, 02, 03, 05, 07), with
+1. DONE 2026-12-27. Strike the answered points of "Needs input". Write the six additions and the changed rules into the spec (01, 02, 03, 05, 07), with
    new items, hours and packages; `python3 tools/spec_lint.py` at 0 findings.
 2. Apply the answers to what is built: several repayments (a new version of the tables, and a step in `BackupRepository.fill`), saving
    confirms a suggestion, the look at Save, the count of cash, coverage, the search total, the Android 17 check.

@@ -56,6 +56,7 @@ by field lines. Identifiers never change and are never reused.
 | `WTH` | Worth-it | 01 |
 | `TRU` | Trust: lock, encryption, backup, export, privacy | 01 |
 | `SET` | Onboarding, settings, languages, accessibility | 01 |
+| `ZAK` | Zakat | 01 |
 | `NFR` | Non-functional requirement | 01 |
 | `ENG` | Engine (an algorithm), including receipt reading, category words, migration and export | 03 |
 | `GRD` | Guardrail every intelligence item must respect | 04 |
@@ -99,6 +100,7 @@ Every engine and every intelligence item states the money it computes in, in a `
 | `charge currency` | The currency the merchant bills in |
 | `account currency` | The currency of the account the money moved on |
 | `reporting at planning rate` | Converted for display at a declared planning rate, labelled as such, never written back |
+| `rate of the day` | One total of several currencies, each amount converted at the reference rate of its day, labelled as an estimate. Zakat only (`DCN-031`) |
 | `none` | The item computes no money amount |
 
 ### Facts not yet confirmed

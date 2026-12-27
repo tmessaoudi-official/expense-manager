@@ -7,17 +7,20 @@ promise. No discount is taken for working with a coding assistant.
 
 ## 1. The plan on one page
 
-### 1.1 Three milestones, each one usable
+### 1.1 Four milestones, each one usable
 
-`DCN-028` rules the order. A milestone is left only when its exit is met: the next one is not started "in parallel".
+`DCN-028` rules the order. A milestone ends with a panel of reviewers on a frozen commit and a version for the user to
+test. The next one starts at once (ruled 2026-12-27); the exits below that need weeks of use are met alongside, and what
+the user remarks comes first. What needs a file of the user is skipped until it is there.
 
 | Milestone | What the user has | Packages | Hours | Exit |
 |---|---|---|---|---|
 | Ground | An empty app installed on an Android phone, a passing iPhone build, and a proven stack | WPK-001 to WPK-006 | 112 / 184 / 306 | A written "go"; `VER-001`, `VER-007`, `VER-010` and `VER-011` closed |
 | A, the notebook that knows you | Every expense in, by hand, by photo, by file, with years of history from the old app already sorted | WPK-010 to WPK-019 | 244 / 398 / 646 | The user's own export is in, the balances matched the old app four weeks in a row, and the app was then used for 14 days with the old one closed |
-| B, the look ahead | Bills, budgets, and a first screen that shows the next 45 days | WPK-020 to WPK-024 | 132 / 216 / 362 | One full month in which no bill came as a surprise and no wanted reminder was lost |
+| B, the look ahead | Bills, budgets, a first screen that shows the next 45 days, and the result of each month and of the year | WPK-020 to WPK-025 | 142 / 234 / 392 | One full month in which no bill came as a surprise and no wanted reminder was lost |
 | C, the coach | Facts worth knowing, at most three suggestions a week, and proof when one worked | WPK-030 to WPK-034 | 88 / 146 / 240 | Thirty days of daily use, the `NFR` targets measured, no open bug on money |
-| Across A, B and C | The non-functional tests and the reserve | WPK-040, WPK-041 | 86 / 181 / 362 | Spent in each milestone, closed with C |
+| D, the lunar year | Hijri dates, and zakat on money | WPK-035, WPK-036 | 16 / 28 / 48 | The user's own figures, typed in, give the amount they worked out by hand |
+| Across all four | The non-functional tests and the reserve | WPK-040, WPK-041 | 86 / 181 / 362 | Spent in each milestone, closed with D |
 
 **Checkpoint A1, the first app worth opening every day.** Ground plus WPK-010, WPK-011, WPK-012, WPK-014, WPK-015,
 WPK-016 and WPK-018: about 452 likely hours, or 526 with receipts, without the reserve. From that day the app is used
@@ -56,15 +59,15 @@ because nothing existed yet has proved nothing.
 
 | Phase | Ruled | Planned | Decision |
 |---|---|---|---|
-| **Foundations + MVP-1** | 562 / 958 / 1641 | 662 / 1125 / 1916 | `DCN-015`: committed to Foundations and milestone A; B and C are ruled on later |
+| **Foundations + MVP-1** | 562 / 958 / 1641 | 688 / 1171 / 1994 | `DCN-015`: committed to all of step 1 on 2026-12-27, six additions included |
 | **MVP-2** | 94 / 170 / 285 | 87 / 151 / 260 | Within `DCN-005` |
 
-Of the planned total, Foundations is 112 / 184 / 306 and step 1 is 550 / 941 / 1610.
+Of the planned total, Foundations is 112 / 184 / 306 and step 1 is 576 / 987 / 1688.
 
 | Pace | Checkpoint A1 | End of step 1 | End of step 2 |
 |---|---|---|---|
-| 10 focused hours a week | about 45 weeks | about 113 weeks | about 128 weeks |
-| 35 focused hours a week | about 13 weeks | about 32 weeks | about 36 weeks |
+| 10 focused hours a week | about 45 weeks | about 117 weeks | about 132 weeks |
+| 35 focused hours a week | about 13 weeks | about 33 weeks | about 38 weeks |
 
 Two warnings on these figures. The research estimated notification capture and receipts with ready-made packages.
 Reading their source showed that capture needs a service of our own and that the iPhone reader may too
@@ -311,6 +314,17 @@ Builds: the capture service of [06-architecture.md](06-architecture.md) §6.1, t
 Done when: `VER-002`, `VER-003` and `VER-004` are closed on the user's own bank app. The first day goes to `VER-002`:
 if the text is hidden, the package stops there.
 
+### WPK-025 — The month, the year, occasional expenses
+- **Phase:** MVP-1
+- **Milestone:** B
+- **Hours:** 10 / 18 / 30
+- **Requirements:** LED-013, BUD-008, FOR-006, FOR-007, ENG-029, ENG-030
+
+Builds: the result of each month, what may be left at the end of the month and of the year, the yearly limit, the mark
+for occasional expenses and its three switches.
+
+Done when: every vector of `ENG-029` and `ENG-030` passes, and the result of a month equals the one of a naive list.
+
 ### Milestone C
 
 ### WPK-030 — Fact registry and guardrail tests
@@ -367,6 +381,28 @@ Builds: the weekly review, ratings, "is this subscription used?".
 
 Done when: at most five purchases a week are asked about, all of them discretionary and none of them history.
 
+### Milestone D
+
+### WPK-035 — Hijri dates
+- **Phase:** MVP-1
+- **Milestone:** D
+- **Hours:** 4 / 8 / 14
+- **Requirements:** SET-006, ENG-031
+
+Builds: the arithmetic calendar, the months the user moves, the small date beside the normal one.
+
+Done when: every day of two centuries agrees with a second implementation.
+
+### WPK-036 — Zakat on money
+- **Phase:** MVP-1
+- **Milestone:** D
+- **Hours:** 12 / 20 / 34
+- **Requirements:** ZAK-001, ENG-032
+
+Builds: the page, the thresholds, the typed items, the lunar year with its two rules, the records.
+
+Done when: every vector of `ENG-032` passes, and no other screen can read the total.
+
 ### Across step 1
 
 ### WPK-040 — Non-functional requirements
@@ -395,7 +431,7 @@ milestones.
 
 ### Step 2
 
-It needs about a month of the user's own data, so it starts after milestone C.
+It needs about a month of the user's own data, so it starts after step 1.
 
 ### WPK-050 — Detection of recurring charges
 - **Phase:** MVP-2
@@ -635,7 +671,8 @@ Ordered by what would hurt most. The research registers (06 §5 and 07 §9.4) ho
 |---|---|---|
 | Real files for `VER-010` and `VER-011` | WPK-006 cannot start without them | **Waiting.** One export, one backup and 20 receipt photos, kept in `samples/`, never committed |
 | How a real iPhone is reached after step 1 | A free Apple account means a new install from a Mac every 7 days. A paid one is a yearly cost, against `DCN-021` as written | Asked when step 1 is done (`DCN-029`), together with the hours of the iPhone work in `WPK-056`, which are not estimated |
-| Milestones B and C | Committed only up to milestone A (`DCN-015`) | Ruled on at the exit of milestone A |
+| Milestones B, C and D | Committed only up to milestone A until 2026-12-27 | **Ruled**: all of them, without waiting for weeks of use (`DCN-015`, `DCN-028`) |
+| The threshold for zakat, and what counts | Schools and authorities differ, and the app fetches nothing | Typed by the user, once a year |
 
 ## 6. Defaults to ratify
 
@@ -676,7 +713,9 @@ spec. Arithmetic, legal facts and limits of the phones are not listed.
 | Payee history | Last 12 months, at least 2 confirmed, 70 % in one category | ENG-005 | Fixed |
 | Words | At least 3 letters, a stop list, seen twice, in at most 5 categories; applied at 60 % with 3 hits | ENG-026 | Fixed, checked by VER-012. Learned words can be forgotten |
 | Starter list | Used only when the user's own words say nothing, reported at 5000 | ENG-026 | Fixed |
-| "Always use this category?" | Asked at the second same correction, once | RUL-002 | Fixed |
+| "Always use this category?" | Asked at the second same correction, or at once after a block of two or more; once | RUL-002 | Fixed |
+| Saving with the suggestion on the screen (ruled 2026-12-27) | Confirms it | RUL-004 | Fixed |
+| A refund (ruled 2026-12-27) | The category of the last purchase at that payee is offered, never applied | RUL-004 | Fixed |
 | Proposals shown | 3 | RUL-004 | Fixed |
 
 ### Currencies and rates
@@ -721,6 +760,11 @@ spec. Arithmetic, legal facts and limits of the phones are not listed.
 | Typical category, typical payee | 3 full periods; 6 payments | ENG-016 | Fixed |
 | Unusual amount | 3.5 scaled deviations from the median, or 50 % when all others are alike | ENG-016 | Fixed |
 | New budget | Monthly, from day 1, no carry-over | BUD-002, BUD-004 | Setting |
+| Yearly limit (added 2026-12-27) | Calendar year; nothing carried; silent before 1 April; "runs out" from 30 days before the end | BUD-008, ENG-011 | Fixed |
+| Result of a month (ruled 2026-12-27) | "About even" within 2 % of money in | ENG-029 | Fixed |
+| Occasional expenses (ruled 2026-12-27) | Out of usual spending; in reports and budgets | LED-013 | Setting, three switches |
+| End of the year (added 2026-12-27) | After 3 full months; guaranteed income only | ENG-030 | Fixed |
+| What came back (added 2026-12-27) | Lowers the spending of the day of the purchase; beyond it, money in | LED-011, DCN-032 | Fixed |
 | Empty budget screen | Offers the three categories that cost the most | SCR-013 | Fixed |
 | Pace | Last 3 periods; silent in the first quarter; "runs out" from 3 days before the end | ENG-011 | Fixed |
 
@@ -763,9 +807,12 @@ spec. Arithmetic, legal facts and limits of the phones are not listed.
 | Wrong PIN | 5 tries, then 30 seconds, doubling to 15 minutes | TRU-001 | Fixed |
 | Hide amounts | Off | TRU-004 | Setting |
 | Screenshots before Android 13 | Always blocked, so that the task switcher shows nothing | TRU-004, 06 §6.4 | Fixed |
-| Backup reminder | After 14 days | TRU-002 | Fixed |
+| Backup reminder (ruled 2026-12-27) | After a month, when something changed | TRU-002 | Setting |
 | Ledger check | Once a day | ENG-014 | Fixed |
-| Backup passphrase | At least 10 characters | 06 §10.1 | Fixed |
+| Backup passphrase (ruled 2026-12-27) | At least 12 characters, typed twice | 06 §9 | Fixed |
+| Hijri dates (ruled 2026-12-27) | On; the arithmetic calendar; a month moves by 2 days at most | SET-006, ENG-031 | Setting |
+| Zakat, a fall below the threshold (ruled 2026-12-27) | The year starts again | ZAK-001, ENG-032 | Setting |
+| Zakat, a day before the first threshold typed (added 2026-12-27) | Uses that first one, and says so | ENG-032 | Fixed |
 | Photos | In a backup, yes; in an export, no | TRU-002, TRU-003 | Setting, asked each time |
 | Deleted rows | Purged after 90 days | 02 §12 | Fixed |
 | Language, theme | The phone's | FND-008 | Language is a setting; the theme follows the phone |

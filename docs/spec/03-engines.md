@@ -212,10 +212,11 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   7. Steps 3 to 6 never give an archived category, nor one of the other direction: money that leaves gets an expense
      category, money that comes in an income one. Still none: leave it uncategorised, source `none`. Whatever `ENG-026`
      ranked below its floor is offered as up to three choices marked "suggested". None of them is applied.
-  8. Sources `learned`, `words` and `starter` show an "auto" marker until the user confirms. Sources `user`,
-     `rule`, `payee_default` and `imported` need no confirmation.
-  9. When the user sets the same category for the same payee a second time by hand, propose once: "Always put
-     this payee in this category?" Accepting sets the payee's default; "More options" opens a rule draft.
+  8. Sources `learned`, `words` and `starter` show an "auto" marker until the user confirms. Saving an entry with its
+     category on the screen confirms it. Sources `user`, `rule`, `payee_default` and `imported` need no confirmation.
+  9. When the user sets the same category for the same payee a second time by hand, or corrects two entries or more at
+     once, propose once: "Always put this payee in this category?" Accepting sets the payee's default; "More options"
+     makes a rule (`RUL-002`).
   10. The engine never changes a category the user set by hand.
 - **Test vectors:**
   1. `CB CARREFOUR 1234 PARIS 12/03` with alias `CARREFOUR` (contains) → payee Carrefour.
@@ -260,9 +261,11 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   4. Exactly one candidate with a matching payee → merge without asking. Several candidates, or none with a
      matching payee → ask. One with a matching payee beside others that name another shop is one. A transaction is
      given to one line only, the nearest in days. Also asked: an estimate of the same payee within 10 % of the
-     line when the file does not say what was charged; a purchase that waits for a rate, of the same payee or for
-     what the file says was charged; and a transaction an earlier file showed on the same day for the same amount
+     line when the file does not say what was charged; a purchase that waits for a rate, of the same payee, when the
+     file does not say what was charged; and a transaction an earlier file showed on the same day for the same amount
      under another text, which this file does not hold.
+     A purchase that waits for a rate and has the original amount and currency that the file says is taken as an
+     estimate is: the bank's amount settles it (rule 6). When two fit, the app asks.
   5. A merge keeps what the user wrote (category, splits, note, tags, attachments) and takes what the bank knows
      (amount, `booked_on`, `external_ref`, `description_raw`, `balance_after_minor`). Status becomes `cleared`.
   6. Merging into an `estimated` foreign-currency transaction sets the realised amount and
@@ -274,7 +277,9 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      proposed as one transfer. An ATM withdrawal is proposed as a transfer to a cash account, never as an expense.
      A row is proposed when a transfer can hold all it has: none with a fee, with an amount in another currency,
      expected back, or in a repayment, and none that a count of the cash wrote. The transfer keeps the note and the
-     tags of the row that was there; the splits and the payees of the two are put aside.
+     tags of the row that was there; the splits and the payees of the two are put aside. Two rows that are both in the
+     ledger already are proposed the same way, in "to confirm", when neither is history. A no is kept in
+     `DeclinedTransfer`. The user can make such a transfer two entries again: each gets back what was put aside.
 - **Test vectors:**
   1. Manual −14,50 "Boulangerie" on 3 March; import line −14,50 `CB BOULANGERIE` booked 4 March → merge; the
      category is kept; `booked_on` = 4 March.
@@ -283,6 +288,9 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      `fx_status` realised; a 60/40 split becomes 1833 + 1222.
   4. Two manual −5,00 entries on the same day; one import line −5,00 → ask.
   5. −200,00 in the current account and +200,00 in savings one day apart → proposed transfer.
+  6. A purchase of 100,000 TND on a EUR account waits for a rate; statement line −30,55 EUR with original 100,000 TND →
+     amount −3055, `fx_status` realised. Two such purchases → ask.
+  7. The transfer of vector 5 is declined → the two rows are never proposed again; a third row that fits one of them is.
 - **Source:** research 02 §4.1, 04 §2.1, 07 §3.d, §6
 
 ### ENG-007 — Feed coverage and reconciliation
@@ -292,9 +300,9 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
 - **Inputs:** an `ImportBatch` with its period, or a statement closing balance typed by the user.
 - **Outputs:** coverage in basis points; a balance difference.
 - **Rules:**
-  1. Coverage of a batch = the sum of absolute amounts of its lines that matched a transaction already present,
-     divided by the sum of absolute amounts of all its lines. A line that an earlier file brought was present; one that
-     could not be read has no amount, and is not counted. The share is cut to a whole basis point, so 100 % says that
+  1. Coverage of a batch = the sum of absolute amounts of its lines that matched a transaction the user had typed or
+     captured, divided by the sum of absolute amounts of all its lines. A line that an earlier file brought is left out
+     of both sums: it says nothing of what was typed. One that could not be read has no amount, and is not counted. The share is cut to a whole basis point, so 100 % says that
      nothing was missing.
   2. An account's coverage is that of its latest batch, shown beside the account with the batch date.
   3. Reconciling compares the computed balance on the closing date with the stated closing balance. The difference is
@@ -310,7 +318,10 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      counted less the balance at the end of today. A count that agrees keeps its row and creates no transaction. When
      the balance is no longer the one the user was shown, nothing is written. A count confirms no other line, and a
      purchase without a rate is not in it: the screen says so. When the opening balance was never given, the app offers
-     to set it so that the account agrees, as on a statement.
+     to set it so that the account agrees, as on a statement. An entry written or changed later with a date up to the
+     day of a count asks whether that count already held it. A yes changes the difference that the count booked by the
+     amount of the entry, so that the balance stays the one that was counted; the entry goes to zero difference, not
+     past it, when the count found nothing missing.
   6. A single line can explain the difference: the statement does not hold it yet; another one of the same amount is
      within three days of it; its double is the difference, so it is on the wrong side; it is dated within seven days
      after the closing date. Each is a proposal, never a correction.
@@ -322,6 +333,9 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      → coverage 7000.
   2. Computed 812,40, stated 800,00 → difference −12,40, shown; no transaction created until the user chooses.
   3. Cash expected 43,500 DT, counted 40,000 DT → "Untracked cash" −3500 and a `CashCount` row.
+  4. After vector 3, a forgotten −2,000 DT dated before the count, already held by it → "Untracked cash" −1500, balance
+     still 40,000 DT.
+  5. The file of vector 1 imported again under another name → no line counts, and coverage is not measured.
 - **Source:** research 01 §6.7, 07 §6
 
 ### ENG-015 — Import parsing
@@ -340,7 +354,9 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      header row and the date format; show a mapping screen with the first 10 lines; save the result as a profile.
      What the file does not settle is asked, never guessed: the order of the dates when no day is above 12, the
      decimal separator when each amount has two meanings, and which way the money went when no amount is below zero
-     and there is no debit or credit column.
+     and there is neither a debit nor a credit column, nor one that says it line by line. Such a column of direction
+     (`D` and `C`, `Débit` and `Crédit`, `DB` and `CR`) is recognised when each of its cells is one of two texts; the
+     two texts are shown, and kept in the profile.
   3. Amounts go through `ENG-004` with the account's currency and the profile's decimal separator. A debit is money
      out whether the file writes it with a minus or not; one written the other way round from the others is listed
      as unreadable.
@@ -373,6 +389,8 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      account → 14500. A cell storing `12.345`, EUR account → unreadable line.
   7. An `.xlsx` date cell storing `46093` in the 1900 system → 2026-03-12.
   8. A file ending in `.xlsx` that is really the old `.xls` format → refused, by content.
+  9. Amounts `12,50` and `100,00` with `D` and `C` in the column "Sens" → −1250 and 10000. A cell of that column that is
+     neither text → unreadable line.
 - **Source:** research 02 §4.1; DCN-023
 
 ## 3. Obligations
@@ -540,11 +558,13 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
 - **Outputs:** for each line: period bounds, spent, remaining, a pace state, the projected total and, when it
   applies, the date the line runs out.
 - **Rules:**
-  1. The line in force for a period is the row with the latest `effective_from` not after the period's first day.
+  1. The line in force for a period is the row of its span with the latest `effective_from` not after the period's first
+     day. A line of the period and one of the year for the same category are two lines, each with its own rows.
   2. `spent` = the sum of expense splits in the line's category (and its children when the line is on a group)
      whose transaction date is in the period, counted in the line's currency only: by the account amount when
      `count_basis = account_amount` and the account is in that currency, or by the original amount when
-     `count_basis = original_amount` and the purchase was in that currency. Refunds reduce `spent`.
+     `count_basis = original_amount` and the purchase was in that currency. Refunds reduce `spent`, and so does what was
+     paid back, on the day of the purchase (`LED-011`). Occasional expenses are in it unless the user switched them off.
   3. Transfers and conversion costs are never in `spent`.
   4. `remaining = limit + carried − spent`, where `carried` follows `rollover_policy`.
   5. Daily rate: with at least 3 earlier complete periods of history, `rate = f × (spent ÷ days elapsed) + (1 − f) ×
@@ -557,7 +577,11 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   8. No pace state other than `over` is reported before a quarter of the period has passed.
   9. A change of state is shown inside the app, once per line, per period, per change. Going back to
      `on track` is silent. A push notification for pace exists only as an opt-in setting (`DCN-012`).
-  10. A line in TND is never marked `over` because the exchange rate moved: nothing in rules 2 to 7 converts.
+  10. A line in TND is never marked `over` because the exchange rate moved: nothing in rules 2 to 7 converts. The one
+     estimate that can enter is a repayment in another currency; the line then says "estimated".
+  11. A yearly line runs from 1 January to 31 December and follows rules 2 to 10 with these differences: nothing is
+     carried; the typical daily spend of rule 5 is that of the last 12 complete months, from 3 on; it says nothing but
+     `over` before 1 April; and `runs out` needs a date at least 30 days before the end of the year.
 - **Test vectors:**
   1. Limit 400,00, 30-day period, day 10, spent 200,00, no history → rate 20,00 a day; projected 600,00; runs out
      in 10 days (day 20); state `runs out`.
@@ -567,6 +591,9 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   4. A 20,00 refund in the category lowers `spent` by 2000.
   5. Day 15 of 30, spent 150,00 of 400,00, earlier periods typical 10,00 a day → rate 10,00; projected 300,00;
      `on track`.
+  6. Yearly limit 1 200,00; 700,00 spent on 1 May, day 121 of 365, no earlier month → rate 5,79 a day; projected
+     2 111,57; runs out in 86 days; state `runs out`. The monthly line of the same category is not touched.
+  7. A purchase of 50,00 in March, 35,00 of it paid back in April → March counts 15,00, April nothing.
 - **Source:** research 04 §2.3, 07 §5.2
 
 ## 5. Shared machinery
@@ -668,6 +695,8 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   5. Every output carries the count it was computed from, so the interface can say "based on 8 weeks".
   6. Without enough data the engine returns "not enough data" and the count so far. It never returns a guess.
   7. Weeks follow the user's `week_start`. The current, incomplete week is never used.
+  8. An occasional expense is in none of these values while the switch "out of usual spending" is on (`LED-013`). What
+     was paid back is taken off the purchase it repays.
 - **Test vectors:**
   1. Weekly totals 180, 195, 200, 205, 210, 215, 240, 620 → typical 207,50; low 195; high 240. The 620 week does
      not move the typical value.
@@ -1008,7 +1037,7 @@ them uses a model, a network request or a paid service.
      is kept when it has at least 3 letters, is not a number and is not on the stop list (`CARTE`, `PAIEMENT`,
      `ACHAT`, `FACTURE`, `SARL`, and the like). The stop list is data.
   2. Learning: a split teaches when it is confirmed, because the user chose or confirmed its category or because
-     it arrived as `imported`. Each word of its label is one hit of (`label`, word, category). The label is the
+     it arrived as `imported`, and when that was after the day of "forget the learned words", if there is one. Each word of its label is one hit of (`label`, word, category). The label is the
      text of the bank, or the name of the payee when there is none. A receipt line the user moved is one hit of
      (`line`, word, category). A fee and the difference of a cash count teach nothing: the app itself chose where they go.
   3. Scoring: only words with at least 2 hits in all categories together count. A category's score is the sum,
@@ -1172,3 +1201,126 @@ them uses a model, a network request or a paid service.
   7. A payee named `=SUM(A1)` → written as `'=SUM(A1)` in CSV, read back as `=SUM(A1)`.
   8. A filter on March and one account → only rows of that account dated in March, and no `opening` row.
 - **Source:** DCN-023; research 05 §3
+
+## 9. The month, the year and zakat
+
+Added on 2026-12-27 (`DCN-030`, `DCN-031`).
+
+### ENG-029 — Result of a month
+- **Phase:** MVP-1
+- **Basis:** pocket (every account of the currency, on budget or not)
+- **Data:** `Transaction`, `TransactionSplit`, `Category`
+- **Inputs:** the entries of a calendar month in one currency; what was paid back (`LED-011`).
+- **Outputs:** money in, money out, the difference, a verdict, how much of it was occasional, what left for or came from
+  another currency, and how many entries have no known amount.
+- **Rules:**
+  1. Money in = parts in an income category, and parts of money that came in without a category.
+  2. Money out = parts in an expense category, and parts of money that left without a category. A refund lowers it, and
+     so does what was paid back, on the day of the purchase. When refunds pass the expenses, money out is below zero and
+     is shown so.
+  3. The legs of a transfer are in neither. For a transfer between two currencies the leg of this currency is shown apart,
+     as "went to" or "came from" the other one. Fees are money out.
+  4. Difference = money in − money out.
+  5. Verdict, for a month that is over: `about even` when the difference is within 2 % of money in, the limit included;
+     otherwise `saved` or `more out than in`. With no money in: `nothing came in` when something went out, and none when
+     nothing did. The month that runs says "so far".
+  6. Occasional expenses are in every figure, and their sum is said (`LED-013`).
+  7. A purchase without a rate has no known amount: it counts for nothing, and the result says how many there are.
+- **Test vectors:**
+  1. In 2 000,00; out 1 700,00 → +300,00, `saved`.
+  2. In 2 000,00; out 1 960,00 → +40,00, exactly 2 %, `about even`; out 1 959,99 → `saved`; out 2 040,01 → `more out
+     than in`.
+  3. Salary 2 000,00, 500,00 moved to savings, 100,00 of food → in 2 000,00, out 100,00.
+  4. 300,00 EUR changed into dinars, with a fee of 3,00 → EUR: out 3,00, "went to TND" 300,00.
+  5. A purchase of 50,00 in March, 50,00 back in April → 0 in both months. 60,00 back → April has 10,00 in.
+- **Source:** DCN-030
+
+### ENG-030 — End of the month, end of the year
+- **Phase:** MVP-1
+- **Basis:** pocket
+- **Data:** `HorizonCache`, `Series`, `Occurrence`, `Budget`, `BudgetLine`, `Transaction`
+- **Inputs:** `ENG-010` for the days left in the month; `ENG-029` for the months of the year; the schedule of each
+  series up to 31 December (`ENG-008`), beyond the 90 days that are stored; typical weekly spending (`ENG-016`); the
+  budget lines in force.
+- **Outputs:** the balance expected on the last day of the month, with its range; the result the year may end with, at
+  the usual pace and if the budgets are kept, each with its range and what it is made of.
+- **Rules:**
+  1. End of the month = the expected balance of `ENG-010` on the last day of the month, with its two edges. While
+     `ENG-010` knows bills only, so does this figure, and it says so. On the last day it is the balance of the day.
+  2. End of the year = result since 1 January, today included, + income to come that is guaranteed − bills to come −
+     usual spending × days left ÷ 7. The two edges use the high and the low week of `ENG-016`.
+  3. "If the budgets are kept" puts the limits in place of usual spending, for the categories that have one: what is left
+     of the current period or year, plus the limits of the periods to come, cut to the days they have in the year. Usual
+     spending is then that of the other categories. No line in this currency: this second figure is absent.
+  4. Income that is not guaranteed is said apart and is in no figure.
+  5. Silent before 3 complete months with entries in this currency, or while `ENG-016` has not enough data: it says what
+     is missing. From 1 December on it is shown with the end of the month, which is the same day.
+  6. Occasional expenses of the past are in the result. None is foreseen: the figure says so when some were marked.
+- **Test vectors:**
+  1. The first vector of `ENG-010` with day 12 as the last of the month → 2 330,00.
+  2. On 30 September: result since January +1 800,00; guaranteed salary 3 × 2 000,00; rent 3 × 650,00; usual week 210,00
+     (low 180,00, high 240,00); 92 days left → 1 800 + 6 000 − 1 950 − 2 760 = 3 090,00; range 2 695,71 to 3 484,29.
+  3. Same, with one monthly limit of 600,00 that covers all usual spending and nothing left of September → 1 800 + 6 000 −
+     1 950 − 1 800 = 4 050,00.
+  4. Two complete months → silent, "2 of 3 months".
+- **Source:** DCN-030
+
+### ENG-031 — Hijri dates
+- **Phase:** MVP-1
+- **Basis:** none
+- **Data:** `Setting`
+- **Inputs:** a day; the starts of months that the user moved.
+- **Outputs:** the Hijri day, month and year; the day a Hijri date falls on; the same Hijri day a year later.
+- **Rules:**
+  1. The arithmetic calendar: months of 30 and 29 days in turn; in a cycle of 30 years, the years 2, 5, 7, 10, 13, 16, 18,
+     21, 24, 26 and 29 have a last month of 30 days. 1 Muharram of year 1 is 16 July 622 of the Julian calendar (19 July of
+     the Gregorian one).
+  2. The user can move the start of a month by −2 to +2 days from the calculated one. A month never has fewer than 29 or
+     more than 30 days: the months around move by as little as that needs, the calculated ones only. A move that two
+     starts set by the user make impossible is refused, and says why.
+  3. The same day a year later is the same day of the same month; 30 becomes 29 when that month has 29 days.
+  4. A date is worked out from whole days, never from the clock or a time zone. The Hijri day is the one of the
+     calendar day; that it begins at sunset is not shown.
+- **Test vectors:**
+  1. 2024-07-08 → 1 Muharram 1446. 2026-06-17 → 1 Muharram 1448. 2026-12-27 → 17 Rajab 1448. 2000-01-01 → 24 Ramadan
+     1420. 1970-01-01 → 22 Shawwal 1389.
+  2. 1 Ramadan 1448 → 2027-02-08. Moved by +1 → 2027-02-09: Sha'ban has 30 days, Ramadan 29, Shawwal does not move.
+  3. Moved by −1 → 2027-02-07: Sha'ban would have 28 days, so it starts a day earlier too; Shawwal starts on 2027-03-09.
+  4. Every day from 1900 to 2100 gives the date of a second implementation, and comes back to itself.
+- **Source:** DCN-030. The vectors were read from the `islamic-civil` calendar of ICU 79 on 2026-12-27
+
+### ENG-032 — Zakat on money
+- **Phase:** MVP-1
+- **Basis:** rate of the day (one total in the currency of the threshold, labelled as an estimate; `DCN-031`)
+- **Data:** `Account.is_zakat_counted`, `ZakatThreshold`, `ZakatItem`, `ZakatRecord`, `FxRate`, `Setting`
+- **Inputs:** the balance of each chosen account at the end of each day; the typed items; the thresholds of the chosen
+  country; the rule for a fall below; if the user typed one, the day their year starts.
+- **Outputs:** the total of a day; the day the year started; the day it ends; what is due; or what is missing to say it.
+- **Rules:**
+  1. Total of a day = balances of the chosen accounts + items `owned` − items `owed` that count on that day. Each is
+     converted at the reference rate of that day (`ENG-002`) into the currency of the threshold, then added. A balance below
+     zero lowers the total.
+  2. The threshold of a day is the last one typed for that country with `valid_from` not after it. A day before the first
+     one uses the first one, and the page says so.
+  3. A day on which an amount has no rate is not known: it neither starts a year nor breaks one. The page says how many.
+  4. The year starts on the first known day the total is at or above the threshold, and ends on the same Hijri day a year
+     later (`ENG-031` rule 3). That day is the due day, and the first of the next year.
+  5. Rule "start again", the first choice: a known day below the threshold before the due day ends the year. Another starts
+     when the total is back. Rule "start and end": the days between do not count; below the threshold on the due day,
+     nothing is due, and another year starts when the total is back.
+  6. Due = 2.5 % of the total of the due day, half to even, in the currency of the threshold. Before that day the page shows
+     what it would be on the total of today, called "if it were today".
+  7. A start typed by the user replaces the one that was found, from that day on. Rules 4 to 6 go on from there.
+  8. Everything is worked out from the ledger each time: an entry added later with an older date can move the start. The
+     page says from which day the balances are known: before the opening of the oldest chosen account, nothing is.
+  9. A kept record is never worked out again. The next year starts on its due day.
+- **Test vectors:**
+  1. Threshold 30 000,000 TND. Total 32 000,000 from 2025-06-27 (1 Muharram 1447) → due on 2026-06-17 (1 Muharram 1448),
+     800,000 TND.
+  2. Same, and 29 999,999 on 2026-01-10 only → "start again": the year starts on 2026-01-11 and nothing is due on
+     2026-06-17. "Start and end": 800,000 TND are due on that day.
+  3. 20 000,000 TND and 3 000,00 EUR at 1 EUR = 3,35 TND → 30 050,000: at or above. At 3,33 → 29 990,000: below.
+  4. No rate at all for the euro → the total is not known, no year starts, the page names the currency.
+  5. An item `owed` of 5 000,000 on the due day → 2.5 % of 27 000,000 when the threshold is 25 000,000 → 675,000.
+- **Source:** DCN-031. The rate of 2.5 %, the lunar year and the two rules for a fall below: zakat.org, read on 2026-12-26.
+  Schools differ on more than this; the page says so

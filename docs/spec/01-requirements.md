@@ -163,7 +163,10 @@ later are at feature level: a title, a phase and a short description.
 - **Acceptance:**
   1. Editing or deleting one leg changes the other.
   2. A cash withdrawal is offered as a transfer to a cash account.
-  3. Two matching rows in two own accounts are proposed as one transfer (`ENG-006` rule 8).
+  3. Two matching rows in two own accounts are proposed as one transfer (`ENG-006` rule 8), also when both have been in
+     the ledger for long. A no is remembered, and the two are not proposed again.
+  4. A transfer made from two rows can be made two entries again by hand. Each gets back what was put aside: its
+     category, its parts and its payee.
 - **Source:** research 04 §2.1, 07 §6
 
 ### LED-006 — Transfers between currencies
@@ -210,7 +213,8 @@ later are at feature level: a title, a phase and a short description.
 - **Acceptance:**
   1. Search ignores case and accents and finds text in the payee, the note and the raw description.
   2. With 20,000 transactions, results appear within the limit of `NFR-001`.
-  3. The list shows totals per currency for the current filter, never one mixed total.
+  3. The list shows totals per currency for the current filter, never one mixed total. A repaid purchase and what repaid
+     it both count; a line says how much of the total was paid back.
 - **Source:** research 04 §2.1
 
 ### LED-010 — Reconciliation and cash counts
@@ -225,21 +229,45 @@ later are at feature level: a title, a phase and a short description.
   3. Reconciled transactions ask for confirmation before they can be edited. The question comes when the change is
      saved, or the transaction deleted: reading one asks nothing.
   4. A transaction the statement does not show yet can be left out: it stays open, and waits for the next statement.
+  5. A new or changed entry of a cash account that is dated before a count asks whether the count already held it. A yes
+     lowers the difference that the count booked by the same amount; a no leaves the count as it is.
 - **Source:** research 07 §6
 
 ### LED-011 — Money expected back
 - **Phase:** MVP-1
-- **Data:** `Transaction.is_reimbursable`, `Transaction.reimbursed_transaction_id`
+- **Data:** `Transaction.is_reimbursable`, `Transaction.repays_transaction_id`
 - **Android:** A purchase can be marked "I expect this back". The app lists what is still outstanding and links
-  the repayment when it arrives.
+  each repayment when it arrives: the health insurance, then the mutuelle.
 - **iOS:** Same
 - **Acceptance:**
-  1. An incoming amount equal to an outstanding one is proposed as its repayment. Nothing is linked without the user's
+  1. An incoming amount equal to what is still missing is proposed as a repayment. Nothing is linked without the user's
      tick, and any other money that came in since the purchase can be picked by hand.
-  2. A repaid purchase and its repayment are both left out of category spending.
-  3. A purchase is repaid while the transaction linked to it is there and is money that came in. Another amount keeps the
-     link, and the difference is said. One incoming transaction repays one purchase.
+  2. In every figure of spending a purchase counts for what it cost less what came back, on the day of the purchase, and
+     never for less than zero. A repayment is not income. What came back beyond the purchase is: it counts in the
+     category and on the day of the last repayment.
+  3. A purchase can have several repayments, and is expected back until they add up to it. One incoming transaction
+     repays one purchase. Only one that is there and is money that came in counts. What is missing is said.
+  4. Taking off "I expect this back" ends the wait and keeps the links: what came back still lowers the spending.
+  5. What comes back for a divided purchase lowers each part by its share, with the largest-remainder method.
+  6. A repayment in another currency is compared at the reference rate of its own day (`ENG-002`), and every figure that
+     rests on it says "estimated". Without a rate it lowers nothing, and the app says so.
+  7. 50,00 paid; 35,00 then 15,00 come back: still expected after the first, repaid after the second, spending 0. 50,00
+     paid, 60,00 back: spending 0, money in 10,00. 50,00 divided 30,00 and 20,00, 25,00 back: 15,00 and 10,00.
 - **Source:** research 04 §2.1
+
+### LED-013 — Occasional expenses
+- **Phase:** MVP-1
+- **Data:** `Transaction.is_occasional`, `Setting`
+- **Android:** An expense can be marked "occasional": a repair, a wedding, a move. Three switches in Settings say what the
+  mark does.
+- **iOS:** Same
+- **Acceptance:**
+  1. The three switches: out of usual spending (`ENG-016`), on at first; out of reports, off at first; out of budgets
+     (`ENG-011`), off at first. A report has its own switch too, which changes that view only.
+  2. The mark never changes a balance or the result of a month (`FOR-006`).
+  3. A figure that leaves occasional expenses out says so, with how much it left out.
+  4. Only money that left can be marked, and never a leg of a transfer.
+- **Source:** DCN-030
 
 ### LED-012 — Attachments
 - **Phase:** v1
@@ -328,7 +356,7 @@ later are at feature level: a title, a phase and a short description.
 - **Android:** After an import, each account shows what share of the statement the app already knew.
 - **iOS:** Same
 - **Acceptance:**
-  1. Coverage follows `ENG-007` rule 1.
+  1. Coverage follows `ENG-007` rule 1: only what the user typed counts as known.
   2. An account with no import shows "not measured yet", never 100 %.
 - **Source:** research 01 §6.7
 
@@ -484,6 +512,10 @@ later are at feature level: a title, a phase and a short description.
   1. An estimated amount carries a visible "estimated" mark everywhere it is shown.
   2. Matching the bank's line sets the realised amount and rescales the splits (`ENG-006` rule 6).
   3. A realised amount is never recomputed when rates change.
+  4. A purchase that waits for a rate is settled by the bank's amount when the file says the same original amount
+     (`ENG-006` rule 4). When two purchases fit, the app asks.
+  5. What the text of a new line says was charged abroad is proposed in the preview. It is written only when the user
+     ticks it.
 - **Source:** research 07 §3.d
 
 ### CUR-004 — See amounts in another currency
@@ -541,7 +573,7 @@ later are at feature level: a title, a phase and a short description.
 ### RUL-002 — Learning from corrections
 - **Phase:** MVP-1
 - **Depends:** RUL-001
-- **Data:** `Payee.default_category_id`, `Payee.declined_category_ids`, `Rule.origin`
+- **Data:** `Payee.default_category_id`, `Payee.declined_category_ids`, `Rule`, `Rule.origin`
 - **Android:** After the second identical correction, the app asks once whether to always use that category for
   that payee.
 - **iOS:** Same
@@ -550,7 +582,11 @@ later are at feature level: a title, a phase and a short description.
      the user changed since. Money that came in is given no expense category, nor the reverse.
   2. Declining is remembered; the app does not ask again for that pair. Closing the question is not an answer.
   3. The question comes after the correction, or after an entry whose category was picked by hand is saved. One undo then takes
-     back the answer and what it followed.
+     back the answer and what it followed. One tap that corrects two entries or more asks at once. A category that the app
+     filled in and the user saved as it was is no choice by hand.
+  4. "More options" makes a rule of the entry: when the payee is this one, or the text holds these words, and if wanted
+     only for this account or up to an amount, then this category. The rules are listed, switched off and deleted beside the
+     payees. Writing any other rule waits for `v1`.
 - **Source:** research 04 §2.2
 
 ### RUL-003 — Rule editor
@@ -569,9 +605,10 @@ later are at feature level: a title, a phase and a short description.
 - **Acceptance:**
   1. Every test vector of `ENG-026` passes.
   2. A category is applied only at or above the floor of `ENG-026` rule 5. Below it the chips are marked
-     "suggested" and nothing is applied. In quick add the one that is applied is marked "suggested" too: saving leaves it to
-     confirm, a tap on it confirms it, and another one picked instead counts as a proposal that was not kept. An answer that
-     comes late never replaces what the user picked, and Save does not wait for it.
+     "suggested" and nothing is applied. In quick add the one that is applied is marked "suggested" too: saving the entry
+     with it on the screen confirms it, and another one picked instead counts as a proposal that was not kept. An answer that
+     comes late never replaces what the user picked. When Save comes before the answer, the app looks once more while
+     saving; what it finds was not seen, so it waits in "to confirm".
   3. "Why this category?" names the evidence: the words that matched, and whether they came from the user's own
      history or from the starter list.
   4. The user's own history always outranks the starter list.
@@ -580,6 +617,10 @@ later are at feature level: a title, a phase and a short description.
   6. Settings shows how many of the last 100 proposals the user kept, among those they confirmed or corrected. It is a
      measurement, not a promise.
   7. It works offline and uses no model.
+  8. "Forget the learned words" means: learn from today on. What was confirmed before teaches nothing any more, and keeps
+     its category.
+  9. For money that comes in from a payee the user bought from, the category of the last purchase there is offered as a
+     chip, marked "refund". It is never applied by itself, neither in the form nor in a file.
 - **Source:** DCN-025
 
 ## 6. Budgets
@@ -653,6 +694,18 @@ later are at feature level: a title, a phase and a short description.
   2. A proposal states the typical amount and how many periods it rests on, and never says what to spend.
   3. An accepted proposal starts with the next period.
 - **Source:** research 08 §2
+
+### BUD-008 — A yearly limit beside the one of the period
+- **Phase:** MVP-1
+- **Depends:** BUD-001
+- **Data:** `BudgetLine.span`
+- **Android:** A category can have a limit for the calendar year, alone or beside its limit for each period.
+- **iOS:** Same
+- **Acceptance:**
+  1. Both are shown when both exist: one can be on track while the other is over.
+  2. A yearly line follows `ENG-011` rule 11. It carries nothing into the next year.
+  3. A purchase counts in both. Changing one limit never changes the other.
+- **Source:** DCN-030
 
 ### BUD-007 — Envelope budgeting
 - **Phase:** v1
@@ -817,6 +870,33 @@ later are at feature level: a title, a phase and a short description.
      savings transfer, mark a bill as already paid, or note that money must be converted.
   3. The warning disappears, without a notification, when the forecast is clear again.
 - **Source:** DCN-012; research 08 §E (just-in-time alerts)
+
+### FOR-006 — The result of each month
+- **Phase:** MVP-1
+- **Data:** `Transaction`, `TransactionSplit`
+- **Android:** For each month and each currency: what came in, what went out, and the difference, in words: saved, about
+  even, or more went out than came in. Bars show the last twelve months.
+- **iOS:** Same
+- **Acceptance:**
+  1. Every test vector of `ENG-029` passes.
+  2. The month that is not over says "so far" and gets no verdict.
+  3. Each figure opens its entries.
+  4. Transfers between own accounts are in none of the figures; what left for another currency is said apart.
+- **Source:** DCN-030
+
+### FOR-007 — The end of the month and of the year
+- **Phase:** MVP-1
+- **Depends:** FOR-002, FOR-006, BUD-001
+- **Data:** `HorizonCache`, `Series`, `BudgetLine`
+- **Android:** What may be left on the last day of the month, and what the year may end with: at the usual pace, and if
+  the budgets are kept.
+- **iOS:** Same
+- **Acceptance:**
+  1. Every test vector of `ENG-030` passes.
+  2. Both are called an estimate and shown as a range. The figure of the year waits for three full months, and says so.
+  3. Each opens what it is made of: what happened, planned income, bills, usual spending.
+  4. It never says what to do with the money (`GRD-004`).
+- **Source:** DCN-030
 
 ### FOR-005 — Home-screen widgets
 - **Phase:** v1
@@ -1019,8 +1099,11 @@ later are at feature level: a title, a phase and a short description.
   2. A wrong passphrase fails cleanly and changes nothing.
   3. Restore asks before replacing data and keeps the replaced database until the next start.
   4. A backup is refused while the ledger has an open integrity breach (`ENG-014` rule 4).
-  5. The app reminds the user when the last backup is older than 14 days.
-  6. The backup holds the kept receipt photos. The app shows its size before saving and offers a backup
+  5. The app reminds the user when the last backup is older than a month and something changed since. The delay can be
+     changed, and the reminder switched off.
+  6. The passphrase has at least 12 characters and is typed twice. A space at its end is pointed out: the user keeps it
+     or takes it off.
+  7. The backup holds the kept receipt photos. The app shows its size before saving and offers a backup
      without photos.
 - **Source:** DCN-016; research 05 §2.3
 
@@ -1086,6 +1169,8 @@ later are at feature level: a title, a phase and a short description.
 - **Acceptance:**
   1. Every test vector of `ENG-014` passes.
   2. A breach is never repaired silently.
+  3. The page advises to look at the entry first. When that does not help and a backup exists, it offers to restore it and
+     says what would be lost: everything written since its date.
 - **Source:** research 06 §5
 
 ## 13. Onboarding and settings
@@ -1109,7 +1194,7 @@ later are at feature level: a title, a phase and a short description.
 - **Data:** `Setting`, `Member`, `PocketSetting`
 - **Android:** Language, currencies and buffers, week start, reminder time and quiet hours, capture, receipt
   photos, learned words, import profiles, privacy, backup, export, data health, the switch for each kind of
-  notification and suggestion, and the one for the weekly review.
+  notification and suggestion, the one for the weekly review, what "occasional" does, and Hijri dates.
 - **iOS:** Same, without the capture listener.
 - **Acceptance:**
   1. Every default listed in [07-delivery.md](07-delivery.md) can be changed here or on the item it belongs to, or
@@ -1141,11 +1226,43 @@ later are at feature level: a title, a phase and a short description.
   4. Charts have a text alternative.
 - **Source:** research 04 §2.15
 
+### SET-006 — Hijri dates
+- **Phase:** MVP-1
+- **Data:** `Setting`
+- **Android:** The Hijri date is shown small beside the date of a day, in the list, in an entry and in "Upcoming".
+- **iOS:** Same
+- **Acceptance:**
+  1. Every test vector of `ENG-031` passes.
+  2. It is on at first and can be switched off.
+  3. The user can move the start of a month by one or two days, for this month or any other. The page says that the dates
+     are calculated and that the moon or an authority may say otherwise.
+  4. No budget, bill or report follows the Hijri month. Only zakat does (`ZAK-001`).
+- **Source:** DCN-030
+
 ### SET-005 — Arabic and right-to-left
 - **Phase:** v1
 - Arabic translations, right-to-left layout and the digit choice in the interface.
 
-## 14. Non-functional requirements
+## 14. Zakat
+
+### ZAK-001 — Zakat on money
+- **Phase:** MVP-1
+- **Depends:** SET-006, CUR-002
+- **Data:** `Account.is_zakat_counted`, `ZakatThreshold`, `ZakatItem`, `ZakatRecord`, `Setting`
+- **Android:** A page of its own: the accounts that count, what the user types (gold, cash kept elsewhere, money lent,
+  debts due), the threshold that applies, since when the total is above it, the day the lunar year ends, and 2.5 %.
+- **iOS:** Same
+- **Acceptance:**
+  1. Every test vector of `ENG-032` passes.
+  2. Nothing is counted before the user has chosen accounts and typed a threshold; the page says which one is missing.
+  3. The total says "estimated", with the rate and its day, and appears on no other screen (`DCN-031`).
+  4. When the total falls below the threshold, the page says so and says what the chosen rule does with it.
+  5. The day that is due can be kept as a record, with the entry that paid it. A record never changes afterwards.
+  6. The page says that it calculates and gives no religious ruling, and that schools differ on what counts.
+  7. An authority's yearly figure is typed by the user, with its year. The app fetches none and proposes none.
+- **Source:** DCN-031
+
+## 15. Non-functional requirements
 
 ### NFR-001 — Speed
 - **Phase:** MVP-1
@@ -1212,7 +1329,7 @@ later are at feature level: a title, a phase and a short description.
   3. The receipt reader's language data ships inside the app. Nothing is downloaded at first use.
 - **Source:** research 03 §4
 
-## 15. Later phases in outline
+## 16. Later phases in outline
 
 ### NFR-007 — Sync, household and bank connections
 - **Phase:** v2

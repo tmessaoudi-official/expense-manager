@@ -71,7 +71,7 @@ app (`DCN-012`).
 | Phase | Outcome | In |
 |---|---|---|
 | **Foundations** | The stack is proven on Android, the iPhone build passes, and the expensive-to-change parts exist | Toolchain and builds for both platforms; stack proof; money type, currency table, amount parsing; encrypted database with migrations; app shell in French and English |
-| **MVP-1** (step 1) | A daily driver with all four pillars working on what the user enters | Ledger; quick add; two-currency pockets, transfers and conversion cost; CSV and Excel import; import from another money manager, with a ready-made preset for Money Manager (Realbyte); receipt reading; Android notification capture; automatic categories with a suggestion for shops never seen; budgets with pace; bills, subscriptions and reminders; safe-to-spend, horizon, shortfall warning; suggestions with proof; "Can I afford it?"; ratings; lock, backup, export |
+| **MVP-1** (step 1) | A daily driver with all four pillars working on what the user enters | Ledger; quick add; two-currency pockets, transfers and conversion cost; CSV and Excel import; import from another money manager, with a ready-made preset for Money Manager (Realbyte); receipt reading; Android notification capture; automatic categories with a suggestion for shops never seen; budgets with pace; bills, subscriptions and reminders; safe-to-spend, horizon, shortfall warning; the result of each month and a look at the end of the year; suggestions with proof; "Can I afford it?"; ratings; lock, backup, export; Hijri dates and zakat |
 | **MVP-2** (step 2) | The parts that need a month of the user's own data | Detection of recurring charges; budget proposals; month in review; goals; question patterns; value by category; own price index |
 | **v1** | More formats and native iPhone pieces | OFX, QIF and PDF statement import; rule editor; attachments of any kind and proof vault; envelope budgeting; widgets; iPhone Shortcuts capture; Arabic and right-to-left; French frais réels |
 | **v2** | More than one device and more than one person | Sync; household sharing and settle-up; bank sync through an aggregator; web companion |
@@ -102,7 +102,7 @@ Research 06 §2.4 defines the lean cut loosely. This table makes it exact.
 
 ## 6. Non-goals
 
-- No investment, crypto or net-worth tracking.
+- No investment, crypto or net-worth tracking. The one exception is the zakat page (`DCN-031`).
 - No comparison, ranking or recommendation of banks, cards, exchange offices, transfer services, insurers or
   lenders, in any phase.
 - No signal about when to convert currency.
@@ -209,8 +209,9 @@ it) or **Open** (needs a ruling; the spec says what it assumes meanwhile).
   not in the new work: the breakdown behind 792 was lost with the session that produced it, and the itemised
   packages count onboarding, settings, the non-functional tests and the guardrail tests separately. The scope is
   unchanged by this decision. On 2026-12-22 the user committed to Foundations and milestone A only, about 582 likely
-  hours plus about 90 of reserve. Milestones B and C are ruled on with the app in hand. Every figure is an estimate
-  with no measured baseline.
+  hours plus about 90 of reserve. Milestones B and C are ruled on with the app in hand. On 2026-12-27, with the
+  app in hand, the user committed to B and C, and to the six additions of `DCN-030`: 688 / 1171 / 1994 hours in all.
+  Every figure is an estimate with no measured baseline.
 
 ### DCN-016 — Backup before sync exists
 - **Status:** Ruled
@@ -301,7 +302,9 @@ it) or **Open** (needs a ruling; the spec says what it assumes meanwhile).
 - **Ruling:** 2026-11-29. Step 1 is built in three milestones, so that the app is usable before it is
   complete: A, the capture and import core (ledger, quick add, both currencies, file and money-manager import,
   category suggestion, receipts, lock, backup and export); B, budgets, bills and foresight; C, coach, "Can I
-  afford it?" and worth-it. The milestones are in [07-delivery.md](07-delivery.md).
+  afford it?" and worth-it. The milestones are in [07-delivery.md](07-delivery.md). On 2026-12-27 the user ruled that
+  the next milestone starts without waiting for weeks of real use, that each milestone ends with a version to test, that
+  what they remark comes first, and that a fourth one follows: D, Hijri dates and zakat.
 
 ### DCN-029 — iPhone during step 1
 - **Status:** Ruled
@@ -311,3 +314,25 @@ it) or **Open** (needs a ruling; the spec says what it assumes meanwhile).
   them. What a real iPhone must show is gathered in two tasks of one package after step 1
   [VERIFY: VER-008] [VERIFY: VER-014]. The accepted
   cost: a problem on iPhone may surface late.
+
+### DCN-030 — Six additions to step 1
+- **Status:** Ruled
+- **Ruling:** 2026-12-27. Step 1 also has: the result of each month (`FOR-006`), a mark for occasional expenses
+  (`LED-013`), what the year may end with and what may be left at the end of the month (`FOR-007`), a yearly limit
+  beside the one of the period (`BUD-008`), Hijri dates (`SET-006`) and zakat on money (`ZAK-001`). The first four come
+  with the budgets and the look ahead, the last two after the coach. The app says how much came in and how much went out;
+  it does not say which income paid for what.
+
+### DCN-031 — Zakat: one total, on one page
+- **Status:** Ruled
+- **Ruling:** 2026-12-27. The zakat page adds up what the user owns, in one currency, at the rate of each day, labelled
+  as an estimate. It is the one exception to "no net-worth tracking" and to "one currency per figure" (`GRD-005`), and
+  the total is shown nowhere else. The user picks the accounts, types what the app cannot see, and types two thresholds:
+  France in euros and Tunisia in dinars; they choose which one applies. Falling below the threshold starts the year
+  again; a setting counts only the start and the end instead. The app calculates; it gives no religious ruling.
+
+### DCN-032 — What came back lowers what was spent
+- **Status:** Default
+- **Ruling:** 2026-12-27. The user ruled that a purchase can have several repayments. The author's pick for the figures:
+  a purchase counts for what it cost less what came back, on the day of the purchase, and never for less than zero. What
+  came back beyond it counts as money in, on its own day. `LED-011` has the cases.

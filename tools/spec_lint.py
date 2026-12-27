@@ -39,6 +39,7 @@ BASES = {
     "charge currency",
     "account currency",
     "reporting at planning rate",
+    "rate of the day",
     "none",
 }
 DECISION_STATES = {"Ruled", "Default", "Open"}

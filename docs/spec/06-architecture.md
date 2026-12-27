@@ -416,7 +416,7 @@ and one byte, 1 for the last block and 0 for the others. The zip holds `ledger.j
 6. The photos are opened on export and sealed again under the new phone's key on restore. Restored without photos, a
    receipt keeps what was read and shows "photo not in this backup".
 7. The passphrase is never stored and cannot be recovered. The backup screen says so before the first backup and asks
-   for it twice.
+   for it twice. It has at least 12 characters; a space at its end is pointed out, and kept or taken off as the user says.
 
 ## 10. Security and tests
 
@@ -427,7 +427,7 @@ and one byte, 1 for the last block and 0 for the others. The zip holds `ledger.j
 | Lost or stolen phone, locked | Encrypted database, key in the system's keystore | Test of §5.1 |
 | Someone picks up the unlocked phone | App lock, hidden amounts, covered task switcher | `TRU-001`, `TRU-004` tests |
 | A copy of the app's files, or a cloud backup of the phone | Database and photos are useless without the key; system backup is off | Tests of §5.1 and §5.2; a check of the built manifest |
-| The backup file falls into other hands | Argon2id and sealed blocks. A weak passphrase stays weak: the screen shows its strength and refuses fewer than 10 characters | Known-answer tests |
+| The backup file falls into other hands | Argon2id and sealed blocks. A weak passphrase stays weak: the screen shows its strength and refuses fewer than 12 characters | Known-answer tests |
 | A hostile import file | Size and row limits, a zip that expands more than 100 times is refused, no external XML entities, no formula ever run | Fuzz tests on CSV, zip and XML |
 | A forged payment message | A capture is a proposal and never a transaction (`CAP-004`) | `CAP-004` tests |
 | A spreadsheet formula in an exported file | `ENG-028` writes it as text | Its vectors |
