@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs a package on an emulator, starts it, and checks the encrypted database with the phone's own key storage.
-# Keeps pictures of the screen, up to Android 16.
+# Keeps pictures of the screen, up to Android 16. From Android 17 on it stops after the second start.
 # Usage: tool/start_on_emulator <api level, such as 24 or 37.2> <package file> <picture to write>
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/emulator.sh"
@@ -10,6 +10,12 @@ header() {
   "$adb" exec-out cat "$data/files/ledger/ledger.db" >ledger.copy
   head -c 16 ledger.copy | od -An -tx1 | tr -d ' \n'
   rm ledger.copy
+}
+
+no_crash() {
+  # The format is named: the default changed between versions of Android, and the search depends on it.
+  "$adb" logcat -d -v brief >logcat.txt
+  if crashes_in logcat.txt; then die "The app failed."; fi
 }
 
 start_and_expect "Add an account to see what you can spend."
@@ -23,6 +29,18 @@ echo "The database starts with $first"
 # The key comes back from the phone's key storage, and opens the same file.
 start_and_expect "Add an account to see what you can spend."
 [ "$(header)" = "$first" ] || die "The second start made a new database."
+
+# Android 17 keeps a picture of the app one leaves, and that stops it on the build server (see tool/emulator.sh). So the
+# check ends before the app is left, and says what it did not see (user ruling 2026-12-27).
+if ! $reads_screen; then
+  sleep 5 # an app that shows its first page can still fall
+  "$adb" shell pidof "$name" >/dev/null || die "The app is no longer running."
+  no_crash
+  echo "$name starts twice on Android API level $level, and its data is encrypted"
+  echo "::warning::Android $level: not checked, because the emulator stops there: the daily task with the app closed," \
+    "the start without a key, and the pictures."
+  exit 0
+fi
 
 # The daily task, with the app closed. The system would run it in a day, so the clock moves on and it is asked now.
 "$adb" shell input keyevent KEYCODE_HOME
@@ -64,7 +82,5 @@ start_and_expect "Your data does not open"
 picture_to "${picture%.png}-without-key.png"
 [ "$(header)" = "$first" ] || die "The database changed after the key was lost."
 
-# The format is named: the default changed between versions of Android, and the search below depends on it.
-"$adb" logcat -d -v brief >logcat.txt
-if crashes_in logcat.txt; then die "The app failed."; fi
+no_crash
 echo "$name runs on Android API level $level, and its data is encrypted"
