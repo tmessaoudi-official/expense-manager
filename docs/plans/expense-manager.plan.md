@@ -530,11 +530,13 @@ and moves the work to cloud sessions. In order:
    environment, and pastes the kit's current `cloud/setup-stub.sh` as its setup script with one comment line more, such as the date: an
    environment is built again only when that text changes, or after about two days, and one kept from before never ran our hook. The session follows `cloud/FIRST-SESSION.md` of the kit, and also quotes from
    `/tmp/ccs-setup.log` the line "expense-manager: Flutter is ready after ... s" and the line "cloud-setup: expense-manager done".
-   Without both, the hook did not run and the proof fails, even when `tool/setup` by hand works. It ends with all of
+   Without both the proof fails, even when `tool/setup` by hand works. The log says why: "exceeded the ... budget" means
+   that the install takes longer than the kit allows (then it must go to the background), "exited 1" that `tool/setup` failed, and
+   nothing at all that the environment was not built again. It ends with all of
    `tool/check code` green in the cloud, and says how long it took. A small change to propose to the user: "forget" learns from today (step 2 below).
 2. **The result of a month** (`LED-013`, `ENG-029`, from `WPK-025`), then **budgets and pace** (`WPK-020`). What of them waits for
-   the bills (`WPK-021`) or typical values (`WPK-023`) is in the table of seams, 07 §1.2: a budget from payday to payday, occasional
-   expenses out of usual spending, and the end of the month and of the year (`ENG-030`).
+   the bills (`WPK-021`), the reminders (`WPK-022`) or typical values (`WPK-023`) is in the table of seams, 07 §1.2: a budget from
+   payday to payday, the pace of a budget as a notification, occasional expenses out of usual spending, and the end of the month and of the year (`ENG-030`).
 3. Then the list of 2026-12-27 below, from its step 2. Until backup and restore exist (`WPK-018`), the user keeps test data only.
 
 **State of 2026-12-27, day.** The user tested the APK of `77df8cf` ("fluid, but very basic") and answered every open

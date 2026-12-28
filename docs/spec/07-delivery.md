@@ -46,7 +46,8 @@ milestones are judged on Android, and that row closes in step 2 (`DCN-029`).
 | Start-up recovery ([06-architecture.md](06-architecture.md) §5.2) offers "restore a backup" | The backup file (`TRU-002`) | The screen offers "try again" and "start over" | WPK-018 |
 | `LED-003` acceptance 2: merging moves budget lines | Budget lines | Merging moves the splits | WPK-020 |
 | `BUD-002` acceptance 1: a budget from payday to payday | Income series (`OBL-001`) | Budgets are monthly or weekly; payday is not offered | WPK-021 |
-| `LED-013` acceptance 1: occasional expenses out of usual spending | `ENG-016` | The mark and the switches for reports and budgets work; this switch is not shown | WPK-023 |
+| `BUD-003`: the pace of a budget as a notification, when the user asks for it (`NTF-007`) | The scheduler and its permission | The change is shown inside the app; the setting is not shown | WPK-022 |
+| `LED-013` acceptance 1: occasional expenses out of usual spending, and out of budgets | `ENG-016`, and `ENG-011` | The mark and the switch for reports work; a switch is shown once what it acts on exists | WPK-023 for usual spending, WPK-020 for budgets |
 | `ENG-030`: the end of the month and of the year | `ENG-010`, `ENG-008`, `ENG-016` | The result of the past months and of this one, so far | WPK-023 |
 | `SET-001`: the next income, up to three bills, a first safe-to-spend figure | Bills and safe-to-spend | First run ends on the balances | WPK-021 for the steps, WPK-023 for the figure |
 | `SET-002`: every section of Settings | Its feature | Only the sections whose feature exists are shown | Each package adds its own |

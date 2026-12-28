@@ -8,7 +8,7 @@ if [ ! -d "$flutter_home/.git" ]; then
   [ ! -e "$flutter_home" ] || die "$flutter_home is not a copy of Flutter. Delete that folder and run again."
   echo "Downloading Flutter $flutter_version into $flutter_home"
   # Takes its place only once it is whole: a download that was cut can look finished, with some of its files missing.
-  part=$flutter_home.part
+  part=${flutter_home%/}.part
   rm -rf -- "$part"
   git -c advice.detachedHead=false clone --quiet --depth 1 --branch "$flutter_version" \
     https://github.com/flutter/flutter.git "$part"

@@ -54,15 +54,16 @@ esac
       );
     });
 
-    ProcessResult setup({bool cut = false}) => Process.runSync(
-      '${folder.path}/tool/setup',
-      const [],
-      environment: {
-        'PATH': '${folder.path}/fakes:${Platform.environment['PATH']}',
-        'EXPENSE_MANAGER_FLUTTER': '${folder.path}/cache/flutter',
-        'CUT': cut ? 'yes' : '',
-      },
-    );
+    ProcessResult setup({bool cut = false, String slash = ''}) =>
+        Process.runSync(
+          '${folder.path}/tool/setup',
+          const [],
+          environment: {
+            'PATH': '${folder.path}/fakes:${Platform.environment['PATH']}',
+            'EXPENSE_MANAGER_FLUTTER': '${folder.path}/cache/flutter$slash',
+            'CUT': cut ? 'yes' : '',
+          },
+        );
 
     test('installs Flutter, and leaves an installed one alone', () {
       for (var run = 0; run < 2; run++) {
@@ -78,6 +79,12 @@ esac
       final again = setup();
       expect(again.exitCode, 0, reason: '${again.stderr}');
       expect(again.stdout, contains('flutter pub get --enforce-lockfile'));
+    });
+
+    test('takes a folder that is written with a slash at its end', () {
+      final result = setup(slash: '/');
+      expect(result.exitCode, 0, reason: '${result.stderr}');
+      expect(setup(slash: '/').stdout, isNot(contains('Downloading')));
     });
 
     test('names a folder that is not Flutter, and keeps it', () {
