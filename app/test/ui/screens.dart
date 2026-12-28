@@ -1,6 +1,7 @@
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/entry/entry_list.dart';
 import 'package:expense_manager/ui/entry/keypad.dart';
+import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:store/store.dart';
@@ -209,6 +210,28 @@ final List<ScreenUnderTest> _ledgerScreens = [
     ),
   ])
     _filled(name, [_transactions, ...path], ledger: fillGuesses),
+  for (final (name, path) in <(String, List<Object>)>[
+    ('the month that runs', []),
+    ('a month of saving', [Icons.chevron_left]),
+    ('a month with a repair', [Icons.chevron_left, Icons.chevron_left]),
+    (
+      'a month without the occasional',
+      [Icons.chevron_left, Icons.chevron_left, SwitchListTile],
+    ),
+    ('a month of transfers', [for (var i = 0; i < 4; i++) Icons.chevron_left]),
+    ('a month of nothing', [for (var i = 0; i < 5; i++) Icons.chevron_left]),
+  ])
+    _filled(name, [Icons.bar_chart, ...path], ledger: fillMonths),
+  (
+    name: 'what went out in a month',
+    view: StartView.ready,
+    ledger: fillMonths,
+    open: (tester) async {
+      await _path([Icons.bar_chart, Icons.chevron_left])(tester);
+      await tapAndSettle(tester, find.byType(LedgerTile).at(1));
+    },
+  ),
+  _filled('home, months', [], ledger: fillMonths),
   _filled('data health', [_profile, Icons.fact_check_outlined]),
   for (final (name, path) in <(String, List<Object>)>[
     ('settings, something wrong', []),

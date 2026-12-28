@@ -1,9 +1,11 @@
 import 'package:expense_manager/l10n/app_localizations.dart';
 import 'package:expense_manager/ui/entry/entry_screen.dart';
 import 'package:expense_manager/ui/entry/transactions_view.dart';
+import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/home_screen.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/message.dart';
+import 'package:expense_manager/ui/month/month_screen.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -55,7 +57,16 @@ class TabScreen extends StatelessWidget {
       body: switch (tab) {
         AppTab.home => const HomeView(),
         AppTab.transactions => const TransactionsView(),
-        AppTab.plan => Message(sentence: texts.planEmpty),
+        AppTab.plan => Column(
+          children: [
+            LedgerTile(
+              leading: const Icon(Icons.bar_chart),
+              title: texts.monthEach,
+              onTap: () => openPage(context, const MonthScreen()),
+            ),
+            Expanded(child: Message(sentence: texts.planEmpty)),
+          ],
+        ),
         AppTab.insights => _Empty(
           texts.insightsEmpty,
           texts.insightsEmptyAction,

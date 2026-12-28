@@ -1,9 +1,12 @@
 import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/ledger/months.dart';
 import 'package:expense_manager/ui/accounts/account_form.dart';
 import 'package:expense_manager/ui/accounts/accounts_screen.dart';
 import 'package:expense_manager/ui/formats.dart';
+import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/message.dart';
+import 'package:expense_manager/ui/month/month_screen.dart';
 import 'package:expense_manager/ui/rates/rate_words.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -33,6 +36,8 @@ class HomeView extends ConsumerWidget {
         ],
       );
     }
+    final month = Month.of(ref.watch(todayProvider));
+    final months = ref.watch(monthsProvider((first: month, last: month))).value;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [
@@ -107,6 +112,18 @@ class HomeView extends ConsumerWidget {
                     ),
                   ),
                 ),
+                if (months?.results[(month, pocket.currency.code)]
+                    case final result?)
+                  LedgerTile(
+                    leading: const Icon(Icons.bar_chart),
+                    title: texts.monthSoFar(context.monthName(month)),
+                    subtitle: result.unknown > 0
+                        ? texts.holdsUnconverted(result.unknown)
+                        : null,
+                    money: result.all.difference,
+                    withSign: true,
+                    onTap: () => openPage(context, const MonthScreen()),
+                  ),
                 for (final held in accounts)
                   if (!held.account.isArchived &&
                       held.balance.currency.code == pocket.currency.code)

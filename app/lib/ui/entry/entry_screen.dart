@@ -28,7 +28,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:store/store.dart';
 
 /// Opens the form on a new entry, with the keypad up (`SCR-003`, `SCR-004`).
-Future<void> addEntry(BuildContext context) => _open(context, null);
+/// On a [day], when it is for another one than today.
+Future<void> addEntry(BuildContext context, {Day? day}) =>
+    openPage(context, EntryScreen(day: day), isForm: true);
 
 /// Opens an entry that exists (`SCR-007`).
 Future<void> openEntry(BuildContext context, Entry entry) =>
@@ -38,10 +40,13 @@ Future<void> _open(BuildContext context, EntryForm? form) =>
     openPage(context, EntryScreen(form: form), isForm: true);
 
 class EntryScreen extends ConsumerStatefulWidget {
-  const new({this.form, super.key});
+  const new({this.form, this.day, super.key});
 
   /// Null for a new entry: it starts from the draft when there is one.
   final EntryForm? form;
+
+  /// The day a new entry starts with. A draft keeps its own.
+  final Day? day;
 
   @override
   ConsumerState<EntryScreen> createState() => _EntryScreenState();
@@ -115,6 +120,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
         form.parts.isNotEmpty ||
         !form.fee.isEmpty ||
         form.isExpectedBack ||
+        form.isOccasional ||
         form.method.isNotEmpty;
     if (form.currency != null) _askRates();
   }
@@ -143,7 +149,13 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     if (!mounted) return;
     setState(() {
       _isDraft = draft != null;
-      _start(draft ?? start);
+      _start(
+        draft ??
+            switch (widget.day) {
+              final day? => start.copyWith(day: () => day),
+              null => start,
+            },
+      );
     });
   }
 
@@ -168,6 +180,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
           kind: EntryKind.expense,
           accountId: accountId,
           currency: currency,
+          day: widget.day,
         ),
       );
     });
@@ -1288,7 +1301,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
               ),
             if (form.kind == EntryKind.expense &&
                 (form.saved is! Payment ||
-                    (form.saved! as Payment).feeOfId == null))
+                    (form.saved! as Payment).feeOfId == null)) ...[
               FilterChip(
                 avatar: const Icon(Icons.handshake_outlined, size: 18),
                 showCheckmark: false,
@@ -1297,6 +1310,15 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
                 onSelected: (isOn) =>
                     _change(_form!.copyWith(isExpectedBack: isOn)),
               ),
+              FilterChip(
+                avatar: const Icon(Icons.celebration_outlined, size: 18),
+                showCheckmark: false,
+                label: ChipText(texts.occasionalExpense),
+                selected: form.isOccasional,
+                onSelected: (isOn) =>
+                    _change(_form!.copyWith(isOccasional: isOn)),
+              ),
+            ],
             for (final tag in form.tags)
               InputChip(
                 label: ChipText(tag),

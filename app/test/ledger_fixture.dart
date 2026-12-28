@@ -262,6 +262,78 @@ Future<void> fillPaidBack(Store store) async {
   }
 }
 
+/// The same life since June, a month of each kind: about even in June, nothing
+/// in July, only a transfer in August, nothing that came in in September, a
+/// repair in October that cost more than the rest, money saved in November.
+Future<void> fillMonths(Store store) async {
+  await fillLedger(store);
+  final (eur, tnd) = (Currency.of('EUR'), Currency.of('TND'));
+  final accounts = {
+    for (final account in await store.accounts.watch().first)
+      account.name: account.id!,
+  };
+  final current = accounts['Compte courant']!;
+  final tunis = accounts['Compte à Tunis']!;
+  final ids = await store.entries.save([
+    for (final (month, day, payee, minor, isOccasional) in [
+      (6, 3, 'Loyer de juin', -89000, false),
+      (6, 27, 'Employeur', 90000, false),
+      (9, 9, 'Pharmacie du port', -6420, false),
+      (10, 5, 'Loyer d’octobre', -85000, false),
+      (10, 12, 'Garage Lopez', -148000, true),
+      (10, 20, 'Marché', -38800, false),
+      (10, 27, 'Employeur', 231400, false),
+      (11, 5, 'Loyer', -85000, false),
+      (11, 8, 'Chez Nadia', -9000, false),
+      (11, 10, 'Nadia', 6000, false),
+      (11, 20, 'Primeur', -41230, false),
+      (11, 27, 'Employeur', 231400, false),
+      (12, 12, 'Mariage de Leïla', -20000, true),
+    ])
+      Payment(
+        accountId: current,
+        day: Day(2026, month, day),
+        amount: Money(minor, eur),
+        splits: [Split(amount: Money(minor, eur))],
+        payee: payee,
+        isOccasional: isOccasional,
+      ),
+    Payment(
+      accountId: tunis,
+      day: Day(2026, 11, 16),
+      amount: Money(-120500, tnd),
+      splits: [Split(amount: Money(-120500, tnd))],
+      payee: 'Monoprix Tunis',
+    ),
+    Payment(
+      accountId: current,
+      day: Day(2026, 11, 15),
+      amount: Money.zero(eur),
+      splits: [Split(amount: Money.zero(eur))],
+      payee: 'Taxi Yoff',
+      foreign: ForeignAmount(
+        original: Money(-15000, Currency.of('XOF')),
+        status: FxStatus.unconverted,
+      ),
+    ),
+    Transfer(
+      fromId: current,
+      toId: accounts['Livret']!,
+      day: Day(2026, 8, 4),
+      sent: Money(50000, eur),
+      received: Money(50000, eur),
+    ),
+    Transfer(
+      fromId: current,
+      toId: tunis,
+      day: Day(2026, 11, 14),
+      sent: Money(20000, eur),
+      received: Money(655000, tnd),
+    ),
+  ], testChange());
+  await store.repayments.link(ids[8], ids[9], testChange());
+}
+
 /// The same life, with a file of the bank in it. The app found six categories
 /// by itself: three from what was paid at Nadia's, three from its own list.
 Future<void> fillGuesses(Store store) async {

@@ -28,7 +28,9 @@ class LedgerTile extends StatelessWidget {
   final Money? money;
   final bool withSign;
   final Color? moneyColour;
-  final VoidCallback onTap;
+
+  /// Null for a figure that opens nothing.
+  final VoidCallback? onTap;
 
   /// The margins of a line, and the space between its parts.
   static const _around = EdgeInsetsDirectional.only(start: 16, end: 24);

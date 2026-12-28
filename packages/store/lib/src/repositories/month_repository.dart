@@ -8,7 +8,7 @@ import 'package:store/src/repositories/repayment_repository.dart';
 
 /// What was read of some months.
 final class Months {
-  const new({this.results = const {}, this.recorded = const {}});
+  const new({this.results = const {}, this.recorded = const {}, this.since});
 
   /// By month and code of currency.
   final Map<(Month, String), MonthResult> results;
@@ -16,6 +16,10 @@ final class Months {
   /// The months that have an entry. A transfer inside one currency is one, and
   /// is in no figure.
   final Set<Month> recorded;
+
+  /// The month of the oldest entry of all, these months or not. Null in an
+  /// empty ledger.
+  final Month? since;
 
   /// The results of one [month], in the order of the codes.
   List<MonthResult> of(Month month) => [
@@ -62,6 +66,7 @@ extension MonthsRead on StoreDatabase {
         until: end,
       ),
       recorded: await _recorded(range),
+      since: await _since(household),
     );
   }
 
@@ -81,6 +86,18 @@ extension MonthsRead on StoreDatabase {
     ).get())
       Month.of(Day.parse('${row.read<String>('month')}-01')),
   };
+
+  Future<Month?> _since(String household) async {
+    final row = await customSelect(
+      'SELECT min(date) AS day FROM "transaction" '
+      'WHERE household_id = ? AND deleted_at IS NULL',
+      variables: [Variable(household)],
+    ).getSingle();
+    return switch (row.read<String?>('day')) {
+      final day? => Month.of(Day.parse(day)),
+      null => null,
+    };
+  }
 
   static String _within(String row) =>
       '$row.household_id = ? AND $row.date BETWEEN ? AND ?';

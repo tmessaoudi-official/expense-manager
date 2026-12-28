@@ -2710,6 +2710,209 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'{count, plural, one{Et une autre} other{Et {count} autres}}'**
   String healthMore(int count);
+
+  /// Title of the screen of a month.
+  ///
+  /// In fr, this message translates to:
+  /// **'Résultat du mois'**
+  String get monthTitle;
+
+  /// Line of the Plan tab that opens it.
+  ///
+  /// In fr, this message translates to:
+  /// **'Résultat de chaque mois'**
+  String get monthEach;
+
+  /// Button with an arrow.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mois précédent'**
+  String get monthPrevious;
+
+  /// Button with an arrow.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mois suivant'**
+  String get monthNext;
+
+  /// At home, beside money in less money out of the month that runs.
+  ///
+  /// In fr, this message translates to:
+  /// **'{month}, jusqu’ici'**
+  String monthSoFar(String month);
+
+  /// Above the difference of the month that runs.
+  ///
+  /// In fr, this message translates to:
+  /// **'Entrées moins sorties, jusqu’ici'**
+  String get monthSoFarLabel;
+
+  /// A month that is over: more came in than went out.
+  ///
+  /// In fr, this message translates to:
+  /// **'Économisé : {amount}'**
+  String monthSaved(String amount);
+
+  /// A month that is over: as much came in as went out.
+  ///
+  /// In fr, this message translates to:
+  /// **'À peu près à l’équilibre'**
+  String get monthEven;
+
+  /// A month that is over.
+  ///
+  /// In fr, this message translates to:
+  /// **'Il est sorti {amount} de plus qu’il n’est entré'**
+  String monthMoreOut(String amount);
+
+  /// A month that is over, with expenses only.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien n’est entré'**
+  String get monthNothingIn;
+
+  /// What came in during a month. Also in the legend of the bars.
+  ///
+  /// In fr, this message translates to:
+  /// **'Entrées'**
+  String get moneyIn;
+
+  /// What went out during a month. Also in the legend of the bars.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sorties'**
+  String get moneyOut;
+
+  /// Money in less money out.
+  ///
+  /// In fr, this message translates to:
+  /// **'Différence'**
+  String get monthDifference;
+
+  /// Under the money out, with its amount.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dont dépenses occasionnelles'**
+  String get monthOccasional;
+
+  /// A transfer to another currency, with its amount.
+  ///
+  /// In fr, this message translates to:
+  /// **'Parti vers vos comptes en {currency}'**
+  String monthWentTo(String currency);
+
+  /// A transfer from another currency, with its amount.
+  ///
+  /// In fr, this message translates to:
+  /// **'Venu de vos comptes en {currency}'**
+  String monthCameFrom(String currency);
+
+  /// Switch of the screen of a month.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sans les dépenses occasionnelles'**
+  String get monthWithout;
+
+  /// Beside each figure that leaves them out.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dépenses occasionnelles laissées de côté : {amount}'**
+  String monthLeftOut(String amount);
+
+  /// Under the figures of a month.
+  ///
+  /// In fr, this message translates to:
+  /// **'Remboursé, et déjà déduit des sorties : {amount}'**
+  String monthPaidBack(String amount);
+
+  /// Above the entries that came in.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un remboursement n’y compte que pour ce qui dépasse l’achat.'**
+  String get monthBeyond;
+
+  /// A month without an entry.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien n’est noté en {month}'**
+  String monthEmpty(String month);
+
+  /// A month whose entries are in no figure.
+  ///
+  /// In fr, this message translates to:
+  /// **'En {month}, il n’y a que des virements entre vos comptes, ou des remboursements. Ils ne sont ni une entrée ni une sortie.'**
+  String monthOnlyMoves(String month);
+
+  /// Above the bars.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mois par mois'**
+  String get monthByMonth;
+
+  /// In the list of the months, one without a figure.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien'**
+  String get monthNothing;
+
+  /// What a screen reader says of the two bars of a month.
+  ///
+  /// In fr, this message translates to:
+  /// **'{month} : entrées {moneyIn}, sorties {moneyOut}, différence {difference}'**
+  String monthSpoken(
+    String month,
+    String moneyIn,
+    String moneyOut,
+    String difference,
+  );
+
+  /// A list opened from a figure, once its last entry is gone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Plus aucune opération ici'**
+  String get monthNoEntry;
+
+  /// In the list, under an expense that is marked so.
+  ///
+  /// In fr, this message translates to:
+  /// **'occasionnel'**
+  String get occasional;
+
+  /// Mark on an expense: a repair, a wedding, a move.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dépense occasionnelle'**
+  String get occasionalExpense;
+
+  /// Section of the settings.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dépenses occasionnelles'**
+  String get settingsOccasional;
+
+  /// Switch of the settings.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les laisser hors du résultat du mois'**
+  String get settingsOccasionalOut;
+
+  /// Under that switch.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’écran du mois dit combien est laissé de côté, et peut les remettre.'**
+  String get settingsOccasionalNote;
+
+  /// The month that runs, without an entry until today. One can be dated later.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien pour l’instant en {month}'**
+  String monthEmptySoFar(String month);
+
+  /// Title of the list of the entries of a month whose amount nobody knows.
+  ///
+  /// In fr, this message translates to:
+  /// **'Opérations sans taux'**
+  String get monthWithoutRate;
 }
 
 class _AppLocalizationsDelegate

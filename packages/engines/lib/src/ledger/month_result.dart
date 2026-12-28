@@ -71,9 +71,12 @@ enum MonthVerdict { saved, aboutEven, moreOut, nothingCameIn }
 
 /// What came in, what went out, and what is left of it.
 final class MonthFigures {
-  const new(this.moneyIn, this.moneyOut);
+  const new(this.moneyIn, this.moneyOut, {this.isWhole = true});
 
   final Money moneyIn;
+
+  /// Whether every amount of the month is known.
+  final bool isWhole;
 
   /// Above zero. Below when more was given back than spent.
   final Money moneyOut;
@@ -84,7 +87,8 @@ final class MonthFigures {
   /// say.
   MonthVerdict? get verdict {
     if (moneyIn.isZero) {
-      return moneyOut.minor > 0 ? MonthVerdict.nothingCameIn : null;
+      // Something came in, perhaps, whose amount waits for a rate.
+      return moneyOut.minor > 0 && isWhole ? MonthVerdict.nothingCameIn : null;
     }
     final gap = BigInt.from(difference.minor);
     final isEven =
@@ -122,6 +126,16 @@ final class MonthFigure {
   /// The money out of a view that leaves the occasional expenses out.
   final bool isWithoutOccasional;
 
+  /// The same figure, up to another last day.
+  MonthFigure upTo(Day until) => MonthFigure(
+    month: month,
+    until: until,
+    currency: currency,
+    side: side,
+    other: other,
+    isWithoutOccasional: isWithoutOccasional,
+  );
+
   Object get _all => (
     month, until, currency.code, side, other?.code, isWithoutOccasional, //
   );
@@ -143,11 +157,12 @@ final class MonthResult {
     required this.currency,
     required this.all,
     required this.occasional,
+    required this.occasionalPaidBack,
     required this.paidBack,
     required this.beyond,
     required this.wentTo,
     required this.cameFrom,
-    required this.estimated,
+    required this._estimated,
     required this._ids,
   });
 
@@ -157,6 +172,9 @@ final class MonthResult {
 
   /// How much of the money out was occasional.
   final Money occasional;
+
+  /// The part of [paidBack] that came back for occasional expenses.
+  final Money occasionalPaidBack;
 
   /// What came back for the purchases of the month: the money out is already
   /// without it.
@@ -169,14 +187,35 @@ final class MonthResult {
   final List<MonthMoved> wentTo;
   final List<MonthMoved> cameFrom;
 
-  /// How many entries may still move with a rate.
-  final int estimated;
+  final Set<String> _estimated;
 
   final Map<MonthSide, Set<String>> _ids;
 
   /// The figures as they would be without the occasional expenses.
-  MonthFigures get withoutOccasional =>
-      MonthFigures(all.moneyIn, all.moneyOut - occasional);
+  MonthFigures get withoutOccasional => MonthFigures(
+    all.moneyIn,
+    all.moneyOut - occasional,
+    isWhole: all.isWhole,
+  );
+
+  /// How many entries may still move with a rate.
+  int get estimated => _estimated.length;
+
+  /// Whether an expense of the month is occasional, even one that came back
+  /// whole and counts for nothing.
+  bool get hasOccasional => _idsOf(MonthSide.occasional, null).isNotEmpty;
+
+  /// What was taken off the money out of one view.
+  Money paidBackIn({required bool isWithoutOccasional}) =>
+      isWithoutOccasional ? paidBack - occasionalPaidBack : paidBack;
+
+  /// How many entries of one view may still move with a rate.
+  int estimatedIn({required bool isWithoutOccasional}) => isWithoutOccasional
+      ? _estimated
+            .difference(_idsOf(MonthSide.occasional, null))
+            .union(_estimated.intersection(_idsOf(MonthSide.moneyIn, null)))
+            .length
+      : estimated;
 
   /// How many entries have no known amount, and are in no figure.
   int get unknown => _ids[MonthSide.unknown]?.length ?? 0;
@@ -237,6 +276,7 @@ final class _Sums {
   late Money _in = _none;
   late Money _out = _none;
   late Money _occasional = _none;
+  late Money _occasionalBack = _none;
   late Money _paidBack = _none;
   late Money _beyond = _none;
   final _ids = <MonthSide, Set<String>>{};
@@ -268,6 +308,7 @@ final class _Sums {
           _behind(MonthSide.moneyOut, entry.id);
           if (entry.isOccasional) {
             _occasional -= cost[index];
+            _occasionalBack += cost[index] - amount;
             _behind(MonthSide.occasional, entry.id);
           }
         case CategoryKind.transfer:
@@ -306,13 +347,18 @@ final class _Sums {
   MonthResult of(Month month) => MonthResult._(
     month: month,
     currency: _currency,
-    all: MonthFigures(_in, _out),
+    all: MonthFigures(
+      _in,
+      _out,
+      isWhole: _ids[MonthSide.unknown]?.isEmpty ?? true,
+    ),
     occasional: _occasional,
+    occasionalPaidBack: _occasionalBack,
     paidBack: _paidBack,
     beyond: _beyond,
     wentTo: _of(MonthSide.wentTo),
     cameFrom: _of(MonthSide.cameFrom),
-    estimated: _estimated.length,
+    estimated: _estimated,
     ids: _ids,
   );
 }

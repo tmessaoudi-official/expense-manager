@@ -20,6 +20,7 @@ class EntryListView extends ConsumerStatefulWidget {
     this.header,
     this.filter = const EntryFilter(),
     this.whenNoneFound,
+    this.showsTotals = true,
     super.key,
   });
 
@@ -32,6 +33,10 @@ class EntryListView extends ConsumerStatefulWidget {
 
   /// Under the header when the [filter] finds nothing: it goes with one.
   final Widget? whenNoneFound;
+
+  /// Whether what the [filter] finds is added up. What a figure of a month
+  /// opens is not: a repayment lowers it, and is not in the list.
+  final bool showsTotals;
 
   @override
   ConsumerState<EntryListView> createState() => _EntryListViewState();
@@ -102,7 +107,8 @@ class _EntryListViewState extends ConsumerState<EntryListView> {
     final today = ref.watch(todayProvider);
     final rows = <Object>[
       ?widget.header,
-      if (_found case final found? when found.count > 0) FoundSummary(found),
+      if (_found case final found? when found.count > 0)
+        FoundSummary(found, showsTotals: widget.showsTotals),
     ];
     for (final (index, entry) in entries.indexed) {
       if (index == 0 || entries[index - 1].day != entry.day) {
@@ -175,9 +181,10 @@ class _EntryListViewState extends ConsumerState<EntryListView> {
 
 /// How many entries a search found, and what they come to in each currency.
 class FoundSummary extends StatelessWidget {
-  const new(this.found, {super.key});
+  const new(this.found, {this.showsTotals = true, super.key});
 
   final Found found;
+  final bool showsTotals;
 
   @override
   Widget build(BuildContext context) {
@@ -199,15 +206,17 @@ class FoundSummary extends StatelessWidget {
             liveRegion: true,
             child: Text(texts.foundCount(found.count)),
           ),
-          Wrap(
-            spacing: 24,
-            children: [
-              for (final one in found.totals)
-                MoneyText(one.total, withSign: true, style: style),
-            ],
-          ),
-          if (estimated > 0) Text(texts.holdsEstimates(estimated)),
-          if (unconverted > 0) Text(texts.holdsUnconverted(unconverted)),
+          if (showsTotals) ...[
+            Wrap(
+              spacing: 24,
+              children: [
+                for (final one in found.totals)
+                  MoneyText(one.total, withSign: true, style: style),
+              ],
+            ),
+            if (estimated > 0) Text(texts.holdsEstimates(estimated)),
+            if (unconverted > 0) Text(texts.holdsUnconverted(unconverted)),
+          ],
         ],
       ),
     );
@@ -299,6 +308,7 @@ class EntryTile extends ConsumerWidget {
               context.money(foreign.original.abs()),
             if (isWaiting) texts.unconverted,
             if (foreign?.status == FxStatus.estimated) texts.estimated,
+            if (entry.isOccasional) texts.occasional,
           ],
           amount,
           !amount.isNegative,

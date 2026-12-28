@@ -1627,4 +1627,132 @@ class AppLocalizationsFr extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get monthTitle => 'Résultat du mois';
+
+  @override
+  String get monthEach => 'Résultat de chaque mois';
+
+  @override
+  String get monthPrevious => 'Mois précédent';
+
+  @override
+  String get monthNext => 'Mois suivant';
+
+  @override
+  String monthSoFar(String month) {
+    return '$month, jusqu’ici';
+  }
+
+  @override
+  String get monthSoFarLabel => 'Entrées moins sorties, jusqu’ici';
+
+  @override
+  String monthSaved(String amount) {
+    return 'Économisé : $amount';
+  }
+
+  @override
+  String get monthEven => 'À peu près à l’équilibre';
+
+  @override
+  String monthMoreOut(String amount) {
+    return 'Il est sorti $amount de plus qu’il n’est entré';
+  }
+
+  @override
+  String get monthNothingIn => 'Rien n’est entré';
+
+  @override
+  String get moneyIn => 'Entrées';
+
+  @override
+  String get moneyOut => 'Sorties';
+
+  @override
+  String get monthDifference => 'Différence';
+
+  @override
+  String get monthOccasional => 'Dont dépenses occasionnelles';
+
+  @override
+  String monthWentTo(String currency) {
+    return 'Parti vers vos comptes en $currency';
+  }
+
+  @override
+  String monthCameFrom(String currency) {
+    return 'Venu de vos comptes en $currency';
+  }
+
+  @override
+  String get monthWithout => 'Sans les dépenses occasionnelles';
+
+  @override
+  String monthLeftOut(String amount) {
+    return 'Dépenses occasionnelles laissées de côté : $amount';
+  }
+
+  @override
+  String monthPaidBack(String amount) {
+    return 'Remboursé, et déjà déduit des sorties : $amount';
+  }
+
+  @override
+  String get monthBeyond =>
+      'Un remboursement n’y compte que pour ce qui dépasse l’achat.';
+
+  @override
+  String monthEmpty(String month) {
+    return 'Rien n’est noté en $month';
+  }
+
+  @override
+  String monthOnlyMoves(String month) {
+    return 'En $month, il n’y a que des virements entre vos comptes, ou des remboursements. Ils ne sont ni une entrée ni une sortie.';
+  }
+
+  @override
+  String get monthByMonth => 'Mois par mois';
+
+  @override
+  String get monthNothing => 'Rien';
+
+  @override
+  String monthSpoken(
+    String month,
+    String moneyIn,
+    String moneyOut,
+    String difference,
+  ) {
+    return '$month : entrées $moneyIn, sorties $moneyOut, différence $difference';
+  }
+
+  @override
+  String get monthNoEntry => 'Plus aucune opération ici';
+
+  @override
+  String get occasional => 'occasionnel';
+
+  @override
+  String get occasionalExpense => 'Dépense occasionnelle';
+
+  @override
+  String get settingsOccasional => 'Dépenses occasionnelles';
+
+  @override
+  String get settingsOccasionalOut => 'Les laisser hors du résultat du mois';
+
+  @override
+  String get settingsOccasionalNote =>
+      'L’écran du mois dit combien est laissé de côté, et peut les remettre.';
+
+  @override
+  String monthEmptySoFar(String month) {
+    return 'Rien pour l’instant en $month';
+  }
+
+  @override
+  String get monthWithoutRate => 'Opérations sans taux';
 }

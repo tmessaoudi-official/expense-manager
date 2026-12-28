@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:expense_manager/l10n/app_localizations.dart';
 import 'package:expense_manager/ledger/health.dart';
 import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/ledger/months.dart';
 import 'package:expense_manager/start/language.dart';
 import 'package:expense_manager/ui/accounts/accounts_screen.dart';
 import 'package:expense_manager/ui/categories/categories_screen.dart';
@@ -74,6 +75,17 @@ class SettingsScreen extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
               child: WholeWords(texts.keptProposals(kept, all)),
             ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: FormTitle(texts.settingsOccasional),
+          ),
+          SwitchListTile(
+            title: Text(texts.settingsOccasionalOut),
+            subtitle: Text(texts.settingsOccasionalNote),
+            value: ref.watch(leavesOccasionalOutProvider),
+            onChanged: (isOn) =>
+                tryToSave(context, () => leaveOccasionalOut(ref, isOn: isOn)),
+          ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: FormTitle(texts.settingsLanguage),

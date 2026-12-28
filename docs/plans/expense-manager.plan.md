@@ -240,6 +240,10 @@
 - [2026-12-28 17:58] AGREED: Cloud readiness is fixed on the PC, then proven by one short cloud session that runs the full checks, before feature work starts there.
 - [2026-12-28 17:59] AGREED: GitHub protects master with signed commits only, no forced push, no deletion, and squash and rebase merges off; set up by Claude with the user's account. Known gap: what GitHub signs itself through its API. Alternatives: a key kept on the PC; no rule.
 - [2026-12-28 17:59] AGREED: After the cloud proof, the month's result (ENG-029) and then budgets (WPK-020) come first, ahead of the rest of the notebook; this changes the order of 2026-12-27 because the user finds the app too basic. Only test data goes in the app until backup and restore exist.
+- [2026-12-28 20:09] AGREED: The month's result (ENG-029, FOR-006) starts on the PC now, before the cloud proof session; this changes the order of 17:59 the same day.
+- [2026-12-28 22:50] ASSUMED (review): The switch "without occasional expenses" stands under the figures of the month, because the list of the year arrives after them and nothing may jump; basis: the 6C reviewer of 2026-12-28 agreed. Alternatives: above the figures.
+- [2026-12-28 22:50] ASSUMED (review): On the page of a month the difference opens nothing and its two halves do (FOR-006 acceptance 3 says so now), and a page opened from a figure says the figure, not the sum of the entries, which a repayment makes larger; basis: the same reviewer agreed, and asked that the user be told. Alternatives: a page with both lists.
+- [2026-12-28 22:50] ASSUMED (review): The months are listed by blocks of twelve counted back from the running one, a month with only transfers or repayments has its own sentence, and Home shows no line for a currency without a figure this month; basis: the same reviewer agreed. Alternatives: twelve months ending at the chosen one; a zero.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -346,6 +350,7 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 | 24 | WPK-014 File import and the duplicate guard | L | doing | f119dda | packages/engines/lib/src/imports/**, packages/store/** |
 | 25 | WPK-016 Categorisation, category words, starter list | L | doing | a6b30a0 | packages/engines/lib/src/categories/**, app/lib/ui/entry/** |
 | 26 | WPK-018 Trust core and export | L | doing | affbee2 | packages/engines/lib/src/ledger/ledger_check.dart, app/lib/** |
+| 27 | WPK-025 The result of each month, occasional expenses | L | doing | wip/month-result | packages/engines/lib/src/ledger/month_result.dart, packages/store/lib/src/repositories/month_repository.dart, app/lib/ui/month/** |
 <!-- /progress-block -->
 
 Rows 15 to 21 are built and their acceptance tests pass on the build server. Rows 22 to 26 are built in part: what
@@ -534,7 +539,7 @@ and moves the work to cloud sessions. In order:
    that the install takes longer than the kit allows (then it must go to the background), "exited 1" that `tool/setup` failed, and
    nothing at all that the environment was not built again. It ends with all of
    `tool/check code` green in the cloud, and says how long it took. A small change to propose to the user: "forget" learns from today (step 2 below).
-2. **The result of a month** (`LED-013`, `ENG-029`, from `WPK-025`), then **budgets and pace** (`WPK-020`). What of them waits for
+2. **The result of a month** (`LED-013`, `ENG-029`, from `WPK-025`): built on the PC on 2026-12-28, branch `wip/month-result`. Next: **budgets and pace** (`WPK-020`). What of them waits for
    the bills (`WPK-021`), the reminders (`WPK-022`) or typical values (`WPK-023`) is in the table of seams, 07 §1.2: a budget from
    payday to payday, the pace of a budget as a notification, occasional expenses out of usual spending, and the end of the month and of the year (`ENG-030`).
 3. Then the list of 2026-12-27 below, from its step 2. Until backup and restore exist (`WPK-018`), the user keeps test data only.
@@ -626,8 +631,8 @@ start without a key. Android 24 and 36 pass whole. Closing the app to start it a
 
 **Next steps, in order.** `WPK-013` in slices: search (`LED-009`), reconciling and counting cash (`LED-010`), and money
 expected back (`LED-011`) are built; coverage (`CAP-006`) waits for the figures of the file import, `WPK-014`, which is next.
-Acceptance 2 of `LED-011` is held by nobody yet: the app shows no spending by category. The first screen that does must leave
-out a repaid purchase and its repayment (`isAwaited` and `isIncoming` in `repayment_repository.dart`). Then the rest of milestone A in the order of 07 §2, one tested slice per commit, and a panel at each
+Acceptance 2 of `LED-011` is held by the result of a month (`ENG-029`, since 2026-12-28); the app shows no spending by category yet. The
+first screen that does must read what came back the same way (`paidBack` in `repayment_repository.dart`). Then the rest of milestone A in the order of 07 §2, one tested slice per commit, and a panel at each
 milestone end; the first one also reads the statement page and the three rules of 2026-12-23 22:42. On that page, look
 whether the difference is in view above the button at text size 2.0: on the page of a count it was not.
 

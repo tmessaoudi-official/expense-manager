@@ -764,6 +764,29 @@ void main() {
     });
   });
 
+  test('an occasional expense is kept, drafted, and not copied (LED-013)', () {
+    final form = EntryForm(
+      kind: EntryKind.expense,
+      amount: typed(4500),
+      accountId: 'courant',
+      isOccasional: true,
+    );
+    final spent = entryOf(form) as Payment;
+    expect(spent.isOccasional, isTrue);
+    expect(EntryForm.of(spent).isOccasional, isTrue);
+    expect(
+      EntryForm.read(form.toDraft(today: today), today: today)!.isOccasional,
+      isTrue,
+    );
+    expect(form.duplicate().isOccasional, isFalse);
+    final income = form.withKind(
+      EntryKind.income,
+      incomeCategories: const {},
+      account: accounts['courant']!,
+    );
+    expect(income.isOccasional, isFalse);
+  });
+
   test('what is expected back is kept, drafted, and not copied (LED-011)', () {
     final form = EntryForm(
       kind: EntryKind.expense,
@@ -782,6 +805,7 @@ void main() {
     const empty = EntryForm(kind: EntryKind.expense);
     expect(empty.isEmpty, isTrue);
     expect(empty.copyWith(isExpectedBack: true).isEmpty, isFalse);
+    expect(empty.copyWith(isOccasional: true).isEmpty, isFalse);
 
     final income = form.withKind(
       EntryKind.income,

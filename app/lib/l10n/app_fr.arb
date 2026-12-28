@@ -2298,5 +2298,201 @@
         "type": "int"
       }
     }
+  },
+  "monthTitle": "Résultat du mois",
+  "@monthTitle": {
+    "description": "Title of the screen of a month."
+  },
+  "monthEach": "Résultat de chaque mois",
+  "@monthEach": {
+    "description": "Line of the Plan tab that opens it."
+  },
+  "monthPrevious": "Mois précédent",
+  "@monthPrevious": {
+    "description": "Button with an arrow."
+  },
+  "monthNext": "Mois suivant",
+  "@monthNext": {
+    "description": "Button with an arrow."
+  },
+  "monthSoFar": "{month}, jusqu’ici",
+  "@monthSoFar": {
+    "description": "At home, beside money in less money out of the month that runs.",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "monthSoFarLabel": "Entrées moins sorties, jusqu’ici",
+  "@monthSoFarLabel": {
+    "description": "Above the difference of the month that runs."
+  },
+  "monthSaved": "Économisé : {amount}",
+  "@monthSaved": {
+    "description": "A month that is over: more came in than went out.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "monthEven": "À peu près à l’équilibre",
+  "@monthEven": {
+    "description": "A month that is over: as much came in as went out."
+  },
+  "monthMoreOut": "Il est sorti {amount} de plus qu’il n’est entré",
+  "@monthMoreOut": {
+    "description": "A month that is over.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "monthNothingIn": "Rien n’est entré",
+  "@monthNothingIn": {
+    "description": "A month that is over, with expenses only."
+  },
+  "moneyIn": "Entrées",
+  "@moneyIn": {
+    "description": "What came in during a month. Also in the legend of the bars."
+  },
+  "moneyOut": "Sorties",
+  "@moneyOut": {
+    "description": "What went out during a month. Also in the legend of the bars."
+  },
+  "monthDifference": "Différence",
+  "@monthDifference": {
+    "description": "Money in less money out."
+  },
+  "monthOccasional": "Dont dépenses occasionnelles",
+  "@monthOccasional": {
+    "description": "Under the money out, with its amount."
+  },
+  "monthWentTo": "Parti vers vos comptes en {currency}",
+  "@monthWentTo": {
+    "description": "A transfer to another currency, with its amount.",
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "monthCameFrom": "Venu de vos comptes en {currency}",
+  "@monthCameFrom": {
+    "description": "A transfer from another currency, with its amount.",
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "monthWithout": "Sans les dépenses occasionnelles",
+  "@monthWithout": {
+    "description": "Switch of the screen of a month."
+  },
+  "monthLeftOut": "Dépenses occasionnelles laissées de côté : {amount}",
+  "@monthLeftOut": {
+    "description": "Beside each figure that leaves them out.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "monthPaidBack": "Remboursé, et déjà déduit des sorties : {amount}",
+  "@monthPaidBack": {
+    "description": "Under the figures of a month.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "monthBeyond": "Un remboursement n’y compte que pour ce qui dépasse l’achat.",
+  "@monthBeyond": {
+    "description": "Above the entries that came in."
+  },
+  "monthEmpty": "Rien n’est noté en {month}",
+  "@monthEmpty": {
+    "description": "A month without an entry.",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "monthOnlyMoves": "En {month}, il n’y a que des virements entre vos comptes, ou des remboursements. Ils ne sont ni une entrée ni une sortie.",
+  "@monthOnlyMoves": {
+    "description": "A month whose entries are in no figure.",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "monthByMonth": "Mois par mois",
+  "@monthByMonth": {
+    "description": "Above the bars."
+  },
+  "monthNothing": "Rien",
+  "@monthNothing": {
+    "description": "In the list of the months, one without a figure."
+  },
+  "monthSpoken": "{month} : entrées {moneyIn}, sorties {moneyOut}, différence {difference}",
+  "@monthSpoken": {
+    "description": "What a screen reader says of the two bars of a month.",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "moneyIn": {
+        "type": "String"
+      },
+      "moneyOut": {
+        "type": "String"
+      },
+      "difference": {
+        "type": "String"
+      }
+    }
+  },
+  "monthNoEntry": "Plus aucune opération ici",
+  "@monthNoEntry": {
+    "description": "A list opened from a figure, once its last entry is gone."
+  },
+  "occasional": "occasionnel",
+  "@occasional": {
+    "description": "In the list, under an expense that is marked so."
+  },
+  "occasionalExpense": "Dépense occasionnelle",
+  "@occasionalExpense": {
+    "description": "Mark on an expense: a repair, a wedding, a move."
+  },
+  "settingsOccasional": "Dépenses occasionnelles",
+  "@settingsOccasional": {
+    "description": "Section of the settings."
+  },
+  "settingsOccasionalOut": "Les laisser hors du résultat du mois",
+  "@settingsOccasionalOut": {
+    "description": "Switch of the settings."
+  },
+  "settingsOccasionalNote": "L’écran du mois dit combien est laissé de côté, et peut les remettre.",
+  "@settingsOccasionalNote": {
+    "description": "Under that switch."
+  },
+  "monthEmptySoFar": "Rien pour l’instant en {month}",
+  "@monthEmptySoFar": {
+    "description": "The month that runs, without an entry until today. One can be dated later.",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "monthWithoutRate": "Opérations sans taux",
+  "@monthWithoutRate": {
+    "description": "Title of the list of the entries of a month whose amount nobody knows."
   }
 }

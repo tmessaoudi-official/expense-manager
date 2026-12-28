@@ -268,7 +268,8 @@ later are at feature level: a title, a phase and a short description.
      (`ENG-011`), off at first. A report has its own switch too, which changes that view only.
   2. The mark never changes a balance or the result of a month (`FOR-006`).
   3. A figure that leaves occasional expenses out says so, with how much it left out.
-  4. Only money that left can be marked, and never a leg of a transfer.
+  4. Only money that left can be marked, and never a leg of a transfer. A fee has no mark of its own: it follows what it
+     was taken for.
 - **Source:** DCN-030
 
 ### LED-012 — Attachments
@@ -882,7 +883,7 @@ later are at feature level: a title, a phase and a short description.
 - **Acceptance:**
   1. Every test vector of `ENG-029` passes.
   2. The month that is not over says "so far" and gets no verdict.
-  3. Each figure opens its entries.
+  3. Each figure opens its entries, under the figure itself. The difference opens through its two halves.
   4. Transfers between own accounts are in none of the figures; what left for another currency is said apart.
 - **Source:** DCN-030
 

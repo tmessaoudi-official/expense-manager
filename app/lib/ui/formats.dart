@@ -71,6 +71,18 @@ extension Formats on BuildContext {
         : DateFormat.yMMMd(language).format(date);
   }
 
+  /// "décembre 2026", to stand in the middle of a sentence.
+  String monthInside(Month month) =>
+      DateFormat.yMMMM(language).format(DateTime(month.year, month.month));
+
+  /// The same at the start of a line.
+  String month(Month month) => toBeginningOfSentenceCase(monthInside(month));
+
+  /// "Décembre", for the month that runs.
+  String monthName(Month month) => toBeginningOfSentenceCase(
+    DateFormat.MMMM(language).format(DateTime(month.year, month.month)),
+  );
+
   /// A number that is not an amount of money, with the point of the language.
   String number(Decimal value) => together(
     '$value'.replaceFirst(

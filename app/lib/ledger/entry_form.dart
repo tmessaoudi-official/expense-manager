@@ -159,6 +159,7 @@ final class EntryForm {
     this.tags = const {},
     this.country,
     this.isExpectedBack = false,
+    this.isOccasional = false,
     this.link,
     this.repaid = const {},
     this.saved,
@@ -213,6 +214,7 @@ final class EntryForm {
     note: entry.note ?? '',
     tags: entry.tags,
     isExpectedBack: entry.isExpectedBack,
+    isOccasional: entry.isOccasional,
     saved: entry,
   );
 
@@ -253,6 +255,7 @@ final class EntryForm {
         country: json['country'] as String?,
         tags: {...(json['tags']! as List).cast<String>()},
         isExpectedBack: json['back'] == true,
+        isOccasional: json['occasional'] == true,
         link: switch (json['repays']) {
           final String id => (id: id),
           _ => null,
@@ -323,6 +326,9 @@ final class EntryForm {
   /// The user expects the money of this purchase back (`LED-011`).
   final bool isExpectedBack;
 
+  /// The user calls this expense occasional (`LED-013`).
+  final bool isOccasional;
+
   /// Null while the user said nothing: it is linked as it was.
   final RepaymentLink? link;
 
@@ -345,6 +351,7 @@ final class EntryForm {
       note.trim().isEmpty &&
       country == null &&
       !isExpectedBack &&
+      !isOccasional &&
       link == null &&
       tags.isEmpty;
 
@@ -377,6 +384,7 @@ final class EntryForm {
     'country': country,
     'tags': [...tags],
     'back': isExpectedBack,
+    'occasional': isOccasional,
     'repays': link?.id,
   });
 
@@ -539,6 +547,7 @@ final class EntryForm {
       note: note,
       tags: tags,
       isExpectedBack: isExpectedBack,
+      isOccasional: isOccasional,
       rawText: before?.rawText,
       occurredAt: before == null
           ? (day == today ? now.toUtc() : null)
@@ -660,6 +669,7 @@ final class EntryForm {
                   ))
             .copyWith(
               isExpectedBack: false,
+              isOccasional: false,
               link: () => null,
               repaid: const {},
             );
@@ -767,6 +777,7 @@ final class EntryForm {
     Set<String>? tags,
     String? Function()? country,
     bool? isExpectedBack,
+    bool? isOccasional,
     RepaymentLink? Function()? link,
     Map<String, bool>? repaid,
   }) => EntryForm(
@@ -788,6 +799,7 @@ final class EntryForm {
     tags: tags ?? this.tags,
     country: country == null ? this.country : country(),
     isExpectedBack: isExpectedBack ?? this.isExpectedBack,
+    isOccasional: isOccasional ?? this.isOccasional,
     link: link == null ? this.link : link(),
     repaid: repaid ?? this.repaid,
     saved: saved,

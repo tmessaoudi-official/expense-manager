@@ -1623,4 +1623,133 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get monthTitle => 'Result of the month';
+
+  @override
+  String get monthEach => 'Result of each month';
+
+  @override
+  String get monthPrevious => 'Previous month';
+
+  @override
+  String get monthNext => 'Next month';
+
+  @override
+  String monthSoFar(String month) {
+    return '$month so far';
+  }
+
+  @override
+  String get monthSoFarLabel => 'Money in less money out, so far';
+
+  @override
+  String monthSaved(String amount) {
+    return 'Saved: $amount';
+  }
+
+  @override
+  String get monthEven => 'About even';
+
+  @override
+  String monthMoreOut(String amount) {
+    return '$amount more went out than came in';
+  }
+
+  @override
+  String get monthNothingIn => 'Nothing came in';
+
+  @override
+  String get moneyIn => 'Money in';
+
+  @override
+  String get moneyOut => 'Money out';
+
+  @override
+  String get monthDifference => 'Difference';
+
+  @override
+  String get monthOccasional => 'Of which occasional';
+
+  @override
+  String monthWentTo(String currency) {
+    return 'Moved to your accounts in $currency';
+  }
+
+  @override
+  String monthCameFrom(String currency) {
+    return 'Came from your accounts in $currency';
+  }
+
+  @override
+  String get monthWithout => 'Without occasional expenses';
+
+  @override
+  String monthLeftOut(String amount) {
+    return 'Occasional expenses left out: $amount';
+  }
+
+  @override
+  String monthPaidBack(String amount) {
+    return 'Paid back, and already taken off the money out: $amount';
+  }
+
+  @override
+  String get monthBeyond =>
+      'A repayment counts here only for what goes beyond the purchase.';
+
+  @override
+  String monthEmpty(String month) {
+    return 'Nothing recorded in $month';
+  }
+
+  @override
+  String monthOnlyMoves(String month) {
+    return 'In $month there are only transfers between your accounts, or repayments. They are neither money in nor money out.';
+  }
+
+  @override
+  String get monthByMonth => 'Month by month';
+
+  @override
+  String get monthNothing => 'Nothing';
+
+  @override
+  String monthSpoken(
+    String month,
+    String moneyIn,
+    String moneyOut,
+    String difference,
+  ) {
+    return '$month: money in $moneyIn, money out $moneyOut, difference $difference';
+  }
+
+  @override
+  String get monthNoEntry => 'No transaction here any more';
+
+  @override
+  String get occasional => 'occasional';
+
+  @override
+  String get occasionalExpense => 'Occasional expense';
+
+  @override
+  String get settingsOccasional => 'Occasional expenses';
+
+  @override
+  String get settingsOccasionalOut =>
+      'Leave them out of the result of the month';
+
+  @override
+  String get settingsOccasionalNote =>
+      'The screen of the month says how much is left out, and can put it back.';
+
+  @override
+  String monthEmptySoFar(String month) {
+    return 'Nothing so far in $month';
+  }
+
+  @override
+  String get monthWithoutRate => 'Transactions without a rate';
 }

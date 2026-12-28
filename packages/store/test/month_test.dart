@@ -411,6 +411,18 @@ void main() {
     expect(months.of(_november).single.all.moneyOut, Money(900, _eur));
   });
 
+  test(
+    'the oldest entry is known, even outside the months asked for',
+    () async {
+      expect((await _results()).since, isNull);
+      final oldest = await _pay(-100, day: Day(2025, 3, 31));
+      await _pay(-100);
+      expect((await _results()).since, const Month(2025, 3));
+      await _store.entries.delete(oldest, _change());
+      expect((await _results()).since, _december);
+    },
+  );
+
   test('a deleted entry is in no month', () async {
     final id = await _pay(-100);
     await _store.entries.delete(id, _change());

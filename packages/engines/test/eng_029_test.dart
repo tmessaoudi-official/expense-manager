@@ -306,6 +306,37 @@ void main() {
     ]);
     expect(result!.occasional, _e(6000));
     expect(result.withoutOccasional.moneyOut, _e(0));
+    // Nor was it taken off a figure that leaves the expense out.
+    expect(result.paidBack, _e(4000));
+    expect(result.occasionalPaidBack, _e(4000));
+    expect(result.paidBackIn(isWithoutOccasional: false), _e(4000));
+    expect(result.paidBackIn(isWithoutOccasional: true), _e(0));
+  });
+
+  test('one that came back whole is left out all the same', () {
+    final result = _of([
+      _entry(-500),
+      _entry(-10000, isOccasional: true, repaid: _repaid(10000, [10000])),
+    ]);
+    expect(result!.occasional, _e(0));
+    expect(result.hasOccasional, isTrue);
+    expect(_of([_entry(-500)])!.hasOccasional, isFalse);
+  });
+
+  test('an estimate that is left out is not said', () {
+    final result = _of([
+      _entry(-700, isEstimated: true),
+      _entry(-900, isEstimated: true, isOccasional: true),
+      // Its other part is still counted.
+      _entry(
+        0,
+        parts: [(-500, null), (200, CategoryKind.income)],
+        isEstimated: true,
+        isOccasional: true,
+      ),
+    ]);
+    expect(result!.estimatedIn(isWithoutOccasional: false), 3);
+    expect(result.estimatedIn(isWithoutOccasional: true), 2);
   });
 
   test('an amount nobody knows counts for nothing, and is said', () {
@@ -318,6 +349,28 @@ void main() {
     expect(_ids(result, MonthSide.unknown), {'taxi', 'dinars'});
     expect(_ids(result, MonthSide.occasional), isEmpty);
     expect(result!.estimated, 0);
+  });
+
+  test('nobody says that nothing came in while an amount waits', () {
+    MonthResult? spent({required bool isKnown}) =>
+        _of([_entry(-6420), _entry(0, isKnown: isKnown, isOccasional: true)]);
+    expect(spent(isKnown: true)!.all.verdict, MonthVerdict.nothingCameIn);
+    expect(spent(isKnown: false)!.all.verdict, isNull);
+    expect(spent(isKnown: false)!.withoutOccasional.verdict, isNull);
+  });
+
+  test('a figure up to another day is the same one otherwise', () {
+    final figure = MonthFigure(
+      month: _march,
+      until: Day(2027, 3, 9),
+      currency: _eur,
+      side: MonthSide.wentTo,
+      other: _tnd,
+      isWithoutOccasional: true,
+    );
+    expect(figure.upTo(Day(2027, 3, 9)), figure);
+    expect(figure.upTo(Day(2027, 3, 10)), isNot(figure));
+    expect(figure.upTo(Day(2027, 3, 10)).until, Day(2027, 3, 10));
   });
 
   test('what rests on an estimate is said', () {
