@@ -237,6 +237,9 @@
 - [2026-12-27 12:05] ASSUMED (review): Version 6 of the tables also takes the columns of the rulings of 27 December: is_occasional, is_zakat_counted and the sign convention direction_column - because no phone has version 6 yet, so one step does for all. Alternatives: a version for each feature.
 - [2026-12-27 14:48] ASSUMED (review): The question of a cash count compares with what was counted: nothing is asked when the account comes to it without a yes, when the entry left the counted days, or when a yes would put a later count off - because ENG-007 rule 5 says the balance stays the one that was counted, and two reviews showed a truthful yes making it wrong. Alternatives: ask at every entry dated before a count. (Replaced by the ruling of 15:37: a change never asks.)
 - [2026-12-27 15:37] AGREED: The question of a cash count is asked for new entries only: a changed entry never asks (LED-010 acceptance 5, ENG-007 rule 5).
+- [2026-12-28 17:58] AGREED: Cloud readiness is fixed on the PC, then proven by one short cloud session that runs the full checks, before feature work starts there.
+- [2026-12-28 17:59] AGREED: GitHub protects master with signed commits only, no forced push, no deletion, and squash and rebase merges off; set up by Claude with the user's account. Known gap: what GitHub signs itself through its API. Alternatives: a key kept on the PC; no rule.
+- [2026-12-28 17:59] AGREED: After the cloud proof, the month's result (ENG-029) and then budgets (WPK-020) come first, ahead of the rest of the notebook; this changes the order of 2026-12-27 because the user finds the app too basic. Only test data goes in the app until backup and restore exist.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -520,7 +523,20 @@ The round before the certificate of this step is still to run, on the statement 
 
 ### Handoff — resume here (written 2026-12-22, brought up to date 2026-12-23, cloud session)
 
-**Start here (written 2026-12-27, day).** The user tested the APK of `77df8cf` ("fluid, but very basic") and answered every open
+**Start here (written 2026-12-28).** The user tested the app again ("solid, but still very basic, nothing really calculated yet")
+and moves the work to cloud sessions. In order:
+
+1. **The proof session, in the cloud.** Before it, the user: selects `claude-code-setup` as the second repository of the
+   environment, pastes the current `cloud/setup-stub.sh` of the kit as its setup script, and lets the environment be built again,
+   because one that is kept from before never ran our hook. The session follows `cloud/FIRST-SESSION.md` of the kit, and also quotes from
+   `/tmp/ccs-setup.log` the line "expense-manager: Flutter is ready after ... s" and the line "cloud-setup: expense-manager done".
+   Without both, the hook did not run and the proof fails, even when `tool/setup` by hand works. It ends with all of
+   `tool/check code` green in the cloud, and says how long it took. A small change to propose to the user: "forget" learns from today (step 2 below).
+2. **The result of a month** (`LED-013`, `ENG-029`, from `WPK-025`), then **budgets and pace** (`WPK-020`). They need nothing that is not
+   built. `ENG-030` (end of the month and of the year) waits for the bills (`WPK-021`) and typical values (`ENG-016`).
+3. Then the list of 2026-12-27 below, from its step 2. Until backup and restore exist (`WPK-018`), the user keeps test data only.
+
+**State of 2026-12-27, day.** The user tested the APK of `77df8cf` ("fluid, but very basic") and answered every open
 question: the 24 AGREED entries of 2026-12-27 in the Decisions Log. A long run started at 10:26 and the user ended it about 13:00:
 "wrap up and stop". Step 1 is done; of step 2, several repayments are done on `master`.
 
@@ -542,12 +558,12 @@ In order:
 2. Apply the answers to what is built. DONE: several repayments, version 6 of the tables, the count of cash, coverage, a
    waiting purchase settled by the bank. Left: two rows already in the ledger proposed as one transfer, with a no that is remembered (`ENG-006` vector 7,
    `DeclinedTransfer`); such a transfer made two entries by hand; saving confirms a suggestion; the look at Save; "forget" learns from
-   today; the category offered to a refund; what was paid back in the search total; a column D or C; the Android 17 check.
+   today; the category offered to a refund; what was paid back in the search total; a column D or C. DONE 2026-12-28: the Android 17 check.
 3. The rest of `WPK-018` from slice 3 (restore, reminder, lock, export, delete everything), the import screens (`WPK-014` slice 4), the
    rest of the notebook without the user's files, then milestones B and C, Hijri dates and zakat.
 
-For the user when reached: the script for the signing key, the page of starter words, the steps for the GitHub rule on `master`. Their
-files are asked for one by one, only once they say so. The ASSUMED entries of earlier sessions stay to review.
+For the user when reached: the script for the signing key, the page of starter words. The GitHub rule on `master` is in place since
+2026-12-28 (ruleset 30723944; what it cannot refuse is in `CLAUDE.md`). Their files are asked for one by one, only once they say so. The ASSUMED entries of earlier sessions stay to review.
 
 **What exists.** The three packages of 06 §4. `packages/engines`: money, the currency table generated from CLDR,
 display (`FND-005`), the amount reader (`ENG-004`), conversion (`ENG-002`), balances (`ENG-001`), what an entry is and
@@ -565,8 +581,9 @@ and 16 and built for iPhone. Two rounds of review tried to break it: the audit a
 daily task in ten seconds (`ENG-013`, `NFR-006` acceptance 1). The message of `41d4e02` names `NFR-004` for `SET-004`.
 
 **What the build server proves at every change.** Formats, lint, the project's own checks, every test; a release for
-Android that starts on Android 7.0, 16 and 17 emulators, whose database is unreadable without its key, opens
-again after a restart, and leads to the recovery screen when the key is lost; and a build for iPhone.
+Android that starts on Android 7.0, 16 and 17 emulators, whose database is unreadable without its key and opens
+again after a restart; on 7.0 and 16 the daily task with the app closed, and the recovery screen when the key is lost; and a build
+for iPhone, when GitHub has a Mac free: on 27 and 28 December it had none, and nothing was built.
 
 **What nobody has proven.** Anything on a real phone: the stack proof holds on emulators only (`VER-001`). A migration
 on a phone: version 1, the trial's, is brought to version 2 in the tests, from an encrypted file, and nowhere else yet
@@ -595,13 +612,14 @@ table or column that is missing. Version 2 (cash counts) is in nobody's hands ye
 **With the user (since 2026-12-23).** They have the trial version (`.nokey`, invented data) for their Android 17 phone.
 Their remarks come first when they give some. The stop on building was lifted on 2026-12-25.
 
-**The start on Android 17 is red, by the emulator's fault.** On the build server its graphics driver stops whatever reads the
+**The start on Android 17 is checked in part, by the emulator's fault.** On the build server its graphics driver stops whatever reads the
 screen, on `!hasReadColorBufferDma`, whatever the image (`default` and `google_apis_ps16k` were tried); this PC does not show it
 with the same emulator, 37.3.10. Three readers were met one after the other: `screencap` (no picture is taken from 37 on),
 Android's compositor (told not to look since `275ca0e`, and it no longer dies), and now `system_server` itself, which keeps a
 picture of each app one leaves (`TaskSnapshotPersister`, run 51860966889, on 37.0 and 37.2). Seen before it stops: the app
 installs, starts twice, and its database is encrypted. Not seen on Android 17: the daily task with the app closed, and the
-start without a key. Android 24 and 36 pass whole. What to do is in "Needs input"; the script is not changed again before.
+start without a key. Android 24 and 36 pass whole. Since 2026-12-28 the check ends before the app is left and warns of what it did
+not see (ruled 2026-12-27); `test/start_on_emulator_test.dart` plays the script against a phone that pretends.
 
 **Next steps, in order.** `WPK-013` in slices: search (`LED-009`), reconciling and counting cash (`LED-010`), and money
 expected back (`LED-011`) are built; coverage (`CAP-006`) waits for the figures of the file import, `WPK-014`, which is next.
