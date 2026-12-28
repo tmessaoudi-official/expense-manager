@@ -526,14 +526,15 @@ The round before the certificate of this step is still to run, on the statement 
 **Start here (written 2026-12-28).** The user tested the app again ("solid, but still very basic, nothing really calculated yet")
 and moves the work to cloud sessions. In order:
 
-1. **The proof session, in the cloud.** Before it, the user: selects `claude-code-setup` as the second repository of the
-   environment, pastes the current `cloud/setup-stub.sh` of the kit as its setup script, and lets the environment be built again,
-   because one that is kept from before never ran our hook. The session follows `cloud/FIRST-SESSION.md` of the kit, and also quotes from
+1. **The proof session, in the cloud.** Before it, the user: selects the kit as the second repository of the
+   environment, and pastes the kit's current `cloud/setup-stub.sh` as its setup script with one comment line more, such as the date: an
+   environment is built again only when that text changes, or after about two days, and one kept from before never ran our hook. The session follows `cloud/FIRST-SESSION.md` of the kit, and also quotes from
    `/tmp/ccs-setup.log` the line "expense-manager: Flutter is ready after ... s" and the line "cloud-setup: expense-manager done".
    Without both, the hook did not run and the proof fails, even when `tool/setup` by hand works. It ends with all of
    `tool/check code` green in the cloud, and says how long it took. A small change to propose to the user: "forget" learns from today (step 2 below).
-2. **The result of a month** (`LED-013`, `ENG-029`, from `WPK-025`), then **budgets and pace** (`WPK-020`). They need nothing that is not
-   built. `ENG-030` (end of the month and of the year) waits for the bills (`WPK-021`) and typical values (`ENG-016`).
+2. **The result of a month** (`LED-013`, `ENG-029`, from `WPK-025`), then **budgets and pace** (`WPK-020`). What of them waits for
+   the bills (`WPK-021`) or typical values (`WPK-023`) is in the table of seams, 07 §1.2: a budget from payday to payday, occasional
+   expenses out of usual spending, and the end of the month and of the year (`ENG-030`).
 3. Then the list of 2026-12-27 below, from its step 2. Until backup and restore exist (`WPK-018`), the user keeps test data only.
 
 **State of 2026-12-27, day.** The user tested the APK of `77df8cf` ("fluid, but very basic") and answered every open
@@ -581,9 +582,9 @@ and 16 and built for iPhone. Two rounds of review tried to break it: the audit a
 daily task in ten seconds (`ENG-013`, `NFR-006` acceptance 1). The message of `41d4e02` names `NFR-004` for `SET-004`.
 
 **What the build server proves at every change.** Formats, lint, the project's own checks, every test; a release for
-Android that starts on Android 7.0, 16 and 17 emulators, whose database is unreadable without its key and opens
-again after a restart; on 7.0 and 16 the daily task with the app closed, and the recovery screen when the key is lost; and a build
-for iPhone, when GitHub has a Mac free: on 27 and 28 December it had none, and nothing was built.
+Android that starts on Android 7.0, 16 and 17 emulators, whose database is unreadable without its key; on 7.0 and 16 it opens again
+after a restart, runs its daily task with the app closed, and leads to the recovery screen when the key is lost. The build for iPhone
+runs when its own files change and each night on `master`, if GitHub has a Mac free: in the nights of 27 and 28 December it had none.
 
 **What nobody has proven.** Anything on a real phone: the stack proof holds on emulators only (`VER-001`). A migration
 on a phone: version 1, the trial's, is brought to version 2 in the tests, from an encrypted file, and nowhere else yet
@@ -618,8 +619,8 @@ with the same emulator, 37.3.10. Three readers were met one after the other: `sc
 Android's compositor (told not to look since `275ca0e`, and it no longer dies), and now `system_server` itself, which keeps a
 picture of each app one leaves (`TaskSnapshotPersister`, run 51860966889, on 37.0 and 37.2). Seen before it stops: the app
 installs, starts twice, and its database is encrypted. Not seen on Android 17: the daily task with the app closed, and the
-start without a key. Android 24 and 36 pass whole. Since 2026-12-28 the check ends before the app is left and warns of what it did
-not see (ruled 2026-12-27); `test/start_on_emulator_test.dart` plays the script against a phone that pretends.
+start without a key. Android 24 and 36 pass whole. Closing the app to start it again can set it off too (run
+52351319139, on 37.2). Since 2026-12-28 the check ends after the first start and warns of what it did not see (ruled 2026-12-27); `test/start_on_emulator_test.dart` plays the script against a phone that pretends.
 
 **Next steps, in order.** `WPK-013` in slices: search (`LED-009`), reconciling and counting cash (`LED-010`), and money
 expected back (`LED-011`) are built; coverage (`CAP-006`) waits for the figures of the file import, `WPK-014`, which is next.

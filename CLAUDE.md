@@ -41,13 +41,14 @@ Detected by `CLAUDE_CODE_REMOTE=true` with `HOME` resolving to `/root`. The kit'
   then read the file at `origin/master`), so the two sides never pick the same one.
 - Flutter: `.claude/cloud-setup.sh` installs it when the environment is made. Run `tool/setup` first all the same: it is short
   when Flutter is there, and repairs what is missing. Then `tool/check code` before every commit, as on the PC.
-- The session has no Android SDK, no emulator, no Mac and no `samples/`. The build server makes the Android and iPhone builds from
-  the pushed branch: `gh run list --branch <branch>`, then `gh run view <id>`. A red `check` is a fault to look at. Android 17 is
-  checked in part only, and its warning says what was left out. An iPhone run that "was not acquired by Runner" never got a Mac:
-  start it again (`gh run rerun <id>`), and claim nothing about the iPhone before it is green.
+- The session has no Android SDK, no emulator, no Mac and no `samples/`. The build server makes the Android build from every
+  pushed branch: `gh run list --branch <branch>`, then `gh run view <id>`. A red `check` is a fault to look at. Android 17 is
+  checked in part only, and its warning says what was left out. The iPhone build runs when `app/ios`, a pubspec, the lock or its own
+  tools change, and each night on `master`; for any other change that matters there: `gh workflow run iphone.yml --ref <branch>`. A run
+  that "was not acquired by Runner" never got a Mac: start it again (`gh run rerun <id>`), and claim nothing before it is green.
 - For the user's phone: the package `android-release-without-key` of a green run, on its page on GitHub, kept for 7 days.
-- GitHub refuses on `master` an unsigned commit, a forced push and a deletion, for everyone (since 2026-12-28; tried on a
-  branch of its own). It cannot refuse a commit that GitHub signs itself (its web page, its API, a tool that uses it), nor a push of
+- GitHub refuses on `master` an unsigned commit, a forced push and a deletion, for everyone (since 2026-12-28; the first and the
+  last were tried, on a branch of its own). It cannot refuse a commit that GitHub signs itself (its web page, its API, a tool that uses it), nor a push of
   commits the PC signed. Never use these: `master` moves from the PC only.
 - `var/` and `refs/recovery/*` exist only on the PC. The checker needs only `python3` 3.9+ (standard library).
 

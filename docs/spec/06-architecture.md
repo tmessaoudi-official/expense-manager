@@ -465,7 +465,7 @@ twice, a trip across time zones, a month with three paydays. So next to them run
 | Guards | The table below | Every change |
 | Household | §10.2: 400 days with a fixed seed on every change, 50 random seeds every night | Both |
 | Screens | Every screen in French, English and a right-to-left test locale with longer texts, on a 320-point phone, at normal and double text size: no overflow and no cut word. Contrast, tap sizes and spoken names in both themes. The list of screens is `app/test/ui/screens.dart` | Every change |
-| On an Android emulator | The release starts on Android 7.0, 16 and 17 with the system's own key storage; its database is unreadable without the key and opens again after a restart. On 7.0 and 16 the daily task runs with the app closed, and a lost key leads to the recovery screen; on 17 the emulator stops there, and the check says so: `tool/start_on_emulator` | Every push |
+| On an Android emulator | The release starts on Android 7.0, 16 and 17 with the system's own key storage; its database is unreadable without the key. On 7.0 and 16 it opens again after a restart, the daily task runs with the app closed, and a lost key leads to the recovery screen; on 17 the emulator stops there, and the check says so: `tool/start_on_emulator` | Every push |
 | On an Android phone | Encryption, reminders with the app closed, capture after a restart, restore of a backup | Before each milestone |
 | On an iPhone | `VER-008` and `VER-014` | After step 1 (`DCN-029`) |
 

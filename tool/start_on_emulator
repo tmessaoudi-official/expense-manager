@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs a package on an emulator, starts it, and checks the encrypted database with the phone's own key storage.
-# Keeps pictures of the screen, up to Android 16. From Android 17 on it stops after the second start.
+# Keeps pictures of the screen, up to Android 16. From Android 17 on it stops after the first start.
 # Usage: tool/start_on_emulator <api level, such as 24 or 37.2> <package file> <picture to write>
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/emulator.sh"
@@ -26,21 +26,22 @@ echo "The database starts with $first"
 # "SQLite format 3" in the clear: the file would open without a key.
 [ "$first" != 53514c69746520666f726d6174203300 ] || die "The database is not encrypted."
 
-# The key comes back from the phone's key storage, and opens the same file.
-start_and_expect "Add an account to see what you can spend."
-[ "$(header)" = "$first" ] || die "The second start made a new database."
-
-# Android 17 keeps a picture of the app one leaves, and that stops it on the build server (see tool/emulator.sh). So the
-# check ends before the app is left, and says what it did not see (user ruling 2026-12-27).
+# Android 17 keeps a picture of an app that is left or closed, and that stops it on the build server (see tool/emulator.sh):
+# most often at HOME, and once at the second start (run 52351319139). So the check ends while the app is still in front,
+# and says what it did not see (user ruling 2026-12-27).
 if ! $reads_screen; then
   sleep 5 # an app that shows its first page can still fall
   "$adb" shell pidof "$name" >/dev/null || die "The app is no longer running."
   no_crash
-  echo "$name starts twice on Android API level $level, and its data is encrypted"
-  echo "::warning::Android $level: not checked, because the emulator stops there: the daily task with the app closed," \
-    "the start without a key, and the pictures."
+  echo "$name starts on Android API level $level, and its data is encrypted"
+  echo "::warning::Android $level: not checked, because the emulator stops there: a second start, the daily task with the" \
+    "app closed, the start without a key, and the pictures."
   exit 0
 fi
+
+# The key comes back from the phone's key storage, and opens the same file.
+start_and_expect "Add an account to see what you can spend."
+[ "$(header)" = "$first" ] || die "The second start made a new database."
 
 # The daily task, with the app closed. The system would run it in a day, so the clock moves on and it is asked now.
 "$adb" shell input keyevent KEYCODE_HOME

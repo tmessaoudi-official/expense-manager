@@ -19,10 +19,13 @@ case "$*" in
   "shell getprop"*) echo "$LEVEL" ;;
   "exec-out cat "*ledger.db)
     if [ "$FAULT" = clear ]; then printf 'SQLite format 3\000and more'; else printf 'sixteen bytes or more of noise'; fi ;;
-  "shell cat /sdcard/screen.xml")
-    if [ "$FAULT" = blank ]; then echo "nothing"
-    elif [ -e keyless ]; then echo "Your data does not open"
-    else echo "Add an account to see what you can spend."; fi ;;
+  "shell uiautomator dump "*)
+    if [ "$FAULT" = stuck ] && [ "$(grep -c "am start" asked)" -gt 1 ]; then exit 1
+    elif [ "$FAULT" = blank ]; then echo "nothing" >screen
+    elif [ -e keyless ]; then echo "Your data does not open" >screen
+    else echo "Add an account to see what you can spend." >screen; fi ;;
+  "shell rm -f /sdcard/screen.xml") rm -f screen ;;
+  "shell cat /sdcard/screen.xml") cat screen ;;
   "shell rm -r "*shared_prefs) touch keyless ;;
   "shell pidof "*)
     if [ "$FAULT" = gone ] || [ -e killed ]; then exit 1; fi
@@ -84,6 +87,7 @@ void main() {
         'PHONE': '${folder.path}/phone',
         'LEVEL': level,
         'FAULT': fault,
+        'TMPDIR': folder.path,
       },
     );
     final asked = File('${folder.path}/phone/asked').readAsStringSync();
@@ -98,6 +102,7 @@ void main() {
     test('Android $level is asked everything', () {
       final (code, said, asked) = start(level);
       expect(code, 0, reason: said);
+      expect('am start'.allMatches(asked), hasLength(3));
       expect(asked, allOf(contains(leaves), contains(task)));
       expect(asked, contains(losesTheKey));
       expect(said, contains('The daily task ran with the app closed'));
@@ -106,10 +111,10 @@ void main() {
   }
 
   for (final level in ['37.0', '37.2']) {
-    test('Android $level stops before the app is left, and says so', () {
+    test('Android $level stops while the app is in front, and says so', () {
       final (code, said, asked) = start(level);
       expect(code, 0, reason: said);
-      expect('am start'.allMatches(asked), hasLength(2));
+      expect('am start'.allMatches(asked), hasLength(1));
       expect(asked, isNot(contains(leaves)));
       expect(asked, isNot(contains(losesTheKey)));
       final warning = RegExp('^::warning.*', multiLine: true).stringMatch(said);
@@ -117,6 +122,7 @@ void main() {
         warning,
         allOf(
           contains('Android $level'),
+          contains('second start'),
           contains('daily task'),
           contains('without a key'),
           contains('pictures'),
@@ -131,6 +137,13 @@ void main() {
     'clear': 'not encrypted',
     'blank': 'The screen never said',
   };
+  test('a second start whose screen cannot be read is red', () {
+    final (code, said, asked) = start('36', fault: 'stuck');
+    expect(code, isNot(0), reason: said);
+    expect('am start'.allMatches(asked), hasLength(2));
+    expect(said, contains('The screen never said'));
+  });
+
   for (final level in ['36', '37.2']) {
     faults.forEach((fault, words) {
       test('Android $level is red when the app is "$fault"', () {

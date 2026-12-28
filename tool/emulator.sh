@@ -98,6 +98,7 @@ crashes_in() {
 start_and_expect() {
   local words=$1
   "$adb" shell am force-stop "$name"
+  "$adb" shell rm -f /sdcard/screen.xml # or a view that cannot be read would pass for the one before
   "$adb" shell am start -W -n "$name/io.github.tmessaoudiofficial.expense_manager.MainActivity"
   for _ in $(seq 20); do
     "$adb" shell uiautomator dump /sdcard/screen.xml >/dev/null 2>&1 || true # it fails while the screen moves
@@ -105,7 +106,7 @@ start_and_expect() {
     sleep 3
   done
   picture_to "$picture"
-  "$adb" shell cat /sdcard/screen.xml
+  "$adb" shell cat /sdcard/screen.xml || true # there is none when no view could be read; what follows says so
   "$adb" logcat -d -v brief >logcat.txt
   die "The screen never said: $words"
 }

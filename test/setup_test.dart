@@ -42,6 +42,7 @@ void main() {
 case " $* " in
   *" clone "*)
     to=${!#}
+    [ ! -e "$to" ] || exit 128 # as Git does with a folder that holds something
     mkdir -p "$to/.git" "$to/bin"
     [ -z "${CUT:-}" ] || kill -9 "$PPID" $$
     printf '#!/bin/sh\necho "flutter $*"\n' >"$to/bin/flutter"
