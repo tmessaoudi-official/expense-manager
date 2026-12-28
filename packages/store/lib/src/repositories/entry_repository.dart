@@ -538,6 +538,7 @@ final class EntryRepository {
       feeOfId: row.feeOfId,
       country: row.jurisdictionOverride,
       isExpectedBack: row.isReimbursable,
+      isOccasional: row.isOccasional,
       foreign: typed == null
           ? null
           : ForeignAmount(
@@ -641,10 +642,9 @@ final class _Writer {
       throw const EntryRefused({EntryProblem.unknownCategory});
     }
     final foreign = entry.foreign;
-    final isExpectedBack =
-        entry.isExpectedBack &&
-        entry.feeOfId == null &&
-        (foreign?.original ?? entry.amount).isNegative;
+    // What the user says of a purchase holds for no other money.
+    final isPurchase =
+        entry.feeOfId == null && (foreign?.original ?? entry.amount).isNegative;
     final yardstick = foreign == null
         ? null
         : await _yardstick(
@@ -669,7 +669,8 @@ final class _Writer {
       fxRate: Value(foreign?.rate?.toString()),
       fxRateDate: Value(foreign?.rateDay),
       referenceRateId: Value(yardstick),
-      isReimbursable: Value(isExpectedBack),
+      isReimbursable: Value(entry.isExpectedBack && isPurchase),
+      isOccasional: Value(entry.isOccasional && isPurchase),
     );
     final id = entry.id ?? _change.newId();
     if (entry.id == null) {

@@ -232,6 +232,7 @@ void main() {
     expect((await Store(other).settings.watchAll().first).keys, {
       SettingKey.language,
       SettingKey.accountsCombined,
+      SettingKey.occasionalOut,
       SettingKey.lastAccount,
       SettingKey.lastCurrency,
     });

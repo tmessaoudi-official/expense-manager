@@ -10,6 +10,7 @@ import 'package:store/src/repositories/health_repository.dart';
 import 'package:store/src/repositories/identity_repository.dart';
 import 'package:store/src/repositories/import_profile_repository.dart';
 import 'package:store/src/repositories/import_repository.dart';
+import 'package:store/src/repositories/month_repository.dart';
 import 'package:store/src/repositories/payee_repository.dart';
 import 'package:store/src/repositories/rate_repository.dart';
 import 'package:store/src/repositories/repayment_repository.dart';
@@ -33,6 +34,7 @@ final class Store {
   late final TagRepository tags = TagRepository(_db);
   late final EntryRepository entries = EntryRepository(_db);
   late final RepaymentRepository repayments = RepaymentRepository(_db);
+  late final MonthRepository months = MonthRepository(_db);
   late final ImportRepository imports = ImportRepository(_db);
   late final ImportProfileRepository profiles = ImportProfileRepository(_db);
   late final RateRepository rates = RateRepository(_db);

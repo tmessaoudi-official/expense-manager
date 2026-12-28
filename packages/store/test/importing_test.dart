@@ -62,6 +62,7 @@ Payment _typed(
   Set<String> tags = const {},
   List<Fee> fees = const [],
   bool isExpectedBack = false,
+  bool isOccasional = false,
 }) => Payment(
   id: id,
   accountId: _bank,
@@ -75,6 +76,7 @@ Payment _typed(
   tags: tags,
   fees: fees,
   isExpectedBack: isExpectedBack,
+  isOccasional: isOccasional,
 );
 
 Future<String> _save(Entry entry, {bool evenReconciled = false}) async =>
@@ -1266,6 +1268,8 @@ void main() {
           fees: [Fee(accountId: _bank, amount: _money(1))],
         ),
         _typed(3, -20000, 'B', isExpectedBack: true),
+        // A leg of a transfer is no expense: the mark would be lost.
+        _typed(3, -20000, 'E', isOccasional: true),
       ];
 
       Future<String?> peer(List<StatementLine> lines, String account) async {

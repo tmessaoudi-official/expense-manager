@@ -276,7 +276,7 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   8. Two rows in two of the user's own accounts with opposite amounts in the same currency within 3 days are
      proposed as one transfer. An ATM withdrawal is proposed as a transfer to a cash account, never as an expense.
      A row is proposed when a transfer can hold all it has: none with a fee, with an amount in another currency,
-     expected back, or in a repayment, and none that a count of the cash wrote. The transfer keeps the note and the
+     expected back, occasional, or in a repayment, and none that a count of the cash wrote. The transfer keeps the note and the
      tags of the row that was there; the splits and the payees of the two are put aside. Two rows that are both in the
      ledger already are proposed the same way, in "to confirm", when neither is history. A no is kept in
      `DeclinedTransfer`. The user can make such a transfer two entries again: each gets back what was put aside.
@@ -1217,18 +1217,25 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
 - **Outputs:** money in, money out, the difference, a verdict, how much of it was occasional, what left for or came from
   another currency, and how many entries have no known amount.
 - **Rules:**
-  1. Money in = parts in an income category, and parts of money that came in without a category.
+  1. Money in = parts in an income category, and parts of money that came in without a category. The category
+     "uncategorised" is none.
   2. Money out = parts in an expense category, and parts of money that left without a category. A refund lowers it, and
      so does what was paid back, on the day of the purchase. When refunds pass the expenses, money out is below zero and
-     is shown so.
+     is shown so. What came back beyond the purchase is money in, in the currency of the purchase, on the day of the last
+     repayment whose amount is known.
   3. The legs of a transfer are in neither. For a transfer between two currencies the leg of this currency is shown apart,
      as "went to" or "came from" the other one. Fees are money out.
   4. Difference = money in − money out.
   5. Verdict, for a month that is over: `about even` when the difference is within 2 % of money in, the limit included;
      otherwise `saved` or `more out than in`. With no money in: `nothing came in` when something went out, and none when
      nothing did. The month that runs says "so far".
-  6. Occasional expenses are in every figure, and their sum is said (`LED-013`).
-  7. A purchase without a rate has no known amount: it counts for nothing, and the result says how many there are.
+  6. Occasional expenses are in every figure, and their sum is said (`LED-013`). A fee is occasional when what it was
+     taken for is.
+  7. A purchase without a rate has no known amount: it counts for nothing, and the result says how many there are. A
+     repayment without a rate is one of them, in the month and the currency of its purchase. The result also says how
+     many amounts it counts that are estimated.
+  8. Nothing dated after today counts, repayments included. An entry from before the opening day of its account counts:
+     it happened, though no balance holds it.
 - **Test vectors:**
   1. In 2 000,00; out 1 700,00 → +300,00, `saved`.
   2. In 2 000,00; out 1 960,00 → +40,00, exactly 2 %, `about even`; out 1 959,99 → `saved`; out 2 040,01 → `more out

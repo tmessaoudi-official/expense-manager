@@ -1033,6 +1033,7 @@ final class ImportRepository {
                 row.feeOfId == null &&
                 row.fxStatus == FxStatus.none &&
                 !row.isReimbursable &&
+                !row.isOccasional &&
                 !found.read<bool>('is_needed'),
             isFixed:
                 row.transferPeerId != null ||

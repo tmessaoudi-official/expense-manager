@@ -1,5 +1,6 @@
 import 'package:decimal/decimal.dart';
 import 'package:engines/src/ledger/kinds.dart';
+import 'package:engines/src/ledger/month_result.dart';
 import 'package:engines/src/ledger/names.dart';
 import 'package:engines/src/money/currency.dart';
 import 'package:engines/src/money/money.dart';
@@ -20,6 +21,7 @@ final class EntryFilter {
     this.status,
     this.currency,
     this.isAwaited = false,
+    this.figure,
   });
 
   /// Each word is looked for on its own, in the payee, the note or what the
@@ -45,6 +47,9 @@ final class EntryFilter {
   /// Only what is expected back and has not come back yet (`LED-011`).
   final bool isAwaited;
 
+  /// Only the entries behind this figure of a month (`FOR-006`).
+  final MonthFigure? figure;
+
   /// What [text] looks for, written as [foldName] writes it.
   List<String> get words => {
     for (final word in foldName(text).split(' '))
@@ -63,6 +68,7 @@ final class EntryFilter {
     EntryStatus? Function()? status,
     Currency? Function()? currency,
     bool? isAwaited,
+    MonthFigure? Function()? figure,
   }) => EntryFilter(
     text: text ?? this.text,
     from: from == null ? this.from : from(),
@@ -75,13 +81,14 @@ final class EntryFilter {
     status: status == null ? this.status : status(),
     currency: currency == null ? this.currency : currency(),
     isAwaited: isAwaited ?? this.isAwaited,
+    figure: figure == null ? this.figure : figure(),
   );
 
   bool get isEmpty => words.isEmpty && _others == const EntryFilter()._others;
 
   Object get _others => (
     from, to, least, most, accountId, categoryId, tag, status, //
-    currency?.code, isAwaited,
+    currency?.code, isAwaited, figure,
   );
 
   @override

@@ -19,7 +19,7 @@ const _operations = 300;
 
 /// How many kinds of things a history can meet: what is done, what becomes of
 /// it, and what is said of repayments.
-const int _kinds = 14 + 29 + 6;
+const int _kinds = 14 + 29 + 8;
 
 /// The last meets the undo of the first of two imports on one entry, and the
 /// first a table corrected after it was carried to another day. A new kind of
@@ -83,6 +83,8 @@ class Model {
   // expected back, and what the user said it repays
   bool isExpected = false;
   Model? repays;
+  // the user calls it occasional
+  bool isOccasional = false;
   // what a count of the cash found missing, or too much
   bool isFromCount = false;
   // two payments that an import made one transfer of
@@ -294,6 +296,7 @@ Future<Map<String, int>> replay(int seed) async {
   final w = Random(4000 + seed);
   final v = Random(5000 + seed);
   final y = Random(6000 + seed);
+  final z = Random(7000 + seed);
   final met = {
     'new': 0,
     'merge': 0,
@@ -754,6 +757,7 @@ Future<Map<String, int>> replay(int seed) async {
     final isMarked = before != null && before.isExpected
         ? s.nextInt(5) > 0
         : s.nextInt(5) < 2;
+    final isOccasional = z.nextInt(4) == 0;
     log.add('pay ${before?.id} $a $code d$day $minor $cut $originalCode');
     final entry = Payment(
       id: before?.id,
@@ -778,6 +782,7 @@ Future<Map<String, int>> replay(int seed) async {
       note: note,
       tags: tags,
       isExpectedBack: isMarked,
+      isOccasional: isOccasional,
     );
     final asked = await store.counts.explainedBy(entry);
     await refused(
@@ -812,7 +817,9 @@ Future<Map<String, int>> replay(int seed) async {
       ..payee = payee
       ..tags = tags
       // Money that came in is not expected back.
-      ..isExpected = isMarked && sign < 0;
+      ..isExpected = isMarked && sign < 0
+      // Nor is it an expense.
+      ..isOccasional = isOccasional && sign < 0;
     guessed.remove(m.id);
     agreed.remove(m.id);
     m.edits++;
@@ -1125,6 +1132,7 @@ Future<Map<String, int>> replay(int seed) async {
   final said = {
     'link': 0, 'refused': 0, 'given': 0, 'none': 0, //
     'several': 0, 'whole': 0, 'in part': 0, 'abroad': 0, 'unmarked': 0,
+    'beyond': 0, 'occasional': 0,
   };
 
   /// The user says what repaid a purchase, from either side, or takes it back.
@@ -1253,6 +1261,206 @@ Future<Map<String, int>> replay(int seed) async {
       expect(sum.unconverted, unknown, reason: why);
       final what = back < cost ? 'in part' : 'whole';
       said[what] = said[what]! + 1;
+    }
+  }
+
+  /// The result of the month until a day, by hand: one line after the other.
+  Future<void> monthHolds() async {
+    final until = z.nextBool() ? 22 : 1 + z.nextInt(22);
+    final why = 'month until $until, seed $seed after ${log.last}';
+    final sums = <(String, String), int>{};
+    final ids = <(String, String), Set<String>>{};
+    // Of a purchase that several repaid on one day, any can be the last.
+    final either = <(String, Set<String>)>[];
+    void add(String code, String what, int minor) =>
+        sums[(code, what)] = (sums[(code, what)] ?? 0) + minor;
+    void behind(String code, String what, String id) =>
+        (ids[(code, what)] ??= {}).add(id);
+
+    void came(Model m, String code) {
+      if (m.repays?.isOutgoing ?? false) return;
+      if (waits(m)) return behind(code, 'unknown', m.id);
+      if (m.originalCode != null && !m.realised) behind(code, 'guess', m.id);
+      for (final (category, minor) in m.splits) {
+        // Every category of these histories is one of expenses.
+        final what = category == null ? 'in' : 'out';
+        add(code, what, category == null ? minor : -minor);
+        behind(code, what, m.id);
+      }
+    }
+
+    void left(Model m, String code) {
+      final cost = -m.minor;
+      final isKnown = !waits(m);
+      if (!isKnown && m.day <= until) behind(code, 'unknown', m.id);
+      if (!isKnown) return;
+      var back = 0;
+      var isGuess = m.originalCode != null && !m.realised;
+      final paying = <Model>[];
+      for (final by in all) {
+        if (by.repays != m || !by.isIncoming || by.day > until) continue;
+        final from = codes[by.account]!;
+        final worth = waits(by)
+            ? null
+            : from == code
+            ? by.minor
+            : tables.convert(by.minor, from, code, by.day);
+        if (worth == null) {
+          if (m.day <= until) behind(code, 'unknown', by.id);
+          continue;
+        }
+        back += worth;
+        isGuess |= from != code || by.originalCode != null && !by.realised;
+        paying.add(by);
+      }
+      if (back > cost) {
+        final day = paying.map((by) => by.day).reduce(max);
+        add(code, 'in', back - cost);
+        add(code, 'beyond', back - cost);
+        either.add((
+          code,
+          {
+            for (final by in paying)
+              if (by.day == day) by.id,
+          },
+        ));
+        said['beyond'] = said['beyond']! + 1;
+      }
+      if (m.day > until) return;
+      final rest = max(0, cost - back);
+      add(code, 'out', rest);
+      add(code, 'back', min(cost, back));
+      behind(code, 'out', m.id);
+      if (isGuess) behind(code, 'guess', m.id);
+      if (m.isOccasional) {
+        add(code, 'occasional', rest);
+        behind(code, 'occasional', m.id);
+        said['occasional'] = said['occasional']! + 1;
+      }
+    }
+
+    var isRecorded = false;
+    for (final m in all) {
+      if (m.deleted) continue;
+      isRecorded |= m.moves().any((move) => move.day <= until);
+      final code = codes[m.account]!;
+      for (final MapEntry(key: id, value: fee) in m.fees.entries) {
+        if (fee.day > until) continue;
+        final of = codes[fee.account]!;
+        if (fee.follows &&
+            tables.convert(fee.typed!, fee.code!, of, fee.day) == null) {
+          behind(of, 'unknown', id);
+          continue;
+        }
+        add(of, 'out', -fee.minor);
+        behind(of, 'out', id);
+        if (fee.follows) behind(of, 'guess', id);
+        if (m.isOccasional) {
+          add(of, 'occasional', -fee.minor);
+          behind(of, 'occasional', id);
+        }
+      }
+      if (m.kind == 'move') {
+        final to = codes[m.to]!;
+        if (to == code) continue;
+        if (m.day <= until) add(code, 'to $to', m.minor);
+        if ((m.arrivalDay ?? m.day) <= until) {
+          add(to, 'from $code', m.received!);
+        }
+      } else if (m.sign < 0) {
+        left(m, code);
+      } else if (m.day <= until) {
+        came(m, code);
+      }
+    }
+
+    const month = Month(2026, 12);
+    final read = await store.months
+        .watch(first: month, last: month, until: d(until))
+        .first;
+    expect(read.recorded, isRecorded ? {month} : isEmpty, reason: why);
+    for (final code in {...codes.values}) {
+      final one = read.results[(month, code)];
+      int of(String what) => sums[(code, what)] ?? 0;
+      expect(
+        (
+          one?.all.moneyIn.minor ?? 0,
+          one?.all.moneyOut.minor ?? 0,
+          one?.occasional.minor ?? 0,
+          one?.paidBack.minor ?? 0,
+          one?.beyond.minor ?? 0,
+        ),
+        (of('in'), of('out'), of('occasional'), of('back'), of('beyond')),
+        reason: '$code $why',
+      );
+      expect(
+        {
+          for (final moved in one?.wentTo ?? const <MonthMoved>[])
+            'to ${moved.other.code}': moved.money.minor,
+          for (final moved in one?.cameFrom ?? const <MonthMoved>[])
+            'from ${moved.other.code}': moved.money.minor,
+        },
+        {
+          for (final MapEntry(key: (on, what), :value) in sums.entries)
+            if (on == code && (what.contains('to ') || what.contains('from ')))
+              what: value,
+        },
+        reason: '$code $why',
+      );
+      Future<Set<String?>> opened(
+        MonthSide side, {
+        bool isWithoutOccasional = false,
+      }) async => {
+        for (final entry
+            in (await store.entries
+                    .watchFound(
+                      EntryFilter(
+                        figure: MonthFigure(
+                          month: month,
+                          until: d(until),
+                          currency: Currency.of(code),
+                          side: side,
+                          isWithoutOccasional: isWithoutOccasional,
+                        ),
+                      ),
+                      limit: 100000,
+                    )
+                    .first)
+                .entries)
+          entry.id,
+      };
+      final out = ids[(code, 'out')] ?? const {};
+      final occasional = ids[(code, 'occasional')] ?? const {};
+      expect(await opened(.moneyOut), out, reason: '$code $why');
+      expect(
+        await opened(.moneyOut, isWithoutOccasional: true),
+        out.difference(occasional),
+        reason: '$code $why',
+      );
+      expect(await opened(.occasional), occasional, reason: '$code $why');
+      expect(
+        await opened(.unknown),
+        ids[(code, 'unknown')] ?? isEmpty,
+        reason: '$code $why',
+      );
+      final came = await opened(.moneyIn);
+      final plain = ids[(code, 'in')] ?? const <String>{};
+      final last = [
+        for (final (on, some) in either)
+          if (on == code) came.intersection(some),
+      ];
+      expect(last, everyElement(hasLength(1)), reason: '$code $why');
+      expect(came, {
+        ...plain,
+        for (final one in last) ...one,
+      }, reason: '$code $why');
+      if (last.isEmpty) {
+        expect(
+          one?.estimated ?? 0,
+          ids[(code, 'guess')]?.length ?? 0,
+          reason: '$code $why',
+        );
+      }
     }
   }
 
@@ -1420,6 +1628,7 @@ Future<Map<String, int>> replay(int seed) async {
                 note: seen.note,
                 tags: seen.tags,
                 isExpectedBack: seen.isExpectedBack,
+                isOccasional: seen.isOccasional,
               ),
             ], changeAt(minute++));
           }
@@ -1586,6 +1795,7 @@ Future<Map<String, int>> replay(int seed) async {
       m.fees.isEmpty &&
       m.originalCode == null &&
       !m.isExpected &&
+      !m.isOccasional &&
       !m.isFromCount &&
       // The purchase that is gone leaves the money free, and so does the
       // repayment.
@@ -2780,6 +2990,7 @@ Future<Map<String, int>> replay(int seed) async {
     if (y.nextInt(4) == 0) await letGo();
     if (s.nextInt(3) == 0) await repay();
     await repaymentsHold();
+    await monthHolds();
     await check([1 + r.nextInt(22), 22]);
     await look();
     await statementsHold();

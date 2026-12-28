@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:engines/engines.dart';
 import 'package:store/src/database.dart';
+import 'package:store/src/repositories/month_repository.dart';
 import 'package:store/src/repositories/repayment_repository.dart';
 
 /// What a row is found by, besides its payee: null when it has neither text.
@@ -106,6 +107,10 @@ FROM hit GROUP BY currency ORDER BY currency""",
       if (filter.isAwaited)
         _Condition('t.id IN (SELECT value FROM json_each(?))', [
           Variable(jsonEncode([...(await awaited()).keys])),
+        ]),
+      if (filter.figure case final figure?)
+        _Condition('t.id IN (SELECT value FROM json_each(?))', [
+          Variable(jsonEncode([...await behind(figure)])),
         ]),
       if (filter.categoryId case final id?) _hasPartIn(_isIn(id)),
       ?_amount(filter),

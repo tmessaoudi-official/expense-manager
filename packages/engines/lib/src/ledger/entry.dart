@@ -177,6 +177,7 @@ final class Payment extends Entry {
     this.feeOfId,
     this.country,
     this.isExpectedBack = false,
+    this.isOccasional = false,
   });
 
   final String accountId;
@@ -206,6 +207,11 @@ final class Payment extends Entry {
   /// The user waits for this money to come back (`LED-011`). Only for what left
   /// an account, and not for a fee: the store takes it off anything else.
   final bool isExpectedBack;
+
+  /// The user calls this expense occasional: a repair, a wedding (`LED-013`).
+  /// The store keeps it for what left an account only. A fee has the mark of
+  /// the entry it was taken for, and none of its own.
+  final bool isOccasional;
 
   @override
   List<({String accountId, Day day, Money amount})> get moves => [

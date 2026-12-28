@@ -6,6 +6,10 @@ enum SettingKey {
 
   /// Whether the accounts are also shown in the common currency.
   accountsCombined('accounts.combined', travels: true),
+
+  /// Whether the results of the months are first shown without the occasional
+  /// expenses (`LED-013`).
+  occasionalOut('reports.without_occasional', travels: true),
   lastAccount('entry.account', travels: true),
   lastCurrency('entry.currency', travels: true),
 

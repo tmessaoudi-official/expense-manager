@@ -242,6 +242,7 @@ final class CountRepository {
         source: booked.source,
         status: booked.status,
         isExpectedBack: booked.isExpectedBack,
+        isOccasional: booked.isOccasional,
         country: booked.country,
       ),
     ], change);

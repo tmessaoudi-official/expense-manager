@@ -14,6 +14,16 @@ typedef Owed = ({Payment purchase, CameBack? sum});
 /// whether it repays it.
 typedef CameIn = ({Payment payment, Returned returned, bool isLinked});
 
+/// What came back for a purchase of a day, as the results of the months need
+/// it: the last repayment whose worth is known, and those that lower nothing
+/// for want of a rate. The sum is null while the purchase waits for a rate.
+typedef PaidBack = ({
+  Day day,
+  CameBack? sum,
+  ({String id, Day day})? last,
+  List<String> withoutRate,
+});
+
 /// A link counts while both of its rows are what it was made for. Worked out
 /// from the rows each time: whatever happens to either, a purchase is never
 /// repaid by something that is gone.
@@ -24,49 +34,82 @@ extension Repaid on StoreDatabase {
     String which, [
     List<Variable> variables = const [],
     String? without,
-  ]) async {
+  ]) async => {
+    for (final MapEntry(key: id, value: (day: _, :sum, last: _, withoutRate: _))
+        in (await paidBack(which, variables, without: without)).entries)
+      id: sum,
+  };
+
+  /// The same, with the repayments themselves. None dated after [until].
+  Future<Map<String, PaidBack>> paidBack(
+    String which,
+    List<Variable> variables, {
+    String? without,
+    Day? until,
+  }) async {
     final rows = await customSelect(
-      'SELECT p.id, p.currency, p.amount_minor AS cost, '
-      'p.fx_status AS status, r.date, r.currency AS back_currency, '
+      'SELECT p.id, p.date AS paid_on, p.currency, p.amount_minor AS cost, '
+      'p.fx_status AS status, r.id AS back_id, r.date, '
+      'r.currency AS back_currency, '
       'r.amount_minor AS back, r.fx_status AS back_status '
       'FROM "transaction" p LEFT JOIN "transaction" r '
       'ON r.repays_transaction_id = p.id AND ${isIncoming('r')} '
-      'AND r.id IS NOT ? '
+      'AND r.id IS NOT ? AND (? IS NULL OR r.date <= ?) '
       'WHERE ${isOutgoing('p')} AND $which '
-      'ORDER BY p.date, p.created_at, p.id',
-      variables: [Variable(without), ...variables],
+      'ORDER BY p.date, p.created_at, p.id, r.date, r.created_at, r.id',
+      variables: [
+        Variable(without),
+        Variable(until?.toString()),
+        Variable(until?.toString()),
+        ...variables,
+      ],
     ).get();
     final kinds = transactionTable.fxStatus.converter;
-    final costs = <String, ({Money money, FxStatus status})>{};
-    final returned = <String, List<Returned>>{};
+    final purchases = <String, ({Money cost, FxStatus status, Day day})>{};
+    final returned = <String, List<({String id, Day day, Returned worth})>>{};
     final worth = Worth(this);
     for (final row in rows) {
       final id = row.read<String>('id');
       final into = Currency.of(row.read<String>('currency'));
-      costs[id] = (
-        money: Money(-row.read<int>('cost'), into),
+      purchases[id] = (
+        cost: Money(-row.read<int>('cost'), into),
         status: kinds.fromSql(row.read<String>('status')),
+        day: Day.parse(row.read<String>('paid_on')),
       );
       if (row.read<String?>('back_currency') case final code?) {
-        (returned[id] ??= []).add(
-          await worth.of(
+        final day = Day.parse(row.read<String>('date'));
+        (returned[id] ??= []).add((
+          id: row.read<String>('back_id'),
+          day: day,
+          worth: await worth.of(
             Money(row.read<int>('back'), Currency.of(code)),
             kinds.fromSql(row.read<String>('back_status')),
-            Day.parse(row.read<String>('date')),
+            day,
             into,
           ),
-        );
+        ));
       }
     }
     return {
-      for (final MapEntry(key: id, value: (:money, :status)) in costs.entries)
-        id: status == FxStatus.unconverted
-            ? null
-            : CameBack.of(
-                money,
-                returned[id] ?? const [],
-                isEstimated: status == FxStatus.estimated,
-              ),
+      for (final MapEntry(key: id, value: (:cost, :status, :day))
+          in purchases.entries)
+        if (returned[id] ?? const [] case final all)
+          id: (
+            day: day,
+            sum: status == FxStatus.unconverted
+                ? null
+                : CameBack.of(cost, [
+                    for (final one in all) one.worth,
+                  ], isEstimated: status == FxStatus.estimated),
+            last: [
+              for (final one in all)
+                if (one.worth.value is Converted) (id: one.id, day: one.day),
+            ].lastOrNull,
+            withoutRate: [
+              for (final one in all)
+                if (one.worth.value is Unconverted) one.id,
+            ],
+          ),
     };
   }
 

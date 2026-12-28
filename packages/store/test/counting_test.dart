@@ -445,6 +445,7 @@ void main() {
           note: 'Marché',
           tags: const {'souk'},
           isExpectedBack: true,
+          isOccasional: true,
           foreign: foreign,
           fees: fees,
           status: status ?? line.status,
@@ -460,6 +461,7 @@ void main() {
       expect(kept.note, 'Marché');
       expect(kept.tags, {'souk'});
       expect(kept.isExpectedBack, isTrue);
+      expect(kept.isOccasional, isTrue);
     });
 
     test('leaves a line alone that is more than a gap', () async {

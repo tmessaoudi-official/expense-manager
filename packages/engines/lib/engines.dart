@@ -28,6 +28,7 @@ export 'src/ledger/entry_filter.dart';
 export 'src/ledger/foreign.dart';
 export 'src/ledger/kinds.dart';
 export 'src/ledger/ledger_check.dart';
+export 'src/ledger/month_result.dart';
 export 'src/ledger/names.dart';
 export 'src/ledger/quick_categories.dart';
 export 'src/ledger/reconciling.dart';
@@ -47,3 +48,4 @@ export 'src/money/currency_format.dart'
 export 'src/money/money.dart';
 export 'src/money/typed_amount.dart';
 export 'src/time/day.dart';
+export 'src/time/month.dart';

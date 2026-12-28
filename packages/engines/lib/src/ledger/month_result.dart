@@ -1,0 +1,329 @@
+import 'package:engines/src/ledger/kinds.dart';
+import 'package:engines/src/ledger/repayment.dart';
+import 'package:engines/src/money/currency.dart';
+import 'package:engines/src/money/money.dart';
+import 'package:engines/src/time/day.dart';
+import 'package:engines/src/time/month.dart';
+
+/// One part of an entry, below zero when the money left. It has no kind without
+/// a category.
+typedef MonthPart = ({Money amount, CategoryKind? kind});
+
+/// What came back for a purchase (`LED-011`): the last repayment whose worth is
+/// known, and those that lower nothing for want of a rate.
+typedef Repayments = ({
+  CameBack sum,
+  ({String id, Day day})? last,
+  List<String> withoutRate,
+});
+
+/// A payment, as the result of a month sees it. One that repays a purchase is
+/// given with that purchase, and not by itself.
+final class MonthEntry {
+  const new({
+    required this.id,
+    required this.day,
+    required this.currency,
+    required this.parts,
+    this.isKnown = true,
+    this.isEstimated = false,
+    this.isOccasional = false,
+    this.repaid,
+  });
+
+  final String id;
+  final Day day;
+  final Currency currency;
+  final List<MonthPart> parts;
+
+  /// False while it waits for a rate.
+  final bool isKnown;
+  final bool isEstimated;
+
+  /// The user called this expense occasional (`LED-013`).
+  final bool isOccasional;
+
+  /// Null when nothing came back.
+  final Repayments? repaid;
+}
+
+/// The leg of a transfer between two currencies that is in this one.
+final class MonthMove {
+  const new({
+    required this.id,
+    required this.day,
+    required this.money,
+    required this.other,
+  });
+
+  final String id;
+  final Day day;
+
+  /// Below zero when it left.
+  final Money money;
+
+  /// The currency of the other leg.
+  final Currency other;
+}
+
+/// What the difference of a month says in a word.
+enum MonthVerdict { saved, aboutEven, moreOut, nothingCameIn }
+
+/// What came in, what went out, and what is left of it.
+final class MonthFigures {
+  const new(this.moneyIn, this.moneyOut);
+
+  final Money moneyIn;
+
+  /// Above zero. Below when more was given back than spent.
+  final Money moneyOut;
+
+  Money get difference => moneyIn - moneyOut;
+
+  /// For a month that is over (`ENG-029` rule 5). Null when there is nothing to
+  /// say.
+  MonthVerdict? get verdict {
+    if (moneyIn.isZero) {
+      return moneyOut.minor > 0 ? MonthVerdict.nothingCameIn : null;
+    }
+    final gap = BigInt.from(difference.minor);
+    final isEven =
+        gap == BigInt.zero ||
+        gap.abs() * BigInt.from(50) <= BigInt.from(moneyIn.minor);
+    if (isEven) return MonthVerdict.aboutEven;
+    return gap.isNegative ? MonthVerdict.moreOut : MonthVerdict.saved;
+  }
+}
+
+/// The figures of a month that open their entries.
+enum MonthSide { moneyIn, moneyOut, occasional, wentTo, cameFrom, unknown }
+
+/// One figure of a month: what the list it opens is asked for.
+final class MonthFigure {
+  const new({
+    required this.month,
+    required this.until,
+    required this.currency,
+    required this.side,
+    this.other,
+    this.isWithoutOccasional = false,
+  });
+
+  final Month month;
+
+  /// The last day that counts: today, in the month that runs.
+  final Day until;
+  final Currency currency;
+  final MonthSide side;
+
+  /// The other currency of what went or came.
+  final Currency? other;
+
+  /// The money out of a view that leaves the occasional expenses out.
+  final bool isWithoutOccasional;
+
+  Object get _all => (
+    month, until, currency.code, side, other?.code, isWithoutOccasional, //
+  );
+
+  @override
+  bool operator ==(Object other) => other is MonthFigure && other._all == _all;
+
+  @override
+  int get hashCode => _all.hashCode;
+}
+
+/// What went to another currency, or came from it.
+typedef MonthMoved = ({Currency other, Money money, Set<String> ids});
+
+/// The result of a month in one currency (`ENG-029`).
+final class MonthResult {
+  const new _({
+    required this.month,
+    required this.currency,
+    required this.all,
+    required this.occasional,
+    required this.paidBack,
+    required this.beyond,
+    required this.wentTo,
+    required this.cameFrom,
+    required this.estimated,
+    required this._ids,
+  });
+
+  final Month month;
+  final Currency currency;
+  final MonthFigures all;
+
+  /// How much of the money out was occasional.
+  final Money occasional;
+
+  /// What came back for the purchases of the month: the money out is already
+  /// without it.
+  final Money paidBack;
+
+  /// What came back beyond a purchase: the money in holds it.
+  final Money beyond;
+
+  /// In the order of the codes, like [cameFrom].
+  final List<MonthMoved> wentTo;
+  final List<MonthMoved> cameFrom;
+
+  /// How many entries may still move with a rate.
+  final int estimated;
+
+  final Map<MonthSide, Set<String>> _ids;
+
+  /// The figures as they would be without the occasional expenses.
+  MonthFigures get withoutOccasional =>
+      MonthFigures(all.moneyIn, all.moneyOut - occasional);
+
+  /// How many entries have no known amount, and are in no figure.
+  int get unknown => _ids[MonthSide.unknown]?.length ?? 0;
+
+  /// The entries behind a [figure] of this month.
+  Set<String> behind(MonthFigure figure) {
+    final ids = _idsOf(figure.side, figure.other);
+    return figure.side == MonthSide.moneyOut && figure.isWithoutOccasional
+        ? ids.difference(_idsOf(MonthSide.occasional, null))
+        : ids;
+  }
+
+  Set<String> _idsOf(MonthSide side, Currency? other) => switch (side) {
+    MonthSide.wentTo || MonthSide.cameFrom => {
+      for (final moved in side == MonthSide.wentTo ? wentTo : cameFrom)
+        if (moved.other.code == other?.code) ...moved.ids,
+    },
+    _ => _ids[side] ?? const {},
+  };
+}
+
+/// The results of the months [from] a day [until] another, both included, by
+/// month and code of currency. A month without an entry has none.
+Map<(Month, String), MonthResult> monthResults(
+  Iterable<MonthEntry> entries,
+  Iterable<MonthMove> moves, {
+  required Day from,
+  required Day until,
+}) {
+  final sums = <(Month, String), _Sums>{};
+  _Sums? on(Day day, Currency currency) => day < from || day > until
+      ? null
+      : sums[(Month.of(day), currency.code)] ??= _Sums(currency);
+
+  for (final entry in entries) {
+    on(entry.day, entry.currency)?.add(entry);
+    // What came back beyond the purchase is money in, on the day of the last
+    // of it.
+    if (entry.repaid
+        case (:final sum, last: (:final id, :final day), withoutRate: _)
+        when !sum.beyond.isZero) {
+      on(day, entry.currency)?.addBeyond(sum, id);
+    }
+  }
+  for (final move in moves) {
+    on(move.day, move.money.currency)?.addMove(move);
+  }
+  return {
+    for (final MapEntry(key: (month, code), value: sum) in sums.entries)
+      (month, code): sum.of(month),
+  };
+}
+
+final class _Sums {
+  new(this._currency);
+
+  final Currency _currency;
+  late Money _in = _none;
+  late Money _out = _none;
+  late Money _occasional = _none;
+  late Money _paidBack = _none;
+  late Money _beyond = _none;
+  final _ids = <MonthSide, Set<String>>{};
+  final _estimated = <String>{};
+  final _moved = <(MonthSide, String), MonthMoved>{};
+
+  Money get _none => Money.zero(_currency);
+
+  void _behind(MonthSide side, String id) => (_ids[side] ??= {}).add(id);
+
+  void add(MonthEntry entry) {
+    final repaid = entry.repaid;
+    for (final id in [if (!entry.isKnown) entry.id, ...?repaid?.withoutRate]) {
+      _behind(MonthSide.unknown, id);
+    }
+    if (!entry.isKnown) return;
+    final paid = [for (final part in entry.parts) part.amount];
+    final cost = repaid == null ? paid : lessBack(paid, repaid.sum.back);
+    var isCounted = false;
+    for (final (index, (:amount, :kind)) in entry.parts.indexed) {
+      switch (kind ??
+          (amount.isNegative ? CategoryKind.expense : CategoryKind.income)) {
+        case CategoryKind.income:
+          _in += cost[index];
+          _behind(MonthSide.moneyIn, entry.id);
+        case CategoryKind.expense:
+          _out -= cost[index];
+          _paidBack += cost[index] - amount;
+          _behind(MonthSide.moneyOut, entry.id);
+          if (entry.isOccasional) {
+            _occasional -= cost[index];
+            _behind(MonthSide.occasional, entry.id);
+          }
+        case CategoryKind.transfer:
+          continue;
+      }
+      isCounted = true;
+    }
+    if (isCounted &&
+        (entry.isEstimated || (repaid?.sum.isEstimated ?? false))) {
+      _estimated.add(entry.id);
+    }
+  }
+
+  void addBeyond(CameBack sum, String id) {
+    _in += sum.beyond;
+    _beyond += sum.beyond;
+    _behind(MonthSide.moneyIn, id);
+    if (sum.isEstimated) _estimated.add(id);
+  }
+
+  void addMove(MonthMove move) {
+    final side = move.money.isNegative ? MonthSide.wentTo : MonthSide.cameFrom;
+    final held = _moved[(side, move.other.code)];
+    _moved[(side, move.other.code)] = (
+      other: move.other,
+      money: (held?.money ?? _none) + move.money.abs(),
+      ids: {...?held?.ids, move.id},
+    );
+  }
+
+  List<MonthMoved> _of(MonthSide side) => [
+    for (final MapEntry(key: (on, _), :value) in _moved.entries)
+      if (on == side) value,
+  ]..sort((a, b) => a.other.code.compareTo(b.other.code));
+
+  MonthResult of(Month month) => MonthResult._(
+    month: month,
+    currency: _currency,
+    all: MonthFigures(_in, _out),
+    occasional: _occasional,
+    paidBack: _paidBack,
+    beyond: _beyond,
+    wentTo: _of(MonthSide.wentTo),
+    cameFrom: _of(MonthSide.cameFrom),
+    estimated: _estimated.length,
+    ids: _ids,
+  );
+}
+
+/// How many of [steps] a bar takes that shows [part] beside the [longest] one.
+/// What is above zero is never too short to be seen.
+int barOf(Money part, Money longest, {required int steps}) {
+  if (part.minor <= 0 || longest.minor <= 0) return 0;
+  final length =
+      BigInt.from(part.minor) *
+      BigInt.from(steps) ~/
+      BigInt.from(longest.minor);
+  return length == BigInt.zero ? 1 : length.toInt();
+}
