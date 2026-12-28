@@ -29,6 +29,7 @@ final class MonthEntry {
     this.isEstimated = false,
     this.isOccasional = false,
     this.repaid,
+    this.waiting = const [],
   });
 
   final String id;
@@ -45,6 +46,10 @@ final class MonthEntry {
 
   /// Null when nothing came back.
   final Repayments? repaid;
+
+  /// The days on which money came back whose worth is not known yet. Some of
+  /// it may be money in of that day.
+  final List<Day> waiting;
 }
 
 /// The leg of a transfer between two currencies that is in this one.
@@ -246,6 +251,10 @@ Map<(Month, String), MonthResult> monthResults(
   required Day until,
 }) {
   final sums = <(Month, String), _Sums>{};
+  final waiting = {
+    for (final entry in entries)
+      for (final day in entry.waiting) (Month.of(day), entry.currency.code),
+  };
   _Sums? on(Day day, Currency currency) => day < from || day > until
       ? null
       : sums[(Month.of(day), currency.code)] ??= _Sums(currency);
@@ -265,7 +274,7 @@ Map<(Month, String), MonthResult> monthResults(
   }
   return {
     for (final MapEntry(key: (month, code), value: sum) in sums.entries)
-      (month, code): sum.of(month),
+      (month, code): sum.of(month, isWaiting: waiting.contains((month, code))),
   };
 }
 
@@ -344,13 +353,13 @@ final class _Sums {
       if (on == side) value,
   ]..sort((a, b) => a.other.code.compareTo(b.other.code));
 
-  MonthResult of(Month month) => MonthResult._(
+  MonthResult of(Month month, {required bool isWaiting}) => MonthResult._(
     month: month,
     currency: _currency,
     all: MonthFigures(
       _in,
       _out,
-      isWhole: _ids[MonthSide.unknown]?.isEmpty ?? true,
+      isWhole: !isWaiting && (_ids[MonthSide.unknown]?.isEmpty ?? true),
     ),
     occasional: _occasional,
     occasionalPaidBack: _occasionalBack,

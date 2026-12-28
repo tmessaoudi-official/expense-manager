@@ -286,6 +286,49 @@ void main() {
   });
 
   test(
+    'money that came back without a rate is told to its own month',
+    () async {
+      Future<MonthVerdict?> december({Month first = _november}) async =>
+          (await _store.months
+                  .watch(first: first, last: _december, until: today)
+                  .first)
+              .results[(_december, 'EUR')]!
+              .all
+              .verdict;
+      await _pay(-3000, day: Day(2026, 12, 9));
+      expect(await december(), MonthVerdict.nothingCameIn);
+      final lunch = await _pay(-5000, day: Day(2026, 11, 25));
+      final dinars = await _pay(
+        335000,
+        account: _dinars,
+        day: Day(2026, 12, 3),
+      );
+      await _link(lunch, dinars);
+      // The purchase is among the months asked for, or not.
+      expect(await december(), isNull);
+      expect(await december(first: _december), isNull);
+      await _rate('3.35', day: Day(2026, 12, 3));
+      expect(await december(), MonthVerdict.saved);
+
+      // It came back in euros, for a purchase that has no rate itself.
+      await _store.entries.delete(lunch, _change());
+      await _store.entries.delete(dinars, _change());
+      expect(await december(), MonthVerdict.nothingCameIn);
+      final hotel = await _pay(
+        0,
+        day: Day(2026, 11, 20),
+        foreign: ForeignAmount(
+          original: Money(-90000, Currency.of('XOF')),
+          status: FxStatus.unconverted,
+        ),
+      );
+      await _link(hotel, await _pay(4000, day: Day(2026, 12, 5)));
+      expect(await december(), isNull);
+      expect(await december(first: _december), isNull);
+    },
+  );
+
+  test(
     'a purchase without a rate is said, and counts once it has one',
     () async {
       final hotel = await _pay(

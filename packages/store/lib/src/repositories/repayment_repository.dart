@@ -19,9 +19,11 @@ typedef CameIn = ({Payment payment, Returned returned, bool isLinked});
 /// for want of a rate. The sum is null while the purchase waits for a rate.
 typedef PaidBack = ({
   Day day,
+  Currency currency,
   CameBack? sum,
   ({String id, Day day})? last,
   List<String> withoutRate,
+  List<Day> waiting,
 });
 
 /// A link counts while both of its rows are what it was made for. Worked out
@@ -35,9 +37,12 @@ extension Repaid on StoreDatabase {
     List<Variable> variables = const [],
     String? without,
   ]) async => {
-    for (final MapEntry(key: id, value: (day: _, :sum, last: _, withoutRate: _))
-        in (await paidBack(which, variables, without: without)).entries)
-      id: sum,
+    for (final MapEntry(key: id, value: back) in (await paidBack(
+      which,
+      variables,
+      without: without,
+    )).entries)
+      id: back.sum,
   };
 
   /// The same, with the repayments themselves. None dated after [until].
@@ -96,6 +101,7 @@ extension Repaid on StoreDatabase {
         if (returned[id] ?? const [] case final all)
           id: (
             day: day,
+            currency: cost.currency,
             sum: status == FxStatus.unconverted
                 ? null
                 : CameBack.of(cost, [
@@ -108,6 +114,14 @@ extension Repaid on StoreDatabase {
             withoutRate: [
               for (final one in all)
                 if (one.worth.value is Unconverted) one.id,
+            ],
+            // Beside a purchase nobody knows the worth of, no repayment has a
+            // known part beyond it.
+            waiting: [
+              for (final one in all)
+                if (status == FxStatus.unconverted ||
+                    one.worth.value is Unconverted)
+                  one.day,
             ],
           ),
     };

@@ -164,40 +164,45 @@ class _Line extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(12),
           child: Ink(
+            // Room for a finger, on the line of a month without an entry too.
             decoration: BoxDecoration(
               color: isChosen ? theme.colorScheme.surfaceContainer : null,
               borderRadius: BorderRadius.circular(12),
             ),
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  spacing: 16,
-                  children: [
-                    Text(name, style: style),
-                    if (figures == null)
-                      Text(texts.monthNothing, style: style)
-                    else
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: MoneyText(
-                          figures.difference,
-                          withSign: true,
-                          style: style,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48 - 2 * 10),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    spacing: 16,
+                    children: [
+                      Text(name, style: style),
+                      if (figures == null)
+                        Text(texts.monthNothing, style: style)
+                      else
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: MoneyText(
+                            figures.difference,
+                            withSign: true,
+                            style: style,
+                          ),
                         ),
-                      ),
+                    ],
+                  ),
+                  for (final note in notes) Text(note),
+                  if (figures != null) ...[
+                    const SizedBox(height: 6),
+                    _Bar(figures.moneyIn, longest, isIn: true),
+                    const SizedBox(height: 2),
+                    _Bar(figures.moneyOut, longest, isIn: false),
                   ],
-                ),
-                for (final note in notes) Text(note),
-                if (figures != null) ...[
-                  const SizedBox(height: 6),
-                  _Bar(figures.moneyIn, longest, isIn: true),
-                  const SizedBox(height: 2),
-                  _Bar(figures.moneyOut, longest, isIn: false),
                 ],
-              ],
+              ),
             ),
           ),
         ),

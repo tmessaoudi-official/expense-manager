@@ -169,18 +169,19 @@ extension MonthsRead on StoreDatabase {
             isEstimated: status == FxStatus.estimated,
             isOccasional: row.read<bool>('occasional'),
             repaid: _known(repaid[id]),
+            waiting: repaid[id]?.waiting ?? const [],
           ),
       // Out of the range, a purchase only tells what came back beyond it.
       for (final MapEntry(key: id, value: back) in repaid.entries)
         if (!firsts.containsKey(id))
-          if (_known(back) case final known?)
-            MonthEntry(
-              id: id,
-              day: back.day,
-              currency: known.sum.beyond.currency,
-              parts: const [],
-              repaid: known,
-            ),
+          MonthEntry(
+            id: id,
+            day: back.day,
+            currency: back.currency,
+            parts: const [],
+            repaid: _known(back),
+            waiting: back.waiting,
+          ),
     ];
   }
 

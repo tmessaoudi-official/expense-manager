@@ -22,6 +22,7 @@ MonthEntry _entry(
   bool isEstimated = false,
   bool isOccasional = false,
   Repayments? repaid,
+  List<Day> waiting = const [],
 }) => MonthEntry(
   id: id ?? 'e${_made++}',
   day: day ?? Day(2027, 3, 10),
@@ -34,6 +35,7 @@ MonthEntry _entry(
   isEstimated: isEstimated,
   isOccasional: isOccasional,
   repaid: repaid,
+  waiting: waiting,
 );
 
 /// What came back for a purchase of [cost], the last of it on a [day].
@@ -357,6 +359,36 @@ void main() {
     expect(spent(isKnown: true)!.all.verdict, MonthVerdict.nothingCameIn);
     expect(spent(isKnown: false)!.all.verdict, isNull);
     expect(spent(isKnown: false)!.withoutOccasional.verdict, isNull);
+  });
+
+  test('nor when it came back for a purchase of an earlier month', () {
+    MonthResult? april({
+      List<Day> waiting = const [],
+      bool isKnown = true,
+      Day? until,
+    }) => _of(
+      [
+        _entry(isKnown ? -5000 : 0, isKnown: isKnown, waiting: waiting),
+        _entry(-3000, day: Day(2027, 4, 9)),
+      ],
+      month: _april,
+      until: until,
+    );
+    expect(april()!.all.verdict, MonthVerdict.nothingCameIn);
+    for (final isKnown in [true, false]) {
+      final waits = april(waiting: [Day(2027, 4, 3)], isKnown: isKnown);
+      expect(waits!.all.verdict, isNull);
+      expect(waits.withoutOccasional.verdict, isNull);
+    }
+    // In another month, or in one with nothing else, it changes nothing.
+    final may = april(waiting: [Day(2027, 5, 3)]);
+    expect(may!.all.verdict, MonthVerdict.nothingCameIn);
+    expect(
+      _of([
+        _entry(-5000, waiting: [Day(2027, 4, 3)]),
+      ], month: _april),
+      isNull,
+    );
   });
 
   test('a figure up to another day is the same one otherwise', () {

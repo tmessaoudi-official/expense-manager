@@ -104,11 +104,21 @@ void main() {
       }
     }
 
+    /// How long it takes depends on the machine: 1 to 7 s were measured on a
+    /// busy one.
+    Future<void> letFileShow(String text) async {
+      final watch = Stopwatch()..start();
+      while (find.text(text).evaluate().isEmpty &&
+          watch.elapsed.inSeconds < 30) {
+        await letFileWork();
+      }
+      expect(find.text(text), findsOneWidget);
+    }
+
     await leaveOpen(tester, store: store);
     await letFileWork();
     await tapAndSettle(tester, find.text('Opérations'));
-    await letFileWork();
-    expect(find.text('Épicerie Barbès'), findsOneWidget);
+    await letFileShow('Épicerie Barbès');
     final amount = Money(-60000, Currency.of('EUR'));
     await tester.runAsync(
       () => background.entries.save([
@@ -124,8 +134,7 @@ void main() {
     await letFileWork();
     expect(find.text('Loyer'), findsNothing);
     await comeBack(tester);
-    await letFileWork();
-    expect(find.text('Loyer'), findsOneWidget);
+    await letFileShow('Loyer');
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.runAsync(() async {
