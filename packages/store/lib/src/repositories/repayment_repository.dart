@@ -116,12 +116,15 @@ extension Repaid on StoreDatabase {
                 if (one.worth.value is Unconverted) one.id,
             ],
             // Beside a purchase nobody knows the worth of, no repayment has a
-            // known part beyond it.
+            // known part beyond it. While one waits, neither has the last of
+            // them, where that part is counted.
             waiting: [
               for (final one in all)
                 if (status == FxStatus.unconverted ||
-                    one.worth.value is Unconverted)
+                    one.worth.value is Unconverted) ...[
                   one.day,
+                  all.last.day,
+                ],
             ],
           ),
     };

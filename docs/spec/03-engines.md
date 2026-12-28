@@ -1228,7 +1228,7 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
   4. Difference = money in − money out.
   5. Verdict, for a month that is over: `about even` when the difference is within 2 % of money in, the limit included;
      otherwise `saved` or `more out than in`. With no money in: `nothing came in` when something went out and every amount
-     is known, those that came back in the month for an earlier purchase included, and none otherwise. The month that runs says "so far".
+     is known, and none otherwise. Money that came back is known when every repayment of the same purchase is. The month that runs says "so far".
   6. Occasional expenses are in every figure, and their sum is said (`LED-013`). A fee is occasional when what it was
      taken for is.
   7. A purchase without a rate has no known amount: it counts for nothing, and the result says how many there are. A

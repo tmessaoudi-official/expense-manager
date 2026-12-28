@@ -328,6 +328,47 @@ void main() {
     },
   );
 
+  // Each of three repayments has a rate, or waits for one.
+  for (var which = 0; which < 8; which++) {
+    test('a month without money in still has none once the rates are there: '
+        '$which', () async {
+      const months = [Month(2026, 10), _november, _december];
+      final lunch = await _pay(-5000, day: Day(2026, 9, 25));
+      for (final (index, month) in months.indexed) {
+        final day = Day(month.year, month.month, 3);
+        await _pay(-3000, day: day);
+        final isWaiting = which & (1 << index) != 0;
+        await _link(
+          lunch,
+          await (isWaiting
+              ? _pay(100000, account: _dinars, day: day)
+              : _pay(2000, day: day)),
+        );
+      }
+      Future<Set<Month>> nothingCameIn({required bool alone}) async => {
+        for (final month in months)
+          if ((await _store.months
+                      .watch(
+                        first: alone ? month : months.first,
+                        last: alone ? month : months.last,
+                        until: today,
+                      )
+                      .first)
+                  .results[(month, 'EUR')]!
+                  .all
+                  .verdict ==
+              MonthVerdict.nothingCameIn)
+            month,
+      };
+      final before = await nothingCameIn(alone: false);
+      expect(await nothingCameIn(alone: true), before);
+      for (final month in months) {
+        await _rate('3.35', day: Day(month.year, month.month, 3));
+      }
+      expect(await nothingCameIn(alone: false), containsAll(before));
+    });
+  }
+
   test(
     'a purchase without a rate is said, and counts once it has one',
     () async {
