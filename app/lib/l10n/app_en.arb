@@ -452,7 +452,7 @@
   "monthOccasional": "Of which occasional",
   "monthWentTo": "Moved to your accounts in {currency}",
   "monthCameFrom": "Came from your accounts in {currency}",
-  "monthWithout": "Without occasional expenses",
+  "monthWithout": "Without the occasional",
   "monthLeftOut": "Occasional expenses left out: {amount}",
   "monthPaidBack": "Paid back, and already taken off the money out: {amount}",
   "monthBeyond": "A repayment counts here only for what goes beyond the purchase.",

@@ -2810,7 +2810,7 @@ abstract class AppLocalizations {
   /// Switch of the screen of a month.
   ///
   /// In fr, this message translates to:
-  /// **'Sans les dépenses occasionnelles'**
+  /// **'Sans l’occasionnel'**
   String get monthWithout;
 
   /// Beside each figure that leaves them out.

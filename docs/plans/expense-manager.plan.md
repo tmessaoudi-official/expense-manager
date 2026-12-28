@@ -244,6 +244,7 @@
 - [2026-12-28 22:50] ASSUMED (review): The switch "without occasional expenses" stands under the figures of the month, because the list of the year arrives after them and nothing may jump; basis: the 6C reviewer of 2026-12-28 agreed. Alternatives: above the figures.
 - [2026-12-28 22:50] ASSUMED (review): On the page of a month the difference opens nothing and its two halves do (FOR-006 acceptance 3 says so now), and a page opened from a figure says the figure, not the sum of the entries, which a repayment makes larger; basis: the same reviewer agreed, and asked that the user be told. Alternatives: a page with both lists.
 - [2026-12-28 22:50] ASSUMED (review): The months are listed by blocks of twelve counted back from the running one, a month with only transfers or repayments has its own sentence, and Home shows no line for a currency without a figure this month; basis: the same reviewer agreed. Alternatives: twelve months ending at the chosen one; a zero.
+- [2026-12-28 23:22] AGREED: A test APK is built and handed over in the chat each time a feature is finished, not only at the end of a milestone (the user, 2026-12-28).
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.

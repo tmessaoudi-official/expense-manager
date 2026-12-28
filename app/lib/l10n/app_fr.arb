@@ -2388,7 +2388,7 @@
       }
     }
   },
-  "monthWithout": "Sans les dépenses occasionnelles",
+  "monthWithout": "Sans l’occasionnel",
   "@monthWithout": {
     "description": "Switch of the screen of a month."
   },

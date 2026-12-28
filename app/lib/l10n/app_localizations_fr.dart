@@ -1687,7 +1687,7 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get monthWithout => 'Sans les dépenses occasionnelles';
+  String get monthWithout => 'Sans l’occasionnel';
 
   @override
   String monthLeftOut(String amount) {
