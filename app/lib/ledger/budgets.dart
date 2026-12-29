@@ -24,6 +24,35 @@ final budgetProvider = StreamProvider.autoDispose.family<Budget, BudgetView>(
   retry: (_, _) => null,
 );
 
+/// What an entry would do to the limits that run (`BUD-009`), as the settings
+/// leave the occasional expenses in or out.
+// The type is written on the right.
+// ignore: specify_nonobvious_property_types
+final runningLimitsProvider = StreamProvider.autoDispose<RunningLimits>(
+  (ref) => ref
+      .watch(storeProvider)
+      .budgets
+      .watchRunning(
+        today: ref.watch(todayProvider),
+        isWithoutOccasional: ref.watch(budgetsLeaveOccasionalOutProvider),
+      ),
+  retry: (_, _) => null,
+);
+
+/// The last periods that are over and had limits, the latest first (`BUD-010`).
+// The type is written on the right.
+// ignore: specify_nonobvious_property_types
+final pastBudgetsProvider = StreamProvider.autoDispose<List<Budget>>(
+  (ref) => ref
+      .watch(storeProvider)
+      .budgets
+      .watchPast(
+        today: ref.watch(todayProvider),
+        isWithoutOccasional: ref.watch(budgetsLeaveOccasionalOutProvider),
+      ),
+  retry: (_, _) => null,
+);
+
 /// Every limit of a line, through time.
 // The type of a family is not exported.
 // ignore: specify_nonobvious_property_types

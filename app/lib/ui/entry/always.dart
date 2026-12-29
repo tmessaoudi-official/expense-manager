@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/start/start.dart';
+import 'package:expense_manager/ui/budget/budget_screen.dart';
 import 'package:expense_manager/ui/form.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:flutter/widgets.dart';
@@ -26,29 +29,39 @@ final class AlwaysAsker {
   final Change Function() _change;
   final List<Category> _categories;
 
+  /// [crossed] says the limit that the gesture crossed (`BUD-009`): the message
+  /// is then a warning, with the way to the budget.
   Future<void> after(
     Gesture gesture, {
     required String? payeeId,
     required String categoryId,
     String? entryId,
+    String? crossed,
   }) async {
     final said = payeeId == null ? null : await _ask(payeeId, categoryId);
     if (!_navigator.mounted) return;
     final texts = _navigator.context.texts;
     final (:done, :undo) = gesture;
-    if (undo == null && said == null) return;
+    final canUndo = undo != null || said != null;
+    if (!canUndo && crossed == null) return;
     offerUndo(
       undoMessenger(_navigator.context),
       texts,
       done: [
-        ?done,
+        // Without an undo, what was crossed is all there is to say.
+        ?done ?? crossed,
         if (said != null) texts.alwaysSet(_name(categoryId)),
       ].join(' · '),
       entryId: entryId,
-      onUndo: () => _store.together(() async {
-        if (said != null) await _store.guesses.undo(said, _change());
-        await undo?.call();
-      }),
+      onUndo: canUndo
+          ? () => _store.together(() async {
+              if (said != null) await _store.guesses.undo(said, _change());
+              await undo?.call();
+            })
+          : null,
+      onSeeBudget: crossed == null
+          ? null
+          : () => unawaited(openPage(_navigator.context, const BudgetScreen())),
     );
   }
 

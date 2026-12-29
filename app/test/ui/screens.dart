@@ -443,6 +443,25 @@ final List<ScreenUnderTest> _ledgerScreens = [
   ]),
   _filled('payees', [_profile, Icons.storefront_outlined]),
   _filled('a payee', [_profile, Icons.storefront_outlined, 'Dar El Marsa']),
+  _filled('home, with limits', [], ledger: fillBudget),
+  _filled('new entry, within a limit', [
+    Icons.add,
+    (key: '1'),
+    Icons.local_cafe_outlined,
+  ], ledger: fillBudget),
+  _filled('new entry, over a limit', [
+    Icons.add,
+    (key: '1'),
+    (key: '0'),
+    Icons.local_cafe_outlined,
+  ], ledger: fillBudget),
+  _filled('a limit that was just crossed', [
+    Icons.add,
+    (key: '1'),
+    (key: '0'),
+    Icons.local_cafe_outlined,
+    (last: FilledButton),
+  ], ledger: fillBudget),
   _filled('plan, with limits', [_plan], ledger: fillBudget),
   _filled('no limit yet', [_plan, Icons.speed]),
   for (final (name, path) in <(String, List<Object>)>[
@@ -454,6 +473,7 @@ final List<ScreenUnderTest> _ledgerScreens = [
       [(last: SwitchListTile), (nth: 0, of: TextButton)],
     ),
     ('the budget of a month that is over', [Icons.chevron_left]),
+    ('the periods before', [Icons.history]),
     ('a limit that is exceeded', [(nth: 0, of: LimitView)]),
     ('a limit changed', [(nth: 0, of: LimitView), Icons.edit_outlined]),
     (
