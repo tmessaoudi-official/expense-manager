@@ -248,6 +248,30 @@
 - [2026-12-29 00:56] AGREED: The last two faults of the month result are fixed by one rule (an operation without a rate is said in the month of its purchase and in each month where money came back for it), then one last review, the sixth; what it finds is listed for the user, with no further round.
 - [2026-12-29 00:56] AGREED: Order of work from the night of 2026-12-29: the month result on master, then budgets (WPK-020), then backup and restore (WPK-018). Product choices wait in "Needs input".
 - [2026-12-29 00:56] AGREED: Test APKs are sent in the chat as a zip of the arm64 build (11 MB); the bare APK of 23 MB did not reach the user. Nothing is published on GitHub for this.
+- [2026-12-29 01:14] AGREED: The month result went to master as reviewed (c5cdb51). Known fault, listed as the user chose: when a purchase and its repayment both wait for a rate, the count of amounts without a rate says one instead of two; repaired on the budgets branch.
+- [2026-12-29 03:48] ASSUMED (review): Budgets: the app keeps one budget, made with the first limit, with lines in any currency; no screen asks for a name - because the 3C reviewer of 2026-12-29 agreed (P1). Alternatives: several budgets with names.
+- [2026-12-29 03:48] ASSUMED (review): Budgets: an empty limit_minor means no limit from that period on, and the periods before keep theirs (02 section 7 changed) - because the same reviewer agreed (P2). Alternatives: delete the line with its past.
+- [2026-12-29 03:48] ASSUMED (review): Budgets: what is carried changes from the next period on, a limit is exceeded when what is left with the carried part is below zero, a daily rate below zero counts as zero, and a limit is above zero - because the same reviewer agreed (P4, P5, P8, P13), and BUD-004 acceptance 2 says the first. Alternatives: exceeded as soon as the bare limit is.
+- [2026-12-29 03:48] ASSUMED (review): Budgets: a line counts what left the accounts in its currency; a choice in the form counts the purchases priced in it instead, whatever the account - because the same reviewer agreed (P11). Alternatives: one of the two only.
+- [2026-12-29 03:48] ASSUMED (review): Budgets: the state of a limit is shown as long as it holds, and the message shown once per change waits for the insights (WPK-030, seam in 07) - because the same reviewer agreed (P12). Alternatives: a message kept apart now.
+- [2026-12-29 05:52] ASSUMED (review): budgets, planning rate: a third column `planning_rate_base` beside the rate and its quote, so that a declared rate serves its two currencies only — because both 6C reviewers of 2026-12-29 agree. Alternatives: the rate without its base, which could be used for another currency.
+- [2026-12-29 05:52] ASSUMED (review): budgets, combined view: one line per category, no grand total, no pace and no state; it replaces the lines by currency while its switch is on, and the switch is not remembered — because both 6C reviewers agree, and BUD-003 acceptance 2 wants no state that follows a rate. Alternatives: a total, a remembered switch.
+- [2026-12-29 05:52] ASSUMED (review): budgets, start of a new amount: the running period or one of the next two; what is over cannot be changed — because both 6C reviewers agree, and BUD-001 acceptance 1 says so. Alternatives: any later period.
+- [2026-12-29 10:14] ASSUMED (review): backup, storage: a restore is one transaction of the open ledger instead of a swap of files, and the replaced one is kept beside it until the next start - because five rounds of 3C review ended with no redesign needed, and tests that kill the process at each statement find one whole ledger every time. Alternatives: swapping the files (06 section 9 rule 3 before).
+- [2026-12-29 10:14] ASSUMED (review): backup, where: "I have a backup" on the empty Home, the backup page in Settings, the page of data health, and the recovery screen, which tries the backup out before the typed word that erases - because TRU-002, ENG-014 and 06 section 5.2 ask for each, and the same reviewers agreed (D3, D4). Alternatives: the Settings only.
+- [2026-12-29 10:14] ASSUMED (review): backup, reminder: after 1 week, 1 month (first), 3 months or never, on the backup page and at the top of Settings; what the app writes by itself (a fetched rate, a settled estimate) is no change - because TRU-002 acceptance 5 and SCR-023 say so and the reviewer agreed (D5, D6, P4). Alternatives: any delay in days.
+- [2026-12-29 10:14] ASSUMED (review): backup, name of the file: expense-manager-<day>-<time>.backup, the same in French and English - because two backups of one day must not take each other's place, and the reviewer agreed (D7, P6). Alternatives: a name in the language of the phone.
+- [2026-12-29 10:14] ASSUMED (review): backup, saving in two steps: the file is made, its size is shown, then the phone asks where - because TRU-002 acceptance 7 wants the size before the saving. Alternatives: the size said once it is saved.
+- [2026-12-29 10:45] AGREED: way of working, five moments: every feature answers them all, or says why one does not apply: what it says when one writes, at a glance, over time, as advice, and how it survives (backup, restore, new install). It becomes a rule of the spec with the budgets step.
+- [2026-12-29 10:45] AGREED: automatic backups go to Google Drive, encrypted on the phone before they leave: the user connects a Google account, chooses the frequency, and a new install offers the latest. This narrows the rule that nothing leaves the phone but the exchange-rate request (DCN-021, DCN-024): a backup sealed by the user's passphrase may leave too, once the user has connected. Several versions are kept, not the latest only. The user creates the free Google project. The spec changes with that step.
+- [2026-12-29 10:45] AGREED: order: (1) the backup file, then data kept on uninstall; (2) budgets: a warning when one writes, the total over budget by currency, past periods; (3) the insights (Conseils); (4) automatic backups. Each step ends with an APK; a short design is approved by the user first, then each checked step is committed and pushed.
+- [2026-12-29 10:45] AGREED: insights wanted: all four families. Going over and what is unusual come first, then what is coming (bills first), then where to save.
+- [2026-12-29 10:45] AGREED: the user uninstalled each test version before the next one, which erased the data; an APK opened over the old one keeps it. Data kept on uninstall is wanted all the same, with a way to erase it.
+- [2026-12-29 11:35] AGREED: budgets, warning: both. A line under the amount while one writes; a strong message when an expense crosses the limit; and each later expense in a budget already passed says by how much inside the message "saved" that is shown anyway, so no message is added.
+- [2026-12-29 11:35] AGREED: design of docs/plans/five-moments-design.md approved: step 2 (budgets at the five moments) is built after the backup. GRD-013 changes: a visible warning is allowed (colour, icon, figure), blame is not.
+- [2026-12-29 11:36] AGREED: data kept on uninstall: tested first on an emulator of the PC, then the APK is sent as a zip in the chat for the user's own phone.
+- [2026-12-29 13:31] AGREED: stop on the PC and continue in a cloud session: the backup is finished properly first (check, review, push, APK), then budgets and backup are merged into master; the backup only when its check is green and its review has nothing serious open.
+- [2026-12-29 14:38] AGREED: app lock wanted by the user (2026-12-29 14:35): a PIN or password and the fingerprint of the phone where it has one, by choice, off until switched on. It is TRU-001, TRU-004 and SCR-024, planned as slice 4 of WPK-018; its place in the order is asked at the start of the next session.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -354,16 +378,32 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 | 24 | WPK-014 File import and the duplicate guard | L | doing | f119dda | packages/engines/lib/src/imports/**, packages/store/** |
 | 25 | WPK-016 Categorisation, category words, starter list | L | doing | a6b30a0 | packages/engines/lib/src/categories/**, app/lib/ui/entry/** |
 | 26 | WPK-018 Trust core and export | L | doing | affbee2 | packages/engines/lib/src/ledger/ledger_check.dart, app/lib/** |
-| 27 | WPK-025 The result of each month, occasional expenses | L | doing | wip/month-result | packages/engines/lib/src/ledger/month_result.dart, packages/store/lib/src/repositories/month_repository.dart, app/lib/ui/month/** |
+| 27 | WPK-025 The result of each month, occasional expenses | L | doing | c5cdb51 | packages/engines/lib/src/ledger/month_result.dart, packages/store/lib/src/repositories/month_repository.dart, app/lib/ui/month/** |
+| 28 | WPK-020 Budgets | L | doing | 592f207 | packages/engines/lib/src/ledger/budget_line.dart, packages/store/lib/src/repositories/budget_repository.dart, app/lib/ui/budget/** |
 <!-- /progress-block -->
 
-Rows 15 to 21 are built and their acceptance tests pass on the build server. Rows 22 to 26 are built in part: what
+Rows 15 to 21 are built and their acceptance tests pass on the build server. Rows 22 to 28 are built in part: what
 they still lack is in the Handoff. They stay "doing" because 07 §2 calls a
 package done only when the user has used it on a real phone, and because of what "Needs input" lists.
 
 ### Blocked
 ### Needs input
 Only the user can do these. None of them stops the next package.
+
+- **Budgets, for information** (2026-12-29): merged at the user's word. No reviewer has read the last two repairs (a limit that begins
+  again; a later choice that was not said); each has a test seen red first. `BUD-004` acceptance 2 was reworded on the way: a choice
+  of "what is left carries over" counts from the period after the one it is said of.
+- **Backup: three questions** (2026-12-29). (1) A button to go back to the ledger of before a restore: it is kept until the next start,
+  and nothing offers it. (2) The reminder also as a line on Home. (3) A reminder for a ledger that was never saved: the spec
+  speaks of the last backup only. Recommended: no, no, yes.
+
+- **Budgets: another kind of period once limits exist** (2026-12-29, `BUD-002` acceptance 2). Today months or weeks, and the first day,
+  are chosen before the first limit and fixed from then on; the app says so before that limit. To change them later, one of three:
+  the limits start again with new amounts that you type (a monthly 400 is no weekly 100 by itself); the app proposes amounts in
+  proportion and you confirm each; or it stays fixed.
+- **Budgets: two categories with a limit that become one** (2026-12-29, `LED-003` acceptance 2). Today the limit of the category that stays
+  holds, and that of the other only where the first has none, past periods too; the question before the merge says so. The other ways: add the
+  two limits, or ask each time.
 
 - **Android signing key.** Nobody else should make it. Without it a release carries another identity (`.nokey`) and
   must not hold real data. The two places where it is kept are the user's choice (06 §11.4). RULED 2026-12-27: a script is
@@ -532,21 +572,50 @@ The round before the certificate of this step is still to run, on the statement 
 
 ### Handoff — resume here (written 2026-12-22, brought up to date 2026-12-23, cloud session)
 
-**Start here (written 2026-12-28).** The user tested the app again ("solid, but still very basic, nothing really calculated yet")
-and moves the work to cloud sessions. In order:
+**Start here (written 2026-12-29, on the PC, for the next cloud session).** On `master`: the result of the month, budgets and
+pace (`WPK-020`), backup and restore by hand (`WPK-018` slice 3), and the question of Android at the uninstall, whether to
+keep the data. The user tested the budgets and said: "it works now, but it lacks real insight". The rulings of 2026-12-29 (10:45,
+11:35) give the order below. The user is there to answer: ask with `AskUserQuestion`, one short design for each step.
 
-1. **The proof session, in the cloud.** Before it, the user: selects the kit as the second repository of the
+1. **The proof of the cloud, once, before the first change.** The user selects the kit as the second repository of the
    environment, and pastes the kit's current `cloud/setup-stub.sh` as its setup script with one comment line more, such as the date: an
-   environment is built again only when that text changes, or after about two days, and one kept from before never ran our hook. The session follows `cloud/FIRST-SESSION.md` of the kit, and also quotes from
-   `/tmp/ccs-setup.log` the line "expense-manager: Flutter is ready after ... s" and the line "cloud-setup: expense-manager done".
-   Without both the proof fails, even when `tool/setup` by hand works. The log says why: "exceeded the ... budget" means
-   that the install takes longer than the kit allows (then it must go to the background), "exited 1" that `tool/setup` failed, and
-   nothing at all that the environment was not built again. It ends with all of
-   `tool/check code` green in the cloud, and says how long it took. A small change to propose to the user: "forget" learns from today (step 2 below).
-2. **The result of a month** (`LED-013`, `ENG-029`, from `WPK-025`): built on the PC on 2026-12-28, branch `wip/month-result`. Next: **budgets and pace** (`WPK-020`). What of them waits for
-   the bills (`WPK-021`), the reminders (`WPK-022`) or typical values (`WPK-023`) is in the table of seams, 07 §1.2: a budget from
-   payday to payday, the pace of a budget as a notification, occasional expenses out of usual spending, and the end of the month and of the year (`ENG-030`).
-3. Then the list of 2026-12-27 below, from its step 2. Until backup and restore exist (`WPK-018`), the user keeps test data only.
+   environment is built again only when that text changes, or after about two days. Quote from `/tmp/ccs-setup.log` the line
+   "expense-manager: Flutter is ready after ... s" and the line "cloud-setup: expense-manager done"; without them run `tool/setup` by
+   hand and say so: the log tells why. Then `tool/check code`, whole, in the background: about half an hour on the PC.
+   Then one small fault left by the last review (P3): after a restore that worked, if the ledger does not open again, the page says "your data
+   was not changed" though it was replaced (`app/lib/ui/start_screen.dart`: it knows `BackupDidNotComeBack` only, not `BackupCameBack`).
+2. **Budgets that warn** (approved: `five-moments-design.md`, § 2). Branch from `master`. In this order, each step test-first:
+   a. The spec: the rule of the five moments with its table in 07 and a check in `tools/spec_lint.py`; `GRD-013` allows a visible
+      warning (colour, icon, figure), never blame; `ENG-011` rule 9 is built here and leaves the seams of 07.
+   b. The engine: what one entry does to each line. Nothing is to be calculated twice: `LineState.counted` already holds
+      the identifier and the amount of each entry, and `remaining` is after it, so before = remaining + its amount, and a limit is crossed
+      when before is not below zero and after is. While one types, the same through `spendingOf` on the entry of the form.
+   c. The entry form (`app/lib/ui/entry/entry_screen.dart`): the line under the amount; then, after `_save`, a strong message when the limit is
+      crossed, with a way to the budget, and in a budget already passed the amount over inside the usual message "saved".
+   d. Home: a card while a limit is passed. The budget page: the total over the limits by currency, never added, with what is left
+      elsewhere beside it; the last six periods with their total and their lines.
+   e. A test that the limits come back with a backup.
+   Only an expense dated in a period that still runs warns (`GRD-016`). Look at the pictures at text size 2.0.
+   **The app lock**, asked for by the user on 2026-12-29: a password and the fingerprint of the phone if it has one, by choice. It is
+   `TRU-001`, `TRU-004` and `SCR-024` (slice 4 of `WPK-018`), not begun. Ask two things first: its place in the order (recommended: right after step 2,
+   it is small and stands alone), and whether the code is a PIN of digits, as the spec says, or a password with letters. Also to
+   say in the design: a PIN that is forgotten (06 has the start of an answer), and that Android keeps the data at an uninstall, so a new install
+   must ask for the lock too. The fingerprint needs a real phone: the cloud tests it with a stand-in only.
+3. **The insights** (`WPK-030`, `WPK-031`): over budget and what is unusual first, then what is coming (bills, `WPK-021`), then where to save.
+   A short design first.
+4. **Automatic backups to Google Drive**, encrypted on the phone. A short design first; it changes `DCN-021`, `DCN-024`, `DCN-016` and
+   `GRD-011`. The user creates the free Google project; use the narrow right on the app's own files, and publish the project: in
+   testing, Google ends each connection after seven days.
+5. Then the list of 2026-12-27 below, from its step 2, and what waits in "Needs input".
+
+**What only the PC can do.** An APK that opens over the one the user has: the cloud's build is signed otherwise and installs beside it, so
+hand its package over (the page of a green run) to look at, and keep the user's real data in the other. The emulator with the ledger kept at the
+uninstall: measured on 2026-12-29 on Android 17 with `pm uninstall -k`, a restart and a new install, the key and the ledger came back. The
+dialog itself was never seen, and some makes of phone leave it out: the user's phone will tell.
+
+**Not proven about the backup.** Any real phone: its file dialogs, a full disk, the time it takes. That the old ledger is closed before
+the new one opens: no test sees it. Killed in the second between the erasing and the filling, on the recovery page only, the app
+starts empty without a word; the user's file is unchanged. Known message in the tests: "This database has already been closed", harmless.
 
 **State of 2026-12-27, day.** The user tested the APK of `77df8cf` ("fluid, but very basic") and answered every open
 question: the 24 AGREED entries of 2026-12-27 in the Decisions Log. A long run started at 10:26 and the user ended it about 13:00:
