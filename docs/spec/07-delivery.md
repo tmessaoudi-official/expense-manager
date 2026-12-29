@@ -17,7 +17,7 @@ the user remarks comes first. What needs a file of the user is skipped until it 
 |---|---|---|---|---|
 | Ground | An empty app installed on an Android phone, a passing iPhone build, and a proven stack | WPK-001 to WPK-006 | 112 / 184 / 306 | A written "go"; `VER-001`, `VER-007`, `VER-010` and `VER-011` closed |
 | A, the notebook that knows you | Every expense in, by hand, by photo, by file, with years of history from the old app already sorted | WPK-010 to WPK-019 | 244 / 398 / 646 | The user's own export is in, the balances matched the old app four weeks in a row, and the app was then used for 14 days with the old one closed |
-| B, the look ahead | Bills, budgets, a first screen that shows the next 45 days, and the result of each month and of the year | WPK-020 to WPK-025 | 142 / 234 / 392 | One full month in which no bill came as a surprise and no wanted reminder was lost |
+| B, the look ahead | Bills, budgets, a first screen that shows the next 45 days, and the result of each month and of the year | WPK-020 to WPK-025 | 150 / 248 / 416 | One full month in which no bill came as a surprise and no wanted reminder was lost |
 | C, the coach | Facts worth knowing, at most three suggestions a week, and proof when one worked | WPK-030 to WPK-034 | 88 / 146 / 240 | Thirty days of daily use, the `NFR` targets measured, no open bug on money |
 | D, the lunar year | Hijri dates, and zakat on money | WPK-035, WPK-036 | 16 / 28 / 48 | The user's own figures, typed in, give the amount they worked out by hand |
 | Across all four | The non-functional tests and the reserve | WPK-040, WPK-041 | 86 / 181 / 362 | Spent in each milestone, closed with D |
@@ -46,7 +46,6 @@ milestones are judged on Android, and that row closes in step 2 (`DCN-029`).
 | `TRU-002` acceptance 7: the photos in a backup, and the offer of one without them | Kept receipt photos (`CAP-007`) | No photo exists. The size of the file is shown before it is saved | WPK-017 |
 | `BUD-002` acceptance 2: another period type once a limit exists | The user's word on what the limits become (plan, "Needs input") | The periods are chosen until the first limit. The form of that limit says that they are fixed from then on, and so does the page | WPK-021, with the payday periods |
 | `BUD-002` acceptance 1: a budget from payday to payday | Income series (`OBL-001`) | Budgets are monthly or weekly; payday is not offered | WPK-021 |
-| `ENG-011` rule 9: a change of state is shown once | The insights (`INS-003`) | The state is on its line for as long as it holds | WPK-030 |
 | `BUD-003`: the pace of a budget as a notification, when the user asks for it (`NTF-007`) | The scheduler and its permission | The state is on its line; the setting is not shown | WPK-022 |
 | `LED-013` acceptance 1: occasional expenses out of usual spending | `ENG-016` | The mark and the switches for reports and budgets work; a switch is shown once what it acts on exists | WPK-023 |
 | `ENG-030`: the end of the month and of the year | `ENG-010`, `ENG-008`, `ENG-016` | The result of the past months and of this one, so far | WPK-023 |
@@ -64,21 +63,43 @@ because nothing existed yet has proved nothing.
 
 | Phase | Ruled | Planned | Decision |
 |---|---|---|---|
-| **Foundations + MVP-1** | 562 / 958 / 1641 | 688 / 1171 / 1994 | `DCN-015`: committed to all of step 1 on 2026-12-27, six additions included |
+| **Foundations + MVP-1** | 562 / 958 / 1641 | 696 / 1185 / 2018 | `DCN-015`: committed to all of step 1 on 2026-12-27, six additions included; `DCN-033` added 14 likely hours |
 | **MVP-2** | 94 / 170 / 285 | 87 / 151 / 260 | Within `DCN-005` |
 
-Of the planned total, Foundations is 112 / 184 / 306 and step 1 is 576 / 987 / 1688.
+Of the planned total, Foundations is 112 / 184 / 306 and step 1 is 584 / 1001 / 1712.
 
 | Pace | Checkpoint A1 | End of step 1 | End of step 2 |
 |---|---|---|---|
-| 10 focused hours a week | about 45 weeks | about 117 weeks | about 132 weeks |
-| 35 focused hours a week | about 13 weeks | about 33 weeks | about 38 weeks |
+| 10 focused hours a week | about 45 weeks | about 119 weeks | about 134 weeks |
+| 35 focused hours a week | about 13 weeks | about 34 weeks | about 38 weeks |
 
 Two warnings on these figures. The research estimated notification capture and receipts with ready-made packages.
 Reading their source showed that capture needs a service of our own and that the iPhone reader may too
 ([06-architecture.md](06-architecture.md) §6). The hours of WPK-024 have not been raised for it, so read their
 pessimistic figure first. The iPhone reader is built in WPK-056 (`DCN-029`) and is not estimated. And at ten hours a
 week, step 1 takes about two years: the milestones matter more than the total.
+
+### 1.4 The five moments of each feature
+
+`DCN-033`: each feature answers five moments, or says why one does not apply. "Later" names the package that brings the
+answer. The checker refuses an empty cell, and a package of step 1 that no row names.
+
+| Feature | When one writes | At a glance | Over time | As advice | After a new install |
+|---|---|---|---|---|---|
+| Entries and accounts: WPK-010, WPK-012, WPK-013 | The balance follows the save; a purchase that is repaid is offered | A card for each currency, with its accounts | The list, by day and by search | What is odd in the ledger, on its own page | In the backup |
+| Other currencies: WPK-011 | What the account gives, and at which rate | An amount that waits for a rate is said | What conversions cost | Later: WPK-031 | In the backup, with the rates in use |
+| Files brought in: WPK-014, WPK-015 | An entry that looks like one of the file is asked about | Later: how complete each account is, WPK-014 | Later: the list of what was brought in, WPK-014 | None: a file is history, and history is not news (`GRD-016`) | In the backup, with what each file wrote |
+| Categories: WPK-016 | A category is proposed, and why | None: a category has no figure of its own | Later: usual amounts, WPK-023 | "Always?" is asked once | In the backup, with the words that were learned |
+| Receipts: WPK-017 | Later: the total and the date are read, WPK-017 | None: a photo belongs to its entry | Later: the photo of an old entry, WPK-017 | None: a photo gives no advice | Later: in the backup, or left out by choice, WPK-017 |
+| Budgets: WPK-020 | What is left of the limit, or what is over | A card while a limit is over or runs out early | The total over the limits, and the last six periods | Later: WPK-031 | In the backup, past limits too |
+| Bills and income: WPK-021, WPK-022 | Later: a bill that was paid is recognised, WPK-021 | Later: what is due this week, WPK-021 | Later: the price of each through time, WPK-021 | Later: WPK-031 | Later: in the backup, WPK-021 |
+| What is ahead: WPK-023, WPK-033 | None: the figure changes with the entry that is saved | Later: what can be spent, WPK-023 | Later: the 45 days ahead, WPK-023 | Later: WPK-031 | None: it is worked out again from the ledger |
+| Capture: WPK-024 | Later: it writes the entry itself, WPK-024 | Later: what waits to be confirmed, WPK-024 | None: once confirmed it is an entry | None: it only records | Later: its settings in the backup, WPK-024 |
+| The month and the year: WPK-025 | The month on the first page follows the save | The difference of the month so far | Month by month; the year later, WPK-025 | One sentence on each month that is over | None: it is worked out again from the ledger |
+| Keeping and leaving: WPK-018, WPK-019 | None: writing changes nothing here | A line on the settings when a backup is due | The date of the last backup | It says when a backup is due | The backup itself, and the page that brings it back |
+| Facts and suggestions: WPK-030, WPK-031, WPK-032, WPK-034 | Later: an unusual amount, WPK-031 | Later: the newest three, WPK-031 | Later: what became of each suggestion, WPK-032 | Later: WPK-031 and WPK-032 | Later: what was answered, in the backup, WPK-032 |
+| Hijri dates and zakat: WPK-035, WPK-036 | None: an entry keeps its own date | Later: the day the year is complete, WPK-036 | Later: one sum for each year, WPK-036 | None: the app calculates and gives no ruling (`DCN-031`) | Later: in the backup, WPK-036 |
+| For all of them: WPK-040, WPK-041 | None: tests, no feature | None: tests, no feature | None: tests, no feature | None: tests, no feature | None: tests, no feature |
 
 ## 2. Work packages
 
@@ -270,10 +291,11 @@ step still leads to a usable app.
 ### WPK-020 — Budgets and pace
 - **Phase:** MVP-1
 - **Milestone:** B
-- **Hours:** 24 / 38 / 64
-- **Requirements:** BUD-001, BUD-002, BUD-003, BUD-004, BUD-005, ENG-011
+- **Hours:** 32 / 52 / 88
+- **Requirements:** BUD-001, BUD-002, BUD-003, BUD-004, BUD-005, BUD-009, BUD-010, ENG-011
 
-Builds: budget lines, periods, carry-over, pace, the combined view.
+Builds: budget lines, periods, carry-over, pace, the combined view, what an expense does to its limits, the periods side by
+side (the last two added 2026-12-29).
 
 Done when: every vector of `ENG-011` passes.
 

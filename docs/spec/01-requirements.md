@@ -713,6 +713,43 @@ later are at feature level: a title, a phase and a short description.
   3. A purchase counts in both. Changing one limit never changes the other.
 - **Source:** DCN-030
 
+### BUD-009 — An expense says what it does to its limits
+- **Phase:** MVP-1
+- **Depends:** BUD-001
+- **Data:** `BudgetLine`, `Transaction`, `TransactionSplit`
+- **Android:** While an expense is written, one line under its amount says what will be left of the limit it counts in, or
+  by how much it goes over. The message that follows the save says it too.
+- **iOS:** Same
+- **Acceptance:**
+  1. The line names the limit, its period and the amount: what will be left, or, with a warning colour and an icon, what is
+     over. It follows each key without reading the ledger again.
+  2. When the expense counts in several limits, the one shown is, in this order, one that it crosses, one that is over
+     already, the one with the smallest share left. How many others are over is said.
+  3. Saving an expense that crosses a limit gives a message of its own, with the undo and a way to the budget. While the
+     limit was over already, the usual message "saved" says by how much, and no message is added.
+  4. Only an expense dated in a period that still runs, and not after today, says anything. One that is corrected is first
+     taken out of what was spent, so nothing counts twice.
+  5. An expense is always saved, whatever its limits say.
+- **Source:** DCN-033
+
+### BUD-010 — What is over, now and in the periods before
+- **Phase:** MVP-1
+- **Depends:** BUD-001
+- **Data:** `BudgetLine`
+- **Android:** The first page has a card while a limit is over or will run out early. The budget page adds up what is over
+  in the period, and shows the last six periods before the running one.
+- **iOS:** Same
+- **Acceptance:**
+  1. The card of the first page holds the three limits that matter most, then how many others there are. Without any, there
+     is no card.
+  2. The total over the limits is one figure per currency, never converted. What is left in the others stands beside it and
+     is never taken off.
+  3. A limit on a group and one on a category inside it never count the same money twice: the larger of the two is what is
+     over. Limits of the year are not in the total of a period.
+  4. Each past period shows its total and its lines, with the limits that held then.
+  5. A restored backup brings every limit back, those of past periods too.
+- **Source:** DCN-033
+
 ### BUD-007 — Envelope budgeting
 - **Phase:** v1
 - Assign every unit of income to an envelope, with moves between envelopes, on the same tables.

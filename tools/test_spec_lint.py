@@ -147,8 +147,14 @@ BREAKS: list[tuple[str, str, Change]] = [
     (
         "BUDGET",
         "names no decision",
-        sub(DEL, r"^(\| \*{0,2}Foundations \+ MVP-1\*{0,2} \|.*)DCN-\d{3}", r"\1a decision"),
+        sub(DEL, r"^(\| \*{0,2}Foundations \+ MVP-1\*{0,2} \|.*)`DCN-\d{3}`.*`DCN-\d{3}`", r"\1a decision"),
     ),
+    ("MOMENTS", "says nothing of: over time", sub(DEL, r"^(\| Budgets: WPK-020 \|[^|]*\|[^|]*\|)[^|]*\|", r"\1  |")),
+    ("MOMENTS", "says nothing of: after a new install", sub(DEL, r"^(\| Budgets: WPK-020 \|.*)\|[^|]*\|$", r"\1|")),
+    ("MOMENTS", "names no package", sub(DEL, r"^(\| Budgets: WPK-020 \|.*) Later: WPK-031 ", r"\1 Later ")),
+    ("MOMENTS", "and not why", sub(DEL, r"None: a photo gives no advice", "None")),
+    ("MOMENTS", "WPK-020 is in no row", sub(DEL, r"^\| Budgets: WPK-020 \|.*\n", "")),
+    ("MOMENTS", "WPK-010 is in no row", sub(DEL, r"^\| Feature \|", "| Thing |")),
 ]
 
 
