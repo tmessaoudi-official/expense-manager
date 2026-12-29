@@ -239,7 +239,10 @@ print('shows again:', bool(termios.tcgetattr(screen)[3] & termios.ECHO))
     expect(again.code, 0, reason: again.said);
     expect(again.said, contains('AA:BB'));
     expect(again.said, contains(key.path));
-    expect((await run(['Another-password'])).code, isNot(0));
+    final wrong = await run(['Another-password']);
+    expect(wrong.code, isNot(0));
+    expect(wrong.said, contains(r'(there, \\ stands for one \)'));
+    expect(wrong.said, contains(properties.path));
     expect([key.readAsStringSync(), properties.readAsStringSync()], before);
     expect(left(), [key.path, properties.path]);
   });

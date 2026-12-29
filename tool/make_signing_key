@@ -53,7 +53,8 @@ fi
 if [ -e "$key" ]; then
   ask "The key exists: $key. Its password: "
   told=$(key_tool -list -v -keystore "$key" -alias "$name") ||
-    die "This password does not open the key, or it holds no key named \"$name\". Nothing was changed."
+    die "This password does not open the key, or it holds no key named \"$name\". Nothing was changed.
+Forgotten? If this file exists, it holds it (there, \\\\ stands for one \\): $properties"
 else
   cat >&2 <<END
 If you made one before, here or on another machine, stop now (Ctrl+C): a phone would refuse every update from a new
