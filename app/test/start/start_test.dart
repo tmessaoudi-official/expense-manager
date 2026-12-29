@@ -1,11 +1,14 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:expense_manager/platform/secure_key_vault.dart';
 import 'package:expense_manager/start/language.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:store/store.dart';
+
+import '../backup/fake_drive.dart';
 
 /// Stands in for the key storage of a phone. The real ones are `VER-001` and
 /// `VER-014`.
@@ -35,11 +38,12 @@ void main() {
   });
   tearDown(() => folder.deleteSync(recursive: true));
 
-  ProviderContainer phone() {
+  ProviderContainer phone([FakeSecrets? secrets]) {
     final container = ProviderContainer(
       overrides: [
         ledgerFolderProvider.overrideWithValue(Future.syncValue(folder)),
         keyVaultProvider.overrideWithValue(vault),
+        secretsProvider.overrideWithValue(secrets ?? FakeSecrets()),
       ],
     );
     // As the first screen does.
@@ -111,6 +115,67 @@ void main() {
     expect((vault.reading as KeyFound).key, isNot(oldKey));
     second.listen(languageProvider, (_, _) {});
     expect(await second.read(languageProvider.future), Language.system);
+  });
+
+  group('erasing everything', () {
+    late FakeSecrets secrets;
+    setUp(() {
+      secrets = FakeSecrets();
+      for (final secret in Secret.values) {
+        secrets.kept[secret] = 'x';
+      }
+    });
+
+    Future<ProviderContainer> used() async {
+      final app = phone(secrets);
+      await viewOf(app);
+      await app.read(saveLanguageProvider)(Language.english);
+      await app
+          .read(storeProvider)
+          .settings
+          .write(.lockPin, 'x', now: DateTime.utc(2026));
+      return app;
+    }
+
+    Future<void> expectFirstDay(ProviderContainer app) async {
+      expect(await viewOf(app), StartView.ready);
+      final settings = app.read(storeProvider).settings;
+      expect(await settings.read(.language), isNull);
+      expect(await settings.read(.lockPin), isNull);
+      expect(secrets.kept, isEmpty);
+      expect(isErasing(folder), isFalse);
+    }
+
+    test('ends as on the first day, with a new key', () async {
+      final app = await used();
+      addTearDown(app.dispose);
+      final oldKey = (vault.reading as KeyFound).key;
+      await app.read(openingProvider.notifier).erase();
+      await expectFirstDay(app);
+      expect((vault.reading as KeyFound).key, isNot(oldKey));
+    });
+
+    test('an app that was closed in the middle goes on', () async {
+      final app = await used();
+      await beginErasing(folder);
+      await close(app);
+      final again = phone(secrets);
+      addTearDown(again.dispose);
+      await expectFirstDay(again);
+    });
+
+    test('what does not go keeps the ledger shut, until it does', () async {
+      final app = await used();
+      addTearDown(app.dispose);
+      secrets.isStuck = true;
+      await app.read(openingProvider.notifier).erase();
+      expect(app.read(startViewProvider), StartView.failed);
+      app.read(openingProvider.notifier).tryAgain();
+      expect(await viewOf(app), StartView.failed);
+      secrets.isStuck = false;
+      app.read(openingProvider.notifier).tryAgain();
+      await expectFirstDay(app);
+    });
   });
 
   test('starting over says when what was to come back did not', () async {

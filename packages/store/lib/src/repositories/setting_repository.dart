@@ -52,15 +52,36 @@ enum SettingKey {
   driveRun('drive.running_since', travels: false),
 
   /// When another ledger took the place of the one that was here.
-  restoredAt('backup.restored_at', travels: false);
+  restoredAt('backup.restored_at', travels: false),
 
-  new(this.key, {required this.travels});
+  /// The lock of the app (`TRU-001`). It belongs to the phone: a restore leaves
+  /// it as it is. What the PIN is known by. Without it, there is no lock.
+  lockPin('lock.pin', travels: false, isOfPhone: true),
+
+  /// How many wrong PINs in a row, and the uptime of the phone when the wait
+  /// after the last one began, in milliseconds.
+  lockFailures('lock.failures', travels: false, isOfPhone: true),
+  lockWaitsSince('lock.waits_since', travels: false, isOfPhone: true),
+
+  /// Whether a finger or a face opens the app too.
+  lockBiometrics('lock.biometrics', travels: false, isOfPhone: true),
+
+  /// How long the app may be left before it locks.
+  lockTimeout('lock.timeout_seconds', travels: false, isOfPhone: true),
+
+  /// What the passphrase of the last backup is known by, lock or no lock.
+  lockPassphrase('lock.passphrase', travels: false, isOfPhone: true);
+
+  new(this.key, {required this.travels, this.isOfPhone = false});
 
   final String key;
 
   /// Whether it goes into a backup (06-architecture.md §9). What only holds for
   /// this phone, or would tell of another ledger, stays.
   final bool travels;
+
+  /// Whether it stays when another ledger takes the place of this one.
+  final bool isOfPhone;
 
   static final Map<String, SettingKey> _byKey = {
     for (final one in values) one.key: one,
@@ -100,4 +121,14 @@ final class SettingRepository {
           .insertOnConflictUpdate(
             SettingRow(key: key.key, value: value, updatedAt: now),
           );
+
+  /// All of [values] or none of them. Null forgets one.
+  Future<void> writeAll(
+    Map<SettingKey, String?> values, {
+    required DateTime now,
+  }) => _db.transaction(() async {
+    for (final MapEntry(:key, :value) in values.entries) {
+      await (value == null ? forget(key) : write(key, value, now: now));
+    }
+  });
 }

@@ -7,6 +7,7 @@ import 'package:drive_access/drive_access.dart';
 import 'package:expense_manager/backup/backup_file.dart';
 import 'package:expense_manager/backup/backup_header.dart';
 import 'package:expense_manager/backup/backups.dart';
+import 'package:expense_manager/backup/passphrase_mark.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/platform/drive_client.dart';
 import 'package:expense_manager/platform/network.dart';
@@ -82,8 +83,6 @@ final class DriveNotKept implements Exception {
   @override
   String toString() => 'Not kept by the phone'; // not shown: a log
 }
-
-final secretsProvider = Provider<Secrets>((ref) => const SecureSecrets());
 
 /// Null where the app has no way to Drive: on an iPhone, for now. Nothing of it
 /// is shown there.
@@ -554,6 +553,7 @@ final class DriveBackups {
         (SettingKey.driveSentAt, claim),
         (SettingKey.backupAt, claim),
         (SettingKey.backupSize, '${sealed.file.length}'),
+        (SettingKey.lockPassphrase, PassphraseMark.of(key)),
       ]) {
         await settings.write(name, value, now: change.at);
       }

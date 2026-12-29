@@ -16,6 +16,8 @@ final ledgerFolderProvider = Provider<Future<Directory>>((ref) async {
 
 final keyVaultProvider = Provider<KeyVault>((ref) => const SecureKeyVault());
 
+final secretsProvider = Provider<Secrets>((ref) => const SecureSecrets());
+
 /// The daily task says that it is not the app.
 final openerProvider = Provider<Opener>((ref) => Opener.app);
 
@@ -37,14 +39,31 @@ enum StartedOver {
   notFilled,
 }
 
+/// The phone holds on to something that was to be erased.
+final class NotErased implements Exception {
+  const new();
+
+  @override
+  String toString() => 'Not erased'; // not shown: a log
+}
+
 base class Opening extends AsyncNotifier<StoreOpening> {
   @override
   Future<StoreOpening> build() async {
+    final folder = await ref.watch(ledgerFolderProvider);
+    final opener = ref.watch(openerProvider);
+    if (opener == .app && isErasing(folder)) {
+      // Before the ledger: killed in between, the next start does both again.
+      final secrets = ref.read(secretsProvider);
+      for (final secret in Secret.values) {
+        if (!await secrets.forget(secret)) throw const NotErased();
+      }
+    }
     final opening = await openStore(
-      folder: await ref.watch(ledgerFolderProvider),
+      folder: folder,
       vault: ref.watch(keyVaultProvider),
       newKey: _newKey,
-      opener: ref.watch(openerProvider),
+      opener: opener,
     );
     if (opening is StoreOpened) ref.onDispose(opening.store.close);
     return opening;
@@ -62,6 +81,16 @@ base class Opening extends AsyncNotifier<StoreOpening> {
     if (opening is StoreOpened) await opening.store.close();
     ref.invalidateSelf();
     await future.then<void>((_) {}, onError: (_, _) {});
+  }
+
+  /// Erases all that this phone holds of the user, then starts as on the first
+  /// day. Only behind a typed confirmation. When something does not go, the
+  /// first screen says that it did not open, and each new try goes on from
+  /// there: the ledger never opens again. Throws when it could not begin, and
+  /// then all is as it was.
+  Future<void> erase() async {
+    await beginErasing(await ref.read(ledgerFolderProvider));
+    await readAgain();
   }
 
   /// Deletes everything, then starts as on the first day. Only behind a typed
