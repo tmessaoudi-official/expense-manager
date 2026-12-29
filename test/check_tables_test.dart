@@ -29,7 +29,7 @@ void main() {
     expect(member['deleted_at']!.nullable, isTrue);
     expect(described['household']!.keys, isNot(contains('household_id')));
     expect(described['setting']!.keys, ['key', 'value', 'updated_at']);
-    expect(described, hasLength(47));
+    expect(described, hasLength(48));
   });
 
   test('the real tables pass', () {
@@ -70,7 +70,7 @@ void main() {
   });
 
   test('refuses another key, a lost link and a table that is not strict', () {
-    expect(withChange(') STRICT', ')'), hasLength(24));
+    expect(withChange(') STRICT', ')'), hasLength(25));
     expect(
       withChange(
         r'PRIMARY KEY (\"key\", \"valid_from\")',
