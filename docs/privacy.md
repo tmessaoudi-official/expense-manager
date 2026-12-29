@@ -14,7 +14,7 @@ ni compte à créer, ni mesure d'audience, ni publicité, ni rapport d'erreur en
 
 | Adresse | Pour quoi | Ce qui est envoyé |
 |---|---|---|
-| `api.frankfurter.dev` | Les taux de change publics | Les codes de vos monnaies, la source du taux et des dates. Jamais un montant |
+| `api.frankfurter.dev` | Les taux de change publics | Les codes de vos monnaies et celui de l’euro, la source du taux et des dates. Jamais un montant |
 | `www.googleapis.com` | Votre Google Drive, seulement si vous le connectez | Vos sauvegardes, chiffrées |
 
 Comme pour toute connexion, ces services voient l'adresse internet de votre téléphone.
@@ -68,7 +68,7 @@ no analytics, no advertising and no crash report sent to anyone.
 
 | Address | What for | What is sent |
 |---|---|---|
-| `api.frankfurter.dev` | Public exchange rates | The codes of your currencies, the source of the rate and dates. Never an amount |
+| `api.frankfurter.dev` | Public exchange rates | The codes of your currencies and that of the euro, the source of the rate and dates. Never an amount |
 | `www.googleapis.com` | Your Google Drive, only if you connect it | Your backups, encrypted |
 
 As with any connection, these services see the internet address of your phone.

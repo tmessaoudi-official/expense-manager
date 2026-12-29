@@ -30,6 +30,7 @@ extension DriveWords on BuildContext {
     DriveRun.busy => texts.driveBusy,
     DriveRun.blocked => texts.backupBlocked,
     DriveRun.later => texts.driveLater,
+    DriveRun.noServices => texts.driveNoServices,
     DriveRun.trouble => switch (trouble) {
       DriveTrouble.connect => texts.driveReconnect,
       DriveTrouble.full => texts.driveFull,

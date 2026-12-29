@@ -107,6 +107,11 @@ void main() {
       'val engine = HttpEngine.Builder(this).build()',
       'val player = MediaPlayer()',
       'let all = try Data(contentsOf: URL(string: "https://a.example")!)',
+      'let address = URL(string: "https://a.example")!',
+      'let address = URL.init(string: text)',
+      'let address = NSURL(string: text)',
+      'let all = NSData(contentsOfURL: address)',
+      'let a = CFReadStreamCreateForHTTPRequest(nil, request)',
     ]) {
       expect(checkNative('a.kt', code), hasLength(1), reason: code);
     }

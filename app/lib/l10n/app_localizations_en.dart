@@ -1069,11 +1069,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get contactsSends =>
-      'What is sent: the codes of your currencies, the source of the rate and the days asked for.';
+      'What is sent: the codes of your currencies and that of the euro, the source of the rate and the days asked for.';
 
   @override
   String get contactsWhen =>
-      'When: once a day, even while the app is closed, and when a transaction needs a currency or a day the phone does not have.';
+      'When: at least once a day, even while the app is closed, and when a transaction needs a currency or a day the phone does not have.';
 
   @override
   String get contactsWho =>
@@ -2648,7 +2648,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get contactsDriveWhen =>
-      'When: never before you connect Google Drive. Then as often as you chose, and when you open the list of your backups.';
+      'When: never before you connect Google Drive. Then as often as you chose, and at each action you ask for on the page of Google Drive or in the list of your backups.';
 
   @override
   String get contactsDriveWho =>
@@ -2670,5 +2670,5 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get drivePassphraseKept =>
-      'The passphrase is kept. It will close the next backups.';
+      'This passphrase will close the next backups.';
 }

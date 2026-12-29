@@ -321,7 +321,7 @@ list. `RateClient` and `DriveClient` ask through it and make none.
 | Host | What for | When |
 |---|---|---|
 | `api.frankfurter.dev` | Reference rates of the Tunisian central bank, of the European Central Bank, and the blended rate, all in one format | Once a day per provider, and once per range when an import needs older dates |
-| `www.googleapis.com` | The Google Drive of the user (`TRU-008`) | Never before the user has connected it. Then as often as they chose, and when they open the list |
+| `www.googleapis.com` | The Google Drive of the user (`TRU-008`) | Never before the user has connected it. Then as often as they chose, and at each action they ask for: connect, send now, the list, put back, delete |
 
 1. A request for rates holds a currency pair, a provider and dates. It holds no amount, no identifier and no text from the user.
    It can still tell the service that this address is interested in, say, the dinar. The settings page says that in
@@ -448,8 +448,8 @@ A backup that goes to Google Drive has one more field in that line, `"file"`: 16
    own, so that a block of one cannot stand in another. The account and the identifier of the install are kept there too
    and outlive a restore. How often, when the last one went and what is wrong belong to the ledger and do not travel, so a
    ledger that was put back sends nothing until the user says so. One run at a time takes its turn in the ledger, for ten
-   minutes at most. It looks again just before the bytes go. What it did is written in one go, and only when the ledger, the account and the key are still the
-   ones it began with.
+   minutes at most. It looks again before Drive hears of it, and just before the bytes go. What it did is written in one
+   go, and only when the ledger, the account and the key are still the ones it began with.
 
 ## 10. Security and tests
 

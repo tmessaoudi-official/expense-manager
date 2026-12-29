@@ -1248,7 +1248,8 @@ later are at feature level: a title, a phase and a short description.
   7. A backup from there opens like any other, with the passphrase alone, on a phone that never saw it.
   8. When Drive refuses, is full or asks for the user again, or when one was due and nothing arrived for the time chosen and
      three more days, the settings and the page say so. The time counts from the last one that arrived, or from the day the
-     user switched it on or gave another passphrase. No connection is not said: the app tries again.
+     user switched it on or gave another passphrase, and never from before the first entry. What changed must have waited
+     for three days itself. No connection is not said: the app tries again.
   9. To disconnect, to choose "never" or to give another passphrase stops a backup under way before its bytes go.
 - **Source:** DCN-034
 
