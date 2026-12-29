@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# Makes the key that signs the Android app, once, and tells the build where it is. Run by the owner of the app, in their
+# own terminal: nobody else types or sees the password. It never replaces a key: a phone takes an update of the app
+# only from the key that signed the first one. Needs Java. When only key.properties is missing, it is written again.
+set -euo pipefail
+umask 077
+export LC_ALL=C
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+folder=${XDG_DATA_HOME:-$HOME/.local/share}/expense-manager
+key=$folder/signing-key.keystore
+properties=$root/app/android/key.properties
+name=expense-manager
+keytool=${JAVA_HOME:+$JAVA_HOME/bin/}keytool
+
+die() {
+  echo "$1" >&2
+  exit 1
+}
+
+ask() {
+  printf '%s' "$1" >&2
+  IFS= read -rs password || die "
+No password was typed. Run this in your own terminal: tool/make_signing_key"
+  echo >&2
+}
+
+part=
+told_part=
+trap 'rm -rf -- "$part" "$told_part"' EXIT
+
+# The password goes through the environment: other users of the machine can read the words of a command.
+key_tool() {
+  KEY_PASSWORD=$password "$keytool" -J-Duser.language=en "$@" -storetype PKCS12 -storepass:env KEY_PASSWORD
+}
+
+command -v "$keytool" >/dev/null || die "keytool is missing. It comes with Java 21 or newer."
+[ ! -e "$properties" ] || die "There is a key already, and it is left as it is: see $properties"
+
+if [ -e "$key" ]; then
+  ask "The key exists: $key. Its password: "
+  told=$(key_tool -list -v -keystore "$key") || die "This password does not open the key. Nothing was changed."
+else
+  cat >&2 <<END
+If you made one before, here or on another machine, stop now (Ctrl+C): a phone would refuse every update from a new
+key. Copy the old one to $key and run this again.
+
+A new key for the app. Choose a password of 12 characters or more. It does not show while you type.
+END
+  ask "Password: "
+  [ "${#password}" -ge 12 ] || die "Too short: 12 characters or more. Nothing was made."
+  [[ $password =~ ^[!-~]+$ ]] || die "Letters without accents, digits and signs only, and no space. Nothing was made."
+  first=$password
+  ask "The same again: "
+  [ "$password" = "$first" ] || die "The two are not the same. Nothing was made."
+  mkdir -p "$folder"
+  part=$(mktemp -d "$folder/new.XXXXXX")
+  key_tool -genkeypair -keystore "$part/key" -alias "$name" -keyalg RSA -keysize 4096 -validity 36500 \
+    -dname "CN=$name" >&2
+  told=$(key_tool -list -v -keystore "$part/key") || die "The new key does not open. Nothing was made."
+  # Unlike mv, ln never takes the place of a file that is there.
+  ln "$part/key" "$key"
+fi
+
+# In this file a backslash starts a special character.
+escaped=${password//\\/\\\\}
+# Git leaves this name out too.
+told_part=$(mktemp "$properties.XXXXXX")
+printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' "$key" "$escaped" "$name" "$escaped" \
+  >"$told_part"
+ln "$told_part" "$properties"
+
+cat <<END
+
+Done. The next release is signed with your key.
+
+For Google (none of this is secret):
+  Package  $(sed -n 's/^ *applicationId = "\(.*\)"$/\1/p' "$root/app/android/app/build.gradle.kts")
+  SHA-1    $(sed -n 's/^.*SHA1: *//p' <<<"$told")
+  SHA-256  $(sed -n 's/^.*SHA256: *//p' <<<"$told")
+
+Now make a second copy. If you lose either the file or its password, no update of the app is ever possible again:
+  1. Copy this file to a USB key or another safe place of yours:
+     $key
+  2. Put the password in your password manager.
+On another machine, put the file back in the same place, then run this again.
+
+$properties holds the password in clear for the build. Only your account can read it, and Git leaves it out.
+END

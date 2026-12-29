@@ -43,7 +43,7 @@ final _known = [
   RegExp(r'^\.github/workflows/\w+\.yml$'),
   RegExp(r'^docs/[\w./-]+\.html$'),
   RegExp(
-    '^tool/(check|setup|build_iphone|start_on_emulator|'
+    '^tool/(check|setup|build_iphone|make_signing_key|start_on_emulator|'
     r'(android_permissions|built_engines|built_tables)\.txt)$',
   ),
   RegExp(r'^app/lib/l10n/\w+\.arb$'),

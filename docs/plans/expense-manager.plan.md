@@ -605,7 +605,7 @@ keep the data. The user tested the budgets and said: "it works now, but it lacks
    ones chosen (a question each time, never the last one), a folder the user can see. A new install offers the latest. A short design first; it
    changes `DCN-021`, `DCN-024`, `DCN-016` and `GRD-011`. Use the narrow right on the app's own files.
    What needs the user, to be prepared while step 2 is built: the free Google project, which knows an app by its name and the
-   key that signs it. So the real signing key comes first (a script for the user, on the PC), or the project is to be registered twice; and a build of the cloud, signed
+   key that signs it. So the real signing key comes first (`tool/make_signing_key`, run by the user in their own terminal on the PC: ask whether it is done), or the project is to be registered twice; and a build of the cloud, signed
    otherwise, cannot connect: only an APK of the PC proves it. Publish the project: in testing, Google ends each connection after seven days.
 4. **The app lock**, by choice: the fingerprint first where the phone has it, otherwise a PIN of digits (ruled). `TRU-001`, `TRU-004`,
    `SCR-024`, slice 4 of `WPK-018`, not begun. To say in its design: a PIN that is forgotten (06 has the start of an answer), and that

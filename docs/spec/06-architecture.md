@@ -505,7 +505,10 @@ each place it reads, and requires each to stop the build.
 3. The first build downloads the encrypted SQLite library from its publisher's release page and checks it against a
    fingerprint inside the package [Verified: read in its source]. The build needs the network; the app does not.
 4. Android installs from a signed package (`DCN-020`). The signing key is kept off the repository, in two places the
-   user controls. Losing it means no update can be installed over the existing app.
+   user controls. Losing it, or its password, means no update can be installed over the existing app. The user makes it once, with
+   `tool/make_signing_key`: it asks for a password that nobody else sees, never replaces a key, and tells the two fingerprints
+   that Google asks for. From then on the build is the real app: it installs beside a test version (`.nokey`), and a backup
+   brings the data over.
 5. Nothing is installed on an iPhone during step 1 (`DCN-029`). For later: a free Apple account signs an app for **7
    days**, after which it must be installed again from a Mac, for at most 3 apps [Verified: Apple's membership page,
    2026-12-21]. A paid membership removes the limit and costs money each year, against `DCN-021` as written. The user
