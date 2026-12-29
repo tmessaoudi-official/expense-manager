@@ -1,0 +1,425 @@
+import 'dart:math';
+
+import 'package:engines/engines.dart';
+import 'package:store/src/database.dart';
+import 'package:store/store.dart';
+import 'package:test/test.dart';
+
+import 'ledger.dart';
+
+/// Another kind of period once limits exist (`BUD-002` acceptance 2, `ENG-011`
+/// rule 14), as the ledger keeps it.
+late StoreDatabase _db;
+late Store _store;
+late String _bank;
+late Map<String, String> _categories;
+int _minute = 0;
+
+final Currency _eur = Currency.of('EUR');
+
+Day _d(String day) => Day.parse(day);
+Money _e(int minor) => Money(minor, _eur);
+
+Change _on(Day day) {
+  final change = changeAt(++_minute);
+  return Change(at: change.at, today: day, newId: change.newId);
+}
+
+LineKey _key(String category, {LimitSpan span = .period}) =>
+    (categoryId: _categories[category]!, currency: _eur, span: span);
+
+Future<void> _pay(int minor, String day, {String category = 'transport'}) =>
+    _store.entries.save([
+      Payment(
+        accountId: _bank,
+        day: _d(day),
+        amount: _e(minor),
+        splits: [Split(amount: _e(minor), categoryId: _categories[category])],
+      ),
+    ], _on(_d(day)));
+
+Future<void> _limit(
+  int minor, {
+  required String from,
+  required String on,
+  LineKey? key,
+  CarryOver? carry,
+}) => _store.budgets.save(
+  key ?? _key('transport'),
+  amount: _e(minor),
+  from: _d(from),
+  carry: carry,
+  change: _on(_d(on)),
+);
+
+Future<Budget> _read(String on, {String? today}) =>
+    _store.budgets.watch(on: _d(on), today: _d(today ?? on)).first;
+
+Future<CyclePlan> _plan(BudgetCycle cycle, String on) =>
+    _store.budgets.planCycle(cycle, today: _d(on));
+
+/// Agrees to all of it, but for the amounts [others], one after the other.
+Future<void> _change(
+  BudgetCycle cycle,
+  String on, {
+  Map<int, int> others = const {},
+}) async {
+  final plan = await _plan(cycle, on);
+  await _store.budgets.changeCycle(_with(plan, others), cycle, _on(_d(on)));
+}
+
+CyclePlan _with(CyclePlan plan, Map<int, int> others) => (
+  calendar: plan.calendar,
+  amounts: [
+    for (final (index, one) in plan.amounts.indexed)
+      (
+        key: one.key,
+        from: one.from,
+        before: one.before,
+        amount: others.containsKey(index) ? _e(others[index]!) : one.amount,
+      ),
+  ],
+);
+
+List<(String, int, int, int)> _told(List<Budget> all) => [
+  for (final one in all)
+    for (final line in one.lines)
+      (
+        '${one.period}',
+        line.state.limit.minor,
+        line.state.carried.minor,
+        line.state.spent.minor,
+      ),
+];
+
+Future<void> _begin() async {
+  _db = StoreDatabase(memory());
+  _store = Store(_db);
+  await _store.identity.createOwner(owner, _on(_d('2025-12-01')));
+  _bank = await _store.accounts.save(
+    Account(
+      name: 'bank',
+      type: AccountType.current,
+      country: 'FR',
+      opening: _e(100000),
+      openingDay: _d('2025-12-01'),
+    ),
+    _on(_d('2025-12-01')),
+  );
+  _categories = {
+    for (final row
+        in await _db
+            .customSelect('SELECT id, seed_key AS k FROM category')
+            .get())
+      row.read<String>('k'): row.read<String>('id'),
+  };
+}
+
+void main() {
+  setUp(_begin);
+  tearDown(() => _db.close());
+
+  test('months become weeks, and what is over stays as it was', () async {
+    await _limit(40000, from: '2026-11-01', on: '2026-11-02');
+    await _pay(-30000, '2026-11-05');
+    await _pay(-10000, '2026-12-05');
+    final plan = await _plan(const .weekly(), '2026-12-08');
+    expect(plan.calendar.changes.single.from, _d('2026-12-28'));
+    expect(plan.amounts, [
+      (
+        key: _key('transport'),
+        from: _d('2026-12-28'),
+        before: _e(40000),
+        amount: _e(9200),
+      ),
+    ]);
+    // Nothing is done before the user agrees.
+    expect((await _read('2026-12-08')).period.last, _d('2026-12-31'));
+
+    await _change(const .weekly(), '2026-12-08', others: {0: 10000});
+    await _pay(-4000, '2026-12-29');
+    final now = await _read('2026-12-30');
+    expect(now.cycle, const BudgetCycle.weekly());
+    expect(_told([now]), [('2026-12-28..2027-01-03', 10000, 0, 4000)]);
+    final past = await _store.budgets.watchPast(today: _d('2026-12-30')).first;
+    expect(_told(past), [
+      ('2026-12-01..2026-12-27', 40000, 0, 10000),
+      ('2026-11-01..2026-11-30', 40000, 0, 30000),
+    ]);
+  });
+
+  test('a limit of the year stays', () async {
+    final year = _key('food', span: .year);
+    await _limit(500000, from: '2026-01-01', on: '2026-12-01', key: year);
+    await _limit(40000, from: '2026-12-01', on: '2026-12-01');
+    await _change(const .weekly(), '2026-12-08');
+    expect(
+      (await _read('2026-12-30')).lines
+          .map((it) => (it.key.span, it.state.limit.minor))
+          .toSet(),
+      {(LimitSpan.period, 9200), (LimitSpan.year, 500000)},
+    );
+  });
+
+  test('it is taken back until it begins, or gives its place', () async {
+    await _limit(40000, from: '2026-12-01', on: '2026-12-01');
+    await _change(const .weekly(), '2026-12-08', others: {0: 10000});
+    final back = await _plan(const .monthly(), '2026-12-20');
+    expect(back.calendar.changes, isEmpty);
+    expect(back.amounts, isEmpty);
+    await _change(const .monthly(), '2026-12-20');
+    expect(_told([await _read('2026-12-30')]), [
+      ('2026-12-01..2026-12-31', 40000, 0, 0),
+    ]);
+    // The same again: a row that was taken away comes back.
+    await _change(const .weekly(), '2026-12-20');
+    await _change(const .weekly(startDay: 7), '2026-12-20');
+    expect(_told([await _read('2026-12-30')]), [
+      ('2026-12-27..2027-01-02', 9200, 0, 0),
+    ]);
+    final rows = await _db.select(_db.budgetCycleTable).get();
+    expect(
+      {for (final one in rows) '${one.effectiveFrom}': one.deletedAt == null},
+      {'2026-12-28': false, '2026-12-27': true},
+    );
+  });
+
+  test('one that runs is changed again', () async {
+    await _limit(40000, from: '2026-12-01', on: '2026-12-01');
+    await _change(const .weekly(), '2026-12-08');
+    await _change(const .monthly(), '2027-01-05');
+    expect(
+      [
+        for (final day in ['2026-12-20', '2026-12-30', '2027-01-31'])
+          _told([await _read(day)]).single,
+        _told([await _read('2027-02-01')]).single,
+      ],
+      [
+        ('2026-12-01..2026-12-27', 40000, 0, 0),
+        ('2026-12-28..2027-01-03', 9200, 0, 0),
+        ('2027-01-25..2027-01-31', 9200, 0, 0),
+        ('2027-02-01..2027-02-28', 40000, 0, 0),
+      ],
+    );
+  });
+
+  test('an amount given before it begins follows it', () async {
+    await _limit(40000, from: '2026-12-01', on: '2026-12-01');
+    await _change(const .weekly(), '2026-12-08');
+    await _limit(50000, from: '2026-12-01', on: '2026-12-10');
+    expect((await _read('2026-12-10')).lines.single.state.limit, _e(50000));
+    expect((await _read('2026-12-30')).lines.single.state.limit, _e(11500));
+    // A limit begins with a week.
+    await _limit(8000, from: '2026-12-28', on: '2026-12-10');
+    expect((await _read('2026-12-10')).lines.single.state.limit, _e(50000));
+    expect((await _read('2026-12-30')).lines.single.state.limit, _e(8000));
+    await expectLater(
+      _limit(8000, from: '2027-01-01', on: '2026-12-10'),
+      throwsA(
+        isA<BudgetRefused>().having(
+          (it) => it.problem,
+          'problem',
+          BudgetProblem.notAFirstDay,
+        ),
+      ),
+    );
+  });
+
+  test('what was not agreed to is not done', () async {
+    await _limit(40000, from: '2026-12-01', on: '2026-12-01');
+    final plan = await _plan(const .weekly(), '2026-12-08');
+    Future<void> change(CyclePlan plan, {String on = '2026-12-08'}) =>
+        _store.budgets.changeCycle(plan, const .weekly(), _on(_d(on)));
+    final refused = throwsA(
+      isA<BudgetRefused>().having(
+        (it) => it.problem,
+        'problem',
+        BudgetProblem.changedSince,
+      ),
+    );
+    // Not told of one, told of another day, or of another change.
+    await expectLater(
+      change((calendar: plan.calendar, amounts: const [])),
+      refused,
+    );
+    await expectLater(change(plan, on: '2026-12-28'), refused);
+    await expectLater(change(_with(plan, {0: 0})), throwsArgumentError);
+    await _limit(
+      2000,
+      from: '2026-12-01',
+      on: '2026-12-08',
+      key: _key('housing'),
+    );
+    await expectLater(change(plan), refused);
+    expect((await _read('2026-12-30')).cycle, const BudgetCycle.monthly());
+  });
+
+  test(
+    'without a limit, another kind holds at once and leaves no trace',
+    () async {
+      await _limit(40000, from: '2026-12-01', on: '2026-12-01');
+      await _change(const .weekly(), '2026-12-08');
+      await _store.budgets.end(
+        _key('transport'),
+        from: _d('2026-12-01'),
+        change: _on(_d('2026-12-08')),
+      );
+      expect((await _read('2026-12-08')).isCycleFree, isTrue);
+      await _store.budgets.chooseCycle(
+        const .monthly(startDay: 5),
+        _on(_d('2026-12-08')),
+      );
+      expect(
+        (await _read('2026-12-30')).period,
+        Period(_d('2026-12-05'), _d('2027-01-04')),
+      );
+    },
+  );
+
+  test('two limits that become one follow a change to come', () async {
+    await _limit(40000, from: '2026-12-01', on: '2026-12-01');
+    await _limit(
+      20000,
+      from: '2026-12-01',
+      on: '2026-12-01',
+      key: _key('housing'),
+    );
+    await _change(const .weekly(), '2026-12-08');
+    await _store.categories.merge(
+      from: _categories['housing']!,
+      into: _categories['transport']!,
+      change: _on(_d('2026-12-08')),
+      limits: {_key('transport'): OtherLimit(_e(50000))},
+    );
+    expect((await _read('2026-12-08')).lines.single.state.limit, _e(50000));
+    expect((await _read('2026-12-30')).lines.single.state.limit, _e(11500));
+  });
+
+  // One list of days, filled in by hand, against the calendar of the app.
+  for (final group in [
+    [1, 2, 3, 4],
+    [5, 6, 7, 8],
+    [9, 10, 11, 12],
+  ]) {
+    test('day by day, a list made by hand says the same, $group', () async {
+      final met = {'changed': 0, 'replaced': 0, 'back': 0, 'cut': 0};
+      for (final seed in group) {
+        await _db.close();
+        await _begin();
+        await _replay(seed, met);
+      }
+      expect(met.values, everyElement(isPositive), reason: '$met');
+    });
+  }
+}
+
+/// Whether periods of a kind begin on [day], by the calendar on the wall.
+bool _isFirst(Day day, ({bool isWeekly, int start}) kind) =>
+    (kind.isWeekly ? day.weekday : day.day) == kind.start;
+
+Future<void> _replay(int seed, Map<String, int> met) async {
+  final random = Random(seed);
+  const days = 430;
+  Day at(int index) => _d('2026-01-01').addDays(index);
+  var kind = (isWeekly: false, start: 1);
+  // What was chosen and has not begun.
+  int? planned;
+  ({bool isWeekly, int start})? next;
+  final begins = [for (var i = 0; i < days; i++) _isFirst(at(i), kind)];
+  final limit = List.filled(days, 40000);
+  final spent = List.filled(days, 0);
+  await _limit(40000, from: '2026-01-01', on: '2026-01-01');
+
+  int firstOf(int day) {
+    var first = day;
+    while (!begins[first]) {
+      first--;
+    }
+    return first;
+  }
+
+  int endOf(int day) {
+    var last = day;
+    while (last + 1 < days && !begins[last + 1]) {
+      last++;
+    }
+    return last;
+  }
+
+  final log = <String>['seed $seed'];
+  for (var today = 3; today < 340; today += 1 + random.nextInt(12)) {
+    final on = '${at(today)}';
+    if (planned != null && planned <= today) {
+      (kind, next, planned) = (next!, null, null);
+    }
+    if (random.nextInt(3) == 0) {
+      final wanted = random.nextInt(4) == 0
+          ? kind
+          : random.nextBool()
+          ? (isWeekly: true, start: 1 + random.nextInt(7))
+          : (isWeekly: false, start: 1 + random.nextInt(28));
+      if (wanted == kind && planned == null) continue;
+      final cycle = wanted.isWeekly
+          ? BudgetCycle.weekly(startDay: wanted.start)
+          : BudgetCycle.monthly(startDay: wanted.start);
+      final plan = await _plan(cycle, on);
+      final given = 100 + random.nextInt(50000);
+      log.add('$on $wanted $given');
+      await _change(cycle, on, others: {0: given});
+      // By hand: first as if nothing had been planned.
+      met['replaced'] = met['replaced']! + (planned == null ? 0 : 1);
+      for (var i = today + 1; i < days; i++) {
+        begins[i] = _isFirst(at(i), kind);
+        limit[i] = limit[today];
+      }
+      (planned, next) = (null, null);
+      if (wanted == kind) {
+        met['back'] = met['back']! + 1;
+        expect(plan.amounts, isEmpty, reason: '$log');
+      } else {
+        met['changed'] = met['changed']! + 1;
+        final end = endOf(today) + 1;
+        final firsts = [
+          for (var i = today + 1; i < days; i++)
+            if (_isFirst(at(i), wanted)) i,
+        ];
+        final from =
+            firsts.where((one) => one <= end).lastOrNull ?? firsts.first;
+        if (!begins[from]) met['cut'] = met['cut']! + 1;
+        for (var i = from; i < days; i++) {
+          begins[i] = _isFirst(at(i), wanted);
+          // The same kind from another day keeps its amount: none is asked.
+          if (wanted.isWeekly != kind.isWeekly) limit[i] = given;
+        }
+        expect(
+          plan.calendar.nextAfter(at(today))?.from,
+          at(from),
+          reason: '$log',
+        );
+        expect(
+          plan.amounts,
+          hasLength(wanted.isWeekly == kind.isWeekly ? 0 : 1),
+          reason: '$log',
+        );
+        (planned, next) = (from, wanted);
+      }
+    }
+    final minor = 100 + random.nextInt(9000);
+    await _pay(-minor, on);
+    spent[today] += minor;
+    // Of any day until now, and of one to come.
+    for (final day in [random.nextInt(today + 1), today + random.nextInt(60)]) {
+      final budget = await _read('${at(day)}', today: on);
+      final (first, last) = (firstOf(day), endOf(day));
+      final why = '$log, ${at(day)} on $on';
+      expect(budget.period, Period(at(first), at(last)), reason: why);
+      final state = budget.lines.single.state;
+      expect(state.limit.minor, limit[first], reason: why);
+      expect(
+        state.spent.minor,
+        [for (var i = first; i <= last; i++) spent[i]].reduce((a, b) => a + b),
+        reason: why,
+      );
+    }
+  }
+}

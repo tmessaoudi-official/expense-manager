@@ -38,17 +38,18 @@ part 'database.g.dart';
     ImportMergeTable,
     BudgetTable,
     BudgetLineTable,
+    BudgetCycleTable,
   ],
 )
 class StoreDatabase extends _$StoreDatabase {
   new(super.e);
 
   /// The same number, for whoever needs it before a database is open.
-  static const newestVersion = 7;
+  static const newestVersion = 8;
 
   /// Raised with every change of a table; `tool/check_store.dart` holds that.
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   /// What brings version `n` to version `n + 1`, by `n`.
   ///
@@ -249,6 +250,17 @@ class StoreDatabase extends _$StoreDatabase {
         );
       }
     },
+    7: (_) => customStatement(
+      'CREATE TABLE "budget_cycle" ("household_id" TEXT NOT NULL REFERENCES '
+      'household (id), "id" TEXT NOT NULL CHECK(LENGTH("id") = 36 AND "id" '
+      '= LOWER("id")), "created_at" INTEGER NOT NULL, "updated_at" INTEGER '
+      'NOT NULL, "deleted_at" INTEGER NULL, "budget_id" TEXT NOT NULL '
+      'REFERENCES budget (id), "effective_from" TEXT NOT NULL '
+      'CHECK("effective_from" LIKE \'____-__-__\'), "period" TEXT NOT NULL '
+      "CHECK(\"period\" IN ('monthly', 'weekly', 'pay_cycle', 'custom')), "
+      '"start_day" INTEGER NOT NULL CHECK("start_day" BETWEEN 1 AND 28), '
+      'PRIMARY KEY ("id"), UNIQUE ("budget_id", "effective_from")) STRICT',
+    ),
   };
 
   @override
