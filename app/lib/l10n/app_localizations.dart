@@ -4269,6 +4269,288 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Cette phrase secrète fermera les prochaines sauvegardes.'**
   String get drivePassphraseKept;
+
+  /// The page of the lock, and its line in the settings
+  ///
+  /// In fr, this message translates to:
+  /// **'Verrouillage'**
+  String get lockTitle;
+
+  /// Title of the page that asks for the PIN
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre code'**
+  String get lockHello;
+
+  /// Read out by a screen reader as the PIN is typed: how many digits there are
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{Aucun chiffre} one{1 chiffre} other{{count} chiffres}}'**
+  String lockDigits(int count);
+
+  /// The button that tries the PIN
+  ///
+  /// In fr, this message translates to:
+  /// **'Ouvrir'**
+  String get lockOpen;
+
+  /// The button that asks for a finger or a face, and the switch that allows it
+  ///
+  /// In fr, this message translates to:
+  /// **'Empreinte ou visage'**
+  String get lockFinger;
+
+  /// In the question of the phone for a finger or a face
+  ///
+  /// In fr, this message translates to:
+  /// **'Pour confirmer que c’est vous'**
+  String get lockFingerReason;
+
+  /// Closes the question of the phone for a finger or a face
+  ///
+  /// In fr, this message translates to:
+  /// **'Taper le code'**
+  String get lockFingerNo;
+
+  /// After a wrong PIN
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce n’est pas le bon code.'**
+  String get lockWrong;
+
+  /// After five wrong PINs, in the last minute of the wait
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{Trop d’essais. Réessayez dans 1 seconde.} other{Trop d’essais. Réessayez dans {count} secondes.}}'**
+  String lockWaitSeconds(int count);
+
+  /// After five wrong PINs, before the last minute of the wait
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{Trop d’essais. Réessayez dans 1 minute.} other{Trop d’essais. Réessayez dans {count} minutes.}}'**
+  String lockWaitMinutes(int count);
+
+  /// A PIN or a passphrase could not be tried, because the phone refused to write
+  ///
+  /// In fr, this message translates to:
+  /// **'La vérification n’a pas pu se faire. Le téléphone n’a peut-être plus de place : libérez-en, puis réessayez.'**
+  String get lockNotTried;
+
+  /// The button for one who forgot the PIN, and the title of its page
+  ///
+  /// In fr, this message translates to:
+  /// **'Code oublié'**
+  String get lockForgotten;
+
+  /// On the page of the forgotten PIN, above the button for a finger
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre empreinte ou votre visage suffit pour choisir un autre code.'**
+  String get lockForgottenFinger;
+
+  /// On the page of the forgotten PIN, above the field for the passphrase
+  ///
+  /// In fr, this message translates to:
+  /// **'La phrase secrète de votre dernière sauvegarde, celle du {when}, permet aussi d’en choisir un autre.'**
+  String lockForgottenPassphrase(String when);
+
+  /// After a wrong passphrase on the page of the forgotten PIN
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce n’est pas la phrase de cette sauvegarde. Vérifiez chaque lettre, les majuscules et les espaces.'**
+  String get lockPassphraseWrong;
+
+  /// Button and title: another PIN in the place of the forgotten one, or of the one in use
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir un autre code'**
+  String get lockChooseOther;
+
+  /// On the page of the forgotten PIN, above the button that erases
+  ///
+  /// In fr, this message translates to:
+  /// **'Sinon, la seule issue est d’effacer l’application, puis de restaurer une sauvegarde.'**
+  String get lockForgottenErase;
+
+  /// On the page of the forgotten PIN when neither a finger nor a passphrase can help, above the button that erases
+  ///
+  /// In fr, this message translates to:
+  /// **'La seule issue est d’effacer l’application, puis de restaurer une sauvegarde si vous en avez une.'**
+  String get lockForgottenOnly;
+
+  /// The button to the page that erases the app
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout effacer'**
+  String get lockErase;
+
+  /// Before the app is erased
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre dernière sauvegarde est du {when}. Ce que vous avez écrit depuis sera perdu.'**
+  String lockEraseLast(String when);
+
+  /// Before the app is erased, when no backup was ever made
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous n’avez aucune sauvegarde : tout sera perdu.'**
+  String get lockEraseNone;
+
+  /// Before the app is erased
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos sauvegardes gardées dans un fichier ou sur Google Drive restent où elles sont.'**
+  String get lockEraseKeeps;
+
+  /// The phone refused to begin erasing
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien n’a pu être effacé. Réessayez.'**
+  String get lockNotErased;
+
+  /// The app does not open, because the phone holds on to something that was to be erased
+  ///
+  /// In fr, this message translates to:
+  /// **'L’effacement que vous avez demandé n’est pas terminé. Réessayez.'**
+  String get recoveryNotErased;
+
+  /// Button and title: a PIN, where there is none
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir un code'**
+  String get lockChoose;
+
+  /// Under the title when a PIN is chosen
+  ///
+  /// In fr, this message translates to:
+  /// **'De 4 à 12 chiffres'**
+  String get lockChooseHelp;
+
+  /// Title when the new PIN is typed a second time
+  ///
+  /// In fr, this message translates to:
+  /// **'Le même, encore une fois'**
+  String get lockAgain;
+
+  /// The new PIN was not typed the same twice
+  ///
+  /// In fr, this message translates to:
+  /// **'Les deux codes sont différents. Recommencez.'**
+  String get lockDiffers;
+
+  /// Goes on to the next step
+  ///
+  /// In fr, this message translates to:
+  /// **'Continuer'**
+  String get next;
+
+  /// What the lock does, on its page in the settings
+  ///
+  /// In fr, this message translates to:
+  /// **'L’application demande votre empreinte, votre visage ou un code quand vous revenez. Ce verrou ferme l’écran. Vos données, elles, sont toujours chiffrées, avec ou sans lui.'**
+  String get lockWhat;
+
+  /// What happens when the PIN is forgotten, said before the lock is switched on
+  ///
+  /// In fr, this message translates to:
+  /// **'Code oublié : votre empreinte ou votre visage, ou la phrase secrète de votre dernière sauvegarde, permet d’en choisir un autre. Sans l’un ni l’autre, la seule issue est d’effacer l’application, puis de restaurer une sauvegarde.'**
+  String get lockForgottenSay;
+
+  /// Before the lock is switched on, when no passphrase is known
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous n’avez pas encore de sauvegarde. Mieux vaut commencer par là.'**
+  String get lockNoBackup;
+
+  /// Asked once the PIN is chosen
+  ///
+  /// In fr, this message translates to:
+  /// **'Ouvrir aussi avec votre empreinte ou votre visage ?'**
+  String get lockFingerAsk;
+
+  /// Under that question
+  ///
+  /// In fr, this message translates to:
+  /// **'Le code reste demandé quand le téléphone ne vous reconnaît pas.'**
+  String get lockFingerAskBody;
+
+  /// Answers that question
+  ///
+  /// In fr, this message translates to:
+  /// **'Oui'**
+  String get lockFingerYes;
+
+  /// Answers that question
+  ///
+  /// In fr, this message translates to:
+  /// **'Le code suffit'**
+  String get lockFingerLater;
+
+  /// The finger was to be allowed, and was not recognised
+  ///
+  /// In fr, this message translates to:
+  /// **'Le téléphone ne vous a pas reconnu : rien n’a changé.'**
+  String get lockFingerNot;
+
+  /// Title of the choices of the delay
+  ///
+  /// In fr, this message translates to:
+  /// **'Se verrouille après'**
+  String get lockWhen;
+
+  /// The app locks each time it is left
+  ///
+  /// In fr, this message translates to:
+  /// **'Dès la sortie'**
+  String get lockAtOnce;
+
+  /// The app locks after so long away
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{1 minute} other{{count} minutes}}'**
+  String lockMinutes(int count);
+
+  /// The button that switches the lock off
+  ///
+  /// In fr, this message translates to:
+  /// **'Enlever le verrouillage'**
+  String get lockOff;
+
+  /// After the lock was switched off
+  ///
+  /// In fr, this message translates to:
+  /// **'Le verrouillage est enlevé.'**
+  String get lockOffDone;
+
+  /// After the lock was switched on
+  ///
+  /// In fr, this message translates to:
+  /// **'L’application se verrouille maintenant.'**
+  String get lockOnDone;
+
+  /// After another PIN was chosen
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre nouveau code est enregistré.'**
+  String get lockChanged;
+
+  /// On the page of the lock, on Android
+  ///
+  /// In fr, this message translates to:
+  /// **'L’aperçu des applications récentes ne montre jamais vos données. Jusqu’à Android 12, cela bloque aussi les captures d’écran.'**
+  String get lockShots;
+
+  /// On the page of the lock, on an iPhone
+  ///
+  /// In fr, this message translates to:
+  /// **'L’aperçu des applications récentes ne montre jamais vos données.'**
+  String get lockShotsPhone;
+
+  /// After a restore, when this phone has no lock: the way to its page
+  ///
+  /// In fr, this message translates to:
+  /// **'Verrouiller l’application'**
+  String get lockOffer;
 }
 
 class _AppLocalizationsDelegate

@@ -839,7 +839,8 @@ spec. Arithmetic, legal facts and limits of the phones are not listed.
 
 | Choice | Value | Item | Change |
 |---|---|---|---|
-| App lock | Off; then after 1 minute | TRU-001 | Setting |
+| App lock | Off; then after 1 minute; also at once, 5 or 15 minutes | TRU-001 | Setting |
+| PIN | 4 to 12 digits, typed on the app's own keys | TRU-001 | Fixed |
 | Wrong PIN | 5 tries, then 30 seconds, doubling to 15 minutes | TRU-001 | Fixed |
 | Hide amounts | Off | TRU-004 | Setting |
 | Screenshots before Android 13 | Always blocked, so that the task switcher shows nothing | TRU-004, 06 §6.4 | Fixed |

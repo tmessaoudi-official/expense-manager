@@ -3755,5 +3755,223 @@
   "drivePassphraseKept": "Cette phrase secrète fermera les prochaines sauvegardes.",
   "@drivePassphraseKept": {
     "description": "After another passphrase was chosen, when no backup goes at once"
+  },
+  "lockTitle": "Verrouillage",
+  "@lockTitle": {
+    "description": "The page of the lock, and its line in the settings"
+  },
+  "lockHello": "Votre code",
+  "@lockHello": {
+    "description": "Title of the page that asks for the PIN"
+  },
+  "lockDigits": "{count, plural, =0{Aucun chiffre} one{1 chiffre} other{{count} chiffres}}",
+  "@lockDigits": {
+    "description": "Read out by a screen reader as the PIN is typed: how many digits there are",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lockOpen": "Ouvrir",
+  "@lockOpen": {
+    "description": "The button that tries the PIN"
+  },
+  "lockFinger": "Empreinte ou visage",
+  "@lockFinger": {
+    "description": "The button that asks for a finger or a face, and the switch that allows it"
+  },
+  "lockFingerReason": "Pour confirmer que c’est vous",
+  "@lockFingerReason": {
+    "description": "In the question of the phone for a finger or a face"
+  },
+  "lockFingerNo": "Taper le code",
+  "@lockFingerNo": {
+    "description": "Closes the question of the phone for a finger or a face"
+  },
+  "lockWrong": "Ce n’est pas le bon code.",
+  "@lockWrong": {
+    "description": "After a wrong PIN"
+  },
+  "lockWaitSeconds": "{count, plural, one{Trop d’essais. Réessayez dans 1 seconde.} other{Trop d’essais. Réessayez dans {count} secondes.}}",
+  "@lockWaitSeconds": {
+    "description": "After five wrong PINs, in the last minute of the wait",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lockWaitMinutes": "{count, plural, one{Trop d’essais. Réessayez dans 1 minute.} other{Trop d’essais. Réessayez dans {count} minutes.}}",
+  "@lockWaitMinutes": {
+    "description": "After five wrong PINs, before the last minute of the wait",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lockNotTried": "La vérification n’a pas pu se faire. Le téléphone n’a peut-être plus de place\u00a0: libérez-en, puis réessayez.",
+  "@lockNotTried": {
+    "description": "A PIN or a passphrase could not be tried, because the phone refused to write"
+  },
+  "lockForgotten": "Code oublié",
+  "@lockForgotten": {
+    "description": "The button for one who forgot the PIN, and the title of its page"
+  },
+  "lockForgottenFinger": "Votre empreinte ou votre visage suffit pour choisir un autre code.",
+  "@lockForgottenFinger": {
+    "description": "On the page of the forgotten PIN, above the button for a finger"
+  },
+  "lockForgottenPassphrase": "La phrase secrète de votre dernière sauvegarde, celle du {when}, permet aussi d’en choisir un autre.",
+  "@lockForgottenPassphrase": {
+    "description": "On the page of the forgotten PIN, above the field for the passphrase",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "lockPassphraseWrong": "Ce n’est pas la phrase de cette sauvegarde. Vérifiez chaque lettre, les majuscules et les espaces.",
+  "@lockPassphraseWrong": {
+    "description": "After a wrong passphrase on the page of the forgotten PIN"
+  },
+  "lockChooseOther": "Choisir un autre code",
+  "@lockChooseOther": {
+    "description": "Button and title: another PIN in the place of the forgotten one, or of the one in use"
+  },
+  "lockForgottenErase": "Sinon, la seule issue est d’effacer l’application, puis de restaurer une sauvegarde.",
+  "@lockForgottenErase": {
+    "description": "On the page of the forgotten PIN, above the button that erases"
+  },
+  "lockForgottenOnly": "La seule issue est d’effacer l’application, puis de restaurer une sauvegarde si vous en avez une.",
+  "@lockForgottenOnly": {
+    "description": "On the page of the forgotten PIN when neither a finger nor a passphrase can help, above the button that erases"
+  },
+  "lockErase": "Tout effacer",
+  "@lockErase": {
+    "description": "The button to the page that erases the app"
+  },
+  "lockEraseLast": "Votre dernière sauvegarde est du {when}. Ce que vous avez écrit depuis sera perdu.",
+  "@lockEraseLast": {
+    "description": "Before the app is erased",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "lockEraseNone": "Vous n’avez aucune sauvegarde\u00a0: tout sera perdu.",
+  "@lockEraseNone": {
+    "description": "Before the app is erased, when no backup was ever made"
+  },
+  "lockEraseKeeps": "Vos sauvegardes gardées dans un fichier ou sur Google Drive restent où elles sont.",
+  "@lockEraseKeeps": {
+    "description": "Before the app is erased"
+  },
+  "lockNotErased": "Rien n’a pu être effacé. Réessayez.",
+  "@lockNotErased": {
+    "description": "The phone refused to begin erasing"
+  },
+  "recoveryNotErased": "L’effacement que vous avez demandé n’est pas terminé. Réessayez.",
+  "@recoveryNotErased": {
+    "description": "The app does not open, because the phone holds on to something that was to be erased"
+  },
+  "lockChoose": "Choisir un code",
+  "@lockChoose": {
+    "description": "Button and title: a PIN, where there is none"
+  },
+  "lockChooseHelp": "De 4 à 12 chiffres",
+  "@lockChooseHelp": {
+    "description": "Under the title when a PIN is chosen"
+  },
+  "lockAgain": "Le même, encore une fois",
+  "@lockAgain": {
+    "description": "Title when the new PIN is typed a second time"
+  },
+  "lockDiffers": "Les deux codes sont différents. Recommencez.",
+  "@lockDiffers": {
+    "description": "The new PIN was not typed the same twice"
+  },
+  "next": "Continuer",
+  "@next": {
+    "description": "Goes on to the next step"
+  },
+  "lockWhat": "L’application demande votre empreinte, votre visage ou un code quand vous revenez. Ce verrou ferme l’écran. Vos données, elles, sont toujours chiffrées, avec ou sans lui.",
+  "@lockWhat": {
+    "description": "What the lock does, on its page in the settings"
+  },
+  "lockForgottenSay": "Code oublié\u00a0: votre empreinte ou votre visage, ou la phrase secrète de votre dernière sauvegarde, permet d’en choisir un autre. Sans l’un ni l’autre, la seule issue est d’effacer l’application, puis de restaurer une sauvegarde.",
+  "@lockForgottenSay": {
+    "description": "What happens when the PIN is forgotten, said before the lock is switched on"
+  },
+  "lockNoBackup": "Vous n’avez pas encore de sauvegarde. Mieux vaut commencer par là.",
+  "@lockNoBackup": {
+    "description": "Before the lock is switched on, when no passphrase is known"
+  },
+  "lockFingerAsk": "Ouvrir aussi avec votre empreinte ou votre visage\u00a0?",
+  "@lockFingerAsk": {
+    "description": "Asked once the PIN is chosen"
+  },
+  "lockFingerAskBody": "Le code reste demandé quand le téléphone ne vous reconnaît pas.",
+  "@lockFingerAskBody": {
+    "description": "Under that question"
+  },
+  "lockFingerYes": "Oui",
+  "@lockFingerYes": {
+    "description": "Answers that question"
+  },
+  "lockFingerLater": "Le code suffit",
+  "@lockFingerLater": {
+    "description": "Answers that question"
+  },
+  "lockFingerNot": "Le téléphone ne vous a pas reconnu\u00a0: rien n’a changé.",
+  "@lockFingerNot": {
+    "description": "The finger was to be allowed, and was not recognised"
+  },
+  "lockWhen": "Se verrouille après",
+  "@lockWhen": {
+    "description": "Title of the choices of the delay"
+  },
+  "lockAtOnce": "Dès la sortie",
+  "@lockAtOnce": {
+    "description": "The app locks each time it is left"
+  },
+  "lockMinutes": "{count, plural, one{1 minute} other{{count} minutes}}",
+  "@lockMinutes": {
+    "description": "The app locks after so long away",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lockOff": "Enlever le verrouillage",
+  "@lockOff": {
+    "description": "The button that switches the lock off"
+  },
+  "lockOffDone": "Le verrouillage est enlevé.",
+  "@lockOffDone": {
+    "description": "After the lock was switched off"
+  },
+  "lockOnDone": "L’application se verrouille maintenant.",
+  "@lockOnDone": {
+    "description": "After the lock was switched on"
+  },
+  "lockChanged": "Votre nouveau code est enregistré.",
+  "@lockChanged": {
+    "description": "After another PIN was chosen"
+  },
+  "lockShots": "L’aperçu des applications récentes ne montre jamais vos données. Jusqu’à Android 12, cela bloque aussi les captures d’écran.",
+  "@lockShots": {
+    "description": "On the page of the lock, on Android"
+  },
+  "lockShotsPhone": "L’aperçu des applications récentes ne montre jamais vos données.",
+  "@lockShotsPhone": {
+    "description": "On the page of the lock, on an iPhone"
+  },
+  "lockOffer": "Verrouiller l’application",
+  "@lockOffer": {
+    "description": "After a restore, when this phone has no lock: the way to its page"
   }
 }

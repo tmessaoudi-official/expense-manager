@@ -10,6 +10,33 @@ Future<bool> agreeToErase(BuildContext context) async =>
     ) ??
     false;
 
+/// Where the word is typed that says yes to erasing.
+class ConfirmationWord extends StatelessWidget {
+  const new({required this.onChanged, super.key});
+
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) =>
+      // The label stands above the field: inside, large text cuts it.
+      MergeSemantics(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(AppLocalizations.of(context).startOverField),
+            const SizedBox(height: 4),
+            TextField(
+              autocorrect: false,
+              enableSuggestions: false,
+              textCapitalization: TextCapitalization.characters,
+              decoration: const InputDecoration(border: OutlineInputBorder()),
+              onChanged: onChanged,
+            ),
+          ],
+        ),
+      );
+}
+
 class _EraseDialog extends StatefulWidget {
   const new();
 
@@ -34,25 +61,7 @@ class _EraseDialogState extends State<_EraseDialog> {
         children: [
           Text(texts.startOverBody(word)),
           const SizedBox(height: 16),
-          // The label stands above the field: inside, large text cuts it.
-          MergeSemantics(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(texts.startOverField),
-                const SizedBox(height: 4),
-                TextField(
-                  autocorrect: false,
-                  enableSuggestions: false,
-                  textCapitalization: TextCapitalization.characters,
-                  decoration: const InputDecoration(
-                    border: OutlineInputBorder(),
-                  ),
-                  onChanged: (text) => setState(() => _typed = text),
-                ),
-              ],
-            ),
-          ),
+          ConfirmationWord(onChanged: (text) => setState(() => _typed = text)),
         ],
       ),
       actions: [

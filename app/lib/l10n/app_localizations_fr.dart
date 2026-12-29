@@ -2680,4 +2680,198 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get drivePassphraseKept =>
       'Cette phrase secrète fermera les prochaines sauvegardes.';
+
+  @override
+  String get lockTitle => 'Verrouillage';
+
+  @override
+  String get lockHello => 'Votre code';
+
+  @override
+  String lockDigits(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count chiffres',
+      one: '1 chiffre',
+      zero: 'Aucun chiffre',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get lockOpen => 'Ouvrir';
+
+  @override
+  String get lockFinger => 'Empreinte ou visage';
+
+  @override
+  String get lockFingerReason => 'Pour confirmer que c’est vous';
+
+  @override
+  String get lockFingerNo => 'Taper le code';
+
+  @override
+  String get lockWrong => 'Ce n’est pas le bon code.';
+
+  @override
+  String lockWaitSeconds(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Trop d’essais. Réessayez dans $count secondes.',
+      one: 'Trop d’essais. Réessayez dans 1 seconde.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String lockWaitMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Trop d’essais. Réessayez dans $count minutes.',
+      one: 'Trop d’essais. Réessayez dans 1 minute.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get lockNotTried =>
+      'La vérification n’a pas pu se faire. Le téléphone n’a peut-être plus de place : libérez-en, puis réessayez.';
+
+  @override
+  String get lockForgotten => 'Code oublié';
+
+  @override
+  String get lockForgottenFinger =>
+      'Votre empreinte ou votre visage suffit pour choisir un autre code.';
+
+  @override
+  String lockForgottenPassphrase(String when) {
+    return 'La phrase secrète de votre dernière sauvegarde, celle du $when, permet aussi d’en choisir un autre.';
+  }
+
+  @override
+  String get lockPassphraseWrong =>
+      'Ce n’est pas la phrase de cette sauvegarde. Vérifiez chaque lettre, les majuscules et les espaces.';
+
+  @override
+  String get lockChooseOther => 'Choisir un autre code';
+
+  @override
+  String get lockForgottenErase =>
+      'Sinon, la seule issue est d’effacer l’application, puis de restaurer une sauvegarde.';
+
+  @override
+  String get lockForgottenOnly =>
+      'La seule issue est d’effacer l’application, puis de restaurer une sauvegarde si vous en avez une.';
+
+  @override
+  String get lockErase => 'Tout effacer';
+
+  @override
+  String lockEraseLast(String when) {
+    return 'Votre dernière sauvegarde est du $when. Ce que vous avez écrit depuis sera perdu.';
+  }
+
+  @override
+  String get lockEraseNone =>
+      'Vous n’avez aucune sauvegarde : tout sera perdu.';
+
+  @override
+  String get lockEraseKeeps =>
+      'Vos sauvegardes gardées dans un fichier ou sur Google Drive restent où elles sont.';
+
+  @override
+  String get lockNotErased => 'Rien n’a pu être effacé. Réessayez.';
+
+  @override
+  String get recoveryNotErased =>
+      'L’effacement que vous avez demandé n’est pas terminé. Réessayez.';
+
+  @override
+  String get lockChoose => 'Choisir un code';
+
+  @override
+  String get lockChooseHelp => 'De 4 à 12 chiffres';
+
+  @override
+  String get lockAgain => 'Le même, encore une fois';
+
+  @override
+  String get lockDiffers => 'Les deux codes sont différents. Recommencez.';
+
+  @override
+  String get next => 'Continuer';
+
+  @override
+  String get lockWhat =>
+      'L’application demande votre empreinte, votre visage ou un code quand vous revenez. Ce verrou ferme l’écran. Vos données, elles, sont toujours chiffrées, avec ou sans lui.';
+
+  @override
+  String get lockForgottenSay =>
+      'Code oublié : votre empreinte ou votre visage, ou la phrase secrète de votre dernière sauvegarde, permet d’en choisir un autre. Sans l’un ni l’autre, la seule issue est d’effacer l’application, puis de restaurer une sauvegarde.';
+
+  @override
+  String get lockNoBackup =>
+      'Vous n’avez pas encore de sauvegarde. Mieux vaut commencer par là.';
+
+  @override
+  String get lockFingerAsk =>
+      'Ouvrir aussi avec votre empreinte ou votre visage ?';
+
+  @override
+  String get lockFingerAskBody =>
+      'Le code reste demandé quand le téléphone ne vous reconnaît pas.';
+
+  @override
+  String get lockFingerYes => 'Oui';
+
+  @override
+  String get lockFingerLater => 'Le code suffit';
+
+  @override
+  String get lockFingerNot =>
+      'Le téléphone ne vous a pas reconnu : rien n’a changé.';
+
+  @override
+  String get lockWhen => 'Se verrouille après';
+
+  @override
+  String get lockAtOnce => 'Dès la sortie';
+
+  @override
+  String lockMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count minutes',
+      one: '1 minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get lockOff => 'Enlever le verrouillage';
+
+  @override
+  String get lockOffDone => 'Le verrouillage est enlevé.';
+
+  @override
+  String get lockOnDone => 'L’application se verrouille maintenant.';
+
+  @override
+  String get lockChanged => 'Votre nouveau code est enregistré.';
+
+  @override
+  String get lockShots =>
+      'L’aperçu des applications récentes ne montre jamais vos données. Jusqu’à Android 12, cela bloque aussi les captures d’écran.';
+
+  @override
+  String get lockShotsPhone =>
+      'L’aperçu des applications récentes ne montre jamais vos données.';
+
+  @override
+  String get lockOffer => 'Verrouiller l’application';
 }

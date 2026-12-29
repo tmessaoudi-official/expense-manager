@@ -2671,4 +2671,196 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get drivePassphraseKept =>
       'This passphrase will close the next backups.';
+
+  @override
+  String get lockTitle => 'App lock';
+
+  @override
+  String get lockHello => 'Your PIN';
+
+  @override
+  String lockDigits(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count digits',
+      one: '1 digit',
+      zero: 'No digit',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get lockOpen => 'Open';
+
+  @override
+  String get lockFinger => 'Fingerprint or face';
+
+  @override
+  String get lockFingerReason => 'To confirm that it is you';
+
+  @override
+  String get lockFingerNo => 'Type the PIN';
+
+  @override
+  String get lockWrong => 'That is not the right PIN.';
+
+  @override
+  String lockWaitSeconds(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Too many tries. Try again in $count seconds.',
+      one: 'Too many tries. Try again in 1 second.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String lockWaitMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Too many tries. Try again in $count minutes.',
+      one: 'Too many tries. Try again in 1 minute.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get lockNotTried =>
+      'This could not be checked. The phone may have no room left: free some, then try again.';
+
+  @override
+  String get lockForgotten => 'Forgotten PIN';
+
+  @override
+  String get lockForgottenFinger =>
+      'Your fingerprint or your face is enough to choose another PIN.';
+
+  @override
+  String lockForgottenPassphrase(String when) {
+    return 'The passphrase of your last backup, of $when, also lets you choose another one.';
+  }
+
+  @override
+  String get lockPassphraseWrong =>
+      'That is not the passphrase of this backup. Check each letter, the capitals and the spaces.';
+
+  @override
+  String get lockChooseOther => 'Choose another PIN';
+
+  @override
+  String get lockForgottenErase =>
+      'Otherwise the only way is to erase the app, then restore a backup.';
+
+  @override
+  String get lockForgottenOnly =>
+      'The only way is to erase the app, then restore a backup if you have one.';
+
+  @override
+  String get lockErase => 'Erase everything';
+
+  @override
+  String lockEraseLast(String when) {
+    return 'Your last backup is of $when. What you have written since will be lost.';
+  }
+
+  @override
+  String get lockEraseNone => 'You have no backup: everything will be lost.';
+
+  @override
+  String get lockEraseKeeps =>
+      'Your backups kept in a file or on Google Drive stay where they are.';
+
+  @override
+  String get lockNotErased => 'Nothing could be erased. Try again.';
+
+  @override
+  String get recoveryNotErased =>
+      'What you asked to erase is not all gone yet. Try again.';
+
+  @override
+  String get lockChoose => 'Choose a PIN';
+
+  @override
+  String get lockChooseHelp => '4 to 12 digits';
+
+  @override
+  String get lockAgain => 'The same one again';
+
+  @override
+  String get lockDiffers => 'The two PINs differ. Start again.';
+
+  @override
+  String get next => 'Continue';
+
+  @override
+  String get lockWhat =>
+      'The app asks for your fingerprint, your face or a PIN when you come back. This lock closes the screen. Your data is always encrypted, with or without it.';
+
+  @override
+  String get lockForgottenSay =>
+      'Forgotten PIN: your fingerprint or your face, or the passphrase of your last backup, lets you choose another one. With neither, the only way is to erase the app, then restore a backup.';
+
+  @override
+  String get lockNoBackup =>
+      'You have no backup yet. It is better to begin there.';
+
+  @override
+  String get lockFingerAsk => 'Also open with your fingerprint or your face?';
+
+  @override
+  String get lockFingerAskBody =>
+      'The PIN is still asked for when the phone does not recognise you.';
+
+  @override
+  String get lockFingerYes => 'Yes';
+
+  @override
+  String get lockFingerLater => 'The PIN is enough';
+
+  @override
+  String get lockFingerNot =>
+      'The phone did not recognise you: nothing changed.';
+
+  @override
+  String get lockWhen => 'Locks after';
+
+  @override
+  String get lockAtOnce => 'On leaving';
+
+  @override
+  String lockMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count minutes',
+      one: '1 minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get lockOff => 'Take the lock off';
+
+  @override
+  String get lockOffDone => 'The lock is off.';
+
+  @override
+  String get lockOnDone => 'The app now locks.';
+
+  @override
+  String get lockChanged => 'Your new PIN is saved.';
+
+  @override
+  String get lockShots =>
+      'The preview of recent apps never shows your data. Up to Android 12, this also blocks screenshots.';
+
+  @override
+  String get lockShotsPhone =>
+      'The preview of recent apps never shows your data.';
+
+  @override
+  String get lockOffer => 'Lock the app';
 }

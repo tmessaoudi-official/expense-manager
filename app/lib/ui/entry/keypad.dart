@@ -26,10 +26,42 @@ class Keypad extends StatelessWidget {
       context.moneyLocale,
       currency,
     ).decimalSeparator;
-    Widget digit(int digit) => _Key(
-      label: '$digit',
-      onTap: () => onChanged(amount.digit(digit, currency)),
+    return DigitPad(
+      onDigit: (digit) => onChanged(amount.digit(digit, currency)),
+      onErase: () => onChanged(amount.erase()),
+      onEraseAll: () => onChanged(const TypedAmount()),
+      corner: currency.storageExponent == 0
+          ? null
+          : _Key(
+              label: separator,
+              meaning: texts.decimalKey,
+              onTap: () => onChanged(amount.point(currency)),
+            ),
     );
+  }
+}
+
+/// Ten digits and a key that erases, at the places of a telephone.
+class DigitPad extends StatelessWidget {
+  const new({
+    required this.onDigit,
+    required this.onErase,
+    required this.onEraseAll,
+    this.corner,
+    super.key,
+  });
+
+  final ValueChanged<int> onDigit;
+  final VoidCallback onErase;
+  final VoidCallback onEraseAll;
+
+  /// What stands at the left of the zero.
+  final Widget? corner;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget digit(int digit) =>
+        _Key(label: '$digit', onTap: () => onDigit(digit));
     // Digits stand in the same places in every language.
     return Directionality(
       textDirection: TextDirection.ltr,
@@ -44,20 +76,13 @@ class Keypad extends StatelessWidget {
             Row(children: [for (final number in row) digit(number)]),
           Row(
             children: [
-              if (currency.storageExponent == 0)
-                const Expanded(child: SizedBox(height: _Key.height))
-              else
-                _Key(
-                  label: separator,
-                  meaning: texts.decimalKey,
-                  onTap: () => onChanged(amount.point(currency)),
-                ),
+              corner ?? const Expanded(child: SizedBox(height: _Key.height)),
               digit(0),
               _Key(
                 icon: Icons.backspace_outlined,
-                meaning: texts.eraseKey,
-                onTap: () => onChanged(amount.erase()),
-                onLongPress: () => onChanged(const TypedAmount()),
+                meaning: context.texts.eraseKey,
+                onTap: onErase,
+                onLongPress: onEraseAll,
               ),
             ],
           ),

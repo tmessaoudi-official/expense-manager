@@ -18,6 +18,7 @@ import 'package:expense_manager/ui/form.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/health_screen.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
+import 'package:expense_manager/ui/lock/lock_settings.dart';
 import 'package:expense_manager/ui/rates/contacts_screen.dart';
 import 'package:expense_manager/ui/rates/conversions_screen.dart';
 import 'package:expense_manager/ui/rates/rates_screen.dart';
@@ -84,6 +85,7 @@ class SettingsScreen extends ConsumerWidget {
               const HealthScreen(),
             ),
             (Icons.save_outlined, texts.backupTitle, const BackupScreen()),
+            (Icons.lock_outline, texts.lockTitle, const LockSettings()),
           ])
             LedgerTile(
               leading: Icon(icon),

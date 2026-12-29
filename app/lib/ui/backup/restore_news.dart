@@ -1,7 +1,9 @@
 import 'package:expense_manager/backup/backups.dart';
 import 'package:expense_manager/backup/drive_backups.dart';
+import 'package:expense_manager/lock/gate.dart';
 import 'package:expense_manager/ui/backup/drive_screen.dart';
 import 'package:expense_manager/ui/formats.dart';
+import 'package:expense_manager/ui/lock/lock_settings.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -46,6 +48,11 @@ class RestoreNewsBar extends ConsumerWidget {
                 child: Text(texts.driveTitle),
               ),
             ],
+            if (news is BackupCameBack && !ref.watch(lockIsOnProvider))
+              TextButton(
+                onPressed: () => openPage(context, const LockSettings()),
+                child: Text(texts.lockOffer),
+              ),
             Align(
               alignment: AlignmentDirectional.centerEnd,
               child: TextButton(

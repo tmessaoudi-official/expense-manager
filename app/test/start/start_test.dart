@@ -169,9 +169,9 @@ void main() {
       addTearDown(app.dispose);
       secrets.isStuck = true;
       await app.read(openingProvider.notifier).erase();
-      expect(app.read(startViewProvider), StartView.failed);
+      expect(app.read(startViewProvider), StartView.notErased);
       app.read(openingProvider.notifier).tryAgain();
-      expect(await viewOf(app), StartView.failed);
+      expect(await viewOf(app), StartView.notErased);
       secrets.isStuck = false;
       app.read(openingProvider.notifier).tryAgain();
       await expectFirstDay(app);

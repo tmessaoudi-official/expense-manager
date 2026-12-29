@@ -50,6 +50,7 @@ void main() {
       'budgetTitle',
       'driveTitle',
       'driveFileFrom',
+      'lockMinutes',
     };
     expect({
       for (final key in french.keys)
