@@ -245,6 +245,9 @@
 - [2026-12-28 22:50] ASSUMED (review): On the page of a month the difference opens nothing and its two halves do (FOR-006 acceptance 3 says so now), and a page opened from a figure says the figure, not the sum of the entries, which a repayment makes larger; basis: the same reviewer agreed, and asked that the user be told. Alternatives: a page with both lists.
 - [2026-12-28 22:50] ASSUMED (review): The months are listed by blocks of twelve counted back from the running one, a month with only transfers or repayments has its own sentence, and Home shows no line for a currency without a figure this month; basis: the same reviewer agreed. Alternatives: twelve months ending at the chosen one; a zero.
 - [2026-12-28 23:22] AGREED: A test APK is built and handed over in the chat each time a feature is finished, not only at the end of a milestone (the user, 2026-12-28).
+- [2026-12-29 00:56] AGREED: The last two faults of the month result are fixed by one rule (an operation without a rate is said in the month of its purchase and in each month where money came back for it), then one last review, the sixth; what it finds is listed for the user, with no further round.
+- [2026-12-29 00:56] AGREED: Order of work from the night of 2026-12-29: the month result on master, then budgets (WPK-020), then backup and restore (WPK-018). Product choices wait in "Needs input".
+- [2026-12-29 00:56] AGREED: Test APKs are sent in the chat as a zip of the arm64 build (11 MB); the bare APK of 23 MB did not reach the user. Nothing is published on GitHub for this.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.

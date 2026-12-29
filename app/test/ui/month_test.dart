@@ -329,6 +329,54 @@ void main() {
     expect(find.text('Rien n’est entré'), findsNothing);
   });
 
+  testWidgets('a repayment that waits for a rate is not told as nothing', (
+    tester,
+  ) async {
+    await showApp(
+      tester,
+      ledger: (store) async {
+        await fillLedger(store);
+        final accounts = await store.accounts.watch().first;
+        Future<String> pay(String account, Money money, Day day) async =>
+            (await store.entries.save([
+              Payment(
+                accountId: accounts
+                    .singleWhere((one) => one.name == account)
+                    .id!,
+                day: day,
+                amount: money,
+                splits: [Split(amount: money)],
+              ),
+            ], testChange())).single;
+        // Two days that have no rate.
+        final lunch = await pay(
+          'Compte courant',
+          Money(-5000, Currency.of('EUR')),
+          Day(2025, 3, 25),
+        );
+        final back = await pay(
+          'Compte à Tunis',
+          Money(335000, Currency.of('TND')),
+          Day(2025, 4, 3),
+        );
+        await store.repayments.link(lunch, back, testChange());
+      },
+      phone: _tall,
+    );
+    await tapAndSettle(tester, find.byIcon(Icons.bar_chart).first);
+    await tapAndSettle(tester, line('Janvier 2026'));
+    while (find.text('Avril 2025').evaluate().isEmpty) {
+      await tapAndSettle(tester, find.byTooltip('Mois précédent'));
+    }
+    if (line('Avril 2025').evaluate().isNotEmpty) {
+      await tapAndSettle(tester, line('Avril 2025'));
+    }
+    expect(find.textContaining('que des virements'), findsNothing);
+    expect(find.text('Rien n’est entré'), findsNothing);
+    // In the figures, and on the lines of both months.
+    expect(says('Une opération sans taux'), findsNWidgets(3));
+  });
+
   testWidgets('a month without an entry has its line, once there was one '
       'before', (tester) async {
     await showApp(

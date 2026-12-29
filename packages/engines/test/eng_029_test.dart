@@ -22,7 +22,7 @@ MonthEntry _entry(
   bool isEstimated = false,
   bool isOccasional = false,
   Repayments? repaid,
-  List<Day> waiting = const [],
+  List<Day> backOn = const [],
 }) => MonthEntry(
   id: id ?? 'e${_made++}',
   day: day ?? Day(2027, 3, 10),
@@ -35,7 +35,7 @@ MonthEntry _entry(
   isEstimated: isEstimated,
   isOccasional: isOccasional,
   repaid: repaid,
-  waiting: waiting,
+  backOn: backOn,
 );
 
 /// What came back for a purchase of [cost], the last of it on a [day].
@@ -361,34 +361,40 @@ void main() {
     expect(spent(isKnown: false)!.withoutOccasional.verdict, isNull);
   });
 
-  test('nor when it came back for a purchase of an earlier month', () {
-    MonthResult? april({
-      List<Day> waiting = const [],
-      bool isKnown = true,
-      Day? until,
-    }) => _of(
-      [
-        _entry(isKnown ? -5000 : 0, isKnown: isKnown, waiting: waiting),
-        _entry(-3000, day: Day(2027, 4, 9)),
-      ],
-      month: _april,
-      until: until,
-    );
-    expect(april()!.all.verdict, MonthVerdict.nothingCameIn);
-    for (final isKnown in [true, false]) {
-      final waits = april(waiting: [Day(2027, 4, 3)], isKnown: isKnown);
-      expect(waits!.all.verdict, isNull);
-      expect(waits.withoutOccasional.verdict, isNull);
+  test('what has no rate is missing in each month where money came back', () {
+    final days = [Day(2027, 4, 3), Day(2027, 5, 3)];
+    MonthResult? april(MonthEntry purchase, {bool isAlone = false}) => _of([
+      purchase,
+      if (!isAlone) _entry(-3000, day: Day(2027, 4, 9)),
+    ], month: _april);
+
+    // All of it is known.
+    final whole = _entry(-5000, repaid: _repaid(5000, [2000]), backOn: days);
+    expect(april(whole)!.all.verdict, MonthVerdict.nothingCameIn);
+    expect(april(whole, isAlone: true), isNull);
+
+    for (final (purchase, missing) in [
+      (
+        _entry(
+          -5000,
+          repaid: _repaid(5000, [2000], withoutRate: ['dinars']),
+          backOn: days,
+        ),
+        'dinars',
+      ),
+      (_entry(0, id: 'hotel', isKnown: false, backOn: days), 'hotel'),
+    ]) {
+      final result = april(purchase)!;
+      expect(result.all.verdict, isNull);
+      expect(result.withoutOccasional.verdict, isNull);
+      expect(_figures(result), (0, 3000, -3000));
+      expect(_ids(result, MonthSide.unknown), {missing});
+      // A month with nothing else says it too.
+      final alone = april(purchase, isAlone: true);
+      expect(_figures(alone), (0, 0, 0));
+      expect(_ids(alone, MonthSide.unknown), {missing});
+      expect(_ids(_of([purchase]), MonthSide.unknown), {missing});
     }
-    // In another month, or in one with nothing else, it changes nothing.
-    final may = april(waiting: [Day(2027, 5, 3)]);
-    expect(may!.all.verdict, MonthVerdict.nothingCameIn);
-    expect(
-      _of([
-        _entry(-5000, waiting: [Day(2027, 4, 3)]),
-      ], month: _april),
-      isNull,
-    );
   });
 
   test('a figure up to another day is the same one otherwise', () {

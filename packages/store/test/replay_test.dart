@@ -1291,14 +1291,20 @@ Future<Map<String, int>> replay(int seed) async {
 
     void left(Model m, String code) {
       final cost = -m.minor;
-      final isKnown = !waits(m);
-      if (!isKnown && m.day <= until) behind(code, 'unknown', m.id);
-      if (!isKnown) return;
+      final backs = [
+        for (final by in all)
+          if (by.repays == m && by.isIncoming && by.day <= until) by,
+      ];
+      // Said in the month of the purchase, and where money came back.
+      void unknown(Model it) {
+        if (m.day <= until || backs.isNotEmpty) behind(code, 'unknown', it.id);
+      }
+
+      if (waits(m)) return unknown(m);
       var back = 0;
       var isGuess = m.originalCode != null && !m.realised;
       final paying = <Model>[];
-      for (final by in all) {
-        if (by.repays != m || !by.isIncoming || by.day > until) continue;
+      for (final by in backs) {
         final from = codes[by.account]!;
         final worth = waits(by)
             ? null
@@ -1306,7 +1312,7 @@ Future<Map<String, int>> replay(int seed) async {
             ? by.minor
             : tables.convert(by.minor, from, code, by.day);
         if (worth == null) {
-          if (m.day <= until) behind(code, 'unknown', by.id);
+          unknown(by);
           continue;
         }
         back += worth;

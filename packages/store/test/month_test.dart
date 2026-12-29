@@ -328,44 +328,58 @@ void main() {
     },
   );
 
-  // Each of three repayments has a rate, or waits for one.
-  for (var which = 0; which < 8; which++) {
-    test('a month without money in still has none once the rates are there: '
-        '$which', () async {
+  // Each of three repayments has a rate, or waits for one; the months hold
+  // something else, or nothing; the first rate arrives first, or the last.
+  for (var which = 0; which < 32; which++) {
+    test('what a month says of money that came in stays true as the rates '
+        'arrive: $which', () async {
       const months = [Month(2026, 10), _november, _december];
+      final isLastFirst = which & 16 != 0;
+      Day third(Month month) => Day(month.year, month.month, 3);
       final lunch = await _pay(-5000, day: Day(2026, 9, 25));
+      final waiting = <Month>{};
       for (final (index, month) in months.indexed) {
-        final day = Day(month.year, month.month, 3);
-        await _pay(-3000, day: day);
-        final isWaiting = which & (1 << index) != 0;
+        if (which & 8 != 0) await _pay(-3000, day: third(month));
+        final waits = which & (1 << index) != 0;
+        if (waits) waiting.add(month);
         await _link(
           lunch,
-          await (isWaiting
-              ? _pay(100000, account: _dinars, day: day)
-              : _pay(2000, day: day)),
+          await (waits
+              ? _pay(100000, account: _dinars, day: third(month))
+              : _pay(2500, day: third(month))),
         );
       }
-      Future<Set<Month>> nothingCameIn({required bool alone}) async => {
-        for (final month in months)
-          if ((await _store.months
-                      .watch(
-                        first: alone ? month : months.first,
-                        last: alone ? month : months.last,
-                        until: today,
-                      )
-                      .first)
-                  .results[(month, 'EUR')]!
-                  .all
-                  .verdict ==
-              MonthVerdict.nothingCameIn)
-            month,
-      };
-      final before = await nothingCameIn(alone: false);
-      expect(await nothingCameIn(alone: true), before);
-      for (final month in months) {
-        await _rate('3.35', day: Day(month.year, month.month, 3));
+
+      /// The months that say that no money came in, in one way or another.
+      Future<Set<Month>> withoutMoney({required bool alone}) async {
+        final found = <Month>{};
+        for (final month in months) {
+          final read = await _store.months
+              .watch(
+                first: alone ? month : months.first,
+                last: alone ? month : months.last,
+                until: today,
+              )
+              .first;
+          final result = read.results[(month, 'EUR')];
+          if (result == null ||
+              result.all.verdict == MonthVerdict.nothingCameIn) {
+            found.add(month);
+          }
+        }
+        return found;
       }
-      expect(await nothingCameIn(alone: false), containsAll(before));
+
+      var said = await withoutMoney(alone: false);
+      expect(await withoutMoney(alone: true), said);
+      if (waiting.isNotEmpty) expect(said, isEmpty);
+      for (final month in isLastFirst ? waiting.toList().reversed : waiting) {
+        await _rate('3.35', day: third(month));
+        final now = await withoutMoney(alone: false);
+        expect(await withoutMoney(alone: true), now);
+        expect(now, containsAll(said), reason: 'once $month has its rate');
+        said = now;
+      }
     });
   }
 

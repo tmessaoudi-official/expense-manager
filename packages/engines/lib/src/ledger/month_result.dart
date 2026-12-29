@@ -29,7 +29,7 @@ final class MonthEntry {
     this.isEstimated = false,
     this.isOccasional = false,
     this.repaid,
-    this.waiting = const [],
+    this.backOn = const [],
   });
 
   final String id;
@@ -47,9 +47,11 @@ final class MonthEntry {
   /// Null when nothing came back.
   final Repayments? repaid;
 
-  /// The days on which money came back whose worth is not known yet. Some of
-  /// it may be money in of that day.
-  final List<Day> waiting;
+  /// The days on which money came back, whether its worth is known or not.
+  final List<Day> backOn;
+
+  /// What has no known amount: the purchase, or repayments of it.
+  List<String> get _unknown => [if (!isKnown) id, ...?repaid?.withoutRate];
 }
 
 /// The leg of a transfer between two currencies that is in this one.
@@ -251,16 +253,17 @@ Map<(Month, String), MonthResult> monthResults(
   required Day until,
 }) {
   final sums = <(Month, String), _Sums>{};
-  final waiting = {
-    for (final entry in entries)
-      for (final day in entry.waiting) (Month.of(day), entry.currency.code),
-  };
   _Sums? on(Day day, Currency currency) => day < from || day > until
       ? null
       : sums[(Month.of(day), currency.code)] ??= _Sums(currency);
 
   for (final entry in entries) {
     on(entry.day, entry.currency)?.add(entry);
+    // Until every amount is known, nobody can tell what was beyond the
+    // purchase, nor of which day.
+    for (final day in entry._unknown.isEmpty ? const <Day>[] : entry.backOn) {
+      on(day, entry.currency)?.addUnknown(entry);
+    }
     // What came back beyond the purchase is money in, on the day of the last
     // of it.
     if (entry.repaid
@@ -274,7 +277,7 @@ Map<(Month, String), MonthResult> monthResults(
   }
   return {
     for (final MapEntry(key: (month, code), value: sum) in sums.entries)
-      (month, code): sum.of(month, isWaiting: waiting.contains((month, code))),
+      (month, code): sum.of(month),
   };
 }
 
@@ -297,11 +300,9 @@ final class _Sums {
   void _behind(MonthSide side, String id) => (_ids[side] ??= {}).add(id);
 
   void add(MonthEntry entry) {
-    final repaid = entry.repaid;
-    for (final id in [if (!entry.isKnown) entry.id, ...?repaid?.withoutRate]) {
-      _behind(MonthSide.unknown, id);
-    }
+    addUnknown(entry);
     if (!entry.isKnown) return;
+    final repaid = entry.repaid;
     final paid = [for (final part in entry.parts) part.amount];
     final cost = repaid == null ? paid : lessBack(paid, repaid.sum.back);
     var isCounted = false;
@@ -331,6 +332,12 @@ final class _Sums {
     }
   }
 
+  void addUnknown(MonthEntry entry) {
+    for (final id in entry._unknown) {
+      _behind(MonthSide.unknown, id);
+    }
+  }
+
   void addBeyond(CameBack sum, String id) {
     _in += sum.beyond;
     _beyond += sum.beyond;
@@ -353,13 +360,13 @@ final class _Sums {
       if (on == side) value,
   ]..sort((a, b) => a.other.code.compareTo(b.other.code));
 
-  MonthResult of(Month month, {required bool isWaiting}) => MonthResult._(
+  MonthResult of(Month month) => MonthResult._(
     month: month,
     currency: _currency,
     all: MonthFigures(
       _in,
       _out,
-      isWhole: !isWaiting && (_ids[MonthSide.unknown]?.isEmpty ?? true),
+      isWhole: _ids[MonthSide.unknown]?.isEmpty ?? true,
     ),
     occasional: _occasional,
     occasionalPaidBack: _occasionalBack,
