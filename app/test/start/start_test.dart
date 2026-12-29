@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:expense_manager/backup/drive_backups.dart';
 import 'package:expense_manager/platform/secure_key_vault.dart';
 import 'package:expense_manager/start/language.dart';
 import 'package:expense_manager/start/start.dart';
@@ -44,6 +45,7 @@ void main() {
         ledgerFolderProvider.overrideWithValue(Future.syncValue(folder)),
         keyVaultProvider.overrideWithValue(vault),
         secretsProvider.overrideWithValue(secrets ?? FakeSecrets()),
+        driveAccessProvider.overrideWithValue(FakeAccess()),
       ],
     );
     // As the first screen does.
@@ -153,6 +155,16 @@ void main() {
       await app.read(openingProvider.notifier).erase();
       await expectFirstDay(app);
       expect((vault.reading as KeyFound).key, isNot(oldKey));
+    });
+
+    test('nothing remembers the account of Google, nor its key', () async {
+      final app = await used();
+      addTearDown(app.dispose);
+      app.listen(driveAccountProvider, (_, _) {});
+      expect(await app.read(driveAccountProvider.future), 'x');
+      await app.read(openingProvider.notifier).erase();
+      await expectFirstDay(app);
+      expect(await app.read(driveAccountProvider.future), isNull);
     });
 
     test('an app that was closed in the middle goes on', () async {

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:expense_manager/backup/backups.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/lock/gate.dart';
 import 'package:expense_manager/platform/biometrics.dart';
@@ -97,11 +98,11 @@ class _LockSettingsState extends ConsumerState<LockSettings> {
 
   /// It has to be recognised once before it is counted on.
   Future<void> _allowFinger() async {
-    final isRecognised = await ref
+    final answer = await ref
         .read(biometricsProvider)
         .recognise(fingerWords(context));
     if (!mounted) return;
-    if (isRecognised) {
+    if (answer == .yes) {
       await _write(const {.lockBiometrics: '1'});
     } else {
       _say(context.texts.lockFingerNot);
@@ -168,19 +169,34 @@ class _LockSettingsState extends ConsumerState<LockSettings> {
     );
   }
 
-  List<Widget> _whenOff(Map<SettingKey, String> settings) {
+  /// What helps once the PIN is forgotten, and what does not yet.
+  List<Widget> _whenForgotten(
+    Map<SettingKey, String> settings, {
+    bool usesFinger = false,
+  }) {
     final texts = context.texts;
     return [
-      Text(texts.lockForgottenSay),
+      Text(usesFinger ? texts.lockForgottenSayFinger : texts.lockForgottenSay),
       if (!settings.containsKey(SettingKey.lockPassphrase)) ...[
         const SizedBox(height: 12),
-        Text(texts.lockNoBackup),
+        Text(
+          ref.watch(lastBackupProvider) == null
+              ? texts.lockNoBackup
+              : texts.lockOldBackup,
+        ),
         const SizedBox(height: 8),
         OutlinedButton(
           onPressed: () => openPage(context, const BackupForm()),
           child: Text(texts.backupNow, textAlign: TextAlign.center),
         ),
       ],
+    ];
+  }
+
+  List<Widget> _whenOff(Map<SettingKey, String> settings) {
+    final texts = context.texts;
+    return [
+      ..._whenForgotten(settings),
       const SizedBox(height: 16),
       FilledButton(
         onPressed: () => unawaited(_switchOn()),
@@ -228,7 +244,7 @@ class _LockSettingsState extends ConsumerState<LockSettings> {
         child: Text(texts.lockOff, textAlign: TextAlign.center),
       ),
       const SizedBox(height: 12),
-      Text(texts.lockForgottenSay),
+      ..._whenForgotten(settings, usesFinger: usesFinger),
     ];
   }
 }

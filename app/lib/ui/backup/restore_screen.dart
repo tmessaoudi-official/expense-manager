@@ -10,6 +10,7 @@ import 'package:expense_manager/ui/backup/passphrase_field.dart';
 import 'package:expense_manager/ui/form.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
+import 'package:expense_manager/ui/lock/who_is_there.dart';
 import 'package:expense_manager/ui/start_over.dart';
 import 'package:expense_manager/ui/tabs.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -167,7 +168,7 @@ class _RestoreScreenState extends ConsumerState<RestoreScreen> {
     final texts = context.texts;
     final opened = _opened;
     final isWorking = _work != null;
-    return PopScope(
+    final page = PopScope(
       canPop: !isWorking,
       child: Scaffold(
         appBar: AppBar(
@@ -250,5 +251,7 @@ class _RestoreScreenState extends ConsumerState<RestoreScreen> {
         ),
       ),
     );
+    // Its passphrase will be one that opens a forgotten lock.
+    return widget.isRecovery ? page : OnlyOnceKnown(child: page);
   }
 }

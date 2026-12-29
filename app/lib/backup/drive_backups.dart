@@ -103,16 +103,20 @@ final driveBackupsProvider = Provider<DriveBackups?>(
 );
 
 /// The Google account that is connected on this phone. Read again once it is
-/// another.
-final driveAccountProvider = FutureProvider<String?>(
-  (ref) async => await ref.watch(driveBackupsProvider)?.account(),
-  retry: (_, _) => null,
-);
+/// another, and with each ledger that opens: erasing takes it away.
+final driveAccountProvider = FutureProvider<String?>((ref) async {
+  ref.watch(_ledgerProvider);
+  return await ref.watch(driveBackupsProvider)?.account();
+}, retry: (_, _) => null);
 
 /// Whether a passphrase was given on this phone, and is still held as a key.
-final driveKeyProvider = FutureProvider<bool>(
-  (ref) async => await ref.watch(driveBackupsProvider)?.hasKey() ?? false,
-  retry: (_, _) => null,
+final driveKeyProvider = FutureProvider<bool>((ref) async {
+  ref.watch(_ledgerProvider);
+  return await ref.watch(driveBackupsProvider)?.hasKey() ?? false;
+}, retry: (_, _) => null);
+
+final _ledgerProvider = Provider<Object?>(
+  (ref) => ref.watch(openingProvider.select((opening) => opening.value)),
 );
 
 /// What of it belongs to this ledger.

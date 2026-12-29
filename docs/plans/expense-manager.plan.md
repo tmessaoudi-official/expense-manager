@@ -296,7 +296,7 @@
 - [2026-12-30 00:35] ASSUMED (review): a PIN has 4 to 12 digits, on the app's own keys — because a 4-digit PIN with 5 tries then growing waits is what phones accept, and a longer one stays possible. Alternatives: exactly 4 or 6 digits.
 - [2026-12-30 00:35] ASSUMED (review): the lock may wait 0, 1, 5 or 15 minutes — because 1 minute is ruled as the start value and the others cover a file dialog and a slow purchase. Alternatives: 1 minute only.
 - [2026-12-30 00:35] ASSUMED (review): the PIN's hash and the count of failures are kept in the ledger, not in secure storage — because the ledger is sealed, its writes are on the disk when they return, and erasing leaves nothing. Alternatives: secure storage, as 06 said.
-- [2026-12-30 00:35] ASSUMED (review): with the lock on, a new passphrase, a longer delay, another PIN and switching the lock off ask for the finger or the PIN first — because the passphrase of the last backup replaces a forgotten PIN (ruled), so whoever could set one could get in. Alternatives: no question.
+- [2026-12-30 00:35] ASSUMED (review): with the lock on, a new passphrase, a restore, a longer delay, another PIN and switching the lock off ask for the finger or the PIN first — because the passphrase of the last backup replaces a forgotten PIN (ruled), so whoever could set one could get in. Alternatives: no question.
 - [2026-12-30 00:35] ASSUMED (review): one count of failures for PIN and passphrase; a finger opens during a wait and clears it — because two counts double the tries. Alternatives: a count each.
 
 ## Formal Plan
@@ -632,8 +632,10 @@ keep the data. The user tested the budgets and said: "it works now, but it lacks
    What needs the user, to be prepared while step 2 is built: the free Google project, which knows an app by its name and the
    key that signs it. So the real signing key comes first (`tool/make_signing_key`, run by the user in their own terminal on the PC: ask whether it is done), or the project is to be registered twice; and a build of the cloud, signed
    otherwise, cannot connect: only an APK of the PC proves it. Publish the project: in testing, Google ends each connection after seven days.
-4. **The app lock**, by choice: the fingerprint first where the phone has it, otherwise a PIN of digits (ruled). `TRU-001`, `TRU-004`,
-   `SCR-024`, slice 4 of `WPK-018`, not begun. To say in its design: a PIN that is forgotten (06 has the start of an answer), and that
+4. **BUILT 2026-12-30 in the cloud session**: 06 §5.2 "The app's own PIN". Never seen on a real phone: the prompt for the finger, the picture in
+   the task switcher, the gesture for "back". The switch that hides the amounts (`TRU-004`) is still to do. What it was:
+   **the app lock**, by choice: the fingerprint first where the phone has it, otherwise a PIN of digits (ruled). `TRU-001`, `TRU-004`,
+   `SCR-024`, slice 4 of `WPK-018`. To say in its design: a PIN that is forgotten (06 has the start of an answer), and that
    Android can keep the data at an uninstall, so a new install must ask for the lock too. The fingerprint needs a real phone: the cloud has a stand-in only.
 5. **The insights** (`WPK-030`, `WPK-031`): over budget and what is unusual first, then what is coming (bills, `WPK-021`), then where to save.
    A short design first.

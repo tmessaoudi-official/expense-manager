@@ -2740,7 +2740,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String lockForgottenPassphrase(String when) {
-    return 'The passphrase of your last backup, of $when, also lets you choose another one.';
+    return 'The passphrase of your last backup, of $when, lets you choose another one.';
   }
 
   @override
@@ -2801,11 +2801,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lockForgottenSay =>
+      'Forgotten PIN: the passphrase of your last backup lets you choose another one. Without it, the only way is to erase the app, then restore a backup.';
+
+  @override
+  String get lockForgottenSayFinger =>
       'Forgotten PIN: your fingerprint or your face, or the passphrase of your last backup, lets you choose another one. With neither, the only way is to erase the app, then restore a backup.';
 
   @override
   String get lockNoBackup =>
       'You have no backup yet. It is better to begin there.';
+
+  @override
+  String get lockOldBackup =>
+      'Your last backup cannot replace a forgotten PIN yet. A new one will.';
 
   @override
   String get lockFingerAsk => 'Also open with your fingerprint or your face?';
@@ -2819,6 +2827,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lockFingerLater => 'The PIN is enough';
+
+  @override
+  String get lockFingerNotAsked =>
+      'The phone reads no fingerprint or face for now. The PIN still works.';
 
   @override
   String get lockFingerNot =>

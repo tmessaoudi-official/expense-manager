@@ -76,8 +76,10 @@ class _PinPadState extends State<PinPad> {
       _add(typed);
     } else if (event.logicalKey == LogicalKeyboardKey.backspace) {
       _erase();
-    } else if (event.logicalKey == LogicalKeyboardKey.enter ||
-        event.logicalKey == LogicalKeyboardKey.numpadEnter) {
+    } else if (_keyboard.hasPrimaryFocus &&
+        (event.logicalKey == LogicalKeyboardKey.enter ||
+            event.logicalKey == LogicalKeyboardKey.numpadEnter)) {
+      // On a key or a button, it presses that one.
       _done?.call();
     } else {
       return .ignored;
@@ -198,6 +200,7 @@ class _NewPinState extends State<NewPin> {
     final isAgain = _first != null;
     return LockPage(
       title: isAgain ? texts.lockAgain : widget.title,
+      isTitleSaid: true,
       sentence: _differed ? texts.lockDiffers : texts.lockChooseHelp,
       isProblem: _differed,
       children: [
@@ -221,10 +224,14 @@ class LockPage extends StatelessWidget {
     this.sentence,
     this.said,
     this.isProblem = false,
+    this.isTitleSaid = false,
     super.key,
   });
 
   final String title;
+
+  /// Whether a screen reader says the title once it is another one.
+  final bool isTitleSaid;
   final String? sentence;
 
   /// What a screen reader says of it, when that must not change with it.
@@ -253,6 +260,7 @@ class LockPage extends StatelessWidget {
                 children: [
                   Semantics(
                     header: true,
+                    liveRegion: isTitleSaid,
                     child: MediaQuery.withClampedTextScaling(
                       maxScaleFactor: 1.4,
                       child: Text(

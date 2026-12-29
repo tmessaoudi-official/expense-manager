@@ -31,6 +31,25 @@ class LockScreen extends ConsumerStatefulWidget {
 
 class LockScreenState extends ConsumerState<LockScreen> {
   _Page _page = .pin;
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    // On the way back too: one may be recognised after leaving.
+    _lifecycle = AppLifecycleListener(onHide: _forget, onShow: _forget);
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  /// Who was recognised is not who comes next.
+  void _forget() {
+    if (_page == .newPin) _show(.pin);
+  }
 
   /// One page back. False on the first one.
   bool goBack() {
@@ -69,6 +88,7 @@ class LockScreenState extends ConsumerState<LockScreen> {
         body: SafeArea(
           child: switch (_page) {
             _Page.pin => WhoIsThere(
+              isTheLock: true,
               onKnown: _unlock,
               under: [
                 const SizedBox(height: 8),
@@ -108,6 +128,7 @@ class _Forgotten extends ConsumerStatefulWidget {
 class _ForgottenState extends ConsumerState<_Forgotten>
     with WaitsAfterWrong<_Forgotten> {
   final _passphrase = TextEditingController();
+  late final AppLifecycleListener _lifecycle;
   bool _hasFinger = false;
   bool _isTrying = false;
   String? _problem;
@@ -115,12 +136,19 @@ class _ForgottenState extends ConsumerState<_Forgotten>
   @override
   void initState() {
     super.initState();
+    _lifecycle = AppLifecycleListener(
+      onHide: () {
+        unawaited(ref.read(biometricsProvider).stop());
+        setState(_passphrase.clear);
+      },
+    );
     unawaited(lookAtWait());
     unawaited(_lookForFinger());
   }
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _passphrase.dispose();
     super.dispose();
   }
@@ -131,17 +159,26 @@ class _ForgottenState extends ConsumerState<_Forgotten>
   }
 
   Future<void> _askFinger() async {
-    final isKnown = await ref
+    setState(() => _problem = null);
+    final answer = await ref
         .read(biometricsProvider)
         .recognise(fingerWords(context));
-    if (isKnown && mounted) widget.onKnown();
+    if (!mounted) return;
+    if (answer == .yes) widget.onKnown();
+    if (answer == .notAsked) {
+      setState(() => _problem = context.texts.lockFingerNotAsked);
+    }
   }
 
   bool get _canTry => !_isTrying && !mustWait && _passphrase.text.isNotEmpty;
 
   Future<void> _try() async {
     if (!_canTry) return;
-    setState(() => _isTrying = true);
+    // What was said goes, so that the same words are heard again.
+    setState(() {
+      _isTrying = true;
+      _problem = null;
+    });
     final texts = context.texts;
     String? problem;
     try {
@@ -158,12 +195,12 @@ class _ForgottenState extends ConsumerState<_Forgotten>
     } on StoreFailure {
       problem = texts.lockNotTried;
     }
+    await lookAtWait();
     if (!mounted) return;
     setState(() {
       _isTrying = false;
-      _problem = problem;
+      _problem = mustWait ? null : problem;
     });
-    await lookAtWait();
   }
 
   @override
@@ -186,6 +223,8 @@ class _ForgottenState extends ConsumerState<_Forgotten>
             onPressed: () => unawaited(_askFinger()),
             child: Text(texts.lockFinger, textAlign: TextAlign.center),
           ),
+          if (!hasPassphrase)
+            if (_problem case final problem?) Trouble(problem),
           const SizedBox(height: 24),
         ],
         if (hasPassphrase) ...[
@@ -244,8 +283,11 @@ class _EraseState extends ConsumerState<_Erase> {
     });
     // The page of the settings was the one of the ledger that goes.
     ref.read(routerProvider).go(AppTab.home.path);
+    // Read now: this page is gone when it is needed.
+    final app = ProviderScope.containerOf(context, listen: false);
     try {
       await ref.read(openingProvider.notifier).erase();
+      app.invalidate(restoreNewsProvider);
       // Whatever the phone answered, nothing began.
       // ignore: avoid_catches_without_on_clauses
     } catch (_) {

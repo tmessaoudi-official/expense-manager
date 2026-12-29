@@ -536,6 +536,7 @@ void main() {
         (await db.customSelect('PRAGMA $name').getSingle()).data.values.first;
     expect(await pragma('cipher'), 'chacha20');
     expect(await pragma('journal_mode'), 'wal');
+    expect(await pragma('synchronous'), 2, reason: 'FULL');
     expect(await pragma('foreign_keys'), 1);
     expect(await pragma('busy_timeout'), 5000);
     // 2 is "in memory": no temporary file in the clear.

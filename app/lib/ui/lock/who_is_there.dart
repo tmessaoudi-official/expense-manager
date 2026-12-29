@@ -79,12 +79,20 @@ BiometricWords fingerWords(BuildContext context) => (
 class WhoIsThere extends ConsumerStatefulWidget {
   const new({
     required this.onKnown,
+    this.isTheLock = false,
+    this.onLocked,
     this.action,
     this.under = const [],
     super.key,
   });
 
   final VoidCallback onKnown;
+
+  /// Whether it stands for the lock itself, and not on a page below it.
+  final bool isTheLock;
+
+  /// The app locked over this question. Whoever opens it again did not ask it.
+  final VoidCallback? onLocked;
 
   /// The words of the button. "Open" when there are none.
   final String? action;
@@ -98,6 +106,7 @@ class _WhoIsThereState extends ConsumerState<WhoIsThere>
     with WaitsAfterWrong<WhoIsThere> {
   late final AppLifecycleListener _lifecycle;
   late final Biometrics _biometrics;
+  late final ProviderSubscription<Gate> _gate;
   String _pin = '';
   String? _problem;
   bool _isTrying = false;
@@ -115,14 +124,36 @@ class _WhoIsThereState extends ConsumerState<WhoIsThere>
     _lifecycle = AppLifecycleListener(
       onShow: () => _isArmed = true,
       onResume: _askByItself,
-      onHide: () => unawaited(_biometrics.stop()),
+      onHide: _putAway,
+    );
+    // Not through `ref`: what a page listens to rests while it is not seen.
+    _gate = ProviderScope.containerOf(context, listen: false).listen(
+      gateProvider,
+      (_, gate) {
+        if (widget.isTheLock || gate != .locked) return;
+        _putAway();
+        widget.onLocked?.call();
+      },
     );
     unawaited(lookAtWait());
     unawaited(_lookForFinger());
   }
 
+  /// Whoever takes the phone next finds nothing half done.
+  void _putAway() {
+    if (_isAsking) unawaited(_biometrics.stop());
+    setState(() {
+      _pin = '';
+      _problem = null;
+    });
+  }
+
+  /// The question is not the user's to answer while the lock stands over it.
+  bool get _isCovered => !widget.isTheLock && _gate.read() != .open;
+
   @override
   void dispose() {
+    _gate.close();
     _lifecycle.dispose();
     // Another page may be asking by now: its question is not ours to end.
     if (_isAsking) unawaited(_biometrics.stop());
@@ -138,7 +169,7 @@ class _WhoIsThereState extends ConsumerState<WhoIsThere>
 
   void _askByItself() {
     final state = WidgetsBinding.instance.lifecycleState;
-    if (!_isArmed || !_hasFinger) return;
+    if (!_isArmed || !_hasFinger || _isCovered) return;
     if (state != null && state != AppLifecycleState.resumed) return;
     unawaited(_askFinger());
   }
@@ -147,9 +178,16 @@ class _WhoIsThereState extends ConsumerState<WhoIsThere>
     _isArmed = false;
     if (_isAsking) return;
     _isAsking = true;
-    final isKnown = await _biometrics.recognise(fingerWords(context));
+    setState(() => _problem = null);
+    final answer = await _biometrics.recognise(fingerWords(context));
     _isAsking = false;
-    if (!isKnown || !mounted) return;
+    if (!mounted || _isCovered) return;
+    if (answer != .yes) {
+      if (answer == .notAsked) {
+        setState(() => _problem = context.texts.lockFingerNotAsked);
+      }
+      return;
+    }
     try {
       await ref.read(lockKeeperProvider).wasOpened(ref.read(storeProvider));
     } on StoreFailure {
@@ -160,7 +198,11 @@ class _WhoIsThereState extends ConsumerState<WhoIsThere>
 
   Future<void> _try() async {
     if (_isTrying) return;
-    setState(() => _isTrying = true);
+    // What was said goes, so that the same words are heard again.
+    setState(() {
+      _isTrying = true;
+      _problem = null;
+    });
     final texts = context.texts;
     String? problem;
     try {
@@ -168,7 +210,7 @@ class _WhoIsThereState extends ConsumerState<WhoIsThere>
           .read(lockKeeperProvider)
           .tryPin(ref.read(storeProvider), _pin)) {
         case LockTry.right:
-          if (mounted) widget.onKnown();
+          if (mounted && !_isCovered) widget.onKnown();
           return;
         case LockTry.wrong:
           problem = texts.lockWrong;
@@ -177,13 +219,14 @@ class _WhoIsThereState extends ConsumerState<WhoIsThere>
     } on StoreFailure {
       problem = texts.lockNotTried;
     }
+    await lookAtWait();
     if (!mounted) return;
     setState(() {
       _isTrying = false;
       _pin = '';
-      _problem = problem;
+      // The wait says it, and once it is over nothing is wrong.
+      _problem = mustWait ? null : problem;
     });
-    await lookAtWait();
   }
 
   @override
@@ -248,7 +291,8 @@ class _OnlyOnceKnownState extends ConsumerState<OnlyOnceKnown> {
         );
 }
 
-/// Asks who is there on a page of its own. False when it was closed.
+/// Asks who is there on a page of its own. False when it was closed, or when
+/// the app locked over it.
 Future<bool> isKnown(BuildContext context) async =>
     await Navigator.of(context, rootNavigator: true).push<bool>(
       MaterialPageRoute(
@@ -259,6 +303,7 @@ Future<bool> isKnown(BuildContext context) async =>
             child: WhoIsThere(
               action: context.texts.next,
               onKnown: () => Navigator.of(context).pop(true),
+              onLocked: () => Navigator.of(context).pop(false),
             ),
           ),
         ),

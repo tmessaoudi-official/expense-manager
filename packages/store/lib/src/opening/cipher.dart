@@ -73,6 +73,9 @@ QueryExecutor openEncrypted(
     // Only now, because it writes to the file.
     db
       ..execute('PRAGMA journal_mode = WAL')
+      // What was written stays written when the battery is pulled out: a wrong
+      // PIN counts whatever comes next.
+      ..execute('PRAGMA synchronous = FULL')
       // Sorting a large list would otherwise write a readable temporary file.
       ..execute('PRAGMA temp_store = MEMORY');
     installFunctions(db);
