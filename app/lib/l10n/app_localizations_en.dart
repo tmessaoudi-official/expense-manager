@@ -2302,4 +2302,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get recoveryErased =>
       'The data on this phone was erased, but the backup is not back yet. Try again, then restore it: your file has not changed.';
+
+  @override
+  String get recoveryRestored =>
+      'Your backup has replaced the data on this phone, but it does not open yet. Try again.';
 }

@@ -2,6 +2,15 @@
 # Runs what the build server runs. `tool/check` does everything a Linux machine can do.
 # `tool/check code` stops before the Android build; `tool/check android` does only that.
 set -euo pipefail
+
+# Root writes even where a test took the right away, and three tests then fail for the machine. In a cloud session the
+# user is root: the same commands run without that power.
+if [ "$(id -u)" = 0 ] && [ -z "${EXPENSE_MANAGER_AS_ANYONE:-}" ] && command -v setpriv >/dev/null; then
+  export EXPENSE_MANAGER_AS_ANYONE=1
+  power=-dac_override,-dac_read_search
+  exec setpriv --bounding-set "$power" --inh-caps "$power" "${BASH_SOURCE[0]}" "$@"
+fi
+
 source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
 [ -x "$flutter_home/bin/flutter" ] || die "Flutter $flutter_version is not installed. Run tool/setup first."
 

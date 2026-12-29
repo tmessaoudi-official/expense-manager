@@ -18,8 +18,12 @@ class StartScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final texts = AppLocalizations.of(context);
     final view = ref.watch(startViewProvider);
-    // The ledger was erased for it: "nothing was changed" would be false.
-    final isErased = ref.watch(restoreNewsProvider) is BackupDidNotComeBack;
+    // After a restore, "nothing was changed" would be false.
+    final sinceRestore = switch (ref.watch(restoreNewsProvider)) {
+      BackupDidNotComeBack() => texts.recoveryErased,
+      BackupCameBack() => texts.recoveryRestored,
+      null => null,
+    };
 
     Widget problem(String sentence, {bool canStartOver = false}) => Message(
       title: texts.recoveryTitle,
@@ -71,11 +75,9 @@ class StartScreen extends ConsumerWidget {
             canStartOver: true,
           ),
           StartView.keyNotKept => problem(
-            isErased ? texts.recoveryErased : texts.recoveryKeyNotKept,
+            sinceRestore ?? texts.recoveryKeyNotKept,
           ),
-          StartView.failed => problem(
-            isErased ? texts.recoveryErased : texts.recoveryFailed,
-          ),
+          StartView.failed => problem(sinceRestore ?? texts.recoveryFailed),
         },
       ),
     );

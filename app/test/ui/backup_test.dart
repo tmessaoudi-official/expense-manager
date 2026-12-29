@@ -597,6 +597,21 @@ void main() {
       expect(says('n’ont pas été modifiées'), findsNothing);
       expect(find.text('Réessayer'), findsOneWidget);
     });
+
+    testWidgets(
+      'a ledger replaced by a backup is never said unchanged: $view',
+      (tester) async {
+        await show(tester, view: view);
+        ProviderScope.containerOf(tester.element(find.byType(Scaffold).last))
+            .read(restoreNewsProvider.notifier)
+            .tell(const BackupCameBack(12));
+        await tester.pump();
+        expect(says('Votre sauvegarde a remplacé les données'), findsOneWidget);
+        expect(says('n’ont pas été modifiées'), findsNothing);
+        expect(says('Rien n’a encore été enregistré'), findsNothing);
+        expect(find.text('Réessayer'), findsOneWidget);
+      },
+    );
   }
 
   testWidgets('the page of what is wrong offers the last backup', (
