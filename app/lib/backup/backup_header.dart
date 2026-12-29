@@ -18,15 +18,24 @@ const KeyCost usualCost = (memory: 19 * 1024, passes: 2, lanes: 1);
 final class BackupHeader {
   const new _(this.bytes, this.cost, this.salt, this.block);
 
+  /// One with a key of its own.
   factory fresh({
     KeyCost cost = usualCost,
-    int block = 1024 * 1024,
+    int block = _usualBlock,
     Random? chance,
-  }) {
-    final random = chance ?? Random.secure();
-    final salt = Uint8List.fromList([
-      for (var i = 0; i < 16; i++) random.nextInt(256),
-    ]);
+  }) => ._write(cost, _drawn(chance ?? Random.secure()), block);
+
+  /// One of several files that share a key, the one of this [salt]. Each says
+  /// something no other one does: a block of one would fit into another, for it
+  /// is this line that ties the blocks to their file.
+  factory sharing({
+    required Uint8List salt,
+    required KeyCost cost,
+    int block = _usualBlock,
+    Random? chance,
+  }) => ._write(cost, salt, block, file: _drawn(chance ?? Random.secure()));
+
+  factory _write(KeyCost cost, Uint8List salt, int block, {Uint8List? file}) {
     final line = jsonEncode({
       'format': _format,
       'version': _version,
@@ -41,6 +50,8 @@ final class BackupHeader {
       'cipher': _cipher,
       'block': block,
       'photos': false,
+      // Whoever reads it need not know what this is.
+      if (file != null) 'file': base64Encode(file),
     });
     return ._(utf8.encode('$line\n'), cost, salt, block);
   }
@@ -98,6 +109,10 @@ final class BackupHeader {
   static const _passphrase = 'utf-8-as-typed';
   static const _newline = 0x0A;
   static const _longest = 1024;
+  static const int _usualBlock = 1024 * 1024;
+
+  static Uint8List _drawn(Random random) =>
+      Uint8List.fromList([for (var i = 0; i < 16; i++) random.nextInt(256)]);
 
   static Uint8List _bytesOf(String salt) {
     try {

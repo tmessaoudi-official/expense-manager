@@ -1193,8 +1193,8 @@ later are at feature level: a title, a phase and a short description.
 ### TRU-005 — Nothing leaves the phone
 - **Phase:** MVP-1
 - **Data:** `FxRate`
-- **Android:** The only network requests are for public exchange rates. There is no analytics, no crash upload
-  and no account.
+- **Android:** The only network requests are for public exchange rates, and for sealed backups once the user has
+  connected their Google Drive (`TRU-008`). There is no analytics, no crash upload and no account of the app.
 - **iOS:** Same
 - **Acceptance:**
   1. A test runs the app with a recording network layer and fails on any request to a host outside the allow-list.
@@ -1225,6 +1225,30 @@ later are at feature level: a title, a phase and a short description.
   3. The page advises to look at the entry first. When that does not help and a backup exists, it offers to restore it and
      says what would be lost: everything written since its date.
 - **Source:** research 06 §5
+
+### TRU-008 — Backups that go to Google Drive by themselves
+- **Phase:** MVP-1
+- **Depends:** TRU-002
+- **Data:** `Setting`
+- **Android:** The user connects a Google account, chooses a passphrase once and how often a backup goes: every day, every
+  week, every month or never. The app lists what lies there, puts one back and deletes the ones chosen.
+- **iOS:** Not there yet: the app does not speak of it.
+- **Acceptance:**
+  1. Nothing is sent before the user has connected an account and chosen how often, for this very ledger. A ledger that was
+     put back, or a new one, starts with it off and says so.
+  2. What leaves the phone holds no amount, no name and no passphrase outside the sealed bytes: only the date, the model of
+     the phone and an identifier of this install.
+  3. A backup goes when the time has come and something changed since the last one, in the daily task or when the app is
+     opened. An empty ledger is never sent.
+  4. A backup counts as sent once Drive holds just the bytes that were sent. Only then do those of this install beyond the
+     ten latest go to the trash of Drive. The app never deletes by itself the backup of another phone, nor the last one.
+  5. The list shows the date, the size and the phone of each. One is deleted after a question; the last one is not.
+  6. The passphrase and the token are never stored. Another passphrase sends a backup at once, and the app says that older
+     ones keep theirs.
+  7. A backup from there opens like any other, with the passphrase alone, on a phone that never saw it.
+  8. When Drive refuses, is full or asks for the user again, or when nothing arrived for the time chosen and three more days
+     while something changed, the settings and the page say so. No connection is not said: the app tries again.
+- **Source:** DCN-034
 
 ## 13. Onboarding and settings
 

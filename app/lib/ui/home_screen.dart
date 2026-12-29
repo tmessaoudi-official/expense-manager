@@ -5,7 +5,7 @@ import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/months.dart';
 import 'package:expense_manager/ui/accounts/account_form.dart';
 import 'package:expense_manager/ui/accounts/accounts_screen.dart';
-import 'package:expense_manager/ui/backup/restore_screen.dart';
+import 'package:expense_manager/ui/backup/drive_screen.dart';
 import 'package:expense_manager/ui/budget/limits_card.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
@@ -38,7 +38,7 @@ class HomeView extends ConsumerWidget {
             child: Text(texts.homeEmptyAction),
           ),
           TextButton(
-            onPressed: () => unawaited(pickBackup(context, ref)),
+            onPressed: () => unawaited(openBackup(context, ref)),
             child: Text(texts.haveBackup),
           ),
         ],

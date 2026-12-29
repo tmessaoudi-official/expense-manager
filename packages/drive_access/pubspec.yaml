@@ -1,0 +1,16 @@
+name: drive_access
+description: Asks the phone for a token of Google Drive. The only native code that speaks to Google's services.
+publish_to: none
+resolution: workspace
+environment:
+  sdk: 3.14.3
+  flutter: 3.50.3
+dependencies:
+  flutter:
+    sdk: flutter
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: io.github.tmessaoudiofficial.drive_access
+        pluginClass: DriveAccessPlugin

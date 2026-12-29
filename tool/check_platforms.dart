@@ -56,10 +56,23 @@ const _gradleSha256 =
 const _plugins = {
   'dev.flutter.flutter-plugin-loader', 'dev.flutter.flutter-gradle-plugin', //
   'com.android.application', 'org.jetbrains.kotlin.android',
+  'com.android.library', // the plugin of this repository
 };
 
 /// Where libraries and plugins may come from.
 const _repositories = {'google()', 'mavenCentral()', 'gradlePluginPortal()'};
+
+/// The plugin of this repository, which is built into the app.
+const pluginFolder = 'packages/drive_access/android';
+const pluginGradle = '$pluginFolder/build.gradle.kts';
+const _pluginCode =
+    '$pluginFolder/src/main/kotlin/io/github/tmessaoudiofficial/drive_access/'
+    'DriveAccessPlugin.kt';
+const Set<String> _pluginFiles = {
+  pluginGradle,
+  '$pluginFolder/src/main/AndroidManifest.xml',
+  _pluginCode,
+};
 const manifest = 'app/android/app/src/main/AndroidManifest.xml';
 const backupRules =
     'app/android/app/src/main/res/xml/data_extraction_rules.xml';
@@ -71,6 +84,7 @@ const List<String> platformFiles = [
   rootGradle,
   gradleProperties,
   gradleWrapper,
+  pluginGradle,
   manifest,
   backupRules,
   xcodeProject,
@@ -160,7 +174,10 @@ List<String> projectFiles([String folder = '.']) {
       .toList();
 }
 
-List<String> androidFiles() => projectFiles('app/android');
+List<String> androidFiles() => [
+  ...projectFiles('app/android'),
+  ...projectFiles(pluginFolder),
+];
 
 /// The other checks read the files Gradle uses by name. This one refuses a file
 /// they would not see, and a list that misses one of them.
@@ -169,10 +186,11 @@ List<String> checkAndroidFiles(Iterable<String> paths) {
     for (final path in paths)
       if (!path.startsWith(_androidSources)) path,
   };
+  const known = {..._androidFiles, ..._pluginFiles};
   return [
-    for (final path in found.difference(_androidFiles))
+    for (final path in found.difference(known))
       '$path: Gradle could read it, and no check does',
-    for (final path in _androidFiles.difference(found)) '$path was not found',
+    for (final path in known.difference(found)) '$path was not found',
   ];
 }
 
@@ -221,18 +239,20 @@ List<String> checkPlatforms(Map<String, String> sources) {
     }
   }
 
-  expectOnly(
-    appGradle,
-    r'\bminSdk(?:Version)?\s*(?:=|\()\s*([^\n)]+)',
-    minSdk,
-    'minSdk is $minSdk',
-  );
-  expectOnly(
-    appGradle,
-    r'\bcompileSdk(?:Version)?\s*(?:=|\()\s*([^\n)]+)',
-    compileSdk,
-    'compileSdk is $compileSdk',
-  );
+  for (final path in [appGradle, pluginGradle]) {
+    expectOnly(
+      path,
+      r'\bminSdk(?:Version)?\s*(?:=|\()\s*([^\n)]+)',
+      minSdk,
+      'minSdk is $minSdk',
+    );
+    expectOnly(
+      path,
+      r'\bcompileSdk(?:Version)?\s*(?:=|\()\s*([^\n)]+)',
+      compileSdk,
+      'compileSdk is $compileSdk',
+    );
+  }
   expectOnly(
     appGradle,
     r'\btargetSdk(?:Version)?\s*(?:=|\()\s*([^\n)]+)',
@@ -319,7 +339,7 @@ List<String> checkPlatforms(Map<String, String> sources) {
       problems.add('$backupRules: $way must leave out each domain, whole');
     }
   }
-  for (final path in [appGradle, rootGradle, gradleSettings]) {
+  for (final path in [appGradle, rootGradle, gradleSettings, pluginGradle]) {
     for (final match in RegExp(
       r'''["']([\w.-]+:[\w.-]+):([^"']+)["']''',
     ).allMatches(files[path]!)) {

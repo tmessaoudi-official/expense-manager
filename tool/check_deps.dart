@@ -1,5 +1,5 @@
 /// Compares every `pubspec.yaml` with the table of 06-architecture.md §2, and
-/// holds the boundary between the three packages (§4).
+/// holds the boundary between the packages (§4).
 library;
 
 import 'dart:io';
@@ -16,7 +16,7 @@ List<String> pubspecPaths(String root) => [
 ];
 
 /// The packages of this repository. They have no version of their own.
-const _own = {'engines', 'store', 'expense_manager'};
+const _own = {'engines', 'store', 'drive_access', 'expense_manager'};
 
 /// The packages that come with Flutter, let through where Flutter is allowed.
 const _flutterSdk = {'flutter', 'flutter_localizations', 'flutter_test'};
@@ -33,6 +33,7 @@ const Map<String, Set<String>> _allowed = {
     'engines', 'drift', 'sqlite3', 'crypto', //
     'build_runner', 'drift_dev', 'test',
   },
+  'drive_access': {'flutter'},
 };
 
 class Pins {

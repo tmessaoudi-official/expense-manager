@@ -1,5 +1,5 @@
 import 'package:engines/engines.dart';
-import 'package:expense_manager/platform/rate_client.dart';
+import 'package:expense_manager/platform/network.dart';
 import 'package:expense_manager/ui/entry/entry_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -170,7 +170,7 @@ void main() {
     expect(find.text('Contient un montant estimé'), findsWidgets);
     expect(
       {for (final asked in network.asked) asked.host},
-      {...contactedHosts},
+      {AppHost.rates.address},
     );
   });
 
@@ -285,8 +285,8 @@ void main() {
     await showApp(tester);
     await tapAndSettle(tester, find.byIcon(Icons.account_circle_outlined));
     await tapAndSettle(tester, find.byIcon(Icons.public));
-    for (final host in contactedHosts) {
-      expect(find.text(host), findsOneWidget);
+    for (final host in AppHost.values) {
+      expect(find.text(host.address), findsOneWidget);
     }
   });
 

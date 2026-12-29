@@ -134,7 +134,10 @@ final class Backups {
     );
     var isKept = false;
     try {
-      isKept = await _files.save(_nameAt(sealed.madeAt.toLocal()), sealed.file);
+      isKept = await _files.save(
+        backupNameAt(sealed.madeAt.toLocal()),
+        sealed.file,
+      );
     } finally {
       await store.together(() async {
         await settings.forget(SettingKey.backupBegun);
@@ -186,15 +189,16 @@ final class Backups {
         size: opened.bytes,
         change: _change(),
       );
+}
 
-  /// With the time: two of one day do not take each other's place. The same in
-  /// each language, and in the order of the days in a list.
-  static String _nameAt(DateTime now) {
-    String two(int number) => '$number'.padLeft(2, '0');
-    final day = '${now.year}-${two(now.month)}-${two(now.day)}';
-    // not shown: the name of a file
-    return 'expense-manager-$day-${two(now.hour)}${two(now.minute)}.backup';
-  }
+/// The name of the file of a backup. With the time: two of one day do not take
+/// each other's place. The same in each language, and in the order of the days
+/// in a list.
+String backupNameAt(DateTime now) {
+  String two(int number) => '$number'.padLeft(2, '0');
+  final day = '${now.year}-${two(now.month)}-${two(now.day)}';
+  // not shown: the name of a file
+  return 'expense-manager-$day-${two(now.hour)}${two(now.minute)}.backup';
 }
 
 /// What the first page says once a backup came back, until it was read.

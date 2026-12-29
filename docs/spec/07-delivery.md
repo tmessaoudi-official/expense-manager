@@ -95,7 +95,7 @@ answer. The checker refuses an empty cell, and a package of step 1 that no row n
 | What is ahead: WPK-023, WPK-033 | None: the figure changes with the entry that is saved | Later: what can be spent, WPK-023 | Later: the 45 days ahead, WPK-023 | Later: WPK-031 | None: it is worked out again from the ledger |
 | Capture: WPK-024 | Later: it writes the entry itself, WPK-024 | Later: what waits to be confirmed, WPK-024 | None: once confirmed it is an entry | None: it only records | Later: its settings in the backup, WPK-024 |
 | The month and the year: WPK-025 | The month on the first page follows the save | The difference of the month so far | Month by month; the year later, WPK-025 | One sentence on each month that is over | None: it is worked out again from the ledger |
-| Keeping and leaving: WPK-018, WPK-019 | None: writing changes nothing here | A line on the settings when a backup is due | The date of the last backup | It says when a backup is due | The backup itself, and the page that brings it back |
+| Keeping and leaving: WPK-018, WPK-019 | None: writing changes nothing here | A line on the settings when a backup is due, or when Google Drive needs the user | The date of the last backup, and the list on Google Drive | It says when a backup is due | The backup itself, and the page that brings it back |
 | Facts and suggestions: WPK-030, WPK-031, WPK-032, WPK-034 | Later: an unusual amount, WPK-031 | Later: the newest three, WPK-031 | Later: what became of each suggestion, WPK-032 | Later: WPK-031 and WPK-032 | Later: what was answered, in the backup, WPK-032 |
 | Hijri dates and zakat: WPK-035, WPK-036 | None: an entry keeps its own date | Later: the day the year is complete, WPK-036 | Later: one sum for each year, WPK-036 | None: the app calculates and gives no ruling (`DCN-031`) | Later: in the backup, WPK-036 |
 | For all of them: WPK-040, WPK-041 | None: tests, no feature | None: tests, no feature | None: tests, no feature | None: tests, no feature | None: tests, no feature |
@@ -266,9 +266,9 @@ is closed.
 - **Phase:** MVP-1
 - **Milestone:** A
 - **Hours:** 26 / 44 / 70
-- **Requirements:** TRU-001, TRU-002, TRU-003, TRU-004, TRU-005, TRU-006, TRU-007, ENG-014, ENG-028, GRD-011, GRD-015
+- **Requirements:** TRU-001, TRU-002, TRU-003, TRU-004, TRU-005, TRU-006, TRU-007, TRU-008, ENG-014, ENG-028, GRD-011, GRD-015
 
-Builds: App lock, the backup file, restore, export, screen privacy, delete everything, the ledger check, the network
+Builds: App lock, the backup file, restore, the backups that go to Google Drive, export, screen privacy, delete everything, the ledger check, the network
 door and its two tests.
 
 Done when: a backup made on one Android phone or emulator opens on another, and `guard_no_network` and
@@ -673,6 +673,16 @@ If no: the part that fails is named in the iPhone settings page. For the databas
 [06-architecture.md](06-architecture.md) §12 is taken. That table has no iPhone answer for the other parts: what
 replaces them is put to the user.
 
+### VER-015 — Google Drive answers on a real phone
+- **Phase:** MVP-1
+- **Exit:** On the user's phone, with their account: the page of Google is seen and gives access; the first backup is listed,
+  with its date, its size and the name of the phone, and opens; one goes the next day with the app closed, or the app is
+  told that it may not and sends it when it is opened; after the app was erased and installed again, the list still shows
+  the former files; whether an app signed with another key sees them is written down. Package WPK-018.
+
+If no: what needs the app open is done when it opens, and the page says so. If a new install does not see the files of the
+former one, the page says to fetch the file in Google Drive and to open it as a file.
+
 ## 4. Risks
 
 Ordered by what would hurt most. The research registers (06 §5 and 07 §9.4) hold the wider list.
@@ -834,6 +844,8 @@ spec. Arithmetic, legal facts and limits of the phones are not listed.
 | Hide amounts | Off | TRU-004 | Setting |
 | Screenshots before Android 13 | Always blocked, so that the task switcher shows nothing | TRU-004, 06 §6.4 | Fixed |
 | Backup reminder (ruled 2026-12-27) | After a month, when something changed | TRU-002 | Setting |
+| Backup to Google Drive (ruled 2026-12-29) | Off; then every day, when something changed | TRU-008 | Setting |
+| Backups kept there (ruled 2026-12-29) | The ten latest of each install; the others go to its trash | TRU-008 | Fixed |
 | Ledger check | Once a day | ENG-014 | Fixed |
 | Backup passphrase (ruled 2026-12-27) | At least 12 characters, typed twice | 06 §9 | Fixed |
 | Hijri dates (ruled 2026-12-27) | On; the arithmetic calendar; a month moves by 2 days at most | SET-006, ENG-031 | Setting |

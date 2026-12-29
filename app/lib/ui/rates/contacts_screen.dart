@@ -1,4 +1,4 @@
-import 'package:expense_manager/platform/rate_client.dart';
+import 'package:expense_manager/platform/network.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:material_ui/material_ui.dart';
@@ -17,18 +17,25 @@ class ContactsScreen extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         children: [
           Text(texts.contactsIntro),
-          for (final host in contactedHosts) ...[
+          for (final host in AppHost.values) ...[
             const SizedBox(height: 24),
             Text(
-              host,
+              host.address,
               textDirection: TextDirection.ltr,
               style: Theme.of(context).textTheme.titleMedium,
             ),
-            for (final line in [
-              texts.contactsSends,
-              texts.contactsWhen,
-              texts.contactsWho,
-            ])
+            for (final line in switch (host) {
+              AppHost.rates => [
+                texts.contactsSends,
+                texts.contactsWhen,
+                texts.contactsWho,
+              ],
+              AppHost.drive => [
+                texts.contactsDriveSends,
+                texts.contactsDriveWhen,
+                texts.contactsDriveWho,
+              ],
+            })
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(line),

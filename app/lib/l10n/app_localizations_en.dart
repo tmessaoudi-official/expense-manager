@@ -1065,7 +1065,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get contactsIntro =>
-      'One address only, for exchange rates. Your accounts and transactions never leave the phone.';
+      'Two addresses: one for exchange rates, the other for your backups, if you connect Google Drive. Your accounts and transactions leave the phone only inside a closed backup.';
 
   @override
   String get contactsSends =>
@@ -2463,4 +2463,200 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get recoveryRestored =>
       'Your backup has replaced the data on this phone, but it does not open yet. Try again.';
+
+  @override
+  String get driveTitle => 'Google Drive';
+
+  @override
+  String get driveWhat =>
+      'A backup goes to your Google Drive by itself when something changed. Your passphrase closes it before it leaves the phone: Google cannot read it. The app sees only its own files there.';
+
+  @override
+  String get driveConnect => 'Connect Google Drive';
+
+  @override
+  String get driveConnecting => 'Connecting to Google…';
+
+  @override
+  String driveAccount(String address) {
+    return 'Account: $address';
+  }
+
+  @override
+  String get driveNoPassphrase =>
+      'A passphrase is missing: nothing goes without one.';
+
+  @override
+  String get driveChoosePassphrase => 'Choose a passphrase';
+
+  @override
+  String get driveOffHere =>
+      'Automatic backups are off for the data on this phone. Choose how often they go.';
+
+  @override
+  String get driveOffShort =>
+      'Nothing has been sent to Google Drive since this data came to this phone.';
+
+  @override
+  String get driveNeverSent => 'Nothing sent yet';
+
+  @override
+  String driveLastSent(String when) {
+    return 'Last sent: $when';
+  }
+
+  @override
+  String get driveHowOften => 'A backup goes';
+
+  @override
+  String get driveDaily => 'Every day';
+
+  @override
+  String get driveWeekly => 'Every week';
+
+  @override
+  String get driveMonthly => 'Every month';
+
+  @override
+  String get driveNever => 'Never';
+
+  @override
+  String driveOnlyChanges(int count) {
+    return 'Only when something changed. Google Drive keeps the last $count of this phone: older ones go to its trash.';
+  }
+
+  @override
+  String get driveSendNow => 'Send now';
+
+  @override
+  String get driveSending => 'Sending to Google Drive…';
+
+  @override
+  String get driveSent => 'The backup is on your Google Drive.';
+
+  @override
+  String get driveEmpty =>
+      'There is nothing to back up yet. The first one goes as soon as there is something.';
+
+  @override
+  String get driveBusy => 'One is already on its way.';
+
+  @override
+  String get driveLater =>
+      'Google Drive does not answer for now. The app will try again by itself.';
+
+  @override
+  String get driveNoAnswer =>
+      'Google Drive does not answer. Check your connection, then try again.';
+
+  @override
+  String get driveReconnect =>
+      'Google asks you to connect again. Nothing goes until then.';
+
+  @override
+  String get driveFull =>
+      'Your Google Drive is full. Nothing goes until you make room there.';
+
+  @override
+  String get driveRefused =>
+      'Google Drive refused the last backup, or did not keep it as it was. The app will try again.';
+
+  @override
+  String get driveKeyLost =>
+      'The phone no longer has your passphrase. Give it again: nothing goes until then.';
+
+  @override
+  String get driveLate =>
+      'Nothing has reached Google Drive for too long, and you have written since.';
+
+  @override
+  String get driveNotAllowed => 'Google did not give access. Nothing changed.';
+
+  @override
+  String get driveNotKept =>
+      'The phone refused to keep what is needed. Try again.';
+
+  @override
+  String get driveGone => 'This backup is no longer on your Google Drive.';
+
+  @override
+  String get driveOtherPassphrase => 'Change the passphrase';
+
+  @override
+  String get drivePassphraseHelp =>
+      'It closes each backup that goes. The phone keeps the key made from it, never the passphrase: remember it, nobody can find it again. Without it, a backup no longer opens.';
+
+  @override
+  String get drivePassphraseOld =>
+      'Backups already sent keep their former passphrase.';
+
+  @override
+  String get driveStart => 'Start the backups';
+
+  @override
+  String get driveList => 'See the backups';
+
+  @override
+  String get driveListEmpty => 'No backup of this app on this Google Drive.';
+
+  @override
+  String get driveListHelp => 'Tap a backup to restore it.';
+
+  @override
+  String driveFileFrom(String size, String phone) {
+    return '$size, $phone';
+  }
+
+  @override
+  String get driveDownloading => 'Receiving the backup…';
+
+  @override
+  String driveDelete(String when) {
+    return 'Delete the backup of $when';
+  }
+
+  @override
+  String get driveDeleteAsk => 'Delete this backup?';
+
+  @override
+  String driveDeleteBody(String when) {
+    return 'The one of $when. It goes to the trash of Google Drive, which keeps it for 30 days.';
+  }
+
+  @override
+  String get driveLastOne => 'It is the only one left: it is not deleted.';
+
+  @override
+  String get driveDisconnect => 'Disconnect';
+
+  @override
+  String get driveDisconnectAsk => 'Disconnect Google Drive?';
+
+  @override
+  String get driveDisconnectBody =>
+      'Nothing more will go. Your backups stay on your Google Drive. To take back the access too: the settings of your Google account, then the connected apps.';
+
+  @override
+  String get restoreWhere => 'Where is your backup?';
+
+  @override
+  String get restoreFromFile => 'In a file';
+
+  @override
+  String get contactsDriveSends =>
+      'What is sent: your backups, closed by your passphrase, with their date and the model of the phone.';
+
+  @override
+  String get contactsDriveWhen =>
+      'When: never before you connect Google Drive. Then as often as you chose, and when you open the list of your backups.';
+
+  @override
+  String get contactsDriveWho =>
+      'Google sees the address of your connection and the account you chose. Google’s services on the phone make the connection to this account.';
+
+  @override
+  String get driveWhatShort => 'Backups that go by themselves';
+
+  @override
+  String get driveWorking => 'One moment…';
 }

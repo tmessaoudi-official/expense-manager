@@ -1489,7 +1489,7 @@
   "@contactsTitle": {
     "description": "Title of the screen that lists every host."
   },
-  "contactsIntro": "Une seule adresse, pour les taux de change. Vos comptes et vos opérations ne quittent jamais le téléphone.",
+  "contactsIntro": "Deux adresses : une pour les taux de change, l’autre pour vos sauvegardes, si vous connectez Google Drive. Vos comptes et vos opérations ne quittent le téléphone que dans une sauvegarde fermée.",
   "@contactsIntro": {
     "description": "Above the list."
   },
@@ -3490,5 +3490,258 @@
   "recoveryRestored": "Votre sauvegarde a remplacé les données de ce téléphone, mais elles ne s’ouvrent pas encore. Réessayez.",
   "@recoveryRestored": {
     "description": "Shown when the ledger does not open again, after a backup took its place"
+  },
+  "driveTitle": "Google Drive",
+  "@driveTitle": {
+    "description": "Title of the page of the backups that go to Google Drive"
+  },
+  "driveWhat": "Une sauvegarde part toute seule vers votre Google Drive quand quelque chose a changé. Votre phrase secrète la ferme avant qu’elle quitte le téléphone : Google ne peut pas la lire. L’application ne voit là-bas que ses propres fichiers.",
+  "@driveWhat": {
+    "description": "What it does, before an account is connected"
+  },
+  "driveConnect": "Connecter Google Drive",
+  "@driveConnect": {
+    "description": "The button that opens the page of Google where an account is chosen"
+  },
+  "driveConnecting": "Connexion à Google…",
+  "@driveConnecting": {
+    "description": "While the page of Google is up"
+  },
+  "driveAccount": "Compte : {address}",
+  "@driveAccount": {
+    "description": "The account that is connected",
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "driveNoPassphrase": "Il manque une phrase secrète : rien ne part sans elle.",
+  "@driveNoPassphrase": {
+    "description": "The account is connected, and no passphrase was given on this phone"
+  },
+  "driveChoosePassphrase": "Choisir une phrase secrète",
+  "@driveChoosePassphrase": {
+    "description": "The button that opens the page of the passphrase"
+  },
+  "driveOffHere": "Les sauvegardes automatiques sont coupées pour les données de ce téléphone. Choisissez à quelle fréquence elles partent.",
+  "@driveOffHere": {
+    "description": "After a restore, or a new start: the account is still connected and nothing is sent"
+  },
+  "driveOffShort": "Rien n’est envoyé à Google Drive depuis que ces données sont sur ce téléphone.",
+  "@driveOffShort": {
+    "description": "The same at the top of the settings"
+  },
+  "driveNeverSent": "Rien n’a encore été envoyé",
+  "@driveNeverSent": {
+    "description": "In the place of the date of the last one"
+  },
+  "driveLastSent": "Dernier envoi : {when}",
+  "@driveLastSent": {
+    "description": "When the last one was sent",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "driveHowOften": "Une sauvegarde part",
+  "@driveHowOften": {
+    "description": "Above the choice of how often"
+  },
+  "driveDaily": "Chaque jour",
+  "@driveDaily": {
+    "description": "How often: chip"
+  },
+  "driveWeekly": "Chaque semaine",
+  "@driveWeekly": {
+    "description": "How often: chip"
+  },
+  "driveMonthly": "Chaque mois",
+  "@driveMonthly": {
+    "description": "How often: chip"
+  },
+  "driveNever": "Jamais",
+  "@driveNever": {
+    "description": "How often: chip. Nothing goes by itself"
+  },
+  "driveOnlyChanges": "Seulement si quelque chose a changé. Google Drive garde les {count} dernières de ce téléphone : les plus anciennes vont à sa corbeille.",
+  "@driveOnlyChanges": {
+    "description": "Under the choice of how often",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "driveSendNow": "Envoyer maintenant",
+  "@driveSendNow": {
+    "description": "The button that sends one at once"
+  },
+  "driveSending": "Envoi vers Google Drive…",
+  "@driveSending": {
+    "description": "While it is made and sent"
+  },
+  "driveSent": "La sauvegarde est sur votre Google Drive.",
+  "@driveSent": {
+    "description": "It arrived, and was checked"
+  },
+  "driveEmpty": "Il n’y a encore rien à sauvegarder. La première partira dès qu’il y aura quelque chose.",
+  "@driveEmpty": {
+    "description": "Asked for on an empty ledger"
+  },
+  "driveBusy": "Un envoi est déjà en cours.",
+  "@driveBusy": {
+    "description": "Another one is at work"
+  },
+  "driveLater": "Google Drive ne répond pas pour le moment. L’application réessaiera d’elle-même.",
+  "@driveLater": {
+    "description": "No connection, or it is busy"
+  },
+  "driveNoAnswer": "Google Drive ne répond pas. Vérifiez votre connexion, puis réessayez.",
+  "@driveNoAnswer": {
+    "description": "The user asked for something that is not tried again by itself"
+  },
+  "driveReconnect": "Google demande de vous connecter à nouveau. Rien ne part en attendant.",
+  "@driveReconnect": {
+    "description": "The permission ended or was taken back"
+  },
+  "driveFull": "Votre Google Drive est plein. Rien ne part en attendant : faites-y de la place.",
+  "@driveFull": {
+    "description": "No room left there"
+  },
+  "driveRefused": "Google Drive a refusé la dernière sauvegarde, ou ne l’a pas gardée telle quelle. L’application réessaiera.",
+  "@driveRefused": {
+    "description": "Anything else it answered"
+  },
+  "driveKeyLost": "Le téléphone n’a plus votre phrase secrète. Donnez-la à nouveau : rien ne part en attendant.",
+  "@driveKeyLost": {
+    "description": "The secure storage lost the key"
+  },
+  "driveLate": "Rien n’est arrivé sur Google Drive depuis trop longtemps, et vous avez écrit depuis.",
+  "@driveLate": {
+    "description": "The last one is much older than the choice of how often"
+  },
+  "driveNotAllowed": "Google n’a pas donné l’accès. Rien n’a changé.",
+  "@driveNotAllowed": {
+    "description": "The page of Google was closed, or answered no"
+  },
+  "driveNotKept": "Le téléphone a refusé de garder ce qu’il faut. Réessayez.",
+  "@driveNotKept": {
+    "description": "The secure storage refused"
+  },
+  "driveGone": "Cette sauvegarde n’est plus sur votre Google Drive.",
+  "@driveGone": {
+    "description": "It was deleted meanwhile"
+  },
+  "driveOtherPassphrase": "Changer de phrase secrète",
+  "@driveOtherPassphrase": {
+    "description": "A line that opens the page of the passphrase"
+  },
+  "drivePassphraseHelp": "Elle ferme chaque sauvegarde qui part. Le téléphone garde la clé qui en vient, jamais la phrase : retenez-la, personne ne peut la retrouver. Sans elle, une sauvegarde ne s’ouvre plus.",
+  "@drivePassphraseHelp": {
+    "description": "Above the two fields"
+  },
+  "drivePassphraseOld": "Les sauvegardes déjà envoyées gardent leur ancienne phrase.",
+  "@drivePassphraseOld": {
+    "description": "Added when there was one before"
+  },
+  "driveStart": "Commencer les sauvegardes",
+  "@driveStart": {
+    "description": "The button that ends the page of the passphrase"
+  },
+  "driveList": "Voir les sauvegardes",
+  "@driveList": {
+    "description": "A line that opens the list"
+  },
+  "driveListEmpty": "Aucune sauvegarde de cette application sur ce Google Drive.",
+  "@driveListEmpty": {
+    "description": "The list has nothing"
+  },
+  "driveListHelp": "Touchez une sauvegarde pour la restaurer.",
+  "@driveListHelp": {
+    "description": "Above the list"
+  },
+  "driveFileFrom": "{size}, {phone}",
+  "@driveFileFrom": {
+    "description": "Under the date of a backup: its size, and the phone it came from",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "driveDownloading": "Réception de la sauvegarde…",
+  "@driveDownloading": {
+    "description": "While it comes from Google Drive"
+  },
+  "driveDelete": "Supprimer la sauvegarde du {when}",
+  "@driveDelete": {
+    "description": "The button beside a backup, for a screen reader",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "driveDeleteAsk": "Supprimer cette sauvegarde ?",
+  "@driveDeleteAsk": {
+    "description": "Question"
+  },
+  "driveDeleteBody": "Celle du {when}. Elle va à la corbeille de Google Drive, qui la garde 30 jours.",
+  "@driveDeleteBody": {
+    "description": "Under the question",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "driveLastOne": "C’est la seule qui reste : elle n’est pas supprimée.",
+  "@driveLastOne": {
+    "description": "The last one is never deleted"
+  },
+  "driveDisconnect": "Déconnecter",
+  "@driveDisconnect": {
+    "description": "The button that forgets the account, and the action of the question"
+  },
+  "driveDisconnectAsk": "Déconnecter Google Drive ?",
+  "@driveDisconnectAsk": {
+    "description": "Question"
+  },
+  "driveDisconnectBody": "Plus rien ne partira. Vos sauvegardes restent sur votre Google Drive. Pour retirer aussi l’accès : les réglages de votre compte Google, puis les applications connectées.",
+  "@driveDisconnectBody": {
+    "description": "Under the question"
+  },
+  "restoreWhere": "Où est votre sauvegarde ?",
+  "@restoreWhere": {
+    "description": "Title of the choice between Google Drive and a file"
+  },
+  "restoreFromFile": "Dans un fichier",
+  "@restoreFromFile": {
+    "description": "One of the two"
+  },
+  "contactsDriveSends": "Ce qui est envoyé : vos sauvegardes, fermées par votre phrase secrète, avec leur date et le modèle du téléphone.",
+  "@contactsDriveSends": {
+    "description": "Under the address of Google"
+  },
+  "contactsDriveWhen": "Quand : jamais avant que vous connectiez Google Drive. Ensuite, à la fréquence choisie et quand vous ouvrez la liste de vos sauvegardes.",
+  "@contactsDriveWhen": {
+    "description": "Under it"
+  },
+  "contactsDriveWho": "Google voit l’adresse de votre connexion et le compte choisi. Les services Google du téléphone font la connexion à ce compte.",
+  "@contactsDriveWho": {
+    "description": "Under it"
+  },
+  "driveWhatShort": "Des sauvegardes qui partent toutes seules",
+  "@driveWhatShort": {
+    "description": "Under its name, on the page of the backups, before it is switched on"
+  },
+  "driveWorking": "Un instant…",
+  "@driveWorking": {
+    "description": "While something short is done with Google Drive"
   }
 }

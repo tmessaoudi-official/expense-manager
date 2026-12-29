@@ -383,19 +383,20 @@ final class BackupRepository {
     return false;
   });
 
-  /// The clock was ahead at the last backup: it counts as made at [change].
-  /// Otherwise nothing would have changed since, for as long as it was ahead.
+  /// The clock was ahead at the last backup, kept by the user or sent to their
+  /// Drive: it counts as made at [change]. Otherwise nothing would have changed
+  /// since, for as long as it was ahead.
   Future<void> settleDate(Change change) => _db.transaction(() async {
     final settings = SettingRepository(_db);
-    final last = DateTime.tryParse(
-      await settings.read(SettingKey.backupAt) ?? '',
-    );
-    if (last == null || !last.isAfter(change.at)) return;
-    await settings.write(
-      SettingKey.backupAt,
-      change.at.toUtc().toIso8601String(),
-      now: change.at,
-    );
+    for (final key in const [SettingKey.backupAt, SettingKey.driveSentAt]) {
+      final last = DateTime.tryParse(await settings.read(key) ?? '');
+      if (last == null || !last.isAfter(change.at)) continue;
+      await settings.write(
+        key,
+        change.at.toUtc().toIso8601String(),
+        now: change.at,
+      );
+    }
   });
 
   Iterable<TableInfo<Table, Object?>> get _tables =>

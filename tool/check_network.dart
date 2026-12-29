@@ -9,17 +9,39 @@ import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 
-const door = 'app/lib/platform/rate_client.dart';
-const folders = ['app/lib', 'packages/engines/lib', 'packages/store/lib'];
+const door = 'app/lib/platform/network.dart';
+
+/// The files that ask something through the door. They name a request and an
+/// answer of the package, and make no client.
+const callers = {
+  'app/lib/platform/rate_client.dart',
+  'app/lib/platform/drive_client.dart',
+  // These hold the client of the door for them.
+  'app/lib/backup/drive_backups.dart',
+};
+const folders = [
+  'app/lib',
+  'packages/engines/lib',
+  'packages/store/lib',
+  'packages/drive_access/lib',
+];
+
+/// The code of ours that runs outside Dart.
+const nativeFolders = [
+  'app/android/app/src/main',
+  'app/ios/Runner',
+  'packages/drive_access/android/src/main',
+];
 const lock = 'pubspec.lock';
 const manifests = [
   'app/android/app/src/main/AndroidManifest.xml',
   'app/ios/Runner/Info.plist',
 ];
 
-/// The only host, and what it is for.
-const Map<String, String> rateSources = {
+/// The only hosts, and what they are for.
+const Map<String, String> hosts = {
   'api.frankfurter.dev': 'reference rates of the central banks',
+  'www.googleapis.com': 'the Google Drive of the user, for sealed backups',
 };
 
 /// What opens a connection: all of `dart:io`, then Flutter.
@@ -59,17 +81,17 @@ final _keys = RegExp(
 
 List<String> checkCode(String path, String source) {
   final parsed = parseString(content: source, path: path);
-  final visitor = _Visitor(atTheDoor: path == door);
+  final isCaller = callers.contains(path);
+  final visitor = _Visitor(atTheDoor: path == door, isCaller: isCaller);
   parsed.unit.accept(visitor);
   String line(int offset) =>
       '${parsed.lineInfo.getLocation(offset).lineNumber}';
   return [
     for (final (offset, what) in visitor.found)
       '$path:${line(offset)}: $what opens a connection: only $door may, once',
-    if (path == door)
+    if (path == door || isCaller)
       for (final host in visitor.hosts)
-        if (!rateSources.containsKey(host))
-          '$path: $host is not a source of rates',
+        if (!hosts.containsKey(host)) '$path: $host is not a known host',
   ];
 }
 
@@ -88,10 +110,27 @@ List<String> checkManifest(String path, String text) => [
     '$path: ${match[0]} belongs to a service this app does not use',
 ];
 
+/// What opens a connection in Kotlin, Java or Swift.
+final _nativeWays = RegExp(
+  r'\b(?:java\.net|javax\.net|okhttp3?|HttpURLConnection|URLConnection|'
+  r'SSLSocket\w*|DatagramSocket|DownloadManager|WebView|CronetEngine|'
+  'ConnectivityManager|URLSession|NSURLConnection|NWConnection|WKWebView|'
+  r'CFSocket\w*)\b',
+);
+
+List<String> checkNative(String path, String text) => [
+  for (final match in _nativeWays.allMatches(text))
+    '$path: ${match[0]} opens a connection: only $door may',
+];
+
 final class _Visitor extends RecursiveAstVisitor<void> {
-  new({required this.atTheDoor});
+  new({required this.atTheDoor, required this.isCaller});
 
   final bool atTheDoor;
+  final bool isCaller;
+
+  /// Whether the names of the package mean something here.
+  bool get _isNear => atTheDoor || isCaller;
   final List<(int, String)> found = [];
   final Set<String> hosts = {};
 
@@ -114,7 +153,7 @@ final class _Visitor extends RecursiveAstVisitor<void> {
   // Without a prefix, so that the names below are recognised.
   @override
   void visitImportDirective(ImportDirective node) =>
-      _directive(node, isAllowed: atTheDoor && node.prefix == null);
+      _directive(node, isAllowed: _isNear && node.prefix == null);
 
   @override
   void visitExportDirective(ExportDirective node) =>
@@ -145,7 +184,7 @@ final class _Visitor extends RecursiveAstVisitor<void> {
         ('$owner'.endsWith('Image') || node.parent is DotShorthandInvocation)) {
       found.add((node.offset, 'Image.network'));
     }
-    if (atTheDoor && owner == null) {
+    if (_isNear && owner == null) {
       if (node.name == 'Client') _client(node);
       if (_httpFunctions.contains(node.name)) {
         found.add((node.offset, '${node.name}()'));
@@ -159,7 +198,7 @@ final class _Visitor extends RecursiveAstVisitor<void> {
     if ('$node'.endsWith('Image.network')) {
       found.add((node.offset, 'Image.network'));
     }
-    if (atTheDoor && node.type.name.lexeme == 'Client') _client(node);
+    if (_isNear && node.type.name.lexeme == 'Client') _client(node);
     super.visitConstructorName(node);
   }
 
@@ -168,7 +207,7 @@ final class _Visitor extends RecursiveAstVisitor<void> {
         .thisOrAncestorOfType<TopLevelVariableDeclaration>()
         ?.variables
         .variables;
-    if (variables?.first.name.lexeme != 'networkProvider') {
+    if (!atTheDoor || variables?.first.name.lexeme != 'networkProvider') {
       found.add((node.offset, 'a second Client'));
     }
   }
@@ -176,7 +215,7 @@ final class _Visitor extends RecursiveAstVisitor<void> {
   /// A request that is sent without a client makes one.
   @override
   void visitMethodInvocation(MethodInvocation node) {
-    if (atTheDoor &&
+    if (_isNear &&
         node.methodName.name == 'send' &&
         node.argumentList.arguments.isEmpty) {
       found.add((node.methodName.offset, 'send()'));
@@ -210,6 +249,11 @@ void main() {
   ];
   final problems = [
     for (final file in files) ...checkCode(file.path, file.readAsStringSync()),
+    for (final folder in nativeFolders)
+      for (final file in Directory(folder).listSync(recursive: true))
+        if (file is File &&
+            RegExp(r'\.(kt|java|swift|m|h)$').hasMatch(file.path))
+          ...checkNative(file.path, file.readAsStringSync()),
     ...checkPackages(File(lock).readAsStringSync()),
     for (final path in manifests)
       ...checkManifest(path, File(path).readAsStringSync()),

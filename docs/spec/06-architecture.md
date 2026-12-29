@@ -38,7 +38,7 @@ not that they work together on a phone: that is `VER-001`.
 | Security | flutter_secure_storage 11.2.0, local_auth 3.0.4, cryptography 2.9.0, crypto 3.0.8 | Key, lock, backup file, checksums | ✓ |
 | Values | decimal 3.2.7, intl 0.20.3, uuid 4.7.0, rrule 0.2.18 | Exact arithmetic, dates and words, identifiers, recurrence | ✓ |
 | Charts | fl_chart 1.3.2 | The horizon | ✓ |
-| Network | http 1.7.0 | Rates only (§7) | ✓ |
+| Network | http 1.7.0 | Rates, and sealed backups to Google Drive (§7) | ✓ |
 | Generated code | drift_dev 2.36.0, riverpod_generator 4.0.10, freezed 4.0.3, json_serializable 6.15.2, build_runner 2.17.2 | Build time only | ✓ |
 | Used by generated code | freezed_annotation 3.1.0, json_annotation 4.12.0 | | ✓ |
 | Tests and lint | test 1.32.0, mocktail 1.0.5, very_good_analysis 11.1.0, analyzer 14.8.0 | Build time only. `test` is an older version on purpose: the newest one does not install beside this Flutter's own test package | ✓ |
@@ -46,8 +46,9 @@ not that they work together on a phone: that is `VER-001`.
 Not installed yet: home_widget 0.11.0 for v1; powersync 2.6.5 and drift_sqlite_async 0.3.1 for v2; and the Android
 receipt reader, tesseract_ocr 0.6.0, for the reason given in §6.2.
 
-**Native libraries named by the app itself:** `com.android.tools:desugar_jdk_libs:2.1.5` (§3). The others come with
-the packages above. `tool/check_platforms.dart` fails on one that is not written here, and on any other way of naming
+**Native libraries named by the app itself:** `com.android.tools:desugar_jdk_libs:2.1.5` (§3), and
+`com.google.android.gms:play-services-auth:22.0.0`, which `packages/drive_access` asks for a token of Google Drive
+(§7). The others come with the packages above. `tool/check_platforms.dart` fails on one that is not written here, and on any other way of naming
 one in a Gradle file.
 
 **Not used, and why**
@@ -95,13 +96,14 @@ real build [VERIFY: VER-007].
 
 ## 4. Modules
 
-Three packages in one repository. The boundary between them is their list of dependencies, so breaking a rule is a
+Four packages in one repository. The boundary between them is their list of dependencies, so breaking a rule is a
 build error, not a review comment.
 
 ```text
 packages/engines   plain Dart: money, currencies, parsing, every ENG item, the fact registry, templates
 packages/store     drift tables, migrations, encryption, repositories; depends on engines
-app                Flutter: screens, state, platform channels, network; depends on both
+packages/drive_access   the way to a token of Google Drive on Android (§7); depends on Flutter only
+app                Flutter: screens, state, platform channels, network; depends on all three
 ```
 
 | Rule | Held by |
@@ -313,20 +315,23 @@ in its documentation]. On iPhone a closed app is assumed not to be told [Unverif
 
 ## 7. The one network door
 
-One class, `RateClient`, creates the only network client. It takes the list of allowed hosts from one constant.
+One file, `app/lib/platform/network.dart`, creates the only network client, behind a door that knows the hosts of one
+list. `RateClient` and `DriveClient` ask through it and make none.
 
 | Host | What for | When |
 |---|---|---|
 | `api.frankfurter.dev` | Reference rates of the Tunisian central bank, of the European Central Bank, and the blended rate, all in one format | Once a day per provider, and once per range when an import needs older dates |
+| `www.googleapis.com` | The Google Drive of the user (`TRU-008`) | Never before the user has connected it. Then as often as they chose, and when they open the list |
 
-1. A request holds a currency pair, a provider and dates. It holds no amount, no identifier and no text from the user.
+1. A request for rates holds a currency pair, a provider and dates. It holds no amount, no identifier and no text from the user.
    It can still tell the service that this address is interested in, say, the dinar. The settings page says that in
    one sentence.
 2. Any other host is refused before a connection is made, a redirect to another host included.
 3. The page "what this app can contact" is drawn from the same constant. It cannot be out of date.
-4. `guard_no_paid_service` fails when the constant holds a host that no rate adapter names. `guard_no_network` runs
+4. `guard_no_paid_service` fails when the list, or a file that asks through the door, names another host. `guard_no_network` runs
    the whole app against a recording client and fails on any other request.
-5. Those two tests watch Dart code. Native code could bypass them, which is why §6 forbids it a connection, why every
+5. Those two tests watch Dart code. Native code could bypass them, which is why §6 forbids it a connection and
+   `tool/check_network.dart` looks for one in it, why every
    native dependency is listed in §2, and why the release test of `WPK-040` also records the phone's real traffic for
    one session.
 6. The Android release build asks for the internet permission, because rates need it. A test compares the permissions
@@ -335,6 +340,18 @@ One class, `RateClient`, creates the only network client. It takes the list of a
    fingerprint or face, the wake lock and foreground service of the background package, and the private permission
    Android's own library declares for the app itself. The exact names are in `tool/android_permissions.txt`. The
    camera and gallery are reached through the system's own screens.
+
+**Google Drive.** The user picks an account on a page of Google, which gives the app a token that opens the files the app
+itself made and no other (`drive.file`). The token comes from Google's services on the phone, through
+`packages/drive_access`: a plugin, because the daily task runs in an engine that knows only plugins. The token is kept
+nowhere; one that is refused is forgotten and asked for once more, and only a tap of the user shows Google's page. A
+request holds the name of a file, which is its date, the instant and the phone it was made on, an identifier of this
+install, and sealed bytes. The files lie in a folder the user can see,
+named after the app. A file is sent in one piece to an address Drive gives first, so that a transfer that is cut
+leaves nothing. Drive then says its size and its SHA-256: another one is put in the trash, and the backup was not sent.
+A download stops at 256 MiB, or at the first byte when it is not ours. That a token is given with the app closed, that a
+new install sees the files of the former one, and what the page of Google shows are to be seen on a real phone
+[VERIFY: VER-015].
 
 **What was checked.** On 2026-12-21 the service gave the central bank's rate of 18 December as 3.3353 dinars for one
 euro and 0.0190967 for one yen. The bank's own page printed 3,3353 for 1 euro and 19,0967 for 1000 yen: the same
@@ -351,7 +368,7 @@ terms page], so rates are fetched by each phone and never shipped with the app o
 
 1. **Everything is right when the app opens.** Background work only makes it right sooner. `NFR-006` acceptance 2
    tests the app with background work switched off.
-2. One daily task: fetch rates, move occurrences forward, recompute the horizon, check the ledger (`ENG-014`), top up
+2. One daily task: fetch rates, send a backup to Google Drive when it is time (§9), move occurrences forward, recompute the horizon, check the ledger (`ENG-014`), top up
    reminders, empty the capture queue. Each step stands alone and may be cut short. On Android there is also one short
    job on demand, started by a captured message (§6.1) or a time-zone change (§6.5). It empties the capture queue and
    recomputes the reminders, nothing else. When it is late, the payment waits: nothing is lost and nothing is claimed.
@@ -392,6 +409,7 @@ Each block is sealed together with that line as it stands in the file, its own n
 and one byte, 1 for the last block and 0 for the others. The zip holds `ledger.json`
 (`{"schema":7,"made_at":"2026-12-29T05:12:00.000Z"}`: the version of the tables, and the instant the rows were read, which
 a file of before version 7 may lack) and one `rows/<table>.jsonl` for each table: a row on each line, its columns by name, whole numbers, texts and nulls only.
+A backup that goes to Google Drive has one more field in that line, `"file"`: 16 random bytes, new for each file.
 `tools/backup_file.py` opens and writes such a file without the app, on another library.
 
 1. The key comes from the passphrase through Argon2id (19 MiB of memory, 2 passes, 1 lane, the minimum OWASP names).
@@ -424,6 +442,14 @@ a file of before version 7 may lack) and one `rows/<table>.jsonl` for each table
    for it twice. It has at least 12 characters; a space at its end is pointed out, and kept or taken off as the user says.
    Its strength is shown in words, as advice: weak when it has fewer than 6 different characters, no letter (a date, a
    phone number), one part again and again, or characters in their order; strong from 20 characters on; good otherwise.
+8. **Backups that go by themselves** (`TRU-008`). They are the same file, and open with the passphrase alone. The phone
+   keeps the key made from the passphrase, with its salt and its cost, as one entry of secure storage, read back after it
+   was written and tried against the passphrase. Files of one key share their salt; `"file"` makes the line of each its
+   own, so that a block of one cannot stand in another. The account and the identifier of the install are kept there too
+   and outlive a restore. How often, when the last one went and what is wrong belong to the ledger and do not travel, so a
+   ledger that was put back sends nothing until the user says so. One run at a time takes its turn in the ledger, for ten
+   minutes at most. What it did is written in one go, and only when the ledger, the account and the key are still the
+   ones it began with.
 
 ## 10. Security and tests
 

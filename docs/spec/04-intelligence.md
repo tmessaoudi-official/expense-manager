@@ -105,7 +105,8 @@ Each guardrail has a test that runs in the build. The tests live in the work pac
 
 ### GRD-011 — Nothing leaves the phone
 - **Rule:** No intelligence item and no capture feature makes a network request or sends data anywhere, in any
-  planned phase. The receipt reader runs on the phone and contacts nobody.
+  planned phase. The receipt reader runs on the phone and contacts nobody. The one thing of the ledger that may leave the
+  phone is a sealed backup, to the user's own Google Drive, once they asked for it (`TRU-008`).
 - **Check:** `guard_no_network` runs every engine, every item, a receipt read and a file import with a network
   layer that fails the test on any request.
 
@@ -130,12 +131,13 @@ Each guardrail has a test that runs in the build. The tests live in the work pac
 
 ### GRD-015 — No paid service, no cloud model
 - **Rule:** The app depends on nothing that costs money to run and on no model or recognition service outside
-  the phone. The only hosts it may contact are the public exchange-rate sources. A model that runs on the phone
+  the phone. The only hosts it may contact are the public exchange-rate sources and the Google Drive of the user, which
+  is free and asked for (`DCN-034`). A model that runs on the phone
   at no cost is not forbidden, but nothing may require one (`DCN-021`).
 - **Check:** `guard_no_paid_service` fails the build when the dependency list holds a package from the
   deny-list (cloud model clients, hosted recognition clients, analytics, crash upload, advertising, and
-  recognition kits that report usage to their publisher), when the network allow-list holds a host that is not
-  an exchange-rate source, or when the Android or iOS manifest declares a key for such a service.
+  recognition kits that report usage to their publisher), when the network allow-list holds a host that is
+  neither of these, or when the Android or iOS manifest declares a key for such a service.
 
 ### GRD-016 — History is not news
 - **Rule:** A transaction recorded more than 14 days after its own date counts in balances, budgets, matching,

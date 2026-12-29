@@ -290,6 +290,9 @@
 - [2026-12-29 22:26] ASSUMED (review): backup, reminder without any backup: it counts from the first thing written, with the same delay, in the same two places - because the user ruled 'remind if never backed up' (2026-12-29 20:3x). Alternatives: remind at once after the first entries.
 - [2026-12-29 22:34] ASSUMED (review): budget periods, taking a planned change back: replaces the bullet of 22:26. The limits are again what they were before it, with what was planned for later; only a line that began or changed since is told in proportion, and shown - because the rows that a change replaced are still in the ledger, and a review found that an amount planned for later was lost without a word.
 - [2026-12-29 22:45] ASSUMED (review): budget periods, how a change is taken back: the change itself keeps what each limit said before it and after it (column budget_cycle.limits, store version 8, not released yet) - because the review showed four cases where reading it from the dates of the rows brings back a wrong amount.
+- [2026-12-29 23:23] ASSUMED (review): Google Drive, what stays off: a ledger that was put back or begun again sends nothing until the user chooses how often, and the app says so - because no backup may leave for a ledger nobody asked it for (TRU-008 acceptance 1). Alternatives: go on as before the restore.
+- [2026-12-29 23:23] ASSUMED (review): Google Drive, what goes away: only the backups of this very install beyond the ten latest, to the trash of Drive and never erased; the last one cannot be deleted from the app - because the user ruled 'keep 10' and 'never the last one' (2026-12-29). Alternatives: count the backups of all phones together.
+- [2026-12-29 23:23] ASSUMED (review): Google Drive, a plugin of the repository (packages/drive_access) and one native library of Google (play-services-auth) ask for the token - because the daily task runs where only plugins are known, and the package google_sign_in asks for more than the one right. Alternatives: google_sign_in; the page of Google in a browser, which needs an address that opens the app.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -600,7 +603,9 @@ keep the data. The user tested the budgets and said: "it works now, but it lacks
    hand and say so: the log tells why. Then `tool/check code`, whole, in the background: about half an hour on the PC.
    Then one small fault left by the last review (P3): after a restore that worked, if the ledger does not open again, the page says "your data
    was not changed" though it was replaced (`app/lib/ui/start_screen.dart`: it knows `BackupDidNotComeBack` only, not `BackupCameBack`).
-2. **Budgets that warn** (approved: `five-moments-design.md`, § 2). Branch from `master`. In this order, each step test-first:
+2. **DONE 2026-12-29 in the cloud session** (`4fd174f`, on the branch; full check green, app sent to the user). Five rounds of review reached
+   the cap; the last finding is fixed and shown by tests, and was not looked at again. What it was:
+   **budgets that warn** (approved: `five-moments-design.md`, § 2). In this order, each step test-first:
    a. The spec: the rule of the five moments with its table in 07 and a check in `tools/spec_lint.py`; `GRD-013` allows a visible
       warning (colour, icon, figure), never blame; `ENG-011` rule 9 is built here and leaves the seams of 07.
    b. The engine: what one entry does to each line. Nothing is to be calculated twice: `LineState.counted` already holds
@@ -612,7 +617,10 @@ keep the data. The user tested the budgets and said: "it works now, but it lacks
       elsewhere beside it; the last six periods with their total and their lines.
    e. A test that the limits come back with a backup.
    Only an expense dated in a period that still runs warns (`GRD-016`). Look at the pictures at text size 2.0.
-3. **Backups to Google Drive**, encrypted on the phone (rulings of 2026-12-29, 10:45 and 14:58). The user tested the backup page and expected it
+3. **BUILT 2026-12-29 in the cloud session**: `DCN-034`, `TRU-008`, 06 §7 and §9 rule 8, `docs/privacy.md`. The user made the Google project,
+   with the key of the PC that signs the test app, and added themselves as a test user; it is not published yet (Google asked for the
+   address of a privacy page: that is `docs/privacy.md`, once on `master`). `VER-015` lists what a real phone must show. What it was:
+   **backups to Google Drive**, encrypted on the phone (rulings of 2026-12-29, 10:45 and 14:58). The user tested the backup page and expected it
    there: connect an account, back up and restore straight from it, choose how often, see the list with dates and sizes, delete the
    ones chosen (a question each time, never the last one), a folder the user can see. A new install offers the latest. A short design first; it
    changes `DCN-021`, `DCN-024`, `DCN-016` and `GRD-011`. Use the narrow right on the app's own files.
@@ -664,7 +672,7 @@ In order:
 For the user when reached: the script for the signing key, the page of starter words. The GitHub rule on `master` is in place since
 2026-12-28 (ruleset 30723944; what it cannot refuse is in `CLAUDE.md`). Their files are asked for one by one, only once they say so. The ASSUMED entries of earlier sessions stay to review.
 
-**What exists.** The three packages of 06 §4. `packages/engines`: money, the currency table generated from CLDR,
+**What exists.** The packages of 06 §4. `packages/engines`: money, the currency table generated from CLDR,
 display (`FND-005`), the amount reader (`ENG-004`), conversion (`ENG-002`), balances (`ENG-001`), what an entry is and
 why it is refused, the starting categories. `packages/store`: 22 of the 47 tables, opening with its start-up states,
 migrations and their harness, and one repository for each thing the user keeps: accounts, entries, categories, payees,

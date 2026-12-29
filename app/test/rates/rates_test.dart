@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/platform/network.dart';
 import 'package:expense_manager/platform/rate_client.dart';
 import 'package:expense_manager/rates/rates.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -70,7 +71,10 @@ void main() {
             .get(Uri.parse(address));
 
     test('opens for the rates and for nothing else', () async {
-      expect(contactedHosts, ['api.frankfurter.dev']);
+      expect(
+        [for (final host in AppHost.values) host.address],
+        ['api.frankfurter.dev', 'www.googleapis.com'],
+      );
       expect(
         (await through('https://api.frankfurter.dev/v2/rates')).statusCode,
         200,
