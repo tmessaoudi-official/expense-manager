@@ -10,6 +10,8 @@ import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.AuthorizationResult
 import com.google.android.gms.auth.api.identity.ClearTokenRequest
 import com.google.android.gms.auth.api.identity.Identity
+import com.google.android.gms.common.ConnectionResult
+import com.google.android.gms.common.GoogleApiAvailabilityLight
 import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.common.api.CommonStatusCodes
 import com.google.android.gms.common.api.Scope
@@ -57,24 +59,26 @@ class DriveAccessPlugin :
         }
     }
 
-    private fun request(account: String? = null): AuthorizationRequest {
-        val builder = AuthorizationRequest.builder().setRequestedScopes(listOf(Scope(DRIVE_FILE)))
-        if (account != null) builder.setAccount(Account(account, "com.google"))
-        return builder.build()
-    }
+    private fun request(): AuthorizationRequest.Builder =
+        AuthorizationRequest.builder().setRequestedScopes(listOf(Scope(DRIVE_FILE)))
 
     private fun connect(result: MethodChannel.Result) {
         val activity = page?.activity
-        if (activity == null || waiting != null) {
+        if (activity == null) {
             result.error(UNAVAILABLE, null, null)
             return
         }
+        // One that never got its answer does not block the next one.
+        waiting?.error(UNAVAILABLE, null, null)
         waiting = result
         Identity
             .getAuthorizationClient(activity)
-            .authorize(request())
-            .addOnSuccessListener { answer -> if (answer.hasResolution()) show(answer, activity) else finish(answer) }
-            .addOnFailureListener { fail(it) }
+            // The user says which account each time: after they disconnected, they may want another one.
+            .authorize(request().setPrompt(AuthorizationRequest.Prompt.SELECT_ACCOUNT).build())
+            .addOnSuccessListener { answer ->
+                if (waiting !== result) return@addOnSuccessListener
+                if (answer.hasResolution()) show(answer, activity) else finish(answer)
+            }.addOnFailureListener { if (waiting === result) fail(it) }
     }
 
     private fun show(
@@ -128,7 +132,7 @@ class DriveAccessPlugin :
     ) {
         Identity
             .getAuthorizationClient(context)
-            .authorize(request(account))
+            .authorize(request().setAccount(Account(account, "com.google")).build())
             .addOnSuccessListener { answer ->
                 if (answer.hasResolution()) result.error(NEEDS_USER, null, null) else give(answer, result)
             }.addOnFailureListener { refuse(it, result) }
@@ -157,7 +161,15 @@ class DriveAccessPlugin :
 
                 else -> false
             }
-        result?.error(if (needsUser) NEEDS_USER else UNAVAILABLE, null, null)
+        val hasServices =
+            GoogleApiAvailabilityLight.getInstance().isGooglePlayServicesAvailable(context) == ConnectionResult.SUCCESS
+        val code =
+            when {
+                !hasServices -> NO_SERVICES
+                needsUser -> NEEDS_USER
+                else -> UNAVAILABLE
+            }
+        result?.error(code, null, null)
     }
 
     private fun forget(
@@ -195,5 +207,6 @@ class DriveAccessPlugin :
         const val PAGE = 0x4452
         const val NEEDS_USER = "needs_user"
         const val UNAVAILABLE = "unavailable"
+        const val NO_SERVICES = "no_services"
     }
 }

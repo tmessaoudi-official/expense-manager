@@ -66,6 +66,9 @@ final class FakeDrive extends RecordingNetwork {
   /// Says nothing of what the bytes add up to.
   bool isSilent = false;
 
+  /// Answers 201 where it made something.
+  bool says201 = false;
+
   /// Runs before an answer.
   Future<void> Function(Asked asked)? meanwhile;
 
@@ -116,9 +119,10 @@ final class FakeDrive extends RecordingNetwork {
     await meanwhile?.call(asked);
     if (isAway) throw ClientException('no connection', request.url);
     final response = refuses?.call(asked) ?? _answer(asked);
+    final isMade = says201 && {'POST', 'PUT'}.contains(asked.method);
     return StreamedResponse(
       Stream.value(response.bodyBytes),
-      response.statusCode,
+      isMade && response.statusCode == 200 ? 201 : response.statusCode,
       headers: response.headers,
       request: request,
     );

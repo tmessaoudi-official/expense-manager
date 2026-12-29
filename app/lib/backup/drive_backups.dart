@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io' show Platform;
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:drive_access/drive_access.dart';
@@ -116,6 +117,7 @@ final driveKeyProvider = FutureProvider<bool>(
 typedef DriveSettings = ({
   DriveFrequency? frequency,
   DateTime? sentAt,
+  DateTime? awaitedSince,
   DriveTrouble? trouble,
 });
 
@@ -126,6 +128,7 @@ final driveSettingsProvider = Provider<DriveSettings>(
 DriveSettings _read(Map<SettingKey, String> settings) => (
   frequency: DriveFrequency.of(settings[SettingKey.driveFrequency]),
   sentAt: DateTime.tryParse(settings[SettingKey.driveSentAt] ?? ''),
+  awaitedSince: DateTime.tryParse(settings[SettingKey.driveAwaitedSince] ?? ''),
   trouble: DriveTrouble.of(settings[SettingKey.driveTrouble]),
 );
 
@@ -139,7 +142,7 @@ enum DriveNotice {
   refused,
   key,
 
-  /// Something changed, and nothing arrived for too long.
+  /// One should have gone, and nothing arrived for too long.
   late,
 }
 
@@ -152,7 +155,9 @@ final driveNoticeProvider = FutureProvider.autoDispose<DriveNotice?>((
   ref,
 ) async {
   ref.watch(todayProvider);
-  final (:frequency, :sentAt, :trouble) = ref.watch(driveSettingsProvider);
+  final (:frequency, :sentAt, :awaitedSince, :trouble) = ref.watch(
+    driveSettingsProvider,
+  );
   final now = ref.watch(clockProvider)();
   // Not known yet is not "nothing chosen".
   if (!ref.watch(settingsProvider).hasValue) return null;
@@ -174,10 +179,12 @@ final driveNoticeProvider = FutureProvider.autoDispose<DriveNotice?>((
       DriveTrouble.key => DriveNotice.key,
     };
   }
-  final last = sentAt ?? began;
+  final last = awaitedSince ?? sentAt ?? began;
   final isLate =
       dayOf(now).daysSince(dayOf(last.toLocal())) >= days + _grace &&
-      (sentAt == null || await backup.changedSince(sentAt, now: now));
+      (awaitedSince != null ||
+          sentAt == null ||
+          await backup.changedSince(sentAt, now: now));
   return isLate ? DriveNotice.late : null;
 }, retry: (_, _) => null);
 
@@ -222,13 +229,11 @@ final class DriveBackups {
   /// Lets the user choose an account on the page of Google. Nothing is sent.
   /// Throws [DriveRefused], or [DriveNotKept].
   Future<void> connect(Store store) async {
-    final String address;
-    try {
-      final token = await _access.connect();
-      address = await DriveClient(_network, token).account();
-    } on DriveAccessRefused catch (error) {
-      throw _reasonOf(error);
-    }
+    // The user may stay on that page for as long as they like.
+    final address = await _with(
+      () => _tokenOf(_access.connect),
+      (drive) => drive.account(),
+    );
     final former = await account();
     await _install();
     if (!await _secrets.write(.driveAccount, address)) {
@@ -242,6 +247,10 @@ final class DriveBackups {
       // What lies on the Drive of another account is of no use to this one.
       if (former != null && former != address) {
         await settings.forget(.driveSentAt);
+        await settings.forget(.driveRun);
+        if (_isOn(await settings.read(.driveFrequency))) {
+          await _await(settings);
+        }
       }
     });
   }
@@ -249,7 +258,12 @@ final class DriveBackups {
   /// What the backups of this install are known by.
   Future<String> _install() async {
     if (await _secrets.read(.driveInstall) case final known?) return known;
-    final made = _change().newId();
+    // Drawn, and not the identifier of a row: that one tells when it was made.
+    final chance = Random.secure();
+    final made = [
+      for (var i = 0; i < 16; i++)
+        chance.nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ].join();
     if (!await _secrets.write(.driveInstall, made)) throw const DriveNotKept();
     return made;
   }
@@ -262,7 +276,10 @@ final class DriveBackups {
       for (final key in const [
         SettingKey.driveFrequency,
         SettingKey.driveSentAt,
+        SettingKey.driveAwaitedSince,
         SettingKey.driveTrouble,
+        // One under way stops before its bytes go.
+        SettingKey.driveRun,
       ]) {
         await store.settings.forget(key);
       }
@@ -274,12 +291,13 @@ final class DriveBackups {
   }
 
   /// Seals with this [passphrase] from now on, and sends at the next run
-  /// whatever was sent before: the older ones do not open with it.
+  /// whatever was sent before: the older ones do not open with it. Without a
+  /// [frequency], the one that was chosen stays.
   Future<void> choosePassphrase(
     Store store,
-    String passphrase,
-    DriveFrequency frequency,
-  ) async {
+    String passphrase, [
+    DriveFrequency? frequency,
+  ]) async {
     final made = await sharedKeyOf(passphrase, cost: _cost);
     if (!await _secrets.write(.driveKey, made.write())) {
       throw const DriveNotKept();
@@ -289,25 +307,45 @@ final class DriveBackups {
     if (key == null || !await opensWith(key, passphrase)) {
       throw const DriveNotKept();
     }
-    await _choose(store, frequency, sendsAgain: true);
+    await _choose(store, frequency, isAnotherKey: true);
   }
 
   Future<void> chooseFrequency(Store store, DriveFrequency frequency) =>
-      _choose(store, frequency, sendsAgain: false);
+      _choose(store, frequency, isAnotherKey: false);
 
   Future<void> _choose(
     Store store,
-    DriveFrequency frequency, {
-    required bool sendsAgain,
-  }) {
+    DriveFrequency? frequency, {
+    required bool isAnotherKey,
+  }) => store.together(() async {
+    final settings = store.settings;
+    final former = await settings.read(.driveFrequency);
+    final chosen = frequency?.name ?? former;
+    if (chosen != null) {
+      await settings.write(.driveFrequency, chosen, now: _change().at);
+    }
+    if (isAnotherKey) await settings.forget(.driveTrouble);
+    // One under way is not what the user wants any more.
+    if (isAnotherKey || !_isOn(chosen)) await settings.forget(.driveRun);
+    if (!_isOn(chosen)) {
+      await settings.forget(.driveAwaitedSince);
+    } else if (isAnotherKey || !_isOn(former)) {
+      await _await(settings);
+    }
+  });
+
+  static bool _isOn(String? frequency) =>
+      DriveFrequency.of(frequency)?.days != null;
+
+  /// The next run sends, whether something changed or not.
+  Future<void> _await(SettingRepository settings) async {
+    if (await settings.read(.driveAwaitedSince) != null) return;
     final now = _change().at;
-    return store.together(() async {
-      final settings = store.settings;
-      await settings.write(.driveFrequency, frequency.name, now: now);
-      if (!sendsAgain) return;
-      await settings.forget(.driveSentAt);
-      await settings.forget(.driveTrouble);
-    });
+    await settings.write(
+      .driveAwaitedSince,
+      now.toUtc().toIso8601String(),
+      now: now,
+    );
   }
 
   /// Every backup of the app on this Drive, the newest first.
@@ -316,8 +354,15 @@ final class DriveBackups {
     final files = await _ask(account, (drive) => drive.list());
     final install = await _secrets.read(.driveInstall);
     if (!files.any((file) => file.install == install)) {
-      // They were deleted elsewhere: the next run sends whatever changed.
-      await store.settings.forget(.driveSentAt);
+      await store.together(() async {
+        final settings = store.settings;
+        if (await settings.read(.driveSentAt) == null ||
+            !_isOn(await settings.read(.driveFrequency))) {
+          return;
+        }
+        // They were deleted elsewhere.
+        await _await(settings);
+      });
     }
     return files;
   }
@@ -364,7 +409,8 @@ final class DriveBackups {
         .connect => DriveTrouble.connect,
         .full => DriveTrouble.full,
         .refused || .notABackup || .gone => DriveTrouble.refused,
-        .later => null,
+        // The phone may have them back tomorrow, and no page asked for it.
+        .later || .noServices => null,
       };
       if (trouble == null) return .later;
       await _note(store, trouble, claim);
@@ -416,6 +462,7 @@ final class DriveBackups {
   ) async {
     final days = frequency.days;
     if (days == null) return false;
+    if (await store.settings.read(.driveAwaitedSince) != null) return true;
     final last = DateTime.tryParse(
       await store.settings.read(.driveSentAt) ?? '',
     );
@@ -441,6 +488,8 @@ final class DriveBackups {
     final sealed = await writeBackupWith(key, (rows: rows, madeAt: change.at));
     final folder = await _ask(account, (drive) => drive.folder(folderName));
     final phone = await _phone();
+    // The user may have changed their mind while it was made.
+    if (!await _isWanted(store, account, key, claim)) return .later;
     final sent = await _ask(
       account,
       (drive) => drive.send(
@@ -456,14 +505,10 @@ final class DriveBackups {
       await _ask(account, (drive) => drive.trash(sent.id));
       throw const DriveRefused(.refused);
     }
-    // Another account or another passphrase meanwhile: this one is not theirs.
-    if (await this.account() != account ||
-        !listEquals((await _key())?.salt, key.salt)) {
-      return .later;
-    }
     final isNoted = await store.together(() async {
       final settings = store.settings;
-      // Gone when another ledger took the place of this one.
+      // Gone when another ledger, account or passphrase took the place of
+      // these, or none did.
       if (await settings.read(.driveRun) != claim) return false;
       for (final (name, value) in [
         (SettingKey.driveSentAt, claim),
@@ -473,12 +518,25 @@ final class DriveBackups {
         await settings.write(name, value, now: change.at);
       }
       await settings.forget(.driveTrouble);
+      await settings.forget(.driveAwaitedSince);
       return true;
     });
     if (!isNoted) return .later;
     await _prune(account, install, sent.id);
     return .sent;
   }
+
+  /// Not when there is another account, passphrase or ledger meanwhile, or
+  /// none.
+  Future<bool> _isWanted(
+    Store store,
+    String account,
+    SharedKey key,
+    String claim,
+  ) async =>
+      await store.settings.read(.driveRun) == claim &&
+      await this.account() == account &&
+      listEquals((await _key())?.salt, key.salt);
 
   /// What the phone calls itself is of use to the user only.
   Future<String> _phone() async {
@@ -534,24 +592,40 @@ final class DriveBackups {
   Future<String> _connected() async =>
       await account() ?? (throw const DriveRefused(.connect));
 
-  /// One question to Drive. A token that is refused is asked for anew, once.
+  /// One question to Drive.
   Future<T> _ask<T>(
     String account,
     Future<T> Function(DriveClient drive) what,
+  ) => _with(
+    () => _tokenOf(
+      () => _access
+          .token(account)
+          .timeout(
+            DriveClient.patience,
+            onTimeout: () => throw const DriveRefused(.later),
+          ),
+    ),
+    what,
+  );
+
+  /// A token that is refused is asked for anew, once.
+  Future<T> _with<T>(
+    Future<String> Function() token,
+    Future<T> Function(DriveClient drive) what,
   ) async {
-    final token = await _token(account);
+    final first = await token();
     try {
-      return await what(DriveClient(_network, token));
+      return await what(DriveClient(_network, first));
     } on DriveRefused catch (error) {
       if (error.problem != .connect) rethrow;
-      await _access.forget(token);
+      await _access.forget(first);
     }
-    return await what(DriveClient(_network, await _token(account)));
+    return await what(DriveClient(_network, await token()));
   }
 
-  Future<String> _token(String account) async {
+  static Future<String> _tokenOf(Future<String> Function() ask) async {
     try {
-      return await _access.token(account);
+      return await ask();
     } on DriveAccessRefused catch (error) {
       throw _reasonOf(error);
     }
@@ -561,5 +635,6 @@ final class DriveBackups {
       DriveRefused(switch (error.problem) {
         .needsUser => .connect,
         .unavailable => .later,
+        .noServices => .noServices,
       });
 }

@@ -341,16 +341,16 @@ list. `RateClient` and `DriveClient` ask through it and make none.
    Android's own library declares for the app itself. The exact names are in `tool/android_permissions.txt`. The
    camera and gallery are reached through the system's own screens.
 
-**Google Drive.** The user picks an account on a page of Google, which gives the app a token that opens the files the app
-itself made and no other (`drive.file`). The token comes from Google's services on the phone, through
-`packages/drive_access`: a plugin, because the daily task runs in an engine that knows only plugins. The token is kept
-nowhere; one that is refused is forgotten and asked for once more, and only a tap of the user shows Google's page. A
-request holds the name of a file, which is its date, the instant and the phone it was made on, an identifier of this
-install, and sealed bytes. The files lie in a folder the user can see,
-named after the app. A file is sent in one piece to an address Drive gives first, so that a transfer that is cut
-leaves nothing. Drive then says its size and its SHA-256: another one is put in the trash, and the backup was not sent.
-A download stops at 256 MiB, or at the first byte when it is not ours. That a token is given with the app closed, that a
-new install sees the files of the former one, and what the page of Google shows are to be seen on a real phone
+**Google Drive.** The user picks an account on a page of Google, at each connection anew, which gives the app a token
+that opens the files the app itself made and no other (`drive.file`). The token comes from Google's services on the
+phone, through `packages/drive_access`: a plugin, because the daily task runs in an engine that knows only plugins. The
+token is kept nowhere; one that is refused is forgotten and asked for once more, and only a tap of the user shows
+Google's page. A request holds the name of a file, which is its date, the instant and the phone it was made on, a number
+drawn at random for this install, and sealed bytes. The files lie in a folder the user can see, named after the app. A
+file is sent in one piece to an address Drive gives first, on the same host or not at all, so that a transfer that is
+cut leaves nothing. Drive then says its size and its SHA-256: another one is put in the trash, and the backup was not
+sent. A download stops at 256 MiB, or at the first byte when it is not ours. That a token is given with the app closed,
+that a new install sees the files of the former one, and what the page of Google shows are to be seen on a real phone
 [VERIFY: VER-015].
 
 **What was checked.** On 2026-12-21 the service gave the central bank's rate of 18 December as 3.3353 dinars for one
@@ -448,7 +448,7 @@ A backup that goes to Google Drive has one more field in that line, `"file"`: 16
    own, so that a block of one cannot stand in another. The account and the identifier of the install are kept there too
    and outlive a restore. How often, when the last one went and what is wrong belong to the ledger and do not travel, so a
    ledger that was put back sends nothing until the user says so. One run at a time takes its turn in the ledger, for ten
-   minutes at most. What it did is written in one go, and only when the ledger, the account and the key are still the
+   minutes at most. It looks again just before the bytes go. What it did is written in one go, and only when the ledger, the account and the key are still the
    ones it began with.
 
 ## 10. Security and tests

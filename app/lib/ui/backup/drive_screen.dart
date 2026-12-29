@@ -25,9 +25,11 @@ Future<String?> connectDrive(
   WidgetRef ref,
   DriveBackups drive,
 ) async {
+  // The page may be left meanwhile, and the account is connected all the same.
+  final app = ProviderScope.containerOf(context, listen: false);
   try {
     await drive.connect(ref.read(storeProvider));
-    if (context.mounted) ref.invalidate(driveAccountProvider);
+    app.invalidate(driveAccountProvider);
     return null;
     // Whatever Google or the phone answered, nothing is connected.
     // ignore: avoid_catches_without_on_clauses
@@ -141,10 +143,13 @@ class _DriveScreenState extends ConsumerState<DriveScreen> {
         final messenger = undoMessenger(context);
         final run = await drive.send(store, asked: true);
         final trouble = await store.settings.read(SettingKey.driveTrouble);
+        final frequency = await store.settings.read(SettingKey.driveFrequency);
         if (!mounted) return null;
         final said = context.driveRun(run, DriveTrouble.of(trouble));
-        // It stands on the page already.
-        if (run == .trouble) return null;
+        // It stands on the page already, unless the user wants no news of it.
+        if (run == .trouble) {
+          return DriveFrequency.of(frequency)?.days == null ? said : null;
+        }
         if (run != .sent && run != .empty) return said;
         messenger
           ..clearSnackBars()
@@ -250,7 +255,8 @@ class _DriveScreenState extends ConsumerState<DriveScreen> {
     required bool hasKey,
   }) {
     final texts = context.texts;
-    final (:frequency, :sentAt, trouble: _) = ref.watch(driveSettingsProvider);
+    final settings = ref.watch(driveSettingsProvider);
+    final (:frequency, :sentAt, awaitedSince: _, :trouble) = settings;
     final notice = ref.watch(driveNoticeProvider).value;
     final isFree = _work == null;
     return [
@@ -266,7 +272,7 @@ class _DriveScreenState extends ConsumerState<DriveScreen> {
         Trouble(context.driveNotice(notice)),
       if (_problem case final problem?) Trouble(problem),
       const SizedBox(height: 16),
-      if (notice == .connect)
+      if (notice == .connect || trouble == .connect)
         FilledButton(
           onPressed: isFree ? () => unawaited(_connect(drive)) : null,
           child: Text(texts.driveConnect, textAlign: TextAlign.center),

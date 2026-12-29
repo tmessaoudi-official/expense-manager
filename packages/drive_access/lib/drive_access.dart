@@ -11,8 +11,11 @@ enum DriveAccessProblem {
   /// The user has to say yes on a page of Google first, or said no.
   needsUser,
 
-  /// Google's services are not there, or do not answer now.
+  /// Google's services do not answer now.
   unavailable,
+
+  /// They are not on this phone, are switched off, or are too old.
+  noServices,
 }
 
 final class DriveAccessRefused implements Exception {
@@ -72,9 +75,11 @@ final class PhoneDriveAccess implements DriveAccess {
       final answer = await _channel.invokeMethod<String>(method, argument);
       if (answer != null && answer.isNotEmpty) return answer;
     } on PlatformException catch (error) {
-      if (error.code == 'needs_user') {
-        throw const DriveAccessRefused(.needsUser);
-      }
+      throw DriveAccessRefused(switch (error.code) {
+        'needs_user' => .needsUser,
+        'no_services' => .noServices,
+        _ => .unavailable,
+      });
     } on MissingPluginException {
       // An iPhone, for now.
     }

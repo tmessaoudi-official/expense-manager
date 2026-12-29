@@ -37,6 +37,12 @@ class _DriveFormState extends ConsumerState<DriveForm> {
     super.dispose();
   }
 
+  /// What was chosen stays. One who had nothing yet has just said that they
+  /// want backups.
+  DriveFrequency? get _frequency =>
+      ref.read(driveSettingsProvider).frequency ??
+      (widget.isAnother ? null : .day);
+
   Future<void> _start() async {
     final drive = ref.read(driveBackupsProvider);
     if (drive == null || _isWorking) return;
@@ -47,25 +53,21 @@ class _DriveFormState extends ConsumerState<DriveForm> {
     final messenger = undoMessenger(context);
     final navigator = Navigator.of(context);
     final store = ref.read(storeProvider);
-    final chosen = ref.read(driveSettingsProvider).frequency;
+    final (frequency, texts) = (_frequency, context.texts);
     try {
-      await drive.choosePassphrase(
-        store,
-        _first.text,
-        // One who had none has just said that they want them.
-        chosen == null || chosen == .never ? .day : chosen,
-      );
+      await drive.choosePassphrase(store, _first.text, frequency);
       ref.invalidate(driveKeyProvider);
-      final run = await drive.send(store, asked: true);
-      final trouble = await store.settings.read(SettingKey.driveTrouble);
+      var said = texts.drivePassphraseKept;
+      if (frequency?.days != null) {
+        final run = await drive.send(store, asked: true);
+        final trouble = await store.settings.read(SettingKey.driveTrouble);
+        if (!mounted) return;
+        said = context.driveRun(run, DriveTrouble.of(trouble));
+      }
       if (!mounted) return;
       messenger
         ..clearSnackBars()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(context.driveRun(run, DriveTrouble.of(trouble))),
-          ),
-        );
+        ..showSnackBar(SnackBar(content: Text(said)));
       navigator.pop();
       return;
       // The phone and the ledger can each refuse.
@@ -80,6 +82,7 @@ class _DriveFormState extends ConsumerState<DriveForm> {
   Widget build(BuildContext context) {
     final texts = context.texts;
     final missing = passphraseMissing(texts, _first.text, _second.text);
+    final starts = !widget.isAnother && _frequency?.days != null;
     return PopScope(
       canPop: !_isWorking,
       child: Scaffold(
@@ -125,7 +128,7 @@ class _DriveFormState extends ConsumerState<DriveForm> {
                 WorkProgress(sentence: texts.driveSending)
               else
                 SaveBar(
-                  label: missing ?? texts.driveStart,
+                  label: missing ?? (starts ? texts.driveStart : texts.save),
                   onSave: missing == null ? () => unawaited(_start()) : null,
                 ),
             ],

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:engines/engines.dart';
 import 'package:expense_manager/backup/drive_backups.dart';
 import 'package:expense_manager/ledger/ledger.dart';
@@ -55,18 +57,21 @@ void main() {
   );
 
   /// What a user who switched it on has on their phone.
-  Future<void> switchOn(WidgetTester tester, Store store) =>
-      tester.runAsync(() async {
-        final drive = DriveBackups(
-          access: access,
-          secrets: secrets,
-          network: google,
-          change: testChange,
-          cost: cheap,
-        );
-        await drive.connect(store);
-        await drive.choosePassphrase(store, backupWords, .day);
-      });
+  Future<void> switchOn(
+    WidgetTester tester,
+    Store store, [
+    DriveFrequency frequency = .day,
+  ]) => tester.runAsync(() async {
+    final drive = DriveBackups(
+      access: access,
+      secrets: secrets,
+      network: google,
+      change: testChange,
+      cost: cheap,
+    );
+    await drive.connect(store);
+    await drive.choosePassphrase(store, backupWords, frequency);
+  });
 
   Finder button(String words) => find.widgetWithText(FilledButton, words);
 
@@ -247,7 +252,10 @@ void main() {
       await tester.pump();
     }
     await waitFor(tester, says('Votre sauvegarde est revenue'));
-    await waitFor(tester, says('Rien n’est envoyé à Google Drive depuis'));
+    await waitFor(
+      tester,
+      says('Les sauvegardes automatiques vers Google Drive sont coupées'),
+    );
     expect(await setting(tester, store, .driveFrequency), isNull);
     // Only what the user asked for: no backup of theirs was touched.
     expect(google.requests.every((asked) => asked.method == 'GET'), isTrue);
@@ -279,6 +287,72 @@ void main() {
     await waitFor(tester, button('Connecter Google Drive'));
     expect(google.backups, hasLength(1));
     expect(secrets.kept.keys, [Secret.driveInstall]);
+  });
+
+  testWidgets('another passphrase does not switch on what is off', (
+    tester,
+  ) async {
+    final store = memoryStore();
+    addTearDown(store.close);
+    await tester.runAsync(() => fillLedger(store));
+    await switchOn(tester, store, .never);
+    await show(tester, ledger: null, store: store);
+    await openDrive(tester);
+    await findAndTap(tester, find.text('Changer de phrase secrète'));
+    await tester.enterText(find.byType(TextField).first, 'une autre phrase');
+    await tester.enterText(find.byType(TextField).last, 'une autre phrase');
+    await tester.pump();
+    await tester.tap(button('Enregistrer'));
+    await tester.pump();
+    await waitFor(tester, button('Envoyer maintenant'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(says('La phrase secrète est gardée'), findsOneWidget);
+    expect(await setting(tester, store, .driveFrequency), 'never');
+    expect(google.backups, isEmpty);
+  });
+
+  testWidgets('says why one that was asked for did not go, even when off', (
+    tester,
+  ) async {
+    final store = memoryStore();
+    addTearDown(store.close);
+    await tester.runAsync(() => fillLedger(store));
+    await switchOn(tester, store, .never);
+    await show(tester, ledger: null, store: store);
+    await openDrive(tester);
+    access.refuses = .needsUser;
+    await tester.tap(button('Envoyer maintenant'));
+    await waitFor(tester, says('Google demande de vous connecter à nouveau'));
+    access.refuses = null;
+    await tester.tap(button('Connecter Google Drive'));
+    await waitFor(tester, button('Envoyer maintenant'));
+    expect(says('Google demande'), findsNothing);
+  });
+
+  testWidgets('is connected even when the page was left meanwhile', (
+    tester,
+  ) async {
+    await show(tester);
+    await openDrive(tester);
+    final answer = Completer<void>();
+    google.meanwhile = (_) => answer.future;
+    await tester.tap(button('Connecter Google Drive'));
+    await letLedgerWork(tester);
+    await tester.tap(find.byType(BackButton));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    answer.complete();
+    await letLedgerWork(tester);
+    await findAndTap(tester, find.text('Google Drive'));
+    await waitFor(tester, says('Compte : quelquun'));
+  });
+
+  testWidgets('says that the phone has no services of Google', (tester) async {
+    await show(tester);
+    await openDrive(tester);
+    access.refuses = .noServices;
+    await tester.tap(button('Connecter Google Drive'));
+    await waitFor(tester, says('services Google Play'));
   });
 
   testWidgets('is not spoken of where there is no way to it', (tester) async {
