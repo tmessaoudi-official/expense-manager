@@ -29,7 +29,7 @@ MonthEntry _entry(
   currency: _eur,
   parts: [
     for (final (minor, kind) in parts ?? [(minor, kind)])
-      (amount: _e(minor), kind: kind),
+      (amount: _e(minor), kind: kind, categoryId: null, original: null),
   ],
   isKnown: isKnown,
   isEstimated: isEstimated,
@@ -397,6 +397,23 @@ void main() {
     }
   });
 
+  test('a purchase and its repayment without a rate are two', () {
+    final entries = [
+      _entry(
+        0,
+        id: 'hotel',
+        isKnown: false,
+        repaid: (sum: null, last: null, withoutRate: ['back']),
+        backOn: [Day(2027, 4, 3)],
+      ),
+    ];
+    for (final month in [_march, _april]) {
+      final result = _of(entries, month: month);
+      expect(_ids(result, MonthSide.unknown), {'hotel', 'back'});
+      expect(result!.unknown, 2);
+    }
+  });
+
   test('a figure up to another day is the same one otherwise', () {
     final figure = MonthFigure(
       month: _march,
@@ -460,7 +477,14 @@ void main() {
           id: 'souk',
           day: Day(2027, 3, 3),
           currency: _tnd,
-          parts: [(amount: Money(-7000, _tnd), kind: null)],
+          parts: [
+            (
+              amount: Money(-7000, _tnd),
+              kind: null,
+              categoryId: null,
+              original: null,
+            ),
+          ],
         ),
       ],
       const [],

@@ -119,7 +119,7 @@ void main() {
     ]) {
       test('$what still opens, and still fills a ledger', () async {
         final rows = await readBackup(_kept(name), _words);
-        expect(rows.tables.keys.toSet(), BackupRepository.carried);
+        expect(rows.tables.keys.toSet(), BackupRepository.carriedAt(5));
         final store = memoryStore();
         addTearDown(store.close);
         expect(await store.backup.fill(rows), isEmpty);

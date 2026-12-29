@@ -594,12 +594,12 @@ Index: `(receipt_id, sort_order)`.
 | Column | Type | Null | Notes |
 |---|---|---|---|
 | `name` | TEXT | no | e.g. "France", "Tunisia" |
-| `mode` | TEXT | no | `limits` in the MVP. `envelope` arrives in v1 on the same tables |
+| `mode` | TEXT | no | `limits`, `envelope`. Only the first in the MVP; the second arrives in v1 on the same tables |
 | `period` | TEXT | no | `monthly`, `weekly`, `pay_cycle`, `custom` |
 | `start_day` | INTEGER | no | Day of month (1 to 28) or of week the period starts |
 | `scope_jurisdiction` | TEXT(2) | yes | Limits the budget to spending in one country |
 | `planning_rate` | TEXT | yes | The declared rate used only to show a combined view. Null = period-average reference rate |
-| `planning_rate_quote` | TEXT(3) | yes | The currency the planning rate converts into |
+| `planning_rate_quote` | TEXT(3) | yes | The currency the planning rate converts into. References `Currency.code` |
 | `is_active` | INTEGER | no | |
 
 ### Entity: BudgetLine
@@ -609,15 +609,15 @@ the same category replaces it. A budget is never copied month by month.*
 
 | Column | Type | Null | Notes |
 |---|---|---|---|
-| `budget_id` | TEXT | no | |
-| `category_id` | TEXT | no | A group or a child category |
-| `currency` | TEXT(3) | no | The line's own currency. Spending is compared in this currency only |
-| `span` | TEXT | no | `period`, the limit of each period of the budget, or `year`, the limit of a calendar year (`BUD-008`) |
+| `budget_id` | TEXT | no | References `Budget.id` |
+| `category_id` | TEXT | no | A group or a child category. References `Category.id` |
+| `currency` | TEXT(3) | no | The line's own currency. Spending is compared in this currency only. References `Currency.code` |
+| `span` | TEXT | no | `period` (the limit of each period of the budget) or `year` (that of a calendar year, `BUD-008`) |
 | `effective_from` | TEXT | no | First day of the first period this limit applies to |
-| `limit_minor` | INTEGER | no | |
+| `limit_minor` | INTEGER | yes | Above zero. Null = no limit from that day on: the periods before keep theirs |
 | `count_basis` | TEXT | no | `account_amount` (what left the account, the default) or `original_amount` (what the merchant charged) |
 | `rollover_policy` | TEXT | no | `none` (the default), `carry_surplus`, `carry_both` |
-| `origin` | TEXT | no | `user`, or `proposed` when it came from an accepted budget proposal |
+| `origin` | TEXT | no | `user` or `proposed` (it came from an accepted budget proposal) |
 
 Unique: `(budget_id, category_id, currency, span, effective_from)`. A `year` row has `effective_from` on 1 January and
 `rollover_policy = 'none'`.

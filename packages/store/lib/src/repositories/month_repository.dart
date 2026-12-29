@@ -60,13 +60,16 @@ extension MonthsRead on StoreDatabase {
     ];
     return Months(
       results: monthResults(
-        await _entries(range, until),
+        await entriesBetween(first.first, end, until: until),
         await _moves(range),
         from: first.first,
         until: end,
       ),
       recorded: await _recorded(range),
-      since: await _since(household),
+      since: switch (await firstDay()) {
+        final day? => Month.of(day),
+        null => null,
+      },
     );
   }
 
@@ -87,14 +90,15 @@ extension MonthsRead on StoreDatabase {
       Month.of(Day.parse('${row.read<String>('month')}-01')),
   };
 
-  Future<Month?> _since(String household) async {
+  /// The day of the oldest entry. Null in an empty ledger.
+  Future<Day?> firstDay() async {
     final row = await customSelect(
       'SELECT min(date) AS day FROM "transaction" '
       'WHERE household_id = ? AND deleted_at IS NULL',
-      variables: [Variable(household)],
+      variables: [Variable(await householdOrNull())],
     ).getSingle();
     return switch (row.read<String?>('day')) {
-      final day? => Month.of(Day.parse(day)),
+      final day? => Day.parse(day),
       null => null,
     };
   }
@@ -102,9 +106,19 @@ extension MonthsRead on StoreDatabase {
   static String _within(String row) =>
       '$row.household_id = ? AND $row.date BETWEEN ? AND ?';
 
-  /// Every payment of the [range], and each older one that a payment of the
-  /// range repays. A repayment is told with its purchase only.
-  Future<List<MonthEntry>> _entries(List<Variable> range, Day until) async {
+  /// Every payment from the [first] day to the [last], and each older one that
+  /// a payment of these days repays. A repayment is told with its purchase, and
+  /// not at all after [until].
+  Future<List<MonthEntry>> entriesBetween(
+    Day first,
+    Day last, {
+    required Day until,
+  }) async {
+    final range = [
+      Variable(await household()),
+      Variable('$first'),
+      Variable('$last'),
+    ];
     final repaid = await paidBack(
       'p.id IN (SELECT r.repays_transaction_id FROM "transaction" r '
       'WHERE r.repays_transaction_id IS NOT NULL AND ${isIncoming('r')} '
@@ -126,6 +140,9 @@ extension MonthsRead on StoreDatabase {
       'JOIN above ON o.id = above.parent) '
       'SELECT 1 FROM above WHERE mark) AS occasional, '
       'ifnull(s.amount_minor, t.amount_minor) AS amount, '
+      't.original_currency, c.id AS category_id, '
+      's.original_amount_minor AS original, '
+      't.original_amount_minor AS original_whole, '
       "CASE WHEN c.system_key = 'uncategorised' THEN NULL ELSE c.kind END "
       'AS kind '
       'FROM "transaction" t '
@@ -155,6 +172,8 @@ extension MonthsRead on StoreDatabase {
           final kind? => kinds.fromSql(kind),
           null => null,
         },
+        categoryId: row.read<String?>('category_id'),
+        original: _original(row, 'original'),
       ));
     }
     return [
@@ -168,7 +187,8 @@ extension MonthsRead on StoreDatabase {
             isKnown: status != FxStatus.unconverted,
             isEstimated: status == FxStatus.estimated,
             isOccasional: row.read<bool>('occasional'),
-            repaid: _known(repaid[id]),
+            original: _original(row, 'original_whole'),
+            repaid: _repayments(repaid[id]),
             backOn: repaid[id]?.days ?? const [],
           ),
       // Out of the range, a purchase only tells what came back beyond it.
@@ -180,16 +200,23 @@ extension MonthsRead on StoreDatabase {
             currency: back.currency,
             parts: const [],
             isKnown: back.sum != null,
-            repaid: _known(back),
+            repaid: _repayments(back),
             backOn: back.days,
           ),
     ];
   }
 
-  static Repayments? _known(PaidBack? back) => switch (back?.sum) {
-    final sum? => (sum: sum, last: back!.last, withoutRate: back.withoutRate),
-    null => null,
+  static Money? _original(QueryRow row, String column) => switch ((
+    row.read<int?>(column),
+    row.read<String?>('original_currency'),
+  )) {
+    (final minor?, final code?) => Money(minor, Currency.of(code)),
+    _ => null,
   };
+
+  static Repayments? _repayments(PaidBack? back) => back == null
+      ? null
+      : (sum: back.sum, last: back.last, withoutRate: back.withoutRate);
 
   Future<List<MonthMove>> _moves(List<Variable> range) async => [
     for (final row in await customSelect(

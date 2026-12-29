@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:engines/engines.dart';
 import 'package:store/src/reference_rows.dart';
+import 'package:store/src/tables/budget.dart';
 import 'package:store/src/tables/columns.dart';
 import 'package:store/src/tables/device.dart';
 import 'package:store/src/tables/identity.dart';
@@ -35,17 +36,19 @@ part 'database.g.dart';
     ImportProfileTable,
     ImportBatchTable,
     ImportMergeTable,
+    BudgetTable,
+    BudgetLineTable,
   ],
 )
 class StoreDatabase extends _$StoreDatabase {
   new(super.e);
 
   /// The same number, for whoever needs it before a database is open.
-  static const newestVersion = 6;
+  static const newestVersion = 7;
 
   /// Raised with every change of a table; `tool/check_store.dart` holds that.
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   /// What brings version `n` to version `n + 1`, by `n`.
   ///
@@ -201,6 +204,39 @@ class StoreDatabase extends _$StoreDatabase {
       await customStatement('DROP TABLE "import_profile"');
       await customStatement(
         'ALTER TABLE "import_profile_of_six" RENAME TO "import_profile"',
+      );
+    },
+    6: (_) async {
+      await customStatement(
+        'CREATE TABLE "budget" ("household_id" TEXT NOT NULL REFERENCES '
+        'household (id), "id" TEXT NOT NULL CHECK(LENGTH("id") = 36 AND "id" '
+        '= LOWER("id")), "created_at" INTEGER NOT NULL, "updated_at" INTEGER '
+        'NOT NULL, "deleted_at" INTEGER NULL, "name" TEXT NOT NULL, "mode" '
+        'TEXT NOT NULL CHECK("mode" IN (\'limits\', \'envelope\')), "period" '
+        "TEXT NOT NULL CHECK(\"period\" IN ('monthly', 'weekly', 'pay_cycle', "
+        '\'custom\')), "start_day" INTEGER NOT NULL CHECK("start_day" BETWEEN '
+        '1 AND 28), "scope_jurisdiction" TEXT NULL '
+        'CHECK(LENGTH("scope_jurisdiction") = 2), "planning_rate" TEXT NULL, '
+        '"planning_rate_quote" TEXT NULL REFERENCES currency (code), '
+        '"is_active" INTEGER NOT NULL CHECK ("is_active" IN (0, 1)), PRIMARY '
+        'KEY ("id")) STRICT',
+      );
+      await customStatement(
+        'CREATE TABLE "budget_line" ("household_id" TEXT NOT NULL REFERENCES '
+        'household (id), "id" TEXT NOT NULL CHECK(LENGTH("id") = 36 AND "id" '
+        '= LOWER("id")), "created_at" INTEGER NOT NULL, "updated_at" INTEGER '
+        'NOT NULL, "deleted_at" INTEGER NULL, "budget_id" TEXT NOT NULL '
+        'REFERENCES budget (id), "category_id" TEXT NOT NULL REFERENCES '
+        'category (id), "currency" TEXT NOT NULL REFERENCES currency (code), '
+        '"span" TEXT NOT NULL CHECK("span" IN (\'period\', \'year\')), '
+        '"effective_from" TEXT NOT NULL CHECK("effective_from" LIKE '
+        '\'____-__-__\'), "limit_minor" INTEGER NULL CHECK("limit_minor" > '
+        '0), "count_basis" TEXT NOT NULL CHECK("count_basis" IN '
+        "('account_amount', 'original_amount')), \"rollover_policy\" TEXT NOT "
+        "NULL CHECK(\"rollover_policy\" IN ('none', 'carry_surplus', "
+        '\'carry_both\')), "origin" TEXT NOT NULL CHECK("origin" IN '
+        '(\'user\', \'proposed\')), PRIMARY KEY ("id"), UNIQUE ("budget_id", '
+        '"category_id", "currency", "span", "effective_from")) STRICT',
       );
     },
   };

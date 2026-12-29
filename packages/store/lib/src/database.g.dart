@@ -16762,6 +16762,1667 @@ class ImportMergeTableCompanion extends UpdateCompanion<ImportMergeRow> {
   }
 }
 
+class $BudgetTableTable extends BudgetTable
+    with TableInfo<$BudgetTableTable, BudgetRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BudgetTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _householdIdMeta = const VerificationMeta(
+    'householdId',
+  );
+  @override
+  late final GeneratedColumn<String> householdId = GeneratedColumn<String>(
+    'household_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES household (id)',
+    ),
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    check: () => isIdentifier(id),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> createdAt =
+      GeneratedColumn<int>(
+        'created_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($BudgetTableTable.$convertercreatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> updatedAt =
+      GeneratedColumn<int>(
+        'updated_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($BudgetTableTable.$converterupdatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime?, int> deletedAt =
+      GeneratedColumn<int>(
+        'deleted_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>($BudgetTableTable.$converterdeletedAtn);
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<BudgetMode, String> mode =
+      GeneratedColumn<String>(
+        'mode',
+        aliasedName,
+        false,
+        check: () => mode.isIn(const ['limits', 'envelope']),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<BudgetMode>($BudgetTableTable.$convertermode);
+  @override
+  late final GeneratedColumnWithTypeConverter<BudgetPeriod, String> period =
+      GeneratedColumn<String>(
+        'period',
+        aliasedName,
+        false,
+        check: () =>
+            period.isIn(const ['monthly', 'weekly', 'pay_cycle', 'custom']),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<BudgetPeriod>($BudgetTableTable.$converterperiod);
+  static const VerificationMeta _startDayMeta = const VerificationMeta(
+    'startDay',
+  );
+  @override
+  late final GeneratedColumn<int> startDay = GeneratedColumn<int>(
+    'start_day',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(startDay).isBetweenValues(1, 28),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _scopeJurisdictionMeta = const VerificationMeta(
+    'scopeJurisdiction',
+  );
+  @override
+  late final GeneratedColumn<String> scopeJurisdiction =
+      GeneratedColumn<String>(
+        'scope_jurisdiction',
+        aliasedName,
+        true,
+        check: () => isCountryCode(scopeJurisdiction),
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _planningRateMeta = const VerificationMeta(
+    'planningRate',
+  );
+  @override
+  late final GeneratedColumn<String> planningRate = GeneratedColumn<String>(
+    'planning_rate',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _planningRateQuoteMeta = const VerificationMeta(
+    'planningRateQuote',
+  );
+  @override
+  late final GeneratedColumn<String> planningRateQuote =
+      GeneratedColumn<String>(
+        'planning_rate_quote',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'REFERENCES currency (code)',
+        ),
+      );
+  static const VerificationMeta _isActiveMeta = const VerificationMeta(
+    'isActive',
+  );
+  @override
+  late final GeneratedColumn<bool> isActive = GeneratedColumn<bool>(
+    'is_active',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_active" IN (0, 1))',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    name,
+    mode,
+    period,
+    startDay,
+    scopeJurisdiction,
+    planningRate,
+    planningRateQuote,
+    isActive,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'budget';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<BudgetRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('household_id')) {
+      context.handle(
+        _householdIdMeta,
+        householdId.isAcceptableOrUnknown(
+          data['household_id']!,
+          _householdIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_householdIdMeta);
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('start_day')) {
+      context.handle(
+        _startDayMeta,
+        startDay.isAcceptableOrUnknown(data['start_day']!, _startDayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startDayMeta);
+    }
+    if (data.containsKey('scope_jurisdiction')) {
+      context.handle(
+        _scopeJurisdictionMeta,
+        scopeJurisdiction.isAcceptableOrUnknown(
+          data['scope_jurisdiction']!,
+          _scopeJurisdictionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('planning_rate')) {
+      context.handle(
+        _planningRateMeta,
+        planningRate.isAcceptableOrUnknown(
+          data['planning_rate']!,
+          _planningRateMeta,
+        ),
+      );
+    }
+    if (data.containsKey('planning_rate_quote')) {
+      context.handle(
+        _planningRateQuoteMeta,
+        planningRateQuote.isAcceptableOrUnknown(
+          data['planning_rate_quote']!,
+          _planningRateQuoteMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_active')) {
+      context.handle(
+        _isActiveMeta,
+        isActive.isAcceptableOrUnknown(data['is_active']!, _isActiveMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_isActiveMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  BudgetRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BudgetRow(
+      householdId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}household_id'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: $BudgetTableTable.$convertercreatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}created_at'],
+        )!,
+      ),
+      updatedAt: $BudgetTableTable.$converterupdatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}updated_at'],
+        )!,
+      ),
+      deletedAt: $BudgetTableTable.$converterdeletedAtn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}deleted_at'],
+        ),
+      ),
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      mode: $BudgetTableTable.$convertermode.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}mode'],
+        )!,
+      ),
+      period: $BudgetTableTable.$converterperiod.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}period'],
+        )!,
+      ),
+      startDay: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}start_day'],
+      )!,
+      scopeJurisdiction: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}scope_jurisdiction'],
+      ),
+      planningRate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}planning_rate'],
+      ),
+      planningRateQuote: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}planning_rate_quote'],
+      ),
+      isActive: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_active'],
+      )!,
+    );
+  }
+
+  @override
+  $BudgetTableTable createAlias(String alias) {
+    return $BudgetTableTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $convertercreatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterupdatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterdeletedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime?, int?> $converterdeletedAtn =
+      NullAwareTypeConverter.wrap($converterdeletedAt);
+  static TypeConverter<BudgetMode, String> $convertermode = const EnumConverter(
+    BudgetMode.values,
+  );
+  static TypeConverter<BudgetPeriod, String> $converterperiod =
+      const EnumConverter(BudgetPeriod.values);
+  @override
+  bool get isStrict => true;
+}
+
+class BudgetRow extends DataClass implements Insertable<BudgetRow> {
+  final String householdId;
+  final String id;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+
+  /// Empty as long as there is one budget: no screen shows it.
+  final String name;
+  final BudgetMode mode;
+  final BudgetPeriod period;
+  final int startDay;
+  final String? scopeJurisdiction;
+  final String? planningRate;
+  final String? planningRateQuote;
+  final bool isActive;
+  const BudgetRow({
+    required this.householdId,
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.name,
+    required this.mode,
+    required this.period,
+    required this.startDay,
+    this.scopeJurisdiction,
+    this.planningRate,
+    this.planningRateQuote,
+    required this.isActive,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['household_id'] = Variable<String>(householdId);
+    map['id'] = Variable<String>(id);
+    {
+      map['created_at'] = Variable<int>(
+        $BudgetTableTable.$convertercreatedAt.toSql(createdAt),
+      );
+    }
+    {
+      map['updated_at'] = Variable<int>(
+        $BudgetTableTable.$converterupdatedAt.toSql(updatedAt),
+      );
+    }
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<int>(
+        $BudgetTableTable.$converterdeletedAtn.toSql(deletedAt),
+      );
+    }
+    map['name'] = Variable<String>(name);
+    {
+      map['mode'] = Variable<String>(
+        $BudgetTableTable.$convertermode.toSql(mode),
+      );
+    }
+    {
+      map['period'] = Variable<String>(
+        $BudgetTableTable.$converterperiod.toSql(period),
+      );
+    }
+    map['start_day'] = Variable<int>(startDay);
+    if (!nullToAbsent || scopeJurisdiction != null) {
+      map['scope_jurisdiction'] = Variable<String>(scopeJurisdiction);
+    }
+    if (!nullToAbsent || planningRate != null) {
+      map['planning_rate'] = Variable<String>(planningRate);
+    }
+    if (!nullToAbsent || planningRateQuote != null) {
+      map['planning_rate_quote'] = Variable<String>(planningRateQuote);
+    }
+    map['is_active'] = Variable<bool>(isActive);
+    return map;
+  }
+
+  BudgetTableCompanion toCompanion(bool nullToAbsent) {
+    return BudgetTableCompanion(
+      householdId: Value(householdId),
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      name: Value(name),
+      mode: Value(mode),
+      period: Value(period),
+      startDay: Value(startDay),
+      scopeJurisdiction: scopeJurisdiction == null && nullToAbsent
+          ? const Value.absent()
+          : Value(scopeJurisdiction),
+      planningRate: planningRate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(planningRate),
+      planningRateQuote: planningRateQuote == null && nullToAbsent
+          ? const Value.absent()
+          : Value(planningRateQuote),
+      isActive: Value(isActive),
+    );
+  }
+
+  factory BudgetRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BudgetRow(
+      householdId: serializer.fromJson<String>(json['householdId']),
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      name: serializer.fromJson<String>(json['name']),
+      mode: serializer.fromJson<BudgetMode>(json['mode']),
+      period: serializer.fromJson<BudgetPeriod>(json['period']),
+      startDay: serializer.fromJson<int>(json['startDay']),
+      scopeJurisdiction: serializer.fromJson<String?>(
+        json['scopeJurisdiction'],
+      ),
+      planningRate: serializer.fromJson<String?>(json['planningRate']),
+      planningRateQuote: serializer.fromJson<String?>(
+        json['planningRateQuote'],
+      ),
+      isActive: serializer.fromJson<bool>(json['isActive']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'householdId': serializer.toJson<String>(householdId),
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'name': serializer.toJson<String>(name),
+      'mode': serializer.toJson<BudgetMode>(mode),
+      'period': serializer.toJson<BudgetPeriod>(period),
+      'startDay': serializer.toJson<int>(startDay),
+      'scopeJurisdiction': serializer.toJson<String?>(scopeJurisdiction),
+      'planningRate': serializer.toJson<String?>(planningRate),
+      'planningRateQuote': serializer.toJson<String?>(planningRateQuote),
+      'isActive': serializer.toJson<bool>(isActive),
+    };
+  }
+
+  BudgetRow copyWith({
+    String? householdId,
+    String? id,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? name,
+    BudgetMode? mode,
+    BudgetPeriod? period,
+    int? startDay,
+    Value<String?> scopeJurisdiction = const Value.absent(),
+    Value<String?> planningRate = const Value.absent(),
+    Value<String?> planningRateQuote = const Value.absent(),
+    bool? isActive,
+  }) => BudgetRow(
+    householdId: householdId ?? this.householdId,
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    name: name ?? this.name,
+    mode: mode ?? this.mode,
+    period: period ?? this.period,
+    startDay: startDay ?? this.startDay,
+    scopeJurisdiction: scopeJurisdiction.present
+        ? scopeJurisdiction.value
+        : this.scopeJurisdiction,
+    planningRate: planningRate.present ? planningRate.value : this.planningRate,
+    planningRateQuote: planningRateQuote.present
+        ? planningRateQuote.value
+        : this.planningRateQuote,
+    isActive: isActive ?? this.isActive,
+  );
+  BudgetRow copyWithCompanion(BudgetTableCompanion data) {
+    return BudgetRow(
+      householdId: data.householdId.present
+          ? data.householdId.value
+          : this.householdId,
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      name: data.name.present ? data.name.value : this.name,
+      mode: data.mode.present ? data.mode.value : this.mode,
+      period: data.period.present ? data.period.value : this.period,
+      startDay: data.startDay.present ? data.startDay.value : this.startDay,
+      scopeJurisdiction: data.scopeJurisdiction.present
+          ? data.scopeJurisdiction.value
+          : this.scopeJurisdiction,
+      planningRate: data.planningRate.present
+          ? data.planningRate.value
+          : this.planningRate,
+      planningRateQuote: data.planningRateQuote.present
+          ? data.planningRateQuote.value
+          : this.planningRateQuote,
+      isActive: data.isActive.present ? data.isActive.value : this.isActive,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BudgetRow(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('name: $name, ')
+          ..write('mode: $mode, ')
+          ..write('period: $period, ')
+          ..write('startDay: $startDay, ')
+          ..write('scopeJurisdiction: $scopeJurisdiction, ')
+          ..write('planningRate: $planningRate, ')
+          ..write('planningRateQuote: $planningRateQuote, ')
+          ..write('isActive: $isActive')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    name,
+    mode,
+    period,
+    startDay,
+    scopeJurisdiction,
+    planningRate,
+    planningRateQuote,
+    isActive,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BudgetRow &&
+          other.householdId == this.householdId &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.name == this.name &&
+          other.mode == this.mode &&
+          other.period == this.period &&
+          other.startDay == this.startDay &&
+          other.scopeJurisdiction == this.scopeJurisdiction &&
+          other.planningRate == this.planningRate &&
+          other.planningRateQuote == this.planningRateQuote &&
+          other.isActive == this.isActive);
+}
+
+class BudgetTableCompanion extends UpdateCompanion<BudgetRow> {
+  final Value<String> householdId;
+  final Value<String> id;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> name;
+  final Value<BudgetMode> mode;
+  final Value<BudgetPeriod> period;
+  final Value<int> startDay;
+  final Value<String?> scopeJurisdiction;
+  final Value<String?> planningRate;
+  final Value<String?> planningRateQuote;
+  final Value<bool> isActive;
+  final Value<int> rowid;
+  const BudgetTableCompanion({
+    this.householdId = const Value.absent(),
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.name = const Value.absent(),
+    this.mode = const Value.absent(),
+    this.period = const Value.absent(),
+    this.startDay = const Value.absent(),
+    this.scopeJurisdiction = const Value.absent(),
+    this.planningRate = const Value.absent(),
+    this.planningRateQuote = const Value.absent(),
+    this.isActive = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  BudgetTableCompanion.insert({
+    required String householdId,
+    required String id,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String name,
+    required BudgetMode mode,
+    required BudgetPeriod period,
+    required int startDay,
+    this.scopeJurisdiction = const Value.absent(),
+    this.planningRate = const Value.absent(),
+    this.planningRateQuote = const Value.absent(),
+    required bool isActive,
+    this.rowid = const Value.absent(),
+  }) : householdId = Value(householdId),
+       id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       name = Value(name),
+       mode = Value(mode),
+       period = Value(period),
+       startDay = Value(startDay),
+       isActive = Value(isActive);
+  static Insertable<BudgetRow> custom({
+    Expression<String>? householdId,
+    Expression<String>? id,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? deletedAt,
+    Expression<String>? name,
+    Expression<String>? mode,
+    Expression<String>? period,
+    Expression<int>? startDay,
+    Expression<String>? scopeJurisdiction,
+    Expression<String>? planningRate,
+    Expression<String>? planningRateQuote,
+    Expression<bool>? isActive,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (householdId != null) 'household_id': householdId,
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (name != null) 'name': name,
+      if (mode != null) 'mode': mode,
+      if (period != null) 'period': period,
+      if (startDay != null) 'start_day': startDay,
+      if (scopeJurisdiction != null) 'scope_jurisdiction': scopeJurisdiction,
+      if (planningRate != null) 'planning_rate': planningRate,
+      if (planningRateQuote != null) 'planning_rate_quote': planningRateQuote,
+      if (isActive != null) 'is_active': isActive,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  BudgetTableCompanion copyWith({
+    Value<String>? householdId,
+    Value<String>? id,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? name,
+    Value<BudgetMode>? mode,
+    Value<BudgetPeriod>? period,
+    Value<int>? startDay,
+    Value<String?>? scopeJurisdiction,
+    Value<String?>? planningRate,
+    Value<String?>? planningRateQuote,
+    Value<bool>? isActive,
+    Value<int>? rowid,
+  }) {
+    return BudgetTableCompanion(
+      householdId: householdId ?? this.householdId,
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      name: name ?? this.name,
+      mode: mode ?? this.mode,
+      period: period ?? this.period,
+      startDay: startDay ?? this.startDay,
+      scopeJurisdiction: scopeJurisdiction ?? this.scopeJurisdiction,
+      planningRate: planningRate ?? this.planningRate,
+      planningRateQuote: planningRateQuote ?? this.planningRateQuote,
+      isActive: isActive ?? this.isActive,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (householdId.present) {
+      map['household_id'] = Variable<String>(householdId.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(
+        $BudgetTableTable.$convertercreatedAt.toSql(createdAt.value),
+      );
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(
+        $BudgetTableTable.$converterupdatedAt.toSql(updatedAt.value),
+      );
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(
+        $BudgetTableTable.$converterdeletedAtn.toSql(deletedAt.value),
+      );
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (mode.present) {
+      map['mode'] = Variable<String>(
+        $BudgetTableTable.$convertermode.toSql(mode.value),
+      );
+    }
+    if (period.present) {
+      map['period'] = Variable<String>(
+        $BudgetTableTable.$converterperiod.toSql(period.value),
+      );
+    }
+    if (startDay.present) {
+      map['start_day'] = Variable<int>(startDay.value);
+    }
+    if (scopeJurisdiction.present) {
+      map['scope_jurisdiction'] = Variable<String>(scopeJurisdiction.value);
+    }
+    if (planningRate.present) {
+      map['planning_rate'] = Variable<String>(planningRate.value);
+    }
+    if (planningRateQuote.present) {
+      map['planning_rate_quote'] = Variable<String>(planningRateQuote.value);
+    }
+    if (isActive.present) {
+      map['is_active'] = Variable<bool>(isActive.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BudgetTableCompanion(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('name: $name, ')
+          ..write('mode: $mode, ')
+          ..write('period: $period, ')
+          ..write('startDay: $startDay, ')
+          ..write('scopeJurisdiction: $scopeJurisdiction, ')
+          ..write('planningRate: $planningRate, ')
+          ..write('planningRateQuote: $planningRateQuote, ')
+          ..write('isActive: $isActive, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $BudgetLineTableTable extends BudgetLineTable
+    with TableInfo<$BudgetLineTableTable, BudgetLineRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BudgetLineTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _householdIdMeta = const VerificationMeta(
+    'householdId',
+  );
+  @override
+  late final GeneratedColumn<String> householdId = GeneratedColumn<String>(
+    'household_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES household (id)',
+    ),
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    check: () => isIdentifier(id),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> createdAt =
+      GeneratedColumn<int>(
+        'created_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($BudgetLineTableTable.$convertercreatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> updatedAt =
+      GeneratedColumn<int>(
+        'updated_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($BudgetLineTableTable.$converterupdatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime?, int> deletedAt =
+      GeneratedColumn<int>(
+        'deleted_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>($BudgetLineTableTable.$converterdeletedAtn);
+  static const VerificationMeta _budgetIdMeta = const VerificationMeta(
+    'budgetId',
+  );
+  @override
+  late final GeneratedColumn<String> budgetId = GeneratedColumn<String>(
+    'budget_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES budget (id)',
+    ),
+  );
+  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
+    'categoryId',
+  );
+  @override
+  late final GeneratedColumn<String> categoryId = GeneratedColumn<String>(
+    'category_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES category (id)',
+    ),
+  );
+  static const VerificationMeta _currencyMeta = const VerificationMeta(
+    'currency',
+  );
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES currency (code)',
+    ),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<LimitSpan, String> span =
+      GeneratedColumn<String>(
+        'span',
+        aliasedName,
+        false,
+        check: () => span.isIn(const ['period', 'year']),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<LimitSpan>($BudgetLineTableTable.$converterspan);
+  @override
+  late final GeneratedColumnWithTypeConverter<Day, String> effectiveFrom =
+      GeneratedColumn<String>(
+        'effective_from',
+        aliasedName,
+        false,
+        check: () => isDay(effectiveFrom),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<Day>($BudgetLineTableTable.$convertereffectiveFrom);
+  static const VerificationMeta _limitMinorMeta = const VerificationMeta(
+    'limitMinor',
+  );
+  @override
+  late final GeneratedColumn<int> limitMinor = GeneratedColumn<int>(
+    'limit_minor',
+    aliasedName,
+    true,
+    check: () => ComparableExpr(limitMinor).isBiggerThanValue(0),
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<CountBasis, String> countBasis =
+      GeneratedColumn<String>(
+        'count_basis',
+        aliasedName,
+        false,
+        check: () =>
+            countBasis.isIn(const ['account_amount', 'original_amount']),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<CountBasis>($BudgetLineTableTable.$convertercountBasis);
+  @override
+  late final GeneratedColumnWithTypeConverter<CarryOver, String>
+  rolloverPolicy = GeneratedColumn<String>(
+    'rollover_policy',
+    aliasedName,
+    false,
+    check: () =>
+        rolloverPolicy.isIn(const ['none', 'carry_surplus', 'carry_both']),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  ).withConverter<CarryOver>($BudgetLineTableTable.$converterrolloverPolicy);
+  @override
+  late final GeneratedColumnWithTypeConverter<LimitOrigin, String> origin =
+      GeneratedColumn<String>(
+        'origin',
+        aliasedName,
+        false,
+        check: () => origin.isIn(const ['user', 'proposed']),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<LimitOrigin>($BudgetLineTableTable.$converterorigin);
+  @override
+  List<GeneratedColumn> get $columns => [
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    budgetId,
+    categoryId,
+    currency,
+    span,
+    effectiveFrom,
+    limitMinor,
+    countBasis,
+    rolloverPolicy,
+    origin,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'budget_line';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<BudgetLineRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('household_id')) {
+      context.handle(
+        _householdIdMeta,
+        householdId.isAcceptableOrUnknown(
+          data['household_id']!,
+          _householdIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_householdIdMeta);
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('budget_id')) {
+      context.handle(
+        _budgetIdMeta,
+        budgetId.isAcceptableOrUnknown(data['budget_id']!, _budgetIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_budgetIdMeta);
+    }
+    if (data.containsKey('category_id')) {
+      context.handle(
+        _categoryIdMeta,
+        categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_categoryIdMeta);
+    }
+    if (data.containsKey('currency')) {
+      context.handle(
+        _currencyMeta,
+        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_currencyMeta);
+    }
+    if (data.containsKey('limit_minor')) {
+      context.handle(
+        _limitMinorMeta,
+        limitMinor.isAcceptableOrUnknown(data['limit_minor']!, _limitMinorMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {budgetId, categoryId, currency, span, effectiveFrom},
+  ];
+  @override
+  BudgetLineRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BudgetLineRow(
+      householdId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}household_id'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: $BudgetLineTableTable.$convertercreatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}created_at'],
+        )!,
+      ),
+      updatedAt: $BudgetLineTableTable.$converterupdatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}updated_at'],
+        )!,
+      ),
+      deletedAt: $BudgetLineTableTable.$converterdeletedAtn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}deleted_at'],
+        ),
+      ),
+      budgetId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}budget_id'],
+      )!,
+      categoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category_id'],
+      )!,
+      currency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency'],
+      )!,
+      span: $BudgetLineTableTable.$converterspan.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}span'],
+        )!,
+      ),
+      effectiveFrom: $BudgetLineTableTable.$convertereffectiveFrom.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}effective_from'],
+        )!,
+      ),
+      limitMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}limit_minor'],
+      ),
+      countBasis: $BudgetLineTableTable.$convertercountBasis.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}count_basis'],
+        )!,
+      ),
+      rolloverPolicy: $BudgetLineTableTable.$converterrolloverPolicy.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}rollover_policy'],
+        )!,
+      ),
+      origin: $BudgetLineTableTable.$converterorigin.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}origin'],
+        )!,
+      ),
+    );
+  }
+
+  @override
+  $BudgetLineTableTable createAlias(String alias) {
+    return $BudgetLineTableTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $convertercreatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterupdatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterdeletedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime?, int?> $converterdeletedAtn =
+      NullAwareTypeConverter.wrap($converterdeletedAt);
+  static TypeConverter<LimitSpan, String> $converterspan = const EnumConverter(
+    LimitSpan.values,
+  );
+  static TypeConverter<Day, String> $convertereffectiveFrom =
+      const DayConverter();
+  static TypeConverter<CountBasis, String> $convertercountBasis =
+      const EnumConverter(CountBasis.values);
+  static TypeConverter<CarryOver, String> $converterrolloverPolicy =
+      const EnumConverter(CarryOver.values);
+  static TypeConverter<LimitOrigin, String> $converterorigin =
+      const EnumConverter(LimitOrigin.values);
+  @override
+  bool get isStrict => true;
+}
+
+class BudgetLineRow extends DataClass implements Insertable<BudgetLineRow> {
+  final String householdId;
+  final String id;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String budgetId;
+  final String categoryId;
+  final String currency;
+  final LimitSpan span;
+  final Day effectiveFrom;
+
+  /// Null when the line has no limit from that day on.
+  final int? limitMinor;
+  final CountBasis countBasis;
+  final CarryOver rolloverPolicy;
+  final LimitOrigin origin;
+  const BudgetLineRow({
+    required this.householdId,
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.budgetId,
+    required this.categoryId,
+    required this.currency,
+    required this.span,
+    required this.effectiveFrom,
+    this.limitMinor,
+    required this.countBasis,
+    required this.rolloverPolicy,
+    required this.origin,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['household_id'] = Variable<String>(householdId);
+    map['id'] = Variable<String>(id);
+    {
+      map['created_at'] = Variable<int>(
+        $BudgetLineTableTable.$convertercreatedAt.toSql(createdAt),
+      );
+    }
+    {
+      map['updated_at'] = Variable<int>(
+        $BudgetLineTableTable.$converterupdatedAt.toSql(updatedAt),
+      );
+    }
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<int>(
+        $BudgetLineTableTable.$converterdeletedAtn.toSql(deletedAt),
+      );
+    }
+    map['budget_id'] = Variable<String>(budgetId);
+    map['category_id'] = Variable<String>(categoryId);
+    map['currency'] = Variable<String>(currency);
+    {
+      map['span'] = Variable<String>(
+        $BudgetLineTableTable.$converterspan.toSql(span),
+      );
+    }
+    {
+      map['effective_from'] = Variable<String>(
+        $BudgetLineTableTable.$convertereffectiveFrom.toSql(effectiveFrom),
+      );
+    }
+    if (!nullToAbsent || limitMinor != null) {
+      map['limit_minor'] = Variable<int>(limitMinor);
+    }
+    {
+      map['count_basis'] = Variable<String>(
+        $BudgetLineTableTable.$convertercountBasis.toSql(countBasis),
+      );
+    }
+    {
+      map['rollover_policy'] = Variable<String>(
+        $BudgetLineTableTable.$converterrolloverPolicy.toSql(rolloverPolicy),
+      );
+    }
+    {
+      map['origin'] = Variable<String>(
+        $BudgetLineTableTable.$converterorigin.toSql(origin),
+      );
+    }
+    return map;
+  }
+
+  BudgetLineTableCompanion toCompanion(bool nullToAbsent) {
+    return BudgetLineTableCompanion(
+      householdId: Value(householdId),
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      budgetId: Value(budgetId),
+      categoryId: Value(categoryId),
+      currency: Value(currency),
+      span: Value(span),
+      effectiveFrom: Value(effectiveFrom),
+      limitMinor: limitMinor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(limitMinor),
+      countBasis: Value(countBasis),
+      rolloverPolicy: Value(rolloverPolicy),
+      origin: Value(origin),
+    );
+  }
+
+  factory BudgetLineRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BudgetLineRow(
+      householdId: serializer.fromJson<String>(json['householdId']),
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      budgetId: serializer.fromJson<String>(json['budgetId']),
+      categoryId: serializer.fromJson<String>(json['categoryId']),
+      currency: serializer.fromJson<String>(json['currency']),
+      span: serializer.fromJson<LimitSpan>(json['span']),
+      effectiveFrom: serializer.fromJson<Day>(json['effectiveFrom']),
+      limitMinor: serializer.fromJson<int?>(json['limitMinor']),
+      countBasis: serializer.fromJson<CountBasis>(json['countBasis']),
+      rolloverPolicy: serializer.fromJson<CarryOver>(json['rolloverPolicy']),
+      origin: serializer.fromJson<LimitOrigin>(json['origin']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'householdId': serializer.toJson<String>(householdId),
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'budgetId': serializer.toJson<String>(budgetId),
+      'categoryId': serializer.toJson<String>(categoryId),
+      'currency': serializer.toJson<String>(currency),
+      'span': serializer.toJson<LimitSpan>(span),
+      'effectiveFrom': serializer.toJson<Day>(effectiveFrom),
+      'limitMinor': serializer.toJson<int?>(limitMinor),
+      'countBasis': serializer.toJson<CountBasis>(countBasis),
+      'rolloverPolicy': serializer.toJson<CarryOver>(rolloverPolicy),
+      'origin': serializer.toJson<LimitOrigin>(origin),
+    };
+  }
+
+  BudgetLineRow copyWith({
+    String? householdId,
+    String? id,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? budgetId,
+    String? categoryId,
+    String? currency,
+    LimitSpan? span,
+    Day? effectiveFrom,
+    Value<int?> limitMinor = const Value.absent(),
+    CountBasis? countBasis,
+    CarryOver? rolloverPolicy,
+    LimitOrigin? origin,
+  }) => BudgetLineRow(
+    householdId: householdId ?? this.householdId,
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    budgetId: budgetId ?? this.budgetId,
+    categoryId: categoryId ?? this.categoryId,
+    currency: currency ?? this.currency,
+    span: span ?? this.span,
+    effectiveFrom: effectiveFrom ?? this.effectiveFrom,
+    limitMinor: limitMinor.present ? limitMinor.value : this.limitMinor,
+    countBasis: countBasis ?? this.countBasis,
+    rolloverPolicy: rolloverPolicy ?? this.rolloverPolicy,
+    origin: origin ?? this.origin,
+  );
+  BudgetLineRow copyWithCompanion(BudgetLineTableCompanion data) {
+    return BudgetLineRow(
+      householdId: data.householdId.present
+          ? data.householdId.value
+          : this.householdId,
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      budgetId: data.budgetId.present ? data.budgetId.value : this.budgetId,
+      categoryId: data.categoryId.present
+          ? data.categoryId.value
+          : this.categoryId,
+      currency: data.currency.present ? data.currency.value : this.currency,
+      span: data.span.present ? data.span.value : this.span,
+      effectiveFrom: data.effectiveFrom.present
+          ? data.effectiveFrom.value
+          : this.effectiveFrom,
+      limitMinor: data.limitMinor.present
+          ? data.limitMinor.value
+          : this.limitMinor,
+      countBasis: data.countBasis.present
+          ? data.countBasis.value
+          : this.countBasis,
+      rolloverPolicy: data.rolloverPolicy.present
+          ? data.rolloverPolicy.value
+          : this.rolloverPolicy,
+      origin: data.origin.present ? data.origin.value : this.origin,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BudgetLineRow(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('budgetId: $budgetId, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('currency: $currency, ')
+          ..write('span: $span, ')
+          ..write('effectiveFrom: $effectiveFrom, ')
+          ..write('limitMinor: $limitMinor, ')
+          ..write('countBasis: $countBasis, ')
+          ..write('rolloverPolicy: $rolloverPolicy, ')
+          ..write('origin: $origin')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    budgetId,
+    categoryId,
+    currency,
+    span,
+    effectiveFrom,
+    limitMinor,
+    countBasis,
+    rolloverPolicy,
+    origin,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BudgetLineRow &&
+          other.householdId == this.householdId &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.budgetId == this.budgetId &&
+          other.categoryId == this.categoryId &&
+          other.currency == this.currency &&
+          other.span == this.span &&
+          other.effectiveFrom == this.effectiveFrom &&
+          other.limitMinor == this.limitMinor &&
+          other.countBasis == this.countBasis &&
+          other.rolloverPolicy == this.rolloverPolicy &&
+          other.origin == this.origin);
+}
+
+class BudgetLineTableCompanion extends UpdateCompanion<BudgetLineRow> {
+  final Value<String> householdId;
+  final Value<String> id;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> budgetId;
+  final Value<String> categoryId;
+  final Value<String> currency;
+  final Value<LimitSpan> span;
+  final Value<Day> effectiveFrom;
+  final Value<int?> limitMinor;
+  final Value<CountBasis> countBasis;
+  final Value<CarryOver> rolloverPolicy;
+  final Value<LimitOrigin> origin;
+  final Value<int> rowid;
+  const BudgetLineTableCompanion({
+    this.householdId = const Value.absent(),
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.budgetId = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.currency = const Value.absent(),
+    this.span = const Value.absent(),
+    this.effectiveFrom = const Value.absent(),
+    this.limitMinor = const Value.absent(),
+    this.countBasis = const Value.absent(),
+    this.rolloverPolicy = const Value.absent(),
+    this.origin = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  BudgetLineTableCompanion.insert({
+    required String householdId,
+    required String id,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String budgetId,
+    required String categoryId,
+    required String currency,
+    required LimitSpan span,
+    required Day effectiveFrom,
+    this.limitMinor = const Value.absent(),
+    required CountBasis countBasis,
+    required CarryOver rolloverPolicy,
+    required LimitOrigin origin,
+    this.rowid = const Value.absent(),
+  }) : householdId = Value(householdId),
+       id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       budgetId = Value(budgetId),
+       categoryId = Value(categoryId),
+       currency = Value(currency),
+       span = Value(span),
+       effectiveFrom = Value(effectiveFrom),
+       countBasis = Value(countBasis),
+       rolloverPolicy = Value(rolloverPolicy),
+       origin = Value(origin);
+  static Insertable<BudgetLineRow> custom({
+    Expression<String>? householdId,
+    Expression<String>? id,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? deletedAt,
+    Expression<String>? budgetId,
+    Expression<String>? categoryId,
+    Expression<String>? currency,
+    Expression<String>? span,
+    Expression<String>? effectiveFrom,
+    Expression<int>? limitMinor,
+    Expression<String>? countBasis,
+    Expression<String>? rolloverPolicy,
+    Expression<String>? origin,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (householdId != null) 'household_id': householdId,
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (budgetId != null) 'budget_id': budgetId,
+      if (categoryId != null) 'category_id': categoryId,
+      if (currency != null) 'currency': currency,
+      if (span != null) 'span': span,
+      if (effectiveFrom != null) 'effective_from': effectiveFrom,
+      if (limitMinor != null) 'limit_minor': limitMinor,
+      if (countBasis != null) 'count_basis': countBasis,
+      if (rolloverPolicy != null) 'rollover_policy': rolloverPolicy,
+      if (origin != null) 'origin': origin,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  BudgetLineTableCompanion copyWith({
+    Value<String>? householdId,
+    Value<String>? id,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? budgetId,
+    Value<String>? categoryId,
+    Value<String>? currency,
+    Value<LimitSpan>? span,
+    Value<Day>? effectiveFrom,
+    Value<int?>? limitMinor,
+    Value<CountBasis>? countBasis,
+    Value<CarryOver>? rolloverPolicy,
+    Value<LimitOrigin>? origin,
+    Value<int>? rowid,
+  }) {
+    return BudgetLineTableCompanion(
+      householdId: householdId ?? this.householdId,
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      budgetId: budgetId ?? this.budgetId,
+      categoryId: categoryId ?? this.categoryId,
+      currency: currency ?? this.currency,
+      span: span ?? this.span,
+      effectiveFrom: effectiveFrom ?? this.effectiveFrom,
+      limitMinor: limitMinor ?? this.limitMinor,
+      countBasis: countBasis ?? this.countBasis,
+      rolloverPolicy: rolloverPolicy ?? this.rolloverPolicy,
+      origin: origin ?? this.origin,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (householdId.present) {
+      map['household_id'] = Variable<String>(householdId.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(
+        $BudgetLineTableTable.$convertercreatedAt.toSql(createdAt.value),
+      );
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(
+        $BudgetLineTableTable.$converterupdatedAt.toSql(updatedAt.value),
+      );
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(
+        $BudgetLineTableTable.$converterdeletedAtn.toSql(deletedAt.value),
+      );
+    }
+    if (budgetId.present) {
+      map['budget_id'] = Variable<String>(budgetId.value);
+    }
+    if (categoryId.present) {
+      map['category_id'] = Variable<String>(categoryId.value);
+    }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
+    }
+    if (span.present) {
+      map['span'] = Variable<String>(
+        $BudgetLineTableTable.$converterspan.toSql(span.value),
+      );
+    }
+    if (effectiveFrom.present) {
+      map['effective_from'] = Variable<String>(
+        $BudgetLineTableTable.$convertereffectiveFrom.toSql(
+          effectiveFrom.value,
+        ),
+      );
+    }
+    if (limitMinor.present) {
+      map['limit_minor'] = Variable<int>(limitMinor.value);
+    }
+    if (countBasis.present) {
+      map['count_basis'] = Variable<String>(
+        $BudgetLineTableTable.$convertercountBasis.toSql(countBasis.value),
+      );
+    }
+    if (rolloverPolicy.present) {
+      map['rollover_policy'] = Variable<String>(
+        $BudgetLineTableTable.$converterrolloverPolicy.toSql(
+          rolloverPolicy.value,
+        ),
+      );
+    }
+    if (origin.present) {
+      map['origin'] = Variable<String>(
+        $BudgetLineTableTable.$converterorigin.toSql(origin.value),
+      );
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BudgetLineTableCompanion(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('budgetId: $budgetId, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('currency: $currency, ')
+          ..write('span: $span, ')
+          ..write('effectiveFrom: $effectiveFrom, ')
+          ..write('limitMinor: $limitMinor, ')
+          ..write('countBasis: $countBasis, ')
+          ..write('rolloverPolicy: $rolloverPolicy, ')
+          ..write('origin: $origin, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$StoreDatabase extends GeneratedDatabase {
   _$StoreDatabase(QueryExecutor e) : super(e);
   late final $CurrencyTableTable currencyTable = $CurrencyTableTable(this);
@@ -16800,6 +18461,10 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
     this,
   );
   late final $ImportMergeTableTable importMergeTable = $ImportMergeTableTable(
+    this,
+  );
+  late final $BudgetTableTable budgetTable = $BudgetTableTable(this);
+  late final $BudgetLineTableTable budgetLineTable = $BudgetLineTableTable(
     this,
   );
   late final Index accountOrder = Index(
@@ -16901,6 +18566,8 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
     importProfileTable,
     importBatchTable,
     importMergeTable,
+    budgetTable,
+    budgetLineTable,
     accountOrder,
     payeeAliasPattern,
     transactionAccountDate,

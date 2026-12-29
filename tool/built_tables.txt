@@ -21,3 +21,5 @@ fx_rate
 import_profile
 import_batch
 import_merge
+budget
+budget_line

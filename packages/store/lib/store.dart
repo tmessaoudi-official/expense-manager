@@ -9,6 +9,7 @@ export 'src/opening/key_vault.dart';
 export 'src/opening/open_store.dart';
 export 'src/repositories/account_repository.dart';
 export 'src/repositories/backup_repository.dart';
+export 'src/repositories/budget_repository.dart' hide BudgetsRead;
 export 'src/repositories/category_repository.dart'
     hide insertStartingCategories;
 export 'src/repositories/count_repository.dart';

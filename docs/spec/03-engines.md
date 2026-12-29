@@ -567,15 +567,19 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      whose transaction date is in the period, counted in the line's currency only: by the account amount when
      `count_basis = account_amount` and the account is in that currency, or by the original amount when
      `count_basis = original_amount` and the purchase was in that currency. Refunds reduce `spent`, and so does what was
-     paid back, on the day of the purchase (`LED-011`). Occasional expenses are in it unless the user switched them off.
-  3. Transfers and conversion costs are never in `spent`.
-  4. `remaining = limit + carried − spent`, where `carried` follows `rollover_policy`.
+     paid back, on the day of the purchase (`LED-011`): from an original amount it is taken in proportion. Occasional
+     expenses are in it unless the user switched them off. Nothing after today is in it.
+  3. Transfers, and the conversion cost that `ENG-003` works out, are never in `spent`. A fee that was booked is an expense
+     of its own category.
+  4. `remaining = limit + carried − spent`. What a period leaves goes to the next one as the `rollover_policy` in force in
+     that next one says, from the first period of the line on. A period without a limit leaves nothing.
   5. Daily rate: with at least 3 earlier complete periods of history, `rate = f × (spent ÷ days elapsed) + (1 − f) ×
-     typical daily spend of earlier periods`, where `f` is the elapsed share of the period. With less history,
-     `rate = spent ÷ days elapsed`.
+     typical daily spend of earlier periods`, where `f` is the elapsed share of the period, today included. Typical is the
+     median of the last three (`ENG-016` rule 1); one that began before the first entry of the ledger is not complete.
+     With less history, `rate = spent ÷ days elapsed`. A rate below zero counts as zero.
   6. `projected = spent + rate × days left`. Run-out date = today + floor(remaining ÷ rate) when that falls
      before the period ends.
-  7. State: `over` when spent exceeds the limit; `runs out` when a run-out date exists at least 3 days before
+  7. State: `over` when `remaining` is below zero; `runs out` when a run-out date exists at least 3 days before
      the period ends; otherwise `on track`.
   8. No pace state other than `over` is reported before a quarter of the period has passed.
   9. A change of state is shown inside the app, once per line, per period, per change. Going back to

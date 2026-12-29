@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:engines/engines.dart';
 import 'package:store/src/change.dart';
 import 'package:store/src/database.dart';
+import 'package:store/src/repositories/budget_repository.dart';
 import 'package:store/src/whole_json.dart';
 
 /// A category or a group of them (`LED-003`).
@@ -261,6 +262,7 @@ final class CategoryRepository {
         ),
       );
     }
+    await _db.moveLimits(from: from, into: into, change: change);
     await _change(
       from,
       CategoryTableCompanion(

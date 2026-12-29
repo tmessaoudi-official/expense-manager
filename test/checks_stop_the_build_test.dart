@@ -45,7 +45,7 @@ const _expected = {
     'payee_alias has no index',
     'transaction_tag may hold',
     'member is not strict',
-    'budget is in tool/built_tables.txt',
+    'goal is in tool/built_tables.txt',
   ],
   'check_texts': [
     'app_localizations_fr.dart is older',
@@ -152,7 +152,7 @@ void main() {
     add('app/android/gradle/wrapper/gradle-wrapper.jar', 'x');
     write('app/android/app/build.gradle', '');
     write('tool/releve.txt', '12/12/2026;SALAIRE;1000,00');
-    add('tool/built_tables.txt', 'budget');
+    add('tool/built_tables.txt', 'goal');
     const schemas = 'packages/store/drift_schemas/drift_schema_v';
     var newest = 1;
     while (at('$schemas${newest + 1}.json').existsSync()) {

@@ -48,6 +48,15 @@ void main() {
     tables: {...rows.tables, table: utf8.encode(lines)},
   );
 
+  /// The tables that a [version] had, with the rows of now.
+  LedgerRows at(int version, LedgerRows rows) => (
+    version: version,
+    tables: {
+      for (final table in BackupRepository.carriedAt(version))
+        table: rows.tables[table]!,
+    },
+  );
+
   String lines(LedgerRows rows, String table) =>
       utf8.decode(rows.tables[table]!);
 
@@ -100,43 +109,46 @@ void main() {
   });
 
   // Each row takes the same way in a file as it does on a phone.
-  for (final spaced in [false, true]) {
-    test('what version 5 wrote ${spaced ? 'with spaces ' : ''}comes back as '
-        'its migration leaves it', () async {
-      final old = sqlite3.openInMemory();
-      creation(exportedSchemas()[5]!).forEach(old.execute);
-      old
-        ..execute(File('test/ledgers/v5.sql').readAsStringSync())
-        ..execute("UPDATE setting SET key = 'language'");
-      addLinksOfFive(old);
-      old.userVersion = 5;
-      final held = readRows(old);
-      const pretty = JsonEncoder.withIndent(' ');
-      final rows = (
-        version: 5,
-        tables: {
-          for (final table in BackupRepository.carried)
-            table: utf8.encode(
-              [
-                for (final row in held[table]!)
-                  if (spaced)
-                    '${pretty.convert(row).replaceAll('\n', ' ')}\n'
-                  else
-                    '${jsonEncode(row)}\n',
-              ].join(),
-            ),
-        },
-      );
-      final migrated = StoreDatabase(NativeDatabase.opened(old));
-      addTearDown(migrated.close);
-      final other = await empty();
-      await Store(other).backup.fill(rows);
-      expect(await all(other), await all(migrated));
-      expect(
-        lines(await out(), 'transaction'),
-        contains('"repays_transaction_id":"'),
-      );
-    });
+  for (final (version, spaced) in [(5, false), (5, true), (6, false)]) {
+    test(
+      'what version $version wrote ${spaced ? 'with spaces ' : ''}comes back '
+      'as its migration leaves it',
+      () async {
+        final old = sqlite3.openInMemory();
+        creation(exportedSchemas()[version]!).forEach(old.execute);
+        old
+          ..execute(File('test/ledgers/v$version.sql').readAsStringSync())
+          ..execute("UPDATE setting SET key = 'language'");
+        if (version == 5) addLinksOfFive(old);
+        old.userVersion = version;
+        final held = readRows(old);
+        const pretty = JsonEncoder.withIndent(' ');
+        final rows = (
+          version: version,
+          tables: {
+            for (final table in BackupRepository.carriedAt(version))
+              table: utf8.encode(
+                [
+                  for (final row in held[table]!)
+                    if (spaced)
+                      '${pretty.convert(row).replaceAll('\n', ' ')}\n'
+                    else
+                      '${jsonEncode(row)}\n',
+                ].join(),
+              ),
+          },
+        );
+        final migrated = StoreDatabase(NativeDatabase.opened(old));
+        addTearDown(migrated.close);
+        final other = await empty();
+        await Store(other).backup.fill(rows);
+        expect(await all(other), await all(migrated));
+        expect(
+          lines(await out(), 'transaction'),
+          contains('"repays_transaction_id":"'),
+        );
+      },
+    );
   }
 
   // No check of the database sees a column that is there no more.
@@ -152,7 +164,7 @@ void main() {
       LedgerRows five(String named) => (
         version: 5,
         tables: having(
-          rows,
+          at(5, rows),
           'transaction',
           [
             for (final (index, line) in sixes.indexed)
@@ -178,7 +190,7 @@ void main() {
     final rows = await out();
     final other = await empty();
     await expectLater(
-      Store(other).backup.fill((version: 5, tables: rows.tables)),
+      Store(other).backup.fill(at(5, rows)),
       refused(LoadProblem.damaged, 'transaction'),
     );
   });
@@ -233,6 +245,7 @@ void main() {
       SettingKey.language,
       SettingKey.accountsCombined,
       SettingKey.occasionalOut,
+      SettingKey.budgetsOccasionalOut,
       SettingKey.lastAccount,
       SettingKey.lastCurrency,
     });
@@ -335,6 +348,15 @@ void main() {
         tables: {...rows.tables}..remove('tag'),
       ), refused(LoadProblem.damaged));
       await fails(having(rows, 'currency', ''), refused(LoadProblem.damaged));
+      // The limits of the budgets are never lost without a word.
+      await fails((
+        version: rows.version,
+        tables: at(6, rows).tables,
+      ), refused(LoadProblem.damaged));
+      await fails((
+        version: 6,
+        tables: rows.tables,
+      ), refused(LoadProblem.damaged));
     });
 
     for (final (what, table, change) in [

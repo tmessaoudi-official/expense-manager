@@ -56,3 +56,26 @@ enum FxSource { statement, network, reference, derived, user }
 enum AliasMatch { exact, prefix, contains }
 
 enum AliasOrigin { user, learned }
+
+/// Limits by category, or every unit of income put in an envelope (`BUD-007`,
+/// later).
+enum BudgetMode { limits, envelope }
+
+/// How long a period of a budget is (`BUD-002`). From payday to payday comes
+/// with the income that repeats.
+enum BudgetPeriod { monthly, weekly, payCycle, custom }
+
+/// Whether a limit is for each period of the budget, or for a calendar year
+/// (`BUD-008`).
+enum LimitSpan { period, year }
+
+/// What fills a limit (`ENG-011` rule 2): what left the accounts of its
+/// currency, or every purchase whose price was in it, whatever the account.
+enum CountBasis { accountAmount, originalAmount }
+
+/// What of a period goes into the next one (`BUD-004`): nothing, what was not
+/// spent, or that and what was spent too much.
+enum CarryOver { none, carrySurplus, carryBoth }
+
+/// Who thought of a limit.
+enum LimitOrigin { user, proposed }

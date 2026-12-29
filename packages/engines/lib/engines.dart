@@ -22,6 +22,8 @@ export 'src/imports/source_file.dart';
 export 'src/imports/statement_layout.dart';
 export 'src/imports/statement_reader.dart';
 export 'src/ledger/balances.dart';
+export 'src/ledger/budget.dart';
+export 'src/ledger/budget_line.dart';
 export 'src/ledger/country.dart';
 export 'src/ledger/entry.dart';
 export 'src/ledger/entry_filter.dart';

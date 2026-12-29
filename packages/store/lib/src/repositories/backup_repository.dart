@@ -57,7 +57,17 @@ final class BackupRepository {
     'household', 'member', 'setting', 'pocket_setting', 'account', 'category',
     'payee', 'payee_alias', 'transaction', 'transaction_split', 'tag',
     'transaction_tag', 'conversion', 'cash_count', 'fx_rate',
-    'import_profile', 'import_batch', 'import_merge', //
+    'import_profile', 'import_batch', 'import_merge', 'budget',
+    'budget_line', //
+  };
+
+  /// The version that brought a table, when backups are older than it is.
+  static const Map<String, int> _since = {'budget': 7, 'budget_line': 7};
+
+  /// The tables that a backup of a [version] has.
+  static Set<String> carriedAt(int version) => {
+    for (final table in carried)
+      if ((_since[table] ?? oldestVersion) <= version) table,
   };
 
   /// Those the app fills by itself.
@@ -105,7 +115,8 @@ final class BackupRepository {
       throw const RowsRefused(LoadProblem.damaged);
     }
     final names = rows.tables.keys.toSet();
-    if (names.length != carried.length || !names.containsAll(carried)) {
+    final expected = carriedAt(rows.version);
+    if (names.length != expected.length || !names.containsAll(expected)) {
       throw const RowsRefused(LoadProblem.damaged);
     }
     final steps = [
@@ -119,7 +130,10 @@ final class BackupRepository {
       // A row may come before the one it points to.
       await _db.customStatement('PRAGMA defer_foreign_keys = ON');
       for (final table in _tables) {
-        await _load(table, rows.tables[table.actualTableName]!, steps);
+        // One that is younger than the backup stays empty.
+        if (rows.tables[table.actualTableName] case final lines?) {
+          await _load(table, lines, steps);
+        }
       }
       // The check below no longer sees what a step took out of the rows.
       if (!steps.every((step) => step.isWhole())) {
@@ -170,7 +184,11 @@ final class BackupRepository {
 
   /// What brings the rows of version `n` to version `n + 1`, by `n`: the same
   /// as the step of the database, on rows that never were in one.
-  static final Map<int, _Step Function(LedgerRows)> _steps = {5: _fromFive};
+  static final Map<int, _Step Function(LedgerRows)> _steps = {
+    5: _fromFive,
+    // Two new tables, and nothing else.
+    6: (_) => (row: (_, row) => row, isWhole: () => true),
+  };
 
   /// A purchase named its one repayment. Now the repayment names the purchase.
   static _Step _fromFive(LedgerRows rows) {

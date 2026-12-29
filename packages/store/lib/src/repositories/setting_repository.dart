@@ -10,6 +10,9 @@ enum SettingKey {
   /// Whether the results of the months are first shown without the occasional
   /// expenses (`LED-013`).
   occasionalOut('reports.without_occasional', travels: true),
+
+  /// The same for the budgets.
+  budgetsOccasionalOut('budgets.without_occasional', travels: true),
   lastAccount('entry.account', travels: true),
   lastCurrency('entry.currency', travels: true),
 

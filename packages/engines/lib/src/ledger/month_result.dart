@@ -6,13 +6,20 @@ import 'package:engines/src/time/day.dart';
 import 'package:engines/src/time/month.dart';
 
 /// One part of an entry, below zero when the money left. It has no kind without
-/// a category.
-typedef MonthPart = ({Money amount, CategoryKind? kind});
+/// a category. The original is in the currency of the price, when that is
+/// another one and the part has its own.
+typedef MonthPart = ({
+  Money amount,
+  CategoryKind? kind,
+  String? categoryId,
+  Money? original,
+});
 
 /// What came back for a purchase (`LED-011`): the last repayment whose worth is
-/// known, and those that lower nothing for want of a rate.
+/// known, and those that lower nothing for want of a rate. There is no sum
+/// while the purchase itself waits for one.
 typedef Repayments = ({
-  CameBack sum,
+  CameBack? sum,
   ({String id, Day day})? last,
   List<String> withoutRate,
 });
@@ -28,6 +35,7 @@ final class MonthEntry {
     this.isKnown = true,
     this.isEstimated = false,
     this.isOccasional = false,
+    this.original,
     this.repaid,
     this.backOn = const [],
   });
@@ -43,6 +51,9 @@ final class MonthEntry {
 
   /// The user called this expense occasional (`LED-013`).
   final bool isOccasional;
+
+  /// All of it in the currency of the price, when that is another one.
+  final Money? original;
 
   /// Null when nothing came back.
   final Repayments? repaid;
@@ -267,7 +278,7 @@ Map<(Month, String), MonthResult> monthResults(
     // What came back beyond the purchase is money in, on the day of the last
     // of it.
     if (entry.repaid
-        case (:final sum, last: (:final id, :final day), withoutRate: _)
+        case (:final sum?, last: (:final id, :final day), withoutRate: _)
         when !sum.beyond.isZero) {
       on(day, entry.currency)?.addBeyond(sum, id);
     }
@@ -302,11 +313,12 @@ final class _Sums {
   void add(MonthEntry entry) {
     addUnknown(entry);
     if (!entry.isKnown) return;
-    final repaid = entry.repaid;
+    final repaid = entry.repaid?.sum;
     final paid = [for (final part in entry.parts) part.amount];
-    final cost = repaid == null ? paid : lessBack(paid, repaid.sum.back);
+    final cost = repaid == null ? paid : lessBack(paid, repaid.back);
     var isCounted = false;
-    for (final (index, (:amount, :kind)) in entry.parts.indexed) {
+    for (final (index, part) in entry.parts.indexed) {
+      final MonthPart(:amount, :kind) = part;
       switch (kind ??
           (amount.isNegative ? CategoryKind.expense : CategoryKind.income)) {
         case CategoryKind.income:
@@ -326,8 +338,7 @@ final class _Sums {
       }
       isCounted = true;
     }
-    if (isCounted &&
-        (entry.isEstimated || (repaid?.sum.isEstimated ?? false))) {
+    if (isCounted && (entry.isEstimated || (repaid?.isEstimated ?? false))) {
       _estimated.add(entry.id);
     }
   }

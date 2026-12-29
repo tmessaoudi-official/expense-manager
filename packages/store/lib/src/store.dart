@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' show TableUpdate;
 import 'package:store/src/database.dart';
 import 'package:store/src/repositories/account_repository.dart';
 import 'package:store/src/repositories/backup_repository.dart';
+import 'package:store/src/repositories/budget_repository.dart';
 import 'package:store/src/repositories/category_repository.dart';
 import 'package:store/src/repositories/count_repository.dart';
 import 'package:store/src/repositories/entry_repository.dart';
@@ -35,6 +36,7 @@ final class Store {
   late final EntryRepository entries = EntryRepository(_db);
   late final RepaymentRepository repayments = RepaymentRepository(_db);
   late final MonthRepository months = MonthRepository(_db);
+  late final BudgetRepository budgets = BudgetRepository(_db);
   late final ImportRepository imports = ImportRepository(_db);
   late final ImportProfileRepository profiles = ImportProfileRepository(_db);
   late final RateRepository rates = RateRepository(_db);

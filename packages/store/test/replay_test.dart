@@ -18,8 +18,8 @@ import 'ledger.dart';
 const _operations = 300;
 
 /// How many kinds of things a history can meet: what is done, what becomes of
-/// it, and what is said of repayments.
-const int _kinds = 14 + 29 + 8;
+/// it, what is said of repayments, and what becomes of a limit.
+const int _kinds = 14 + 29 + 8 + 9;
 
 /// The last meets the undo of the first of two imports on one entry, and the
 /// first a table corrected after it was carried to another day. A new kind of
@@ -167,6 +167,21 @@ class Shown {
       : (_fee!.minor, _fee!.realised, _fee!.code, _fee!.typed);
 }
 
+/// What a line of the budget has for one week.
+class _Week {
+  const new({this.minor, this.basis = .accountAmount, this.carry = .none});
+  final int? minor;
+  final CountBasis basis;
+  final CarryOver carry;
+
+  _Week having({int? Function()? minor, CountBasis? basis, CarryOver? carry}) =>
+      _Week(
+        minor: minor == null ? this.minor : minor(),
+        basis: basis ?? this.basis,
+        carry: carry ?? this.carry,
+      );
+}
+
 /// One line of an account, as a search sees it.
 typedef Line = ({
   String id,
@@ -297,6 +312,7 @@ Future<Map<String, int>> replay(int seed) async {
   final v = Random(5000 + seed);
   final y = Random(6000 + seed);
   final z = Random(7000 + seed);
+  final q = Random(8000 + seed);
   final met = {
     'new': 0,
     'merge': 0,
@@ -1300,7 +1316,7 @@ Future<Map<String, int>> replay(int seed) async {
         if (m.day <= until || backs.isNotEmpty) behind(code, 'unknown', it.id);
       }
 
-      if (waits(m)) return unknown(m);
+      if (waits(m)) unknown(m);
       var back = 0;
       var isGuess = m.originalCode != null && !m.realised;
       final paying = <Model>[];
@@ -1319,6 +1335,7 @@ Future<Map<String, int>> replay(int seed) async {
         isGuess |= from != code || by.originalCode != null && !by.realised;
         paying.add(by);
       }
+      if (waits(m)) return;
       if (back > cost) {
         final day = paying.map((by) => by.day).reduce(max);
         add(code, 'in', back - cost);
@@ -1467,6 +1484,235 @@ Future<Map<String, int>> replay(int seed) async {
           reason: '$code $why',
         );
       }
+    }
+  }
+
+  // The limits, by hand: for each line, what every week has.
+  final starts = 1 + q.nextInt(7);
+  // The first of December 2026 is a Tuesday.
+  final firstWeek = 1 - (2 - starts) % 7;
+  int weekOf(int day) => (day - firstWeek) ~/ 7;
+  const weeks = 7;
+  final plan = <LineKey, List<_Week>>{};
+  final budgets = {
+    'limit': 0, 'planned': 0, 'ended': 0, 'gone': 0, 'over': 0, //
+    'carried': 0, 'taken': 0, 'price': 0, 'waiting': 0,
+  };
+
+  Future<void> limit() async {
+    void count(String what) => budgets[what] = budgets[what]! + 1;
+    if (budgets['limit'] == 0) {
+      await store.budgets.chooseCycle(
+        .weekly(startDay: starts),
+        changeAt(minute++),
+      );
+    }
+    // Few lines, so that each changes often. One is on the fees.
+    final group = parentOf[categories[1]] ?? categories[1];
+    final key = (
+      categoryId: [
+        categories[1],
+        group,
+        categories[3],
+        feeCategory,
+      ][q.nextInt(4)],
+      currency: Currency.of(const ['EUR', 'EUR', 'TND', 'USD'][q.nextInt(4)]),
+      span: q.nextInt(5) == 0 ? LimitSpan.year : LimitSpan.period,
+    );
+    final isYear = key.span == LimitSpan.year;
+    final on = 1 + q.nextInt(22);
+    final change = changeAt(minute++);
+    final then = Change(at: change.at, today: d(on), newId: change.newId);
+    final running = isYear ? 0 : weekOf(on);
+    final from = running + (isYear ? 0 : q.nextInt(2));
+    final day = isYear
+        ? Day(2026, 1, 1)
+        : d(1).addDays(firstWeek - 1 + 7 * from);
+    log.add('limit $key from $day on $on');
+    final line = plan[key] ??= List.filled(weeks, const _Week());
+    if (q.nextInt(6) == 0) {
+      count('ended');
+      await store.budgets.end(key, from: day, change: then);
+      for (var week = from; week < weeks; week++) {
+        line[week] = line[week].having(minor: () => null);
+      }
+      if (line.every((week) => week.minor == null)) {
+        count('gone');
+        plan.remove(key);
+      }
+      return;
+    }
+    count('limit');
+    if (from > running) count('planned');
+    final minor = 1 + q.nextInt(150000);
+    final basis = CountBasis.values[q.nextInt(2)];
+    final carry = isYear ? CarryOver.none : CarryOver.values[q.nextInt(3)];
+    final isNew = line[from].minor == null;
+    await store.budgets.save(
+      key,
+      amount: Money(minor, key.currency),
+      from: day,
+      basis: basis,
+      carry: carry,
+      change: then,
+    );
+    for (var week = from; week < weeks; week++) {
+      line[week] = line[week].having(minor: () => minor, basis: basis);
+    }
+    if (line.last.carry == carry) return;
+    for (var week = isNew ? from : running + 1; week < weeks; week++) {
+      line[week] = line[week].having(carry: carry);
+    }
+  }
+
+  /// Every line in one week, purchase after purchase. What is shared between
+  /// the parts of one is told to a few cents: their sum is the one that counts.
+  Future<void> budgetHolds() async {
+    final today = 1 + q.nextInt(22);
+    final on = 1 + q.nextInt(today);
+    final isWithout = q.nextInt(3) == 0;
+    final why = 'budget of $on on $today, seed $seed after ${log.last}';
+    final budget = await store.budgets
+        .watch(on: d(on), today: d(today), isWithoutOccasional: isWithout)
+        .first;
+
+    ({int spent, int slack, Set<String> waiting}) spent(
+      LineKey key,
+      CountBasis basis,
+      bool Function(int) isIn,
+    ) {
+      final code = key.currency.code;
+      final within = {
+        key.categoryId,
+        for (final MapEntry(key: id, value: parent) in parentOf.entries)
+          if (parent == key.categoryId) id,
+      };
+      var (sum, slack) = (0, 0);
+      final waiting = <String>{};
+      for (final m in all) {
+        if (m.deleted || isWithout && m.isOccasional) continue;
+        for (final MapEntry(key: id, value: fee) in m.fees.entries) {
+          if (!isIn(fee.day) || !within.contains(feeCategory)) continue;
+          final isPriced = basis == .originalAmount && fee.code != null;
+          if ((isPriced ? fee.code : codes[fee.account]) != code) continue;
+          sum -= isPriced ? fee.typed! : fee.minor;
+          if (!isPriced &&
+              fee.follows &&
+              tables.convert(fee.typed!, fee.code!, code, fee.day) == null) {
+            waiting.add(id);
+          }
+        }
+        if (m.kind != 'pay' || !isIn(m.day)) continue;
+        if (m.isIncoming && (m.repays?.isOutgoing ?? false)) continue;
+        final mine = [
+          for (final (i, (category, _)) in m.splits.indexed)
+            if (within.contains(category)) i,
+        ];
+        if (mine.isEmpty) continue;
+        final isPriced = basis == .originalAmount && m.originalCode != null;
+        final own = codes[m.account]!;
+        if ((isPriced ? m.originalCode : own) != code) continue;
+        if (isPriced) budgets['price'] = budgets['price']! + 1;
+        final backs = [
+          for (final by in all)
+            if (m.sign < 0 &&
+                by.repays == m &&
+                by.isIncoming &&
+                by.day <= today)
+              by,
+        ];
+        var back = 0;
+        for (final by in backs) {
+          final from = codes[by.account]!;
+          final worth = waits(by)
+              ? null
+              : from == own
+              ? by.minor
+              : tables.convert(by.minor, from, own, by.day);
+          worth == null ? waiting.add(by.id) : back += worth;
+        }
+        if (waits(m) && (!isPriced || backs.isNotEmpty)) waiting.add(m.id);
+        final whole = isPriced ? m.originalMinor! : m.minor;
+        final shares = [
+          for (final i in mine)
+            if (!isPriced)
+              m.splits[i].$2
+            else if (m.splits.length == 1)
+              whole
+            else if (m.typed.isNotEmpty)
+              m.typed[i]
+            else if (m.minor == 0)
+              whole / m.splits.length
+            else
+              whole * m.splits[i].$2 / m.minor,
+        ].fold<num>(0, (sum, one) => sum + one);
+        final kept = m.minor == 0 || back == 0
+            ? 1.0
+            : max(0, -m.minor - back) / -m.minor;
+        sum -= (shares * kept).round();
+        final isExact =
+            (m.splits.length == 1 || !isPriced || m.typed.isNotEmpty) &&
+            (kept == 1 || kept == 0 || m.splits.length == 1 && !isPriced);
+        // A cent of the account can be many of the price.
+        if (!isExact) {
+          slack +=
+              mine.length +
+              (isPriced && m.minor != 0 ? (whole / m.minor).abs().ceil() : 1) *
+                  mine.length;
+        }
+      }
+      return (spent: sum, slack: slack, waiting: waiting);
+    }
+
+    final read = {for (final line in budget.lines) line.key: line.state};
+    expect(read.keys.toSet(), {
+      for (final MapEntry(:key, value: line) in plan.entries)
+        if (line[key.span == .year ? 0 : weekOf(on)].minor != null) key,
+    }, reason: why);
+    expect(budget.isCycleFree, plan.isEmpty, reason: why);
+    for (final MapEntry(:key, value: state) in read.entries) {
+      final line = plan[key]!;
+      final isYear = key.span == LimitSpan.year;
+      final week = isYear ? 0 : weekOf(on);
+      final now = spent(
+        key,
+        line[week].basis,
+        (day) => day <= today && (isYear || weekOf(day) == week),
+      );
+      var (carried, slack) = (0, 0);
+      final waiting = <String>{};
+      for (var before = 0; !isYear && before < week; before++) {
+        final carry = line[before + 1].carry;
+        final limit = line[before].minor;
+        if (limit == null || carry == .none) {
+          (carried, slack) = (0, 0);
+          waiting.clear();
+          continue;
+        }
+        final then = spent(
+          key,
+          line[before].basis,
+          (day) => day <= today && weekOf(day) == before,
+        );
+        carried += limit - then.spent;
+        slack += then.slack;
+        waiting.addAll(then.waiting);
+        if (carry == .carrySurplus) carried = max(0, carried);
+      }
+      final of = '$key $why';
+      expect(state.limit.minor, line[week].minor, reason: of);
+      expect(state.spent.minor, closeTo(now.spent, now.slack), reason: of);
+      expect(state.carried.minor, closeTo(carried, slack), reason: of);
+      expect(state.withoutRate, {...waiting, ...now.waiting}, reason: of);
+      final remaining = line[week].minor! + carried - now.spent;
+      if (remaining.abs() > slack + now.slack) {
+        expect(state.pace.state == .over, remaining < 0, reason: of);
+      }
+      void count(String what) => budgets[what] = budgets[what]! + 1;
+      if (remaining < 0) count('over');
+      if (carried > 0) count('carried');
+      if (carried < 0) count('taken');
+      if (state.withoutRate.isNotEmpty) count('waiting');
     }
   }
 
@@ -2997,6 +3243,8 @@ Future<Map<String, int>> replay(int seed) async {
     if (s.nextInt(3) == 0) await repay();
     await repaymentsHold();
     await monthHolds();
+    if (q.nextInt(6) == 0) await limit();
+    if (q.nextInt(3) == 0) await budgetHolds();
     await check([1 + r.nextInt(22), 22]);
     await look();
     await statementsHold();
@@ -3022,5 +3270,7 @@ Future<Map<String, int>> replay(int seed) async {
     ...met,
     for (final MapEntry(key: kind, value: times) in said.entries)
       'repaid: $kind': times,
+    for (final MapEntry(key: kind, value: times) in budgets.entries)
+      'budget: $kind': times,
   };
 }
