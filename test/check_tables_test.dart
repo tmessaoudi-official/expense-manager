@@ -101,7 +101,7 @@ void main() {
     expect(compare('tag', {}), isEmpty);
     expect(
       describedIndexes(chapter)['transaction'],
-      hasLength(9),
+      hasLength(10),
       reason: 'the list goes over two lines',
     );
   });

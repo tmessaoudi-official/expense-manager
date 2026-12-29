@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:engines/engines.dart';
 import 'package:store/src/database.dart';
+import 'package:store/src/repositories/budget_repository.dart';
 import 'package:store/src/repositories/month_repository.dart';
 import 'package:store/src/repositories/repayment_repository.dart';
 
@@ -111,6 +112,10 @@ FROM hit GROUP BY currency ORDER BY currency""",
       if (filter.figure case final figure?)
         _Condition('t.id IN (SELECT value FROM json_each(?))', [
           Variable(jsonEncode([...await behind(figure)])),
+        ]),
+      if (filter.line case final line?)
+        _Condition('t.id IN (SELECT value FROM json_each(?))', [
+          Variable(jsonEncode([...await countedIn(line)])),
         ]),
       if (filter.categoryId case final id?) _hasPartIn(_isIn(id)),
       ?_amount(filter),

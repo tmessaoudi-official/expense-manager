@@ -2896,10 +2896,10 @@ abstract class AppLocalizations {
   /// **'Les laisser hors du résultat du mois'**
   String get settingsOccasionalOut;
 
-  /// Under that switch.
+  /// Under those switches.
   ///
   /// In fr, this message translates to:
-  /// **'L’écran du mois dit combien est laissé de côté, et peut les remettre.'**
+  /// **'L’écran dit alors combien est laissé de côté, et peut les remettre.'**
   String get settingsOccasionalNote;
 
   /// The month that runs, without an entry until today. One can be dated later.
@@ -2913,6 +2913,408 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Opérations sans taux'**
   String get monthWithoutRate;
+
+  /// Title of the screen of the limits, and its line in the Plan tab.
+  ///
+  /// In fr, this message translates to:
+  /// **'Budgets'**
+  String get budgetTitle;
+
+  /// Under the line of the Plan tab.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{Une limite est dépassée} other{{count} limites sont dépassées}}'**
+  String budgetsOver(int count);
+
+  /// Under the line of the Plan tab, when none is exceeded.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{À ce rythme, une limite sera épuisée trop tôt} other{À ce rythme, {count} limites seront épuisées trop tôt}}'**
+  String budgetsShort(int count);
+
+  /// The screen of the limits, without any.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fixez une limite à une catégorie, pour commencer.'**
+  String get budgetStart;
+
+  /// Above three categories. A touch gives one a limit.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce qui a le plus coûté ces trois derniers mois'**
+  String get budgetCostliest;
+
+  /// Button.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter une limite'**
+  String get budgetAdd;
+
+  /// A period without a limit, when others have one.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune limite ne court sur cette période.'**
+  String get budgetNone;
+
+  /// Button with an arrow.
+  ///
+  /// In fr, this message translates to:
+  /// **'Période précédente'**
+  String get budgetPrevious;
+
+  /// Button with an arrow.
+  ///
+  /// In fr, this message translates to:
+  /// **'Période suivante'**
+  String get budgetNext;
+
+  /// A period that is not a month of the calendar.
+  ///
+  /// In fr, this message translates to:
+  /// **'Du {first} au {last}'**
+  String budgetSpan(String first, String last);
+
+  /// Of a limit.
+  ///
+  /// In fr, this message translates to:
+  /// **'Reste {amount}'**
+  String budgetLeft(String amount);
+
+  /// Beyond a limit.
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} de trop'**
+  String budgetExceeded(String amount);
+
+  /// Under the bar of a limit.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dépensé {spent}, limite {limit}'**
+  String budgetSpent(String spent, String limit);
+
+  /// What the periods before left. It adds to the limit.
+  ///
+  /// In fr, this message translates to:
+  /// **'Reporté d’avant : {amount}'**
+  String budgetCarried(String amount);
+
+  /// What the periods before spent beyond their limit. It lowers this one.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dépassement d’avant, à déduire : {amount}'**
+  String budgetCarriedLess(String amount);
+
+  /// Pace of a limit.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dans le rythme'**
+  String get budgetOnTrack;
+
+  /// Pace of a limit that will not last. A day such as "20 déc.".
+  ///
+  /// In fr, this message translates to:
+  /// **'{span, select, month{Au rythme de ce mois, épuisée le {day}} week{Au rythme de cette semaine, épuisée le {day}} year{Au rythme de cette année, épuisée le {day}} other{Au rythme de cette période, épuisée le {day}}}'**
+  String budgetRunsOut(String span, String day);
+
+  /// State of a limit.
+  ///
+  /// In fr, this message translates to:
+  /// **'Limite dépassée'**
+  String get budgetOver;
+
+  /// A period that is over.
+  ///
+  /// In fr, this message translates to:
+  /// **'Limite tenue'**
+  String get budgetKept;
+
+  /// Above the limits of a year.
+  ///
+  /// In fr, this message translates to:
+  /// **'Limites de l’année {year}'**
+  String budgetYear(String year);
+
+  /// Above the limits that begin after this period.
+  ///
+  /// In fr, this message translates to:
+  /// **'Plus tard'**
+  String get budgetLater;
+
+  /// A limit that is already chosen for later.
+  ///
+  /// In fr, this message translates to:
+  /// **'À partir du {day} : {amount}'**
+  String budgetFrom(String day, String amount);
+
+  /// A limit that has an end.
+  ///
+  /// In fr, this message translates to:
+  /// **'S’arrête avant le {day}'**
+  String budgetUntil(String day);
+
+  /// Under a limit.
+  ///
+  /// In fr, this message translates to:
+  /// **'Contient un montant estimé : un taux peut encore le changer'**
+  String get budgetEstimated;
+
+  /// Above the entries behind a limit.
+  ///
+  /// In fr, this message translates to:
+  /// **'Seule la part de cette catégorie compte, remboursements déduits.'**
+  String get budgetCounts;
+
+  /// Instead of the entries behind a limit.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune dépense ne compte ici pour l’instant'**
+  String get budgetNoEntry;
+
+  /// Line and title of the choice of the periods.
+  ///
+  /// In fr, this message translates to:
+  /// **'Périodes'**
+  String get budgetPeriods;
+
+  /// The periods of the limits.
+  ///
+  /// In fr, this message translates to:
+  /// **'{day, plural, =1{Chaque mois, à partir du 1er} other{Chaque mois, à partir du {day}}}'**
+  String budgetMonthly(int day);
+
+  /// The periods of the limits.
+  ///
+  /// In fr, this message translates to:
+  /// **'Chaque semaine, à partir du {weekday}'**
+  String budgetWeekly(String weekday);
+
+  /// Under the periods, once they cannot change.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fixées depuis la première limite'**
+  String get budgetPeriodsFixed;
+
+  /// Choice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Chaque mois'**
+  String get everyMonth;
+
+  /// Choice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Chaque semaine'**
+  String get everyWeek;
+
+  /// Choice, beside "every month": the limit of a calendar year.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’année'**
+  String get wholeYear;
+
+  /// Of the periods.
+  ///
+  /// In fr, this message translates to:
+  /// **'Premier jour'**
+  String get budgetStartDay;
+
+  /// Title of a form.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouvelle limite'**
+  String get limitNew;
+
+  /// Title of a form, and a button.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier la limite'**
+  String get limitEdit;
+
+  /// Field.
+  ///
+  /// In fr, this message translates to:
+  /// **'Catégorie'**
+  String get limitCategory;
+
+  /// Field without a value, and the button that saves while it is so.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir une catégorie'**
+  String get limitCategoryNone;
+
+  /// Field.
+  ///
+  /// In fr, this message translates to:
+  /// **'Montant'**
+  String get limitAmount;
+
+  /// Field without a value, and the button that saves while it is so.
+  ///
+  /// In fr, this message translates to:
+  /// **'Indiquer un montant'**
+  String get limitAmountNone;
+
+  /// Above "every month" and "the year".
+  ///
+  /// In fr, this message translates to:
+  /// **'Une limite pour'**
+  String get limitFor;
+
+  /// Above the periods a limit can begin with.
+  ///
+  /// In fr, this message translates to:
+  /// **'À partir de'**
+  String get limitFrom;
+
+  /// Above what becomes of what is left.
+  ///
+  /// In fr, this message translates to:
+  /// **'À la fin de la période'**
+  String get limitCarry;
+
+  /// Choice.
+  ///
+  /// In fr, this message translates to:
+  /// **'La suivante repart de zéro'**
+  String get carryNone;
+
+  /// Choice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce qui reste s’ajoute à la suivante'**
+  String get carrySurplus;
+
+  /// Choice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce qui reste s’ajoute, ce qui dépasse se déduit'**
+  String get carryBoth;
+
+  /// Under those choices, for a limit that runs.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un changement ici compte à partir de la période suivante.'**
+  String get limitCarryNext;
+
+  /// Above two choices.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce qui compte'**
+  String get limitCounts;
+
+  /// Choice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce qui sort de vos comptes en {currency}'**
+  String countsAccounts(String currency);
+
+  /// Choice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les prix en {currency}, quel que soit le compte'**
+  String countsPrices(String currency);
+
+  /// Button.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirer cette limite'**
+  String get limitStop;
+
+  /// Above that button.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les périodes d’avant gardent la leur.'**
+  String get limitStopHelp;
+
+  /// Beside an undo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Limite retirée'**
+  String get limitStopped;
+
+  /// Switch of the settings.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les laisser hors des budgets'**
+  String get settingsBudgetsOut;
+
+  /// After a rate, between brackets: the user chose it.
+  ///
+  /// In fr, this message translates to:
+  /// **'votre taux'**
+  String get planningOwn;
+
+  /// After a rate, between brackets.
+  ///
+  /// In fr, this message translates to:
+  /// **'moyenne de la période, {source}'**
+  String planningAverage(String source);
+
+  /// Button, under the rate that two currencies are seen at.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir un taux'**
+  String get planningChoose;
+
+  /// Button, beside the one that chooses a rate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Revenir à la moyenne'**
+  String get planningBack;
+
+  /// Instead of a rate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun taux connu : les limites en {currency} ne sont pas comptées.'**
+  String planningNone(String currency);
+
+  /// Under the rate that two currencies are seen at.
+  ///
+  /// In fr, this message translates to:
+  /// **'Chaque limite se compte toujours dans sa devise.'**
+  String get planningNote;
+
+  /// Switch on the budgets: the limits in other currencies are then shown in this one, in place of their own.
+  ///
+  /// In fr, this message translates to:
+  /// **'Limites de la période en {currency}'**
+  String budgetTogether(String currency);
+
+  /// Under a limit: what is carried from the periods before leaves these expenses out
+  ///
+  /// In fr, this message translates to:
+  /// **'Report calculé sans {amount} de dépenses occasionnelles'**
+  String budgetLeftOutBefore(String amount);
+
+  /// Under the rates of the budget, when the user chose one and there are several currencies
+  ///
+  /// In fr, this message translates to:
+  /// **'Une seule devise peut avoir votre taux : en choisir un autre le remplace.'**
+  String get planningOnlyOne;
+
+  /// Under the amount of a limit that has another one planned later
+  ///
+  /// In fr, this message translates to:
+  /// **'Remplace aussi ce qui était prévu ensuite.'**
+  String get limitReplaces;
+
+  /// In the form of the first limit. The periods are said like budgetMonthly
+  ///
+  /// In fr, this message translates to:
+  /// **'{cycle}. Après une première limite, ces périodes ne changent plus : choisissez-les avant, sur la page Budgets.'**
+  String limitFirst(String cycle);
+
+  /// In the confirmation before two categories become one, when the first has a limit
+  ///
+  /// In fr, this message translates to:
+  /// **'Une limite de {from} ne reste que là où {into} n’en a pas, périodes passées comprises.'**
+  String categoryMergeLimits(String from, String into);
+
+  /// The first day of a month inside a date: « 1er janv. ». The other days are plain numbers
+  ///
+  /// In fr, this message translates to:
+  /// **'1er'**
+  String get firstOfMonth;
 }
 
 class _AppLocalizationsDelegate

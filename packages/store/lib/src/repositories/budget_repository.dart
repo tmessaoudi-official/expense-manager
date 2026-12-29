@@ -4,6 +4,7 @@ import 'package:store/src/change.dart';
 import 'package:store/src/database.dart';
 import 'package:store/src/repositories/entry_repository.dart';
 import 'package:store/src/repositories/month_repository.dart';
+import 'package:store/src/repositories/rate_repository.dart';
 
 /// One category, or a group with all that is in it, in one currency, for each
 /// period or for the year (`BUD-001`, `BUD-008`).
@@ -14,6 +15,18 @@ typedef BudgetLine = ({LineKey key, Limits limits, LineState state});
 
 /// A line without a limit yet: its first one comes on a later day.
 typedef ComingLine = ({LineKey key, Limits limits, Day from});
+
+/// The limits of the periods, seen in one currency (`BUD-005`).
+typedef BudgetTogether = ({
+  Currency into,
+  List<JointLine> lines,
+
+  /// What each other currency was converted at, by its code.
+  Map<String, PlanningRate> rates,
+
+  /// The codes of the ones without a rate: they are in no figure.
+  Set<String> withoutRate,
+});
 
 /// What a category cost in the months before, for who has no limit yet.
 typedef Cost = ({String categoryId, Money spent});
@@ -28,6 +41,7 @@ final class Budget {
     required this.since,
     required this.isCycleFree,
     required this.costliest,
+    this.together,
   });
 
   final BudgetCycle cycle;
@@ -49,6 +63,9 @@ final class Budget {
   /// When there is no line: the three categories that cost the most in the
   /// last three whole months, in the currency that was used the most.
   final List<Cost> costliest;
+
+  /// Null unless it was asked for.
+  final BudgetTogether? together;
 }
 
 /// What a limit is refused for.
@@ -64,6 +81,9 @@ enum BudgetProblem {
 
   /// Lines rest on the periods.
   hasLines,
+
+  /// An undo comes after another change.
+  changedSince,
 }
 
 final class BudgetRefused implements Exception {
@@ -82,11 +102,12 @@ final class BudgetRepository {
   final StoreDatabase _db;
 
   /// The period that holds the day [on], again after each change. Nothing after
-  /// [today] counts.
+  /// [today] counts. [into] is the currency to see all of it in as well.
   Stream<Budget> watch({
     required Day on,
     required Day today,
     bool isWithoutOccasional = false,
+    Currency? into,
   }) => _db.watching(
     {
       ...EntryRepository(_db).readTables,
@@ -98,6 +119,7 @@ final class BudgetRepository {
       on,
       today: today,
       isWithoutOccasional: isWithoutOccasional,
+      into: into,
     ),
   );
 
@@ -106,18 +128,25 @@ final class BudgetRepository {
     () async => (await _db._limits())[key] ?? Limits(const []),
   );
 
-  /// Gives a line this [amount] from the period or the year that begins on the
-  /// day [from]: the running one, or a later one. What is carried changes with
-  /// the next period (`BUD-004`), unless the line is new.
+  /// The same, again after each change.
+  Stream<Limits> watchLimitsOf(LineKey key) =>
+      _db.watching({_db.budgetLineTable}, () => limitsOf(key));
+
+  /// Says something of a line from the period or the year that begins on the
+  /// day [from]: the running one, or a later one. It holds for all that comes
+  /// after too. What is null stays as it was, and so does what was planned for
+  /// it. A new line needs an [amount]. What is carried changes with the next
+  /// period (`BUD-004`), unless the line is new.
   Future<void> save(
     LineKey key, {
-    required Money amount,
     required Day from,
     required Change change,
-    CountBasis basis = CountBasis.accountAmount,
-    CarryOver carry = CarryOver.none,
+    Money? amount,
+    CountBasis? basis,
+    CarryOver? carry,
   }) => _db.transaction(() async {
-    if (amount.minor <= 0 || amount.currency.code != key.currency.code) {
+    if (amount != null &&
+        (amount.minor <= 0 || amount.currency.code != key.currency.code)) {
       throw ArgumentError.value(amount, 'amount');
     }
     final category =
@@ -130,10 +159,16 @@ final class BudgetRepository {
     }
     final running = await _runningOn(key.span, from, change);
     final before = await limitsOf(key);
-    var limits = before.withAmount(amount, basis: basis, from: from);
-    if (key.span == LimitSpan.period && limits.all.last.carry != carry) {
+    final now = before.on(from);
+    final isNew = now?.amount == null;
+    if (isNew && amount == null) throw ArgumentError.notNull('amount');
+    var limits = before;
+    if (amount != null) limits = limits.withAmount(amount, from: from);
+    if (basis != null) limits = limits.withBasis(basis, from: from);
+    if (carry != null &&
+        key.span == LimitSpan.period &&
+        limits.all.last.carry != carry) {
       final next = running.last.addDays(1);
-      final isNew = before.on(from)?.amount == null;
       limits = limits.withCarry(
         carry,
         from: isNew || next < from ? from : next,
@@ -143,27 +178,53 @@ final class BudgetRepository {
   });
 
   /// Takes the limit of a line away from the period or the year that begins on
-  /// the day [from]. The ones before keep theirs.
-  Future<void> end(LineKey key, {required Day from, required Change change}) =>
-      _db.transaction(() async {
-        await _runningOn(key.span, from, change);
-        final before = await limitsOf(key);
-        if (before.all.isEmpty) return;
-        await _db._writeLimits(
-          key,
-          before.withAmount(
-            null,
-            basis: before.on(from)?.basis ?? CountBasis.accountAmount,
-            from: from,
-          ),
-          change,
-        );
-      });
+  /// the day [from]. The ones before keep theirs. Gives what the line says now.
+  Future<Limits> end(
+    LineKey key, {
+    required Day from,
+    required Change change,
+  }) => _db.transaction(() async {
+    await _runningOn(key.span, from, change);
+    final before = await limitsOf(key);
+    if (before.all.isEmpty) return before;
+    await _db._writeLimits(key, before.withAmount(null, from: from), change);
+    return await limitsOf(key);
+  });
+
+  /// Makes a line say [limits] again, as before a change [left] it as it is: an
+  /// undo. It is refused when something else changed since, or when its
+  /// category was merged away.
+  Future<void> putBack(
+    LineKey key,
+    Limits limits,
+    Change change, {
+    required Limits left,
+  }) => _db.transaction(() async {
+    final cycle = await _db._cycle();
+    final category =
+        await (_db.select(_db.categoryTable)..where(
+              (row) => row.id.equals(key.categoryId) & row.deletedAt.isNull(),
+            ))
+            .getSingleOrNull();
+    if (category == null ||
+        !(await limitsOf(key)).isSameAs(left) ||
+        key.span == LimitSpan.period &&
+            limits.all.any(
+              (one) => cycle.holding(one.from).first != one.from,
+            )) {
+      throw const BudgetRefused(BudgetProblem.changedSince);
+    }
+    await _db._writeLimits(key, limits, change);
+  });
+
+  /// Whether a category has a limit, or had one.
+  Future<bool> hasLimits(String categoryId) async =>
+      (await _db._limits()).keys.any((key) => key.categoryId == categoryId);
 
   /// Chooses the periods, as long as no line rests on them.
   Future<void> chooseCycle(BudgetCycle cycle, Change change) =>
       _db.transaction(() async {
-        if ((await _db._limits()).isNotEmpty) {
+        if (!_isFree(await _db._limits())) {
           throw const BudgetRefused(BudgetProblem.hasLines);
         }
         final id = await _db._budgetId(change);
@@ -173,6 +234,23 @@ final class BudgetRepository {
           BudgetTableCompanion(
             period: Value(cycle.isWeekly ? .weekly : .monthly),
             startDay: Value(cycle.startDay),
+            updatedAt: Value(change.at),
+          ),
+        );
+      });
+
+  /// Declares what two currencies are seen at together. Null for the average of
+  /// the period.
+  Future<void> declareRate(FxRate? rate, Change change) =>
+      _db.transaction(() async {
+        final id = await _db._budgetId(change);
+        await (_db.update(
+          _db.budgetTable,
+        )..where((row) => row.id.equals(id))).write(
+          BudgetTableCompanion(
+            planningRate: Value(rate == null ? null : '${rate.value}'),
+            planningRateBase: Value(rate?.base.code),
+            planningRateQuote: Value(rate?.quote.code),
             updatedAt: Value(change.at),
           ),
         );
@@ -197,11 +275,37 @@ final class BudgetRepository {
   }
 }
 
+/// A year is the one of the calendar, whatever the periods are.
+bool _isFree(Map<LineKey, Limits> lines) =>
+    lines.keys.every((key) => key.span == LimitSpan.year);
+
 extension BudgetsRead on StoreDatabase {
+  /// The entries that a line counts in one of its periods.
+  Future<Set<String>> countedIn(LineFigure figure) async {
+    if (await householdOrNull() == null) return const {};
+    final (:first, :last) = (
+      first: figure.period.first,
+      last: figure.period.last < figure.until
+          ? figure.period.last
+          : figure.until,
+    );
+    return {
+      for (final one in spendingOf(
+        await entriesBetween(first, last, until: figure.until),
+        categories:
+            (await _spendingCategories())[figure.categoryId] ?? const {},
+        currency: figure.currency,
+        basis: figure.basis,
+      ))
+        if (!(figure.isWithoutOccasional && one.isOccasional)) one.id,
+    };
+  }
+
   Future<Budget> budgetOn(
     Day day, {
     required Day today,
     bool isWithoutOccasional = false,
+    Currency? into,
   }) async {
     final cycle = await _cycle();
     final period = cycle.holding(day);
@@ -247,40 +351,122 @@ extension BudgetsRead on StoreDatabase {
           final other => other,
         },
       );
+    final lines = <BudgetLine>[
+      for (final key in keys)
+        if (running.containsKey(key))
+          (
+            key: key,
+            limits: running[key]!,
+            state: stateOf(
+              running[key]!,
+              cycle: key.span == LimitSpan.year ? null : cycle,
+              period: _spanOf(key, period, year),
+              spending: (basis) => spendingOf(
+                entries,
+                categories: categories[key.categoryId]!,
+                currency: key.currency,
+                basis: basis,
+              ),
+              currency: key.currency,
+              today: today,
+              since: since,
+              isWithoutOccasional: isWithoutOccasional,
+            )!,
+          ),
+    ];
     return Budget(
       cycle: cycle,
       period: period,
-      lines: [
-        for (final key in keys)
-          if (running.containsKey(key))
-            (
-              key: key,
-              limits: running[key]!,
-              state: stateOf(
-                running[key]!,
-                cycle: key.span == LimitSpan.year ? null : cycle,
-                period: _spanOf(key, period, year),
-                spending: (basis) => spendingOf(
-                  entries,
-                  categories: categories[key.categoryId]!,
-                  currency: key.currency,
-                  basis: basis,
-                ),
-                currency: key.currency,
-                today: today,
-                since: since,
-                isWithoutOccasional: isWithoutOccasional,
-              )!,
-            ),
-      ],
+      lines: lines,
+      together: into == null
+          ? null
+          : await _together(lines, into, period, today),
       coming: [for (final key in keys) ?coming[key]],
       since: [
         for (final limits in all.values) limits.all.first.from,
       ].fold(null, (first, one) => first == null || one < first ? one : first),
-      isCycleFree: all.isEmpty,
+      isCycleFree: _isFree(all),
       costliest: all.isEmpty ? await _costliest(today) : const [],
     );
   }
+
+  Future<BudgetTogether> _together(
+    List<BudgetLine> lines,
+    Currency into,
+    Period period,
+    Day today,
+  ) async {
+    final mine = [
+      for (final line in lines)
+        if (line.key.span == LimitSpan.period) line,
+    ];
+    final others = {
+      for (final line in mine)
+        if (line.key.currency.code != into.code)
+          line.key.currency.code: line.key.currency,
+    };
+    final last = period.last < today ? period.last : today;
+    final declared = await _declared();
+    final known = others.isEmpty
+        ? const <FxRate>[]
+        : await ratesBetween(period.first, last);
+    final rates = <String, PlanningRate>{};
+    for (final MapEntry(key: code, value: from) in others.entries) {
+      if (declared != null &&
+          {
+            declared.base.code,
+            declared.quote.code,
+          }.containsAll([code, into.code])) {
+        rates[code] = (
+          rate: AppliedRate.of(declared, from: from, day: declared.day),
+          isDeclared: true,
+        );
+      } else if (averageRate(
+            from: from,
+            to: into,
+            rates: known,
+            first: period.first,
+            last: last,
+          )
+          case final rate?) {
+        rates[code] = (rate: rate, isDeclared: false);
+      }
+    }
+    return (
+      into: into,
+      lines: seenTogether(
+        [
+          for (final (:key, limits: _, :state) in mine)
+            (categoryId: key.categoryId, state: state),
+        ],
+        into,
+        rates: {
+          for (final MapEntry(key: code, :value) in rates.entries)
+            code: value.rate,
+        },
+      ),
+      rates: rates,
+      withoutRate: others.keys.toSet().difference(rates.keys.toSet()),
+    );
+  }
+
+  /// The rate the user declared. It has no day of its own: that of its row.
+  Future<FxRate?> _declared() async => switch (await _budget()) {
+    BudgetRow(
+      :final planningRate?,
+      :final planningRateBase?,
+      :final planningRateQuote?,
+      :final updatedAt,
+    ) =>
+      FxRate(
+        base: Currency.of(planningRateBase),
+        quote: Currency.of(planningRateQuote),
+        value: Decimal.parse(planningRate),
+        day: Day(updatedAt.year, updatedAt.month, updatedAt.day),
+        provider: FxProvider.user,
+      ),
+    _ => null,
+  };
 
   static Period _spanOf(LineKey key, Period period, Period year) =>
       key.span == LimitSpan.year ? year : period;
@@ -309,9 +495,20 @@ extension BudgetsRead on StoreDatabase {
     ].reduce((a, b) => a < b ? a : b);
   }
 
+  /// The category of what has none.
+  Future<String?> _uncategorised() async {
+    final query = select(categoryTable)
+      ..where(
+        (row) =>
+            row.deletedAt.isNull() &
+            row.systemKey.equalsValue(SystemCategory.uncategorised),
+      );
+    return (await query.getSingleOrNull())?.id;
+  }
+
   /// The categories of what is spent, in the user's order, each with itself
-  /// and all that is in it.
-  Future<Map<String, Set<String>>> _spendingCategories() async {
+  /// and all that is in it. Null is with the one of what has none.
+  Future<Map<String, Set<String?>>> _spendingCategories() async {
     final query = select(categoryTable)
       ..where(
         (row) =>
@@ -322,15 +519,20 @@ extension BudgetsRead on StoreDatabase {
         (row) => OrderingTerm(expression: row.id),
       ]);
     final rows = await query.get();
+    final none = await _uncategorised();
+    Set<String?> withNone(Set<String> all) => {
+      ...all,
+      if (all.contains(none)) null,
+    };
     return {
       for (final group in rows.where((row) => row.parentId == null)) ...{
-        group.id: {
+        group.id: withNone({
           group.id,
           for (final row in rows)
             if (row.parentId == group.id) row.id,
-        },
+        }),
         for (final row in rows)
-          if (row.parentId == group.id) row.id: {row.id},
+          if (row.parentId == group.id) row.id: withNone({row.id}),
       },
     };
   }
@@ -355,17 +557,18 @@ extension BudgetsRead on StoreDatabase {
       },
     );
     final currency = Currency.of(code);
+    final none = await _uncategorised();
     final all =
         [
-            for (final MapEntry(key: id, value: inside)
-                in (await _spendingCategories()).entries)
-              // A group is not told beside what is in it.
+            for (final id in (await _spendingCategories()).keys)
+              // A group is not told beside what is in it, and what has no
+              // category is no advice.
               (
                 categoryId: id,
                 spent: Money.sum(
                   spendingOf(
                     entries,
-                    categories: {id}.intersection(inside),
+                    categories: {if (id != none) id},
                     currency: currency,
                     basis: CountBasis.accountAmount,
                   ).map((one) => one.amount),

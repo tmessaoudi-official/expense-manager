@@ -1,4 +1,5 @@
 import 'package:decimal/decimal.dart';
+import 'package:engines/src/ledger/budget_line.dart';
 import 'package:engines/src/ledger/kinds.dart';
 import 'package:engines/src/ledger/month_result.dart';
 import 'package:engines/src/ledger/names.dart';
@@ -22,6 +23,7 @@ final class EntryFilter {
     this.currency,
     this.isAwaited = false,
     this.figure,
+    this.line,
   });
 
   /// Each word is looked for on its own, in the payee, the note or what the
@@ -50,6 +52,9 @@ final class EntryFilter {
   /// Only the entries behind this figure of a month (`FOR-006`).
   final MonthFigure? figure;
 
+  /// Only the entries that a line of the budget counts (`BUD-001`).
+  final LineFigure? line;
+
   /// What [text] looks for, written as [foldName] writes it.
   List<String> get words => {
     for (final word in foldName(text).split(' '))
@@ -69,6 +74,7 @@ final class EntryFilter {
     Currency? Function()? currency,
     bool? isAwaited,
     MonthFigure? Function()? figure,
+    LineFigure? Function()? line,
   }) => EntryFilter(
     text: text ?? this.text,
     from: from == null ? this.from : from(),
@@ -82,13 +88,14 @@ final class EntryFilter {
     currency: currency == null ? this.currency : currency(),
     isAwaited: isAwaited ?? this.isAwaited,
     figure: figure == null ? this.figure : figure(),
+    line: line == null ? this.line : line(),
   );
 
   bool get isEmpty => words.isEmpty && _others == const EntryFilter()._others;
 
   Object get _others => (
     from, to, least, most, accountId, categoryId, tag, status, //
-    currency?.code, isAwaited, figure,
+    currency?.code, isAwaited, figure, line,
   );
 
   @override

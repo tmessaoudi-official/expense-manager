@@ -1507,7 +1507,8 @@ Future<Map<String, int>> replay(int seed) async {
         changeAt(minute++),
       );
     }
-    // Few lines, so that each changes often. One is on the fees.
+    // Few lines, so that each changes often. One is on the fees, and one on
+    // what has no category.
     final group = parentOf[categories[1]] ?? categories[1];
     final key = (
       categoryId: [
@@ -1515,7 +1516,8 @@ Future<Map<String, int>> replay(int seed) async {
         group,
         categories[3],
         feeCategory,
-      ][q.nextInt(4)],
+        none,
+      ][q.nextInt(5)],
       currency: Currency.of(const ['EUR', 'EUR', 'TND', 'USD'][q.nextInt(4)]),
       span: q.nextInt(5) == 0 ? LimitSpan.year : LimitSpan.period,
     );
@@ -1548,18 +1550,22 @@ Future<Map<String, int>> replay(int seed) async {
     final basis = CountBasis.values[q.nextInt(2)];
     final carry = isYear ? CarryOver.none : CarryOver.values[q.nextInt(3)];
     final isNew = line[from].minor == null;
+    // What is not said stays as it was, later too.
+    final isAmountSaid = isNew || q.nextInt(4) != 0;
+    final (isBasisSaid, isCarrySaid) = (q.nextInt(4) != 0, q.nextInt(4) != 0);
     await store.budgets.save(
       key,
-      amount: Money(minor, key.currency),
+      amount: isAmountSaid ? Money(minor, key.currency) : null,
       from: day,
-      basis: basis,
-      carry: carry,
+      basis: isBasisSaid ? basis : null,
+      carry: isCarrySaid ? carry : null,
       change: then,
     );
     for (var week = from; week < weeks; week++) {
-      line[week] = line[week].having(minor: () => minor, basis: basis);
+      if (isAmountSaid) line[week] = line[week].having(minor: () => minor);
+      if (isBasisSaid) line[week] = line[week].having(basis: basis);
     }
-    if (line.last.carry == carry) return;
+    if (!isCarrySaid || line.last.carry == carry) return;
     for (var week = isNew ? from : running + 1; week < weeks; week++) {
       line[week] = line[week].having(carry: carry);
     }
@@ -1606,7 +1612,9 @@ Future<Map<String, int>> replay(int seed) async {
         if (m.isIncoming && (m.repays?.isOutgoing ?? false)) continue;
         final mine = [
           for (final (i, (category, _)) in m.splits.indexed)
-            if (within.contains(category)) i,
+            if (within.contains(category ?? none))
+              // Without a category, only what left is an expense.
+              if ((category ?? none) != none || m.sign < 0) i,
         ];
         if (mine.isEmpty) continue;
         final isPriced = basis == .originalAmount && m.originalCode != null;

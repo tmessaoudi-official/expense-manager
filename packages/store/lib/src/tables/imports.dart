@@ -80,6 +80,11 @@ class ImportBatchTable extends SyncedTable {
 @DataClassName('ImportMergeRow')
 @TableIndex(name: 'import_merge_batch', columns: {#batchId})
 @TableIndex(name: 'import_merge_transaction', columns: {#transactionId})
+@TableIndex.sql(
+  'CREATE INDEX import_merge_previous '
+  'ON import_merge (previous_id) '
+  'WHERE previous_id IS NOT NULL',
+)
 class ImportMergeTable extends SyncedTable {
   @override
   String get tableName => 'import_merge';

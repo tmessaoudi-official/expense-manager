@@ -5694,6 +5694,32 @@
             "dsl_features": []
           },
           {
+            "name": "planning_rate_base",
+            "getter_name": "planningRateBase",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": null,
+            "defaultConstraints": "REFERENCES currency (code)",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "REFERENCES currency (code)"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "foreign_key": {
+                  "to": {
+                    "table": "currency",
+                    "column": "code"
+                  },
+                  "initially_deferred": false,
+                  "on_update": null,
+                  "on_delete": null
+                }
+              }
+            ]
+          },
+          {
             "name": "planning_rate_quote",
             "getter_name": "planningRateQuote",
             "moor_type": "string",
@@ -6345,6 +6371,20 @@
       "type": "index",
       "data": {
         "on": 12,
+        "name": "transaction_fee_of",
+        "sql": "CREATE INDEX transaction_fee_of ON \"transaction\" (fee_of_id) WHERE fee_of_id IS NOT NULL",
+        "unique": false,
+        "columns": []
+      }
+    },
+    {
+      "id": 35,
+      "references": [
+        12
+      ],
+      "type": "index",
+      "data": {
+        "on": 12,
         "name": "transaction_repays",
         "sql": "CREATE INDEX transaction_repays ON \"transaction\" (repays_transaction_id) WHERE repays_transaction_id IS NOT NULL",
         "unique": false,
@@ -6352,7 +6392,7 @@
       }
     },
     {
-      "id": 35,
+      "id": 36,
       "references": [
         13
       ],
@@ -6371,7 +6411,7 @@
       }
     },
     {
-      "id": 36,
+      "id": 37,
       "references": [
         13
       ],
@@ -6390,7 +6430,7 @@
       }
     },
     {
-      "id": 37,
+      "id": 38,
       "references": [
         16
       ],
@@ -6409,7 +6449,7 @@
       }
     },
     {
-      "id": 38,
+      "id": 39,
       "references": [
         16
       ],
@@ -6428,7 +6468,7 @@
       }
     },
     {
-      "id": 39,
+      "id": 40,
       "references": [
         18
       ],
@@ -6459,7 +6499,7 @@
       }
     },
     {
-      "id": 40,
+      "id": 41,
       "references": [
         21
       ],
@@ -6478,7 +6518,7 @@
       }
     },
     {
-      "id": 41,
+      "id": 42,
       "references": [
         21
       ],
@@ -6494,6 +6534,20 @@
             "order_by": null
           }
         ]
+      }
+    },
+    {
+      "id": 43,
+      "references": [
+        21
+      ],
+      "type": "index",
+      "data": {
+        "on": 21,
+        "name": "import_merge_previous",
+        "sql": "CREATE INDEX import_merge_previous ON import_merge (previous_id) WHERE previous_id IS NOT NULL",
+        "unique": false,
+        "columns": []
       }
     }
   ],
@@ -6701,7 +6755,7 @@
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TABLE IF NOT EXISTS \"budget\" (\"household_id\" TEXT NOT NULL REFERENCES household (id), \"id\" TEXT NOT NULL CHECK(LENGTH(\"id\") = 36 AND \"id\" = LOWER(\"id\")), \"created_at\" INTEGER NOT NULL, \"updated_at\" INTEGER NOT NULL, \"deleted_at\" INTEGER NULL, \"name\" TEXT NOT NULL, \"mode\" TEXT NOT NULL CHECK(\"mode\" IN ('limits', 'envelope')), \"period\" TEXT NOT NULL CHECK(\"period\" IN ('monthly', 'weekly', 'pay_cycle', 'custom')), \"start_day\" INTEGER NOT NULL CHECK(\"start_day\" BETWEEN 1 AND 28), \"scope_jurisdiction\" TEXT NULL CHECK(LENGTH(\"scope_jurisdiction\") = 2), \"planning_rate\" TEXT NULL, \"planning_rate_quote\" TEXT NULL REFERENCES currency (code), \"is_active\" INTEGER NOT NULL CHECK (\"is_active\" IN (0, 1)), PRIMARY KEY (\"id\")) STRICT;"
+          "sql": "CREATE TABLE IF NOT EXISTS \"budget\" (\"household_id\" TEXT NOT NULL REFERENCES household (id), \"id\" TEXT NOT NULL CHECK(LENGTH(\"id\") = 36 AND \"id\" = LOWER(\"id\")), \"created_at\" INTEGER NOT NULL, \"updated_at\" INTEGER NOT NULL, \"deleted_at\" INTEGER NULL, \"name\" TEXT NOT NULL, \"mode\" TEXT NOT NULL CHECK(\"mode\" IN ('limits', 'envelope')), \"period\" TEXT NOT NULL CHECK(\"period\" IN ('monthly', 'weekly', 'pay_cycle', 'custom')), \"start_day\" INTEGER NOT NULL CHECK(\"start_day\" BETWEEN 1 AND 28), \"scope_jurisdiction\" TEXT NULL CHECK(LENGTH(\"scope_jurisdiction\") = 2), \"planning_rate\" TEXT NULL, \"planning_rate_base\" TEXT NULL REFERENCES currency (code), \"planning_rate_quote\" TEXT NULL REFERENCES currency (code), \"is_active\" INTEGER NOT NULL CHECK (\"is_active\" IN (0, 1)), PRIMARY KEY (\"id\")) STRICT;"
         }
       ]
     },
@@ -6805,6 +6859,15 @@
       ]
     },
     {
+      "name": "transaction_fee_of",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE INDEX transaction_fee_of ON \"transaction\" (fee_of_id) WHERE fee_of_id IS NOT NULL"
+        }
+      ]
+    },
+    {
       "name": "transaction_repays",
       "sql": [
         {
@@ -6873,6 +6936,15 @@
         {
           "dialect": "sqlite",
           "sql": "CREATE INDEX import_merge_transaction ON import_merge (transaction_id)"
+        }
+      ]
+    },
+    {
+      "name": "import_merge_previous",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE INDEX import_merge_previous ON import_merge (previous_id) WHERE previous_id IS NOT NULL"
         }
       ]
     }

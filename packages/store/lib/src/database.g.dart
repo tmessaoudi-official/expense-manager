@@ -16885,6 +16885,20 @@ class $BudgetTableTable extends BudgetTable
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _planningRateBaseMeta = const VerificationMeta(
+    'planningRateBase',
+  );
+  @override
+  late final GeneratedColumn<String> planningRateBase = GeneratedColumn<String>(
+    'planning_rate_base',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES currency (code)',
+    ),
+  );
   static const VerificationMeta _planningRateQuoteMeta = const VerificationMeta(
     'planningRateQuote',
   );
@@ -16927,6 +16941,7 @@ class $BudgetTableTable extends BudgetTable
     startDay,
     scopeJurisdiction,
     planningRate,
+    planningRateBase,
     planningRateQuote,
     isActive,
   ];
@@ -16989,6 +17004,15 @@ class $BudgetTableTable extends BudgetTable
         planningRate.isAcceptableOrUnknown(
           data['planning_rate']!,
           _planningRateMeta,
+        ),
+      );
+    }
+    if (data.containsKey('planning_rate_base')) {
+      context.handle(
+        _planningRateBaseMeta,
+        planningRateBase.isAcceptableOrUnknown(
+          data['planning_rate_base']!,
+          _planningRateBaseMeta,
         ),
       );
     }
@@ -17072,6 +17096,10 @@ class $BudgetTableTable extends BudgetTable
         DriftSqlType.string,
         data['${effectivePrefix}planning_rate'],
       ),
+      planningRateBase: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}planning_rate_base'],
+      ),
       planningRateQuote: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}planning_rate_quote'],
@@ -17118,7 +17146,10 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
   final BudgetPeriod period;
   final int startDay;
   final String? scopeJurisdiction;
+
+  /// How much of the quote one of the base is worth. The three go together.
   final String? planningRate;
+  final String? planningRateBase;
   final String? planningRateQuote;
   final bool isActive;
   const BudgetRow({
@@ -17133,6 +17164,7 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
     required this.startDay,
     this.scopeJurisdiction,
     this.planningRate,
+    this.planningRateBase,
     this.planningRateQuote,
     required this.isActive,
   });
@@ -17174,6 +17206,9 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
     if (!nullToAbsent || planningRate != null) {
       map['planning_rate'] = Variable<String>(planningRate);
     }
+    if (!nullToAbsent || planningRateBase != null) {
+      map['planning_rate_base'] = Variable<String>(planningRateBase);
+    }
     if (!nullToAbsent || planningRateQuote != null) {
       map['planning_rate_quote'] = Variable<String>(planningRateQuote);
     }
@@ -17200,6 +17235,9 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
       planningRate: planningRate == null && nullToAbsent
           ? const Value.absent()
           : Value(planningRate),
+      planningRateBase: planningRateBase == null && nullToAbsent
+          ? const Value.absent()
+          : Value(planningRateBase),
       planningRateQuote: planningRateQuote == null && nullToAbsent
           ? const Value.absent()
           : Value(planningRateQuote),
@@ -17226,6 +17264,7 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
         json['scopeJurisdiction'],
       ),
       planningRate: serializer.fromJson<String?>(json['planningRate']),
+      planningRateBase: serializer.fromJson<String?>(json['planningRateBase']),
       planningRateQuote: serializer.fromJson<String?>(
         json['planningRateQuote'],
       ),
@@ -17247,6 +17286,7 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
       'startDay': serializer.toJson<int>(startDay),
       'scopeJurisdiction': serializer.toJson<String?>(scopeJurisdiction),
       'planningRate': serializer.toJson<String?>(planningRate),
+      'planningRateBase': serializer.toJson<String?>(planningRateBase),
       'planningRateQuote': serializer.toJson<String?>(planningRateQuote),
       'isActive': serializer.toJson<bool>(isActive),
     };
@@ -17264,6 +17304,7 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
     int? startDay,
     Value<String?> scopeJurisdiction = const Value.absent(),
     Value<String?> planningRate = const Value.absent(),
+    Value<String?> planningRateBase = const Value.absent(),
     Value<String?> planningRateQuote = const Value.absent(),
     bool? isActive,
   }) => BudgetRow(
@@ -17280,6 +17321,9 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
         ? scopeJurisdiction.value
         : this.scopeJurisdiction,
     planningRate: planningRate.present ? planningRate.value : this.planningRate,
+    planningRateBase: planningRateBase.present
+        ? planningRateBase.value
+        : this.planningRateBase,
     planningRateQuote: planningRateQuote.present
         ? planningRateQuote.value
         : this.planningRateQuote,
@@ -17304,6 +17348,9 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
       planningRate: data.planningRate.present
           ? data.planningRate.value
           : this.planningRate,
+      planningRateBase: data.planningRateBase.present
+          ? data.planningRateBase.value
+          : this.planningRateBase,
       planningRateQuote: data.planningRateQuote.present
           ? data.planningRateQuote.value
           : this.planningRateQuote,
@@ -17325,6 +17372,7 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
           ..write('startDay: $startDay, ')
           ..write('scopeJurisdiction: $scopeJurisdiction, ')
           ..write('planningRate: $planningRate, ')
+          ..write('planningRateBase: $planningRateBase, ')
           ..write('planningRateQuote: $planningRateQuote, ')
           ..write('isActive: $isActive')
           ..write(')'))
@@ -17344,6 +17392,7 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
     startDay,
     scopeJurisdiction,
     planningRate,
+    planningRateBase,
     planningRateQuote,
     isActive,
   );
@@ -17362,6 +17411,7 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
           other.startDay == this.startDay &&
           other.scopeJurisdiction == this.scopeJurisdiction &&
           other.planningRate == this.planningRate &&
+          other.planningRateBase == this.planningRateBase &&
           other.planningRateQuote == this.planningRateQuote &&
           other.isActive == this.isActive);
 }
@@ -17378,6 +17428,7 @@ class BudgetTableCompanion extends UpdateCompanion<BudgetRow> {
   final Value<int> startDay;
   final Value<String?> scopeJurisdiction;
   final Value<String?> planningRate;
+  final Value<String?> planningRateBase;
   final Value<String?> planningRateQuote;
   final Value<bool> isActive;
   final Value<int> rowid;
@@ -17393,6 +17444,7 @@ class BudgetTableCompanion extends UpdateCompanion<BudgetRow> {
     this.startDay = const Value.absent(),
     this.scopeJurisdiction = const Value.absent(),
     this.planningRate = const Value.absent(),
+    this.planningRateBase = const Value.absent(),
     this.planningRateQuote = const Value.absent(),
     this.isActive = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -17409,6 +17461,7 @@ class BudgetTableCompanion extends UpdateCompanion<BudgetRow> {
     required int startDay,
     this.scopeJurisdiction = const Value.absent(),
     this.planningRate = const Value.absent(),
+    this.planningRateBase = const Value.absent(),
     this.planningRateQuote = const Value.absent(),
     required bool isActive,
     this.rowid = const Value.absent(),
@@ -17433,6 +17486,7 @@ class BudgetTableCompanion extends UpdateCompanion<BudgetRow> {
     Expression<int>? startDay,
     Expression<String>? scopeJurisdiction,
     Expression<String>? planningRate,
+    Expression<String>? planningRateBase,
     Expression<String>? planningRateQuote,
     Expression<bool>? isActive,
     Expression<int>? rowid,
@@ -17449,6 +17503,7 @@ class BudgetTableCompanion extends UpdateCompanion<BudgetRow> {
       if (startDay != null) 'start_day': startDay,
       if (scopeJurisdiction != null) 'scope_jurisdiction': scopeJurisdiction,
       if (planningRate != null) 'planning_rate': planningRate,
+      if (planningRateBase != null) 'planning_rate_base': planningRateBase,
       if (planningRateQuote != null) 'planning_rate_quote': planningRateQuote,
       if (isActive != null) 'is_active': isActive,
       if (rowid != null) 'rowid': rowid,
@@ -17467,6 +17522,7 @@ class BudgetTableCompanion extends UpdateCompanion<BudgetRow> {
     Value<int>? startDay,
     Value<String?>? scopeJurisdiction,
     Value<String?>? planningRate,
+    Value<String?>? planningRateBase,
     Value<String?>? planningRateQuote,
     Value<bool>? isActive,
     Value<int>? rowid,
@@ -17483,6 +17539,7 @@ class BudgetTableCompanion extends UpdateCompanion<BudgetRow> {
       startDay: startDay ?? this.startDay,
       scopeJurisdiction: scopeJurisdiction ?? this.scopeJurisdiction,
       planningRate: planningRate ?? this.planningRate,
+      planningRateBase: planningRateBase ?? this.planningRateBase,
       planningRateQuote: planningRateQuote ?? this.planningRateQuote,
       isActive: isActive ?? this.isActive,
       rowid: rowid ?? this.rowid,
@@ -17535,6 +17592,9 @@ class BudgetTableCompanion extends UpdateCompanion<BudgetRow> {
     if (planningRate.present) {
       map['planning_rate'] = Variable<String>(planningRate.value);
     }
+    if (planningRateBase.present) {
+      map['planning_rate_base'] = Variable<String>(planningRateBase.value);
+    }
     if (planningRateQuote.present) {
       map['planning_rate_quote'] = Variable<String>(planningRateQuote.value);
     }
@@ -17561,6 +17621,7 @@ class BudgetTableCompanion extends UpdateCompanion<BudgetRow> {
           ..write('startDay: $startDay, ')
           ..write('scopeJurisdiction: $scopeJurisdiction, ')
           ..write('planningRate: $planningRate, ')
+          ..write('planningRateBase: $planningRateBase, ')
           ..write('planningRateQuote: $planningRateQuote, ')
           ..write('isActive: $isActive, ')
           ..write('rowid: $rowid')
@@ -18507,6 +18568,10 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
     'transaction_history',
     'CREATE INDEX transaction_history ON "transaction" (is_history, date)',
   );
+  late final Index transactionFeeOf = Index(
+    'transaction_fee_of',
+    'CREATE INDEX transaction_fee_of ON "transaction" (fee_of_id) WHERE fee_of_id IS NOT NULL',
+  );
   late final Index transactionRepays = Index(
     'transaction_repays',
     'CREATE INDEX transaction_repays ON "transaction" (repays_transaction_id) WHERE repays_transaction_id IS NOT NULL',
@@ -18538,6 +18603,10 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
   late final Index importMergeTransaction = Index(
     'import_merge_transaction',
     'CREATE INDEX import_merge_transaction ON import_merge (transaction_id)',
+  );
+  late final Index importMergePrevious = Index(
+    'import_merge_previous',
+    'CREATE INDEX import_merge_previous ON import_merge (previous_id) WHERE previous_id IS NOT NULL',
   );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -18578,6 +18647,7 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
     transactionPeer,
     transactionStatus,
     transactionHistory,
+    transactionFeeOf,
     transactionRepays,
     splitTransaction,
     splitCategory,
@@ -18586,5 +18656,6 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
     fxRatePublished,
     importMergeBatch,
     importMergeTransaction,
+    importMergePrevious,
   ];
 }

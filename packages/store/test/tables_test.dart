@@ -21,6 +21,39 @@ void main() {
     for (final row in await db.customSelect(sql).get()) row.data.values.first,
   ];
 
+  test('a link to a table that grows is followed through an index', () async {
+    // For each row that goes, SQLite looks for those that name it. Without an
+    // index it reads them all: a restore would take minutes.
+    const growing = {'transaction', 'import_merge'};
+    // A few counts of cash, however long the ledger.
+    const few = {'cash_count.adjustment_transaction_id'};
+    final followed = <String, List<Object?>>{};
+    for (final table in db.allTables) {
+      final name = table.actualTableName;
+      for (final link
+          in await db.customSelect('PRAGMA foreign_key_list("$name")').get()) {
+        final from = link.read<String>('from');
+        if (!growing.contains(link.read<String>('table'))) continue;
+        if (few.contains('$name.$from')) continue;
+        final plan = await db
+            .customSelect(
+              'EXPLAIN QUERY PLAN SELECT 1 FROM "$name" WHERE "$from" = ?',
+              variables: [const Variable('one')],
+            )
+            .get();
+        followed['$name.$from'] = [
+          for (final step in plan) step.read<String>('detail'),
+        ];
+      }
+    }
+    expect(followed, hasLength(9));
+    expect(
+      followed.values,
+      everyElement(everyElement(startsWith('SEARCH'))),
+      reason: '$followed',
+    );
+  });
+
   group('the shipped currencies', () {
     test('are all there, with the decimals of the standard', () async {
       expect(await column('SELECT count(*) FROM currency'), [

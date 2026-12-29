@@ -55,17 +55,17 @@ LineKey _key(String category, {Currency? currency, LimitSpan span = .period}) =>
     );
 
 Future<void> _limit(
-  int minor, {
+  int? minor, {
   LineKey? key,
   String from = '2026-12-01',
   String on = '2026-12-22',
-  CarryOver carry = .none,
-  CountBasis basis = .accountAmount,
+  CarryOver? carry,
+  CountBasis? basis,
 }) {
   final line = key ?? _key('food.groceries');
   return _store.budgets.save(
     line,
-    amount: Money(minor, line.currency),
+    amount: minor == null ? null : Money(minor, line.currency),
     from: _d(from),
     carry: carry,
     basis: basis,
@@ -90,6 +90,16 @@ Future<List<(int, int, int)>> _figures(String on, {String? today}) async => [
   for (final line in (await _read(on: on, today: today ?? on)).lines)
     (line.state.limit.minor, line.state.carried.minor, line.state.spent.minor),
 ];
+
+/// The entries that a line opens.
+Future<Set<String?>> _found(LineFigure line) async => {
+  for (final entry
+      in (await _store.entries
+              .watchFound(EntryFilter(line: line), limit: 99)
+              .first)
+          .entries)
+    entry.id,
+};
 
 Matcher _refused(BudgetProblem problem) => throwsA(
   isA<BudgetRefused>().having((it) => it.problem, 'problem', problem),
@@ -258,6 +268,366 @@ void main() {
     expect(january.lines, hasLength(1));
   });
 
+  group('the entries of a line', () {
+    late LineFigure figure;
+
+    setUp(() {
+      figure = (
+        categoryId: _categories['food']!,
+        currency: _eur,
+        basis: .accountAmount,
+        period: Period(_d('2026-12-01'), _d('2026-12-31')),
+        until: _d('2026-12-22'),
+        isWithoutOccasional: false,
+      );
+    });
+
+    test('of a price are those with that price', () async {
+      final paid = await _pay(-1000);
+      final priced = (await _store.entries.save([
+        Payment(
+          accountId: _bank,
+          day: _d('2026-12-10'),
+          amount: _e(-3000),
+          foreign: ForeignAmount(
+            original: Money(-100000, _tnd),
+            status: .realised,
+            source: .statement,
+          ),
+          splits: [
+            Split(amount: _e(-3000), categoryId: _categories['food.groceries']),
+          ],
+        ),
+      ], _on('2026-12-22'))).single;
+      expect(await _found(figure), {paid, priced});
+      expect(
+        await _found((
+          categoryId: figure.categoryId,
+          currency: _tnd,
+          basis: .originalAmount,
+          period: figure.period,
+          until: figure.until,
+          isWithoutOccasional: false,
+        )),
+        {priced},
+      );
+    });
+
+    test('are those it counts, and no other', () async {
+      final own = await _pay(-1000);
+      final repair = await _pay(-9000, isOccasional: true);
+      final first = await _pay(-100, day: '2026-12-01');
+      final last = await _pay(-100, day: '2026-12-22');
+      await _pay(-100, day: '2026-11-30');
+      await _pay(-100, day: '2026-12-23');
+      await _pay(-100, category: 'transport');
+      await _pay(-3000, account: _dinars);
+      expect(await _found(figure), {own, repair, first, last});
+      expect(
+        await _found((
+          categoryId: figure.categoryId,
+          currency: figure.currency,
+          basis: figure.basis,
+          period: figure.period,
+          until: figure.until,
+          isWithoutOccasional: true,
+        )),
+        {own, first, last},
+      );
+    });
+
+    test('follow a change, and are a filter of their own', () async {
+      final own = await _pay(-1000);
+      final filter = EntryFilter(line: figure);
+      expect(filter.isEmpty, isFalse);
+      expect(filter, isNot(const EntryFilter()));
+      expect(await _found(figure), {own});
+      await _store.entries.delete(own, _on('2026-12-22'));
+      expect(await _found(figure), isEmpty);
+    });
+  });
+
+  group('seen in one currency', () {
+    Future<Budget> seen({String on = '2026-12-22'}) => _store.budgets
+        .watch(on: _d(on), today: _d('2026-12-22'), into: _eur)
+        .first;
+    Future<void> rate(String value, String day) => _store.rates.keep([
+      DatedRate(
+        day: _d(day),
+        rate: FxRate(
+          base: _eur,
+          quote: _tnd,
+          value: Decimal.parse(value),
+          day: _d(day),
+          provider: .bct,
+        ),
+      ),
+    ], _on('2026-12-22'));
+    FxRate declared(String value, {Currency? quote}) => FxRate(
+      base: _eur,
+      quote: quote ?? _tnd,
+      value: Decimal.parse(value),
+      day: _d('2026-12-22'),
+      provider: .user,
+    );
+
+    setUp(() async {
+      await _limit(30000);
+      await _limit(400000, key: _key('food.groceries', currency: _tnd));
+      await _limit(
+        90000,
+        key: _key('food.groceries', span: .year),
+        from: '2026-01-01',
+      );
+      await _pay(-5000);
+      await _pay(-100000, account: _dinars);
+    });
+
+    test('is not made unless it is asked for', () async {
+      expect((await _read()).together, isNull);
+    });
+
+    test('at the average of the period, until today', () async {
+      await rate('4', '2026-11-28');
+      // From the 12th to the 22nd: eleven days of twenty-two.
+      await rate('2', '2026-12-12');
+      await rate('1', '2026-12-23');
+      final together = (await seen()).together!;
+      final (rate: applied, :isDeclared) = together.rates['TND']!;
+      expect(isDeclared, isFalse);
+      expect(applied.value, Decimal.parse('0.375'));
+      expect(together.lines.single.limit, _e(30000 + 15000));
+      expect(together.lines.single.spent, _e(5000 + 3750));
+      expect(together.withoutRate, isEmpty);
+    });
+
+    test('a rate of today is enough', () async {
+      await rate('4', '2026-12-22');
+      final together = (await seen()).together!;
+      expect(together.rates['TND']!.rate.value, Decimal.parse('0.25'));
+    });
+
+    test('at the rate that was declared, whichever way it is said', () async {
+      await rate('4', '2026-11-28');
+      await _store.budgets.declareRate(declared('5'), _on('2026-12-22'));
+      final together = (await seen()).together!;
+      expect(together.rates['TND']!.isDeclared, isTrue);
+      expect(together.lines.single.limit, _e(30000 + 8000));
+      await _store.budgets.declareRate(null, _on('2026-12-22'));
+      expect((await seen()).together!.rates['TND']!.isDeclared, isFalse);
+    });
+
+    test('a rate declared for another currency is not taken', () async {
+      await _store.budgets.declareRate(
+        declared('5', quote: Currency.of('USD')),
+        _on('2026-12-22'),
+      );
+      final together = (await seen()).together!;
+      expect(together.rates, isEmpty);
+      expect(together.withoutRate, {'TND'});
+      expect(together.lines.single.limit, _e(30000));
+    });
+
+    test('changes no line, and follows a new rate', () async {
+      final before = await _read();
+      final states = _store.budgets
+          .watch(on: _d('2026-12-22'), today: _d('2026-12-22'), into: _eur)
+          .map((it) => (it.together!.rates.length, it.lines.length));
+      final done = expectLater(states, emitsThrough((1, 3)));
+      await pumpEventQueue();
+      await rate('4', '2026-12-01');
+      await done;
+      final after = await seen();
+      expect(
+        [for (final one in after.lines) (one.state.limit, one.state.spent)],
+        [for (final one in before.lines) (one.state.limit, one.state.spent)],
+      );
+    });
+  });
+
+  test('a limit that was taken away comes back as it was', () async {
+    final key = _key('food.groceries');
+    await _limit(30000, from: '2026-11-01', on: '2026-11-10');
+    await _limit(40000, carry: .carryBoth);
+    await _limit(50000, from: '2027-01-01', carry: .carrySurplus);
+    final before = await _store.budgets.limitsOf(key);
+    expect(before.all, hasLength(3));
+    final left = await _store.budgets.end(
+      key,
+      from: _d('2026-12-01'),
+      change: _on('2026-12-22'),
+    );
+    expect((await _read()).lines, isEmpty);
+    await _store.budgets.putBack(key, before, _on('2026-12-22'), left: left);
+    expect((await _store.budgets.limitsOf(key)).all, before.all);
+  });
+
+  test('it does not come back over what was done since', () async {
+    final key = _key('food.groceries');
+    Future<(Limits, Limits)> takeAway() async => (
+      await _store.budgets.limitsOf(key),
+      await _store.budgets.end(
+        key,
+        from: _d('2026-12-01'),
+        change: _on('2026-12-22'),
+      ),
+    );
+    await _limit(30000);
+    var (before, left) = await takeAway();
+    Future<void> undo() =>
+        _store.budgets.putBack(key, before, _on('2026-12-22'), left: left);
+    await _limit(20000);
+    await expectLater(undo(), _refused(.changedSince));
+    expect(await _figures('2026-12-22'), [(20000, 0, 0)]);
+
+    (before, left) = await takeAway();
+    // Nothing rests on the periods any more: they can become weeks, and the 1st
+    // of December does not begin one.
+    await _store.budgets.chooseCycle(const .weekly(), _on('2026-12-22'));
+    await expectLater(undo(), _refused(.changedSince));
+    expect((await _read()).isCycleFree, isTrue);
+  });
+
+  test('it does not come back to a category that is gone', () async {
+    final key = _key('food.groceries');
+    await _limit(30000);
+    final before = await _store.budgets.limitsOf(key);
+    final left = await _store.budgets.end(
+      key,
+      from: _d('2026-12-01'),
+      change: _on('2026-12-22'),
+    );
+    await _store.categories.merge(
+      from: key.categoryId,
+      into: _categories['food.restaurants']!,
+      change: _on('2026-12-22'),
+    );
+    await expectLater(
+      _store.budgets.putBack(key, before, _on('2026-12-22'), left: left),
+      _refused(.changedSince),
+    );
+    expect((await _read()).isCycleFree, isTrue);
+  });
+
+  test('an amount that is given again holds for later as well', () async {
+    final key = _key('food.groceries');
+    await _limit(30000, carry: .carrySurplus, basis: .originalAmount);
+    await _limit(27500, from: '2027-01-01');
+    await _limit(30000);
+    var limits = await _store.budgets.limitsOf(key);
+    expect(limits.on(_d('2027-01-01'))!.amount, _e(30000));
+
+    await _store.budgets.end(
+      key,
+      from: _d('2027-01-01'),
+      change: _on('2026-12-22'),
+    );
+    await _limit(30000);
+    limits = await _store.budgets.limitsOf(key);
+    expect(limits.on(_d('2027-01-01'))!.amount, _e(30000));
+    expect(limits.all.map((one) => (one.basis, one.carry)).toSet(), {
+      (CountBasis.originalAmount, CarryOver.carrySurplus),
+    });
+  });
+
+  test('without an amount yet, one is needed', () async {
+    await expectLater(_limit(null, carry: .carryBoth), throwsArgumentError);
+    expect((await _read()).lines, isEmpty);
+  });
+
+  test('what is not said keeps what was planned for later', () async {
+    final key = _key('food.groceries');
+    await _limit(30000);
+    await _limit(27500, from: '2027-01-01');
+    await _limit(null, carry: .carryBoth);
+    await _limit(null, basis: .originalAmount);
+    final all = (await _store.budgets.limitsOf(key)).all;
+    expect(
+      [for (final one in all) (one.from, one.amount, one.basis, one.carry)],
+      [
+        (
+          _d('2026-12-01'),
+          _e(30000),
+          CountBasis.originalAmount,
+          CarryOver.none,
+        ),
+        (
+          _d('2027-01-01'),
+          _e(27500),
+          CountBasis.originalAmount,
+          CarryOver.carryBoth,
+        ),
+      ],
+    );
+  });
+
+  test(
+    'what has no category counts in the line that is on just that',
+    () async {
+      final none = await _pay(-700, category: 'other.uncategorised');
+      final payment = Payment(
+        accountId: _bank,
+        day: _d('2026-12-10'),
+        amount: _e(-1000),
+        splits: [
+          Split(amount: _e(-600), categoryId: _categories['food.groceries']),
+          Split(amount: _e(-400)),
+        ],
+      );
+      final part = (await _store.entries.save([
+        payment,
+      ], _on('2026-12-22'))).single;
+      await _pay(5000, category: 'other.uncategorised');
+      await _limit(20000);
+      await _limit(30000, key: _key('other'));
+      await _limit(40000, key: _key('other.uncategorised'));
+      expect(await _figures('2026-12-22'), [
+        (20000, 0, 600),
+        (30000, 0, 1100),
+        (40000, 0, 1100),
+      ]);
+      // The list that the line opens is the same.
+      for (final category in ['other', 'other.uncategorised']) {
+        expect(
+          await _found((
+            categoryId: _categories[category]!,
+            currency: _eur,
+            basis: .accountAmount,
+            period: const BudgetCycle.monthly().holding(_d('2026-12-01')),
+            until: _d('2026-12-22'),
+            isWithoutOccasional: false,
+          )),
+          {none, part},
+        );
+      }
+    },
+  );
+
+  test('a category says whether it has, or had, a limit', () async {
+    Future<bool> has(String category) =>
+        _store.budgets.hasLimits(_categories[category]!);
+    await _limit(40000, from: '2026-11-01', on: '2026-11-10');
+    await _store.budgets.end(
+      _key('food.groceries'),
+      from: _d('2026-12-01'),
+      change: _on('2026-12-22'),
+    );
+    expect((await has('food.groceries'), await has('food')), (true, false));
+  });
+
+  test('a limit for the year leaves the periods free', () async {
+    await _limit(
+      90000,
+      key: _key('food.groceries', span: .year),
+      from: '2026-01-01',
+    );
+    expect((await _read()).isCycleFree, isTrue);
+    await _store.budgets.chooseCycle(const .weekly(), _on('2026-12-22'));
+    expect((await _read()).cycle, const BudgetCycle.weekly());
+    await _limit(10000, from: '2026-12-21');
+    expect((await _read()).isCycleFree, isFalse);
+  });
+
   test('a year is beside its periods, and neither moves the other', () async {
     final year = _key('food.groceries', span: .year);
     await _pay(-3000);
@@ -338,6 +708,46 @@ void main() {
     expect((await _read()).lines.single.state.spent, _e(12000));
   });
 
+  test('a period looks back three of them for what is usual', () async {
+    await _pay(-3000, day: '2026-09-01');
+    await _pay(-3100, day: '2026-10-05');
+    await _pay(-90000, day: '2026-11-05');
+    await _limit(40000, on: '2026-12-10');
+    final line = (await _read(on: '2026-12-10', today: '2026-12-10')).lines;
+    // The middle one is 1,00 a day, and 21 days of 31 are left.
+    expect(line.single.state.pace.perDay, _e(68));
+  });
+
+  test('what is carried comes from the first period of the line', () async {
+    await _pay(-50000, day: '2026-07-10');
+    await _limit(
+      40000,
+      from: '2026-07-01',
+      on: '2026-07-10',
+      carry: .carryBoth,
+    );
+    expect(await _figures('2026-12-22'), [(40000, 150000, 0)]);
+  });
+
+  test('is read again after a limit changes', () async {
+    final limits = _store.budgets
+        .watch(on: _d('2026-12-22'), today: _d('2026-12-22'))
+        .map((it) => [for (final one in it.lines) one.state.limit.minor]);
+    final done = expectLater(
+      limits,
+      emitsInOrder([
+        <int>[],
+        [100],
+        [200],
+      ]),
+    );
+    await pumpEventQueue();
+    await _limit(100);
+    await pumpEventQueue();
+    await _limit(200);
+    await done;
+  });
+
   test('a year looks back twelve months for what is usual', () async {
     // 31,00 in each month from January to November, and none in December.
     for (var month = 1; month <= 11; month++) {
@@ -367,6 +777,8 @@ void main() {
       await _pay(-900000, day: '2026-11-10', account: _dinars);
       await _pay(-99000, day: '2026-08-31', category: 'food');
       await _pay(-99000, category: 'food');
+      // A limit on what has no category is no advice.
+      await _pay(-9900, day: '2026-11-10', category: 'other.uncategorised');
       expect(
         [
           for (final (:categoryId, :spent) in (await _read()).costliest)
@@ -399,6 +811,7 @@ void main() {
       expect(line.key, _key('transport'));
       expect((line.state.limit, line.state.spent), (_e(40000), _e(3500)));
       expect(await _figures('2026-11-30'), [(40000, 0, 0)]);
+      expect(await _rows(), 1);
     });
 
     test('of two, keep the one of the category that stays', () async {

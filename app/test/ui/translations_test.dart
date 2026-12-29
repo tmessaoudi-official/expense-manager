@@ -47,6 +47,7 @@ void main() {
       'rateIs',
       'filterDays',
       'autoCategory',
+      'budgetTitle',
     };
     expect({
       for (final key in french.keys)

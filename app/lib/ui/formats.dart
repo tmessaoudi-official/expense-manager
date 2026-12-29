@@ -66,9 +66,11 @@ extension Formats on BuildContext {
   /// The same in the middle of a sentence, where "today" would not fit.
   String dayInside(Day day, {required Day today}) {
     final date = DateTime(day.year, day.month, day.day);
-    return day.year == today.year
+    final text = day.year == today.year
         ? DateFormat.MMMd(language).format(date)
         : DateFormat.yMMMd(language).format(date);
+    // In French the first day of a month is not a plain number.
+    return day.day == 1 ? text.replaceFirst('1', texts.firstOfMonth) : text;
   }
 
   /// "décembre 2026", to stand in the middle of a sentence.

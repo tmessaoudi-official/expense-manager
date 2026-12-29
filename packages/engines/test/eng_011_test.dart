@@ -72,7 +72,7 @@ Repayments _repaid(
 
 List<Spending> _spending(
   List<MonthEntry> entries, {
-  Set<String> categories = const {'food'},
+  Set<String?> categories = const {'food'},
   Currency? currency,
   CountBasis basis = .accountAmount,
 }) => spendingOf(
@@ -85,7 +85,7 @@ List<Spending> _spending(
 /// What a line on food counts, all days together.
 Money _counted(
   List<MonthEntry> entries, {
-  Set<String> categories = const {'food'},
+  Set<String?> categories = const {'food'},
   Currency? currency,
   CountBasis basis = .accountAmount,
 }) => Money.sum(
@@ -196,6 +196,22 @@ void main() {
   });
 
   group('pace', () {
+    test('takes nothing from a period in another currency', () {
+      expect(
+        () => Pace.of(
+          available: _e(40000),
+          spent: _e(1000),
+          period: Period(_d('2027-04-01'), _d('2027-04-30')),
+          today: _d('2027-04-10'),
+          earlier: [
+            for (var i = 0; i < 3; i++)
+              (spent: Money(1000, Currency.of('TND')), days: 30),
+          ],
+        ),
+        throwsArgumentError,
+      );
+    });
+
     // Half is gone on day 10.
     test('eng_011_v_1', () {
       final pace = _pace(limit: 40000, spent: 20000, today: _d('2027-04-10'));
@@ -404,11 +420,47 @@ void main() {
         ),
         _entry(_e(-500), kind: .transfer),
         _entry(_e(700), kind: .income),
-        _entry(_e(-900), kind: null),
+        _entry(_e(-900), category: 'none', kind: null),
       ];
       expect(_counted(entries), _e(6000));
       expect(_counted(entries, categories: {'food', 'bakery'}), _e(9000));
       expect(_spending(entries, categories: {'rent'}), isEmpty);
+    });
+
+    test('what left without a category, for a line on just that', () {
+      MonthPart part(int minor, String? category, CategoryKind? kind) =>
+          (amount: _e(minor), kind: kind, categoryId: category, original: null);
+      final entries = [
+        _entry(_e(-900), category: 'none', kind: null),
+        _entry(
+          _e(-500),
+          parts: [part(-200, 'food', .expense), part(-300, null, null)],
+        ),
+        // It came in: it is no expense, and gives nothing back.
+        _entry(_e(5000), category: 'none', kind: null),
+      ];
+      expect(_counted(entries, categories: {'none', null}), _e(1200));
+      expect(_counted(entries, categories: {'food'}), _e(200));
+      // One that waits for a rate says so.
+      final waits = _entry(
+        _e(0),
+        id: 'waits',
+        category: 'none',
+        kind: null,
+        price: _t(-9000),
+        isKnown: false,
+      );
+      final came = _entry(
+        _e(0),
+        category: 'none',
+        kind: null,
+        price: _t(9000),
+        isKnown: false,
+      );
+      expect(
+        _spending([waits, came], categories: {'none', null}).single.withoutRate,
+        {'waits'},
+      );
     });
 
     test('each part has its share of the price, and of what came back', () {
@@ -485,27 +537,34 @@ void main() {
       expect(_state(limits, const [], on: '2027-05-10'), isNull);
     });
 
+    test('what counts can change without the amounts that come later', () {
+      final changed = _limits([('2027-01-01', 40000), ('2027-03-01', 60000)])
+          .withBasis(.originalAmount, from: _d('2027-02-01'));
+      expect(
+        [for (final one in changed.all) (one.amount, one.basis)],
+        [
+          (_e(40000), CountBasis.accountAmount),
+          (_e(40000), CountBasis.originalAmount),
+          (_e(60000), CountBasis.originalAmount),
+        ],
+      );
+    });
+
     test('the last word on an amount holds, and keeps what is carried', () {
       Limit from(String day, int minor, CountBasis basis, CarryOver carry) =>
           (from: _d(day), amount: _e(minor), basis: basis, carry: carry);
       final changed = _limits([('2027-01-01', 40000), ('2027-03-01', 60000)])
           .withCarry(.carryBoth, from: _d('2027-03-01'))
-          .withAmount(
-            _e(45000),
-            basis: .originalAmount,
-            from: _d('2027-02-01'),
-          );
+          .withAmount(_e(45000), from: _d('2027-02-01'))
+          .withBasis(.originalAmount, from: _d('2027-02-01'));
       expect(changed.all, [
         from('2027-01-01', 40000, .accountAmount, .none),
         from('2027-02-01', 45000, .originalAmount, .none),
         from('2027-03-01', 45000, .originalAmount, .carryBoth),
       ]);
-      expect(
-        Limits(const [])
-            .withAmount(_e(100), basis: .accountAmount, from: _d('2027-02-01'))
-            .all,
-        [from('2027-02-01', 100, .accountAmount, .none)],
-      );
+      expect(Limits(const []).withAmount(_e(100), from: _d('2027-02-01')).all, [
+        from('2027-02-01', 100, .accountAmount, .none),
+      ]);
     });
   });
 
@@ -633,6 +692,49 @@ void main() {
       expect((all.spent, all.leftOut), (_e(10000), _e(0)));
       final usual = _state(limits, entries, isWithoutOccasional: true)!;
       expect((usual.spent, usual.leftOut), (_e(1000), _e(9000)));
+      expect((all.hasOccasional, usual.hasOccasional), (true, true));
+    });
+
+    test('what is carried says what it left out too', () {
+      final entries = [
+        _entry(_e(-9000), day: '2027-02-10', isOccasional: true),
+        _entry(_e(-1000), day: '2027-02-10'),
+        _entry(_e(-70000), day: '2027-03-10'),
+        _entry(_e(-800), day: '2027-03-10', isOccasional: true),
+        _entry(_e(-300), isOccasional: true),
+      ];
+      (Money, Money, Money) usual(CarryOver carry) {
+        final state = _state(
+          _limits([('2027-02-01', 40000)], carry: carry),
+          entries,
+          isWithoutOccasional: true,
+        )!;
+        return (state.carried, state.leftOutBefore, state.leftOut);
+      }
+
+      expect(usual(.carryBoth), (_e(9000), _e(9800), _e(300)));
+      expect(usual(CarryOver.none), (_e(0), _e(0), _e(300)));
+      expect(usual(.carrySurplus), (_e(9000), _e(9800), _e(300)));
+      // March is over its limit without them: they change nothing any more.
+      entries.add(_entry(_e(-20000), day: '2027-03-11'));
+      expect(usual(.carrySurplus), (_e(0), _e(0), _e(300)));
+    });
+
+    test('says whether anything occasional can change it', () {
+      final limits = _limits([('2027-03-01', 40000)]);
+      bool hasOne(List<MonthEntry> entries) =>
+          _state(limits, entries)!.hasOccasional;
+      expect(hasOne([_entry(_e(-1000))]), isFalse);
+      // Before: what is usual, and what is carried, can rest on it.
+      expect(
+        hasOne([_entry(_e(-500), day: '2027-03-10', isOccasional: true)]),
+        isTrue,
+      );
+      expect(
+        hasOne([_entry(_e(-500), day: '2027-04-11', isOccasional: true)]),
+        isFalse,
+        reason: 'it is not there yet',
+      );
     });
 
     test('what counts changes from a period on, and not before', () {

@@ -23,15 +23,19 @@ final class Limits {
   /// The one for the period or the year that begins on [first] (rule 1).
   Limit? on(Day first) => all.where((one) => one.from <= first).lastOrNull;
 
-  /// With another [amount] and [basis] from a period on: the last word on them
-  /// holds for all that comes after, and what was said of carrying over stays.
-  Limits withAmount(
-    Money? amount, {
-    required CountBasis basis,
-    required Day from,
-  }) => _from(
+  /// With another [amount] from a period on: the last word on it holds for all
+  /// that comes after, and the rest of what was said stays.
+  Limits withAmount(Money? amount, {required Day from}) => _from(
     from,
-    (one) => (from: one.from, amount: amount, basis: basis, carry: one.carry),
+    (one) =>
+        (from: one.from, amount: amount, basis: one.basis, carry: one.carry),
+  );
+
+  /// The same for what counts.
+  Limits withBasis(CountBasis basis, {required Day from}) => _from(
+    from,
+    (one) =>
+        (from: one.from, amount: one.amount, basis: basis, carry: one.carry),
   );
 
   /// The same for what is carried into the periods [from] a day on.
@@ -40,6 +44,10 @@ final class Limits {
     (one) =>
         (from: one.from, amount: one.amount, basis: one.basis, carry: carry),
   );
+
+  bool isSameAs(Limits other) =>
+      all.length == other.all.length &&
+      all.indexed.every((it) => it.$2 == other.all[it.$1]);
 
   /// These while they have an amount, and those of the [other] line otherwise:
   /// what two lines become when they are one.
@@ -85,11 +93,23 @@ typedef Spending = ({
   Set<String> withoutRate,
 });
 
+/// What a line counts in one of its periods until a day, to open the entries
+/// behind it.
+typedef LineFigure = ({
+  String categoryId,
+  Currency currency,
+  CountBasis basis,
+  Period period,
+  Day until,
+  bool isWithoutOccasional,
+});
+
 /// What of the [entries] counts in a line of [currency], which takes the
-/// expenses in one of the [categories] (rules 2 and 3). Nothing is converted.
+/// expenses in one of the [categories] (rules 2 and 3). Null is one of them for
+/// a line on what has no category. Nothing is converted.
 List<Spending> spendingOf(
   Iterable<MonthEntry> entries, {
-  required Set<String> categories,
+  required Set<String?> categories,
   required Currency currency,
   required CountBasis basis,
 }) => [
@@ -98,14 +118,15 @@ List<Spending> spendingOf(
 
 Spending? _spending(
   MonthEntry entry,
-  Set<String> categories,
+  Set<String?> categories,
   Currency currency,
   CountBasis basis,
 ) {
   final mine = [
     for (final (index, part) in entry.parts.indexed)
-      if (part.kind == CategoryKind.expense &&
-          categories.contains(part.categoryId))
+      if (categories.contains(part.categoryId) &&
+          (part.kind == CategoryKind.expense ||
+              part.kind == null && _isOut(entry, part)))
         index,
   ];
   if (mine.isEmpty) return null;
@@ -145,6 +166,13 @@ Spending? _spending(
   );
 }
 
+/// Whether money left, for a part that no category tells it of. One that waits
+/// for a rate has a price only.
+bool _isOut(MonthEntry entry, MonthPart part) =>
+    (entry.isKnown ? part.amount : part.original ?? entry.original)
+        ?.isNegative ??
+    false;
+
 /// The price of each part.
 List<Money> _pricesOf(MonthEntry entry, Money price) {
   final own = [for (final part in entry.parts) ?part.original];
@@ -177,10 +205,13 @@ final class LineState {
     required this.limit,
     required this.carried,
     required this.spent,
-    required this.leftOut,
+    required this.counted,
+    required this.behind,
+    required this.carriedFrom,
+    required this.aside,
+    required this.asideBefore,
+    required this.hasOccasional,
     required this.pace,
-    required this.isEstimated,
-    required this.withoutRate,
   });
 
   final Period period;
@@ -190,15 +221,40 @@ final class LineState {
   final Money carried;
   final Money spent;
 
-  /// The occasional expenses that are in no figure here (`LED-013`).
-  final Money leftOut;
+  /// What [spent] is made of.
+  final List<Spending> counted;
+
+  /// What had a say in [carried]. From the day [carriedFrom] on, it is taken
+  /// off it.
+  final List<Spending> behind;
+  final Day carriedFrom;
+
+  /// The occasional expenses that are in no figure here (`LED-013`), and those
+  /// that [carried] would be lower by.
+  final List<Spending> aside;
+  final List<Spending> asideBefore;
+
+  /// Whether one was read for this line, here or in a period before: leaving
+  /// them out can change it.
+  final bool hasOccasional;
   final Pace pace;
 
   /// Whether a rate can still move what was spent, or carried here.
-  final bool isEstimated;
+  bool get isEstimated =>
+      behind.any((one) => one.isEstimated) ||
+      counted.any((one) => one.isEstimated);
 
   /// What counts here, or in what was carried here, and has no known amount.
-  final Set<String> withoutRate;
+  Set<String> get withoutRate => {
+    for (final one in behind) ...one.withoutRate,
+    for (final one in counted) ...one.withoutRate,
+  };
+
+  Money get leftOut => _sum(aside);
+  Money get leftOutBefore => _sum(asideBefore);
+
+  Money _sum(List<Spending> all) =>
+      Money.sum(all.map((one) => one.amount), limit.currency);
 
   Money get available => limit + carried;
   Money get remaining => available - spent;
@@ -235,18 +291,34 @@ LineState? stateOf(
   Money sum(Iterable<Spending> all) =>
       Money.sum(all.map((one) => one.amount), currency);
 
-  final now = counted(period, limit.basis);
+  final now = counted(period, limit.basis).toList();
   final spent = sum(now);
-  final (:carried, behind: before) = cycle == null
-      ? (carried: none, behind: const <Spending>[])
+  final (:carried, :behind, from: carriedFrom) = cycle == null
+      ? (carried: none, behind: const <Spending>[], from: period.first)
       : _carried(limits, cycle, period, counted, sum, none);
-  final behind = [...before, ...now];
   return LineState._(
     period: period,
     limit: amount,
     carried: carried,
     spent: spent,
-    leftOut: sum(counted(period, limit.basis, isLeftOut: true)),
+    counted: now,
+    behind: behind,
+    carriedFrom: carriedFrom,
+    aside: counted(period, limit.basis, isLeftOut: true).toList(),
+    asideBefore: [
+      if (cycle != null)
+        for (
+          var one = cycle.holding(carriedFrom);
+          one.first < period.first;
+          one = cycle.after(one)
+        )
+          ...counted(one, limits.on(one.first)!.basis, isLeftOut: true),
+    ],
+    hasOccasional: read.values.any(
+      (all) => all.any(
+        (one) => one.isOccasional && one.day <= today && one.day <= period.last,
+      ),
+    ),
     pace: Pace.of(
       available: amount + carried,
       spent: spent,
@@ -261,8 +333,6 @@ LineState? stateOf(
                   (spent: sum(counted(one, limit.basis)), days: one.days),
             ],
     ),
-    isEstimated: behind.any((one) => one.isEstimated),
-    withoutRate: {for (final one in behind) ...one.withoutRate},
   );
 }
 
@@ -284,8 +354,8 @@ Iterable<Period> _before(Period period, BudgetCycle? cycle, Day today) sync* {
 
 /// From the first period of the line on, each leaves something to the next one
 /// when the limit of that next one says so (rule 4). With it comes what it
-/// rests on.
-({Money carried, List<Spending> behind}) _carried(
+/// rests on, and the day from which that is taken off it.
+({Money carried, List<Spending> behind, Day from}) _carried(
   Limits limits,
   BudgetCycle cycle,
   Period until,
@@ -296,6 +366,7 @@ Iterable<Period> _before(Period period, BudgetCycle? cycle, Day today) sync* {
   var carried = none;
   var behind = <Spending>[];
   var one = cycle.holding(limits.all.first.from);
+  var from = one.first;
   while (one.first < until.first) {
     final next = cycle.after(one);
     final limit = limits.on(one.first);
@@ -304,15 +375,21 @@ Iterable<Period> _before(Period period, BudgetCycle? cycle, Day today) sync* {
     if (limit == null || amount == null || carry == CarryOver.none) {
       carried = none;
       behind = [];
+      from = next.first;
     } else {
       final spent = counted(one, limit.basis).toList();
       final left = amount + carried - sum(spent);
-      carried = carry == CarryOver.carrySurplus && left.isNegative
-          ? none
-          : left;
       behind.addAll(spent);
+      if (carry == CarryOver.carrySurplus && left.isNegative) {
+        // What was spent until here changes nothing any more, unless a rate
+        // moves it.
+        carried = none;
+        from = next.first;
+      } else {
+        carried = left;
+      }
     }
     one = next;
   }
-  return (carried: carried, behind: behind);
+  return (carried: carried, behind: behind, from: from);
 }

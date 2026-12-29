@@ -1,4 +1,5 @@
 import 'package:expense_manager/start/start.dart';
+import 'package:expense_manager/ui/budget/limit_view.dart';
 import 'package:expense_manager/ui/entry/entry_list.dart';
 import 'package:expense_manager/ui/entry/keypad.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
@@ -127,6 +128,7 @@ List<Object> _keys(String amount) => [
 
 const IconData _profile = Icons.account_circle_outlined;
 const IconData _transactions = Icons.receipt_long_outlined;
+const IconData _plan = Icons.event_note_outlined;
 
 ScreenUnderTest _filled(
   String name,
@@ -362,6 +364,39 @@ final List<ScreenUnderTest> _ledgerScreens = [
   ]),
   _filled('payees', [_profile, Icons.storefront_outlined]),
   _filled('a payee', [_profile, Icons.storefront_outlined, 'Dar El Marsa']),
+  _filled('plan, with limits', [_plan], ledger: fillBudget),
+  _filled('no limit yet', [_plan, Icons.speed]),
+  for (final (name, path) in <(String, List<Object>)>[
+    ('the budget', []),
+    ('the budget without the occasional', [SwitchListTile]),
+    ('the budget in one currency', [(last: SwitchListTile)]),
+    (
+      'a rate for the budget',
+      [(last: SwitchListTile), (nth: 0, of: TextButton)],
+    ),
+    ('the budget of a month that is over', [Icons.chevron_left]),
+    ('a limit that is exceeded', [(nth: 0, of: LimitView)]),
+    ('a limit changed', [(nth: 0, of: LimitView), Icons.edit_outlined]),
+    (
+      'a limit changed, more',
+      [(nth: 0, of: LimitView), Icons.edit_outlined, Icons.expand_more],
+    ),
+    ('new limit', [Icons.add]),
+  ])
+    _filled(name, [_plan, Icons.speed, ...path], ledger: fillBudget),
+  _filled('new limit, by the week', [
+    _plan,
+    Icons.speed,
+    Icons.add,
+    ChoiceChip,
+  ], ledger: fillWeeks),
+  _filled('periods', [_plan, Icons.speed, Icons.date_range]),
+  _filled('periods, first day', [
+    _plan,
+    Icons.speed,
+    Icons.date_range,
+    Icons.chevron_right,
+  ]),
 ];
 
 final List<ScreenUnderTest> screens = [

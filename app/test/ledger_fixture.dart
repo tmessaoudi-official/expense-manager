@@ -334,6 +334,96 @@ Future<void> fillMonths(Store store) async {
   await store.repayments.link(ids[8], ids[9], testChange());
 }
 
+/// The same life with limits, one in each state: groceries that hold and carry
+/// what is left, coffee that runs out, repairs that are over with an occasional
+/// one, restaurants in dinars, transport from January on, and two for the year.
+Future<void> fillBudget(Store store) async {
+  await fillMonths(store);
+  final (eur, tnd) = (Currency.of('EUR'), Currency.of('TND'));
+  final categories = {
+    for (final category in await store.categories.watch().first)
+      ?category.nameKey: category.id!,
+  };
+  final current = (await store.accounts.watch().first).singleWhere(
+    (account) => account.name == 'Compte courant',
+  );
+  await store.entries.save([
+    for (final (month, day, minor, category, isOccasional) in [
+      (11, 12, -21500, 'food.groceries', false),
+      (12, 4, -14000, 'food.groceries', false),
+      (12, 9, -2400, 'food.coffee', false),
+      (12, 15, -30000, 'housing.repairs', true),
+    ])
+      Payment(
+        accountId: current.id!,
+        day: Day(2026, month, day),
+        amount: Money(minor, eur),
+        splits: [
+          Split(amount: Money(minor, eur), categoryId: categories[category]),
+        ],
+        isOccasional: isOccasional,
+      ),
+  ], testChange());
+  final november = Change(
+    at: testNow.toUtc(),
+    today: Day(2026, 11, 10),
+    newId: testChange().newId,
+  );
+  for (final (category, minor, currency, span, from, carry) in [
+    ('food.groceries', 25000, eur, LimitSpan.period, (11, 1), _surplus),
+    ('food.groceries', 30000, eur, LimitSpan.period, (12, 1), _surplus),
+    ('food.coffee', 3000, eur, LimitSpan.period, (12, 1), _nothing),
+    ('housing.repairs', 10000, eur, LimitSpan.period, (12, 1), _nothing),
+    ('food.restaurants', 200000, tnd, LimitSpan.period, (12, 1), _nothing),
+    ('food', 240000, eur, LimitSpan.year, (1, 1), _nothing),
+    ('housing.repairs', 20000, eur, LimitSpan.year, (1, 1), _nothing),
+  ]) {
+    await store.budgets.save(
+      (categoryId: categories[category]!, currency: currency, span: span),
+      amount: Money(minor, currency),
+      from: Day(2026, from.$1, from.$2),
+      carry: carry,
+      change: from.$1 == 12 ? testChange() : november,
+    );
+  }
+  await store.budgets.save(
+    (
+      categoryId: categories['transport']!,
+      currency: eur,
+      span: LimitSpan.period,
+    ),
+    amount: Money(6000, eur),
+    from: Day(2027, 1, 1),
+    change: testChange(),
+  );
+  // 0,25 € for a dinar until the 11th, and 0,5 € on the eleven days since.
+  await store.rates.keep([
+    for (final (day, value) in [
+      (Day(2026, 11, 30), '4'),
+      (Day(2026, 12, 12), '2'),
+    ])
+      DatedRate(
+        day: day,
+        rate: FxRate(
+          base: eur,
+          quote: tnd,
+          value: Decimal.parse(value),
+          day: day,
+          provider: FxProvider.bct,
+        ),
+      ),
+  ], testChange());
+}
+
+/// The same life, with a budget by the week that has no limit yet.
+Future<void> fillWeeks(Store store) async {
+  await fillLedger(store);
+  await store.budgets.chooseCycle(const .weekly(), testChange());
+}
+
+const CarryOver _surplus = CarryOver.carrySurplus;
+const CarryOver _nothing = CarryOver.none;
+
 /// The same life, with a file of the bank in it. The app found six categories
 /// by itself: three from what was paid at Nadia's, three from its own list.
 Future<void> fillGuesses(Store store) async {

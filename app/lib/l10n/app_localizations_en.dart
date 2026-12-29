@@ -1743,7 +1743,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsOccasionalNote =>
-      'The screen of the month says how much is left out, and can put it back.';
+      'The screen then says how much is left out, and can put it back.';
 
   @override
   String monthEmptySoFar(String month) {
@@ -1752,4 +1752,276 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get monthWithoutRate => 'Transactions without a rate';
+
+  @override
+  String get budgetTitle => 'Budgets';
+
+  @override
+  String budgetsOver(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count limits are exceeded',
+      one: 'One limit is exceeded',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String budgetsShort(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'At this pace, $count limits run out early',
+      one: 'At this pace, one limit runs out early',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get budgetStart => 'Set a limit for one category to start.';
+
+  @override
+  String get budgetCostliest => 'What cost the most in the last three months';
+
+  @override
+  String get budgetAdd => 'Add a limit';
+
+  @override
+  String get budgetNone => 'No limit runs in this period.';
+
+  @override
+  String get budgetPrevious => 'Previous period';
+
+  @override
+  String get budgetNext => 'Next period';
+
+  @override
+  String budgetSpan(String first, String last) {
+    return '$first to $last';
+  }
+
+  @override
+  String budgetLeft(String amount) {
+    return '$amount left';
+  }
+
+  @override
+  String budgetExceeded(String amount) {
+    return '$amount over';
+  }
+
+  @override
+  String budgetSpent(String spent, String limit) {
+    return 'Spent $spent, limit $limit';
+  }
+
+  @override
+  String budgetCarried(String amount) {
+    return 'Carried over: $amount';
+  }
+
+  @override
+  String budgetCarriedLess(String amount) {
+    return 'Overspent before, taken off: $amount';
+  }
+
+  @override
+  String get budgetOnTrack => 'On track';
+
+  @override
+  String budgetRunsOut(String span, String day) {
+    String _temp0 = intl.Intl.selectLogic(span, {
+      'month': 'At this month’s pace, runs out on $day',
+      'week': 'At this week’s pace, runs out on $day',
+      'year': 'At this year’s pace, runs out on $day',
+      'other': 'At this period’s pace, runs out on $day',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get budgetOver => 'Over the limit';
+
+  @override
+  String get budgetKept => 'Limit kept';
+
+  @override
+  String budgetYear(String year) {
+    return 'Limits for the year $year';
+  }
+
+  @override
+  String get budgetLater => 'Later';
+
+  @override
+  String budgetFrom(String day, String amount) {
+    return 'From $day: $amount';
+  }
+
+  @override
+  String budgetUntil(String day) {
+    return 'Stops before $day';
+  }
+
+  @override
+  String get budgetEstimated =>
+      'Includes an estimate: a rate can still change it';
+
+  @override
+  String get budgetCounts =>
+      'Only the part in this category counts, less what was paid back.';
+
+  @override
+  String get budgetNoEntry => 'No expense counts here so far';
+
+  @override
+  String get budgetPeriods => 'Periods';
+
+  @override
+  String budgetMonthly(int day) {
+    String _temp0 = intl.Intl.pluralLogic(
+      day,
+      locale: localeName,
+      other: 'Every month, from day $day',
+      one: 'Every month, from the 1st',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String budgetWeekly(String weekday) {
+    return 'Every week, from $weekday';
+  }
+
+  @override
+  String get budgetPeriodsFixed => 'Set since the first limit';
+
+  @override
+  String get everyMonth => 'Every month';
+
+  @override
+  String get everyWeek => 'Every week';
+
+  @override
+  String get wholeYear => 'The year';
+
+  @override
+  String get budgetStartDay => 'First day';
+
+  @override
+  String get limitNew => 'New limit';
+
+  @override
+  String get limitEdit => 'Change the limit';
+
+  @override
+  String get limitCategory => 'Category';
+
+  @override
+  String get limitCategoryNone => 'Choose a category';
+
+  @override
+  String get limitAmount => 'Amount';
+
+  @override
+  String get limitAmountNone => 'Give an amount';
+
+  @override
+  String get limitFor => 'A limit for';
+
+  @override
+  String get limitFrom => 'From';
+
+  @override
+  String get limitCarry => 'At the end of the period';
+
+  @override
+  String get carryNone => 'The next one starts afresh';
+
+  @override
+  String get carrySurplus => 'What is left is added to the next one';
+
+  @override
+  String get carryBoth => 'What is left is added, what is over is taken off';
+
+  @override
+  String get limitCarryNext => 'A change here counts from the next period on.';
+
+  @override
+  String get limitCounts => 'What counts';
+
+  @override
+  String countsAccounts(String currency) {
+    return 'What leaves your accounts in $currency';
+  }
+
+  @override
+  String countsPrices(String currency) {
+    return 'Prices in $currency, whatever the account';
+  }
+
+  @override
+  String get limitStop => 'Remove this limit';
+
+  @override
+  String get limitStopHelp => 'The periods before keep theirs.';
+
+  @override
+  String get limitStopped => 'Limit removed';
+
+  @override
+  String get settingsBudgetsOut => 'Leave them out of the budgets';
+
+  @override
+  String get planningOwn => 'your own rate';
+
+  @override
+  String planningAverage(String source) {
+    return 'average of the period, $source';
+  }
+
+  @override
+  String get planningChoose => 'Choose a rate';
+
+  @override
+  String get planningBack => 'Back to the average';
+
+  @override
+  String planningNone(String currency) {
+    return 'No rate is known: the limits in $currency are not counted.';
+  }
+
+  @override
+  String get planningNote => 'Each limit still counts in its own currency.';
+
+  @override
+  String budgetTogether(String currency) {
+    return 'This period’s limits in $currency';
+  }
+
+  @override
+  String budgetLeftOutBefore(String amount) {
+    return 'Carried over without $amount of occasional expenses';
+  }
+
+  @override
+  String get planningOnlyOne =>
+      'Only one currency can have your own rate: choosing another one replaces it.';
+
+  @override
+  String get limitReplaces => 'Also replaces what was planned for later.';
+
+  @override
+  String limitFirst(String cycle) {
+    return '$cycle. After a first limit these periods no longer change: choose them before, on the Budgets page.';
+  }
+
+  @override
+  String categoryMergeLimits(String from, String into) {
+    return 'A limit of $from stays only where $into has none, past periods included.';
+  }
+
+  @override
+  String get firstOfMonth => '1';
 }

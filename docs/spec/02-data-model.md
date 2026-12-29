@@ -285,9 +285,10 @@ Index: `(household_id, pattern)`.
 Constraints: `fx_status = 'none'` exactly when `original_currency` is null; a row has `transfer_peer_id` or
 `fee_of_id` or neither, never both.
 Indexes: `(account_id, date)`, `(household_id, date)`, `(payee_id, date)`, `(import_hash)`,
-`(account_id, external_ref)`, `(transfer_peer_id)`, `(status)`, `(is_history, date)`, `(repays_transaction_id)`.
+`(account_id, external_ref)`, `(transfer_peer_id)`, `(status)`, `(is_history, date)`, `(fee_of_id)`,
+`(repays_transaction_id)`.
 
-The indexes on `external_ref` and `repays_transaction_id` hold only the rows that have one.
+The indexes on `external_ref`, `fee_of_id` and `repays_transaction_id` hold only the rows that have one.
 
 ### Entity: TransactionSplit
 
@@ -499,7 +500,9 @@ put it back (`ENG-015` rule 5).*
 | `former` | TEXT | no | JSON: before the import, each column of `Transaction` that a merge may change (`ENG-006` rules 5 and 6), and the amounts of its splits. Or, for each of two rows made one transfer (`ENG-006` rule 8), `transfer_peer_id` and the splits put aside |
 | `written` | TEXT | no | JSON: the same, as the import left them |
 
-Indexes: `(batch_id)`, `(transaction_id)`.
+Indexes: `(batch_id)`, `(transaction_id)`, `(previous_id)`.
+
+The index on `previous_id` holds only the rows that have one.
 
 ### Entity: PendingCapture
 
@@ -599,7 +602,8 @@ Index: `(receipt_id, sort_order)`.
 | `start_day` | INTEGER | no | Day of month (1 to 28) or of week the period starts |
 | `scope_jurisdiction` | TEXT(2) | yes | Limits the budget to spending in one country |
 | `planning_rate` | TEXT | yes | The declared rate used only to show a combined view. Null = period-average reference rate |
-| `planning_rate_quote` | TEXT(3) | yes | The currency the planning rate converts into. References `Currency.code` |
+| `planning_rate_base` | TEXT(3) | yes | The currency that one unit of is worth `planning_rate`. The three are set together, and the rate holds for these two currencies only. References `Currency.code` |
+| `planning_rate_quote` | TEXT(3) | yes | The currency the planning rate is told in. References `Currency.code` |
 | `is_active` | INTEGER | no | |
 
 ### Entity: BudgetLine

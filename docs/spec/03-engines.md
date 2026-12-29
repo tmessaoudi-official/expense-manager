@@ -568,7 +568,8 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      `count_basis = account_amount` and the account is in that currency, or by the original amount when
      `count_basis = original_amount` and the purchase was in that currency. Refunds reduce `spent`, and so does what was
      paid back, on the day of the purchase (`LED-011`): from an original amount it is taken in proportion. Occasional
-     expenses are in it unless the user switched them off. Nothing after today is in it.
+     expenses are in it unless the user switched them off: how much that leaves out is said, in what was carried too. What
+     left without a category is in the line of "uncategorised" and of its group. Nothing after today is in it.
   3. Transfers, and the conversion cost that `ENG-003` works out, are never in `spent`. A fee that was booked is an expense
      of its own category.
   4. `remaining = limit + carried − spent`. What a period leaves goes to the next one as the `rollover_policy` in force in
@@ -584,8 +585,9 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   8. No pace state other than `over` is reported before a quarter of the period has passed.
   9. A change of state is shown inside the app, once per line, per period, per change. Going back to
      `on track` is silent. A push notification for pace exists only as an opt-in setting (`DCN-012`).
-  10. A line in TND is never marked `over` because the exchange rate moved: nothing in rules 2 to 7 converts. The one
-     estimate that can enter is a repayment in another currency; the line then says "estimated".
+  10. A line in TND is never marked `over` because the exchange rate moved: nothing in rules 2 to 7 converts. Two
+     estimates can enter, and the line then says "estimated": what an account paid for a price in another currency, until
+     the bank gives the amount, and a repayment in another currency.
   11. A yearly line runs from 1 January to 31 December and follows rules 2 to 10 with these differences: nothing is
      carried; the typical daily spend of rule 5 is that of the last 12 complete months, from 3 on; it says nothing but
      `over` before 1 April; and `runs out` needs a date at least 30 days before the end of the year.

@@ -52,14 +52,15 @@ class RateField extends StatelessWidget {
 }
 
 /// Asks for the rate the money was changed at, to work out the second amount
-/// (`LED-006` acceptance 1). Null when it is closed without an answer.
-Future<AppliedRate?> askRate(
+/// (`LED-006` acceptance 1). It comes as it was typed: turned round, it would
+/// be cut short. Null when it is closed without an answer.
+Future<FxRate?> askRate(
   BuildContext context, {
   required Currency from,
   required Currency to,
   required Day day,
   required bool isLargerOne,
-}) => showModalBottomSheet<AppliedRate>(
+}) => showModalBottomSheet<FxRate>(
   context: context,
   useRootNavigator: true,
   isScrollControlled: true,
@@ -70,23 +71,16 @@ Future<AppliedRate?> askRate(
     child: _RateSheet(
       base: isLargerOne ? from : to,
       quote: isLargerOne ? to : from,
-      from: from,
       day: day,
     ),
   ),
 );
 
 class _RateSheet extends StatefulWidget {
-  const new({
-    required this.base,
-    required this.quote,
-    required this.from,
-    required this.day,
-  });
+  const new({required this.base, required this.quote, required this.day});
 
   final Currency base;
   final Currency quote;
-  final Currency from;
   final Day day;
 
   @override
@@ -150,16 +144,12 @@ class _RateSheetState extends State<_RateSheet> {
                 onPressed: value == null
                     ? null
                     : () => Navigator.of(context).pop(
-                        AppliedRate.of(
-                          FxRate(
-                            base: base,
-                            quote: quote,
-                            value: value,
-                            day: widget.day,
-                            provider: FxProvider.user,
-                          ),
-                          from: widget.from,
+                        FxRate(
+                          base: base,
+                          quote: quote,
+                          value: value,
                           day: widget.day,
+                          provider: FxProvider.user,
                         ),
                       ),
                 child: Text(texts.done),

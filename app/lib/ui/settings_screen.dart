@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:expense_manager/l10n/app_localizations.dart';
+import 'package:expense_manager/ledger/budgets.dart';
 import 'package:expense_manager/ledger/health.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/months.dart';
@@ -81,10 +82,21 @@ class SettingsScreen extends ConsumerWidget {
           ),
           SwitchListTile(
             title: Text(texts.settingsOccasionalOut),
-            subtitle: Text(texts.settingsOccasionalNote),
             value: ref.watch(leavesOccasionalOutProvider),
             onChanged: (isOn) =>
                 tryToSave(context, () => leaveOccasionalOut(ref, isOn: isOn)),
+          ),
+          SwitchListTile(
+            title: Text(texts.settingsBudgetsOut),
+            value: ref.watch(budgetsLeaveOccasionalOutProvider),
+            onChanged: (isOn) => tryToSave(
+              context,
+              () => leaveOccasionalOutOfBudgets(ref, isOn: isOn),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Text(texts.settingsOccasionalNote),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),

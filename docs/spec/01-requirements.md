@@ -141,7 +141,8 @@ later are at feature level: a title, a phase and a short description.
 - **iOS:** Same
 - **Acceptance:**
   1. Seeded names appear in the interface language; a renamed category keeps the user's text in every language.
-  2. Merging moves all splits and budget lines to the kept category in one database transaction.
+  2. Merging moves all splits and budget lines to the kept category in one database transaction. In a period where both have
+     a limit, the one of the kept category holds; the question before the merge says so.
   3. The four system categories cannot be deleted.
 - **Source:** research 04 §2.2
 
@@ -677,12 +678,14 @@ later are at feature level: a title, a phase and a short description.
 ### BUD-005 — Combined view at a planning rate
 - **Phase:** MVP-1
 - **Depends:** BUD-001, CUR-002
-- **Data:** `Budget.planning_rate`, `Budget.planning_rate_quote`
+- **Data:** `Budget.planning_rate`, `Budget.planning_rate_base`, `Budget.planning_rate_quote`
 - **Android:** Budgets of two currencies can be viewed together at a rate the user declares.
 - **iOS:** Same
 - **Acceptance:**
   1. The combined view is labelled with the rate and its origin and changes no line.
   2. With no declared rate, the period's average reference rate is used and named.
+  3. A purchase that is in a line of each currency counts once, in what was carried too. What the lines leave out or do not
+     know is said here as well.
 - **Source:** research 07 §5.2
 
 ### BUD-006 — Budget proposals from the user's own history

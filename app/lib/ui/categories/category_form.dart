@@ -131,13 +131,25 @@ class _CategoryFormState extends ConsumerState<CategoryForm> with SavingForm {
       },
     );
     if (into == null || !mounted) return;
+    var hasLimits = false;
+    final isKnown = await tryToSave(
+      context,
+      () async => hasLimits = await ref
+          .read(storeProvider)
+          .budgets
+          .hasLimits(category.id!),
+    );
+    if (!isKnown || !mounted) return;
     final name = all
         .firstWhere((one) => one.id == into)
         .nameIn(context.language);
     final isSure = await confirm(
       context,
       title: texts.mergeTitle(from, name),
-      body: texts.categoryMergeBody(from, name),
+      body: [
+        texts.categoryMergeBody(from, name),
+        if (hasLimits) texts.categoryMergeLimits(from, name),
+      ].join('\n\n'),
       action: texts.merge,
     );
     if (!isSure) return;

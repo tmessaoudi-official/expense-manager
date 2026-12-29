@@ -1,4 +1,8 @@
+import 'package:engines/engines.dart';
 import 'package:expense_manager/l10n/app_localizations.dart';
+import 'package:expense_manager/ledger/budgets.dart';
+import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/ui/budget/budget_screen.dart';
 import 'package:expense_manager/ui/entry/entry_screen.dart';
 import 'package:expense_manager/ui/entry/transactions_view.dart';
 import 'package:expense_manager/ui/formats.dart';
@@ -6,6 +10,7 @@ import 'package:expense_manager/ui/home_screen.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/message.dart';
 import 'package:expense_manager/ui/month/month_screen.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -59,6 +64,7 @@ class TabScreen extends StatelessWidget {
         AppTab.transactions => const TransactionsView(),
         AppTab.plan => Column(
           children: [
+            const _Budgets(),
             LedgerTile(
               leading: const Icon(Icons.bar_chart),
               title: texts.monthEach,
@@ -72,6 +78,39 @@ class TabScreen extends StatelessWidget {
           texts.insightsEmptyAction,
         ),
       },
+    );
+  }
+}
+
+/// The way to the budget, with what is worth a look before it is opened.
+class _Budgets extends ConsumerWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final texts = context.texts;
+    final lines = ref
+        .watch(
+          budgetProvider((
+            on: ref.watch(todayProvider),
+            isWithoutOccasional: ref.watch(budgetsLeaveOccasionalOutProvider),
+            into: null,
+          )),
+        )
+        .value
+        ?.lines;
+    int count(PaceState state) =>
+        lines?.where((line) => line.state.pace.state == state).length ?? 0;
+    final (over, short) = (count(PaceState.over), count(PaceState.runsOut));
+    return LedgerTile(
+      leading: const Icon(Icons.speed),
+      title: texts.budgetTitle,
+      subtitle: over > 0
+          ? texts.budgetsOver(over)
+          : short > 0
+          ? texts.budgetsShort(short)
+          : null,
+      onTap: () => openPage(context, const BudgetScreen()),
     );
   }
 }

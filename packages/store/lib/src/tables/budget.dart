@@ -24,7 +24,11 @@ class BudgetTable extends SyncedTable {
   IntColumn get startDay => integer().check(startDay.isBetweenValues(1, 28))();
   TextColumn get scopeJurisdiction =>
       text().check(isCountryCode(scopeJurisdiction)).nullable()();
+
+  /// How much of the quote one of the base is worth. The three go together.
   TextColumn get planningRate => text().nullable()();
+  TextColumn get planningRateBase =>
+      text().nullable().references(CurrencyTable, #code)();
   TextColumn get planningRateQuote =>
       text().nullable().references(CurrencyTable, #code)();
   BoolColumn get isActive => boolean()();

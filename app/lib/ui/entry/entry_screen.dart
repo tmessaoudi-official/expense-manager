@@ -941,9 +941,14 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
                               Decimal.one,
                   );
                   if (rate == null) return;
+                  final typed = AppliedRate.of(
+                    rate,
+                    from: from.currency,
+                    day: day,
+                  );
                   _change(
                     _form!.copyWith(
-                      other: TypedAmount.of(rate.apply(sent, to.currency)),
+                      other: TypedAmount.of(typed.apply(sent, to.currency)),
                     ),
                   );
                 },

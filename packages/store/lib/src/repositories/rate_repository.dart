@@ -203,6 +203,20 @@ extension Rates on StoreDatabase {
     return [for (final row in rows) rateOf(row)];
   }
 
+  /// What converts an amount of any day from the [first] to the [last].
+  Future<List<FxRate>> ratesBetween(Day first, Day last) async {
+    final query = select(fxRateTable)
+      ..where(
+        (row) =>
+            row.publishedDate.isBiggerThanValue('$first') &
+            row.rateDate.isSmallerOrEqualValue('$last'),
+      );
+    return [
+      ...await ratesOn(first),
+      for (final row in await query.get()) rateOf(row),
+    ];
+  }
+
   FxRate rateOf(FxRateRow row) => FxRate(
     id: row.id,
     base: Currency.of(row.base),

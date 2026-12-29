@@ -147,6 +147,11 @@ class PayeeAliasTable extends SyncedTable {
 @TableIndex(name: 'transaction_status', columns: {#status})
 @TableIndex(name: 'transaction_history', columns: {#isHistory, #date})
 @TableIndex.sql(
+  'CREATE INDEX transaction_fee_of '
+  'ON "transaction" (fee_of_id) '
+  'WHERE fee_of_id IS NOT NULL',
+)
+@TableIndex.sql(
   'CREATE INDEX transaction_repays '
   'ON "transaction" (repays_transaction_id) '
   'WHERE repays_transaction_id IS NOT NULL',

@@ -217,6 +217,7 @@ class StoreDatabase extends _$StoreDatabase {
         '\'custom\')), "start_day" INTEGER NOT NULL CHECK("start_day" BETWEEN '
         '1 AND 28), "scope_jurisdiction" TEXT NULL '
         'CHECK(LENGTH("scope_jurisdiction") = 2), "planning_rate" TEXT NULL, '
+        '"planning_rate_base" TEXT NULL REFERENCES currency (code), '
         '"planning_rate_quote" TEXT NULL REFERENCES currency (code), '
         '"is_active" INTEGER NOT NULL CHECK ("is_active" IN (0, 1)), PRIMARY '
         'KEY ("id")) STRICT',
@@ -238,6 +239,15 @@ class StoreDatabase extends _$StoreDatabase {
         '(\'user\', \'proposed\')), PRIMARY KEY ("id"), UNIQUE ("budget_id", '
         '"category_id", "currency", "span", "effective_from")) STRICT',
       );
+      for (final (table, column, name) in const [
+        ('transaction', 'fee_of_id', 'transaction_fee_of'),
+        ('import_merge', 'previous_id', 'import_merge_previous'),
+      ]) {
+        await customStatement(
+          'CREATE INDEX $name ON "$table" ($column) '
+          'WHERE $column IS NOT NULL',
+        );
+      }
     },
   };
 

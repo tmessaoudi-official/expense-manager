@@ -2478,9 +2478,9 @@
   "@settingsOccasionalOut": {
     "description": "Switch of the settings."
   },
-  "settingsOccasionalNote": "L’écran du mois dit combien est laissé de côté, et peut les remettre.",
+  "settingsOccasionalNote": "L’écran dit alors combien est laissé de côté, et peut les remettre.",
   "@settingsOccasionalNote": {
-    "description": "Under that switch."
+    "description": "Under those switches."
   },
   "monthEmptySoFar": "Rien pour l’instant en {month}",
   "@monthEmptySoFar": {
@@ -2494,5 +2494,398 @@
   "monthWithoutRate": "Opérations sans taux",
   "@monthWithoutRate": {
     "description": "Title of the list of the entries of a month whose amount nobody knows."
+  },
+  "budgetTitle": "Budgets",
+  "@budgetTitle": {
+    "description": "Title of the screen of the limits, and its line in the Plan tab."
+  },
+  "budgetsOver": "{count, plural, one{Une limite est dépassée} other{{count} limites sont dépassées}}",
+  "@budgetsOver": {
+    "description": "Under the line of the Plan tab.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "budgetsShort": "{count, plural, one{À ce rythme, une limite sera épuisée trop tôt} other{À ce rythme, {count} limites seront épuisées trop tôt}}",
+  "@budgetsShort": {
+    "description": "Under the line of the Plan tab, when none is exceeded.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "budgetStart": "Fixez une limite à une catégorie, pour commencer.",
+  "@budgetStart": {
+    "description": "The screen of the limits, without any."
+  },
+  "budgetCostliest": "Ce qui a le plus coûté ces trois derniers mois",
+  "@budgetCostliest": {
+    "description": "Above three categories. A touch gives one a limit."
+  },
+  "budgetAdd": "Ajouter une limite",
+  "@budgetAdd": {
+    "description": "Button."
+  },
+  "budgetNone": "Aucune limite ne court sur cette période.",
+  "@budgetNone": {
+    "description": "A period without a limit, when others have one."
+  },
+  "budgetPrevious": "Période précédente",
+  "@budgetPrevious": {
+    "description": "Button with an arrow."
+  },
+  "budgetNext": "Période suivante",
+  "@budgetNext": {
+    "description": "Button with an arrow."
+  },
+  "budgetSpan": "Du {first} au {last}",
+  "@budgetSpan": {
+    "description": "A period that is not a month of the calendar.",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetLeft": "Reste {amount}",
+  "@budgetLeft": {
+    "description": "Of a limit.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetExceeded": "{amount} de trop",
+  "@budgetExceeded": {
+    "description": "Beyond a limit.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetSpent": "Dépensé {spent}, limite {limit}",
+  "@budgetSpent": {
+    "description": "Under the bar of a limit.",
+    "placeholders": {
+      "spent": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetCarried": "Reporté d’avant : {amount}",
+  "@budgetCarried": {
+    "description": "What the periods before left. It adds to the limit.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetCarriedLess": "Dépassement d’avant, à déduire : {amount}",
+  "@budgetCarriedLess": {
+    "description": "What the periods before spent beyond their limit. It lowers this one.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetOnTrack": "Dans le rythme",
+  "@budgetOnTrack": {
+    "description": "Pace of a limit."
+  },
+  "budgetRunsOut": "{span, select, month{Au rythme de ce mois, épuisée le {day}} week{Au rythme de cette semaine, épuisée le {day}} year{Au rythme de cette année, épuisée le {day}} other{Au rythme de cette période, épuisée le {day}}}",
+  "@budgetRunsOut": {
+    "description": "Pace of a limit that will not last. A day such as \"20 déc.\".",
+    "placeholders": {
+      "span": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetOver": "Limite dépassée",
+  "@budgetOver": {
+    "description": "State of a limit."
+  },
+  "budgetKept": "Limite tenue",
+  "@budgetKept": {
+    "description": "A period that is over."
+  },
+  "budgetYear": "Limites de l’année {year}",
+  "@budgetYear": {
+    "description": "Above the limits of a year.",
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetLater": "Plus tard",
+  "@budgetLater": {
+    "description": "Above the limits that begin after this period."
+  },
+  "budgetFrom": "À partir du {day} : {amount}",
+  "@budgetFrom": {
+    "description": "A limit that is already chosen for later.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetUntil": "S’arrête avant le {day}",
+  "@budgetUntil": {
+    "description": "A limit that has an end.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetEstimated": "Contient un montant estimé : un taux peut encore le changer",
+  "@budgetEstimated": {
+    "description": "Under a limit."
+  },
+  "budgetCounts": "Seule la part de cette catégorie compte, remboursements déduits.",
+  "@budgetCounts": {
+    "description": "Above the entries behind a limit."
+  },
+  "budgetNoEntry": "Aucune dépense ne compte ici pour l’instant",
+  "@budgetNoEntry": {
+    "description": "Instead of the entries behind a limit."
+  },
+  "budgetPeriods": "Périodes",
+  "@budgetPeriods": {
+    "description": "Line and title of the choice of the periods."
+  },
+  "budgetMonthly": "{day, plural, =1{Chaque mois, à partir du 1er} other{Chaque mois, à partir du {day}}}",
+  "@budgetMonthly": {
+    "description": "The periods of the limits.",
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "budgetWeekly": "Chaque semaine, à partir du {weekday}",
+  "@budgetWeekly": {
+    "description": "The periods of the limits.",
+    "placeholders": {
+      "weekday": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetPeriodsFixed": "Fixées depuis la première limite",
+  "@budgetPeriodsFixed": {
+    "description": "Under the periods, once they cannot change."
+  },
+  "everyMonth": "Chaque mois",
+  "@everyMonth": {
+    "description": "Choice."
+  },
+  "everyWeek": "Chaque semaine",
+  "@everyWeek": {
+    "description": "Choice."
+  },
+  "wholeYear": "L’année",
+  "@wholeYear": {
+    "description": "Choice, beside \"every month\": the limit of a calendar year."
+  },
+  "budgetStartDay": "Premier jour",
+  "@budgetStartDay": {
+    "description": "Of the periods."
+  },
+  "limitNew": "Nouvelle limite",
+  "@limitNew": {
+    "description": "Title of a form."
+  },
+  "limitEdit": "Modifier la limite",
+  "@limitEdit": {
+    "description": "Title of a form, and a button."
+  },
+  "limitCategory": "Catégorie",
+  "@limitCategory": {
+    "description": "Field."
+  },
+  "limitCategoryNone": "Choisir une catégorie",
+  "@limitCategoryNone": {
+    "description": "Field without a value, and the button that saves while it is so."
+  },
+  "limitAmount": "Montant",
+  "@limitAmount": {
+    "description": "Field."
+  },
+  "limitAmountNone": "Indiquer un montant",
+  "@limitAmountNone": {
+    "description": "Field without a value, and the button that saves while it is so."
+  },
+  "limitFor": "Une limite pour",
+  "@limitFor": {
+    "description": "Above \"every month\" and \"the year\"."
+  },
+  "limitFrom": "À partir de",
+  "@limitFrom": {
+    "description": "Above the periods a limit can begin with."
+  },
+  "limitCarry": "À la fin de la période",
+  "@limitCarry": {
+    "description": "Above what becomes of what is left."
+  },
+  "carryNone": "La suivante repart de zéro",
+  "@carryNone": {
+    "description": "Choice."
+  },
+  "carrySurplus": "Ce qui reste s’ajoute à la suivante",
+  "@carrySurplus": {
+    "description": "Choice."
+  },
+  "carryBoth": "Ce qui reste s’ajoute, ce qui dépasse se déduit",
+  "@carryBoth": {
+    "description": "Choice."
+  },
+  "limitCarryNext": "Un changement ici compte à partir de la période suivante.",
+  "@limitCarryNext": {
+    "description": "Under those choices, for a limit that runs."
+  },
+  "limitCounts": "Ce qui compte",
+  "@limitCounts": {
+    "description": "Above two choices."
+  },
+  "countsAccounts": "Ce qui sort de vos comptes en {currency}",
+  "@countsAccounts": {
+    "description": "Choice.",
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "countsPrices": "Les prix en {currency}, quel que soit le compte",
+  "@countsPrices": {
+    "description": "Choice.",
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "limitStop": "Retirer cette limite",
+  "@limitStop": {
+    "description": "Button."
+  },
+  "limitStopHelp": "Les périodes d’avant gardent la leur.",
+  "@limitStopHelp": {
+    "description": "Above that button."
+  },
+  "limitStopped": "Limite retirée",
+  "@limitStopped": {
+    "description": "Beside an undo."
+  },
+  "settingsBudgetsOut": "Les laisser hors des budgets",
+  "@settingsBudgetsOut": {
+    "description": "Switch of the settings."
+  },
+  "planningOwn": "votre taux",
+  "@planningOwn": {
+    "description": "After a rate, between brackets: the user chose it."
+  },
+  "planningAverage": "moyenne de la période, {source}",
+  "@planningAverage": {
+    "description": "After a rate, between brackets.",
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "planningChoose": "Choisir un taux",
+  "@planningChoose": {
+    "description": "Button, under the rate that two currencies are seen at."
+  },
+  "planningBack": "Revenir à la moyenne",
+  "@planningBack": {
+    "description": "Button, beside the one that chooses a rate."
+  },
+  "planningNone": "Aucun taux connu : les limites en {currency} ne sont pas comptées.",
+  "@planningNone": {
+    "description": "Instead of a rate.",
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "planningNote": "Chaque limite se compte toujours dans sa devise.",
+  "@planningNote": {
+    "description": "Under the rate that two currencies are seen at."
+  },
+  "budgetTogether": "Limites de la période en {currency}",
+  "@budgetTogether": {
+    "description": "Switch on the budgets: the limits in other currencies are then shown in this one, in place of their own.",
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetLeftOutBefore": "Report calculé sans {amount} de dépenses occasionnelles",
+  "@budgetLeftOutBefore": {
+    "description": "Under a limit: what is carried from the periods before leaves these expenses out",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "planningOnlyOne": "Une seule devise peut avoir votre taux : en choisir un autre le remplace.",
+  "@planningOnlyOne": {
+    "description": "Under the rates of the budget, when the user chose one and there are several currencies"
+  },
+  "limitReplaces": "Remplace aussi ce qui était prévu ensuite.",
+  "@limitReplaces": {
+    "description": "Under the amount of a limit that has another one planned later"
+  },
+  "limitFirst": "{cycle}. Après une première limite, ces périodes ne changent plus : choisissez-les avant, sur la page Budgets.",
+  "@limitFirst": {
+    "description": "In the form of the first limit. The periods are said like budgetMonthly",
+    "placeholders": {
+      "cycle": {
+        "type": "String"
+      }
+    }
+  },
+  "categoryMergeLimits": "Une limite de {from} ne reste que là où {into} n’en a pas, périodes passées comprises.",
+  "@categoryMergeLimits": {
+    "description": "In the confirmation before two categories become one, when the first has a limit",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "into": {
+        "type": "String"
+      }
+    }
+  },
+  "firstOfMonth": "1er",
+  "@firstOfMonth": {
+    "description": "The first day of a month inside a date: « 1er janv. ». The other days are plain numbers"
   }
 }
