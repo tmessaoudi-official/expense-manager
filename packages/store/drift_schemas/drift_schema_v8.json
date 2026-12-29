@@ -6373,6 +6373,16 @@
                 }
               }
             ]
+          },
+          {
+            "name": "limits",
+            "getter_name": "limits",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
           }
         ],
         "is_virtual": false,
@@ -7013,7 +7023,7 @@
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TABLE IF NOT EXISTS \"budget_cycle\" (\"household_id\" TEXT NOT NULL REFERENCES household (id), \"id\" TEXT NOT NULL CHECK(LENGTH(\"id\") = 36 AND \"id\" = LOWER(\"id\")), \"created_at\" INTEGER NOT NULL, \"updated_at\" INTEGER NOT NULL, \"deleted_at\" INTEGER NULL, \"budget_id\" TEXT NOT NULL REFERENCES budget (id), \"effective_from\" TEXT NOT NULL CHECK(\"effective_from\" LIKE '____-__-__'), \"period\" TEXT NOT NULL CHECK(\"period\" IN ('monthly', 'weekly', 'pay_cycle', 'custom')), \"start_day\" INTEGER NOT NULL CHECK(\"start_day\" BETWEEN 1 AND 28), PRIMARY KEY (\"id\"), UNIQUE (\"budget_id\", \"effective_from\")) STRICT;"
+          "sql": "CREATE TABLE IF NOT EXISTS \"budget_cycle\" (\"household_id\" TEXT NOT NULL REFERENCES household (id), \"id\" TEXT NOT NULL CHECK(LENGTH(\"id\") = 36 AND \"id\" = LOWER(\"id\")), \"created_at\" INTEGER NOT NULL, \"updated_at\" INTEGER NOT NULL, \"deleted_at\" INTEGER NULL, \"budget_id\" TEXT NOT NULL REFERENCES budget (id), \"effective_from\" TEXT NOT NULL CHECK(\"effective_from\" LIKE '____-__-__'), \"period\" TEXT NOT NULL CHECK(\"period\" IN ('monthly', 'weekly', 'pay_cycle', 'custom')), \"start_day\" INTEGER NOT NULL CHECK(\"start_day\" BETWEEN 1 AND 28), \"limits\" TEXT NOT NULL, PRIMARY KEY (\"id\"), UNIQUE (\"budget_id\", \"effective_from\")) STRICT;"
         }
       ]
     },

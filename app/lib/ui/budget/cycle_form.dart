@@ -81,20 +81,12 @@ class _CycleFormState extends ConsumerState<CycleForm> with SavingForm {
           change(),
         ),
         final plan? => await budgets.changeCycle(
-          (
-            calendar: plan.calendar,
-            amounts: [
-              for (final one in plan.amounts)
-                (
-                  key: one.key,
-                  from: one.from,
-                  before: one.before,
-                  amount: _amountOf(one),
-                ),
-            ],
-          ),
+          plan,
           _cycle,
           change(),
+          others: {
+            for (final one in plan.amounts) (one.key, one.from): _amountOf(one),
+          },
         ),
         // Nothing else was chosen.
         null => null,

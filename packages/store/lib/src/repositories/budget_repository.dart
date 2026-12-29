@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' hide Limit;
 import 'package:engines/engines.dart';
 import 'package:store/src/change.dart';
 import 'package:store/src/database.dart';
+import 'package:store/src/limits_kept.dart';
 import 'package:store/src/repositories/entry_repository.dart';
 import 'package:store/src/repositories/month_repository.dart';
 import 'package:store/src/repositories/rate_repository.dart';
@@ -346,93 +347,84 @@ final class BudgetRepository {
   Future<CyclePlan> planCycle(BudgetCycle cycle, {required Day today}) =>
       _db.transaction(() async => (await _planned(cycle, today)).plan);
 
-  Future<
-    ({CyclePlan plan, Map<LineKey, Limits> limits, Map<LineKey, Limits> was})
-  >
-  _planned(BudgetCycle cycle, Day today) async {
+  Future<({CyclePlan plan, LimitsKept lines})> _planned(
+    BudgetCycle cycle,
+    Day today,
+  ) async {
     final held = await _db._calendar();
-    final was = switch (held.nextAfter(today)) {
-      final change? => await _db._limitsBefore(change),
-      null => const <LineKey, Limits>{},
-    };
+    final kept = await _db._limitsKept(held.nextAfter(today)?.from);
     final eve = held.changesFrom(cycle, today: today).addDays(-1);
     final order = (await _db._spendingCategories()).keys.toList();
-    final limits = {
-      for (final MapEntry(:key, :value)
-          in (await _db._limits()).entries.toList()
-            ..sort((a, b) => _inOrder(order, a.key, b.key)))
-        if (key.span == LimitSpan.period)
-          key: value.changedTo(cycle, held: held, today: today, was: was[key]),
-    };
+    final lines = <LineKey, ({Limits before, Limits after})>{};
+    for (final MapEntry(:key, :value)
+        in (await _db._limits()).entries.toList()
+          ..sort((a, b) => _inOrder(order, a.key, b.key))) {
+      if (key.span != LimitSpan.period) continue;
+      // Where something was said since the change, what it was before is no
+      // more what the user wants.
+      final before = switch (kept[key]) {
+        (:final before, :final after) when after.isSameAs(value) => before,
+        _ => value.withoutChange(held: held, today: today),
+      };
+      lines[key] = (
+        before: before,
+        after: value.changedTo(cycle, held: held, today: today, was: before),
+      );
+    }
     return (
-      was: was,
       plan: (
         calendar: held.changedTo(cycle, today: today),
         amounts: [
-          for (final MapEntry(:key, :value) in limits.entries)
-            for (final (from: day, :amount) in value.amountsAfter(eve))
+          for (final MapEntry(:key, value: (before: _, :after))
+              in lines.entries)
+            for (final (from: day, :amount) in after.amountsAfter(eve))
               (
                 key: key,
                 from: day,
-                before: value.on(day.addDays(-1))?.amount,
+                before: after.on(day.addDays(-1))?.amount,
                 amount: amount,
               ),
         ],
       ),
-      limits: limits,
+      lines: lines,
     );
   }
 
-  /// Does what was planned, with the amounts that the user [agreed] to: each
-  /// one of the plan, or another in its place. It is refused when the plan is
-  /// no more what they saw.
+  /// Does what was planned, once the user [agreed] to it, with other amounts
+  /// where they gave some. It is refused when the plan is no more what they
+  /// saw.
   Future<void> changeCycle(
     CyclePlan agreed,
     BudgetCycle cycle,
-    Change change,
-  ) => _db.transaction(() async {
-    final (:plan, :limits, :was) = await _planned(cycle, change.today);
-    Set<(LineKey, Day, Money?)> asked(CyclePlan plan) => {
-      for (final one in plan.amounts) (one.key, one.from, one.before),
-    };
-    final wanted = asked(plan);
+    Change change, {
+    Map<(LineKey, Day), Money> others = const {},
+  }) => _db.transaction(() async {
+    final (:plan, :lines) = await _planned(cycle, change.today);
     if (plan.calendar != agreed.calendar ||
-        wanted.length != agreed.amounts.length ||
-        !wanted.containsAll(asked(agreed))) {
+        plan.amounts.length != agreed.amounts.length ||
+        !plan.amounts.indexed.every((it) => it.$2 == agreed.amounts[it.$1])) {
       throw const BudgetRefused(BudgetProblem.changedSince);
     }
-    for (final (:key, from: _, before: _, :amount) in agreed.amounts) {
+    for (final MapEntry(key: (key, _), value: amount) in others.entries) {
       if (amount.minor <= 0 || amount.currency.code != key.currency.code) {
-        throw ArgumentError.value(amount, 'agreed');
+        throw ArgumentError.value(amount, 'others');
       }
     }
-    if (was.isNotEmpty) {
-      // First as before the change that gives its place, just before this one:
-      // what goes at the instant of this one is what it took the place of, and
-      // nothing else ([_limitsBefore]).
-      final first = Change(
-        at: change.at.subtract(const Duration(milliseconds: 1)),
-        today: change.today,
-        newId: change.newId,
-      );
-      for (final MapEntry(:key, :value) in was.entries) {
-        await _db._writeLimits(key, value, first);
-      }
+    final written = {
+      for (final MapEntry(:key, value: (:before, :after)) in lines.entries)
+        key: (
+          before: before,
+          after: after.corrected({
+            for (final one in plan.amounts)
+              if (one.key == key)
+                one.from: others[(key, one.from)] ?? one.amount,
+          }),
+        ),
+    };
+    for (final MapEntry(:key, value: (before: _, :after)) in written.entries) {
+      await _db._writeLimits(key, after, change);
     }
-    for (final MapEntry(:key, :value) in limits.entries) {
-      await _db._writeLimits(
-        key,
-        value.corrected({
-          for (final one in agreed.amounts)
-            if (one.key == key) one.from: one.amount,
-        }),
-        change,
-      );
-    }
-    await _db._writeChanges([
-      ...plan.calendar.changes.where((one) => one.from <= change.today),
-    ], change);
-    await _db._writeChanges(plan.calendar.changes, change);
+    await _db._writeChanges(plan.calendar.changes, written, change);
   });
 
   /// Chooses the periods, as long as no line rests on them.
@@ -451,7 +443,7 @@ final class BudgetRepository {
             updatedAt: Value(change.at),
           ),
         );
-        await _db._writeChanges(const [], change);
+        await _db._writeChanges(const [], const {}, change);
       });
 
   /// Declares what two currencies are seen at together. Null for the average of
@@ -905,8 +897,13 @@ extension BudgetsRead on StoreDatabase {
         .custom => throw StateError('No such period: ${period.name}'),
       };
 
-  /// Makes the rows of the budget say just these [changes] of its periods.
-  Future<void> _writeChanges(List<CycleChange> changes, Change change) async {
+  /// Makes the rows of the budget say just these [changes] of its periods. The
+  /// one to come is written with what it made of the [lines].
+  Future<void> _writeChanges(
+    List<CycleChange> changes,
+    LimitsKept lines,
+    Change change,
+  ) async {
     final budget = await _budgetId(change);
     final query = select(budgetCycleTable)
       ..where((row) => row.budgetId.equals(budget));
@@ -929,6 +926,7 @@ extension BudgetsRead on StoreDatabase {
       final values = BudgetCycleTableCompanion(
         period: Value(cycle.isWeekly ? .weekly : .monthly),
         startDay: Value(cycle.startDay),
+        limits: Value(writeLimitsKept(lines)),
         updatedAt: Value(change.at),
         deletedAt: const Value(null),
       );
@@ -942,8 +940,7 @@ extension BudgetsRead on StoreDatabase {
             effectiveFrom: Value(day),
           ),
         );
-      } else if (row.deletedAt != null ||
-          _cycleOf(row.period, row.startDay) != cycle) {
+      } else if (day > change.today) {
         await _changeCycle(row.id, values);
       }
     }
@@ -1005,44 +1002,18 @@ extension BudgetsRead on StoreDatabase {
     carry: row.rolloverPolicy,
   );
 
-  /// What the lines said before a [planned] change of the periods. What it took
-  /// the place of went at the instant it was agreed to. A line that something
-  /// else changed since is left out.
-  Future<Map<LineKey, Limits>> _limitsBefore(CycleChange planned) async {
-    final budget = (await _budget())!.id;
-    final change =
-        await (select(budgetCycleTable)..where(
-              (row) =>
-                  row.budgetId.equals(budget) &
-                  row.effectiveFrom.equalsValue(planned.from),
-            ))
-            .getSingle();
-    final at = change.updatedAt;
-    final query = select(budgetLineTable)
+  /// What the change that begins on the day [from] knows of the lines. Nothing
+  /// without one.
+  Future<LimitsKept> _limitsKept(Day? from) async {
+    final budget = await _budget();
+    if (budget == null || from == null) return const {};
+    final query = select(budgetCycleTable)
       ..where(
         (row) =>
-            row.budgetId.equals(budget) &
-            row.span.equalsValue(LimitSpan.period),
+            row.budgetId.equals(budget.id) &
+            row.effectiveFrom.equalsValue(from),
       );
-    final lines = <LineKey, List<Limit>>{};
-    final others = <LineKey>{};
-    for (final row in await query.get()) {
-      final key = _keyOf(row);
-      final isLater = row.effectiveFrom >= planned.from;
-      if (isLater && row.updatedAt.isAfter(at)) others.add(key);
-      if (row.deletedAt case final gone?) {
-        if (!isLater || !gone.isAtSameMomentAs(at)) continue;
-      } else if (isLater) {
-        // One that was there before said something else.
-        if (!row.createdAt.isAtSameMomentAs(at)) others.add(key);
-        continue;
-      }
-      (lines[key] ??= []).add(_limitOf(row));
-    }
-    return {
-      for (final MapEntry(:key, :value) in lines.entries)
-        if (!others.contains(key)) key: Limits(value),
-    };
+    return readLimitsKept((await query.getSingle()).limits);
   }
 
   /// Makes the rows of a line say just these [limits]. A line that never has an

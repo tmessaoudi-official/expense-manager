@@ -139,7 +139,7 @@ extension LimitsInCalendar on Limits {
   /// one that is cut holds from the new kind on, in proportion, and what was
   /// said of a later one from the first new period that is not before it.
   /// Nothing changes before the new kind begins. [was] is what they said before
-  /// a change that has not begun, where the ledger still knows it.
+  /// a change that has not begun, or [withoutChange] when nobody knows.
   Limits changedTo(
     BudgetCycle next, {
     required BudgetCalendar held,
@@ -147,7 +147,7 @@ extension LimitsInCalendar on Limits {
     Limits? was,
   }) {
     final settled = held._settled(today);
-    final mine = was ?? _without(held.nextAfter(today), settled, today);
+    final mine = was ?? withoutChange(held: held, today: today);
     final kind = settled.on(today);
     if (next == kind) return mine;
     final from = settled.startOf(next, today: today);
@@ -174,7 +174,8 @@ extension LimitsInCalendar on Limits {
   /// What they would say without a change that has not begun. The amount of
   /// before goes on where the one that came with the change is its proportion.
   /// Any other is told in proportion: nobody knows what it stood for.
-  Limits _without(CycleChange? change, BudgetCalendar settled, Day today) {
+  Limits withoutChange({required BudgetCalendar held, required Day today}) {
+    final (change, settled) = (held.nextAfter(today), held._settled(today));
     if (change == null) return this;
     final kind = settled.on(today);
     final before = on(change.from.addDays(-1))?.amount;

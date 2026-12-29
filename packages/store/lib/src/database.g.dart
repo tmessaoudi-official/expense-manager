@@ -18588,6 +18588,15 @@ class $BudgetCycleTableTable extends BudgetCycleTable
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _limitsMeta = const VerificationMeta('limits');
+  @override
+  late final GeneratedColumn<String> limits = GeneratedColumn<String>(
+    'limits',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     householdId,
@@ -18599,6 +18608,7 @@ class $BudgetCycleTableTable extends BudgetCycleTable
     effectiveFrom,
     period,
     startDay,
+    limits,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -18643,6 +18653,14 @@ class $BudgetCycleTableTable extends BudgetCycleTable
       );
     } else if (isInserting) {
       context.missing(_startDayMeta);
+    }
+    if (data.containsKey('limits')) {
+      context.handle(
+        _limitsMeta,
+        limits.isAcceptableOrUnknown(data['limits']!, _limitsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_limitsMeta);
     }
     return context;
   }
@@ -18703,6 +18721,10 @@ class $BudgetCycleTableTable extends BudgetCycleTable
         DriftSqlType.int,
         data['${effectivePrefix}start_day'],
       )!,
+      limits: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}limits'],
+      )!,
     );
   }
 
@@ -18737,6 +18759,10 @@ class BudgetCycleRow extends DataClass implements Insertable<BudgetCycleRow> {
   final Day effectiveFrom;
   final BudgetPeriod period;
   final int startDay;
+
+  /// What the limits said before it and after it, so that it can be taken back
+  /// until it begins (see `limits_kept.dart`).
+  final String limits;
   const BudgetCycleRow({
     required this.householdId,
     required this.id,
@@ -18747,6 +18773,7 @@ class BudgetCycleRow extends DataClass implements Insertable<BudgetCycleRow> {
     required this.effectiveFrom,
     required this.period,
     required this.startDay,
+    required this.limits,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -18780,6 +18807,7 @@ class BudgetCycleRow extends DataClass implements Insertable<BudgetCycleRow> {
       );
     }
     map['start_day'] = Variable<int>(startDay);
+    map['limits'] = Variable<String>(limits);
     return map;
   }
 
@@ -18796,6 +18824,7 @@ class BudgetCycleRow extends DataClass implements Insertable<BudgetCycleRow> {
       effectiveFrom: Value(effectiveFrom),
       period: Value(period),
       startDay: Value(startDay),
+      limits: Value(limits),
     );
   }
 
@@ -18814,6 +18843,7 @@ class BudgetCycleRow extends DataClass implements Insertable<BudgetCycleRow> {
       effectiveFrom: serializer.fromJson<Day>(json['effectiveFrom']),
       period: serializer.fromJson<BudgetPeriod>(json['period']),
       startDay: serializer.fromJson<int>(json['startDay']),
+      limits: serializer.fromJson<String>(json['limits']),
     );
   }
   @override
@@ -18829,6 +18859,7 @@ class BudgetCycleRow extends DataClass implements Insertable<BudgetCycleRow> {
       'effectiveFrom': serializer.toJson<Day>(effectiveFrom),
       'period': serializer.toJson<BudgetPeriod>(period),
       'startDay': serializer.toJson<int>(startDay),
+      'limits': serializer.toJson<String>(limits),
     };
   }
 
@@ -18842,6 +18873,7 @@ class BudgetCycleRow extends DataClass implements Insertable<BudgetCycleRow> {
     Day? effectiveFrom,
     BudgetPeriod? period,
     int? startDay,
+    String? limits,
   }) => BudgetCycleRow(
     householdId: householdId ?? this.householdId,
     id: id ?? this.id,
@@ -18852,6 +18884,7 @@ class BudgetCycleRow extends DataClass implements Insertable<BudgetCycleRow> {
     effectiveFrom: effectiveFrom ?? this.effectiveFrom,
     period: period ?? this.period,
     startDay: startDay ?? this.startDay,
+    limits: limits ?? this.limits,
   );
   BudgetCycleRow copyWithCompanion(BudgetCycleTableCompanion data) {
     return BudgetCycleRow(
@@ -18868,6 +18901,7 @@ class BudgetCycleRow extends DataClass implements Insertable<BudgetCycleRow> {
           : this.effectiveFrom,
       period: data.period.present ? data.period.value : this.period,
       startDay: data.startDay.present ? data.startDay.value : this.startDay,
+      limits: data.limits.present ? data.limits.value : this.limits,
     );
   }
 
@@ -18882,7 +18916,8 @@ class BudgetCycleRow extends DataClass implements Insertable<BudgetCycleRow> {
           ..write('budgetId: $budgetId, ')
           ..write('effectiveFrom: $effectiveFrom, ')
           ..write('period: $period, ')
-          ..write('startDay: $startDay')
+          ..write('startDay: $startDay, ')
+          ..write('limits: $limits')
           ..write(')'))
         .toString();
   }
@@ -18898,6 +18933,7 @@ class BudgetCycleRow extends DataClass implements Insertable<BudgetCycleRow> {
     effectiveFrom,
     period,
     startDay,
+    limits,
   );
   @override
   bool operator ==(Object other) =>
@@ -18911,7 +18947,8 @@ class BudgetCycleRow extends DataClass implements Insertable<BudgetCycleRow> {
           other.budgetId == this.budgetId &&
           other.effectiveFrom == this.effectiveFrom &&
           other.period == this.period &&
-          other.startDay == this.startDay);
+          other.startDay == this.startDay &&
+          other.limits == this.limits);
 }
 
 class BudgetCycleTableCompanion extends UpdateCompanion<BudgetCycleRow> {
@@ -18924,6 +18961,7 @@ class BudgetCycleTableCompanion extends UpdateCompanion<BudgetCycleRow> {
   final Value<Day> effectiveFrom;
   final Value<BudgetPeriod> period;
   final Value<int> startDay;
+  final Value<String> limits;
   final Value<int> rowid;
   const BudgetCycleTableCompanion({
     this.householdId = const Value.absent(),
@@ -18935,6 +18973,7 @@ class BudgetCycleTableCompanion extends UpdateCompanion<BudgetCycleRow> {
     this.effectiveFrom = const Value.absent(),
     this.period = const Value.absent(),
     this.startDay = const Value.absent(),
+    this.limits = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   BudgetCycleTableCompanion.insert({
@@ -18947,6 +18986,7 @@ class BudgetCycleTableCompanion extends UpdateCompanion<BudgetCycleRow> {
     required Day effectiveFrom,
     required BudgetPeriod period,
     required int startDay,
+    required String limits,
     this.rowid = const Value.absent(),
   }) : householdId = Value(householdId),
        id = Value(id),
@@ -18955,7 +18995,8 @@ class BudgetCycleTableCompanion extends UpdateCompanion<BudgetCycleRow> {
        budgetId = Value(budgetId),
        effectiveFrom = Value(effectiveFrom),
        period = Value(period),
-       startDay = Value(startDay);
+       startDay = Value(startDay),
+       limits = Value(limits);
   static Insertable<BudgetCycleRow> custom({
     Expression<String>? householdId,
     Expression<String>? id,
@@ -18966,6 +19007,7 @@ class BudgetCycleTableCompanion extends UpdateCompanion<BudgetCycleRow> {
     Expression<String>? effectiveFrom,
     Expression<String>? period,
     Expression<int>? startDay,
+    Expression<String>? limits,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -18978,6 +19020,7 @@ class BudgetCycleTableCompanion extends UpdateCompanion<BudgetCycleRow> {
       if (effectiveFrom != null) 'effective_from': effectiveFrom,
       if (period != null) 'period': period,
       if (startDay != null) 'start_day': startDay,
+      if (limits != null) 'limits': limits,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -18992,6 +19035,7 @@ class BudgetCycleTableCompanion extends UpdateCompanion<BudgetCycleRow> {
     Value<Day>? effectiveFrom,
     Value<BudgetPeriod>? period,
     Value<int>? startDay,
+    Value<String>? limits,
     Value<int>? rowid,
   }) {
     return BudgetCycleTableCompanion(
@@ -19004,6 +19048,7 @@ class BudgetCycleTableCompanion extends UpdateCompanion<BudgetCycleRow> {
       effectiveFrom: effectiveFrom ?? this.effectiveFrom,
       period: period ?? this.period,
       startDay: startDay ?? this.startDay,
+      limits: limits ?? this.limits,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -19050,6 +19095,9 @@ class BudgetCycleTableCompanion extends UpdateCompanion<BudgetCycleRow> {
     if (startDay.present) {
       map['start_day'] = Variable<int>(startDay.value);
     }
+    if (limits.present) {
+      map['limits'] = Variable<String>(limits.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -19068,6 +19116,7 @@ class BudgetCycleTableCompanion extends UpdateCompanion<BudgetCycleRow> {
           ..write('effectiveFrom: $effectiveFrom, ')
           ..write('period: $period, ')
           ..write('startDay: $startDay, ')
+          ..write('limits: $limits, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();

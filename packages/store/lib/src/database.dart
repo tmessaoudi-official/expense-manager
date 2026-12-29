@@ -259,6 +259,7 @@ class StoreDatabase extends _$StoreDatabase {
       'CHECK("effective_from" LIKE \'____-__-__\'), "period" TEXT NOT NULL '
       "CHECK(\"period\" IN ('monthly', 'weekly', 'pay_cycle', 'custom')), "
       '"start_day" INTEGER NOT NULL CHECK("start_day" BETWEEN 1 AND 28), '
+      '"limits" TEXT NOT NULL, '
       'PRIMARY KEY ("id"), UNIQUE ("budget_id", "effective_from")) STRICT',
     ),
   };
