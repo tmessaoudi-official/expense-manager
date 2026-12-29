@@ -194,7 +194,8 @@ echo "	 SHA256: CC:DD"
     for (final (typed, last) in [
       // Stopped with Ctrl+C.
       ([_words, '\x03'], ''),
-      ([_words, _words], 'Done'),
+      // Ctrl+Z first: a shell that goes on would show what is typed.
+      (['\x1a$_words', _words], 'Done'),
     ]) {
       final result = Process.runSync('python3', [
         '-c',
@@ -202,7 +203,8 @@ echo "	 SHA256: CC:DD"
 import os, pty, sys, termios
 pid, screen = pty.fork()
 if pid == 0:
-    os.execv(sys.argv[1], sys.argv[1:2])
+    # In a shell, as the user has it: alone, nothing can be suspended.
+    os.execvp('bash', ['bash', '--norc', '-i', '-c', '"$0"; true', sys.argv[1]])
 said = b''
 def until(word):
     global said
@@ -230,14 +232,25 @@ print('shows again:', bool(termios.tcgetattr(screen)[3] & termios.ECHO))
     }
   }, timeout: const Timeout(Duration(minutes: 2)));
 
-  test('never touches what is there', () async {
+  test('a second run tells it all again, and changes nothing', () async {
     await run([_words, _words]);
     final before = [key.readAsStringSync(), properties.readAsStringSync()];
-    final again = await run(['Another-password', 'Another-password']);
-    expect(again.code, isNot(0));
-    expect(again.said, contains(properties.path));
-    expect(again.said, contains('fingerprints again'));
+    final again = await run([_words]);
+    expect(again.code, 0, reason: again.said);
+    expect(again.said, contains('AA:BB'));
+    expect(again.said, contains(key.path));
+    expect((await run(['Another-password'])).code, isNot(0));
     expect([key.readAsStringSync(), properties.readAsStringSync()], before);
+    expect(left(), [key.path, properties.path]);
+  });
+
+  test('makes no other key when the one of the build is missing', () async {
+    await run([_words, _words]);
+    key.deleteSync();
+    final result = await run([_words, _words]);
+    expect(result.code, isNot(0));
+    expect(result.said, contains('Put your copy back'));
+    expect(left(), [properties.path]);
   });
 
   test('uses a key that is there, with its own password only', () async {

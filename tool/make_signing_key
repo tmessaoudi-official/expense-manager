@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Makes the key that signs the Android app, once, and tells the build where it is. Run by the owner of the app, in their
 # own terminal: nobody else types or sees the password. It never replaces a key: a phone takes an update of the app
-# only from the key that signed the first one. Needs Java. When only key.properties is missing, it is written again.
+# only from the key that signed the first one. Needs Java. Run again, it changes nothing and tells the same again.
 set -euo pipefail
 umask 077
 export LC_ALL=C
@@ -39,11 +39,13 @@ key_tool() {
 }
 
 command -v "$keytool" >/dev/null || die "keytool is missing. It comes with Java 21 or newer."
-[ ! -e "$properties" ] || die "This is done already, and nothing was changed.
-To see the fingerprints again, delete $properties (never the key itself) and run this again."
+if [ -e "$properties" ] && [ ! -e "$key" ]; then
+  die "The key was made before, but it is not there any more. Put your copy back: $key"
+fi
 
-# Before the first question, not with each: what is typed too early would show.
+# Before the first question, not with each: what is typed too early would show. No Ctrl+Z: the shell would show it too.
 if [ -t 0 ]; then
+  trap '' TSTP
   screen=$(stty -g)
   stty -echo
 fi
@@ -74,13 +76,15 @@ END
   ln "$part/key" "$key"
 fi
 
-# In this file a backslash starts a special character.
-escaped=${password//\\/\\\\}
-# Git leaves this name out too.
-told_part=$(mktemp "$properties.XXXXXX")
-printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' "$key" "$escaped" "$name" "$escaped" \
-  >"$told_part"
-ln "$told_part" "$properties"
+if [ ! -e "$properties" ]; then
+  # In this file a backslash starts a special character.
+  escaped=${password//\\/\\\\}
+  # Git leaves this name out too.
+  told_part=$(mktemp "$properties.XXXXXX")
+  printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' "$key" "$escaped" "$name" "$escaped" \
+    >"$told_part"
+  ln "$told_part" "$properties"
+fi
 
 cat <<END
 
