@@ -48,6 +48,8 @@ void main() {
       'filterDays',
       'autoCategory',
       'budgetTitle',
+      'driveTitle',
+      'driveFileFrom',
     };
     expect({
       for (final key in french.keys)

@@ -47,6 +47,7 @@ final _known = [
     r'(android_permissions|built_engines|built_tables)\.txt)$',
   ),
   RegExp(r'^app/lib/l10n/\w+\.arb$'),
+  RegExp(r'^packages/drive_access/android/src/main/AndroidManifest\.xml$'),
   RegExp(
     r'^app/android/([\w./-]+\.(xml|properties)|gradlew(\.bat)?|\.gitignore)$',
   ),
