@@ -494,6 +494,83 @@ void main() {
     expect(says('Remplace aussi ce qui était prévu ensuite'), findsOneWidget);
   });
 
+  testWidgets('the form shows what is carried at the end of the month that is '
+      'chosen', (tester) async {
+    final store = await open(tester);
+    final key = (await read(tester, store)).groceries.key;
+    final money = Money(30000, Currency.of('EUR'));
+    await tester.runAsync(() async {
+      await store.budgets.save(
+        key,
+        from: Day(2026, 12, 1),
+        amount: money,
+        carry: .none,
+        change: testChange(),
+      );
+      await store.budgets.save(
+        key,
+        from: Day(2027, 1, 1),
+        carry: .carryBoth,
+        change: testChange(),
+      );
+    });
+    await tester.pumpAndSettle();
+    await tapAndSettle(tester, limit('Courses'));
+    await tapAndSettle(tester, find.byIcon(Icons.edit_outlined));
+    CarryOver? shown() => tester
+        .widget<RadioGroup<CarryOver>>(find.byType(RadioGroup<CarryOver>))
+        .groupValue;
+    expect(shown(), CarryOver.none);
+    const later = 'Un autre choix est prévu plus tard.';
+    const replaces = 'Remplace aussi ce qui était prévu ensuite.';
+    expect(says(later), findsOneWidget);
+    expect(says(replaces), findsNothing);
+    await tapAndSettle(
+      tester,
+      find.text('Ce qui reste s’ajoute à la suivante'),
+    );
+    expect(says(later), findsNothing);
+    expect(says(replaces), findsOneWidget);
+    await tapAndSettle(tester, find.text('Janvier 2027'));
+    expect(shown(), CarryOver.carrySurplus);
+  });
+
+  testWidgets('the form follows the month for what is carried', (tester) async {
+    final store = await open(tester);
+    final key = (await read(tester, store)).groceries.key;
+    await tester.runAsync(() async {
+      for (final (day, carry) in [
+        (Day(2026, 12, 1), CarryOver.none),
+        (Day(2027, 1, 1), CarryOver.carryBoth),
+      ]) {
+        await store.budgets.save(
+          key,
+          from: day,
+          carry: carry,
+          change: testChange(),
+        );
+      }
+      // Another amount later, and the same choice.
+      await store.budgets.save(
+        key,
+        from: Day(2027, 4, 1),
+        amount: Money(20000, Currency.of('EUR')),
+        change: testChange(),
+      );
+    });
+    await tester.pumpAndSettle();
+    await tapAndSettle(tester, limit('Courses'));
+    await tapAndSettle(tester, find.byIcon(Icons.edit_outlined));
+    await tapAndSettle(tester, find.text('Janvier 2027'));
+    expect(
+      tester
+          .widget<RadioGroup<CarryOver>>(find.byType(RadioGroup<CarryOver>))
+          .groupValue,
+      CarryOver.carryBoth,
+    );
+    expect(says('Un autre choix est prévu plus tard.'), findsNothing);
+  });
+
   testWidgets('the same amount typed again holds for later too', (
     tester,
   ) async {

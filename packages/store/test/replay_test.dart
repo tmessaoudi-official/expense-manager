@@ -19,7 +19,7 @@ const _operations = 300;
 
 /// How many kinds of things a history can meet: what is done, what becomes of
 /// it, what is said of repayments, and what becomes of a limit.
-const int _kinds = 14 + 29 + 8 + 9;
+const int _kinds = 14 + 29 + 8 + 10;
 
 /// The last meets the undo of the first of two imports on one entry, and the
 /// first a table corrected after it was carried to another day. A new kind of
@@ -1496,7 +1496,7 @@ Future<Map<String, int>> replay(int seed) async {
   final plan = <LineKey, List<_Week>>{};
   final budgets = {
     'limit': 0, 'planned': 0, 'ended': 0, 'gone': 0, 'over': 0, //
-    'carried': 0, 'taken': 0, 'price': 0, 'waiting': 0,
+    'carried': 0, 'taken': 0, 'price': 0, 'waiting': 0, 'back': 0,
   };
 
   Future<void> limit() async {
@@ -1526,7 +1526,7 @@ Future<Map<String, int>> replay(int seed) async {
     final change = changeAt(minute++);
     final then = Change(at: change.at, today: d(on), newId: change.newId);
     final running = isYear ? 0 : weekOf(on);
-    final from = running + (isYear ? 0 : q.nextInt(2));
+    final from = running + (isYear ? 0 : q.nextInt(3));
     final day = isYear
         ? Day(2026, 1, 1)
         : d(1).addDays(firstWeek - 1 + 7 * from);
@@ -1534,7 +1534,13 @@ Future<Map<String, int>> replay(int seed) async {
     final line = plan[key] ??= List.filled(weeks, const _Week());
     if (q.nextInt(6) == 0) {
       count('ended');
-      await store.budgets.end(key, from: day, change: then);
+      final before = await store.budgets.limitsOf(key);
+      final left = await store.budgets.end(key, from: day, change: then);
+      if (before.all.isNotEmpty && q.nextInt(3) == 0) {
+        count('back');
+        await store.budgets.putBack(key, before, then, left: left);
+        return;
+      }
       for (var week = from; week < weeks; week++) {
         line[week] = line[week].having(minor: () => null);
       }
@@ -1565,8 +1571,10 @@ Future<Map<String, int>> replay(int seed) async {
       if (isAmountSaid) line[week] = line[week].having(minor: () => minor);
       if (isBasisSaid) line[week] = line[week].having(basis: basis);
     }
-    if (!isCarrySaid || line.last.carry == carry) return;
-    for (var week = isNew ? from : running + 1; week < weeks; week++) {
+    if (!isCarrySaid) return;
+    // Nothing comes in where there was no limit just before.
+    final isAlone = from == 0 || line[from - 1].minor == null;
+    for (var week = isNew && isAlone ? from : from + 1; week < weeks; week++) {
       line[week] = line[week].having(carry: carry);
     }
   }

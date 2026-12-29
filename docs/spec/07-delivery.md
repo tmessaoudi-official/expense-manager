@@ -47,7 +47,7 @@ milestones are judged on Android, and that row closes in step 2 (`DCN-029`).
 | `BUD-002` acceptance 2: another period type once a limit exists | The user's word on what the limits become (plan, "Needs input") | The periods are chosen until the first limit. The form of that limit says that they are fixed from then on, and so does the page | WPK-021, with the payday periods |
 | `BUD-002` acceptance 1: a budget from payday to payday | Income series (`OBL-001`) | Budgets are monthly or weekly; payday is not offered | WPK-021 |
 | `ENG-011` rule 9: a change of state is shown once | The insights (`INS-003`) | The state is on its line for as long as it holds | WPK-030 |
-| `BUD-003`: the pace of a budget as a notification, when the user asks for it (`NTF-007`) | The scheduler and its permission | The change is shown inside the app; the setting is not shown | WPK-022 |
+| `BUD-003`: the pace of a budget as a notification, when the user asks for it (`NTF-007`) | The scheduler and its permission | The state is on its line; the setting is not shown | WPK-022 |
 | `LED-013` acceptance 1: occasional expenses out of usual spending | `ENG-016` | The mark and the switches for reports and budgets work; a switch is shown once what it acts on exists | WPK-023 |
 | `ENG-030`: the end of the month and of the year | `ENG-010`, `ENG-008`, `ENG-016` | The result of the past months and of this one, so far | WPK-023 |
 | `SET-001`: the next income, up to three bills, a first safe-to-spend figure | Bills and safe-to-spend | First run ends on the balances | WPK-021 for the steps, WPK-023 for the figure |

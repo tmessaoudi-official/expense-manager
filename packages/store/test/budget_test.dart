@@ -451,7 +451,7 @@ void main() {
     await _limit(40000, carry: .carryBoth);
     await _limit(50000, from: '2027-01-01', carry: .carrySurplus);
     final before = await _store.budgets.limitsOf(key);
-    expect(before.all, hasLength(3));
+    expect(before.all, hasLength(4));
     final left = await _store.budgets.end(
       key,
       from: _d('2026-12-01'),
@@ -464,7 +464,7 @@ void main() {
 
   test('it does not come back over what was done since', () async {
     final key = _key('food.groceries');
-    Future<(Limits, Limits)> takeAway() async => (
+    Future<(Limits, LimitsLeft)> takeAway() async => (
       await _store.budgets.limitsOf(key),
       await _store.budgets.end(
         key,
@@ -485,6 +485,24 @@ void main() {
     // of December does not begin one.
     await _store.budgets.chooseCycle(const .weekly(), _on('2026-12-22'));
     await expectLater(undo(), _refused(.changedSince));
+    expect((await _read()).isCycleFree, isTrue);
+  });
+
+  test('a limit of a month does not come back as one of a week', () async {
+    // This first of the month is a Monday.
+    final key = _key('food.groceries');
+    await _limit(30000, from: '2027-02-01');
+    final before = await _store.budgets.limitsOf(key);
+    final left = await _store.budgets.end(
+      key,
+      from: _d('2027-02-01'),
+      change: _on('2026-12-22'),
+    );
+    await _store.budgets.chooseCycle(const .weekly(), _on('2026-12-22'));
+    await expectLater(
+      _store.budgets.putBack(key, before, _on('2026-12-22'), left: left),
+      _refused(.changedSince),
+    );
     expect((await _read()).isCycleFree, isTrue);
   });
 
@@ -528,6 +546,64 @@ void main() {
     expect(limits.all.map((one) => (one.basis, one.carry)).toSet(), {
       (CountBasis.originalAmount, CarryOver.carrySurplus),
     });
+  });
+
+  test('what is carried changes after the period that is chosen', () async {
+    final key = _key('food.groceries');
+    Future<List<(Day, CarryOver)>> carried() async => [
+      for (final one in (await _store.budgets.limitsOf(key)).all)
+        (one.from, one.carry),
+    ];
+    await _limit(30000);
+    await _limit(null, from: '2027-02-01', carry: .carryBoth);
+    final planned = [
+      (_d('2026-12-01'), CarryOver.none),
+      (_d('2027-03-01'), CarryOver.carryBoth),
+    ];
+    expect(await carried(), planned);
+    // December did not say it yet, though a later month does.
+    await _limit(null, carry: .carryBoth);
+    expect(await carried(), [
+      planned.first,
+      (_d('2027-01-01'), CarryOver.carryBoth),
+      planned.last,
+    ]);
+    // Said again, it writes nothing.
+    final before = await carried();
+    await _limit(null, carry: .carryBoth);
+    expect(await carried(), before);
+    // A later month that says otherwise follows, though the next one does not
+    // change.
+    await _limit(null, from: '2027-01-01', carry: .none);
+    await _limit(null, carry: .carryBoth);
+    expect((await carried()).skip(1).map((one) => one.$2).toSet(), {
+      CarryOver.carryBoth,
+    });
+  });
+
+  test('a limit that begins again leaves alone what the month before '
+      'said', () async {
+    final key = _key('food.groceries');
+    for (final (said, again, carried) in [
+      (CarryOver.none, CarryOver.carrySurplus, 0),
+      (CarryOver.carrySurplus, CarryOver.none, 30000),
+    ]) {
+      await _limit(30000, carry: said);
+      await _store.budgets.end(
+        key,
+        from: _d('2027-01-01'),
+        change: _on('2026-12-22'),
+      );
+      await _limit(30000, from: '2027-01-01', carry: again);
+      expect(await _figures('2027-01-05'), [(30000, carried, 0)]);
+      final limits = await _store.budgets.limitsOf(key);
+      expect(limits.carryInto(_d('2027-02-01')), again);
+      await _store.budgets.end(
+        key,
+        from: _d('2026-12-01'),
+        change: _on('2026-12-22'),
+      );
+    }
   });
 
   test('without an amount yet, one is needed', () async {

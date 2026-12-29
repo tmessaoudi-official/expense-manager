@@ -95,6 +95,10 @@ final class BudgetRefused implements Exception {
   String toString() => 'BudgetRefused: ${problem.name}';
 }
 
+/// What a change left of a line, and the periods it rests on: what an undo of
+/// that change must find.
+typedef LimitsLeft = ({Limits limits, BudgetCycle cycle});
+
 /// The limits, and where each one stands (`ENG-011`).
 final class BudgetRepository {
   const new(this._db);
@@ -135,8 +139,8 @@ final class BudgetRepository {
   /// Says something of a line from the period or the year that begins on the
   /// day [from]: the running one, or a later one. It holds for all that comes
   /// after too. What is null stays as it was, and so does what was planned for
-  /// it. A new line needs an [amount]. What is carried changes with the next
-  /// period (`BUD-004`), unless the line is new.
+  /// it. A new line needs an [amount]. What is carried is said of the end of
+  /// that period: it changes with the one after it (`BUD-004`).
   Future<void> save(
     LineKey key, {
     required Day from,
@@ -157,21 +161,23 @@ final class BudgetRepository {
     if (category.kind != CategoryKind.expense) {
       throw const BudgetRefused(BudgetProblem.notAnExpense);
     }
-    final running = await _runningOn(key.span, from, change);
+    final period = await _periodFrom(key.span, from, change);
     final before = await limitsOf(key);
     final now = before.on(from);
-    final isNew = now?.amount == null;
-    if (isNew && amount == null) throw ArgumentError.notNull('amount');
+    if (now?.amount == null && amount == null) {
+      throw ArgumentError.notNull('amount');
+    }
     var limits = before;
     if (amount != null) limits = limits.withAmount(amount, from: from);
     if (basis != null) limits = limits.withBasis(basis, from: from);
-    if (carry != null &&
-        key.span == LimitSpan.period &&
-        limits.all.last.carry != carry) {
-      final next = running.last.addDays(1);
+    if (carry != null && key.span == LimitSpan.period) {
+      // Nothing comes into the first one of a line. One that ended just before
+      // still leaves what it said it would.
+      final isFirst =
+          now?.amount == null && before.on(from.addDays(-1))?.amount == null;
       limits = limits.withCarry(
         carry,
-        from: isNew || next < from ? from : next,
+        from: isFirst ? from : period.last.addDays(1),
       );
     }
     await _db._writeLimits(key, limits, change);
@@ -179,16 +185,17 @@ final class BudgetRepository {
 
   /// Takes the limit of a line away from the period or the year that begins on
   /// the day [from]. The ones before keep theirs. Gives what the line says now.
-  Future<Limits> end(
+  Future<LimitsLeft> end(
     LineKey key, {
     required Day from,
     required Change change,
   }) => _db.transaction(() async {
-    await _runningOn(key.span, from, change);
+    await _periodFrom(key.span, from, change);
     final before = await limitsOf(key);
-    if (before.all.isEmpty) return before;
-    await _db._writeLimits(key, before.withAmount(null, from: from), change);
-    return await limitsOf(key);
+    if (before.all.isNotEmpty) {
+      await _db._writeLimits(key, before.withAmount(null, from: from), change);
+    }
+    return (limits: await limitsOf(key), cycle: await _db._cycle());
   });
 
   /// Makes a line say [limits] again, as before a change [left] it as it is: an
@@ -198,20 +205,17 @@ final class BudgetRepository {
     LineKey key,
     Limits limits,
     Change change, {
-    required Limits left,
+    required LimitsLeft left,
   }) => _db.transaction(() async {
-    final cycle = await _db._cycle();
     final category =
         await (_db.select(_db.categoryTable)..where(
               (row) => row.id.equals(key.categoryId) & row.deletedAt.isNull(),
             ))
             .getSingleOrNull();
     if (category == null ||
-        !(await limitsOf(key)).isSameAs(left) ||
-        key.span == LimitSpan.period &&
-            limits.all.any(
-              (one) => cycle.holding(one.from).first != one.from,
-            )) {
+        !(await limitsOf(key)).isSameAs(left.limits) ||
+        // An amount of a month is none of a week.
+        key.span == LimitSpan.period && await _db._cycle() != left.cycle) {
       throw const BudgetRefused(BudgetProblem.changedSince);
     }
     await _db._writeLimits(key, limits, change);
@@ -256,22 +260,22 @@ final class BudgetRepository {
         );
       });
 
-  /// The period or the year that runs, once [from] is known to begin it or a
-  /// later one.
-  Future<Period> _runningOn(LimitSpan span, Day from, Change change) async {
+  /// The period or the year that begins on the day [from], once it is known not
+  /// to be over.
+  Future<Period> _periodFrom(LimitSpan span, Day from, Change change) async {
     final cycle = await _db._cycle();
     Period holding(Day day) => switch (span) {
       LimitSpan.period => cycle.holding(day),
       LimitSpan.year => Period.year(day.year),
     };
-    if (holding(from).first != from) {
+    final period = holding(from);
+    if (period.first != from) {
       throw const BudgetRefused(BudgetProblem.notAFirstDay);
     }
-    final running = holding(change.today);
-    if (from < running.first) {
+    if (period.last < change.today) {
       throw const BudgetRefused(BudgetProblem.isPast);
     }
-    return running;
+    return period;
   }
 }
 

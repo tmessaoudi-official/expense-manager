@@ -115,7 +115,7 @@ class _LimitFormState extends ConsumerState<LimitForm> with SavingForm {
       ref.read(storeProvider).budgets,
       ref.read(changeProvider),
     );
-    late final Limits left;
+    late final LimitsLeft left;
     final isDone = await saveAndClose(() async {
       left = await budgets.end(key, from: from, change: change());
     });
@@ -175,7 +175,9 @@ class _LimitFormState extends ConsumerState<LimitForm> with SavingForm {
           null => const TypedAmount(),
         };
     final money = amount.money(_money);
-    final carry = _carry ?? held.all.lastOrNull?.carry ?? CarryOver.none;
+    // What is chosen is said of the end of that period.
+    final next = choices.firstWhere((one) => one.first == from).last.addDays(1);
+    final carry = _carry ?? held.carryInto(next);
     final basis = _basis ?? now?.basis ?? CountBasis.accountAmount;
     final category = categoryOf(ref, _categoryId);
     return Column(
@@ -272,6 +274,10 @@ class _LimitFormState extends ConsumerState<LimitForm> with SavingForm {
                     ],
                   ),
                 ),
+                if (held.all.any(
+                  (one) => one.from > next && one.carry != carry,
+                ))
+                  Text(_carry == null ? texts.limitLater : texts.limitReplaces),
                 if (now?.amount != null) Text(texts.limitCarryNext),
               ],
               if (!_showsMore)

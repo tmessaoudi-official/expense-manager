@@ -672,7 +672,7 @@ later are at feature level: a title, a phase and a short description.
 - **iOS:** Same
 - **Acceptance:**
   1. The carried amount is shown separately from the limit.
-  2. Changing the policy applies from the next period.
+  2. Changing the policy applies from the period after the one it is said of, the running one or a later one.
 - **Source:** research 04 §2.3
 
 ### BUD-005 — Combined view at a planning rate

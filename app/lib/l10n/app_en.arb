@@ -533,6 +533,7 @@
   "budgetLeftOutBefore": "Carried over without {amount} of occasional expenses",
   "planningOnlyOne": "Only one currency can have your own rate: choosing another one replaces it.",
   "limitReplaces": "Also replaces what was planned for later.",
+  "limitLater": "Another choice is planned for later.",
   "limitFirst": "{cycle}. After a first limit these periods no longer change: choose them before, on the Budgets page.",
   "categoryMergeLimits": "A limit of {from} stays only where {into} has none, past periods included.",
   "firstOfMonth": "1"

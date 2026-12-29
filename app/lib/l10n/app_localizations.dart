@@ -3292,11 +3292,17 @@ abstract class AppLocalizations {
   /// **'Une seule devise peut avoir votre taux : en choisir un autre le remplace.'**
   String get planningOnlyOne;
 
-  /// Under the amount of a limit that has another one planned later
+  /// Under the amount of a limit that has another one planned later, and under what is carried when it was chosen here
   ///
   /// In fr, this message translates to:
   /// **'Remplace aussi ce qui était prévu ensuite.'**
   String get limitReplaces;
+
+  /// Under what a limit carries, when a later month was given another choice and nothing was chosen here
+  ///
+  /// In fr, this message translates to:
+  /// **'Un autre choix est prévu plus tard.'**
+  String get limitLater;
 
   /// In the form of the first limit. The periods are said like budgetMonthly
   ///

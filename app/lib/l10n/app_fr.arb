@@ -2861,7 +2861,11 @@
   },
   "limitReplaces": "Remplace aussi ce qui était prévu ensuite.",
   "@limitReplaces": {
-    "description": "Under the amount of a limit that has another one planned later"
+    "description": "Under the amount of a limit that has another one planned later, and under what is carried when it was chosen here"
+  },
+  "limitLater": "Un autre choix est prévu plus tard.",
+  "@limitLater": {
+    "description": "Under what a limit carries, when a later month was given another choice and nothing was chosen here"
   },
   "limitFirst": "{cycle}. Après une première limite, ces périodes ne changent plus : choisissez-les avant, sur la page Budgets.",
   "@limitFirst": {

@@ -39,11 +39,23 @@ final class Limits {
   );
 
   /// The same for what is carried into the periods [from] a day on.
-  Limits withCarry(CarryOver carry, {required Day from}) => _from(
-    from,
-    (one) =>
-        (from: one.from, amount: one.amount, basis: one.basis, carry: carry),
-  );
+  /// Saying it again adds nothing.
+  Limits withCarry(CarryOver carry, {required Day from}) =>
+      carryInto(from) == carry &&
+          all.every((one) => one.from < from || one.carry == carry)
+      ? this
+      : _from(
+          from,
+          (one) => (
+            from: one.from,
+            amount: one.amount,
+            basis: one.basis,
+            carry: carry,
+          ),
+        );
+
+  /// What is carried into the period that begins on [first].
+  CarryOver carryInto(Day first) => on(first)?.carry ?? CarryOver.none;
 
   bool isSameAs(Limits other) =>
       all.length == other.all.length &&
@@ -75,7 +87,7 @@ final class Limits {
             from: day,
             amount: now?.amount,
             basis: now?.basis ?? CountBasis.accountAmount,
-            carry: now?.carry ?? CarryOver.none,
+            carry: carryInto(day),
           ),
       ])
         if (one.from < day) one else change(one),

@@ -2013,6 +2013,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get limitReplaces => 'Also replaces what was planned for later.';
 
   @override
+  String get limitLater => 'Another choice is planned for later.';
+
+  @override
   String limitFirst(String cycle) {
     return '$cycle. After a first limit these periods no longer change: choose them before, on the Budgets page.';
   }
