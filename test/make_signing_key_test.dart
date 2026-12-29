@@ -29,18 +29,13 @@ void main() {
   });
   tearDown(() => folder.deleteSync(recursive: true));
 
-  /// Types [lines] as the user would.
-  Future<({int code, String said})> run(
-    List<String> lines, {
-    bool isReal = false,
-    String fails = '',
-  }) async {
-    if (!isReal) {
-      final fake = File('${folder.path}/fakes/keytool')
-        ..parent.createSync()
-        ..writeAsStringSync(r'''
+  void pretend() {
+    final fake = File('${folder.path}/fakes/keytool')
+      ..parent.createSync(recursive: true)
+      ..writeAsStringSync(r'''
 #!/usr/bin/env bash
 echo "$*" >>"$LOG"
+all=$*
 case " $* " in *" ${FAILS:-nothing} "*) exit 1 ;; esac
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -50,24 +45,52 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
+# Another run is faster, or a key of another name is there.
+[ -z "${make:-}" ] || [ -z "$FIRST" ] || printf theirs >"$FIRST"
+[ -z "$OTHER" ] || [[ $all == *genkeypair* || $all != *"-alias expense-manager"* ]] || exit 1
 [ -z "${make:-}" ] || printf %s "$password" >"$file"
 [ "$(cat "$file")" = "$password" ] || exit 1
 echo "	 SHA1: AA:BB"
 echo "	 SHA256: CC:DD"
 ''');
-      expect(Process.runSync('chmod', ['+x', fake.path]).exitCode, 0);
+    expect(Process.runSync('chmod', ['+x', fake.path]).exitCode, 0);
+  }
+
+  Map<String, String> environment({
+    bool isReal = false,
+    String fails = '',
+    bool isBeaten = false,
+    bool isOther = false,
+  }) => {
+    if (!isReal) 'PATH': '${folder.path}/fakes:${Platform.environment['PATH']}',
+    if (!isReal) 'JAVA_HOME': '',
+    'XDG_DATA_HOME': '${folder.path}/data',
+    'LOG': '${folder.path}/log',
+    'FAILS': fails,
+    'FIRST': isBeaten ? key.path : '',
+    'OTHER': isOther ? 'yes' : '',
+  };
+
+  /// Types [lines] as the user would.
+  Future<({int code, String said})> run(
+    List<String> lines, {
+    bool isReal = false,
+    String fails = '',
+    bool isBeaten = false,
+    bool isOther = false,
+  }) async {
+    if (!isReal) {
+      pretend();
     }
-    final path = Platform.environment['PATH'];
     final process = await Process.start(
       '${folder.path}/repo/tool/make_signing_key',
       const [],
-      environment: {
-        'PATH': isReal ? path! : '${folder.path}/fakes:$path',
-        if (!isReal) 'JAVA_HOME': '',
-        'XDG_DATA_HOME': '${folder.path}/data',
-        'LOG': '${folder.path}/log',
-        'FAILS': fails,
-      },
+      environment: environment(
+        isReal: isReal,
+        fails: fails,
+        isBeaten: isBeaten,
+        isOther: isOther,
+      ),
     );
     lines.forEach(process.stdin.writeln);
     await process.stdin.close();
@@ -145,12 +168,75 @@ echo "	 SHA256: CC:DD"
     expect(properties.readAsLinesSync(), hasLength(4));
   });
 
+  test('never takes the place of a key or a file made meanwhile', () async {
+    expect((await run([_words, _words], isBeaten: true)).code, isNot(0));
+    expect(key.readAsStringSync(), 'theirs');
+    expect(left(), [key.path]);
+
+    key.deleteSync();
+    // To nowhere: it is there, though nothing can be read.
+    final link = Link(properties.path)..createSync('${folder.path}/nowhere');
+    expect((await run([_words, _words])).code, isNot(0));
+    expect(link.targetSync(), '${folder.path}/nowhere');
+  });
+
+  test('refuses a key the build would not find', () async {
+    await run([_words, _words]);
+    properties.deleteSync();
+    final result = await run([_words], isOther: true);
+    expect(result.code, isNot(0));
+    expect(result.said, contains('"expense-manager"'));
+    expect(properties.existsSync(), isFalse);
+  });
+
+  test('shows nothing of what is typed in a terminal, then shows again', () {
+    pretend();
+    for (final (typed, last) in [
+      // Stopped with Ctrl+C.
+      ([_words, '\x03'], ''),
+      ([_words, _words], 'Done'),
+    ]) {
+      final result = Process.runSync('python3', [
+        '-c',
+        r'''
+import os, pty, sys, termios
+pid, screen = pty.fork()
+if pid == 0:
+    os.execv(sys.argv[1], sys.argv[1:2])
+said = b''
+def until(word):
+    global said
+    while word not in said:
+        said += os.read(screen, 1024)
+until(b'Password: ')
+os.write(screen, sys.argv[2].encode() + b'\n')
+until(b'again: ')
+os.write(screen, sys.argv[3].encode() + b'\n')
+try:
+    while True: said += os.read(screen, 1024)
+except OSError: pass
+os.waitpid(pid, 0)
+print(said.decode())
+print('shows again:', bool(termios.tcgetattr(screen)[3] & termios.ECHO))
+''',
+        '${folder.path}/repo/tool/make_signing_key',
+        ...typed,
+      ], environment: environment());
+      expect(result.exitCode, 0, reason: '${result.stderr}');
+      expect(result.stdout, contains(last));
+      expect(result.stdout, isNot(contains(_words)));
+      expect(result.stdout, contains('shows again: True'));
+      if (last.isEmpty) expect(left(), isEmpty);
+    }
+  }, timeout: const Timeout(Duration(minutes: 2)));
+
   test('never touches what is there', () async {
     await run([_words, _words]);
     final before = [key.readAsStringSync(), properties.readAsStringSync()];
     final again = await run(['Another-password', 'Another-password']);
     expect(again.code, isNot(0));
     expect(again.said, contains(properties.path));
+    expect(again.said, contains('fingerprints again'));
     expect([key.readAsStringSync(), properties.readAsStringSync()], before);
   });
 

@@ -19,14 +19,19 @@ die() {
 
 ask() {
   printf '%s' "$1" >&2
-  IFS= read -rs password || die "
+  IFS= read -r password || die "
 No password was typed. Run this in your own terminal: tool/make_signing_key"
   echo >&2
 }
 
 part=
 told_part=
-trap 'rm -rf -- "$part" "$told_part"' EXIT
+screen=
+finish() {
+  rm -rf -- "$part" "$told_part"
+  [ -z "$screen" ] || stty "$screen"
+}
+trap finish EXIT
 
 # The password goes through the environment: other users of the machine can read the words of a command.
 key_tool() {
@@ -34,11 +39,19 @@ key_tool() {
 }
 
 command -v "$keytool" >/dev/null || die "keytool is missing. It comes with Java 21 or newer."
-[ ! -e "$properties" ] || die "There is a key already, and it is left as it is: see $properties"
+[ ! -e "$properties" ] || die "This is done already, and nothing was changed.
+To see the fingerprints again, delete $properties (never the key itself) and run this again."
+
+# Before the first question, not with each: what is typed too early would show.
+if [ -t 0 ]; then
+  screen=$(stty -g)
+  stty -echo
+fi
 
 if [ -e "$key" ]; then
   ask "The key exists: $key. Its password: "
-  told=$(key_tool -list -v -keystore "$key") || die "This password does not open the key. Nothing was changed."
+  told=$(key_tool -list -v -keystore "$key" -alias "$name") ||
+    die "This password does not open the key, or it holds no key named \"$name\". Nothing was changed."
 else
   cat >&2 <<END
 If you made one before, here or on another machine, stop now (Ctrl+C): a phone would refuse every update from a new
@@ -56,7 +69,7 @@ END
   part=$(mktemp -d "$folder/new.XXXXXX")
   key_tool -genkeypair -keystore "$part/key" -alias "$name" -keyalg RSA -keysize 4096 -validity 36500 \
     -dname "CN=$name" >&2
-  told=$(key_tool -list -v -keystore "$part/key") || die "The new key does not open. Nothing was made."
+  told=$(key_tool -list -v -keystore "$part/key" -alias "$name") || die "The new key does not open. Nothing was made."
   # Unlike mv, ln never takes the place of a file that is there.
   ln "$part/key" "$key"
 fi
