@@ -16,16 +16,13 @@ final class LimitEffect {
   bool get crosses => isOver && !stood.remaining.isNegative;
 }
 
-/// The [effects] in the order they are worth telling: a limit that is crossed,
-/// one that was over already, then the one with the smallest share left.
-List<LimitEffect> mostTelling(Iterable<LimitEffect> effects) => [...effects]
-  ..sort(
-    (a, b) => a.crosses == b.crosses
-        ? byShareLeft(a.after, b.after)
-        : a.crosses
-        ? -1
-        : 1,
-  );
+/// Orders what is worth telling: first a limit that is crossed, then one that
+/// was over already, then the one with the smallest share left.
+int byTelling(LimitEffect a, LimitEffect b) => a.crosses == b.crosses
+    ? byShareLeft(a.after, b.after)
+    : a.crosses
+    ? -1
+    : 1;
 
 /// Orders limits by the share that is left of what could be spent, the smallest
 /// first. A share has no currency.

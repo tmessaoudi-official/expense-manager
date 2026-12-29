@@ -867,13 +867,13 @@ void main() {
       final little = LimitEffect(stood: at(1000, 0), after: at(1000, 950));
       // A smaller amount is left of it, and yet a larger share.
       final much = LimitEffect(stood: at(50, 0), after: at(50, 10));
-      expect(mostTelling([much, little, over, crossed]), [
+      expect([much, little, over, crossed]..sort(byTelling), [
         crossed,
         over,
         little,
         much,
       ]);
-      expect(mostTelling([crossed, over, little, much]), [
+      expect([crossed, over, little, much]..sort(byTelling), [
         crossed,
         over,
         little,

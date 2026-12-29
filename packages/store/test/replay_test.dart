@@ -19,7 +19,7 @@ const _operations = 300;
 
 /// How many kinds of things a history can meet: what is done, what becomes of
 /// it, what is said of repayments, and what becomes of a limit.
-const int _kinds = 14 + 29 + 8 + 10;
+const int _kinds = 16 + 29 + 8 + 10;
 
 /// The last meets the undo of the first of two imports on one entry, and the
 /// first a table corrected after it was carried to another day. A new kind of
@@ -344,6 +344,9 @@ Future<Map<String, int>> replay(int seed) async {
     'held whole': 0,
     'not held': 0,
     'let go': 0,
+    // what the form said of a limit
+    'said': 0,
+    'crossed': 0,
   };
   var db = StoreDatabase(memory());
   addTearDown(() => db.close());
@@ -805,11 +808,32 @@ Future<Map<String, int>> replay(int seed) async {
       isHeld(before),
       () => store.entries.save([entry], changeAt(minute++)),
     );
+    // What the form says of the limits is what the save leaves of them. A fee
+    // and a repayment change more than the form speaks of.
+    final isAlone =
+        fees.isEmpty &&
+        (before == null ||
+            before.fees.isEmpty && !all.any((one) => one.repays == before));
+    final told = !isAlone
+        ? const <SaidLimit>[]
+        : (await store.budgets.watchRunning(today: d(22)).first).after(entry);
     final id = (await store.entries.save(
       [entry],
       changeAt(minute++),
       evenReconciled: isHeld(before),
     )).single;
+    if (told.isNotEmpty) {
+      final budget = await store.budgets.watch(on: d(22), today: d(22)).first;
+      for (final (:key, :effect) in told) {
+        met['said'] = met['said']! + 1;
+        if (effect.crosses) met['crossed'] = met['crossed']! + 1;
+        expect(
+          effect.after.remaining,
+          budget.lines.firstWhere((line) => line.key == key).state.remaining,
+          reason: 'said of $key, seed $seed ${log.last}',
+        );
+      }
+    }
     // What a bank said is worth nothing on another account.
     final hasMoved = before != null && before.account != a;
     final m = before ?? Model(id, 'pay');

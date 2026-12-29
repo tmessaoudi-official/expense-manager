@@ -5,10 +5,7 @@ import 'package:store/src/database.dart';
 import 'package:store/src/repositories/entry_repository.dart';
 import 'package:store/src/repositories/month_repository.dart';
 import 'package:store/src/repositories/rate_repository.dart';
-
-/// One category, or a group with all that is in it, in one currency, for each
-/// period or for the year (`BUD-001`, `BUD-008`).
-typedef LineKey = ({String categoryId, Currency currency, LimitSpan span});
+import 'package:store/src/repositories/running_limits.dart';
 
 /// A line that has a limit in the period that is looked at.
 typedef BudgetLine = ({LineKey key, Limits limits, LineState state});
@@ -41,6 +38,7 @@ final class Budget {
     required this.since,
     required this.isCycleFree,
     required this.costliest,
+    required this.over,
     this.together,
   });
 
@@ -63,6 +61,10 @@ final class Budget {
   /// When there is no line: the three categories that cost the most in the
   /// last three whole months, in the currency that was used the most.
   final List<Cost> costliest;
+
+  /// What is over the limits of the period in each currency, and what is left
+  /// in the others (`ENG-011` rule 12).
+  final List<OverLimits> over;
 
   /// Null unless it was asked for.
   final BudgetTogether? together;
@@ -125,6 +127,48 @@ final class BudgetRepository {
       isWithoutOccasional: isWithoutOccasional,
       into: into,
     ),
+  );
+
+  /// The limits that run [today], to say what an entry does to them. Again
+  /// after each change.
+  Stream<RunningLimits> watchRunning({
+    required Day today,
+    bool isWithoutOccasional = false,
+  }) => _db.watching({
+    ...EntryRepository(_db).readTables,
+    _db.categoryTable,
+    _db.budgetTable,
+    _db.budgetLineTable,
+  }, () => _db.runningOn(today, isWithoutOccasional: isWithoutOccasional));
+
+  /// The budget of each period that is over and has limits, the last one first,
+  /// [most] at most (`BUD-010`).
+  Stream<List<Budget>> watchPast({
+    required Day today,
+    bool isWithoutOccasional = false,
+    int most = 6,
+  }) => _db.watching(
+    {
+      ...EntryRepository(_db).readTables,
+      _db.categoryTable,
+      _db.budgetTable,
+      _db.budgetLineTable,
+    },
+    () async {
+      final past = <Budget>[];
+      var on = (await _db._cycle()).holding(today).first.addDays(-1);
+      while (past.length < most) {
+        final budget = await _db.budgetOn(
+          on,
+          today: today,
+          isWithoutOccasional: isWithoutOccasional,
+        );
+        if (budget.since == null || budget.period.last < budget.since!) break;
+        past.add(budget);
+        on = budget.period.first.addDays(-1);
+      }
+      return past;
+    },
   );
 
   /// Every limit of a line through time. Empty for one that is not there.
@@ -305,12 +349,20 @@ extension BudgetsRead on StoreDatabase {
     };
   }
 
-  Future<Budget> budgetOn(
-    Day day, {
-    required Day today,
-    bool isWithoutOccasional = false,
-    Currency? into,
-  }) async {
+  /// The limits that hold in the period of a [day], and what is spent on them.
+  Future<
+    ({
+      BudgetCycle cycle,
+      Period period,
+      Period year,
+      Map<LineKey, Limits> all,
+      Map<LineKey, Limits> running,
+      Map<String, Set<String?>> categories,
+      List<MonthEntry> entries,
+      Day? since,
+    })
+  >
+  _heldOn(Day day, {required Day today}) async {
     final cycle = await _cycle();
     final period = cycle.holding(day);
     final all = await _limits();
@@ -324,13 +376,65 @@ extension BudgetsRead on StoreDatabase {
             limits.on(_spanOf(key, period, year).first)?.amount != null)
           key: limits,
     };
-    final entries = running.isEmpty || since == null
-        ? const <MonthEntry>[]
-        : await entriesBetween(
-            _reach(running, cycle, period, year, today),
-            today,
-            until: today,
-          );
+    return (
+      cycle: cycle,
+      period: period,
+      year: year,
+      all: all,
+      running: running,
+      categories: categories,
+      entries: running.isEmpty || since == null
+          ? const <MonthEntry>[]
+          : await entriesBetween(
+              _reach(running, cycle, period, year, today),
+              today,
+              until: today,
+            ),
+      since: since,
+    );
+  }
+
+  Future<RunningLimits> runningOn(
+    Day today, {
+    bool isWithoutOccasional = false,
+  }) async {
+    final held = await _heldOn(today, today: today);
+    final rows = await select(categoryTable).get();
+    return RunningLimits(
+      limits: held.running,
+      cycle: held.cycle,
+      periodOf: (key) => _spanOf(key, held.period, held.year),
+      categories: held.categories,
+      entries: held.entries,
+      kinds: {
+        for (final row in rows)
+          if (row.systemKey != SystemCategory.uncategorised) row.id: row.kind,
+      },
+      today: today,
+      since: held.since,
+      isWithoutOccasional: isWithoutOccasional,
+    );
+  }
+
+  Future<Budget> budgetOn(
+    Day day, {
+    required Day today,
+    bool isWithoutOccasional = false,
+    Currency? into,
+  }) async {
+    final (
+      :cycle,
+      :period,
+      :year,
+      :all,
+      :running,
+      :categories,
+      :entries,
+      :since,
+    ) = await _heldOn(
+      day,
+      today: today,
+    );
     final order = categories.keys.toList();
     final coming = {
       for (final MapEntry(:key, value: limits) in all.entries)
@@ -391,6 +495,21 @@ extension BudgetsRead on StoreDatabase {
       ].fold(null, (first, one) => first == null || one < first ? one : first),
       isCycleFree: _isFree(all),
       costliest: all.isEmpty ? await _costliest(today) : const [],
+      over: overLimits([
+        for (final (:key, limits: _, :state) in lines)
+          if (key.span == LimitSpan.period)
+            (
+              categoryId: key.categoryId,
+              groupId: categories.keys
+                  .where(
+                    (id) =>
+                        id != key.categoryId &&
+                        categories[id]!.contains(key.categoryId),
+                  )
+                  .firstOrNull,
+              state: state,
+            ),
+      ]),
     );
   }
 
