@@ -609,8 +609,9 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      what was planned for later from the first new period not before it. Between months and weeks an amount is proposed in
      proportion, a month being a twelfth and a week 7 of the 365 days of a year, in whole units of the currency unless
      nothing would be left; the user confirms or corrects each. What the cut period leaves is carried as rule 4 says. Until
-     it begins, a change can give its place to another or be taken back: the limits of before then go on, and one that was
-     set since is told in proportion.
+     it begins, a change can give its place to another or be taken back: the limits of before then go on, and one that began
+     with it or was set since is told in proportion. Until it begins, another amount given to a limit is followed by its
+     proportion from that day on.
 - **Test vectors:**
   1. Limit 400,00, 30-day period, day 10, spent 200,00, no history → rate 20,00 a day; projected 600,00; runs out
      in 10 days (day 20); state `runs out`.

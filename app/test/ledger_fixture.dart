@@ -9,20 +9,7 @@ Future<void> fillLedger(Store store) async {
   final eur = Currency.of('EUR');
   final tnd = Currency.of('TND');
   final change = testChange();
-  await store.identity.createOwner(
-    Person(
-      id: change.newId(),
-      householdId: change.newId(),
-      name: '',
-      locale: 'fr-FR',
-      homeCurrency: eur,
-      reportingCurrency: eur,
-      digits: DigitsStyle.latin,
-      weekStart: 1,
-      country: 'FR',
-    ),
-    change,
-  );
+  await fillOwner(store);
   Future<String> account(
     String name,
     AccountType type,
@@ -136,6 +123,26 @@ Future<void> fillLedger(Store store) async {
       note: 'Le petit déjeuner de dimanche',
     ),
   ], change);
+}
+
+/// What the first run writes by itself.
+Future<void> fillOwner(Store store) async {
+  final change = testChange();
+  final eur = Currency.of('EUR');
+  await store.identity.createOwner(
+    Person(
+      id: change.newId(),
+      householdId: change.newId(),
+      name: '',
+      locale: 'fr-FR',
+      homeCurrency: eur,
+      reportingCurrency: eur,
+      digits: DigitsStyle.latin,
+      weekStart: 1,
+      country: 'FR',
+    ),
+    change,
+  );
 }
 
 /// One purchase in each category, where nobody wrote who was paid. Dinars are
@@ -419,6 +426,14 @@ Future<void> fillBudget(Store store) async {
 Future<void> fillWeeks(Store store) async {
   await fillLedger(store);
   await store.budgets.chooseCycle(const .weekly(), testChange());
+}
+
+/// The same life with limits, and weeks that begin on the 28th.
+Future<void> fillWeeksToCome(Store store) async {
+  await fillBudget(store);
+  const weeks = BudgetCycle.weekly();
+  final plan = await store.budgets.planCycle(weeks, today: testDay);
+  await store.budgets.changeCycle(plan, weeks, testChange());
 }
 
 const CarryOver _surplus = CarryOver.carrySurplus;

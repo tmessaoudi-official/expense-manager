@@ -578,6 +578,40 @@ void main() {
       );
     });
 
+    for (final (name, days, ledger, delay, isTold) in [
+      ('comes a month after', 31, fillLedger, null, true),
+      ('does not come before a month', 29, fillLedger, null, false),
+      ('does not come when it is off', 900, fillLedger, 'never', false),
+      ('does not come while nothing is', 900, fillOwner, null, false),
+    ]) {
+      testWidgets('without any backup, it $name', (tester) async {
+        await show(
+          tester,
+          clock: () => testNow.add(Duration(days: days)),
+          ledger: (store) async {
+            await ledger(store);
+            if (delay == null) return;
+            await store.settings.write(
+              SettingKey.backupReminder,
+              delay,
+              now: testNow.toUtc(),
+            );
+          },
+        );
+        await tapAndSettle(tester, find.byIcon(Icons.account_circle_outlined));
+        await letLedgerWork(tester);
+        await tester.pumpAndSettle();
+        final line = says('Vos données n’existent que sur ce téléphone');
+        expect(line, isTold ? findsOneWidget : findsNothing);
+        if (!isTold) return;
+        await tapAndSettle(tester, line);
+        await letLedgerWork(tester);
+        await tester.pumpAndSettle();
+        expect(find.text('Pas encore de sauvegarde'), findsOneWidget);
+        expect(line, findsOneWidget);
+      });
+    }
+
     testWidgets('does not come when nothing was written since', (tester) async {
       await open(tester, days: 31, hasChanged: false);
       expect(line, findsNothing);

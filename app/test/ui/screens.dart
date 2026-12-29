@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:engines/engines.dart';
 import 'package:expense_manager/backup/backups.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/start/start.dart';
@@ -297,6 +298,7 @@ final List<ScreenUnderTest> _ledgerScreens = [
     },
   ),
   _filled('settings, an old backup', [_profile], ledger: _fillSaved),
+  _filled('settings, never a backup', [_profile], ledger: _fillLastYear),
   _filled(
     'data health, with a backup',
     [_profile, Icons.error_outline],
@@ -512,8 +514,15 @@ final List<ScreenUnderTest> _ledgerScreens = [
       [(nth: 0, of: LimitView), Icons.edit_outlined, Icons.expand_more],
     ),
     ('new limit', [Icons.add]),
+    ('other periods', [Icons.date_range, (nth: 1, of: ChoiceChip)]),
   ])
     _filled(name, [_plan, Icons.speed, ...path], ledger: fillBudget),
+  for (final (name, path) in <(String, List<Object>)>[
+    ('the budget, with weeks to come', []),
+    ('weeks to come', [Icons.date_range]),
+    ('weeks to come, taken back', [Icons.date_range, TextButton]),
+  ])
+    _filled(name, [_plan, Icons.speed, ...path], ledger: fillWeeksToCome),
   _filled('new limit, by the week', [
     _plan,
     Icons.speed,
@@ -659,6 +668,25 @@ Future<void> _restore(WidgetTester tester, int steps) async {
   app.invalidate(accountsProvider);
   await letLedgerWork(tester);
   await tester.pumpAndSettle();
+}
+
+/// The same life, begun long before today.
+Future<void> _fillLastYear(Store store) async {
+  await fillLedger(store);
+  await store.accounts.save(
+    Account(
+      name: 'Livret',
+      type: AccountType.savings,
+      country: 'FR',
+      opening: Money(100000, Currency.of('EUR')),
+      openingDay: Day(2025, 12, 1),
+    ),
+    Change(
+      at: DateTime.utc(2025, 12),
+      today: Day(2025, 12, 1),
+      newId: testChange().newId,
+    ),
+  );
 }
 
 /// A backup of the autumn, and one that nobody saw the end of.

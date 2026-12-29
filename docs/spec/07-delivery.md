@@ -44,7 +44,6 @@ milestones are judged on Android, and that row closes in step 2 (`DCN-029`).
 | `ENG-027` rule 15: the user records recurring bills | `OBL-001` | The import report says bills come later | WPK-021 |
 | `OBL-001` acceptance 3: ending a series creates a proof entry | The proof ledger (`COA-002`) | The end date and last price are stored. Entries are created from them when the ledger arrives | WPK-032 |
 | `TRU-002` acceptance 7: the photos in a backup, and the offer of one without them | Kept receipt photos (`CAP-007`) | No photo exists. The size of the file is shown before it is saved | WPK-017 |
-| `BUD-002` acceptance 2: another period type once a limit exists | A form that proposes each amount in proportion, and that the user confirms one by one | The periods are chosen until the first limit. The form of that limit says that they are fixed from then on, and so does the page | WPK-021, with the payday periods |
 | `BUD-002` acceptance 1: a budget from payday to payday | Income series (`OBL-001`) | Budgets are monthly or weekly; payday is not offered | WPK-021 |
 | `BUD-003`: the pace of a budget as a notification, when the user asks for it (`NTF-007`) | The scheduler and its permission | The state is on its line; the setting is not shown | WPK-022 |
 | `LED-013` acceptance 1: occasional expenses out of usual spending | `ENG-016` | The mark and the switches for reports and budgets work; a switch is shown once what it acts on exists | WPK-023 |

@@ -1963,7 +1963,49 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get budgetPeriodsFixed => 'Set since the first limit';
+  String budgetPeriodsNext(String day, String cycle) {
+    return 'From $day: $cycle';
+  }
+
+  @override
+  String cyclePlanned(String day) {
+    return 'Planned from $day';
+  }
+
+  @override
+  String get cycleKeep => 'Keep the current periods';
+
+  @override
+  String get cycleTakenBack => 'The planned change will not happen.';
+
+  @override
+  String cycleBegins(String day) {
+    return 'Begins on $day';
+  }
+
+  @override
+  String get cycleBefore =>
+      'The periods before keep their limits; the last one ends the day before.';
+
+  @override
+  String get cycleAmounts => 'The proposed amounts';
+
+  @override
+  String get cycleAmountsHelp =>
+      'Worked out in proportion. Tap an amount to correct it.';
+
+  @override
+  String get cycleSameAmounts => 'Each limit keeps its amount.';
+
+  @override
+  String cycleInstead(String amount, String before) {
+    return '$amount instead of $before';
+  }
+
+  @override
+  String limitInProportion(String day, String amount) {
+    return 'In proportion from $day: $amount';
+  }
 
   @override
   String get everyMonth => 'Every month';
@@ -2085,7 +2127,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String limitFirst(String cycle) {
-    return '$cycle. After a first limit these periods no longer change: choose them before, on the Budgets page.';
+    return '$cycle. The periods are changed on the Budgets page.';
   }
 
   @override
@@ -2170,6 +2212,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get backupDue =>
       'Your last backup is getting old, and you have written since.';
+
+  @override
+  String get backupNone => 'Your data is on this phone only. Back it up.';
 
   @override
   String backupUnfinished(String when) {
