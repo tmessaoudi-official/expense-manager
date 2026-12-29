@@ -84,9 +84,12 @@ class StartScreen extends ConsumerWidget {
   }
 
   Future<void> _startOver(BuildContext context, WidgetRef ref) async {
-    if (await agreeToErase(context)) {
-      await ref.read(openingProvider.notifier).startOver();
-    }
+    // Read now: this page may be gone when they are needed.
+    final opening = ref.read(openingProvider.notifier);
+    final news = ref.read(restoreNewsProvider.notifier);
+    if (!await agreeToErase(context)) return;
+    // A backup that came before was erased with the rest.
+    if (await opening.startOver() == StartedOver.done) news.wasRead();
   }
 }
 

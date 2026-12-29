@@ -614,6 +614,31 @@ void main() {
     );
   }
 
+  for (final isStuck in [false, true]) {
+    testWidgets(
+      isStuck
+          ? 'starting over that the phone refuses keeps what is said of a backup'
+          : 'starting over ends what is said of a backup that came before',
+      (tester) async {
+        opening = _Opening(const StoreNeedsRecovery(RecoveryReason.doesNotOpen))
+          ..isStuck = isStuck;
+        await show(tester, view: StartView.doesNotOpen);
+        final app = ProviderScope.containerOf(
+          tester.element(find.byType(Scaffold).last),
+        );
+        app.read(restoreNewsProvider.notifier).tell(const BackupCameBack(12));
+        await tapAndSettle(tester, find.text('Repartir de zéro'));
+        await tester.enterText(find.byType(TextField).last, 'effacer');
+        await tester.pump();
+        await tapAndSettle(tester, find.text('Effacer'));
+        expect(
+          app.read(restoreNewsProvider),
+          isStuck ? isA<BackupCameBack>() : isNull,
+        );
+      },
+    );
+  }
+
   testWidgets('the page of what is wrong offers the last backup', (
     tester,
   ) async {

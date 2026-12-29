@@ -8,7 +8,8 @@ set -euo pipefail
 if [ "$(id -u)" = 0 ] && [ -z "${EXPENSE_MANAGER_AS_ANYONE:-}" ] && command -v setpriv >/dev/null; then
   export EXPENSE_MANAGER_AS_ANYONE=1
   power=-dac_override,-dac_read_search
-  exec setpriv --bounding-set "$power" --inh-caps "$power" "${BASH_SOURCE[0]}" "$@"
+  here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+  exec setpriv --bounding-set "$power" --inh-caps "$power" "$here/check" "$@"
 fi
 
 source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
