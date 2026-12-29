@@ -95,7 +95,7 @@ final class Gatekeeper extends Notifier<Gate> {
     if (left == null) return;
     _left = null;
     final away = ref.read(uptimeProvider)() - left;
-    if (_away case final before? when before < away) {
+    if (_away case final before? when before > away) {
       // Left twice before anyone knew of the lock: the longest one counts.
     } else {
       _away = away;
