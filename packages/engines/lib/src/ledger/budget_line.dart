@@ -63,19 +63,85 @@ final class Limits {
 
   /// These while they have an amount, and those of the [other] line otherwise:
   /// what two lines become when they are one.
-  Limits over(Limits other) => Limits([
+  Limits over(Limits other) =>
+      _joined(other, (day, mine, its) => mine?.amount == null ? null : mine);
+
+  /// The first day not before [from] on which both have an amount: what holds
+  /// from then on, once they are one line, is for the user to say (rule 13).
+  ({Day from, Money mine, Money its})? clashWith(
+    Limits other, {
+    required Day from,
+  }) {
+    for (final day in {
+      from,
+      for (final one in [...all, ...other.all])
+        if (one.from > from) one.from,
+    }.toList()..sort()) {
+      if ((on(day)?.amount, other.on(day)?.amount) case (
+        final mine?,
+        final its?,
+      )) {
+        return (from: day, mine: mine, its: its);
+      }
+    }
+    return null;
+  }
+
+  /// These and those of the [other] line, once what is spent in both counts in
+  /// one. Where both have an amount, the two are added up, in the periods
+  /// before [from] whatever was chosen: that is what could be spent then. From
+  /// that day on [choice] says it (rule 13).
+  Limits joinedWith(
+    Limits other, {
+    required Day from,
+    JoinedLimit choice = const SumOfLimits(),
+  }) => _joined(other, (day, mine, its) {
+    if ((mine?.amount, its?.amount) case (final one?, final two?)) {
+      return (
+        from: day,
+        amount: day < from
+            ? one + two
+            : switch (choice) {
+                SumOfLimits() => one + two,
+                FirstLimit() => one,
+                OtherLimit(:final amount) => amount,
+              },
+        basis: mine!.basis,
+        carry: mine.carry,
+      );
+    }
+    return mine?.amount == null ? null : mine;
+  }, at: from);
+
+  /// What [choose] says from each day on which one of the two lines changes,
+  /// and from the day [at]. The [other] line fills what it leaves empty.
+  Limits _joined(
+    Limits other,
+    Limit? Function(Day day, Limit? mine, Limit? its) choose, {
+    Day? at,
+  }) {
+    final joined = <Limit>[];
     for (final day in {
       for (final one in [...all, ...other.all]) one.from,
-    })
-      if ((on(day), other.on(day)) case (final mine, final its))
-        if (mine?.amount == null ? its ?? mine : mine case final limit?)
-          (
-            from: day,
-            amount: limit.amount,
-            basis: limit.basis,
-            carry: limit.carry,
-          ),
-  ]);
+      ?at,
+    }.toList()..sort()) {
+      final (mine, its) = (on(day), other.on(day));
+      final limit = choose(day, mine, its) ?? its ?? mine;
+      if (limit == null) continue;
+      final (from: _, :amount, :basis, :carry) = limit;
+      // The day [at] says something only when it changes something.
+      final isNews =
+          mine?.from == day ||
+          its?.from == day ||
+          (joined.lastOrNull?.amount, joined.lastOrNull?.basis) !=
+              (amount, basis) ||
+          joined.last.carry != carry;
+      if (isNews) {
+        joined.add((from: day, amount: amount, basis: basis, carry: carry));
+      }
+    }
+    return Limits(joined);
+  }
 
   Limits _from(Day day, Limit Function(Limit) change) {
     final now = on(day);
@@ -93,6 +159,28 @@ final class Limits {
         if (one.from < day) one else change(one),
     ]);
   }
+}
+
+/// What a line says when two become one, while both have an amount.
+sealed class JoinedLimit {
+  const new();
+}
+
+/// What the two could spend together.
+final class SumOfLimits extends JoinedLimit {
+  const new();
+}
+
+/// The one of the line that stays.
+final class FirstLimit extends JoinedLimit {
+  const new();
+}
+
+/// Another amount, that the user gave.
+final class OtherLimit extends JoinedLimit {
+  const new(this.amount);
+
+  final Money amount;
 }
 
 /// What one entry takes from a line, below zero when money came back to it.

@@ -5,6 +5,7 @@ import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/backup/passphrase_field.dart';
 import 'package:expense_manager/ui/budget/limit_view.dart';
+import 'package:expense_manager/ui/categories/merge_limits.dart';
 import 'package:expense_manager/ui/entry/entry_list.dart';
 import 'package:expense_manager/ui/entry/keypad.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
@@ -56,6 +57,14 @@ Future<void> Function(WidgetTester) _path(List<Object> steps) =>
           final Type type => find.byType(type),
           (typed: final String _) => find.byType(TextField),
           (last: final Type type) => find.byType(type).last,
+          // A name in French and in English.
+          (inSheet: final List<String> names) => find.descendant(
+            of: find.byType(BottomSheet),
+            matching: find.byWidgetPredicate(
+              (widget) => widget is Text && names.contains(widget.data),
+            ),
+          ),
+          (reached: final Type type) => find.byType(type),
           (lastText: final String text) => find.text(text).last,
           (nth: final int nth, of: final Type type) =>
             find.byType(type).at(nth),
@@ -71,7 +80,13 @@ Future<void> Function(WidgetTester) _path(List<Object> steps) =>
           _ => find.text(step as String),
         };
         // A list builds what is near only.
-        for (var tries = 0; tries < 30 && finder.evaluate().isEmpty; tries++) {
+        // An index in an empty list throws instead of finding nothing.
+        bool isMissing() => switch (step) {
+          (nth: final int nth, of: final Type type) =>
+            find.byType(type).evaluate().length <= nth,
+          _ => finder.evaluate().isEmpty,
+        };
+        for (var tries = 0; tries < 30 && isMissing(); tries++) {
           await tester.drag(
             find
                 .byElementPredicate(
@@ -90,7 +105,9 @@ Future<void> Function(WidgetTester) _path(List<Object> steps) =>
           );
           await tester.pumpAndSettle();
         }
-        if (step case (:final String typed)) {
+        if (step case (reached: Type _)) {
+          expect(finder, findsOneWidget);
+        } else if (step case (:final String typed)) {
           await tester.enterText(finder.last, typed);
           await tester.pumpAndSettle();
         } else {
@@ -441,6 +458,20 @@ final List<ScreenUnderTest> _ledgerScreens = [
     Icons.restaurant,
     Icons.edit_outlined,
   ]),
+  for (final (name, more) in <(String, List<Object>)>[
+    ('two limits to join', []),
+    ('two limits to join, another amount', [(nth: 2, of: ListTile)]),
+  ])
+    _filled(name, [
+      _profile,
+      Icons.category_outlined,
+      Icons.restaurant,
+      Icons.local_cafe_outlined,
+      TextButton,
+      (inSheet: ['Courses', 'Groceries']),
+      (reached: MergeLimitsForm),
+      ...more,
+    ], ledger: fillBudget),
   _filled('payees', [_profile, Icons.storefront_outlined]),
   _filled('a payee', [_profile, Icons.storefront_outlined, 'Dar El Marsa']),
   _filled('home, with limits', [], ledger: fillBudget),

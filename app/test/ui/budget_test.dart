@@ -681,14 +681,79 @@ void main() {
     await tapAndSettle(tester, find.text('Alimentation'));
     await merge('Café', 'Boulangerie');
     expect(
-      says('Une limite de Café ne reste que là où Boulangerie n’en a pas'),
+      says('Là où seule Café a une limite, Boulangerie la reprend'),
       findsOneWidget,
     );
     await tapAndSettle(tester, find.text('Annuler'));
     await tapAndSettle(tester, find.byType(CloseButton));
     // It has none: nothing becomes of it.
     await merge('Boulangerie', 'Courses');
-    expect(says('Une limite de'), findsNothing);
+    expect(says('Là où seule'), findsNothing);
+  });
+
+  group('two categories with a limit each', () {
+    // Coffee has 30 €, and groceries 300 €.
+    Future<Store> merging(WidgetTester tester) async {
+      final store = await showApp(tester, ledger: fillBudget, phone: _tall);
+      await tapAndSettle(tester, find.byTooltip('Réglages'));
+      await tapAndSettle(tester, find.text('Catégories'));
+      await tapAndSettle(tester, find.text('Alimentation'));
+      await tapAndSettle(tester, find.text('Café'));
+      await tapAndSettle(tester, find.text('Fusionner avec…'));
+      await tester.enterText(find.byType(TextField).last, 'Courses');
+      await tester.pumpAndSettle();
+      await tapAndSettle(tester, find.text('Courses').last);
+      return store;
+    }
+
+    Future<List<Money>> limits(WidgetTester tester, Store store) async => [
+      for (final line in (await read(tester, store)).lines)
+        if (line.key.span == LimitSpan.period &&
+            line.key.currency.code == 'EUR')
+          line.state.limit,
+    ];
+    final eur = Currency.of('EUR');
+
+    testWidgets('are asked for the limit, the sum first', (tester) async {
+      final store = await merging(tester);
+      expect(says('Les deux ont une limite.'), findsOneWidget);
+      expect(find.text('Euro, à chaque période'), findsOneWidget);
+      expect(says('330,00'), findsOneWidget);
+      expect(says('300,00'), findsOneWidget);
+      await tapAndSettle(tester, find.text('Fusionner'));
+      expect(await limits(tester, store), contains(Money(33000, eur)));
+      expect(await limits(tester, store), isNot(contains(Money(3000, eur))));
+    });
+
+    testWidgets('may keep the one of the category that stays', (tester) async {
+      final store = await merging(tester);
+      await tapAndSettle(tester, find.text('Celle de Courses'));
+      await tapAndSettle(tester, find.text('Fusionner'));
+      expect(await limits(tester, store), contains(Money(30000, eur)));
+    });
+
+    testWidgets('or take another amount, which has to be given', (
+      tester,
+    ) async {
+      final store = await merging(tester);
+      await tapAndSettle(tester, find.text('Un autre montant'));
+      for (final key in ['3', '1', '0']) {
+        await tapAndSettle(tester, find.text(key).last);
+      }
+      await tapAndSettle(tester, find.text('OK'));
+      expect(says('310,00'), findsOneWidget);
+      await tapAndSettle(tester, find.text('Fusionner'));
+      expect(await limits(tester, store), contains(Money(31000, eur)));
+    });
+
+    testWidgets('and stay two when the page is closed', (tester) async {
+      final store = await merging(tester);
+      await tapAndSettle(tester, find.byType(CloseButton).last);
+      expect(
+        await limits(tester, store),
+        containsAll([Money(30000, eur), Money(3000, eur)]),
+      );
+    });
   });
 
   testWidgets('a ledger that cannot be read is said on each page', (

@@ -141,8 +141,10 @@ later are at feature level: a title, a phase and a short description.
 - **iOS:** Same
 - **Acceptance:**
   1. Seeded names appear in the interface language; a renamed category keeps the user's text in every language.
-  2. Merging moves all splits and budget lines to the kept category in one database transaction. In a period where both have
-     a limit, the one of the kept category holds; the question before the merge says so.
+  2. Merging moves all splits and budget lines to the kept category in one database transaction. Where both have a limit, the
+     user says what holds from the running period on: the sum of the two, offered first, the limit of the kept category, or
+     another amount. It is asked for each currency and each span, and the merge is not done without an answer. Periods that
+     are over add the two up (`ENG-011` rule 13).
   3. The four system categories cannot be deleted.
 - **Source:** research 04 §2.2
 
@@ -725,10 +727,13 @@ later are at feature level: a title, a phase and a short description.
      over. It follows each key without reading the ledger again.
   2. When the expense counts in several limits, the one shown is, in this order, one that it crosses, one that is over
      already, the one with the smallest share left. How many others are over is said.
-  3. Saving an expense that crosses a limit gives a message of its own, with the undo and a way to the budget. While the
-     limit was over already, the usual message "saved" says by how much, and no message is added.
+  3. Saving an expense that crosses a limit gives a message of its own, with the undo and a way to the budget. A correction
+     that crosses has no undo there, like any correction. While the limit was over already, the usual message "saved" says
+     by how much, and no message is added.
   4. Only an expense dated in a period that still runs, and not after today, says anything. One that is corrected is first
-     taken out of what was spent, so nothing counts twice.
+     taken out of what was spent, so nothing counts twice. What came back for it counts as it will once the form is saved:
+     linked, no longer linked, and not before its day. Nothing is said while it cannot be taken off, being in a currency
+     without a rate.
   5. An expense is always saved, whatever its limits say.
   6. The fees of an expense are not spoken of: the line and the message are about the expense itself.
 - **Source:** DCN-033

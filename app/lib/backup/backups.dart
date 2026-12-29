@@ -210,6 +210,12 @@ final class BackupDidNotComeBack extends RestoreNews {
   const new();
 }
 
+/// The ledger was erased because the user asked for it. Said only when the new
+/// one does not open: the first page shows it by itself.
+final class LedgerStartedOver extends RestoreNews {
+  const new();
+}
+
 /// It outlives the pages: they close when the ledger is opened again.
 final restoreNewsProvider = NotifierProvider<RestoreNewsKept, RestoreNews?>(
   RestoreNewsKept.new,

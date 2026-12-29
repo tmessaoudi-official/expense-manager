@@ -2565,7 +2565,7 @@
       }
     }
   },
-  "limitWillLeave": "{name}, {period} : il restera {amount}",
+  "limitWillLeave": "{name}, {period} : il restera {amount}",
   "@limitWillLeave": {
     "description": "Under the amount of an expense that is written. The category of a limit, such as \"Restaurants\", its period, such as \"décembre 2026\", and what the expense leaves of it.",
     "placeholders": {
@@ -2580,7 +2580,7 @@
       }
     }
   },
-  "limitWillExceed": "{name}, {period} : {amount} au-dessus de la limite",
+  "limitWillExceed": "{name}, {period} : {amount} au-dessus de la limite",
   "@limitWillExceed": {
     "description": "In the place of limitWillLeave when the expense goes over the limit, and in the message after it is saved.",
     "placeholders": {
@@ -2983,7 +2983,61 @@
       }
     }
   },
-  "categoryMergeLimits": "Une limite de {from} ne reste que là où {into} n’en a pas, périodes passées comprises.",
+  "mergeLimitsBody": "Les deux ont une limite. Laquelle garder ? Dans les périodes déjà finies, les deux s’additionnent.",
+  "@mergeLimitsBody": {
+    "description": "On the page that asks for the limit, when two categories with one each become one"
+  },
+  "mergeLimitPeriod": "{currency}, à chaque période",
+  "@mergeLimitPeriod": {
+    "description": "Title above the limits to choose from in a merge",
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "mergeLimitYear": "{currency}, pour l’année {year}",
+  "@mergeLimitYear": {
+    "description": "The same for a limit of the year",
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "mergeLimitLater": "{currency}, à partir du {day}",
+  "@mergeLimitLater": {
+    "description": "The same when the two limits meet later only",
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "mergeLimitSum": "Les deux ensemble",
+  "@mergeLimitSum": {
+    "description": "First choice: the sum of the two limits, shown under it"
+  },
+  "mergeLimitStays": "Celle de {into}",
+  "@mergeLimitStays": {
+    "description": "Second choice: the limit of the category that stays, shown under it",
+    "placeholders": {
+      "into": {
+        "type": "String"
+      }
+    }
+  },
+  "mergeLimitOther": "Un autre montant",
+  "@mergeLimitOther": {
+    "description": "Third choice: opens the keypad"
+  },
+  "categoryMergeLimits": "Là où seule {from} a une limite, {into} la reprend.",
   "@categoryMergeLimits": {
     "description": "In the confirmation before two categories become one, when the first has a limit",
     "placeholders": {
@@ -3329,6 +3383,10 @@
   "recoveryErased": "Les données de ce téléphone ont été effacées, mais la sauvegarde n’est pas encore revenue. Réessayez, puis restaurez-la : votre fichier n’a pas changé.",
   "@recoveryErased": {
     "description": "Shown when the new ledger does not open, after the old one was erased to restore a backup"
+  },
+  "recoveryStartedOver": "Vos anciennes données ont été effacées, comme demandé. Les nouvelles ne s’ouvrent pas encore. Réessayez.",
+  "@recoveryStartedOver": {
+    "description": "Shown when the new ledger does not open, after the user asked to erase the old one"
   },
   "recoveryRestored": "Votre sauvegarde a remplacé les données de ce téléphone, mais elles ne s’ouvrent pas encore. Réessayez.",
   "@recoveryRestored": {

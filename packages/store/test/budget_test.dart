@@ -872,11 +872,21 @@ void main() {
   );
 
   group('two categories that become one', () {
-    Future<void> merge() => _store.categories.merge(
+    Future<void> merge({
+      Map<LineKey, JoinedLimit> limits = const {},
+      String into = 'transport',
+    }) => _store.categories.merge(
       from: _categories['food.groceries']!,
-      into: _categories['transport']!,
+      into: _categories[into]!,
       change: _on('2026-12-22'),
+      limits: limits,
     );
+    Future<List<LimitClash>> clashes({String into = 'transport'}) =>
+        _store.budgets.clashes(
+          from: _categories['food.groceries']!,
+          into: _categories[into]!,
+          today: _d('2026-12-22'),
+        );
 
     test('keep the limit of the one that had one', () async {
       await _pay(-3000);
@@ -890,21 +900,79 @@ void main() {
       expect(await _rows(), 1);
     });
 
-    test('of two, keep the one of the category that stays', () async {
-      await _limit(60000, key: _key('transport'));
-      await _limit(5000, from: '2026-11-01', on: '2026-11-10');
-      await _limit(
-        5000,
-        from: '2027-01-01',
-        key: _key('food.groceries', currency: _tnd),
-      );
-      await merge();
-      expect(await _figures('2026-11-30'), [(5000, 0, 0)]);
+    group('of two', () {
+      late LineKey transport;
+      setUp(() async {
+        transport = _key('transport');
+        await _limit(
+          60000,
+          key: transport,
+          from: '2026-11-01',
+          on: '2026-11-10',
+        );
+        await _limit(5000, from: '2026-11-01', on: '2026-11-10');
+        await _pay(-62000, day: '2026-11-05', category: 'transport');
+        await _pay(-4000, day: '2026-11-06');
+      });
+
+      test('the user is asked, line by line', () async {
+        await _limit(
+          7000,
+          from: '2027-01-01',
+          key: _key('food.groceries', currency: _tnd),
+        );
+        expect(await clashes(), [
+          (
+            key: transport,
+            from: _d('2026-12-01'),
+            stays: _e(60000),
+            goes: _e(5000),
+          ),
+        ]);
+        await _limit(
+          9000,
+          from: '2027-01-01',
+          key: _key('transport', currency: _tnd),
+        );
+        expect((await clashes()).last, (
+          key: _key('transport', currency: _tnd),
+          from: _d('2027-01-01'),
+          stays: Money(9000, _tnd),
+          goes: Money(7000, _tnd),
+        ));
+      });
+
+      test('the sum, unless something else is said', () async {
+        await merge();
+        expect(await _figures('2026-12-22'), [(65000, 0, 0)]);
+        // As before: 20 over in one, 10 left in the other.
+        expect(await _figures('2026-11-30'), [(65000, 0, 66000)]);
+        expect(await _rows(), 1);
+      });
+
+      test('the one of the category that stays', () async {
+        await merge(limits: {transport: const FirstLimit()});
+        expect(await _figures('2026-12-22'), [(60000, 0, 0)]);
+        expect(await _figures('2026-11-30'), [(65000, 0, 66000)]);
+      });
+
+      test('another amount', () async {
+        await merge(limits: {transport: OtherLimit(_e(62000))});
+        expect(await _figures('2026-12-22'), [(62000, 0, 0)]);
+        expect(await _figures('2026-11-30'), [(65000, 0, 66000)]);
+        await expectLater(
+          merge(limits: {transport: OtherLimit(_e(0))}),
+          throwsA(anything),
+        );
+      });
+    });
+
+    test('a group keeps its limit: it counted the other one already', () async {
+      await _limit(60000, key: _key('food'));
+      await _limit(5000);
+      expect(await clashes(into: 'food'), isEmpty);
+      await merge(into: 'food');
       expect(await _figures('2026-12-22'), [(60000, 0, 0)]);
-      expect(
-        (await _read(on: '2027-01-10', today: '2027-01-10')).lines,
-        hasLength(2),
-      );
     });
 
     test('and a day that a deleted limit still holds', () async {

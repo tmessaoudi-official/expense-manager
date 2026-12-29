@@ -4,6 +4,12 @@ import 'package:engines/engines.dart';
 /// period or for the year (`BUD-001`, `BUD-008`).
 typedef LineKey = ({String categoryId, Currency currency, LimitSpan span});
 
+extension LineOf on LineKey {
+  /// The same line of another category.
+  LineKey of(String categoryId) =>
+      (categoryId: categoryId, currency: currency, span: span);
+}
+
 /// What an entry does to a limit (`BUD-009`).
 typedef SaidLimit = ({LineKey key, LimitEffect effect});
 
@@ -58,11 +64,20 @@ final class RunningLimits {
 
   /// What [payment] does to each limit it is spent from, the one that is most
   /// worth telling first. It takes the place of the entry with its identifier.
-  /// [repaid] is what came back for it. Empty when it is spent from none, and
-  /// when its day is after today or in a period that is over.
-  List<SaidLimit> after(Payment payment, {CameBack? repaid}) {
+  /// [repaid] is what came back for it. The entries that came back are in it
+  /// already: those [taken] with this change stand for themselves no more, and
+  /// those [freed] do again. Empty when it is spent from none, and when its day
+  /// is after today or in a period that is over.
+  List<SaidLimit> after(
+    Payment payment, {
+    CameBack? repaid,
+    Set<String> taken = const {},
+    Iterable<Payment> freed = const [],
+  }) {
     if (payment.day > _today) return const [];
     final entry = _entryOf(payment, repaid);
+    final gone = {entry.id, ...taken, for (final one in freed) one.id!};
+    final now = [entry, for (final one in freed) _entryOf(one, null)];
     final said = <SaidLimit>[];
     for (final line in _lines) {
       if (!line.period.holds(payment.day)) continue;
@@ -82,9 +97,9 @@ final class RunningLimits {
             line,
             (basis) => [
               for (final one in _read(line, basis))
-                if (one.id != entry.id) one,
+                if (!gone.contains(one.id)) one,
               ...spendingOf(
-                [entry],
+                now,
                 categories: line.categories,
                 currency: line.key.currency,
                 basis: basis,
