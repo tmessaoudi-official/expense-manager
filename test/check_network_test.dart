@@ -115,6 +115,7 @@ void main() {
       'let address = URL (string: text)',
       '[NSData dataWithContentsOfURL:address]',
       'address = [NSURL URLWithString:text]',
+      '[[NSURLSession sharedSession] dataTaskWithURL:address]',
       'let a = CFReadStreamCreateForHTTPRequest(nil, request)',
     ]) {
       expect(checkNative('a.kt', code), hasLength(1), reason: code);

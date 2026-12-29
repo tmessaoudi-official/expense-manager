@@ -1078,7 +1078,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get contactsWhen =>
-      'Quand : si vous utilisez au moins deux devises, les jours où de nouveaux taux paraissent, même quand l’application est fermée, et quand une opération a besoin d’une devise ou d’un jour que le téléphone n’a pas.';
+      'Quand : si vous utilisez au moins deux devises, parfois plusieurs fois par jour, même quand l’application est fermée, et quand une opération a besoin d’une devise ou d’un jour que le téléphone n’a pas.';
 
   @override
   String get contactsWho =>
@@ -2581,7 +2581,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get driveNotKept =>
-      'Le téléphone n’a pas pu garder l’accès à Google Drive. Réessayez.';
+      'La mémoire protégée du téléphone n’a pas répondu. Réessayez.';
 
   @override
   String get driveGone => 'Cette sauvegarde n’est plus sur votre Google Drive.';

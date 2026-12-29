@@ -1904,7 +1904,7 @@ abstract class AppLocalizations {
   /// Under it.
   ///
   /// In fr, this message translates to:
-  /// **'Quand : si vous utilisez au moins deux devises, les jours où de nouveaux taux paraissent, même quand l’application est fermée, et quand une opération a besoin d’une devise ou d’un jour que le téléphone n’a pas.'**
+  /// **'Quand : si vous utilisez au moins deux devises, parfois plusieurs fois par jour, même quand l’application est fermée, et quand une opération a besoin d’une devise ou d’un jour que le téléphone n’a pas.'**
   String get contactsWhen;
 
   /// Under it.
@@ -4105,7 +4105,7 @@ abstract class AppLocalizations {
   /// The secure storage refused
   ///
   /// In fr, this message translates to:
-  /// **'Le téléphone n’a pas pu garder l’accès à Google Drive. Réessayez.'**
+  /// **'La mémoire protégée du téléphone n’a pas répondu. Réessayez.'**
   String get driveNotKept;
 
   /// It was deleted meanwhile

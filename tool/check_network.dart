@@ -116,7 +116,7 @@ final _nativeWays = RegExp(
   r'\b(?:java\.net|javax\.net|okhttp3?|HttpURLConnection|URLConnection|'
   r'SSLSocket\w*|DatagramSocket|DownloadManager|WebView|CronetEngine|'
   r'HttpEngine|UrlRequest\w*|MediaPlayer|ExoPlayer|openStream|'
-  'ConnectivityManager|URLSession|NSURLConnection|NWConnection|WKWebView|'
+  'ConnectivityManager|(?:NS)?URLSession|NSURLConnection|NWConnection|WKWebView|'
   r'CFSocket\w*|CFStream\w*|CFReadStream\w*|\w*[cC]ontentsOfURL|URLWithString|'
   // An address made of a text. The one of a file has a name of its own.
   r'(?:NS)?URL(?:\.init)?(?=\s*\(\s*string:))\b',
