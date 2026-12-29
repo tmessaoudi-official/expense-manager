@@ -200,7 +200,9 @@ finds an image header.
 
 System backups are switched off for the app's data on Android, for cloud backup and for phone-to-phone transfer. The
 second needs a rules file of its own: on some makes `allowBackup="false"` does not stop it. On
-iPhone the database sits in the application support folder and is excluded from backup. Moving to a new phone
+iPhone the database sits in the application support folder and is excluded from backup. At an uninstall, Android 10 and later
+ask whether to keep the data (`hasFragileUserData`): kept, the next install opens it, for the key stays too [Verified: on an
+emulator of Android 17, 2026-12-29]; otherwise everything is erased. An iPhone always erases it. Moving to a new phone
 therefore goes through the encrypted backup file (`TRU-002`), and first run says so.
 
 ### 5.3 Migrations

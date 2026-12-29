@@ -301,6 +301,12 @@ List<String> checkPlatforms(Map<String, String> sources) {
   );
   expectOnly(
     manifest,
+    'android:hasFragileUserData="(.+?)"',
+    'true',
+    'hasFragileUserData must be true: the phone asks before it erases',
+  );
+  expectOnly(
+    manifest,
     'android:dataExtractionRules="(.+?)"',
     '@xml/data_extraction_rules',
     'the transfer to a new phone must be ruled out too',

@@ -98,6 +98,17 @@ void main() {
     );
   });
 
+  test('refuses an uninstall that erases without asking', () {
+    const flag = 'android:hasFragileUserData="true"';
+    for (final other in ['', flag.replaceFirst('true', 'false')]) {
+      expect(
+        withChange(manifest, flag, other),
+        contains(contains('hasFragileUserData')),
+        reason: other,
+      );
+    }
+  });
+
   test('refuses a second minimum in another spelling', () {
     for (final line in ['minSdkVersion(26)', 'minSdk= 26', 'minSdk=26']) {
       expect(
