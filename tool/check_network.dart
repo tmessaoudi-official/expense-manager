@@ -117,9 +117,9 @@ final _nativeWays = RegExp(
   r'SSLSocket\w*|DatagramSocket|DownloadManager|WebView|CronetEngine|'
   r'HttpEngine|UrlRequest\w*|MediaPlayer|ExoPlayer|openStream|'
   'ConnectivityManager|URLSession|NSURLConnection|NWConnection|WKWebView|'
-  r'CFSocket\w*|CFStream\w*|CFReadStream\w*|contentsOfURL|'
+  r'CFSocket\w*|CFStream\w*|CFReadStream\w*|\w*[cC]ontentsOfURL|URLWithString|'
   // An address made of a text. The one of a file has a name of its own.
-  r'(?:NS)?URL(?:\.init)?(?=\(string:))\b',
+  r'(?:NS)?URL(?:\.init)?(?=\s*\(\s*string:))\b',
 );
 
 List<String> checkNative(String path, String text) => [

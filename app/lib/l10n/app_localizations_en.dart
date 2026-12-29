@@ -1073,7 +1073,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get contactsWhen =>
-      'When: at least once a day, even while the app is closed, and when a transaction needs a currency or a day the phone does not have.';
+      'When: if you use two currencies or more, on the days new rates come out, even while the app is closed, and when a transaction needs a currency or a day the phone does not have.';
 
   @override
   String get contactsWho =>

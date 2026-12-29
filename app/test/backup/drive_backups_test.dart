@@ -543,6 +543,34 @@ void main() {
       expect(secrets.kept[Secret.driveKey], isNull);
     });
 
+    test('nor one that the phone may not have kept', () async {
+      await begin();
+      final before = secrets.kept[Secret.driveKey];
+      secrets.isInDoubt = true;
+      await expectLater(
+        drive.choosePassphrase(store, 'une autre phrase', .day),
+        throwsA(isA<DriveNotKept>()),
+      );
+      expect(secrets.kept[Secret.driveKey], before);
+    });
+
+    test('switched off at the very last look: the bytes do not go', () async {
+      await begin();
+      var isAsked = false;
+      google.meanwhile = (asked) async {
+        if (!asked.url.query.contains('uploadType=resumable')) return;
+        // Drive waits for the bytes. The run looks once more.
+        secrets.meanwhile = (_) async {
+          secrets.meanwhile = null;
+          isAsked = true;
+          await drive.chooseFrequency(store, .never);
+        };
+      };
+      expect(await drive.send(store), DriveRun.later);
+      expect(isAsked, isTrue);
+      expect(google.requests.where((one) => one.method == 'PUT'), isEmpty);
+    });
+
     test('the bytes go to no other address', () async {
       await begin();
       for (final place in [
