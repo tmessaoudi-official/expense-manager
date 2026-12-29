@@ -507,7 +507,8 @@ final List<ScreenUnderTest> screens = [
   (
     name: 'start over',
     view: StartView.keyAbsent,
-    open: (tester) => tapAndSettle(tester, find.byType(TextButton)),
+    // The first one restores a backup.
+    open: (tester) => tapAndSettle(tester, find.byType(TextButton).last),
     ledger: null,
   ),
 ];
