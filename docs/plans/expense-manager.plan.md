@@ -272,6 +272,10 @@
 - [2026-12-29 11:36] AGREED: data kept on uninstall: tested first on an emulator of the PC, then the APK is sent as a zip in the chat for the user's own phone.
 - [2026-12-29 13:31] AGREED: stop on the PC and continue in a cloud session: the backup is finished properly first (check, review, push, APK), then budgets and backup are merged into master; the backup only when its check is green and its review has nothing serious open.
 - [2026-12-29 14:38] AGREED: app lock wanted by the user (2026-12-29 14:35): a PIN or password and the fingerprint of the phone where it has one, by choice, off until switched on. It is TRU-001, TRU-004 and SCR-024, planned as slice 4 of WPK-018; its place in the order is asked at the start of the next session.
+- [2026-12-29 14:58] AGREED: order after the test of the backup APK (2026-12-29 15:0x): budgets that warn, then Google Drive, then the app lock, then the insights. Replaces the order of 10:45 for steps 3 and 4.
+- [2026-12-29 14:59] AGREED: Google Drive: the app lists the backups there with date and size and deletes the ones chosen, each after a question; older ones also go beyond the number to keep; it refuses to delete the last one.
+- [2026-12-29 14:59] AGREED: Google Drive: the backups sit in a folder the user can see, named after the app; the app sees its own files only; encrypted all the same.
+- [2026-12-29 14:59] AGREED: app lock: the fingerprint first where the phone has it, otherwise a PIN of digits, as TRU-001 says; off until switched on.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -574,8 +578,8 @@ The round before the certificate of this step is still to run, on the statement 
 
 **Start here (written 2026-12-29, on the PC, for the next cloud session).** On `master`: the result of the month, budgets and
 pace (`WPK-020`), backup and restore by hand (`WPK-018` slice 3), and the question of Android at the uninstall, whether to
-keep the data. The user tested the budgets and said: "it works now, but it lacks real insight". The rulings of 2026-12-29 (10:45,
-11:35) give the order below. The user is there to answer: ask with `AskUserQuestion`, one short design for each step.
+keep the data. The user tested the budgets and said: "it works now, but it lacks real insight". The rulings of 2026-12-29
+(the last at 14:58) give the order below. The user is there to answer: ask with `AskUserQuestion`, one short design for each step.
 
 1. **The proof of the cloud, once, before the first change.** The user selects the kit as the second repository of the
    environment, and pastes the kit's current `cloud/setup-stub.sh` as its setup script with one comment line more, such as the date: an
@@ -596,17 +600,19 @@ keep the data. The user tested the budgets and said: "it works now, but it lacks
       elsewhere beside it; the last six periods with their total and their lines.
    e. A test that the limits come back with a backup.
    Only an expense dated in a period that still runs warns (`GRD-016`). Look at the pictures at text size 2.0.
-   **The app lock**, asked for by the user on 2026-12-29: a password and the fingerprint of the phone if it has one, by choice. It is
-   `TRU-001`, `TRU-004` and `SCR-024` (slice 4 of `WPK-018`), not begun. Ask two things first: its place in the order (recommended: right after step 2,
-   it is small and stands alone), and whether the code is a PIN of digits, as the spec says, or a password with letters. Also to
-   say in the design: a PIN that is forgotten (06 has the start of an answer), and that Android keeps the data at an uninstall, so a new install
-   must ask for the lock too. The fingerprint needs a real phone: the cloud tests it with a stand-in only.
-3. **The insights** (`WPK-030`, `WPK-031`): over budget and what is unusual first, then what is coming (bills, `WPK-021`), then where to save.
+3. **Backups to Google Drive**, encrypted on the phone (rulings of 2026-12-29, 10:45 and 14:58). The user tested the backup page and expected it
+   there: connect an account, back up and restore straight from it, choose how often, see the list with dates and sizes, delete the
+   ones chosen (a question each time, never the last one), a folder the user can see. A new install offers the latest. A short design first; it
+   changes `DCN-021`, `DCN-024`, `DCN-016` and `GRD-011`. Use the narrow right on the app's own files.
+   What needs the user, to be prepared while step 2 is built: the free Google project, which knows an app by its name and the
+   key that signs it. So the real signing key comes first (a script for the user, on the PC), or the project is to be registered twice; and a build of the cloud, signed
+   otherwise, cannot connect: only an APK of the PC proves it. Publish the project: in testing, Google ends each connection after seven days.
+4. **The app lock**, by choice: the fingerprint first where the phone has it, otherwise a PIN of digits (ruled). `TRU-001`, `TRU-004`,
+   `SCR-024`, slice 4 of `WPK-018`, not begun. To say in its design: a PIN that is forgotten (06 has the start of an answer), and that
+   Android can keep the data at an uninstall, so a new install must ask for the lock too. The fingerprint needs a real phone: the cloud has a stand-in only.
+5. **The insights** (`WPK-030`, `WPK-031`): over budget and what is unusual first, then what is coming (bills, `WPK-021`), then where to save.
    A short design first.
-4. **Automatic backups to Google Drive**, encrypted on the phone. A short design first; it changes `DCN-021`, `DCN-024`, `DCN-016` and
-   `GRD-011`. The user creates the free Google project; use the narrow right on the app's own files, and publish the project: in
-   testing, Google ends each connection after seven days.
-5. Then the list of 2026-12-27 below, from its step 2, and what waits in "Needs input".
+6. Then the list of 2026-12-27 below, from its step 2, and what waits in "Needs input".
 
 **What only the PC can do.** An APK that opens over the one the user has: the cloud's build is signed otherwise and installs beside it, so
 hand its package over (the page of a green run) to look at, and keep the user's real data in the other. The emulator with the ledger kept at the
