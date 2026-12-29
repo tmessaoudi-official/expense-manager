@@ -127,9 +127,9 @@ void main() {
     if (Platform.isLinux) expect(_openFiles(ledger), isPositive);
     vault.onRead = () => open = _openFiles(ledger);
     await phone.read(openingProvider.notifier).readAgain();
-    await phone.read(openingProvider.future);
-    expect(open, 0);
+    // It is open already: who waited may read it, and ask for its rates.
     expect(phone.read(startViewProvider), StartView.ready);
+    expect(open, 0);
     expect(phone.read(storeProvider), isNot(same(store)));
     phone.listen(settingsProvider, (_, _) {});
     await phone.read(settingsProvider.future);
@@ -187,7 +187,6 @@ void main() {
         .read(backupsProvider)
         .restore(second.read(storeProvider), await opened(second));
     await second.read(openingProvider.notifier).readAgain();
-    await second.read(openingProvider.future);
     expect(await accounts(second), before);
   });
 }

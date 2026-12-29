@@ -54,12 +54,14 @@ base class Opening extends AsyncNotifier<StoreOpening> {
 
   /// Opens the ledger anew, once another was put in its place: nothing that was
   /// read before holds any more. The open one is closed first, which can take a
-  /// while, or it would stand in the way of the new one.
+  /// while, or it would stand in the way of the new one. Ends once that one is
+  /// open, or is known not to open: the first screen says so.
   Future<void> readAgain() async {
     final opening = state.value;
     state = const AsyncLoading();
     if (opening is StoreOpened) await opening.store.close();
     ref.invalidateSelf();
+    await future.then<void>((_) {}, onError: (_, _) {});
   }
 
   /// Deletes everything, then starts as on the first day. Only behind a typed
