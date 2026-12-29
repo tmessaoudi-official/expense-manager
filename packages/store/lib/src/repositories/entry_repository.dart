@@ -873,7 +873,12 @@ final class _Writer {
           fxRateDate: const Value(null),
           referenceRateId: const Value(null),
         );
-        await _db.rescaleSplits(row.id, amount, _change, original: null);
+        await _db.rescaleSplits(
+          row.id,
+          amount,
+          change: _change,
+          original: null,
+        );
       }
       await _update(row, values);
     }

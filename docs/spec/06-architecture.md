@@ -175,16 +175,16 @@ or with none.] The same proof on an Android phone is [VERIFY: VER-001], on an iP
 |---|---|---|
 | absent | absent | First run: make a key, create the database |
 | present | present | Open it |
-| present | absent, and no kept or half-restored file beside it | First run with a new key. Seen after a reinstall on iPhone, where the Keychain may outlive the app [Unverified: not tested] |
+| present | absent, and no other file of a ledger beside it | First run with a new key. Seen after a reinstall on iPhone, where the Keychain may outlive the app [Unverified: not tested] |
 | absent or unreadable, or the file does not open with it | present | **Never** makes a new key. A recovery screen offers: try again, restore a backup, or start over after a typed confirmation. The file is kept until then |
 | present, phone not yet unlocked since restart | present | Background work stops quietly. Nothing is shown and nothing is reset |
 | unreadable | absent | First run: there is nothing to lose. The new key replaces the unreadable one |
 | any | written by a newer version of the app | "Update the app". Starting over is not offered |
 
 The new key is written, read back, and only then is the file created. Killed in between, the next start finds a key
-without a file: a first run again. The files are `ledger.db`, and for a restore (§9) `ledger.restore`,
-`ledger.incoming.db` and `ledger.replaced.db`. While any file named `ledger.…` is there without the database, no new
-key is made. A fifth file, `first_run`, stands beside the database until its empty tables are saved. A database without
+without a file: a first run again. The files are `ledger.db` with the log of SQLite, and `ledger.replaced.<n>.db` for each
+ledger that a restore replaced (§9). While any file named `ledger.…` is there without the database, no new
+key is made. Another file, `first_run`, stands beside the database until its empty tables are saved. A database without
 tables is a first run to finish when that file is there, and lost content, so the recovery screen, when it is not.
 Openings wait for each other, so that a double tap never makes two keys.
 
@@ -387,8 +387,9 @@ The header is one line of JSON that ends with a line feed:
 ```
 
 Each block is sealed together with that line as it stands in the file, its own number (8 bytes, big-endian, from 0)
-and one byte, 1 for the last block and 0 for the others. The zip holds `ledger.json` (`{"schema":6}`) and one
-`rows/<table>.jsonl` for each table: a row on each line, its columns by name, whole numbers, texts and nulls only.
+and one byte, 1 for the last block and 0 for the others. The zip holds `ledger.json`
+(`{"schema":7,"made_at":"2026-12-29T05:12:00.000Z"}`: the version of the tables, and the instant the rows were read, which
+a file of before version 7 may lack) and one `rows/<table>.jsonl` for each table: a row on each line, its columns by name, whole numbers, texts and nulls only.
 `tools/backup_file.py` opens and writes such a file without the app, on another library.
 
 1. The key comes from the passphrase through Argon2id (19 MiB of memory, 2 passes, 1 lane, the minimum OWASP names).
@@ -399,12 +400,14 @@ and one byte, 1 for the last block and 0 for the others. The zip holds `ledger.j
    blocks share a nonce. Its number, a "last block" mark and the header are part of what is authenticated, so a block
    cannot be moved, repeated or cut off unnoticed. The package's own streaming mode is not used: it hands out data
    before the seal has been checked [Verified: read in its source].
-3. Restoring reads and checks **every** block into a new database, runs the migrations and the integrity check, and
-   only then swaps the files. The swap never leaves the usual place empty: every connection is closed with its pending
-   writes folded in, the current file is copied aside, then the new one takes its name in a single rename. A marker
-   written before and removed after tells the next start which step was reached. A test kills the app at each step and
-   finds one complete ledger every time. The replaced database is kept until the next start. A wrong passphrase stops
-   at the first block, and nothing has changed.
+3. Restoring reads and checks **every** block first. A wrong passphrase stops at the first one, and nothing has changed.
+   The rest is one transaction of the ledger that is open, which SQLite makes whole or not at all: the pending writes are
+   folded into the file; the file, sealed as it is, is copied aside; every row goes except the shipped ones; the rows of
+   the backup come in, brought up to this version; links and invariants are looked at; the copy gets its name; and all of
+   it holds at once. The key stays. A second connection, such as the daily task, waits meanwhile. Rates that were asked for
+   the former ledger are not kept in the new one. A test stops before each statement, another kills the process, and both
+   find one complete ledger every time. The copy is kept until the next start of the app, then deleted once the ledger has
+   opened. No room for it, or a ledger that stays busy: a refusal in words, and nothing has changed.
 4. Rows, not the database file, go into the backup: that is what lets a backup from Android open on iPhone and in a
    later version.
 5. **Tables inside:** every synced table; plus `Setting`, `CaptureTemplate` rows made by the user, and `FxRate`,
@@ -417,6 +420,8 @@ and one byte, 1 for the last block and 0 for the others. The zip holds `ledger.j
    receipt keeps what was read and shows "photo not in this backup".
 7. The passphrase is never stored and cannot be recovered. The backup screen says so before the first backup and asks
    for it twice. It has at least 12 characters; a space at its end is pointed out, and kept or taken off as the user says.
+   Its strength is shown in words, as advice: weak when it has fewer than 6 different characters, no letter (a date, a
+   phone number), one part again and again, or characters in their order; strong from 20 characters on; good otherwise.
 
 ## 10. Security and tests
 

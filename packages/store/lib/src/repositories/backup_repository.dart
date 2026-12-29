@@ -1,13 +1,19 @@
 import 'dart:convert';
+import 'dart:io';
+import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:drift/drift.dart';
+import 'package:drift/native.dart';
 import 'package:engines/engines.dart';
 import 'package:sqlite3/common.dart';
 import 'package:store/src/change.dart';
 import 'package:store/src/database.dart';
 import 'package:store/src/opening/cipher.dart';
+import 'package:store/src/opening/functions.dart';
+import 'package:store/src/opening/replaced.dart';
 import 'package:store/src/repositories/health_repository.dart';
+import 'package:store/src/repositories/search.dart';
 import 'package:store/src/repositories/setting_repository.dart';
 import 'package:store/src/whole_json.dart';
 
@@ -46,7 +52,26 @@ final class RowsRefused implements Exception {
   String toString() => 'Rows refused: ${problem.name} ($table)';
 }
 
-/// Takes the ledger out as rows, and fills an empty one with them.
+/// Why a backup did not take the place of the ledger. Nothing was changed.
+enum RestoreProblem {
+  /// Something else is at work in the ledger, and did not stop.
+  busy,
+
+  /// The phone has no room for both.
+  noSpace,
+}
+
+final class RestoreRefused implements Exception {
+  const new(this.problem);
+
+  final RestoreProblem problem;
+
+  @override
+  String toString() => 'Restore refused: ${problem.name}';
+}
+
+/// Takes the ledger out as rows, fills an empty one with them, and puts them in
+/// the place of the one that is here.
 final class BackupRepository {
   const new(this._db);
 
@@ -83,15 +108,47 @@ final class BackupRepository {
     Invariant.partsAddUp, Invariant.accountCurrency, Invariant.twoLegs, //
   };
 
+  static List<Breach> _blockingOf(List<Breach> breaches) => [
+    for (final breach in breaches)
+      if (_blocking.contains(breach.broken)) breach,
+  ];
+
+  /// What keeps a backup from being made now. Nothing, most of the time.
+  Future<List<Breach>> blocking(Change change) async =>
+      _blockingOf(await HealthRepository(_db).look(change));
+
+  /// How many entries there are, as their list counts them.
+  Future<int> entries() async =>
+      (await _db.search(const EntryFilter(), limit: 1)).count;
+
+  /// Does with [rows] what a restore would, beside the ledger and off the
+  /// thread that draws: what is refused is refused here first. Gives how many
+  /// entries they have. Nothing of them is written to the phone.
+  static Future<int> rehearse(LedgerRows rows) =>
+      Isolate.run(() => _rehearsed(rows));
+
+  static Future<int> _rehearsed(LedgerRows rows) async {
+    final db = StoreDatabase(
+      NativeDatabase.memory(setup: installFunctions)
+          .interceptWith(CleanErrors()),
+    );
+    try {
+      final beside = BackupRepository(db);
+      if (_blockingOf(await beside.fill(rows)).isNotEmpty) {
+        throw const RowsRefused(LoadProblem.damaged);
+      }
+      return await beside.entries();
+    } finally {
+      await db.close();
+    }
+  }
+
   /// The rows, unless the ledger does not hold together: then they are null,
   /// and [read] says why. A damaged ledger is not what gets restored later.
   Future<({List<Breach> blocking, LedgerRows? rows})> read(Change change) =>
       _db.transaction(() async {
         // In one with the reading: this very ledger was looked at.
-        final blocking = [
-          for (final breach in await HealthRepository(_db).look(change))
-            if (_blocking.contains(breach.broken)) breach,
-        ];
+        final blocking = await this.blocking(change);
         if (blocking.isNotEmpty) return (blocking: blocking, rows: null);
         return (
           blocking: blocking,
@@ -108,7 +165,134 @@ final class BackupRepository {
   /// Fills this database, new and without a ledger, with [rows]: all of them,
   /// or none. Gives what does not hold together in them.
   Future<List<Breach>> fill(LedgerRows rows) async {
-    if (rows.version > _db.schemaVersion) {
+    final steps = _stepsFor(rows);
+    return await _db.transaction(() async {
+      final held = await _db.select(_db.householdTable).get();
+      if (held.isNotEmpty) throw StateError('There is a ledger here');
+      return await _fill(rows, steps);
+    });
+  }
+
+  /// Puts [rows] in the place of all that is here, as one: refused, out of room
+  /// or killed at any moment, the ledger is the one it was. That one is kept
+  /// beside until the next start. The backup was [madeAt] that instant and has
+  /// [size] bytes: it is the last one from now on. Null when the file does not
+  /// say: then there is no last one.
+  ///
+  /// Nothing that was read before holds any more: the store is opened again.
+  Future<void> restore(
+    LedgerRows rows, {
+    required DateTime? madeAt,
+    required int size,
+    required Change change,
+  }) async {
+    final steps = _stepsFor(rows);
+    final path = (await _db.customSelect('PRAGMA database_list').get())
+        .firstWhere((row) => row.read<String>('name') == 'main')
+        .read<String?>('file');
+    // One in memory has no file to keep.
+    final database = path == null || path.isEmpty ? null : File(path);
+    File? kept;
+    try {
+      while (true) {
+        // What waits in the log goes into the file: the copy is of the file.
+        final folded = await _db
+            .customSelect('PRAGMA wal_checkpoint(TRUNCATE)')
+            .getSingle();
+        if (folded.read<int>('busy') != 0) {
+          throw const RestoreRefused(RestoreProblem.busy);
+        }
+        final isDone = await _db.transaction(() async {
+          // From here on nobody else writes. The daily task may have, just
+          // before: then once more.
+          if (database != null && !await _isFolded(database)) return false;
+          if (database != null && await hasSomething()) {
+            kept = await ReplacedLedgers.copy(database);
+          }
+          await _db.customStatement('PRAGMA defer_foreign_keys = ON');
+          for (final table in _db.allTables) {
+            if (!leftOut.contains(table.actualTableName)) {
+              await _db.delete(table).go();
+            }
+          }
+          final breaches = await _fill(rows, steps);
+          if (_blockingOf(breaches).isNotEmpty) {
+            throw const RowsRefused(LoadProblem.damaged);
+          }
+          final settings = SettingRepository(_db);
+          // By a clock that ran ahead, nothing would have changed since.
+          final last = madeAt != null && madeAt.isAfter(change.at)
+              ? change.at
+              : madeAt;
+          for (final (key, value) in [
+            if (last != null) ...[
+              (SettingKey.backupAt, last.toUtc().toIso8601String()),
+              (SettingKey.backupSize, '$size'),
+            ],
+            (SettingKey.restoredAt, change.at.toIso8601String()),
+          ]) {
+            await settings.write(key, value, now: change.at);
+          }
+          // Before the last word: killed in between, there is one copy too many
+          // of the ledger that is still here.
+          if (kept case final copy?) kept = await ReplacedLedgers.keep(copy);
+          return true;
+        });
+        if (isDone) return;
+      }
+    } on Object catch (error, trace) {
+      if (kept case final copy?) await ReplacedLedgers.drop(copy);
+      Error.throwWithStackTrace(_reasonOf(error), trace);
+    }
+  }
+
+  static Future<bool> _isFolded(File database) async {
+    final log = File('${database.path}-wal');
+    return !log.existsSync() || await log.length() == 0;
+  }
+
+  /// Whether there is more here than what the first run wrote by itself: a
+  /// restore replaces it. Deleted rows count, they can still be undone.
+  Future<bool> hasSomething() async {
+    final found = await _db
+        .customSelect(
+          'SELECT EXISTS (SELECT 1 FROM account) '
+          'OR EXISTS (SELECT 1 FROM "transaction") '
+          'OR EXISTS (SELECT 1 FROM budget_line) '
+          "OR EXISTS (SELECT 1 FROM fx_rate WHERE rate_kind = 'user') "
+          'OR EXISTS (SELECT 1 FROM category WHERE updated_at > '
+          '(SELECT min(created_at) FROM household)) AS found',
+        )
+        .getSingle();
+    return found.read<bool>('found');
+  }
+
+  /// What the user is told, of an [error] that ended a restore.
+  static Object _reasonOf(Object error) {
+    var cause = error;
+    // SQLite gives up a transaction by itself when there is no room left. Then
+    // there is nothing to roll back, and each level says so.
+    while (cause is CouldNotRollBackException) {
+      cause = cause.cause;
+    }
+    return switch (cause) {
+      StoreFailure(:final code) when code & 0xff == SqlError.SQLITE_FULL =>
+        const RestoreRefused(RestoreProblem.noSpace),
+      StoreFailure(:final code) when code & 0xff == SqlError.SQLITE_BUSY =>
+        const RestoreRefused(RestoreProblem.busy),
+      FileSystemException(osError: OSError(:final errorCode))
+          when _full.contains(errorCode) =>
+        const RestoreRefused(RestoreProblem.noSpace),
+      _ => cause,
+    };
+  }
+
+  /// No space left, and no more allowed (`ENOSPC`, `EDQUOT`): Linux, then
+  /// Apple.
+  static const Set<int> _full = {28, 122, 69};
+
+  static List<_Step> _stepsFor(LedgerRows rows) {
+    if (rows.version > StoreDatabase.newestVersion) {
       throw const RowsRefused(LoadProblem.newer);
     }
     if (rows.version < oldestVersion) {
@@ -119,36 +303,86 @@ final class BackupRepository {
     if (names.length != expected.length || !names.containsAll(expected)) {
       throw const RowsRefused(LoadProblem.damaged);
     }
-    final steps = [
-      for (var version = rows.version; version < _db.schemaVersion; version++)
+    return [
+      for (
+        var version = rows.version;
+        version < StoreDatabase.newestVersion;
+        version++
+      )
         // Without its step, the rows of a backup would be refused one by one.
         _steps[version]!(rows),
     ];
-    return await _db.transaction(() async {
-      final held = await _db.select(_db.householdTable).get();
-      if (held.isNotEmpty) throw StateError('There is a ledger here');
-      // A row may come before the one it points to.
-      await _db.customStatement('PRAGMA defer_foreign_keys = ON');
-      for (final table in _tables) {
-        // One that is younger than the backup stays empty.
-        if (rows.tables[table.actualTableName] case final lines?) {
-          await _load(table, lines, steps);
-        }
-      }
-      // The check below no longer sees what a step took out of the rows.
-      if (!steps.every((step) => step.isWhole())) {
-        throw const RowsRefused(LoadProblem.damaged, _transaction);
-      }
-      final loose = await _db.customSelect('PRAGMA foreign_key_check').get();
-      if (loose.isNotEmpty) {
-        throw RowsRefused(
-          LoadProblem.damaged,
-          loose.first.read<String>('table'),
-        );
-      }
-      return await HealthRepository(_db).check();
-    });
   }
+
+  Future<List<Breach>> _fill(LedgerRows rows, List<_Step> steps) =>
+      _db.transaction(() async {
+        // A row may come before the one it points to.
+        await _db.customStatement('PRAGMA defer_foreign_keys = ON');
+        for (final table in _tables) {
+          // One that is younger than the backup stays empty.
+          if (rows.tables[table.actualTableName] case final lines?) {
+            await _load(table, lines, steps);
+          }
+        }
+        // The check below no longer sees what a step took out of the rows.
+        if (!steps.every((step) => step.isWhole())) {
+          throw const RowsRefused(LoadProblem.damaged, _transaction);
+        }
+        final loose = await _db.customSelect('PRAGMA foreign_key_check').get();
+        if (loose.isNotEmpty) {
+          throw RowsRefused(
+            LoadProblem.damaged,
+            loose.first.read<String>('table'),
+          );
+        }
+        return await HealthRepository(_db).check();
+      });
+
+  /// Whether the user wrote anything after [since], so that a backup of that
+  /// instant lacks it. What the app settles when a rate comes keeps its dates.
+  /// What is dated after [now] is of a clock that was ahead, and tells nothing.
+  Future<bool> changedSince(
+    DateTime since, {
+    required DateTime now,
+  }) => _db.transaction(() async {
+    for (final table in _tables) {
+      final name = table.actualTableName;
+      if (name == _setting) continue;
+      final names = {for (final column in table.$columns) column.name};
+      final when = name == 'fx_rate'
+          ? "rate_kind = 'user' AND fetched_at > ?1 AND fetched_at <= ?2"
+          : [
+              for (final column in ['created_at', 'updated_at', 'deleted_at'])
+                if (names.contains(column)) '$column > ?1 AND $column <= ?2',
+            ].join(' OR ');
+      final found = await _db
+          .customSelect(
+            'SELECT 1 FROM "$name" WHERE $when LIMIT 1',
+            variables: [
+              Variable(since.millisecondsSinceEpoch),
+              Variable(now.millisecondsSinceEpoch),
+            ],
+          )
+          .get();
+      if (found.isNotEmpty) return true;
+    }
+    return false;
+  });
+
+  /// The clock was ahead at the last backup: it counts as made at [change].
+  /// Otherwise nothing would have changed since, for as long as it was ahead.
+  Future<void> settleDate(Change change) => _db.transaction(() async {
+    final settings = SettingRepository(_db);
+    final last = DateTime.tryParse(
+      await settings.read(SettingKey.backupAt) ?? '',
+    );
+    if (last == null || !last.isAfter(change.at)) return;
+    await settings.write(
+      SettingKey.backupAt,
+      change.at.toUtc().toIso8601String(),
+      now: change.at,
+    );
+  });
 
   Iterable<TableInfo<Table, Object?>> get _tables =>
       _db.allTables.where((table) => carried.contains(table.actualTableName));

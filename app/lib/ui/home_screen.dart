@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/months.dart';
 import 'package:expense_manager/ui/accounts/account_form.dart';
 import 'package:expense_manager/ui/accounts/accounts_screen.dart';
+import 'package:expense_manager/ui/backup/restore_screen.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/message.dart';
@@ -32,6 +35,10 @@ class HomeView extends ConsumerWidget {
           FilledButton(
             onPressed: () => openAccountForm(context),
             child: Text(texts.homeEmptyAction),
+          ),
+          TextButton(
+            onPressed: () => unawaited(pickBackup(context, ref)),
+            child: Text(texts.haveBackup),
           ),
         ],
       );

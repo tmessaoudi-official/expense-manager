@@ -49,8 +49,8 @@ final breachesProvider = StreamProvider.autoDispose<int>(
 /// never stands in the way: what it cannot do today waits for tomorrow.
 final dailyLookProvider = FutureProvider<void>((ref) async {
   ref.watch(todayProvider);
-  await ref
-      .watch(storeProvider)
-      .health
-      .checkOnceADay(ref.watch(changeProvider)());
+  final store = ref.watch(storeProvider);
+  final change = ref.watch(changeProvider)();
+  await store.backup.settleDate(change);
+  await store.health.checkOnceADay(change);
 }, retry: (_, _) => null);

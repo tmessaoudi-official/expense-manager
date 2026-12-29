@@ -10,6 +10,12 @@ enum BackupProblem {
 
   /// The passphrase is right, and the file is cut or changed further on.
   damaged,
+
+  /// The phone did not give it: it is in a cloud that does not answer, or the
+  /// place it is in was taken out.
+  notRead,
+
+  tooLarge,
 }
 
 /// A backup that cannot be read. Nothing was changed.

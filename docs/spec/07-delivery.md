@@ -43,7 +43,7 @@ milestones are judged on Android, and that row closes in step 2 (`DCN-029`).
 | `ENG-027` rule 14: typical values are recomputed | `ENG-016` | Category words learn at once. Typical values are computed from the stored rows when milestone B starts | WPK-023 |
 | `ENG-027` rule 15: the user records recurring bills | `OBL-001` | The import report says bills come later | WPK-021 |
 | `OBL-001` acceptance 3: ending a series creates a proof entry | The proof ledger (`COA-002`) | The end date and last price are stored. Entries are created from them when the ledger arrives | WPK-032 |
-| Start-up recovery ([06-architecture.md](06-architecture.md) §5.2) offers "restore a backup" | The backup file (`TRU-002`) | The screen offers "try again" and "start over" | WPK-018 |
+| `TRU-002` acceptance 7: the photos in a backup, and the offer of one without them | Kept receipt photos (`CAP-007`) | No photo exists. The size of the file is shown before it is saved | WPK-017 |
 | `BUD-002` acceptance 2: another period type once a limit exists | The user's word on what the limits become (plan, "Needs input") | The periods are chosen until the first limit. The form of that limit says that they are fixed from then on, and so does the page | WPK-021, with the payday periods |
 | `BUD-002` acceptance 1: a budget from payday to payday | Income series (`OBL-001`) | Budgets are monthly or weekly; payday is not offered | WPK-021 |
 | `ENG-011` rule 9: a change of state is shown once | The insights (`INS-003`) | The state is on its line for as long as it holds | WPK-030 |

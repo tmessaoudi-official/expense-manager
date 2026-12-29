@@ -26,7 +26,18 @@ final openingProvider = AsyncNotifierProvider<Opening, StoreOpening>(
   retry: (_, _) => null,
 );
 
-final class Opening extends AsyncNotifier<StoreOpening> {
+/// How a new start ended, whether the new ledger opens or not.
+enum StartedOver {
+  done,
+
+  /// The phone refused, and the ledger is still there.
+  notErased,
+
+  /// What was to be put in the new ledger is not there.
+  notFilled,
+}
+
+base class Opening extends AsyncNotifier<StoreOpening> {
   @override
   Future<StoreOpening> build() async {
     final opening = await openStore(
@@ -41,15 +52,38 @@ final class Opening extends AsyncNotifier<StoreOpening> {
 
   void tryAgain() => ref.invalidateSelf();
 
-  /// Deletes everything, then starts as on the first day. Only behind a typed
-  /// confirmation, and only when the ledger does not open.
-  Future<void> startOver() async {
-    if (state.value is! StoreNeedsRecovery) return;
+  /// Opens the ledger anew, once another was put in its place: nothing that was
+  /// read before holds any more. The open one is closed first, which can take a
+  /// while, or it would stand in the way of the new one.
+  Future<void> readAgain() async {
+    final opening = state.value;
     state = const AsyncLoading();
+    if (opening is StoreOpened) await opening.store.close();
+    ref.invalidateSelf();
+  }
+
+  /// Deletes everything, then starts as on the first day. Only behind a typed
+  /// confirmation, and only when the ledger does not open. What [fill] puts in
+  /// the new ledger is there before anything is shown of it.
+  Future<StartedOver> startOver({Future<void> Function(Store)? fill}) async {
+    if (state.value is! StoreNeedsRecovery) return StartedOver.notErased;
+    state = const AsyncLoading();
+    var end = StartedOver.notErased;
     state = await AsyncValue.guard(() async {
       await deleteLedger(await ref.read(ledgerFolderProvider));
-      return await build();
+      end = fill == null ? StartedOver.done : StartedOver.notFilled;
+      final opening = await build();
+      if (opening is StoreOpened && fill != null) {
+        try {
+          await fill(opening.store);
+          end = StartedOver.done;
+          // The new ledger is whole, and empty: it opens all the same.
+          // ignore: avoid_catches_without_on_clauses
+        } catch (_) {}
+      }
+      return opening;
     });
+    return end;
   }
 }
 

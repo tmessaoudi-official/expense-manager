@@ -16,8 +16,12 @@ const testFolders = [
   'app/test', 'packages/engines/test', 'packages/store/test', //
 ];
 
-/// What is started by hand: it draws the screens, and checks nothing.
-const _programs = {'app/test/ui/pictures.dart'};
+/// What the runner does not start: the pictures of the screens, drawn by hand,
+/// and the restore that restoring_test.dart runs in a process it kills.
+const _programs = {
+  'app/test/ui/pictures.dart',
+  'packages/store/test/killed_restore.dart',
+};
 
 /// The number of vectors of each engine.
 Map<String, int> readVectors(String spec) {

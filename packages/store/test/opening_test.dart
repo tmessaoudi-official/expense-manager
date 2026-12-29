@@ -172,12 +172,7 @@ void main() {
       expect(folder.listSync(), isEmpty);
     });
 
-    for (final name in [
-      LedgerFiles.restoreMarker,
-      LedgerFiles.incoming,
-      LedgerFiles.replaced,
-      '$database-wal',
-    ]) {
+    for (final name in ['ledger.replaced.1.db', '$database-wal']) {
       test('is not one while $name is there', () async {
         file(name).writeAsStringSync('x');
         vault.reading = KeyFound(keyOf(7));
@@ -212,7 +207,7 @@ void main() {
 
     test('starting over deletes the ledger and makes a new key', () async {
       await firstRun();
-      file(LedgerFiles.replaced).writeAsStringSync('x');
+      file('ledger.replaced.1.db').writeAsStringSync('x');
       vault.reading = const KeyUnreadable();
       await deleteLedger(folder);
       expect(folder.listSync(), isEmpty);

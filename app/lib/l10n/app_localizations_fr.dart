@@ -100,7 +100,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get recoveryHalfRestored =>
-      'Une restauration s’est arrêtée en route. Ses fichiers ont été gardés.';
+      'Le fichier de vos données manque, mais d’autres fichiers à elles sont là. Rien n’a été effacé.';
 
   @override
   String get recoveryKeyNotKept =>
@@ -2032,4 +2032,279 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get firstOfMonth => '1er';
+
+  @override
+  String get backupTitle => 'Sauvegarde';
+
+  @override
+  String get backupNever => 'Pas encore de sauvegarde';
+
+  @override
+  String backupLast(String when) {
+    return 'Dernière sauvegarde : $when';
+  }
+
+  @override
+  String backupSize(String size) {
+    return 'Taille du fichier : $size';
+  }
+
+  @override
+  String dayAndTime(String day, String time) {
+    return '$day à $time';
+  }
+
+  @override
+  String kilobytes(int count) {
+    return '$count Ko';
+  }
+
+  @override
+  String megabytes(String size) {
+    return '$size Mo';
+  }
+
+  @override
+  String get backupDue =>
+      'Votre dernière sauvegarde n’est plus toute jeune, et vous avez écrit depuis.';
+
+  @override
+  String backupUnfinished(String when) {
+    return 'La sauvegarde commencée le $when n’est pas allée au bout. Si vous aviez choisi un endroit, son fichier est peut-être vide.';
+  }
+
+  @override
+  String get backupWhat =>
+      'Toutes vos données dans un seul fichier, fermé par une phrase secrète que vous choisissez. Il s’ouvre aussi sur un autre téléphone, avec cette application.';
+
+  @override
+  String get backupNow => 'Sauvegarder maintenant';
+
+  @override
+  String get backupBlocked =>
+      'Pas de sauvegarde pour le moment : une anomalie dans vos données partirait avec elle. Corrigez-la d’abord.';
+
+  @override
+  String get backupRemind => 'Me le rappeler après';
+
+  @override
+  String get remindWeek => '1 semaine';
+
+  @override
+  String get remindMonth => '1 mois';
+
+  @override
+  String get remindQuarter => '3 mois';
+
+  @override
+  String get remindNever => 'Jamais';
+
+  @override
+  String get passphrase => 'Phrase secrète';
+
+  @override
+  String get passphraseAgain => 'La même, encore une fois';
+
+  @override
+  String get passphraseHelp =>
+      'Quelques mots que vous retiendrez, 12 caractères au moins. Personne ne peut les retrouver à votre place : gardez-les ailleurs que sur ce téléphone.';
+
+  @override
+  String passphraseMissing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Encore $count caractères',
+      one: 'Encore 1 caractère',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get passphraseWeak => 'Facile à deviner';
+
+  @override
+  String get passphraseGood => 'Assez difficile à deviner';
+
+  @override
+  String get passphraseStrong => 'Très difficile à deviner';
+
+  @override
+  String get passphraseSpace => 'Elle finit par un espace. Il en fait partie.';
+
+  @override
+  String get passphraseSpaceOff => 'Enlever l’espace';
+
+  @override
+  String get passphraseShow => 'Montrer la phrase';
+
+  @override
+  String get passphraseHide => 'Cacher la phrase';
+
+  @override
+  String get passphraseTooShort => 'Il manque des caractères';
+
+  @override
+  String get passphraseDiffers => 'Les deux phrases sont différentes';
+
+  @override
+  String get backupWhere => 'Choisir où l’enregistrer';
+
+  @override
+  String get backupWorking => 'Préparation de la sauvegarde…';
+
+  @override
+  String get backupSaved => 'Sauvegarde enregistrée';
+
+  @override
+  String get backupNotSaved =>
+      'La sauvegarde n’a pas été enregistrée. Si vous remplaciez un fichier, il est peut-être abîmé : refaites une sauvegarde avant de compter dessus.';
+
+  @override
+  String get restoreTitle => 'Restaurer une sauvegarde';
+
+  @override
+  String get haveBackup => 'J’ai une sauvegarde';
+
+  @override
+  String get restorePassphrase => 'Phrase secrète de cette sauvegarde';
+
+  @override
+  String get restoreOpen => 'Ouvrir la sauvegarde';
+
+  @override
+  String get restoreOpening => 'Ouverture de la sauvegarde…';
+
+  @override
+  String restoreFound(String when, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Sauvegarde du $when : $count opérations.',
+      one: 'Sauvegarde du $when : 1 opération.',
+      zero: 'Sauvegarde du $when : aucune opération.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String restoreFoundUndated(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Cette sauvegarde ne dit pas sa date. Elle a $count opérations.',
+      one: 'Cette sauvegarde ne dit pas sa date. Elle a 1 opération.',
+      zero: 'Cette sauvegarde ne dit pas sa date. Elle n’a aucune opération.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String restoreReplaces(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'La sauvegarde remplacera tout ce qui est sur ce téléphone ($count opérations). Ce qu’elle ne contient pas sera perdu.',
+      one: 'La sauvegarde remplacera tout ce qui est sur ce téléphone (1 opération). Ce qu’elle ne contient pas sera perdu.',
+      zero: 'La sauvegarde remplacera tout ce qui est sur ce téléphone. Ce qu’elle ne contient pas sera perdu.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get restoreErases =>
+      'Ce qui est sur ce téléphone ne s’ouvre pas. La sauvegarde prendra sa place, et le reste sera effacé.';
+
+  @override
+  String get restoreAsk => 'Remplacer vos données ?';
+
+  @override
+  String get restoreReplace => 'Restaurer';
+
+  @override
+  String get restoreDo => 'Restaurer cette sauvegarde';
+
+  @override
+  String get restoreWorking => 'Restauration en cours…';
+
+  @override
+  String restored(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Votre sauvegarde est revenue, avec $count opérations.',
+      one: 'Votre sauvegarde est revenue, avec 1 opération.',
+      zero: 'Votre sauvegarde est revenue. Elle n’avait aucune opération.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get restoredNot =>
+      'La sauvegarde n’est pas revenue, et ce téléphone est vide. Restaurez-la à nouveau : votre fichier n’a pas changé.';
+
+  @override
+  String get backupIsNone =>
+      'Ce fichier n’est pas une sauvegarde de cette application.';
+
+  @override
+  String get backupIsNewer =>
+      'Cette sauvegarde vient d’une version plus récente. Mettez l’application à jour, puis réessayez.';
+
+  @override
+  String get backupStaysClosed =>
+      'Cette phrase n’ouvre pas la sauvegarde. Vérifiez chaque lettre, les majuscules et les espaces.';
+
+  @override
+  String get backupIsDamaged =>
+      'Cette sauvegarde est abîmée : elle ne peut pas être restaurée. Rien n’a changé sur ce téléphone.';
+
+  @override
+  String get backupNotRead =>
+      'Ce fichier n’a pas pu être lu. Copiez-le sur ce téléphone, puis réessayez.';
+
+  @override
+  String get backupTooLarge =>
+      'Ce fichier est trop gros pour être une sauvegarde de cette application.';
+
+  @override
+  String get restoreBusy =>
+      'Une autre tâche utilise vos données. Rien n’a changé : réessayez dans un instant.';
+
+  @override
+  String get restoreNoSpace =>
+      'Il n’y a pas assez de place sur ce téléphone. Rien n’a changé : libérez-en, puis réessayez.';
+
+  @override
+  String get restoreFailed =>
+      'La restauration n’a pas abouti. Rien n’a changé sur ce téléphone.';
+
+  @override
+  String healthRestore(String when) {
+    return 'Si corriger ne suffit pas, vous pouvez restaurer une sauvegarde. La dernière est du $when : ce que vous avez écrit depuis serait perdu.';
+  }
+
+  @override
+  String backupReady(String size) {
+    return 'Votre sauvegarde est prête : $size.';
+  }
+
+  @override
+  String get backupReadyNext =>
+      'Choisissez où la garder. Ailleurs que sur ce téléphone, elle reste même si vous le perdez.';
+
+  @override
+  String get backupPrepare => 'Préparer la sauvegarde';
+
+  @override
+  String get backupKeeping => 'Enregistrement…';
+
+  @override
+  String get backupNotMade =>
+      'La sauvegarde n’a pas pu être préparée. Rien n’a été enregistré.';
+
+  @override
+  String get recoveryErased =>
+      'Les données de ce téléphone ont été effacées, mais la sauvegarde n’est pas encore revenue. Réessayez, puis restaurez-la : votre fichier n’a pas changé.';
 }

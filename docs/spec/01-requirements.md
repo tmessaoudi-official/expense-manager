@@ -1103,10 +1103,12 @@ later are at feature level: a title, a phase and a short description.
 - **Acceptance:**
   1. A backup restores on the other platform.
   2. A wrong passphrase fails cleanly and changes nothing.
-  3. Restore asks before replacing data and keeps the replaced database until the next start.
+  3. Restore asks before replacing data and keeps the replaced database until the next start. Data is anything that the
+     first run did not write itself: an account without any entry too.
   4. A backup is refused while the ledger has an open integrity breach (`ENG-014` rule 4).
   5. The app reminds the user when the last backup is older than a month and something changed since. The delay can be
-     changed, and the reminder switched off.
+     changed, and the reminder switched off. What the app settles by itself when a rate comes does not count. A last
+     backup dated after today, by a clock that was ahead, counts as made today.
   6. The passphrase has at least 12 characters and is typed twice. A space at its end is pointed out: the user keeps it
      or takes it off.
   7. The backup holds the kept receipt photos. The app shows its size before saving and offers a backup

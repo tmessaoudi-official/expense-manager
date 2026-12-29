@@ -126,10 +126,12 @@ final class RateRefresher {
     final spent = Stopwatch()..start();
     final now = _clock();
     final today = dayOf(now);
+    // First: a ledger that takes the place of this one from here on is noticed.
+    final known = await _store.rates.known(now.toUtc());
     final (:currencies, :since) = await _store.rates.needed(today);
     final asked = ratesToAsk(
       inUse: {...currencies, ?also},
-      held: await _store.rates.held(now.toUtc()),
+      held: known.held,
       since: day != null && day < since ? day : since,
       now: now.toUtc(),
       today: today,
@@ -145,7 +147,13 @@ final class RateRefresher {
       if (left <= Duration.zero) return;
       switch (await _client.ask(request, within: left)) {
         case Rates(:final rates):
-          await _store.rates.keep(rates, _change());
+          final isKept = await _store.rates.keepAnswer(
+            rates,
+            _change(),
+            of: known,
+          );
+          // A backup took the place of the ledger: other days are missing.
+          if (!isKept) return;
           _answered['$request'] = now;
         case NoProvider():
           _answered['$request'] = now;

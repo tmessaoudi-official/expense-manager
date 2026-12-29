@@ -3,7 +3,12 @@ import 'package:engines/engines.dart';
 import 'package:store/src/change.dart';
 import 'package:store/src/database.dart';
 import 'package:store/src/repositories/moved.dart';
+import 'package:store/src/repositories/setting_repository.dart';
 import 'package:store/src/repositories/settling.dart';
+
+/// The rates that were fetched, and which ledger they are in: null until one
+/// took the place of another.
+typedef KnownRates = ({List<HeldRates> held, String? ledger});
 
 /// The reference rates kept on this phone (`CUR-002`, `ENG-013`).
 final class RateRepository {
@@ -123,6 +128,29 @@ final class RateRepository {
         ),
     ];
   }
+
+  /// What a question to the service starts from: the rates that are there, and
+  /// in which ledger.
+  Future<KnownRates> known(DateTime now) => _db.transaction(
+    () async => (held: await held(now), ledger: await _ledger()),
+  );
+
+  /// Another one after each restore.
+  Future<String?> _ledger() =>
+      SettingRepository(_db).read(SettingKey.restoredAt);
+
+  /// Keeps the answer to a question that was asked for what was known [of] the
+  /// ledger, and returns whether it did. Once a backup took its place, the
+  /// days between the rates of the backup and these would never be asked for.
+  Future<bool> keepAnswer(
+    List<DatedRate> rates,
+    Change change, {
+    required KnownRates of,
+  }) => _db.transaction(() async {
+    if (await _ledger() != of.ledger) return false;
+    await keep(rates, change);
+    return true;
+  });
 
   /// Keeps an answer of the service. A day that had to take an older table gets
   /// its own when it comes out, never the reverse. What waited for these rates

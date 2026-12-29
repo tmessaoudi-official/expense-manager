@@ -260,7 +260,7 @@ abstract class AppLocalizations {
   /// A restore left files behind.
   ///
   /// In fr, this message translates to:
-  /// **'Une restauration s’est arrêtée en route. Ses fichiers ont été gardés.'**
+  /// **'Le fichier de vos données manque, mais d’autres fichiers à elles sont là. Rien n’a été effacé.'**
   String get recoveryHalfRestored;
 
   /// First start, and the key storage does not work.
@@ -3321,6 +3321,396 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'1er'**
   String get firstOfMonth;
+
+  /// The page of the backups, and its line in the settings
+  ///
+  /// In fr, this message translates to:
+  /// **'Sauvegarde'**
+  String get backupTitle;
+
+  /// At the top of that page, before the first one
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas encore de sauvegarde'**
+  String get backupNever;
+
+  /// At the top of that page. {when} is « 12 décembre 2026 à 06:12 »
+  ///
+  /// In fr, this message translates to:
+  /// **'Dernière sauvegarde : {when}'**
+  String backupLast(String when);
+
+  /// Under it. {size} is « 2,1 Mo »
+  ///
+  /// In fr, this message translates to:
+  /// **'Taille du fichier : {size}'**
+  String backupSize(String size);
+
+  /// A day and an hour inside a sentence
+  ///
+  /// In fr, this message translates to:
+  /// **'{day} à {time}'**
+  String dayAndTime(String day, String time);
+
+  /// The size of a small file
+  ///
+  /// In fr, this message translates to:
+  /// **'{count} Ko'**
+  String kilobytes(int count);
+
+  /// The size of a file. {size} is « 2,1 »
+  ///
+  /// In fr, this message translates to:
+  /// **'{size} Mo'**
+  String megabytes(String size);
+
+  /// The reminder, on that page and at the top of the settings
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre dernière sauvegarde n’est plus toute jeune, et vous avez écrit depuis.'**
+  String get backupDue;
+
+  /// The app was closed while the phone asked where to save
+  ///
+  /// In fr, this message translates to:
+  /// **'La sauvegarde commencée le {when} n’est pas allée au bout. Si vous aviez choisi un endroit, son fichier est peut-être vide.'**
+  String backupUnfinished(String when);
+
+  /// What a backup is
+  ///
+  /// In fr, this message translates to:
+  /// **'Toutes vos données dans un seul fichier, fermé par une phrase secrète que vous choisissez. Il s’ouvre aussi sur un autre téléphone, avec cette application.'**
+  String get backupWhat;
+
+  /// The button that makes a backup, and the title of its page
+  ///
+  /// In fr, this message translates to:
+  /// **'Sauvegarder maintenant'**
+  String get backupNow;
+
+  /// Why the button is off. Another one opens the page of the errors
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas de sauvegarde pour le moment : une anomalie dans vos données partirait avec elle. Corrigez-la d’abord.'**
+  String get backupBlocked;
+
+  /// Title over how old a backup may be
+  ///
+  /// In fr, this message translates to:
+  /// **'Me le rappeler après'**
+  String get backupRemind;
+
+  /// A choice of that
+  ///
+  /// In fr, this message translates to:
+  /// **'1 semaine'**
+  String get remindWeek;
+
+  /// A choice of that
+  ///
+  /// In fr, this message translates to:
+  /// **'1 mois'**
+  String get remindMonth;
+
+  /// A choice of that
+  ///
+  /// In fr, this message translates to:
+  /// **'3 mois'**
+  String get remindQuarter;
+
+  /// A choice of that
+  ///
+  /// In fr, this message translates to:
+  /// **'Jamais'**
+  String get remindNever;
+
+  /// The first field for a new backup
+  ///
+  /// In fr, this message translates to:
+  /// **'Phrase secrète'**
+  String get passphrase;
+
+  /// The second field
+  ///
+  /// In fr, this message translates to:
+  /// **'La même, encore une fois'**
+  String get passphraseAgain;
+
+  /// Over the two fields
+  ///
+  /// In fr, this message translates to:
+  /// **'Quelques mots que vous retiendrez, 12 caractères au moins. Personne ne peut les retrouver à votre place : gardez-les ailleurs que sur ce téléphone.'**
+  String get passphraseHelp;
+
+  /// Under the first field while it is short
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{Encore 1 caractère} other{Encore {count} caractères}}'**
+  String passphraseMissing(int count);
+
+  /// How strong it is
+  ///
+  /// In fr, this message translates to:
+  /// **'Facile à deviner'**
+  String get passphraseWeak;
+
+  /// How strong it is
+  ///
+  /// In fr, this message translates to:
+  /// **'Assez difficile à deviner'**
+  String get passphraseGood;
+
+  /// How strong it is
+  ///
+  /// In fr, this message translates to:
+  /// **'Très difficile à deviner'**
+  String get passphraseStrong;
+
+  /// Under the first field. A button takes it off
+  ///
+  /// In fr, this message translates to:
+  /// **'Elle finit par un espace. Il en fait partie.'**
+  String get passphraseSpace;
+
+  /// That button
+  ///
+  /// In fr, this message translates to:
+  /// **'Enlever l’espace'**
+  String get passphraseSpaceOff;
+
+  /// Read aloud: the eye beside a field
+  ///
+  /// In fr, this message translates to:
+  /// **'Montrer la phrase'**
+  String get passphraseShow;
+
+  /// Read aloud: the eye beside a field that is shown
+  ///
+  /// In fr, this message translates to:
+  /// **'Cacher la phrase'**
+  String get passphraseHide;
+
+  /// On the button that saves, when it is off
+  ///
+  /// In fr, this message translates to:
+  /// **'Il manque des caractères'**
+  String get passphraseTooShort;
+
+  /// On the button that saves, when it is off
+  ///
+  /// In fr, this message translates to:
+  /// **'Les deux phrases sont différentes'**
+  String get passphraseDiffers;
+
+  /// The button once the file is made: the phone then asks where
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir où l’enregistrer'**
+  String get backupWhere;
+
+  /// While the file is made
+  ///
+  /// In fr, this message translates to:
+  /// **'Préparation de la sauvegarde…'**
+  String get backupWorking;
+
+  /// Once the file is written
+  ///
+  /// In fr, this message translates to:
+  /// **'Sauvegarde enregistrée'**
+  String get backupSaved;
+
+  /// The phone refused the file
+  ///
+  /// In fr, this message translates to:
+  /// **'La sauvegarde n’a pas été enregistrée. Si vous remplaciez un fichier, il est peut-être abîmé : refaites une sauvegarde avant de compter dessus.'**
+  String get backupNotSaved;
+
+  /// The button that picks a backup, and the title of the page after
+  ///
+  /// In fr, this message translates to:
+  /// **'Restaurer une sauvegarde'**
+  String get restoreTitle;
+
+  /// On the first page while it is empty
+  ///
+  /// In fr, this message translates to:
+  /// **'J’ai une sauvegarde'**
+  String get haveBackup;
+
+  /// The one field of that page
+  ///
+  /// In fr, this message translates to:
+  /// **'Phrase secrète de cette sauvegarde'**
+  String get restorePassphrase;
+
+  /// The button under it
+  ///
+  /// In fr, this message translates to:
+  /// **'Ouvrir la sauvegarde'**
+  String get restoreOpen;
+
+  /// While it is opened and tried out
+  ///
+  /// In fr, this message translates to:
+  /// **'Ouverture de la sauvegarde…'**
+  String get restoreOpening;
+
+  /// What is in it
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{Sauvegarde du {when} : aucune opération.} one{Sauvegarde du {when} : 1 opération.} other{Sauvegarde du {when} : {count} opérations.}}'**
+  String restoreFound(String when, int count);
+
+  /// The same for a file of an early version
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{Cette sauvegarde ne dit pas sa date. Elle n’a aucune opération.} one{Cette sauvegarde ne dit pas sa date. Elle a 1 opération.} other{Cette sauvegarde ne dit pas sa date. Elle a {count} opérations.}}'**
+  String restoreFoundUndated(int count);
+
+  /// What a restore does, on the page and in the question
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{La sauvegarde remplacera tout ce qui est sur ce téléphone. Ce qu’elle ne contient pas sera perdu.} one{La sauvegarde remplacera tout ce qui est sur ce téléphone (1 opération). Ce qu’elle ne contient pas sera perdu.} other{La sauvegarde remplacera tout ce qui est sur ce téléphone ({count} opérations). Ce qu’elle ne contient pas sera perdu.}}'**
+  String restoreReplaces(int count);
+
+  /// The same when the ledger does not open
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce qui est sur ce téléphone ne s’ouvre pas. La sauvegarde prendra sa place, et le reste sera effacé.'**
+  String get restoreErases;
+
+  /// Title of the question
+  ///
+  /// In fr, this message translates to:
+  /// **'Remplacer vos données ?'**
+  String get restoreAsk;
+
+  /// The yes of the question
+  ///
+  /// In fr, this message translates to:
+  /// **'Restaurer'**
+  String get restoreReplace;
+
+  /// The button, once the backup is open
+  ///
+  /// In fr, this message translates to:
+  /// **'Restaurer cette sauvegarde'**
+  String get restoreDo;
+
+  /// While the ledger is replaced
+  ///
+  /// In fr, this message translates to:
+  /// **'Restauration en cours…'**
+  String get restoreWorking;
+
+  /// On the first page after a restore
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{Votre sauvegarde est revenue. Elle n’avait aucune opération.} one{Votre sauvegarde est revenue, avec 1 opération.} other{Votre sauvegarde est revenue, avec {count} opérations.}}'**
+  String restored(int count);
+
+  /// On the first page, when the phone refused it after the erasing
+  ///
+  /// In fr, this message translates to:
+  /// **'La sauvegarde n’est pas revenue, et ce téléphone est vide. Restaurez-la à nouveau : votre fichier n’a pas changé.'**
+  String get restoredNot;
+
+  /// A picked file is refused
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce fichier n’est pas une sauvegarde de cette application.'**
+  String get backupIsNone;
+
+  /// A picked file is refused
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette sauvegarde vient d’une version plus récente. Mettez l’application à jour, puis réessayez.'**
+  String get backupIsNewer;
+
+  /// A wrong passphrase. A changed file looks the same
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette phrase n’ouvre pas la sauvegarde. Vérifiez chaque lettre, les majuscules et les espaces.'**
+  String get backupStaysClosed;
+
+  /// A picked file is refused
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette sauvegarde est abîmée : elle ne peut pas être restaurée. Rien n’a changé sur ce téléphone.'**
+  String get backupIsDamaged;
+
+  /// The phone did not give the picked file
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce fichier n’a pas pu être lu. Copiez-le sur ce téléphone, puis réessayez.'**
+  String get backupNotRead;
+
+  /// A picked file is refused
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce fichier est trop gros pour être une sauvegarde de cette application.'**
+  String get backupTooLarge;
+
+  /// The ledger was not free
+  ///
+  /// In fr, this message translates to:
+  /// **'Une autre tâche utilise vos données. Rien n’a changé : réessayez dans un instant.'**
+  String get restoreBusy;
+
+  /// The phone is full
+  ///
+  /// In fr, this message translates to:
+  /// **'Il n’y a pas assez de place sur ce téléphone. Rien n’a changé : libérez-en, puis réessayez.'**
+  String get restoreNoSpace;
+
+  /// Any other failure
+  ///
+  /// In fr, this message translates to:
+  /// **'La restauration n’a pas abouti. Rien n’a changé sur ce téléphone.'**
+  String get restoreFailed;
+
+  /// On the page of the errors, over a button
+  ///
+  /// In fr, this message translates to:
+  /// **'Si corriger ne suffit pas, vous pouvez restaurer une sauvegarde. La dernière est du {when} : ce que vous avez écrit depuis serait perdu.'**
+  String healthRestore(String when);
+
+  /// Once the file is made, before it has a place. {size} is « 2,1 Mo »
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre sauvegarde est prête : {size}.'**
+  String backupReady(String size);
+
+  /// Under it
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisissez où la garder. Ailleurs que sur ce téléphone, elle reste même si vous le perdez.'**
+  String get backupReadyNext;
+
+  /// The button that makes the file. Its place is asked after
+  ///
+  /// In fr, this message translates to:
+  /// **'Préparer la sauvegarde'**
+  String get backupPrepare;
+
+  /// While the phone asks where, and writes the file
+  ///
+  /// In fr, this message translates to:
+  /// **'Enregistrement…'**
+  String get backupKeeping;
+
+  /// The file could not be made
+  ///
+  /// In fr, this message translates to:
+  /// **'La sauvegarde n’a pas pu être préparée. Rien n’a été enregistré.'**
+  String get backupNotMade;
+
+  /// Shown when the new ledger does not open, after the old one was erased to restore a backup
+  ///
+  /// In fr, this message translates to:
+  /// **'Les données de ce téléphone ont été effacées, mais la sauvegarde n’est pas encore revenue. Réessayez, puis restaurez-la : votre fichier n’a pas changé.'**
+  String get recoveryErased;
 }
 
 class _AppLocalizationsDelegate

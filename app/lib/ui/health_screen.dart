@@ -1,6 +1,11 @@
+import 'dart:async';
+
+import 'package:expense_manager/backup/backups.dart';
 import 'package:expense_manager/ledger/health.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ui/accounts/accounts_screen.dart';
+import 'package:expense_manager/ui/backup/backup_words.dart';
+import 'package:expense_manager/ui/backup/restore_screen.dart';
 import 'package:expense_manager/ui/entry/entry_list.dart';
 import 'package:expense_manager/ui/form.dart';
 import 'package:expense_manager/ui/formats.dart';
@@ -63,6 +68,17 @@ class _Findings extends ConsumerWidget {
             ),
             const SizedBox(height: 12),
             Text(texts.healthNoRepair),
+            if (ref.watch(lastBackupProvider) case final last?) ...[
+              const SizedBox(height: 12),
+              Text(texts.healthRestore(context.instant(last.at))),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton(
+                  onPressed: () => unawaited(pickBackup(context, ref)),
+                  child: Text(texts.restoreTitle),
+                ),
+              ),
+            ],
           ],
         ),
       ),

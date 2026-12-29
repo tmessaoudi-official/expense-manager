@@ -348,6 +348,28 @@ void main() {
       expect(network.asked, hasLength(1));
     });
 
+    test('are not kept in a ledger that came back meanwhile', () async {
+      final rows = (await store.backup.read(testChange())).rows!;
+      final answer = ratesOf({'EURTND': '3.3353'}, ['2026-12-18']);
+      network.answer = (uri) async {
+        await store.backup.restore(
+          rows,
+          madeAt: testNow,
+          size: 1,
+          change: testChange(),
+        );
+        return await answer(uri);
+      };
+      final one = refresher();
+      await one.refresh();
+      expect(await store.rates.held(now), isEmpty);
+      // The question was not answered for this one.
+      network.answer = answer;
+      await one.refresh();
+      expect(network.asked, hasLength(2));
+      expect(await store.rates.held(now), hasLength(1));
+    });
+
     test('are given up without an error when the ledger closes', () async {
       final one = refresher();
       await store.close();

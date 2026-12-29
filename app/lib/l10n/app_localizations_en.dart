@@ -99,7 +99,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recoveryHalfRestored =>
-      'A restore stopped halfway. Its files were kept.';
+      'The file of your data is missing, but other files of it are here. Nothing was erased.';
 
   @override
   String get recoveryKeyNotKept =>
@@ -2027,4 +2027,279 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get firstOfMonth => '1';
+
+  @override
+  String get backupTitle => 'Backup';
+
+  @override
+  String get backupNever => 'No backup yet';
+
+  @override
+  String backupLast(String when) {
+    return 'Last backup: $when';
+  }
+
+  @override
+  String backupSize(String size) {
+    return 'Size of the file: $size';
+  }
+
+  @override
+  String dayAndTime(String day, String time) {
+    return '$day at $time';
+  }
+
+  @override
+  String kilobytes(int count) {
+    return '$count KB';
+  }
+
+  @override
+  String megabytes(String size) {
+    return '$size MB';
+  }
+
+  @override
+  String get backupDue =>
+      'Your last backup is getting old, and you have written since.';
+
+  @override
+  String backupUnfinished(String when) {
+    return 'The backup begun on $when did not finish. If you had chosen a place, its file may be empty.';
+  }
+
+  @override
+  String get backupWhat =>
+      'All your data in one file, closed with a passphrase you choose. It also opens on another phone, with this app.';
+
+  @override
+  String get backupNow => 'Back up now';
+
+  @override
+  String get backupBlocked =>
+      'No backup for now: a mistake in your data would go with it. Correct it first.';
+
+  @override
+  String get backupRemind => 'Remind me after';
+
+  @override
+  String get remindWeek => '1 week';
+
+  @override
+  String get remindMonth => '1 month';
+
+  @override
+  String get remindQuarter => '3 months';
+
+  @override
+  String get remindNever => 'Never';
+
+  @override
+  String get passphrase => 'Passphrase';
+
+  @override
+  String get passphraseAgain => 'The same one again';
+
+  @override
+  String get passphraseHelp =>
+      'A few words you will remember, at least 12 characters. Nobody can find them for you: keep them somewhere other than this phone.';
+
+  @override
+  String passphraseMissing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more characters',
+      one: '1 more character',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get passphraseWeak => 'Easy to guess';
+
+  @override
+  String get passphraseGood => 'Fairly hard to guess';
+
+  @override
+  String get passphraseStrong => 'Very hard to guess';
+
+  @override
+  String get passphraseSpace =>
+      'It ends with a space. The space is part of it.';
+
+  @override
+  String get passphraseSpaceOff => 'Take the space off';
+
+  @override
+  String get passphraseShow => 'Show the passphrase';
+
+  @override
+  String get passphraseHide => 'Hide the passphrase';
+
+  @override
+  String get passphraseTooShort => 'More characters are needed';
+
+  @override
+  String get passphraseDiffers => 'The two passphrases differ';
+
+  @override
+  String get backupWhere => 'Choose where to save it';
+
+  @override
+  String get backupWorking => 'Preparing the backup…';
+
+  @override
+  String get backupSaved => 'Backup saved';
+
+  @override
+  String get backupNotSaved =>
+      'The backup was not saved. If you were replacing a file, it may be damaged: make another backup before you count on it.';
+
+  @override
+  String get restoreTitle => 'Restore a backup';
+
+  @override
+  String get haveBackup => 'I have a backup';
+
+  @override
+  String get restorePassphrase => 'Passphrase of this backup';
+
+  @override
+  String get restoreOpen => 'Open the backup';
+
+  @override
+  String get restoreOpening => 'Opening the backup…';
+
+  @override
+  String restoreFound(String when, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Backup of $when: $count transactions.',
+      one: 'Backup of $when: 1 transaction.',
+      zero: 'Backup of $when: no transactions.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String restoreFoundUndated(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'This backup does not say its date. It has $count transactions.',
+      one: 'This backup does not say its date. It has 1 transaction.',
+      zero: 'This backup does not say its date. It has no transactions.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String restoreReplaces(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'The backup will replace everything on this phone ($count transactions). What it does not contain will be lost.',
+      one: 'The backup will replace everything on this phone (1 transaction). What it does not contain will be lost.',
+      zero: 'The backup will replace everything on this phone. What it does not contain will be lost.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get restoreErases =>
+      'What is on this phone does not open. The backup will take its place, and the rest will be erased.';
+
+  @override
+  String get restoreAsk => 'Replace your data?';
+
+  @override
+  String get restoreReplace => 'Restore';
+
+  @override
+  String get restoreDo => 'Restore this backup';
+
+  @override
+  String get restoreWorking => 'Restoring…';
+
+  @override
+  String restored(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Your backup is back, with $count transactions.',
+      one: 'Your backup is back, with 1 transaction.',
+      zero: 'Your backup is back. It had no transactions.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get restoredNot =>
+      'The backup did not come back, and this phone is empty. Restore it again: your file has not changed.';
+
+  @override
+  String get backupIsNone => 'This file is not a backup of this app.';
+
+  @override
+  String get backupIsNewer =>
+      'This backup comes from a newer version. Update the app, then try again.';
+
+  @override
+  String get backupStaysClosed =>
+      'This passphrase does not open the backup. Check each letter, the capitals and the spaces.';
+
+  @override
+  String get backupIsDamaged =>
+      'This backup is damaged: it cannot be restored. Nothing has changed on this phone.';
+
+  @override
+  String get backupNotRead =>
+      'This file could not be read. Copy it to this phone, then try again.';
+
+  @override
+  String get backupTooLarge =>
+      'This file is too large to be a backup of this app.';
+
+  @override
+  String get restoreBusy =>
+      'Another task is using your data. Nothing has changed: try again in a moment.';
+
+  @override
+  String get restoreNoSpace =>
+      'There is not enough room on this phone. Nothing has changed: free some, then try again.';
+
+  @override
+  String get restoreFailed =>
+      'The restore did not work. Nothing has changed on this phone.';
+
+  @override
+  String healthRestore(String when) {
+    return 'If correcting is not enough, you can restore a backup. The last one is of $when: what you have written since would be lost.';
+  }
+
+  @override
+  String backupReady(String size) {
+    return 'Your backup is ready: $size.';
+  }
+
+  @override
+  String get backupReadyNext =>
+      'Choose where to keep it. Anywhere other than this phone, it stays even if you lose the phone.';
+
+  @override
+  String get backupPrepare => 'Prepare the backup';
+
+  @override
+  String get backupKeeping => 'Saving…';
+
+  @override
+  String get backupNotMade =>
+      'The backup could not be prepared. Nothing was saved.';
+
+  @override
+  String get recoveryErased =>
+      'The data on this phone was erased, but the backup is not back yet. Try again, then restore it: your file has not changed.';
 }

@@ -1,8 +1,11 @@
 import 'dart:async';
 
+import 'package:expense_manager/backup/backups.dart';
 import 'package:expense_manager/l10n/app_localizations.dart';
 import 'package:expense_manager/start/start.dart';
+import 'package:expense_manager/ui/backup/restore_screen.dart';
 import 'package:expense_manager/ui/message.dart';
+import 'package:expense_manager/ui/start_over.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -15,6 +18,8 @@ class StartScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final texts = AppLocalizations.of(context);
     final view = ref.watch(startViewProvider);
+    // The ledger was erased for it: "nothing was changed" would be false.
+    final isErased = ref.watch(restoreNewsProvider) is BackupDidNotComeBack;
 
     Widget problem(String sentence, {bool canStartOver = false}) => Message(
       title: texts.recoveryTitle,
@@ -22,11 +27,17 @@ class StartScreen extends ConsumerWidget {
       more: canStartOver ? texts.recoveryKept : null,
       actions: [
         const _TryAgain(),
-        if (canStartOver)
+        if (canStartOver) ...[
+          TextButton(
+            onPressed: () =>
+                unawaited(pickBackup(context, ref, isRecovery: true)),
+            child: Text(texts.restoreTitle),
+          ),
           TextButton(
             onPressed: () => unawaited(_startOver(context, ref)),
             child: Text(texts.startOver),
           ),
+        ],
       ],
     );
 
@@ -59,19 +70,21 @@ class StartScreen extends ConsumerWidget {
             texts.recoveryHalfRestored,
             canStartOver: true,
           ),
-          StartView.keyNotKept => problem(texts.recoveryKeyNotKept),
-          StartView.failed => problem(texts.recoveryFailed),
+          StartView.keyNotKept => problem(
+            isErased ? texts.recoveryErased : texts.recoveryKeyNotKept,
+          ),
+          StartView.failed => problem(
+            isErased ? texts.recoveryErased : texts.recoveryFailed,
+          ),
         },
       ),
     );
   }
 
   Future<void> _startOver(BuildContext context, WidgetRef ref) async {
-    final isSure = await showDialog<bool>(
-      context: context,
-      builder: (context) => const _StartOverDialog(),
-    );
-    if (isSure ?? false) await ref.read(openingProvider.notifier).startOver();
+    if (await agreeToErase(context)) {
+      await ref.read(openingProvider.notifier).startOver();
+    }
   }
 }
 
@@ -101,66 +114,4 @@ class _Progress extends StatelessWidget {
       ),
     ),
   );
-}
-
-class _StartOverDialog extends StatefulWidget {
-  const new();
-
-  @override
-  State<_StartOverDialog> createState() => _StartOverDialogState();
-}
-
-class _StartOverDialogState extends State<_StartOverDialog> {
-  var _typed = '';
-
-  @override
-  Widget build(BuildContext context) {
-    final texts = AppLocalizations.of(context);
-    final word = texts.startOverWord;
-    final isSure = _typed.trim().toUpperCase() == word;
-    return AlertDialog(
-      scrollable: true,
-      title: Headline(texts.startOverTitle),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(texts.startOverBody(word)),
-          const SizedBox(height: 16),
-          // The label stands above the field: inside, large text cuts it.
-          MergeSemantics(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(texts.startOverField),
-                const SizedBox(height: 4),
-                TextField(
-                  autocorrect: false,
-                  enableSuggestions: false,
-                  textCapitalization: TextCapitalization.characters,
-                  decoration: const InputDecoration(
-                    border: OutlineInputBorder(),
-                  ),
-                  onChanged: (text) => setState(() => _typed = text),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: Text(texts.cancel),
-        ),
-        TextButton(
-          onPressed: isSure ? () => Navigator.of(context).pop(true) : null,
-          style: TextButton.styleFrom(
-            foregroundColor: Theme.of(context).colorScheme.error,
-          ),
-          child: Text(texts.startOverConfirm),
-        ),
-      ],
-    );
-  }
 }

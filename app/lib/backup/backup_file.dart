@@ -15,11 +15,15 @@ import 'package:store/store.dart';
 /// nothing is told then.
 typedef Progress = void Function(double done);
 
-/// The file that holds [rows], for whoever knows the [passphrase] (`TRU-002`).
+/// What a backup gives back: the rows, and the instant they were read: null in
+/// a file of before that was written down.
+typedef Backup = ({LedgerRows rows, DateTime? madeAt});
+
+/// The file of a [backup], for whoever knows the [passphrase] (`TRU-002`).
 /// It is opened again before it is given: a backup that nobody can read is
 /// worse than none.
 Future<Uint8List> writeBackup(
-  LedgerRows rows,
+  Backup backup,
   String passphrase, {
   KeyCost cost = usualCost,
   Progress? onProgress,
@@ -27,11 +31,11 @@ Future<Uint8List> writeBackup(
   if (passphrase.isEmpty) {
     throw ArgumentError.value('', 'passphrase');
   }
-  return _apart(_Writing(rows, passphrase, cost), onProgress);
+  return _apart(_Writing(backup, passphrase, cost), onProgress);
 }
 
-/// The rows of a backup. Throws [BackupRefused] when it cannot be read.
-Future<LedgerRows> readBackup(
+/// What is in a backup. Throws [BackupRefused] when it cannot be read.
+Future<Backup> readBackup(
   Uint8List file,
   String passphrase, {
   Progress? onProgress,
@@ -71,9 +75,9 @@ sealed class _Work<T> {
 }
 
 final class _Writing extends _Work<Uint8List> {
-  const new(this.rows, this.passphrase, this.cost);
+  const new(this.backup, this.passphrase, this.cost);
 
-  final LedgerRows rows;
+  final Backup backup;
   final String passphrase;
   final KeyCost cost;
 
@@ -81,7 +85,7 @@ final class _Writing extends _Work<Uint8List> {
   Future<Uint8List> run(Progress onProgress) async {
     final header = BackupHeader.fresh(cost: cost);
     final key = await keyOf(passphrase, header);
-    final content = pack(rows);
+    final content = pack(backup);
     final file = sealBlocks(
       content,
       key: key,
@@ -101,14 +105,14 @@ final class _Writing extends _Work<Uint8List> {
   }
 }
 
-final class _Reading extends _Work<LedgerRows> {
+final class _Reading extends _Work<Backup> {
   const new(this.file, this.passphrase);
 
   final Uint8List file;
   final String passphrase;
 
   @override
-  Future<LedgerRows> run(Progress onProgress) async {
+  Future<Backup> run(Progress onProgress) async {
     final header = BackupHeader.read(file);
     return unpack(
       openBlocks(
@@ -123,25 +127,33 @@ final class _Reading extends _Work<LedgerRows> {
 
 const _about = 'ledger.json';
 const _schema = 'schema';
+const _madeAt = 'made_at';
 final _table = RegExp(r'^rows/([a-z_]+)\.jsonl$');
 
-/// A zip of the [rows]. It stays in memory: it is readable.
-Uint8List pack(LedgerRows rows) {
-  final archive = Archive()
-    ..addFile(ArchiveFile.string(_about, jsonEncode({_schema: rows.version})));
+/// A zip of the [backup]. It stays in memory: it is readable.
+Uint8List pack(Backup backup) {
+  final (:rows, :madeAt) = backup;
+  final about = jsonEncode({
+    _schema: rows.version,
+    _madeAt: ?madeAt?.toUtc().toIso8601String(),
+  });
+  final archive = Archive()..addFile(ArchiveFile.string(_about, about));
   for (final MapEntry(key: table, value: lines) in rows.tables.entries) {
     archive.addFile(ArchiveFile.bytes('rows/$table.jsonl', lines));
   }
   return ZipEncoder().encodeBytes(archive);
 }
 
-LedgerRows unpack(Uint8List content) {
+Backup unpack(Uint8List content) {
   try {
     int? version;
+    DateTime? madeAt;
     final tables = <String, Uint8List>{};
     for (final file in ZipDecoder().decodeBytes(content, verify: true)) {
       if (file.name == _about) {
-        version = readWholeJson(utf8.decode(file.content))[_schema] as int?;
+        final about = readWholeJson(utf8.decode(file.content));
+        version = about[_schema] as int?;
+        if (about[_madeAt] case final String at) madeAt = DateTime.parse(at);
       } else if (_table.firstMatch(file.name)?[1] case final table?) {
         tables[table] = file.content;
       } else {
@@ -149,7 +161,7 @@ LedgerRows unpack(Uint8List content) {
       }
     }
     if (version == null) throw const FormatException('version');
-    return (version: version, tables: tables);
+    return (rows: (version: version, tables: tables), madeAt: madeAt);
   } on FormatException {
     throw const BackupRefused(.damaged);
   }

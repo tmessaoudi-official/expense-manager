@@ -110,7 +110,8 @@ def main(arguments):
         assert inside.testzip() is None
         parts = {name: inside.read(name) for name in inside.namelist()}
     if arguments[0] == "open":
-        print("tables of version", json.loads(parts.pop("ledger.json"))["schema"])
+        about = json.loads(parts.pop("ledger.json"))
+        print("tables of version", about["schema"], "read on", about.get("made_at", "a day that it does not say"))
         for name, lines in sorted(parts.items()):
             rows = [json.loads(row) for row in lines.decode("utf-8").splitlines()]
             print(f"{len(rows):7} {name}")

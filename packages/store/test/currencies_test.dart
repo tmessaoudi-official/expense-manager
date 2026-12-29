@@ -80,6 +80,17 @@ void main() {
     for (final row in await db.customSelect(sql).get()) row.data.values.first,
   ];
 
+  /// How many rows of [table] are written from now on, by anything.
+  Future<Future<int> Function()> writesTo(String table) async {
+    await db.customStatement('CREATE TEMP TABLE written (one)');
+    await db.customStatement(
+      'CREATE TEMP TRIGGER seen AFTER UPDATE ON main."$table" '
+      'BEGIN INSERT INTO written VALUES (1); END',
+    );
+    return () async =>
+        (await column('SELECT count(*) FROM written')).single! as int;
+  }
+
   Future<String> account(String name, Currency currency) => store.accounts.save(
     Account(
       name: name,
@@ -204,18 +215,21 @@ void main() {
           received: Money(1450, yen),
         ),
       );
+      final writes = await writesTo('conversion');
       // The second time they change nothing, and nothing is written.
       for (final minute in [3, 9]) {
         await store.rates.keep([
           rate('EUR', 'USD', '1.2', 18, provider: FxProvider.ecb),
           rate('EUR', 'JPY', '180', 18, provider: FxProvider.ecb),
         ], changeAt(minute));
+        expect(await writes(), 1);
       }
       final FxRate(:base, :quote, :value) =
           ((await store.entries.read(id))! as Transfer).reference!;
       expect((base, quote, value), (usd, yen, Decimal.fromInt(150)));
+      // The user did not change it.
       expect(await column('SELECT updated_at FROM conversion'), [
-        changeAt(3).at.millisecondsSinceEpoch,
+        changeAt(2).at.millisecondsSinceEpoch,
       ]);
     });
 
@@ -890,12 +904,22 @@ void main() {
 
     test('is not written again by a rate that changes nothing', () async {
       final id = await save(waiting());
-      await store.rates.keep([rate('EUR', 'TND', '3.3565', 18)], changeAt(3));
-      await store.rates.keep([rate('EUR', 'TND', '3.3565', 18)], changeAt(9));
-      expect(
-        await column("SELECT updated_at FROM \"transaction\" WHERE id = '$id'"),
-        [changeAt(3).at.millisecondsSinceEpoch],
-      );
+      final writes = await writesTo('transaction');
+      for (final minute in [3, 9]) {
+        await store.rates.keep([
+          rate('EUR', 'TND', '3.3565', 18),
+        ], changeAt(minute));
+        expect(await writes(), 1);
+      }
+      // The user did not change it, nor its parts.
+      for (final table in [
+        '"transaction" WHERE id', //
+        'transaction_split WHERE transaction_id',
+      ]) {
+        expect(await column("SELECT DISTINCT updated_at FROM $table = '$id'"), [
+          changeAt(2).at.millisecondsSinceEpoch,
+        ]);
+      }
     });
 
     test('that is realised never follows a rate, and only gets its '

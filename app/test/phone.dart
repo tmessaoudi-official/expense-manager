@@ -141,6 +141,22 @@ Future<void> letLedgerWork(WidgetTester tester) async {
   }
 }
 
+/// Waits for what is made beside, in real time: a file that is sealed or
+/// opened. What moves for ever, such as a bar of progress, is no obstacle.
+Future<void> waitFor(WidgetTester tester, Finder finder) async {
+  for (var i = 0; i < 400 && finder.evaluate().isEmpty; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 10)),
+    );
+    await tester.pump(const Duration(milliseconds: 20));
+  }
+  expect(finder, findsOneWidget);
+  await letLedgerWork(tester);
+  for (var i = 0; i < 10; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
 /// What the ledger answers.
 Future<T> readLedger<T>(WidgetTester tester, Future<T> read) async {
   T? value;

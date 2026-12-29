@@ -4,17 +4,12 @@ import 'dart:typed_data';
 import 'package:store/src/database.dart';
 import 'package:store/src/opening/cipher.dart';
 import 'package:store/src/opening/key_vault.dart';
+import 'package:store/src/opening/replaced.dart';
 import 'package:store/src/store.dart';
 
 /// The names of everything the ledger puts in its folder.
 abstract final class LedgerFiles {
   static const database = 'ledger.db';
-
-  /// A restore in progress: the marker, the new file, and the replaced one that
-  /// is kept until the next start (docs/spec/06-architecture.md §9, rule 3).
-  static const restoreMarker = 'ledger.restore';
-  static const incoming = 'ledger.incoming.db';
-  static const replaced = 'ledger.replaced.db';
 
   /// There from the first start until the empty ledger is whole. A ledger
   /// without tables is a first start that was killed when this is beside it,
@@ -55,7 +50,7 @@ enum RecoveryReason {
   /// The key and the database do not fit, or the database is damaged.
   doesNotOpen,
 
-  /// The database is missing and a restore left files behind.
+  /// The database is missing, and other files of a ledger are there.
   halfRestored,
 
   /// First run, and the phone did not keep the key it was given.
@@ -131,6 +126,9 @@ Future<StoreOpening> _openStore(
   final isFirstRun = opener == Opener.app && firstRun.existsSync();
   final opening = await _open(file, key, opener, isFirstRun: isFirstRun);
   if (isFirstRun && opening is StoreOpened) await firstRun.delete();
+  if (opener == Opener.app && opening is StoreOpened) {
+    await ReplacedLedgers.forgetFormer(folder);
+  }
   return opening;
 }
 

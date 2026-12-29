@@ -29,7 +29,7 @@ Every table marked **Synced: yes** carries these five columns. They are not repe
 | `id` | TEXT, primary key | UUIDv7 |
 | `household_id` | TEXT, not null | The owning household. A single user has a household of one, so sharing in v2 needs no migration |
 | `created_at` | INTEGER, not null | Instant of creation |
-| `updated_at` | INTEGER, not null | Instant of the last change |
+| `updated_at` | INTEGER, not null | Instant of the last change by the user. What the app settles when a rate comes leaves it |
 | `deleted_at` | INTEGER, null | Soft delete. A row with a value here is invisible to every query and kept as a tombstone for sync |
 
 Tables marked **Synced: no** are seeded reference data, state that belongs to one device, or caches that can be

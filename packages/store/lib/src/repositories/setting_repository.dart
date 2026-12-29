@@ -21,7 +21,21 @@ enum SettingKey {
 
   /// The day of the last look at the ledger, and how much it found.
   healthDay('health.checked_on', travels: false),
-  healthCount('health.breaches', travels: false);
+  healthCount('health.breaches', travels: false),
+
+  /// The last backup that was saved, or restored: the instant its rows were
+  /// read, and its size in bytes.
+  backupAt('backup.made_at', travels: false),
+  backupSize('backup.size', travels: false),
+
+  /// One whose end was not seen yet: the instant it began.
+  backupBegun('backup.begun_at', travels: false),
+
+  /// How old the last one may be before the user hears of it.
+  backupReminder('backup.reminder', travels: true),
+
+  /// When another ledger took the place of the one that was here.
+  restoredAt('backup.restored_at', travels: false);
 
   new(this.key, {required this.travels});
 
@@ -58,6 +72,10 @@ final class SettingRepository {
       .map(
         (rows) => {for (final row in rows) ?SettingKey.of(row.key): row.value},
       );
+
+  Future<void> forget(SettingKey key) => (_db.delete(
+    _db.settingTable,
+  )..where((row) => row.key.equals(key.key))).go();
 
   Future<void> write(SettingKey key, String value, {required DateTime now}) =>
       _db

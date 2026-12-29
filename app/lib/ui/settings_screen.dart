@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:expense_manager/backup/backups.dart';
 import 'package:expense_manager/l10n/app_localizations.dart';
 import 'package:expense_manager/ledger/budgets.dart';
 import 'package:expense_manager/ledger/health.dart';
@@ -7,6 +8,7 @@ import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/months.dart';
 import 'package:expense_manager/start/language.dart';
 import 'package:expense_manager/ui/accounts/accounts_screen.dart';
+import 'package:expense_manager/ui/backup/backup_screen.dart';
 import 'package:expense_manager/ui/categories/categories_screen.dart';
 import 'package:expense_manager/ui/categories/payees_screen.dart';
 import 'package:expense_manager/ui/form.dart';
@@ -40,6 +42,12 @@ class SettingsScreen extends ConsumerWidget {
               title: texts.healthFound(count),
               onTap: () => openPage(context, const HealthScreen()),
             ),
+          if (ref.watch(backupDueProvider).value ?? false)
+            LedgerTile(
+              leading: const Icon(Icons.history),
+              title: texts.backupDue,
+              onTap: () => openPage(context, const BackupScreen()),
+            ),
           for (final (icon, name, page) in [
             (
               Icons.account_balance_outlined,
@@ -64,6 +72,7 @@ class SettingsScreen extends ConsumerWidget {
               texts.healthTitle,
               const HealthScreen(),
             ),
+            (Icons.save_outlined, texts.backupTitle, const BackupScreen()),
           ])
             LedgerTile(
               leading: Icon(icon),

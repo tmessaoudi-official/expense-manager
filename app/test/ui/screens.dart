@@ -1,13 +1,20 @@
+import 'dart:async';
+
+import 'package:expense_manager/backup/backups.dart';
+import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/start/start.dart';
+import 'package:expense_manager/ui/backup/passphrase_field.dart';
 import 'package:expense_manager/ui/budget/limit_view.dart';
 import 'package:expense_manager/ui/entry/entry_list.dart';
 import 'package:expense_manager/ui/entry/keypad.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:store/store.dart';
 import 'package:store/testing.dart';
 
+import '../backup/fake_files.dart';
 import '../ledger_fixture.dart';
 import '../phone.dart';
 
@@ -240,6 +247,67 @@ final List<ScreenUnderTest> _ledgerScreens = [
     ('data health, something wrong', [Icons.error_outline]),
   ])
     _filled(name, [_profile, ...path], ledger: _fillBroken),
+  for (final (name, ledger) in [
+    ('never made', fillLedger),
+    ('an old one', _fillSaved),
+    ('something wrong', _fillBroken),
+  ])
+    _filled('backup, $name', [_profile, Icons.save_outlined], ledger: ledger),
+  for (final (name, view) in [
+    ('on the first page', StartView.ready),
+    ('nothing opens', StartView.failed),
+  ])
+    (
+      name: 'a backup that did not come back, $name',
+      view: view,
+      ledger: null,
+      open: (tester) async {
+        ProviderScope.containerOf(tester.element(find.byType(Scaffold).last))
+            .read(restoreNewsProvider.notifier)
+            .tell(const BackupDidNotComeBack());
+        await tester.pumpAndSettle();
+      },
+    ),
+  _filled('settings, an old backup', [_profile], ledger: _fillSaved),
+  _filled(
+    'data health, with a backup',
+    [_profile, Icons.error_outline],
+    ledger: (store) async {
+      await _fillSaved(store);
+      await breakLedger(
+        store,
+        'UPDATE transaction_split SET deleted_at = 1 WHERE sort_order = 1',
+      );
+    },
+  ),
+  _filled('a new backup', [_profile, Icons.save_outlined, FilledButton]),
+  for (final (name, words) in [
+    ('too short', 'Sfax'),
+    ('ending with a space', '1234567890123 '),
+    ('ready', backupWords),
+    ('at work', backupWords),
+    ('not kept', backupWords),
+  ])
+    (
+      name: 'a new backup, $name',
+      view: StartView.ready,
+      ledger: fillLedger,
+      open: (tester) => _seal(tester, words, name),
+    ),
+  for (final (name, view, ledger, steps) in [
+    ('its passphrase', StartView.ready, fillLedger, 0),
+    ('a wrong passphrase', StartView.ready, fillLedger, 1),
+    ('what is in it', StartView.ready, fillLedger, 2),
+    ('the question', StartView.ready, fillLedger, 3),
+    ('done', StartView.ready, null, 3),
+    ('nothing opens', StartView.doesNotOpen, null, 2),
+  ])
+    (
+      name: 'a backup that comes back, $name',
+      view: view,
+      ledger: ledger,
+      open: (tester) => _restore(tester, steps),
+    ),
   _filled('categories to pick', [Icons.add, Icons.apps]),
   _filled('accounts to pick', [Icons.add, Icons.account_balance_outlined]),
   _filled('tag', [Icons.add, Icons.expand_more, Icons.sell_outlined]),
@@ -454,8 +522,13 @@ Future<void> showScreen(
   double textScale = 1,
   bool isBold = false,
 }) async {
+  _files
+    ..picked = null
+    ..refuses = null
+    ..meanwhile = null;
   await showApp(
     tester,
+    overrides: withFiles(_files),
     view: screen.view,
     language: language,
     brightness: brightness,
@@ -465,6 +538,76 @@ Future<void> showScreen(
     ledger: screen.ledger,
   );
   await screen.open(tester);
+}
+
+final _files = FakeFiles();
+
+/// Types [words] twice for a new backup, and makes it when they will do. Then
+/// it waits for a place, the phone asks for one, or it refuses.
+Future<void> _seal(WidgetTester tester, String words, String name) async {
+  if (name == 'not kept') _files.refuses = Exception('full');
+  // The dialog of the phone stays open.
+  _files.meanwhile = () => Completer<void>().future;
+  await _path([_profile, Icons.save_outlined, FilledButton])(tester);
+  await tester.enterText(find.byType(TextField).first, words);
+  await tester.pumpAndSettle();
+  if (words != backupWords) return;
+  await tester.enterText(find.byType(TextField).last, words);
+  await tester.pumpAndSettle();
+  await tester.tap(find.byType(FilledButton).last);
+  await tester.pump();
+  await waitFor(tester, find.byIcon(Icons.inventory_2_outlined));
+  if (name == 'ready') return;
+  await tester.tap(find.byType(FilledButton).last);
+  await tester.pump();
+  if (name == 'not kept') return await waitFor(tester, find.byType(Trouble));
+  await letLedgerWork(tester);
+  await tester.pump(const Duration(seconds: 1));
+}
+
+/// Picks a backup, then goes as far as [steps]: a wrong passphrase, the right
+/// one, the button that puts it back.
+Future<void> _restore(WidgetTester tester, int steps) async {
+  _files.picked = await sealedBackup(tester);
+  if (find.byIcon(_profile).evaluate().isNotEmpty &&
+      find.byType(TextButton).evaluate().isEmpty) {
+    await _path([_profile, Icons.save_outlined, OutlinedButton])(tester);
+  } else {
+    await tapAndSettle(tester, find.byType(TextButton).first);
+  }
+  if (steps == 0) return;
+  await tester.enterText(
+    find.byType(TextField),
+    steps == 1 ? 'un café' : backupWords,
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(find.byType(FilledButton).last);
+  await tester.pump();
+  if (steps == 1) return await waitFor(tester, find.byType(Trouble));
+  await waitFor(tester, find.byIcon(Icons.settings_backup_restore));
+  if (steps == 2) return;
+  final app = ProviderScope.containerOf(
+    tester.element(find.byType(Scaffold).last),
+  );
+  await tester.tap(find.byType(FilledButton).last);
+  await tester.pump();
+  await letLedgerWork(tester);
+  // The ledger of a test is not opened again: what it holds is read again.
+  app.invalidate(accountsProvider);
+  await letLedgerWork(tester);
+  await tester.pumpAndSettle();
+}
+
+/// A backup of the autumn, and one that nobody saw the end of.
+Future<void> _fillSaved(Store store) async {
+  await fillLedger(store);
+  for (final (key, value) in [
+    (SettingKey.backupAt, DateTime.utc(2026, 9, 30, 21, 5).toIso8601String()),
+    (SettingKey.backupSize, '2084000'),
+    (SettingKey.backupBegun, DateTime.utc(2026, 12, 1, 9).toIso8601String()),
+  ]) {
+    await store.settings.write(key, value, now: testNow.toUtc());
+  }
 }
 
 /// A transfer that lost a side, and a division that lost a part.

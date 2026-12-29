@@ -21,7 +21,7 @@ export 'src/repositories/import_profile_repository.dart';
 export 'src/repositories/import_repository.dart';
 export 'src/repositories/month_repository.dart' show MonthRepository, Months;
 export 'src/repositories/payee_repository.dart';
-export 'src/repositories/rate_repository.dart' show RateRepository;
+export 'src/repositories/rate_repository.dart' show KnownRates, RateRepository;
 export 'src/repositories/repayment_repository.dart'
     show CameIn, Owed, RepaymentRepository;
 export 'src/repositories/setting_repository.dart';

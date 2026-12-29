@@ -2,6 +2,7 @@ import 'package:engines/engines.dart';
 import 'package:expense_manager/l10n/app_localizations.dart';
 import 'package:expense_manager/ledger/budgets.dart';
 import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/ui/backup/restore_news.dart';
 import 'package:expense_manager/ui/budget/budget_screen.dart';
 import 'package:expense_manager/ui/entry/entry_screen.dart';
 import 'package:expense_manager/ui/entry/transactions_view.dart';
@@ -60,7 +61,12 @@ class TabScreen extends StatelessWidget {
         ],
       ),
       body: switch (tab) {
-        AppTab.home => const HomeView(),
+        AppTab.home => const Column(
+          children: [
+            RestoreNewsBar(),
+            Expanded(child: HomeView()),
+          ],
+        ),
         AppTab.transactions => const TransactionsView(),
         AppTab.plan => Column(
           children: [

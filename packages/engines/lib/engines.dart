@@ -4,6 +4,7 @@ library;
 
 export 'package:decimal/decimal.dart' show Decimal;
 
+export 'src/backup/passphrase.dart';
 export 'src/categories/categorising.dart';
 export 'src/categories/category_words.dart';
 export 'src/categories/rules.dart';

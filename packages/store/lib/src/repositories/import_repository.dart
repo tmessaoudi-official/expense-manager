@@ -527,7 +527,7 @@ final class ImportRepository {
       await _db.rescaleSplits(
         side,
         Money(row.amountMinor, Currency.of(row.currency)),
-        change,
+        change: change,
         original: null,
       );
       await _setPeer(side, null, change);
@@ -631,7 +631,7 @@ final class ImportRepository {
       await _db.rescaleSplits(
         id,
         line.amount,
-        change,
+        change: change,
         original: original?.currency,
       );
     }
@@ -930,7 +930,7 @@ final class ImportRepository {
       await _db.rescaleSplits(
         row.id,
         Money(former['amount_minor']! as int, Currency.of(row.currency)),
-        change,
+        change: change,
         original: original == null ? null : Currency.of(original),
       );
       return;

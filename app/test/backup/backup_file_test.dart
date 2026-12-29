@@ -41,6 +41,11 @@ Uint8List _headed(
   ]);
 }
 
+const Backup _none = (
+  rows: (version: 5, tables: <String, Uint8List>{}),
+  madeAt: null,
+);
+
 void main() {
   final key = SecretKeyData(List.generate(32, (i) => i));
   // Three blocks, the last one shorter.
@@ -70,14 +75,16 @@ void main() {
       final rows = (await store.backup.read(testChange())).rows!;
       final heard = <double>[];
       final file = await writeBackup(
-        rows,
+        (rows: rows, madeAt: testNow),
         _words,
         cost: _cheap,
         onProgress: heard.add,
       );
       // Sealed, then opened again.
       expect(heard, [0.5, 1]);
-      final read = await readBackup(file, _words);
+      final (rows: read, :madeAt) = await readBackup(file, _words);
+      // The same instant, wherever the phone was.
+      expect(madeAt, testNow.toUtc());
       expect(read.version, rows.version);
       expect(read.tables, rows.tables);
       expect(await other.backup.fill(read), isEmpty);
@@ -94,19 +101,23 @@ void main() {
       addTearDown(store.close);
       await fillLedger(store);
       final rows = (await store.backup.read(testChange())).rows!;
-      final file = await writeBackup(rows, _words, cost: _cheap);
+      final file = await writeBackup(
+        (rows: rows, madeAt: testNow),
+        _words,
+        cost: _cheap,
+      );
       final text = latin1.decode(file);
       for (final word in ['rows/', 'jsonl', 'transaction', 'PK\x03\x04']) {
-        expect(latin1.decode(pack(rows)), contains(word));
+        expect(
+          latin1.decode(pack((rows: rows, madeAt: testNow))),
+          contains(word),
+        );
         expect(text, isNot(contains(word)));
       }
     });
 
     test('needs a passphrase', () {
-      expect(
-        () => writeBackup((version: 5, tables: {}), ''),
-        throwsArgumentError,
-      );
+      expect(() => writeBackup(_none, ''), throwsArgumentError);
     });
   });
 
@@ -118,7 +129,9 @@ void main() {
       ('by_python', 'by another program, tools/backup_file.py'),
     ]) {
       test('$what still opens, and still fills a ledger', () async {
-        final rows = await readBackup(_kept(name), _words);
+        final (:rows, :madeAt) = await readBackup(_kept(name), _words);
+        // They are of before it was written down.
+        expect(madeAt, isNull);
         expect(rows.tables.keys.toSet(), BackupRepository.carriedAt(5));
         final store = memoryStore();
         addTearDown(store.close);
@@ -305,11 +318,7 @@ void main() {
     }
 
     test('is refused by the blocks when it only looks right', () async {
-      final file = await writeBackup(
-        (version: 5, tables: {}),
-        _words,
-        cost: _cheap,
-      );
+      final file = await writeBackup(_none, _words, cost: _cheap);
       // The same words in another order: the key is the same.
       final turned = _headed(file, (it) => {'photos': false, ...it});
       expect(BackupHeader.read(turned).salt, BackupHeader.read(file).salt);
@@ -334,11 +343,15 @@ void main() {
   });
 
   test('what is inside and no backup ever held is refused', () {
-    const rows = (version: 5, tables: <String, Uint8List>{});
-    expect(unpack(pack(rows)).version, 5);
+    expect(unpack(pack(_none)).rows.version, 5);
     expect(() => unpack(Uint8List(0)), _refused(.damaged));
     expect(
-      () => unpack(pack((version: 5, tables: {'../ledger': Uint8List(1)}))),
+      () => unpack(
+        pack((
+          rows: (version: 5, tables: {'../ledger': Uint8List(1)}),
+          madeAt: null,
+        )),
+      ),
       _refused(.damaged),
     );
   });

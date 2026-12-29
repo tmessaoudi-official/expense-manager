@@ -15,8 +15,13 @@ final class _Vault implements KeyVault {
   @override
   Future<KeyReading> read() async => reading;
 
+  /// The phone says yes, and keeps nothing.
+  bool isForgetful = false;
+
   @override
-  Future<void> write(Uint8List key) async => reading = KeyFound(key);
+  Future<void> write(Uint8List key) async {
+    if (!isForgetful) reading = KeyFound(key);
+  }
 }
 
 /// These open a real encrypted file, as the app does.
@@ -106,6 +111,58 @@ void main() {
     expect((vault.reading as KeyFound).key, isNot(oldKey));
     second.listen(languageProvider, (_, _) {});
     expect(await second.read(languageProvider.future), Language.system);
+  });
+
+  test('starting over says when what was to come back did not', () async {
+    Future<StartedOver> startOver(
+      ProviderContainer phone, {
+      bool isRefused = false,
+    }) => phone
+        .read(openingProvider.notifier)
+        .startOver(
+          fill: (store) async {
+            if (isRefused) throw StateError('no room');
+          },
+        );
+    Future<ProviderContainer> withoutKey() async {
+      vault.reading = const KeyAbsent();
+      final container = phone();
+      await viewOf(container);
+      return container;
+    }
+
+    final first = phone();
+    await viewOf(first);
+    await close(first);
+
+    final second = await withoutKey();
+    expect(await startOver(second), StartedOver.done);
+    await close(second);
+
+    // The new ledger opens, empty.
+    final third = await withoutKey();
+    expect(await startOver(third, isRefused: true), StartedOver.notFilled);
+    expect(third.read(startViewProvider), StartView.ready);
+    await close(third);
+
+    // The phone does not let the old one go: it is still there.
+    final fourth = await withoutKey();
+    Process.runSync('chmod', ['555', folder.path]);
+    try {
+      expect(await startOver(fourth), StartedOver.notErased);
+    } finally {
+      Process.runSync('chmod', ['755', folder.path]);
+    }
+    expect(fourth.read(startViewProvider), StartView.failed);
+    expect(File('${folder.path}/ledger.db').existsSync(), isTrue);
+    fourth.dispose();
+
+    // The new one does not even open.
+    final fifth = await withoutKey();
+    addTearDown(fifth.dispose);
+    vault.isForgetful = true;
+    expect(await startOver(fifth), StartedOver.notFilled);
+    expect(fifth.read(startViewProvider), StartView.keyNotKept);
   });
 
   test('starting over does nothing to a ledger that opens', () async {

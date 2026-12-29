@@ -132,14 +132,9 @@ final class Settling {
       );
       if (found?.id == row.read<String?>('reference')) continue;
       final id = row.read<String>('id');
-      await (_db.update(
-        _db.conversionTable,
-      )..where((other) => other.id.equals(id))).write(
-        ConversionTableCompanion(
-          referenceRateId: Value(found?.id),
-          updatedAt: Value(_change.at),
-        ),
-      );
+      await (_db.update(_db.conversionTable)
+            ..where((other) => other.id.equals(id)))
+          .write(ConversionTableCompanion(referenceRateId: Value(found?.id)));
     }
   }
 
@@ -181,10 +176,8 @@ final class Settling {
                 foreign.rateDay == row.fxRateDate))) {
       return;
     }
-    var values = TransactionTableCompanion(
-      referenceRateId: Value(found?.id),
-      updatedAt: Value(_change.at),
-    );
+    // Its date of change stays: the user did not touch it.
+    var values = TransactionTableCompanion(referenceRateId: Value(found?.id));
     if (!isRealised) {
       values = values.copyWith(
         amountMinor: Value(amount.minor),
@@ -197,7 +190,6 @@ final class Settling {
         await _db.rescaleSplits(
           row.id,
           amount,
-          _change,
           original: foreign.original.currency,
         );
       }
@@ -231,12 +223,12 @@ extension Parts on StoreDatabase {
 
   /// The parts of [transaction] once its amount is [total], see [rescale].
   /// [original] is the currency they were typed in, null when there is none any
-  /// more.
+  /// more. Without a [change] of the user, their date of change stays.
   Future<void> rescaleSplits(
     String transaction,
-    Money total,
-    Change change, {
+    Money total, {
     required Currency? original,
+    Change? change,
   }) async {
     final table = transactionSplitTable;
     final query = select(table)
@@ -259,7 +251,7 @@ extension Parts on StoreDatabase {
         TransactionSplitTableCompanion(
           amountMinor: Value(parts[index].amount.minor),
           originalAmountMinor: Value(parts[index].original?.minor),
-          updatedAt: Value(change.at),
+          updatedAt: change == null ? const Value.absent() : Value(change.at),
         ),
       );
     }

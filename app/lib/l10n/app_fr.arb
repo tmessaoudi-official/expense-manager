@@ -116,7 +116,7 @@
   "@recoveryDoesNotOpen": {
     "description": "The key does not open the file."
   },
-  "recoveryHalfRestored": "Une restauration s’est arrêtée en route. Ses fichiers ont été gardés.",
+  "recoveryHalfRestored": "Le fichier de vos données manque, mais d’autres fichiers à elles sont là. Rien n’a été effacé.",
   "@recoveryHalfRestored": {
     "description": "A restore left files behind."
   },
@@ -2891,5 +2891,336 @@
   "firstOfMonth": "1er",
   "@firstOfMonth": {
     "description": "The first day of a month inside a date: « 1er janv. ». The other days are plain numbers"
+  },
+  "backupTitle": "Sauvegarde",
+  "@backupTitle": {
+    "description": "The page of the backups, and its line in the settings"
+  },
+  "backupNever": "Pas encore de sauvegarde",
+  "@backupNever": {
+    "description": "At the top of that page, before the first one"
+  },
+  "backupLast": "Dernière sauvegarde : {when}",
+  "@backupLast": {
+    "description": "At the top of that page. {when} is « 12 décembre 2026 à 06:12 »",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "backupSize": "Taille du fichier : {size}",
+  "@backupSize": {
+    "description": "Under it. {size} is « 2,1 Mo »",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "dayAndTime": "{day} à {time}",
+  "@dayAndTime": {
+    "description": "A day and an hour inside a sentence",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "kilobytes": "{count} Ko",
+  "@kilobytes": {
+    "description": "The size of a small file",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "megabytes": "{size} Mo",
+  "@megabytes": {
+    "description": "The size of a file. {size} is « 2,1 »",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "backupDue": "Votre dernière sauvegarde n’est plus toute jeune, et vous avez écrit depuis.",
+  "@backupDue": {
+    "description": "The reminder, on that page and at the top of the settings"
+  },
+  "backupUnfinished": "La sauvegarde commencée le {when} n’est pas allée au bout. Si vous aviez choisi un endroit, son fichier est peut-être vide.",
+  "@backupUnfinished": {
+    "description": "The app was closed while the phone asked where to save",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "backupWhat": "Toutes vos données dans un seul fichier, fermé par une phrase secrète que vous choisissez. Il s’ouvre aussi sur un autre téléphone, avec cette application.",
+  "@backupWhat": {
+    "description": "What a backup is"
+  },
+  "backupNow": "Sauvegarder maintenant",
+  "@backupNow": {
+    "description": "The button that makes a backup, and the title of its page"
+  },
+  "backupBlocked": "Pas de sauvegarde pour le moment : une anomalie dans vos données partirait avec elle. Corrigez-la d’abord.",
+  "@backupBlocked": {
+    "description": "Why the button is off. Another one opens the page of the errors"
+  },
+  "backupRemind": "Me le rappeler après",
+  "@backupRemind": {
+    "description": "Title over how old a backup may be"
+  },
+  "remindWeek": "1 semaine",
+  "@remindWeek": {
+    "description": "A choice of that"
+  },
+  "remindMonth": "1 mois",
+  "@remindMonth": {
+    "description": "A choice of that"
+  },
+  "remindQuarter": "3 mois",
+  "@remindQuarter": {
+    "description": "A choice of that"
+  },
+  "remindNever": "Jamais",
+  "@remindNever": {
+    "description": "A choice of that"
+  },
+  "passphrase": "Phrase secrète",
+  "@passphrase": {
+    "description": "The first field for a new backup"
+  },
+  "passphraseAgain": "La même, encore une fois",
+  "@passphraseAgain": {
+    "description": "The second field"
+  },
+  "passphraseHelp": "Quelques mots que vous retiendrez, 12 caractères au moins. Personne ne peut les retrouver à votre place : gardez-les ailleurs que sur ce téléphone.",
+  "@passphraseHelp": {
+    "description": "Over the two fields"
+  },
+  "passphraseMissing": "{count, plural, one{Encore 1 caractère} other{Encore {count} caractères}}",
+  "@passphraseMissing": {
+    "description": "Under the first field while it is short",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "passphraseWeak": "Facile à deviner",
+  "@passphraseWeak": {
+    "description": "How strong it is"
+  },
+  "passphraseGood": "Assez difficile à deviner",
+  "@passphraseGood": {
+    "description": "How strong it is"
+  },
+  "passphraseStrong": "Très difficile à deviner",
+  "@passphraseStrong": {
+    "description": "How strong it is"
+  },
+  "passphraseSpace": "Elle finit par un espace. Il en fait partie.",
+  "@passphraseSpace": {
+    "description": "Under the first field. A button takes it off"
+  },
+  "passphraseSpaceOff": "Enlever l’espace",
+  "@passphraseSpaceOff": {
+    "description": "That button"
+  },
+  "passphraseShow": "Montrer la phrase",
+  "@passphraseShow": {
+    "description": "Read aloud: the eye beside a field"
+  },
+  "passphraseHide": "Cacher la phrase",
+  "@passphraseHide": {
+    "description": "Read aloud: the eye beside a field that is shown"
+  },
+  "passphraseTooShort": "Il manque des caractères",
+  "@passphraseTooShort": {
+    "description": "On the button that saves, when it is off"
+  },
+  "passphraseDiffers": "Les deux phrases sont différentes",
+  "@passphraseDiffers": {
+    "description": "On the button that saves, when it is off"
+  },
+  "backupWhere": "Choisir où l’enregistrer",
+  "@backupWhere": {
+    "description": "The button once the file is made: the phone then asks where"
+  },
+  "backupWorking": "Préparation de la sauvegarde…",
+  "@backupWorking": {
+    "description": "While the file is made"
+  },
+  "backupSaved": "Sauvegarde enregistrée",
+  "@backupSaved": {
+    "description": "Once the file is written"
+  },
+  "backupNotSaved": "La sauvegarde n’a pas été enregistrée. Si vous remplaciez un fichier, il est peut-être abîmé : refaites une sauvegarde avant de compter dessus.",
+  "@backupNotSaved": {
+    "description": "The phone refused the file"
+  },
+  "restoreTitle": "Restaurer une sauvegarde",
+  "@restoreTitle": {
+    "description": "The button that picks a backup, and the title of the page after"
+  },
+  "haveBackup": "J’ai une sauvegarde",
+  "@haveBackup": {
+    "description": "On the first page while it is empty"
+  },
+  "restorePassphrase": "Phrase secrète de cette sauvegarde",
+  "@restorePassphrase": {
+    "description": "The one field of that page"
+  },
+  "restoreOpen": "Ouvrir la sauvegarde",
+  "@restoreOpen": {
+    "description": "The button under it"
+  },
+  "restoreOpening": "Ouverture de la sauvegarde…",
+  "@restoreOpening": {
+    "description": "While it is opened and tried out"
+  },
+  "restoreFound": "{count, plural, =0{Sauvegarde du {when} : aucune opération.} one{Sauvegarde du {when} : 1 opération.} other{Sauvegarde du {when} : {count} opérations.}}",
+  "@restoreFound": {
+    "description": "What is in it",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "restoreFoundUndated": "{count, plural, =0{Cette sauvegarde ne dit pas sa date. Elle n’a aucune opération.} one{Cette sauvegarde ne dit pas sa date. Elle a 1 opération.} other{Cette sauvegarde ne dit pas sa date. Elle a {count} opérations.}}",
+  "@restoreFoundUndated": {
+    "description": "The same for a file of an early version",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "restoreReplaces": "{count, plural, =0{La sauvegarde remplacera tout ce qui est sur ce téléphone. Ce qu’elle ne contient pas sera perdu.} one{La sauvegarde remplacera tout ce qui est sur ce téléphone (1 opération). Ce qu’elle ne contient pas sera perdu.} other{La sauvegarde remplacera tout ce qui est sur ce téléphone ({count} opérations). Ce qu’elle ne contient pas sera perdu.}}",
+  "@restoreReplaces": {
+    "description": "What a restore does, on the page and in the question",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "restoreErases": "Ce qui est sur ce téléphone ne s’ouvre pas. La sauvegarde prendra sa place, et le reste sera effacé.",
+  "@restoreErases": {
+    "description": "The same when the ledger does not open"
+  },
+  "restoreAsk": "Remplacer vos données ?",
+  "@restoreAsk": {
+    "description": "Title of the question"
+  },
+  "restoreReplace": "Restaurer",
+  "@restoreReplace": {
+    "description": "The yes of the question"
+  },
+  "restoreDo": "Restaurer cette sauvegarde",
+  "@restoreDo": {
+    "description": "The button, once the backup is open"
+  },
+  "restoreWorking": "Restauration en cours…",
+  "@restoreWorking": {
+    "description": "While the ledger is replaced"
+  },
+  "restored": "{count, plural, =0{Votre sauvegarde est revenue. Elle n’avait aucune opération.} one{Votre sauvegarde est revenue, avec 1 opération.} other{Votre sauvegarde est revenue, avec {count} opérations.}}",
+  "@restored": {
+    "description": "On the first page after a restore",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "restoredNot": "La sauvegarde n’est pas revenue, et ce téléphone est vide. Restaurez-la à nouveau : votre fichier n’a pas changé.",
+  "@restoredNot": {
+    "description": "On the first page, when the phone refused it after the erasing"
+  },
+  "backupIsNone": "Ce fichier n’est pas une sauvegarde de cette application.",
+  "@backupIsNone": {
+    "description": "A picked file is refused"
+  },
+  "backupIsNewer": "Cette sauvegarde vient d’une version plus récente. Mettez l’application à jour, puis réessayez.",
+  "@backupIsNewer": {
+    "description": "A picked file is refused"
+  },
+  "backupStaysClosed": "Cette phrase n’ouvre pas la sauvegarde. Vérifiez chaque lettre, les majuscules et les espaces.",
+  "@backupStaysClosed": {
+    "description": "A wrong passphrase. A changed file looks the same"
+  },
+  "backupIsDamaged": "Cette sauvegarde est abîmée : elle ne peut pas être restaurée. Rien n’a changé sur ce téléphone.",
+  "@backupIsDamaged": {
+    "description": "A picked file is refused"
+  },
+  "backupNotRead": "Ce fichier n’a pas pu être lu. Copiez-le sur ce téléphone, puis réessayez.",
+  "@backupNotRead": {
+    "description": "The phone did not give the picked file"
+  },
+  "backupTooLarge": "Ce fichier est trop gros pour être une sauvegarde de cette application.",
+  "@backupTooLarge": {
+    "description": "A picked file is refused"
+  },
+  "restoreBusy": "Une autre tâche utilise vos données. Rien n’a changé : réessayez dans un instant.",
+  "@restoreBusy": {
+    "description": "The ledger was not free"
+  },
+  "restoreNoSpace": "Il n’y a pas assez de place sur ce téléphone. Rien n’a changé : libérez-en, puis réessayez.",
+  "@restoreNoSpace": {
+    "description": "The phone is full"
+  },
+  "restoreFailed": "La restauration n’a pas abouti. Rien n’a changé sur ce téléphone.",
+  "@restoreFailed": {
+    "description": "Any other failure"
+  },
+  "healthRestore": "Si corriger ne suffit pas, vous pouvez restaurer une sauvegarde. La dernière est du {when} : ce que vous avez écrit depuis serait perdu.",
+  "@healthRestore": {
+    "description": "On the page of the errors, over a button",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "backupReady": "Votre sauvegarde est prête : {size}.",
+  "@backupReady": {
+    "description": "Once the file is made, before it has a place. {size} is « 2,1 Mo »",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "backupReadyNext": "Choisissez où la garder. Ailleurs que sur ce téléphone, elle reste même si vous le perdez.",
+  "@backupReadyNext": {
+    "description": "Under it"
+  },
+  "backupPrepare": "Préparer la sauvegarde",
+  "@backupPrepare": {
+    "description": "The button that makes the file. Its place is asked after"
+  },
+  "backupKeeping": "Enregistrement…",
+  "@backupKeeping": {
+    "description": "While the phone asks where, and writes the file"
+  },
+  "backupNotMade": "La sauvegarde n’a pas pu être préparée. Rien n’a été enregistré.",
+  "@backupNotMade": {
+    "description": "The file could not be made"
+  },
+  "recoveryErased": "Les données de ce téléphone ont été effacées, mais la sauvegarde n’est pas encore revenue. Réessayez, puis restaurez-la : votre fichier n’a pas changé.",
+  "@recoveryErased": {
+    "description": "Shown when the new ledger does not open, after the old one was erased to restore a backup"
   }
 }
