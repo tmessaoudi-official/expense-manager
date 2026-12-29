@@ -219,11 +219,24 @@ void main() {
           limits.changedTo(_months, held: held, today: today);
       final limits = _limits([('2026-11-01', 40000)]);
       expect(back(weekly(limits)).isSameAs(limits), isTrue);
-      // Corrected to 100 a week, it was 400 a month all the same.
+      // Corrected to 100 a week, only the ledger can tell what it was.
+      final corrected = weekly(limits).corrected({_d('2026-12-28'): _e(10000)});
+      expect(_told(back(corrected)), [
+        ('2026-11-01', 40000),
+        ('2027-01-01', 43500),
+      ]);
       expect(
-        back(weekly(limits).corrected({_d('2026-12-28'): _e(10000)}))
+        corrected
+            .changedTo(_months, held: held, today: today, was: limits)
             .isSameAs(limits),
         isTrue,
+      );
+      // 500 from January is not forgotten.
+      expect(
+        _told(
+          back(weekly(_limits([('2026-11-01', 40000), ('2027-01-01', 50000)]))),
+        ),
+        [('2026-11-01', 40000), ('2027-01-01', 50000)],
       );
       // One that was made since is told in months, and one that ended stays so.
       expect(_told(back(_limits([('2026-12-28', 9200)]))), [

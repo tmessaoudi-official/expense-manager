@@ -346,11 +346,15 @@ final class BudgetRepository {
   Future<CyclePlan> planCycle(BudgetCycle cycle, {required Day today}) =>
       _db.transaction(() async => (await _planned(cycle, today)).plan);
 
-  Future<({CyclePlan plan, Map<LineKey, Limits> limits})> _planned(
-    BudgetCycle cycle,
-    Day today,
-  ) async {
+  Future<
+    ({CyclePlan plan, Map<LineKey, Limits> limits, Map<LineKey, Limits> was})
+  >
+  _planned(BudgetCycle cycle, Day today) async {
     final held = await _db._calendar();
+    final was = switch (held.nextAfter(today)) {
+      final change? => await _db._limitsBefore(change),
+      null => const <LineKey, Limits>{},
+    };
     final eve = held.changesFrom(cycle, today: today).addDays(-1);
     final order = (await _db._spendingCategories()).keys.toList();
     final limits = {
@@ -358,9 +362,10 @@ final class BudgetRepository {
           in (await _db._limits()).entries.toList()
             ..sort((a, b) => _inOrder(order, a.key, b.key)))
         if (key.span == LimitSpan.period)
-          key: value.changedTo(cycle, held: held, today: today),
+          key: value.changedTo(cycle, held: held, today: today, was: was[key]),
     };
     return (
+      was: was,
       plan: (
         calendar: held.changedTo(cycle, today: today),
         amounts: [
@@ -386,9 +391,9 @@ final class BudgetRepository {
     BudgetCycle cycle,
     Change change,
   ) => _db.transaction(() async {
-    final (:plan, :limits) = await _planned(cycle, change.today);
-    Set<(LineKey, Day)> asked(CyclePlan plan) => {
-      for (final one in plan.amounts) (one.key, one.from),
+    final (:plan, :limits, :was) = await _planned(cycle, change.today);
+    Set<(LineKey, Day, Money?)> asked(CyclePlan plan) => {
+      for (final one in plan.amounts) (one.key, one.from, one.before),
     };
     final wanted = asked(plan);
     if (plan.calendar != agreed.calendar ||
@@ -401,6 +406,19 @@ final class BudgetRepository {
         throw ArgumentError.value(amount, 'agreed');
       }
     }
+    if (was.isNotEmpty) {
+      // First as before the change that gives its place, just before this one:
+      // what goes at the instant of this one is what it took the place of, and
+      // nothing else ([_limitsBefore]).
+      final first = Change(
+        at: change.at.subtract(const Duration(milliseconds: 1)),
+        today: change.today,
+        newId: change.newId,
+      );
+      for (final MapEntry(:key, :value) in was.entries) {
+        await _db._writeLimits(key, value, first);
+      }
+    }
     for (final MapEntry(:key, :value) in limits.entries) {
       await _db._writeLimits(
         key,
@@ -411,6 +429,9 @@ final class BudgetRepository {
         change,
       );
     }
+    await _db._writeChanges([
+      ...plan.calendar.changes.where((one) => one.from <= change.today),
+    ], change);
     await _db._writeChanges(plan.calendar.changes, change);
   });
 
@@ -961,25 +982,66 @@ extension BudgetsRead on StoreDatabase {
       ..where((row) => row.budgetId.equals(budget.id) & row.deletedAt.isNull());
     final lines = <LineKey, List<Limit>>{};
     for (final row in await query.get()) {
-      final currency = Currency.of(row.currency);
-      (lines[(
-                categoryId: row.categoryId,
-                currency: currency,
-                span: row.span,
-              )] ??=
-              [])
-          .add((
-            from: row.effectiveFrom,
-            amount: switch (row.limitMinor) {
-              final minor? => Money(minor, currency),
-              null => null,
-            },
-            basis: row.countBasis,
-            carry: row.rolloverPolicy,
-          ));
+      (lines[_keyOf(row)] ??= []).add(_limitOf(row));
     }
     return {
       for (final MapEntry(:key, :value) in lines.entries) key: Limits(value),
+    };
+  }
+
+  static LineKey _keyOf(BudgetLineRow row) => (
+    categoryId: row.categoryId,
+    currency: Currency.of(row.currency),
+    span: row.span,
+  );
+
+  static Limit _limitOf(BudgetLineRow row) => (
+    from: row.effectiveFrom,
+    amount: switch (row.limitMinor) {
+      final minor? => Money(minor, Currency.of(row.currency)),
+      null => null,
+    },
+    basis: row.countBasis,
+    carry: row.rolloverPolicy,
+  );
+
+  /// What the lines said before a [planned] change of the periods. What it took
+  /// the place of went at the instant it was agreed to. A line that something
+  /// else changed since is left out.
+  Future<Map<LineKey, Limits>> _limitsBefore(CycleChange planned) async {
+    final budget = (await _budget())!.id;
+    final change =
+        await (select(budgetCycleTable)..where(
+              (row) =>
+                  row.budgetId.equals(budget) &
+                  row.effectiveFrom.equalsValue(planned.from),
+            ))
+            .getSingle();
+    final at = change.updatedAt;
+    final query = select(budgetLineTable)
+      ..where(
+        (row) =>
+            row.budgetId.equals(budget) &
+            row.span.equalsValue(LimitSpan.period),
+      );
+    final lines = <LineKey, List<Limit>>{};
+    final others = <LineKey>{};
+    for (final row in await query.get()) {
+      final key = _keyOf(row);
+      final isLater = row.effectiveFrom >= planned.from;
+      if (isLater && row.updatedAt.isAfter(at)) others.add(key);
+      if (row.deletedAt case final gone?) {
+        if (!isLater || !gone.isAtSameMomentAs(at)) continue;
+      } else if (isLater) {
+        // One that was there before said something else.
+        if (!row.createdAt.isAtSameMomentAs(at)) others.add(key);
+        continue;
+      }
+      (lines[key] ??= []).add(_limitOf(row));
+    }
+    return {
+      for (final MapEntry(:key, :value) in lines.entries)
+        if (!others.contains(key)) key: Limits(value),
     };
   }
 
