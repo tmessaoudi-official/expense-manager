@@ -86,6 +86,9 @@ enum BudgetProblem {
 
   /// An undo comes after another change.
   changedSince,
+
+  /// Two limits become one, and nothing says which.
+  noAnswer,
 }
 
 final class BudgetRefused implements Exception {
@@ -103,7 +106,16 @@ typedef LimitsLeft = ({Limits limits, BudgetCycle cycle});
 
 /// Two limits of which one will be left from a day on: the one of the category
 /// that stays, and the one of the category that goes.
-typedef LimitClash = ({LineKey key, Day from, Money stays, Money goes});
+/// It says whether what counts and what is carried differ too, and whether one
+/// of the two was to change after that day.
+typedef LimitClash = ({
+  LineKey key,
+  Day from,
+  Money stays,
+  Money goes,
+  bool hasOtherRules,
+  bool changesLater,
+});
 
 /// The limits, and where each one stands (`ENG-011`).
 final class BudgetRepository {
@@ -291,8 +303,21 @@ final class BudgetRepository {
                 goes,
                 from: _runningFrom(key.span, cycle, today),
               )
-              case (:final from, :final mine, :final its))
-            (key: key.of(into), from: from, stays: mine, goes: its),
+              case (
+                :final from,
+                :final mine,
+                :final its,
+                :final hasOtherRules,
+                :final changesLater,
+              ))
+            (
+              key: key.of(into),
+              from: from,
+              stays: mine,
+              goes: its,
+              hasOtherRules: hasOtherRules,
+              changesLater: changesLater,
+            ),
     ];
   });
 
@@ -876,9 +901,9 @@ extension BudgetsRead on StoreDatabase {
       group;
 
   /// Two categories become one. Where both have a limit, [chosen] says what
-  /// holds from the running period on, and the sum of the two when it does not;
-  /// in the periods before it is the sum (`LED-003`). The limit of a group
-  /// counted its category already: it stays.
+  /// holds from the running period on; in the periods before it is the sum
+  /// (`LED-003`). The limit of a group counted its category already: that of
+  /// the category ends with it. What is spent still stands in each of the two.
   Future<void> moveLimits({
     required String from,
     required String into,
@@ -893,22 +918,97 @@ extension BudgetsRead on StoreDatabase {
     }
     final (all, cycle) = (await _limits(), await _cycle());
     final isInside = await this.isInside(from, into);
-    for (final MapEntry(:key, value: limits) in all.entries) {
-      if (key.categoryId != from) continue;
-      final kept = key.of(into);
-      final stays = all[kept] ?? Limits(const []);
-      await _writeLimits(
-        kept,
-        isInside
-            ? stays.over(limits)
-            : stays.joinedWith(
-                limits,
-                from: _runningFrom(key.span, cycle, change.today),
-                choice: chosen[kept] ?? const SumOfLimits(),
-              ),
-        change,
-      );
-      await _writeLimits(key, Limits(const []), change);
+    for (final kept in {
+      for (final key in all.keys)
+        if (key.categoryId == from || key.categoryId == into && !isInside)
+          key.of(into),
+    }) {
+      final key = kept.of(from);
+      final goes = all[key] ?? Limits(const []);
+      if (!isInside) {
+        final stays = all[kept] ?? Limits(const []);
+        final running = _runningFrom(key.span, cycle, change.today);
+        final choice = chosen[kept];
+        if (choice == null && stays.clashWith(goes, from: running) != null) {
+          throw const BudgetRefused(BudgetProblem.noAnswer);
+        }
+        final joined = stays.joinedWith(
+          goes,
+          from: running,
+          choice: choice ?? const SumOfLimits(),
+        );
+        await _writeLimits(
+          kept,
+          key.span == LimitSpan.year ||
+                  await _carriesOn(
+                    joined,
+                    (key: kept, limits: stays),
+                    (key: key, limits: goes),
+                    cycle: cycle,
+                    running: running,
+                  )
+              ? joined
+              : joined.startingAgain(
+                  running,
+                  next: cycle.after(cycle.holding(running)).first,
+                ),
+          change,
+        );
+      }
+      if (all.containsKey(key)) {
+        await _writeLimits(key, Limits(const []), change);
+      }
     }
+  }
+
+  /// Whether what two lines left until the [running] period is what the
+  /// [joined] one would have left. It is not when something was spent on one of
+  /// them that had no limit then, or when the two did not count and carry the
+  /// same way.
+  Future<bool> _carriesOn(
+    Limits joined,
+    ({LineKey key, Limits limits}) one,
+    ({LineKey key, Limits limits}) two, {
+    required BudgetCycle cycle,
+    required Day running,
+  }) async {
+    if (joined.all.isEmpty || joined.carryInto(running) == CarryOver.none) {
+      return true;
+    }
+    final categories = await _spendingCategories();
+    final entries = await entriesBetween(
+      joined.all.first.from,
+      running.addDays(-1),
+      until: running.addDays(-1),
+    );
+    bool isSpentOn(({LineKey key, Limits limits}) line, Period period) =>
+        CountBasis.values.any(
+          (basis) => spendingOf(
+            entries,
+            categories: categories[line.key.categoryId] ?? const {},
+            currency: line.key.currency,
+            basis: basis,
+          ).any((spent) => period.holds(spent.day)),
+        );
+    var isTrue = true;
+    for (
+      var period = cycle.holding(joined.all.first.from);
+      period.first < running;
+      period = cycle.after(period)
+    ) {
+      final day = period.first;
+      if (joined.carryInto(day) == CarryOver.none) isTrue = true;
+      isTrue =
+          isTrue &&
+          switch ((one.limits.on(day), two.limits.on(day))) {
+            (Limit(amount: _?) && final a, Limit(amount: _?) && final b) =>
+              (a.basis, a.carry) == (b.basis, b.carry),
+            (Limit(amount: _?), _) => !isSpentOn(two, period),
+            (_, Limit(amount: _?)) => !isSpentOn(one, period),
+            _ => true,
+          };
+      if (joined.on(day)?.amount == null) isTrue = true;
+    }
+    return isTrue;
   }
 }

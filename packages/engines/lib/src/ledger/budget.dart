@@ -26,8 +26,15 @@ final class Period {
   String toString() => '$first..$last';
 }
 
+/// Periods that follow each other without a gap.
+abstract interface class Periods {
+  Period holding(Day day);
+  Period after(Period period);
+  Period before(Period period);
+}
+
 /// How the periods of a budget follow each other (`BUD-002`).
-final class BudgetCycle {
+final class BudgetCycle implements Periods {
   /// From a day of the month, 1 to 28: every month has them.
   const new monthly({this.startDay = 1})
     : assert(startDay >= 1 && startDay <= 28, 'no such day in every month'),
@@ -41,6 +48,7 @@ final class BudgetCycle {
   final bool isWeekly;
   final int startDay;
 
+  @override
   Period holding(Day day) {
     if (isWeekly) {
       final first = day.addDays(-((day.weekday - startDay) % 7));
@@ -54,8 +62,16 @@ final class BudgetCycle {
     );
   }
 
+  @override
   Period after(Period period) => holding(period.last.addDays(1));
+  @override
   Period before(Period period) => holding(period.first.addDays(-1));
+
+  /// The first day of a period, [day] itself or the next one there is.
+  Day firstFrom(Day day) => switch (holding(day)) {
+    Period(:final first) when first == day => day,
+    final period => period.last.addDays(1),
+  };
 
   @override
   bool operator ==(Object other) =>

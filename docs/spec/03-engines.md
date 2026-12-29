@@ -598,8 +598,19 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      what the group has left. Without a limit on the group, its categories are added.
   13. When a category goes into another (`LED-003`), the limits of the two become one per currency and span. Where one of them
      has none, the other holds. Where both have one, a period that is over takes the sum, for the spending of the two is in
-     it; from the running period on, the user's answer holds for as long as both have one. A category
-     that goes into its own group changes nothing to the limit of the group, which counted it already.
+     it; from the running period on, the user's answer holds for as long as both have one. What counts and what is
+     carried is as the kept one says, and the page says so when the two differ. Nothing is carried into the running period
+     when the figures behind it are no longer those of one limit: something was spent on one that had none then, or the two
+     did not count or carry the same way. A category that goes into its own group changes nothing to the group, with a
+     limit or without: the limit of the category ends.
+  14. Another kind of period, or another first day (`BUD-002`), begins after today: on the last of the new first days that the
+     running period reaches, up to the day after its end, or on the first one after that when it reaches none. The period it
+     cuts ends the day before, with the limit it had. What was said of the period after that one holds from there on, and
+     what was planned for later from the first new period not before it. Between months and weeks an amount is proposed in
+     proportion, a month being a twelfth and a week 7 of the 365 days of a year, in whole units of the currency unless
+     nothing would be left; the user confirms or corrects each. What the cut period leaves is carried as rule 4 says. Until
+     it begins, a change can give its place to another or be taken back: the limits of before then go on, and one that was
+     set since is told in proportion.
 - **Test vectors:**
   1. Limit 400,00, 30-day period, day 10, spent 200,00, no history → rate 20,00 a day; projected 600,00; runs out
      in 10 days (day 20); state `runs out`.
@@ -619,6 +630,8 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      with 40,00 left → 30,00 over, 40,00 left.
   10. Limits of 300,00 and 30,00 from 1 November, joined in December with the first kept → 330,00 in November, 300,00 from
      December on.
+  11. 400,00 a month from the 1st, changed on 8 December 2026 for weeks from Monday → the first week begins on 28 December
+     with 92,00; December ends on the 27th with 400,00.
 - **Source:** research 04 §2.3, 07 §5.2
 
 ## 5. Shared machinery

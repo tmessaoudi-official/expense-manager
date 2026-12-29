@@ -568,18 +568,20 @@ void main() {
     });
   });
 
-  test('two lines that become one: the first where it has an amount', () {
-    final kept = _limits([('2027-03-01', 60000), ('2027-05-01', null)]);
-    final other = _limits([('2027-01-01', 5000), ('2027-04-01', 7000)]);
-    Money? on(Limits limits, String day) => limits.on(_d(day))?.amount;
-    final both = kept.over(other);
-    expect(on(both, '2026-12-01'), isNull);
-    expect(on(both, '2027-01-01'), _e(5000));
-    expect(on(both, '2027-03-01'), _e(60000));
-    expect(on(both, '2027-04-01'), _e(60000));
-    expect(on(both, '2027-05-01'), _e(7000));
-    expect(kept.over(Limits(const [])).all, kept.all);
-    expect(Limits(const []).over(other).all, other.all);
+  test('what is carried can begin again with a period', () {
+    final limits = _limits(
+      [('2026-11-01', 40000), ('2027-03-01', 50000)],
+      carry: .carryBoth,
+    ).startingAgain(_d('2026-12-01'), next: _d('2027-01-01'));
+    expect(
+      [for (final one in limits.all) ('${one.from}', one.amount, one.carry)],
+      [
+        ('2026-11-01', _e(40000), CarryOver.carryBoth),
+        ('2026-12-01', _e(40000), CarryOver.none),
+        ('2027-01-01', _e(40000), CarryOver.carryBoth),
+        ('2027-03-01', _e(50000), CarryOver.carryBoth),
+      ],
+    );
   });
 
   group('two lines that become one, where both have an amount', () {
@@ -629,12 +631,16 @@ void main() {
         from: now,
         mine: _e(10000),
         its: _e(5000),
+        hasOtherRules: false,
+        changesLater: true,
       ));
       final later = _limits([('2027-02-01', 7000)]);
       expect(stays.clashWith(later, from: now), (
         from: _d('2027-02-01'),
         mine: _e(12000),
         its: _e(7000),
+        hasOtherRules: false,
+        changesLater: false,
       ));
       expect(stays.clashWith(goes, from: _d('2027-03-01')), isNull);
       expect(stays.clashWith(Limits(const []), from: now), isNull);

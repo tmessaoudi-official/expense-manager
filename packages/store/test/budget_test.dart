@@ -927,6 +927,8 @@ void main() {
             from: _d('2026-12-01'),
             stays: _e(60000),
             goes: _e(5000),
+            hasOtherRules: false,
+            changesLater: false,
           ),
         ]);
         await _limit(
@@ -939,11 +941,31 @@ void main() {
           from: _d('2027-01-01'),
           stays: Money(9000, _tnd),
           goes: Money(7000, _tnd),
+          hasOtherRules: false,
+          changesLater: false,
         ));
       });
 
-      test('the sum, unless something else is said', () async {
-        await merge();
+      test('and told what else the answer decides', () async {
+        await _limit(80000, key: transport, from: '2027-02-01');
+        await _store.budgets.save(
+          _key('food.groceries'),
+          from: _d('2026-12-01'),
+          change: _on('2026-12-22'),
+          basis: CountBasis.originalAmount,
+        );
+        final clash = (await clashes()).single;
+        expect((clash.hasOtherRules, clash.changesLater), (true, true));
+      });
+
+      test('nothing is done without an answer', () async {
+        await expectLater(merge(), throwsA(isA<BudgetRefused>()));
+        expect(await _rows(), 2);
+        expect(await _figures('2026-11-30'), hasLength(2));
+      });
+
+      test('the sum', () async {
+        await merge(limits: {transport: const SumOfLimits()});
         expect(await _figures('2026-12-22'), [(65000, 0, 0)]);
         // As before: 20 over in one, 10 left in the other.
         expect(await _figures('2026-11-30'), [(65000, 0, 66000)]);
@@ -973,6 +995,76 @@ void main() {
       expect(await clashes(into: 'food'), isEmpty);
       await merge(into: 'food');
       expect(await _figures('2026-12-22'), [(60000, 0, 0)]);
+    });
+
+    test('nor does it take one for the time when it had none', () async {
+      await _limit(10000, from: '2026-09-01', on: '2026-09-02');
+      await _limit(
+        40000,
+        key: _key('food'),
+        from: '2026-11-01',
+        on: '2026-11-02',
+        carry: CarryOver.carryBoth,
+      );
+      for (final month in ['09', '10', '11', '12']) {
+        await _pay(-39000, day: '2026-$month-05');
+      }
+      final before = (await _read()).lines.first.state;
+      expect(before.remaining, _e(2000));
+      await merge(into: 'food');
+      final after = (await _read()).lines.single.state;
+      expect((after.carried, after.remaining), (_e(1000), _e(2000)));
+      expect(await _figures('2026-10-31'), isEmpty);
+    });
+
+    test('a group without a limit stays without', () async {
+      await _limit(10000);
+      await merge(into: 'food');
+      expect((await _read()).lines, isEmpty);
+    });
+
+    group('and what was carried', () {
+      setUp(() async {
+        await _limit(
+          40000,
+          key: _key('transport'),
+          from: '2026-11-01',
+          on: '2026-11-02',
+          carry: CarryOver.carryBoth,
+        );
+        await _pay(-39000, day: '2026-11-05', category: 'transport');
+      });
+
+      test('goes on when the other one was spent nothing on', () async {
+        await merge();
+        expect(await _figures('2026-12-22'), [(40000, 1000, 0)]);
+      });
+
+      test('begins again when the other one had no limit for it', () async {
+        await _pay(-20000, day: '2026-11-06');
+        await merge();
+        expect(await _figures('2026-12-22'), [(40000, 0, 0)]);
+        // The month after, it is carried again.
+        final next = await _read(on: '2027-01-02', today: '2027-01-02');
+        expect(next.lines.single.state.carried, _e(40000));
+      });
+
+      test('begins again when only one of the two was carried', () async {
+        await _limit(5000, from: '2026-11-01', on: '2026-11-02');
+        await merge(limits: {_key('transport'): const FirstLimit()});
+        expect(await _figures('2026-12-22'), [(40000, 0, 0)]);
+      });
+
+      test('goes on when both were', () async {
+        await _limit(
+          5000,
+          from: '2026-11-01',
+          on: '2026-11-02',
+          carry: CarryOver.carryBoth,
+        );
+        await merge(limits: {_key('transport'): const FirstLimit()});
+        expect(await _figures('2026-12-22'), [(40000, 6000, 0)]);
+      });
     });
 
     test('and a day that a deleted limit still holds', () async {

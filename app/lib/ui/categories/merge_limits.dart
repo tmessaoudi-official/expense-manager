@@ -101,6 +101,10 @@ class _MergeLimitsFormState extends ConsumerState<MergeLimitsForm> {
                   for (final (index, clash) in clashes.indexed) ...[
                     FormTitle(_nameOf(context, clash, today)),
                     _amounts(context, index, clash),
+                    if (clash.changesLater &&
+                        _chosen[index].$1 == _Choice.other)
+                      Text(texts.limitReplaces),
+                    if (clash.hasOtherRules) Text(texts.mergeLimitRules(into)),
                   ],
                 ],
               ),
@@ -120,16 +124,15 @@ class _MergeLimitsFormState extends ConsumerState<MergeLimitsForm> {
   /// "Euro, chaque mois", and from when if it is not now.
   String _nameOf(BuildContext context, LimitClash clash, Day today) {
     final texts = context.texts;
-    final (:key, from: day, stays: _, goes: _) = clash;
-    final currency = context.currencyName(key.currency);
-    if (day > today) {
-      return texts.mergeLimitLater(
-        currency,
-        context.dayInside(day, today: today),
-      );
-    }
-    return key.span == LimitSpan.year
-        ? texts.mergeLimitYear(currency, '${today.year}')
+    final day = clash.from;
+    final currency = context.currencyName(clash.key.currency);
+    return clash.key.span == LimitSpan.year
+        ? texts.mergeLimitYear(
+            currency,
+            '${day > today ? day.year : today.year}',
+          )
+        : day > today
+        ? texts.mergeLimitLater(currency, context.dayInside(day, today: today))
         : texts.mergeLimitPeriod(currency);
   }
 

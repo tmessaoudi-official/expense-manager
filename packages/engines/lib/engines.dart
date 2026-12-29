@@ -25,6 +25,7 @@ export 'src/imports/statement_layout.dart';
 export 'src/imports/statement_reader.dart';
 export 'src/ledger/balances.dart';
 export 'src/ledger/budget.dart';
+export 'src/ledger/budget_calendar.dart';
 export 'src/ledger/budget_line.dart';
 export 'src/ledger/budget_said.dart';
 export 'src/ledger/budget_together.dart';

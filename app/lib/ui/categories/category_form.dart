@@ -162,7 +162,11 @@ class _CategoryFormState extends ConsumerState<CategoryForm> with SavingForm {
       title: texts.mergeTitle(from, name),
       body: [
         texts.categoryMergeBody(from, name),
-        if (hasLimits) texts.categoryMergeLimits(from, name),
+        if (hasLimits)
+          if (category.parentId == into)
+            texts.categoryMergeInside(from, name)
+          else
+            texts.categoryMergeLimits(from, name),
       ].join('\n\n'),
       action: texts.merge,
     )) {

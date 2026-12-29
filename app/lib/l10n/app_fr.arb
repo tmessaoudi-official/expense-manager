@@ -3008,7 +3008,7 @@
       }
     }
   },
-  "mergeLimitLater": "{currency}, à partir du {day}",
+  "mergeLimitLater": "{currency}, à chaque période à partir du {day}",
   "@mergeLimitLater": {
     "description": "The same when the two limits meet later only",
     "placeholders": {
@@ -3036,6 +3036,27 @@
   "mergeLimitOther": "Un autre montant",
   "@mergeLimitOther": {
     "description": "Third choice: opens the keypad"
+  },
+  "mergeLimitRules": "Ce qui est compté et ce qui est reporté : comme {into}.",
+  "@mergeLimitRules": {
+    "description": "Under the limits to choose from in a merge, when the two do not count or carry over the same way",
+    "placeholders": {
+      "into": {
+        "type": "String"
+      }
+    }
+  },
+  "categoryMergeInside": "La limite de {from} s’arrête. {into} garde ce qu’elle avait : sa limite, ou aucune.",
+  "@categoryMergeInside": {
+    "description": "In the confirmation before a category goes into its own group, when the category has a limit",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "into": {
+        "type": "String"
+      }
+    }
   },
   "categoryMergeLimits": "Là où seule {from} a une limite, {into} la reprend.",
   "@categoryMergeLimits": {

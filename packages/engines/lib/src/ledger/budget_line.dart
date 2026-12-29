@@ -57,31 +57,47 @@ final class Limits {
   /// What is carried into the period that begins on [first].
   CarryOver carryInto(Day first) => on(first)?.carry ?? CarryOver.none;
 
+  /// With nothing carried into the period that begins on [first]. What was said
+  /// of the [next] one and of those after holds.
+  Limits startingAgain(Day first, {required Day next}) {
+    Limits said(Limits limits, Day day, CarryOver carry) => Limits([
+      for (final one in limits.all)
+        if (one.from != day) one,
+      if (limits.on(day) case final now?)
+        (from: day, amount: now.amount, basis: now.basis, carry: carry),
+    ]);
+    final after = carryInto(next);
+    return said(said(this, next, after), first, CarryOver.none);
+  }
+
   bool isSameAs(Limits other) =>
       all.length == other.all.length &&
       all.indexed.every((it) => it.$2 == other.all[it.$1]);
 
-  /// These while they have an amount, and those of the [other] line otherwise:
-  /// what two lines become when they are one.
-  Limits over(Limits other) =>
-      _joined(other, (day, mine, its) => mine?.amount == null ? null : mine);
-
   /// The first day not before [from] on which both have an amount: what holds
   /// from then on, once they are one line, is for the user to say (rule 13).
-  ({Day from, Money mine, Money its})? clashWith(
-    Limits other, {
-    required Day from,
-  }) {
-    for (final day in {
+  ({Day from, Money mine, Money its, bool hasOtherRules, bool changesLater})?
+  clashWith(Limits other, {required Day from}) {
+    final days = {
       from,
       for (final one in [...all, ...other.all])
         if (one.from > from) one.from,
-    }.toList()..sort()) {
-      if ((on(day)?.amount, other.on(day)?.amount) case (
-        final mine?,
-        final its?,
-      )) {
-        return (from: day, mine: mine, its: its);
+    }.toList()..sort();
+    for (final day in days) {
+      final (one, two) = (on(day), other.on(day));
+      if ((one?.amount, two?.amount) case (final mine?, final its?)) {
+        return (
+          from: day,
+          mine: mine,
+          its: its,
+          // What counts and what is carried is as this line says.
+          hasOtherRules: (one!.basis, one.carry) != (two!.basis, two.carry),
+          changesLater: days.any(
+            (later) =>
+                later > day &&
+                (on(later)?.amount, other.on(later)?.amount) != (mine, its),
+          ),
+        );
       }
     }
     return null;
@@ -365,7 +381,7 @@ final class LineState {
 /// before the period too, and [since] is the day of the first entry of all.
 LineState? stateOf(
   Limits limits, {
-  required BudgetCycle? cycle,
+  required Periods? cycle,
   required Period period,
   required Iterable<Spending> Function(CountBasis) spending,
   required Currency currency,
@@ -438,7 +454,7 @@ LineState? stateOf(
 
 /// The complete periods that say what is usual: the last three, or for a year
 /// the last twelve months (rules 5 and 11).
-Iterable<Period> _before(Period period, BudgetCycle? cycle, Day today) sync* {
+Iterable<Period> _before(Period period, Periods? cycle, Day today) sync* {
   if (cycle == null) {
     for (var back = 1; back <= 12; back++) {
       final month = Month.of(today).plus(-back);
@@ -457,7 +473,7 @@ Iterable<Period> _before(Period period, BudgetCycle? cycle, Day today) sync* {
 /// rests on, and the day from which that is taken off it.
 ({Money carried, List<Spending> behind, Day from}) _carried(
   Limits limits,
-  BudgetCycle cycle,
+  Periods cycle,
   Period until,
   Iterable<Spending> Function(Period, CountBasis) counted,
   Money Function(Iterable<Spending>) sum,
