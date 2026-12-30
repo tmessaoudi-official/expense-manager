@@ -209,6 +209,14 @@ Future<void> _askLater(
   await putOffDate(context, ref, coming, until: until);
 }
 
+/// The day before which the user means to leave it, or null.
+Future<Day?> askWhenToLeave(BuildContext context, Followed of) => pickDay(
+  context,
+  start: of.cancelBefore ?? of.today,
+  first: of.today,
+  last: Day(of.today.year + 5, 12, 31),
+);
+
 /// Notes that the user means to leave it, and before which day.
 Future<void> planToLeave(
   BuildContext context,
@@ -216,12 +224,7 @@ Future<void> planToLeave(
   Followed of,
 ) async {
   final texts = context.texts;
-  final day = await pickDay(
-    context,
-    start: of.cancelBefore ?? of.today,
-    first: of.today,
-    last: Day(of.today.year + 5, 12, 31),
-  );
+  final day = await askWhenToLeave(context, of);
   if (day == null || !context.mounted) return;
   final (navigator, container) = (
     Navigator.of(context),

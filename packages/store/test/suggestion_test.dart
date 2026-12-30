@@ -55,7 +55,12 @@ Future<void> _settle({
   List<String> over = const [],
 }) => _store.suggestions.settle(shown: shown, over: over, change: _change());
 
-Future<String> _pay(Day day, int minor, {bool isExpectedBack = false}) async {
+Future<String> _pay(
+  Day day,
+  int minor, {
+  bool isExpectedBack = false,
+  Day? writtenOn,
+}) async {
   final amount = _euros(minor);
   return (await _store.entries.save([
     Payment(
@@ -66,7 +71,7 @@ Future<String> _pay(Day day, int minor, {bool isExpectedBack = false}) async {
       payee: 'Musique',
       isExpectedBack: isExpectedBack,
     ),
-  ], _change())).single;
+  ], _change(writtenOn))).single;
 }
 
 Future<String> _subscribe(Day first, {int price = 1349}) async =>
@@ -329,8 +334,12 @@ void main() {
   });
 
   test('what is owed says since when nothing came', () async {
-    final first = await _pay(Day(2026, 10, 1), -5000, isExpectedBack: true);
-    final second = await _pay(Day(2026, 10, 20), -900, isExpectedBack: true);
+    Future<String> lend(Day day, int minor) =>
+        _pay(day, -minor, isExpectedBack: true, writtenOn: day);
+    final first = await lend(Day(2026, 10, 1), 5000);
+    final second = await lend(Day(2026, 10, 20), 900);
+    // Written down weeks after: it is no news.
+    await _pay(Day(2026, 10, 3), -700, isExpectedBack: true);
     await _pay(Day(2026, 10, 2), -900);
     final back = await _pay(Day(2026, 11, 30), 2000);
     await _store.repayments.link(first, back, _change());

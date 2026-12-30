@@ -43,9 +43,9 @@ final testDay = Day(2026, 12, 22);
 
 int _identifiers = 0;
 
-Change testChange({Duration later = Duration.zero}) => Change(
+Change testChange({Duration later = Duration.zero, Day? on}) => Change(
   at: testNow.add(later).toUtc(),
-  today: dayOf(testNow),
+  today: on ?? dayOf(testNow),
   newId: () =>
       '0198c0de-0000-7000-9000-'
       '${(++_identifiers).toRadixString(16).padLeft(12, '0')}',

@@ -1,62 +1,125 @@
 import 'dart:async';
 
 import 'package:expense_manager/ledger/insights.dart';
+import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/ledger/suggestions.dart';
+import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/entry/entry_screen.dart';
 import 'package:expense_manager/ui/foresight/afford_screen.dart';
 import 'package:expense_manager/ui/formats.dart';
+import 'package:expense_manager/ui/insights/advice_card.dart';
 import 'package:expense_manager/ui/insights/insight_open.dart';
 import 'package:expense_manager/ui/insights/insight_settings.dart';
 import 'package:expense_manager/ui/insights/insight_words.dart';
+import 'package:expense_manager/ui/insights/savings_screen.dart';
+import 'package:expense_manager/ui/insights/suggestion_card.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/message.dart';
 import 'package:expense_manager/ui/series/date_actions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:store/store.dart';
 
-/// What is worth knowing, with what it rests on (`SCR-016`).
-class InsightsView extends ConsumerWidget {
+/// What is worth knowing, with what it rests on, and what could be done of it
+/// (`SCR-016`).
+class InsightsView extends ConsumerStatefulWidget {
   const new({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<InsightsView> createState() => _InsightsViewState();
+}
+
+class _InsightsViewState extends ConsumerState<InsightsView> {
+  bool _isKeeping = false;
+
+  /// Keeps what is on the page: from now on it was shown. A page that is behind
+  /// another tab shows nothing.
+  void _keep(Proposed proposed) {
+    if (_isKeeping || proposed.toKeep.isEmpty && proposed.over.isEmpty) return;
+    _isKeeping = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        if (!mounted) return;
+        await ref
+            .read(storeProvider)
+            .suggestions
+            .settle(
+              shown: proposed.toKeep,
+              over: proposed.over,
+              change: ref.read(changeProvider)(),
+            );
+        // Nothing the user asked for: it is kept the next time.
+      } on StoreFailure {
+        return;
+      } finally {
+        _isKeeping = false;
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final texts = context.texts;
     final read = ref.watch(insightsProvider);
-    if (read.hasError) return Message(sentence: texts.notRead);
+    final readToo = ref.watch(proposedProvider);
+    if (read.hasError || readToo.hasError) {
+      return Message(sentence: texts.notRead);
+    }
     final insights = read.value;
-    if (insights == null) return const SizedBox.shrink();
+    final proposed = readToo.value;
+    if (insights == null || proposed == null) return const SizedBox.shrink();
+    if (TickerMode.valuesOf(context).enabled) _keep(proposed);
     final settings = LedgerTile(
       leading: const Icon(Icons.tune),
       title: texts.insightsChoose,
       onTap: () => openPage(context, const InsightSettings()),
     );
-    if (insights.isEmpty) {
+    final savings = LedgerTile(
+      leading: const Icon(Icons.fact_check_outlined),
+      title: texts.savingsTitle,
+      subtitle: texts.savingsHelp,
+      onTap: () => openPage(context, const SavingsScreen()),
+    );
+    if (insights.isEmpty && proposed.shown.isEmpty) {
       final isLearning =
           ref.watch(quietKindsProvider).isEmpty &&
+          (ref.watch(keptSuggestionsProvider).value ?? const []).isEmpty &&
           ref.watch(putAwayProvider).isEmpty;
-      return Column(
-        children: [
-          Expanded(
-            child: Message(
-              sentence: isLearning ? texts.insightsEmpty : texts.insightsNone,
-              actions: [
-                FilledButton(
-                  onPressed: () => addEntry(context),
-                  child: Text(texts.insightsEmptyAction),
-                ),
+      final message = Message(
+        sentence: isLearning ? texts.insightsEmpty : texts.insightsNone,
+        actions: [
+          FilledButton(
+            onPressed: () => addEntry(context),
+            child: Text(texts.insightsEmptyAction),
+          ),
+        ],
+      );
+      // The three ways on are at the bottom, or below what is read first.
+      return LayoutBuilder(
+        builder: (context, room) => SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: room.maxHeight),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const SizedBox.shrink(),
+                message,
+                Column(children: [const AffordTile(null), savings, settings]),
               ],
             ),
           ),
-          const AffordTile(null),
-          settings,
-        ],
+        ),
       );
     }
     return ListView(
       padding: const EdgeInsets.only(top: 8, bottom: 24),
       children: [
+        for (final one in proposed.shown)
+          SuggestionCard(one, key: ValueKey(one.candidate.key)),
         for (final insight in insights)
           _InsightCard(insight, key: ValueKey(insight.key)),
         const AffordTile(null),
+        savings,
         settings,
       ],
     );
@@ -84,74 +147,35 @@ class _InsightCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final texts = context.texts;
-    final theme = Theme.of(context);
-    final said = wordsOf(context, ref, insight);
-    return Card.filled(
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-      color: theme.colorScheme.surfaceContainerLow,
-      semanticContainer: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            MergeSemantics(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  pictureOf(context, insight),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        WholeWords(
-                          said.title,
-                          style: theme.textTheme.titleMedium,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(said.sentence),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: Wrap(
-                alignment: WrapAlignment.end,
-                spacing: 8,
-                children: [
-                  TextButton(
-                    onPressed: () => unawaited(_putAway(context, ref)),
-                    child: Text(switch (insight) {
-                      OddInsight() => texts.insightNormal,
-                      LimitInsight() ||
-                      PriceInsight() ||
-                      SubscriptionsInsight() => texts.insightPutAway,
-                    }),
-                  ),
-                  if (insight case PriceInsight(:final of))
-                    TextButton(
-                      onPressed: () => keepPrice(context, ref, of),
-                      child: Text(texts.seriesKeepPrice),
-                    ),
-                  TextButton(
-                    onPressed: () => openInsight(context, ref, insight),
-                    child: Text(switch (insight) {
-                      LimitInsight() => texts.insightSeeLimit,
-                      OddInsight() => texts.insightSee,
-                      PriceInsight() => texts.insightSeeDates,
-                      SubscriptionsInsight() => texts.insightSeeSubscriptions,
-                    }),
-                  ),
-                ],
-              ),
-            ),
-          ],
+    return AdviceCard(
+      picture: pictureOf(context, insight),
+      said: wordsOf(context, ref, insight),
+      actions: [
+        TextButton(
+          onPressed: () => unawaited(_putAway(context, ref)),
+          child: Text(switch (insight) {
+            OddInsight() => texts.insightNormal,
+            LimitInsight() ||
+            PriceInsight() ||
+            BackInsight() ||
+            SubscriptionsInsight() => texts.insightPutAway,
+          }),
         ),
-      ),
+        if (insight case PriceInsight(:final of))
+          TextButton(
+            onPressed: () => keepPrice(context, ref, of),
+            child: Text(texts.seriesKeepPrice),
+          ),
+        TextButton(
+          onPressed: () => openInsight(context, ref, insight),
+          child: Text(switch (insight) {
+            LimitInsight() => texts.insightSeeLimit,
+            OddInsight() => texts.insightSee,
+            PriceInsight() || BackInsight() => texts.insightSeeDates,
+            SubscriptionsInsight() => texts.insightSeeSubscriptions,
+          }),
+        ),
+      ],
     );
   }
 }

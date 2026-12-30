@@ -111,6 +111,18 @@ Two words
     }
   });
 
+  test('refuses a space that breaks before a French sign', () {
+    List<String> check(String text) =>
+        checkSpaces('app_fr.arb', jsonEncode({'a': text, '@a': 'an : aside'}));
+
+    for (final text in ['Reste : rien', 'Pourquoi ?', '12 %', '« Oui']) {
+      expect(check(text), hasLength(1), reason: text);
+    }
+    for (final text in ['Reste\u00a0: rien', 'À 10:30', 'Oui, 12\u00a0%']) {
+      expect(check(text), isEmpty, reason: text);
+    }
+  });
+
   group('an insight', () {
     List<String> check(String key, String text) =>
         checkInsights('app_fr.arb', jsonEncode({key: text}));
@@ -150,6 +162,7 @@ Two words
 
     test('is looked for by its name, and must be there', () {
       expect(check('insightsHidden', 'Un conseil'), hasLength(1));
+      expect(check('suggestPrice', 'Moins cher ailleurs'), hasLength(1));
       expect(
         checkInsights(
           'app_fr.arb',

@@ -393,7 +393,7 @@ class _AffordScreenState extends ConsumerState<AffordScreen> {
     if (account == null) return;
     await openSeriesForm(
       context,
-      tried: (
+      tried: Tried(
         amount: _amount,
         currency: currency,
         day: day,

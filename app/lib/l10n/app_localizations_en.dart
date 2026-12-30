@@ -4569,4 +4569,284 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountOwnerMe => 'Me';
+
+  @override
+  String suggestTrial(String day, String price) {
+    return 'The trial ends on $day, then costs $price.';
+  }
+
+  @override
+  String suggestOverYear(String amount) {
+    return 'About $amount over a year.';
+  }
+
+  @override
+  String suggestCancelBy(String day, String price) {
+    return '$day is the last day to cancel before it renews for $price.';
+  }
+
+  @override
+  String suggestPutOff(String missing, String low, String amount, String day) {
+    return 'About $missing would be missing on $low. A transfer of $amount is planned on $day.';
+  }
+
+  @override
+  String suggestAwaited(String amount, String day) {
+    return '$amount from $day has not come back yet.';
+  }
+
+  @override
+  String suggestAwaitedAll(int count, String total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count amounts are',
+      one: '$count amount is',
+    );
+    return '$_temp0 expected, $total in all.';
+  }
+
+  @override
+  String suggestYearly(String price, String day, String each, int times) {
+    return '$price is due on $day. Putting $each aside each month, $times times, covers it.';
+  }
+
+  @override
+  String get suggestCancelled => 'I cancelled it';
+
+  @override
+  String get suggestKeep => 'Keep it';
+
+  @override
+  String get suggestCameBack => 'It came back';
+
+  @override
+  String get suggestSetAside => 'Set it aside';
+
+  @override
+  String get suggestMistake => 'It is a mistake';
+
+  @override
+  String get suggestAllRight => 'They are right';
+
+  @override
+  String get suggestLater => 'Not now';
+
+  @override
+  String suggestRemind(String day) {
+    return 'Tell me on $day';
+  }
+
+  @override
+  String get suggestTwoWeeks => 'In two weeks';
+
+  @override
+  String get suggestMore => 'More choices';
+
+  @override
+  String get suggestWhy => 'Why this suggestion?';
+
+  @override
+  String get suggestNotThisKind => 'Do not suggest this kind';
+
+  @override
+  String get suggestCopyLink => 'Copy the link to cancel';
+
+  @override
+  String get suggestNoted => 'Noted';
+
+  @override
+  String suggestQuietUntil(String day) {
+    return 'Not suggested before $day';
+  }
+
+  @override
+  String suggestMuted(String day) {
+    return 'Three times no in a row: this kind is quiet until $day';
+  }
+
+  @override
+  String get suggestKindOff => 'This kind will not be suggested any more.';
+
+  @override
+  String get suggestExpected => 'Expected back';
+
+  @override
+  String suggestEndsOn(String day) {
+    return 'Ends on $day';
+  }
+
+  @override
+  String suggestWhyTrial(int days) {
+    return 'The app says so when a trial ends within $days days. The price is the one you wrote.';
+  }
+
+  @override
+  String suggestWhyCancelBy(int days) {
+    return 'You wrote that you mean to cancel, and the last day is within $days days. It comes from the notice or the commitment you typed.';
+  }
+
+  @override
+  String get suggestWhyPrice => 'The last payment is above the agreed price.';
+
+  @override
+  String get suggestWhyPutOff =>
+      'With the planned payments and your usual spending, the balance would go under zero. This transfer leaves before that. Skipping it changes this date only.';
+
+  @override
+  String get suggestWhyDoubled =>
+      'The same amount went to the same place, two days apart at most. Saying it is a mistake notes that you expect this money: nobody is contacted.';
+
+  @override
+  String suggestWhyAwaited(int days) {
+    return 'You wrote that you expect this money, and nothing came back for $days days.';
+  }
+
+  @override
+  String get suggestWhyYearly =>
+      'This charge comes seldom and is due in two to six months. Spreading it avoids one heavy month.';
+
+  @override
+  String get suggestSeeSeries => 'See the plan';
+
+  @override
+  String get suggestSeeEntry => 'See the entry';
+
+  @override
+  String get suggestSeeShortfall => 'See what would be missing';
+
+  @override
+  String get insightsTrials => 'Trials that end';
+
+  @override
+  String get insightsTrialsHelp => 'Before a trial has to be paid for.';
+
+  @override
+  String get insightsCancelBy => 'Last days to cancel';
+
+  @override
+  String get insightsCancelByHelp =>
+      'For what you mean to cancel, two weeks before.';
+
+  @override
+  String get insightsPutOff => 'Savings before a shortage';
+
+  @override
+  String get insightsPutOffHelp =>
+      'A transfer to savings that leaves just before money is missing.';
+
+  @override
+  String get insightsAwaited => 'Money expected back';
+
+  @override
+  String insightsAwaitedHelp(int days) {
+    return 'What was to come back, after $days days without anything.';
+  }
+
+  @override
+  String get insightsYearly => 'Large charges to come';
+
+  @override
+  String get insightsYearlyHelp =>
+      'What is due in two to six months, to be spread over them.';
+
+  @override
+  String get insightsBack => 'Cancellations without effect';
+
+  @override
+  String get insightsBackHelp => 'Something that ended and is charged again.';
+
+  @override
+  String insightsPausedUntil(String day) {
+    return 'Quiet until $day';
+  }
+
+  @override
+  String get insightsResume => 'Resume';
+
+  @override
+  String insightBack(String day) {
+    return 'Ended on $day, but charged again since.';
+  }
+
+  @override
+  String get savingsTitle => 'What your choices changed';
+
+  @override
+  String get savingsHelp =>
+      'What you ended or paid less for, checked against your entries.';
+
+  @override
+  String get savingsEmpty =>
+      'When you end a subscription, pay less or follow a suggestion, the result is checked here against your own payments.';
+
+  @override
+  String get savingsTotal => 'Saved, checked';
+
+  @override
+  String get savingsNoneYet => 'Nothing checked yet.';
+
+  @override
+  String savingsEnded(String day) {
+    return 'Ended on $day';
+  }
+
+  @override
+  String savingsPrice(String day) {
+    return 'Lower price since $day';
+  }
+
+  @override
+  String savingsRefund(String day) {
+    return 'Called a mistake on $day';
+  }
+
+  @override
+  String savingsPendingUntil(String day) {
+    return 'To be checked: no payment should come until $day.';
+  }
+
+  @override
+  String get savingsPendingPrice => 'To be checked with the next payment.';
+
+  @override
+  String get savingsPendingRefund => 'The money has not come back yet.';
+
+  @override
+  String savingsDone(String amount) {
+    return '$amount saved so far.';
+  }
+
+  @override
+  String savingsDoneAbout(String amount) {
+    return 'About $amount saved so far.';
+  }
+
+  @override
+  String savingsRefunded(String amount) {
+    return '$amount came back.';
+  }
+
+  @override
+  String get savingsNotConfirmed => 'Not confirmed: a payment still came.';
+
+  @override
+  String savingsReversed(String day, String amount) {
+    return 'Charged again on $day. Counted until then: $amount.';
+  }
+
+  @override
+  String savingsEstimate(String amount) {
+    return 'Estimate at the time: about $amount over a year.';
+  }
+
+  @override
+  String seriesAsideUntil(String day) {
+    return 'The last transfer is before $day. The plan ends there.';
+  }
+
+  @override
+  String asideName(String name) {
+    return 'Set aside for $name';
+  }
 }

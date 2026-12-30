@@ -374,6 +374,10 @@
 - [2026-12-30 16:29] ASSUMED (review): The end of the month and of the year stand on the page of the month, under the figures of each currency and for the month that runs only; each opens its calculation, and an income or a bill that is not counted is one line for each series with its total - because SCR-025 puts them there and a weekly date would fill the page 52 times. Alternatives: a page of their own on the Plan tab; every date listed.
 - [2026-12-30 17:02] ASSUMED (review): WPK-033: the page 'Can I afford it?' stands behind one line on the insights, on what can be spent and on the 45 days; it shows each figure beside what it would be without the purchase, never a yes or a no; 'Plan this purchase' opens the form of a one-off filled in rather than saving at once, because the form asks who is paid and lets the account be changed. Without a rate there is no answer. Alternatives: save the one-off at once with a made-up name; a tile on the first page.
 - [2026-12-30 17:46] AGREED: Each account can say whom it belongs to: a name typed by the user, none for their own. It is a label shown wherever the account is named ("BNP · Wife"); no total, budget or figure changes with it. Built before the suggestions, in the same APK as "Can I afford it?".
+- [2026-12-30 18:41] ASSUMED (review): WPK-032: a price that went up and two payments alike are suggestions only, no longer facts below them - because SUG-003 and SUG-006 say the same with an action, and SCR-016 puts suggestions first. What was put away as a fact stays away. The switch of each kind is shared with its fact. Alternatives: both cards; a switch of its own for each.
+- [2026-12-30 18:41] ASSUMED (review): WPK-032: a payment called a mistake is marked 'expected back', the mark that exists, and its proof is the money that comes back from the same payee - because ENG-019 rule 6 asks for nothing else and no second state is to be kept in step. Alternatives: a mark of its own; deleting the second payment.
+- [2026-12-30 18:41] ASSUMED (review): WPK-032: the proofs are worked out from the ledger each time and nothing of them is stored; the total adds only what still holds, so what was counted before a charge came back is said on its row and leaves the total - because a derived figure must be computable again from the rows. Observed changes (ENG-019 rule 7) wait for INS-005 and the reviews. Alternatives: a table of proofs.
+- [2026-12-30 18:41] ASSUMED (review): WPK-032: a suggestion touched on the first page opens the feed, and only a suggestion seen in the feed counts as shown for the weekly limit - because its actions are there, and a glance at the first page answers nothing. Alternatives: the actions on the first page too.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -484,11 +488,13 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 | 28 | WPK-020 Budgets | L | doing | 592f207 | packages/engines/lib/src/ledger/budget_line.dart, packages/store/lib/src/repositories/budget_repository.dart, app/lib/ui/budget/** |
 | 29 | WPK-022 Reminders | L | doing | 806e64c | packages/engines/lib/src/reminders/**, packages/store/lib/src/repositories/reminder_repository.dart, app/lib/reminders/**, app/lib/ui/reminders/** |
 | 30 | WPK-023 Foresight | L | doing | 4a83f67 | packages/engines/lib/src/foresight/**, packages/store/lib/src/repositories/foresight_repository.dart, app/lib/ledger/foresight.dart, app/lib/ui/foresight/** |
-| 47 | WPK-033 Can I afford it? | M | doing | - | packages/engines/lib/src/foresight/pocket_ahead.dart, app/lib/ui/foresight/afford_screen.dart |
+| 47 | WPK-033 Can I afford it? | M | doing | 6489f98 | packages/engines/lib/src/foresight/pocket_ahead.dart, app/lib/ui/foresight/afford_screen.dart |
+| 48 | Whom an account belongs to (a label) | S | doing | 4b16c80 | packages/store/lib/src/tables/**, app/lib/ui/accounts/** |
+| 49 | WPK-032 Suggestions and proof | L | doing | ee39fee | packages/engines/lib/src/coach/**, packages/store/lib/src/repositories/suggestion_repository.dart, app/lib/ledger/suggestions.dart, app/lib/ui/insights/** |
 <!-- /progress-block -->
 
 Rows 15 to 21 are built and their acceptance tests pass on the build server. Rows 22 to 28 are built in part: what
-they still lack is in the Handoff. Rows 29 and 30 are built. They stay "doing" because 07 §2 calls a
+they still lack is in the Handoff. Rows 29, 30, 47 and 48 are built; row 49 without `SUG-004`, which needs the ratings of `WPK-034`. They stay "doing" because 07 §2 calls a
 package done only when the user has used it on a real phone, and because of what "Needs input" lists.
 
 ### Blocked
@@ -770,7 +776,7 @@ In order:
    Google Drive that has begun is not cut by erasing, written in 06 §5.2, and the first point of "Not proven about erasing" below); an unfinished entry whose amount a key replaces while hidden, to ask the user); export (`TRU-003`, `ENG-028`) built
    2026-12-30, without the photos (none are kept yet) and without its way back in, which comes with the import of `CAP-012`: vectors 2 to 5 wait for it. Then, as ruled on 2026-12-30: reminders and
    alerts (`WPK-022`) and what is ahead (`WPK-023`: what can be spent, the 45 days, the warning), both built that day; the end of the month and
-   of the year with the third switch of occasional expenses (`WPK-025`, built that day); "Can I afford it?" (`WPK-033`, built that day); the import screens (`WPK-014` slice 4) once the user has a file from a bank; then the history of Money Manager; receipts
+   of the year with the third switch of occasional expenses (`WPK-025`, built that day); "Can I afford it?" (`WPK-033`) and the owner of an account, a label (both built that day); the suggestions with their results (`WPK-032`, built that day but `SUG-004`, which waits for the ratings of `WPK-034`); then `WPK-034`, the rest of `WPK-031` and `WPK-030`; the import screens (`WPK-014` slice 4) once the user has a file from a bank; then the history of Money Manager; receipts
    once there are some. Then the rest of the notebook without the user's files, milestones B and C, Hijri dates and zakat.
 
 **What the files of Money Manager look like** (`VER-011`, read on 2026-12-30 from the user's own two files, which stay in `samples/`; layout only).

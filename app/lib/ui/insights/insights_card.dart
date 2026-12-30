@@ -1,7 +1,10 @@
 import 'package:expense_manager/ledger/insights.dart';
+import 'package:expense_manager/ledger/suggestions.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/insights/insight_open.dart';
 import 'package:expense_manager/ui/insights/insight_words.dart';
+import 'package:expense_manager/ui/insights/suggestion_card.dart';
+import 'package:expense_manager/ui/insights/suggestion_words.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/tabs.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,7 +27,9 @@ class InsightsCard extends ConsumerWidget {
           in ref.watch(insightsProvider).value ?? const <Insight>[])
         if (insight is! LimitInsight) insight,
     ];
-    if (insights.isEmpty) return const SizedBox.shrink();
+    final proposed =
+        ref.watch(proposedProvider).value?.shown ?? const <Proposal>[];
+    if (insights.isEmpty && proposed.isEmpty) return const SizedBox.shrink();
     return Card.filled(
       margin: const EdgeInsets.only(bottom: 16),
       color: theme.colorScheme.surfaceContainerLow,
@@ -45,7 +50,22 @@ class InsightsCard extends ConsumerWidget {
               ),
             ),
           ),
-          for (final insight in insights.take(_most))
+          for (final one in proposed.take(_most))
+            if (proposedWords(context, ref, one) case (
+              :final title,
+              :final sentence,
+            ))
+              LedgerTile(
+                leading: pictureOfProposal(context, one),
+                leadingWidth: 24,
+                title: title,
+                subtitle: sentence,
+                // What can be done of it is there.
+                onTap: () => context.go(AppTab.insights.path),
+              ),
+          for (final insight in insights.take(
+            _most - proposed.take(_most).length,
+          ))
             if (wordsOf(context, ref, insight) case (
               :final title,
               :final sentence,

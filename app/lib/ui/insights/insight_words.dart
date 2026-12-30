@@ -37,11 +37,28 @@ Said wordsOf(BuildContext context, WidgetRef ref, Insight insight) {
       ),
       sentence: context.newPriceSaid(of, price),
     ),
+    BackInsight(:final of, :final endedOn) => (
+      title: context.seriesName(
+        of,
+        ref.watch(accountsProvider).value ?? const [],
+      ),
+      sentence: context.texts.insightBack(
+        context.dayInside(endedOn, today: today),
+      ),
+    ),
     SubscriptionsInsight(:final totals) => (
       title: context.texts.seriesSubscriptions,
       sentence: context.subscriptionsSaid(totals),
     ),
   };
+}
+
+extension EntryWords on BuildContext {
+  /// Where it was paid, or what for.
+  String entryTitle(WidgetRef ref, Payment of) =>
+      of.payee ??
+      categoryOf(ref, of.splits.first.categoryId)?.nameIn(language) ??
+      texts.kindExpense;
 }
 
 String _odd(BuildContext context, OddCharge odd, Day today) {

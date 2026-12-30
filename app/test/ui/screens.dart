@@ -15,6 +15,7 @@ import 'package:expense_manager/ui/foresight/afford_screen.dart';
 import 'package:expense_manager/ui/foresight/horizon_chart.dart';
 import 'package:expense_manager/ui/foresight/horizon_screen.dart';
 import 'package:expense_manager/ui/foresight/safe_figure.dart';
+import 'package:expense_manager/ui/insights/insights_card.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/lock/pin_pad.dart';
 import 'package:expense_manager/ui/series/series_screen.dart';
@@ -83,6 +84,7 @@ Future<void> Function(WidgetTester) _path(List<Object> steps) =>
             (widget) => widget is Text && _holds(widget, names),
           ),
           (reached: final Type type) => find.byType(type),
+          (top: final Type type) => find.byType(type),
           (lastText: final String text) => find.text(text).last,
           (series: final String name) => find.widgetWithText(SeriesTile, name),
           (nth: final int nth, of: final Type type) =>
@@ -126,6 +128,9 @@ Future<void> Function(WidgetTester) _path(List<Object> steps) =>
         }
         if (step case (reached: Type _)) {
           expect(finder, findsOneWidget);
+        } else if (step case (top: Type _)) {
+          await tester.ensureVisible(finder);
+          await tester.pumpAndSettle();
         } else if (step case (:final String typed)) {
           await tester.enterText(finder.last, typed);
           await tester.pumpAndSettle();
@@ -721,6 +726,35 @@ final List<ScreenUnderTest> _ledgerScreens = [
   ])
     _filled(name, path, ledger: fillInsights),
   _filled('insights, none', [_advice]),
+  for (final (name, path) in <(String, List<Object>)>[
+    ('home, with suggestions', [(top: InsightsCard)]),
+    ('suggestions', [_advice]),
+    ('a suggestion, its menu', [_advice, Icons.more_vert]),
+    (
+      'a suggestion, why',
+      [
+        _advice,
+        Icons.more_vert,
+        (named: ['Pourquoi cette suggestion\u00a0?', 'Why this suggestion?']),
+      ],
+    ),
+  ])
+    _filled(name, path, ledger: fillSuggestions),
+  _filled('insights, a kind on pause', [
+    _advice,
+    Icons.tune,
+  ], ledger: fillPaused),
+  _filled('suggestions, the charge of a year', [_advice], ledger: fillYearly),
+  _filled('something set aside', [
+    _advice,
+    (last: FilledButton),
+  ], ledger: fillYearly),
+  _filled('insights, charged again', [_advice], ledger: fillSavings),
+  _filled('what came of it', [
+    _advice,
+    Icons.fact_check_outlined,
+  ], ledger: fillSavings),
+  _filled('what came of it, nothing', [_advice, Icons.fact_check_outlined]),
   _newName(
     'new entry, much more than usual',
     'Marché des Capucins',
