@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:engines/engines.dart';
+import 'package:expense_manager/l10n/app_localizations.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/places.dart';
 import 'package:expense_manager/start/start.dart';
@@ -117,13 +118,16 @@ class _AccountFormState extends ConsumerState<AccountForm> with SavingForm {
   /// Only an account in Tunisia is asked about, and only there it matters.
   bool get _isAsked => _where == Place.tunisia;
 
+  /// "Me" in each language of the app: the user may change it later.
+  static final Set<String> _me = {
+    for (final locale in AppLocalizations.supportedLocales)
+      foldName(lookupAppLocalizations(locale).accountOwnerMe),
+  };
+
   /// Null when it is the user's own, also when they wrote that in words.
   String? get _ownerName {
     final typed = _owner.text.trim();
-    return typed.isEmpty ||
-            foldName(typed) == foldName(context.texts.accountOwnerMe)
-        ? null
-        : typed;
+    return typed.isEmpty || _me.contains(foldName(typed)) ? null : typed;
   }
 
   Future<String> _write() {
