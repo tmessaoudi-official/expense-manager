@@ -211,6 +211,18 @@ List<Reminder> wantedReminders(
   return found..sort();
 }
 
+/// Whether the date [about] was put off to [later] since the reminder of that
+/// [step] was due: another takes its place. It is read from the step, since an
+/// hour is another day in another country.
+bool isReplaced(Day about, {required String step, required Day? later}) =>
+    later != null &&
+    (step.startsWith(_later)
+            ? Day.parse(step.substring(_later.length))
+            : about.addDays(-int.parse(step))) <
+        later;
+
+const _later = 'later ';
+
 typedef _Slot = ({ReminderKind kind, Day about, String step, Moment at});
 
 Iterable<_Slot> _of(Reminded one, int minute) sync* {
@@ -237,7 +249,7 @@ Iterable<_Slot> _of(Reminded one, int minute) sync* {
         yield (
           kind: .due,
           about: day,
-          step: 'later $later',
+          step: '$_later$later',
           at: (day: later, minute: minute),
         );
       }

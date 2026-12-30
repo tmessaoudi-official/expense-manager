@@ -487,8 +487,8 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      more too: the system does not tell why, so this does not prove that the user never saw it. The "You may have
      missed" card lists the `missed` rows whose bill, trial or date is still open (a limit is not there: the first page
      says by itself which ones will not last), until it is settled, the user closes the card (`acknowledged_at`) or puts
-     the date off to a later day than that of the reminder. A payment is one line there, however many of its reminders
-     passed: "absent" once it was said.
+     the date off to a later day than that of the reminder: the one of that day takes its place. A payment is one line
+     there, however many of its reminders passed: "absent" once it was said, and that stays when the date is put off.
      A reminder that the phone still holds as waiting is given two hours after its time before it counts as passed.
      One that is tapped while the app is locked is `opened` once the lock is, when it is answered; each one is, when
      several were tapped.

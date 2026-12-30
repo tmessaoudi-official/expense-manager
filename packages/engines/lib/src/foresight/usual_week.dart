@@ -76,20 +76,15 @@ sealed class Week {
     ]..sort();
     // One week out of the ordinary, on each side, is not what is usual.
     final edge = weeks == mostWeeks ? 1 : 0;
+    final middle = sorted[(weeks - 1) ~/ 2] + sorted[weeks ~/ 2];
     return UsualWeek(
       weeks: weeks,
       purchases: purchases,
       low: sorted[edge],
       high: sorted[weeks - 1 - edge],
       typical: Money(
-        checkedInt(
-          divideHalfToEven(
-            BigInt.from(sorted[(weeks - 1) ~/ 2].minor) +
-                BigInt.from(sorted[weeks ~/ 2].minor),
-            BigInt.two,
-          ),
-        ),
-        currency,
+        checkedInt(divideHalfToEven(BigInt.from(middle.minor), BigInt.two)),
+        middle.currency,
       ),
     );
   }
