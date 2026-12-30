@@ -7,9 +7,10 @@ Money euros(int minor) => Money(minor, eur);
 final Day today = Day(2026, 3, 3);
 Day ahead(int days) => today.addDays(days);
 
-const learning = Learning(weeks: 0, purchases: 0);
+final learning = Learning(weeks: 0, purchases: 0, occasional: euros(0));
 
 UsualWeek usual(int typical, {int? low, int? high}) => UsualWeek(
+  occasional: euros(0),
   weeks: 8,
   purchases: 40,
   typical: euros(typical),

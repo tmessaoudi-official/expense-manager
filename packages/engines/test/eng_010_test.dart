@@ -7,12 +7,12 @@ Horizon _horizon(
   List<PocketFlow> flows, {
   int balance = 124000,
   int buffer = 0,
-  Week week = learning,
+  Week? week,
 }) => Horizon.of(
   balance: euros(balance),
   buffer: euros(buffer),
   flows: flows,
-  week: week,
+  week: week ?? learning,
   today: today,
 );
 

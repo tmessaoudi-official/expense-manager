@@ -3013,7 +3013,7 @@ abstract class AppLocalizations {
   /// Under those switches.
   ///
   /// In fr, this message translates to:
-  /// **'L’écran dit alors combien est laissé de côté, et peut les remettre.'**
+  /// **'L’écran dit alors combien est laissé de côté. Celui d’un mois ou du budget peut les remettre.'**
   String get settingsOccasionalNote;
 
   /// The month that runs, without an entry until today. One can be dated later.
@@ -6821,6 +6821,24 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Aucun compte ouvert dans cette devise ne sert aux dépenses'**
   String get pocketGone;
+
+  /// Switch of the settings.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les laisser hors des dépenses habituelles'**
+  String get settingsUsualOut;
+
+  /// Under the amount that can be converted, when it is less than what the 45 days leave because this part cannot be converted.
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} restent en Tunisie'**
+  String shortfallConvertStays(String amount);
+
+  /// Under the amount that can be converted: the reserve that the user keeps aside is not in it.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sans la réserve de {amount}'**
+  String shortfallConvertReserve(String amount);
 }
 
 class _AppLocalizationsDelegate

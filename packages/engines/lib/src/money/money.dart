@@ -46,6 +46,11 @@ final class Money implements Comparable<Money> {
   @override
   int compareTo(Money other) => minor.compareTo(_same(other).minor);
 
+  /// [part] of each [of] of it, an exact half to the even one.
+  Money share(int part, int of) => _of(
+    divideHalfToEven(BigInt.from(minor) * BigInt.from(part), BigInt.from(of)),
+  );
+
   /// [parts] equal parts that add up exactly.
   List<Money> split(int parts) => allocate(List.filled(parts, 1));
 

@@ -43,7 +43,6 @@ milestones are judged on Android, and that row closes in step 2 (`DCN-029`).
 | `OBL-001` acceptance 3: ending a series creates a proof entry | The proof ledger (`COA-002`) | The end date and last price are stored. Entries are created from them when the ledger arrives | WPK-032 |
 | `TRU-002` acceptance 7: the photos in a backup, and the offer of one without them | Kept receipt photos (`CAP-007`) | No photo exists. The size of the file is shown before it is saved | WPK-017 |
 | `TRU-003`: photos in an export, and an export that comes back; the share sheet of the iPhone, and "share" on `SCR-023` | Kept receipt photos; the import of a former app (`CAP-012`); a real iPhone | The file is saved where the user picks, on both systems. The two readings that the layout needs are tested | WPK-017 for the photos, WPK-015 for the return, WPK-056 for the share sheet |
-| `LED-013` acceptance 1: occasional expenses out of usual spending | The switch for it | Usual spending leaves them out. The mark and the switches for reports and budgets work | WPK-025 |
 | `ENG-030`: the end of the month and of the year | Its page | The result of the past months and of this one, so far | WPK-025 |
 | `SET-002`: every section of Settings | Its feature | Only the sections whose feature exists are shown | Each package adds its own |
 | `TRU-006`: erases pending captures | Capture | Everything that exists is erased. A test lists the tables and keys, so a new one cannot be forgotten | WPK-024 |

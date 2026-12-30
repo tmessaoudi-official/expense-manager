@@ -4,6 +4,7 @@ import 'package:expense_manager/backup/backups.dart';
 import 'package:expense_manager/backup/drive_backups.dart';
 import 'package:expense_manager/l10n/app_localizations.dart';
 import 'package:expense_manager/ledger/budgets.dart';
+import 'package:expense_manager/ledger/foresight.dart';
 import 'package:expense_manager/ledger/health.dart';
 import 'package:expense_manager/ledger/hidden_amounts.dart';
 import 'package:expense_manager/ledger/ledger.dart';
@@ -174,6 +175,14 @@ class SettingsScreen extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: FormTitle(texts.settingsOccasional),
+          ),
+          SwitchListTile(
+            title: Text(texts.settingsUsualOut),
+            value: ref.watch(usualLeavesOccasionalOutProvider),
+            onChanged: (isOn) => tryToSave(
+              context,
+              () => leaveOccasionalOutOfUsual(ref, isOn: isOn),
+            ),
           ),
           SwitchListTile(
             title: Text(texts.settingsOccasionalOut),

@@ -130,6 +130,10 @@ class _DaysState extends ConsumerState<_Days> {
               ),
               const SizedBox(height: 8),
               Text(context.horizonWeek(horizon.week)),
+              if (!horizon.week.occasional.isZero)
+                Text(
+                  texts.monthLeftOut(context.money(horizon.week.occasional)),
+                ),
             ],
           ),
         ),

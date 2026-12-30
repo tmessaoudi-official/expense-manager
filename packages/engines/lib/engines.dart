@@ -14,6 +14,7 @@ export 'src/foresight/horizon.dart';
 export 'src/foresight/pocket_flow.dart';
 export 'src/foresight/safe_to_spend.dart';
 export 'src/foresight/usual_week.dart';
+export 'src/foresight/year_end.dart';
 export 'src/fx/combined.dart';
 export 'src/fx/conversion.dart';
 export 'src/fx/cost.dart';
