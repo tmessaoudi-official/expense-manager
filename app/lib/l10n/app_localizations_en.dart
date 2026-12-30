@@ -3273,6 +3273,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String seriesEnds(String day) {
+    return 'Ends on $day';
+  }
+
+  @override
   String seriesEnded(String day) {
     return 'Ended on $day';
   }
@@ -3376,6 +3381,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get seriesEndKept => 'Ended';
+
+  @override
+  String get seriesEndNoMore => 'Go on after that date';
+
+  @override
+  String get seriesEndGone => 'It goes on.';
 
   @override
   String get seriesResume => 'Start again';

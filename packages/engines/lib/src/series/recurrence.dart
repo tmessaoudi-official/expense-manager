@@ -87,7 +87,8 @@ sealed class Recurrence {
 /// The day of a month that is its last, whatever its number.
 const lastDayOfMonth = -1;
 
-Day _dayIn(Month month, int day) {
+/// The [day] of a [month], or its last one when it has no such day.
+Day dayIn(Month month, int day) {
   final last = month.last;
   return day == lastDayOfMonth || day > last.day
       ? last
@@ -162,7 +163,7 @@ final class Monthly extends Recurrence {
   @override
   Iterable<Day> _from(Day anchor) sync* {
     for (var month = Month.of(anchor); ; month = month.plus(every)) {
-      final at = _dayIn(month, day);
+      final at = dayIn(month, day);
       if (at >= anchor) yield at;
     }
   }
@@ -187,7 +188,7 @@ final class Yearly extends Recurrence {
   @override
   Iterable<Day> _from(Day anchor) sync* {
     for (var year = anchor.year; ; year += every) {
-      final at = _dayIn(Month(year, month), day);
+      final at = dayIn(Month(year, month), day);
       if (at >= anchor) yield at;
     }
   }

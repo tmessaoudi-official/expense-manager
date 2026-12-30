@@ -863,7 +863,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
               ? null
               : () => openPage(context, SeriesScreen(of.id)),
         )
-      else
+      else if (!isSeriesUnread(ref))
         IconButton(
           tooltip: context.texts.seriesRepeat,
           icon: const Icon(Icons.event_repeat_outlined),

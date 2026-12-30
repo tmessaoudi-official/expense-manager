@@ -85,10 +85,14 @@ final class Settlement {
     this.toAccountId,
     this.payeeId,
     this.isIncome = false,
+    this.isHistory = false,
   });
 
   final String id;
   final Day day;
+
+  /// It was old already when it was written down.
+  final bool isHistory;
 
   /// What moved on the account, above zero.
   final Money amount;

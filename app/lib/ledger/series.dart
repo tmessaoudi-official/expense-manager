@@ -47,6 +47,13 @@ extension FollowedToday on Followed {
   /// What it costs in a year, once the trial is over.
   Money get yearly => overYear(terms.price, terms.recurrence);
 
+  /// Nothing is expected of it any more. An end that is still ahead leaves it
+  /// as it is until then.
+  bool get isOver => switch (endedOn) {
+    final end? => end <= today && next == null,
+    null => false,
+  };
+
   /// Something that can be cancelled.
   bool get isContract => switch (facts.kind) {
     .bill || .subscription => true,
@@ -191,6 +198,9 @@ Followed? seriesPaidBy(WidgetRef ref, String id) => ref
     .value
     ?.where((of) => of.dates.any((date) => date.paidBy?.id == id))
     .firstOrNull;
+
+/// Whether nobody can tell yet, or any more, what a payment settles.
+bool isSeriesUnread(WidgetRef ref) => !ref.watch(seriesProvider).hasValue;
 
 /// How often something comes back, as the form offers it (`OBL-001`
 /// acceptance 1).

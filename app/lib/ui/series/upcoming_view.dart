@@ -332,7 +332,7 @@ class SeriesTile extends ConsumerWidget {
         if (of.isAccountClosed)
           texts.seriesAccountClosed
         else if (of.endedOn case final day?)
-          texts.seriesEnded(said(day))
+          (of.isOver ? texts.seriesEnded : texts.seriesEnds)(said(day))
         else
           context.scheduleName(of.terms.recurrence),
         if (next != null) ...[

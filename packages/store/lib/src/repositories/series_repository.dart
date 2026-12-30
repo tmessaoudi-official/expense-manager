@@ -64,6 +64,9 @@ enum SeriesProblem {
   /// Such a payment is not there.
   noPayment,
 
+  /// There is nothing left to change: it was said a moment before.
+  alreadySaid,
+
   /// An undo comes after another change.
   changedSince,
 }
@@ -122,7 +125,7 @@ final class Followed {
   Iterable<DueDate> get waiting =>
       dates.where((date) => date.isOpen && date.day <= today);
 
-  NewPrice? get newPrice => engines.newPrice(dates);
+  NewPrice? get newPrice => engines.newPrice(dates, today: today);
 
   /// The last day to cancel it. Null when nobody knows, and when nothing comes.
   Day? get cancelBefore => next == null
@@ -175,6 +178,13 @@ final class Followed {
     _termsOf(next, payeeId, toleranceBp: terms.toleranceBp),
     today: today,
     keepsOpen: keepsOpen,
+    // What fell due after the account was closed was not to be paid.
+    overSince:
+        isAccountClosed &&
+            (next.accountId, next.toAccountId) !=
+                (terms.accountId, terms.toAccountId)
+        ? series.endedOn
+        : null,
   );
 }
 
@@ -228,10 +238,11 @@ typedef _Rows = Map<String, _Kept<Table, DataClass>>;
 
 /// What a change replaced: [SeriesRepository.undo] puts it back.
 final class SeriesUndo {
-  const new _(this._before, this._after, {this.entryId});
+  const new _(this._before, this._after, {required this.at, this.entryId});
 
   final _Rows _before;
   final _Rows _after;
+  final DateTime at;
 
   /// The entry that the change wrote.
   final String? entryId;
@@ -411,6 +422,10 @@ final class SeriesRepository {
   /// those of the payees and of the ways between accounts that a series has,
   /// and those that the user named.
   Future<List<Settlement>> _payments() async {
+    // Money that comes back for a purchase.
+    final paysBack =
+        'EXISTS (SELECT 1 FROM "transaction" o '
+        'WHERE o.id = b.repays_transaction_id AND ${isOutgoing('o')})';
     final rows = await _db
         .customSelect(
           'WITH agreed AS (SELECT t.payee_id, t.account_id, t.to_account_id '
@@ -419,7 +434,7 @@ final class SeriesRepository {
           'FROM series_terms WHERE deleted_at IS NULL) '
           'SELECT t.id, t.date, t.account_id, t.amount_minor AS amount, '
           't.currency, t.original_amount_minor AS original, '
-          't.original_currency, '
+          't.original_currency, t.is_history, '
           "t.fx_status = 'unconverted' AS is_waiting, t.payee_id, "
           'p.account_id AS to_id, p.amount_minor AS arrived, '
           'p.currency AS arrived_currency '
@@ -429,15 +444,16 @@ final class SeriesRepository {
           'SELECT b.id FROM "transaction" b '
           'WHERE b.payee_id IN (SELECT payee_id FROM agreed) '
           'AND b.date >= (SELECT day FROM since) '
-          'AND NOT EXISTS (SELECT 1 FROM "transaction" o '
-          'WHERE o.id = b.repays_transaction_id AND ${isOutgoing('o')}) '
+          'AND NOT $paysBack '
           'UNION ALL SELECT b.id FROM "transaction" b '
           'WHERE b.account_id IN (SELECT account_id FROM agreed '
           'WHERE to_account_id IS NOT NULL) '
           'AND b.date >= (SELECT day FROM since) '
           'AND b.transfer_peer_id IS NOT NULL AND b.amount_minor < 0 '
-          'UNION ALL SELECT o.matched_transaction_id FROM occurrence o '
-          'WHERE o.deleted_at IS NULL) '
+          'UNION ALL SELECT b.id FROM occurrence c '
+          'JOIN "transaction" b ON b.id = c.matched_transaction_id '
+          'WHERE c.deleted_at IS NULL '
+          "AND (c.decision = 'matched' OR NOT $paysBack)) "
           'ORDER BY t.date, t.created_at, t.id',
           variables: [const Variable('-$daysEarly days')],
         )
@@ -459,6 +475,7 @@ final class SeriesRepository {
                 toAccountId: to,
                 payeeId: row.read<String?>('payee_id'),
                 isIncome: to == null && !(original ?? own).isNegative,
+                isHistory: row.read<bool>('is_history'),
                 // One that waits for its rate cost nobody knows what.
                 amount: (row.read<bool>('is_waiting') ? original! : own).abs(),
                 charged: to == null
@@ -506,7 +523,7 @@ final class SeriesRepository {
     Change change, {
     Agreed? agreed,
     bool keepsOpen = true,
-  }) => _write(change, () async {
+  }) => _write(change, mayBeSame: true, () async {
     final now = await _one(id, change);
     await _writeFacts(id, _factsOf(facts, change));
     if (agreed == null) return null;
@@ -539,8 +556,7 @@ final class SeriesRepository {
   Future<SeriesUndo> keepPrice(String id, Change change) async {
     final now = await _db.transaction(() => _one(id, change));
     final (price, was) = (now.newPrice, now.agreed);
-    if (price == null) throw const SeriesRefused(SeriesProblem.noPayment);
-    final isTrial = price.on.isInTrial;
+    if (price == null) throw const SeriesRefused(SeriesProblem.alreadySaid);
     return await this.change(
       id,
       now.facts,
@@ -548,15 +564,13 @@ final class SeriesRepository {
       agreed: (
         first: was.first,
         recurrence: was.recurrence,
-        price: isTrial ? was.price : price.now,
+        price: price.now,
         accountId: was.accountId,
         toAccountId: was.toAccountId,
         payee: was.payee,
         isAmountVariable: was.isAmountVariable,
         isChargeUnknown: was.isChargeUnknown,
-        trial: isTrial
-            ? (endsOn: was.trial!.endsOn, price: price.now)
-            : was.trial,
+        trial: was.trial,
       ),
     );
   }
@@ -623,6 +637,7 @@ final class SeriesRepository {
   }) => _write(change, () async {
     final now = await _one(id, change);
     final date = now.dates.firstWhere((one) => one.day == day);
+    if (!date.isOpen) throw const SeriesRefused(SeriesProblem.alreadySaid);
     final terms = date.terms;
     final Entry entry;
     if (terms.toAccountId case final to?) {
@@ -677,6 +692,14 @@ final class SeriesRepository {
   Future<void> undo(SeriesUndo undo, Change change) => _db.transaction(
     () async {
       final now = await _kept();
+      if (undo.entryId case final id?) {
+        final entry = await (_db.select(
+          _db.transactionTable,
+        )..where((row) => row.id.equals(id))).getSingleOrNull();
+        if (entry == null || entry.updatedAt.isAfter(undo.at)) {
+          throw const SeriesRefused(SeriesProblem.changedSince);
+        }
+      }
       final touched = {
         for (final MapEntry(:key, :value) in undo._after.entries)
           if (undo._before[key]?.text != value.text) key: value,
@@ -697,12 +720,24 @@ final class SeriesRepository {
     },
   );
 
-  Future<SeriesUndo> _write(Change change, Future<String?> Function() write) =>
-      _db.transaction(() async {
-        final before = await _kept();
-        final entryId = await write();
-        return SeriesUndo._(before, await _kept(), entryId: entryId);
-      });
+  /// Does all of [write] or nothing. A change that leaves everything as it was
+  /// is refused, unless it [mayBeSame]: its undo would do nothing.
+  Future<SeriesUndo> _write(
+    Change change,
+    Future<String?> Function() write, {
+    bool mayBeSame = false,
+  }) => _db.transaction(() async {
+    final before = await _kept();
+    final entryId = await write();
+    final after = await _kept();
+    final isSame =
+        before.length == after.length &&
+        after.entries.every((it) => before[it.key]?.text == it.value.text);
+    if (isSame && !mayBeSame) {
+      throw const SeriesRefused(SeriesProblem.alreadySaid);
+    }
+    return SeriesUndo._(before, after, at: change.at, entryId: entryId);
+  });
 
   Future<_Rows> _kept() async => {
     ...await _rowsOf(_series, (row) => row.id),

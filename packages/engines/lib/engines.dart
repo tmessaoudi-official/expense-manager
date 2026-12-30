@@ -57,6 +57,7 @@ export 'src/money/currency_format.dart'
 export 'src/money/money.dart';
 export 'src/money/typed_amount.dart';
 export 'src/series/expected.dart';
+export 'src/series/paydays.dart';
 export 'src/series/recurrence.dart';
 export 'src/series/series.dart';
 export 'src/time/day.dart';

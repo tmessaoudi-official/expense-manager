@@ -30,10 +30,17 @@ Future<bool> changeSeries(
     ref.read(changeProvider),
   );
   late final SeriesUndo undo;
+  var isAgain = false;
   final isDone = await tryToSave(context, () async {
-    undo = await change(series, newChange());
+    try {
+      undo = await change(series, newChange());
+    } on SeriesRefused catch (refused) {
+      // A second touch, before the first one was seen: the undo stays.
+      if (refused.problem != .alreadySaid) rethrow;
+      isAgain = true;
+    }
   });
-  if (!isDone) return false;
+  if (!isDone || isAgain) return false;
   offerUndo(
     messenger,
     texts,

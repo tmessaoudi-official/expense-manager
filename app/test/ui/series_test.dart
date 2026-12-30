@@ -1,9 +1,12 @@
 import 'package:engines/engines.dart';
+import 'package:expense_manager/l10n/app_localizations_fr.dart';
+import 'package:expense_manager/ledger/series.dart';
 import 'package:expense_manager/ui/entry/entry_list.dart';
 import 'package:expense_manager/ui/entry/entry_screen.dart';
 import 'package:expense_manager/ui/series/series_form.dart';
 import 'package:expense_manager/ui/series/series_screen.dart';
 import 'package:expense_manager/ui/series/upcoming_view.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Split;
@@ -226,6 +229,59 @@ void main() {
       expect(due('Loyer'), findsOneWidget);
     });
 
+    testWidgets('that is swiped the other way is paid, and once', (
+      tester,
+    ) async {
+      final store = await open(tester);
+      final before = await entries(tester, store);
+      // Twice, before the ledger answered.
+      await tester.drag(due('Loyer'), const Offset(300, 0));
+      await tester.pumpAndSettle();
+      await tester.drag(due('Loyer'), const Offset(300, 0));
+      await tester.pumpAndSettle();
+      await letLedgerWork(tester);
+      await tester.pumpAndSettle();
+      final date = await dateOf(tester, store, 'Loyer', Day(2027, 1, 3));
+      expect(date.paidBy?.day, testDay);
+      expect((await entries(tester, store)).length, before.length + 1);
+      await undo(tester);
+      expect((await entries(tester, store)).length, before.length);
+    });
+
+    testWidgets('is paid and skipped without a gesture too', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final store = await open(tester);
+      Future<void> act(String label) async {
+        final node = tester.getSemantics(due('Loyer'));
+        final id = CustomSemanticsAction.getIdentifier(
+          CustomSemanticsAction(label: label),
+        );
+        expect(node.getSemanticsData().customSemanticsActionIds, contains(id));
+        tester.binding.performSemanticsAction(
+          SemanticsActionEvent(
+            type: SemanticsAction.customAction,
+            viewId: tester.view.viewId,
+            nodeId: node.id,
+            arguments: id,
+          ),
+        );
+        await tester.pumpAndSettle();
+        await letLedgerWork(tester);
+        await tester.pumpAndSettle();
+      }
+
+      final day = Day(2027, 1, 3);
+      await act('Sauter cette fois');
+      expect(
+        (await dateOf(tester, store, 'Loyer', day)).state,
+        ExpectedState.skipped,
+      );
+      await undo(tester);
+      await act('Payé');
+      expect((await dateOf(tester, store, 'Loyer', day)).paidBy, isNotNull);
+      semantics.dispose();
+    });
+
     testWidgets('that is paid opens its payment', (tester) async {
       await open(tester);
       await tapAndSettle(tester, series('Loyer'));
@@ -235,6 +291,26 @@ void main() {
       // And from there, the bill it is a payment of.
       expect(find.byTooltip('Voir toutes les dates'), findsOneWidget);
     });
+  });
+
+  testWidgets('what cannot be read is not called nothing', (tester) async {
+    await showApp(
+      tester,
+      ledger: fillSeries,
+      phone: _tall,
+      overrides: [
+        seriesProvider.overrideWith((ref) => Stream.error(StateError('gone'))),
+      ],
+    );
+    final notRead = find.text(AppLocalizationsFr().notRead);
+    expect(notRead, findsWidgets);
+    await tapAndSettle(tester, find.byIcon(Icons.event_note_outlined));
+    expect(notRead, findsOneWidget);
+    // Nor does a payment offer what it may already be.
+    await tapAndSettle(tester, find.text('Opérations'));
+    await tapAndSettle(tester, find.byType(EntryTile).first);
+    expect(find.byType(EntryScreen), findsOneWidget);
+    expect(find.byTooltip('Se répète'), findsNothing);
   });
 
   group('a new one', () {
@@ -469,6 +545,32 @@ void main() {
       expect(series('Loyer'), findsNothing);
       await undo(tester);
       expect(series('Loyer'), findsOneWidget);
+    });
+
+    testWidgets('ends later: it goes on until then, and the end can go', (
+      tester,
+    ) async {
+      final store = await open(tester);
+      final id = (await one(tester, store, 'Loyer')).id;
+      await readLedger(
+        tester,
+        store.series.end(id, Day(2027, 2, 3), testChange()),
+      );
+      await tester.pumpAndSettle();
+      await tapAndSettle(tester, series('Loyer'));
+      expect(says('Se termine le 3 févr. 2027'), findsOneWidget);
+      expect(find.text('Reprendre'), findsNothing);
+      await tapAndSettle(tester, find.byTooltip('Modifier'));
+      await save(tester);
+      expect(
+        (await one(tester, store, 'Loyer')).endedOn,
+        Day(2027, 2, 3),
+        reason: 'the form leaves the end',
+      );
+      await tapAndSettle(tester, find.text('Continuer après cette date'));
+      expect((await one(tester, store, 'Loyer')).endedOn, isNull);
+      await undo(tester);
+      expect((await one(tester, store, 'Loyer')).endedOn, Day(2027, 2, 3));
     });
 
     testWidgets('that the user means to cancel says when', (tester) async {

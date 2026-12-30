@@ -91,6 +91,7 @@ TermsChange _changeTerms(
 );
 
 void main() {
+  Day d(String day) => Day.parse(day);
   final sep = Day(2026, 9, 5);
   final oct = Day(2026, 10, 5);
   final nov = Day(2026, 11, 5);
@@ -229,6 +230,55 @@ void main() {
       );
     });
 
+    test('a date that is of no use any more goes with its payment', () {
+      final series = _series(
+        [_terms(nov)],
+        said: {
+          d('2026-11-28'): const SettledBefore('gone'),
+          d('2026-12-02'): const PaidBy('gone too'),
+          d('2026-12-05'): const PaidBy('and this one'),
+          d('2027-04-05'): const PaidBy('far'),
+        },
+      );
+      expect(_told(series, const [], today, until: d('2027-04-20')), [
+        '2026-11-05 missed',
+        '2026-12-05 upcoming',
+        '2027-01-05 upcoming',
+        '2027-02-05 upcoming',
+        '2027-03-05 upcoming',
+        '2027-04-05 upcoming',
+      ]);
+      // Nor when it was free, or after the end.
+      expect(
+        _told(
+          _series(
+            [_terms(oct, trial: (nov, 0))],
+            said: {
+              nov: const SettledBefore('gone'),
+              d('2027-01-05'): const PaidBy('gone too'),
+            },
+            endedOn: d('2026-12-20'),
+          ),
+          const [],
+          today,
+        ),
+        ['2026-12-05 upcoming'],
+      );
+      // Nor does it take another one.
+      expect(
+        _told(
+          _series(
+            [_terms(d('2027-01-05'))],
+            said: {d('2026-11-19'): const SettledBefore('gone')},
+          ),
+          [_paid('b', d('2026-11-19'))],
+          today,
+          until: d('2027-01-05'),
+        ),
+        ['2027-01-05 upcoming'],
+      );
+    });
+
     test('a date stays when the terms do not give it any more', () {
       final series = _series(
         [_terms(nov, anchor: nov.addDays(1), day: 6)],
@@ -293,7 +343,10 @@ void main() {
     final dec = Day(2026, 12, 5);
     final agreed = [_paid('a', sep, minor: 1349), _paid('b', oct, minor: 1349)];
     NewPrice? told(List<Terms> terms, Iterable<Settlement> payments) =>
-        newPrice(follow([_series(terms)], payments, today: dec)['series']!);
+        newPrice(
+          follow([_series(terms)], payments, today: dec)['series']!,
+          today: dec,
+        );
 
     test('is told once a payment came at the agreed one', () {
       final risen = _paid('c', nov, minor: 1599);
@@ -304,6 +357,26 @@ void main() {
       expect(price.changeBp, 1853);
       expect(told([_terms(nov, price: 1349)], [risen]), isNull);
       expect(told([_terms(sep, price: 1349)], agreed), isNull);
+    });
+
+    test('is judged by the next date to pay, not by one that is skipped', () {
+      NewPrice? on(Map<Day, Said> said, List<Terms> terms, String today) =>
+          newPrice(
+            follow(
+              [_series(terms, said: said)],
+              [_paid('a', oct, minor: 1349), _paid('b', nov, minor: 1599)],
+              today: d(today),
+            )['series']!,
+            today: d(today),
+          );
+      final skipped = {d('2026-12-05'): const Skipped()};
+      final before = [_terms(oct, price: 1349)];
+      final kept = [...before, _terms(d('2027-01-05'), price: 1599)];
+      expect(on(skipped, before, '2026-11-20')?.now, _euros(1599));
+      expect(on(skipped, kept, '2026-11-20'), isNull);
+      expect(on(skipped, kept, '2026-12-10'), isNull);
+      // The one of December is still to be paid, at the old price.
+      expect(on(const {}, kept, '2026-12-10')?.now, _euros(1599));
     });
 
     test('is not told once it is kept, nor before it comes', () {
@@ -352,7 +425,7 @@ void main() {
       ]);
       final paid = [_paid('a', Day(2025, 11, 5)), _paid('b', nov, minor: 9000)];
       final dates = follow([series], paid, today: today)['series']!;
-      expect(newPrice(dates)!.now, _euros(9000));
+      expect(newPrice(dates, today: today)!.now, _euros(9000));
       expect(firstOpen(dates, today: today)!.day, Day(2027, 11, 5));
     });
 
@@ -360,9 +433,22 @@ void main() {
       final terms = [_terms(sep, price: 999, trial: (oct, 500))];
       final trial = [_paid('a', sep, minor: 500), _paid('b', oct, minor: 600)];
       expect(told(terms, trial), isNull);
-      // While it lasts, it is.
-      final long = [_terms(sep, price: 999, trial: (dec, 500))];
-      expect(told(long, trial)!.before, _euros(500));
+      // Nor when the next date is in one that was agreed later.
+      final again = [
+        _terms(sep, price: 1349),
+        _terms(d('2027-01-05'), price: 1349, trial: (d('2027-02-05'), 100)),
+      ];
+      final risen = [
+        _paid('a', sep, minor: 1349),
+        _paid('b', oct, minor: 1349),
+        _paid('c', nov, minor: 1349),
+        _paid('d', dec, minor: 1599),
+      ];
+      expect(told(again, risen), isNull);
+      expect(told(again.take(1).toList(), risen), isNotNull);
+      // Nor while it lasts: it says nothing of what a year costs.
+      final long = [_terms(sep, price: 999, trial: (Day(2027, 3, 1), 500))];
+      expect(told(long, trial), isNull);
     });
 
     test('is not looked for once nothing comes any more', () {
@@ -370,7 +456,7 @@ void main() {
       final ended = _series([_terms(sep, price: 1349)], endedOn: nov);
       final dates = follow([ended], risen, today: dec)['series']!;
       expect(dates.last.paidBy, isNotNull);
-      expect(newPrice(dates), isNull);
+      expect(newPrice(dates, today: dec), isNull);
     });
 
     test('is not told in another currency, nor for what one puts aside', () {
@@ -391,7 +477,7 @@ void main() {
       final savings = [_terms(sep, price: 1349, to: 'savings')];
       final dates = follow([_series(savings)], aside, today: dec)['series']!;
       expect(dates[2].paidBy, isNotNull);
-      expect(newPrice(dates), isNull);
+      expect(newPrice(dates, today: dec), isNull);
       // What was charged is not known in dollars: nothing is said of it.
       final abroad = Terms(
         from: sep,
@@ -443,7 +529,7 @@ void main() {
       ];
       final dates = follow([wage], came, today: dec)['wage']!;
       expect(dates[2].paidBy, isNotNull);
-      expect(newPrice(dates), isNull);
+      expect(newPrice(dates, today: dec), isNull);
     });
 
     test('is not what the rate changed, which has its own figure', () {
@@ -470,13 +556,13 @@ void main() {
       List<DueDate> dates(List<Settlement> payments) =>
           follow([series], payments, today: dec)['series']!;
       final same = dates([paid('a', sep, 920), paid('b', nov, 945)]);
-      expect(newPrice(same), isNull);
+      expect(newPrice(same, today: dec), isNull);
       expect(
         [for (final one in same.take(3)) rateEffectBp(one, same)],
         [null, null, 272],
       );
       final risen = dates([paid('a', sep, 920), paid('b', oct, 1134, 1200)]);
-      expect(newPrice(risen)!.changeBp, 2000);
+      expect(newPrice(risen, today: dec)!.changeBp, 2000);
       expect(rateEffectBp(risen[1], risen), 272);
     });
   });
@@ -554,6 +640,120 @@ void main() {
       final gone = change(keepsOpen: false);
       expect(gone.dropped, [nov, Day(2026, 12, 5)]);
       expect(_series(gone.terms).days(until: later), [sep, oct, later]);
+    });
+
+    test('correct a price that was announced for later', () {
+      final series = _series([
+        _terms(d('2027-01-05'), price: 100000),
+        _terms(d('2027-03-05'), price: 110000),
+        _terms(d('2027-07-05'), price: 110000, account: 'joint'),
+      ]);
+      final day = d('2026-12-30');
+      final all = dates(series, const [], day);
+      List<String> change(String from, int price) => told(
+        _changeTerms(
+          all,
+          _terms(d(from), price: price),
+          today: day,
+          keepsOpen: true,
+        ),
+      );
+      const every = 'FREQ=MONTHLY;BYMONTHDAY=5';
+      // The one the user types wins on its day, and later where the price of
+      // before was only said again.
+      expect(change('2027-03-05', 115000), [
+        '2027-01-05, first 2027-01-05: 100000 bank $every',
+        '2027-03-05, first 2027-03-05: 115000 bank $every',
+        '2027-07-05, first 2027-07-05: 115000 joint $every',
+      ]);
+      expect(change('2027-05-05', 120000), [
+        '2027-01-05, first 2027-01-05: 100000 bank $every',
+        '2027-03-05, first 2027-03-05: 110000 bank $every',
+        '2027-05-05, first 2027-05-05: 120000 bank $every',
+        '2027-07-05, first 2027-07-05: 120000 joint $every',
+      ]);
+    });
+
+    test('begin on days of their own, whatever was announced', () {
+      final day = d('2026-12-30');
+      final all = dates(
+        _series([
+          _terms(d('2027-01-05'), price: 1000),
+          _terms(d('2027-03-05'), price: 1100),
+          _terms(d('2027-07-05'), price: 1200),
+        ]),
+        const [],
+        day,
+      );
+      const every = 'FREQ=YEARLY;BYMONTH=1;BYMONTHDAY=5';
+      expect(
+        told(
+          _changeTerms(
+            all,
+            _terms(
+              d('2027-01-05'),
+              price: 1000,
+              recurrence: const Yearly(month: 1, day: 5),
+            ),
+            today: day,
+            keepsOpen: true,
+          ),
+        ),
+        [
+          '2027-01-05, first 2027-01-05: 1000 bank $every',
+          '2028-01-05, first 2028-01-05: 1200 bank $every',
+        ],
+      );
+    });
+
+    test('expect nothing of the days it was over', () {
+      final series = _series([
+        _terms(d('2026-09-05')),
+      ], endedOn: d('2026-10-10'));
+      final day = d('2026-12-30');
+      final all = dates(series, [
+        _paid('a', d('2026-09-05')),
+        _paid('b', d('2026-10-05')),
+      ], day);
+      final change = changeTerms(
+        series,
+        all,
+        _terms(d('2027-01-05'), account: 'joint'),
+        today: day,
+        keepsOpen: true,
+        overSince: d('2026-10-10'),
+      );
+      expect(change.dropped, isEmpty);
+      expect(told(change), [
+        '2026-09-05, first 2026-09-05: 8000 bank FREQ=MONTHLY;BYMONTHDAY=5',
+        '2026-10-11, first 2027-01-05: 8000 joint FREQ=MONTHLY;BYMONTHDAY=5',
+      ]);
+      // What was paid after it, or skipped, stays so.
+      final late = _series(
+        [_terms(d('2026-09-05'))],
+        endedOn: d('2026-10-10'),
+        said: {nov: const PaidBy('c'), d('2027-01-05'): const Skipped()},
+      );
+      final after = changeTerms(
+        late,
+        dates(late, [
+          _paid('a', d('2026-09-05')),
+          _paid('b', d('2026-10-05')),
+          _paid('c', nov),
+        ], day),
+        _terms(d('2027-01-05'), account: 'joint'),
+        today: day,
+        keepsOpen: true,
+        overSince: d('2026-10-10'),
+      );
+      expect(told(after).last, startsWith('2026-11-06, first 2027-01-05'));
+      expect(after.skips, isEmpty);
+      expect(_series(change.terms).days(until: d('2027-02-20')), [
+        for (final one in [
+          '2026-09-05', '2026-10-05', '2027-01-05', '2027-02-05', //
+        ])
+          d(one),
+      ]);
     });
 
     test('keep a price that was announced for later', () {
@@ -774,6 +974,15 @@ void main() {
         ),
         ['2026-10-05 missed', '2026-11-05 missed'],
       );
+    });
+
+    test('leave what the user named', () {
+      final series = _series([_terms(nov)], said: {nov: const PaidBy('gone')});
+      final kept = matchesToKeep(
+        follow([series], [_paid('b', nov)], today: today),
+        from: nov,
+      );
+      expect(kept, isEmpty);
     });
 
     for (var seed = 1; seed <= 200; seed++) {

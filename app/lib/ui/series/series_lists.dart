@@ -35,7 +35,16 @@ class DueSoonTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final texts = context.texts;
-    final all = ref.watch(seriesProvider).value ?? const <Followed>[];
+    final read = ref.watch(seriesProvider);
+    if (read.hasError) {
+      return LedgerTile(
+        leading: const Icon(Icons.event_outlined),
+        title: texts.homeSoon(soonDays),
+        subtitle: texts.notRead,
+        onTap: null,
+      );
+    }
+    final all = read.value ?? const <Followed>[];
     final accounts =
         ref.watch(accountsProvider).value ?? const <AccountBalance>[];
     final paysHere = all.any(

@@ -30,7 +30,12 @@ final class BudgetCalendar implements Periods {
 
   @override
   Period holding(Day day) {
-    final period = on(day).holding(day);
+    var period = on(day).holding(day);
+    // The payday it began on can have moved since.
+    final since = changes.where((one) => one.from <= day).lastOrNull?.from;
+    if (since != null && since > period.first) {
+      period = Period(since, period.last);
+    }
     return switch (nextAfter(day)) {
       (:final from, cycle: _) when from <= period.last => Period(
         period.first,
@@ -90,9 +95,13 @@ final class BudgetCalendar implements Periods {
   int get hashCode => Object.hash(first, Object.hashAll(changes));
 }
 
-/// Seven of the 365 days of a year, twelve months in it.
-final BigInt _weekOfMonth = BigInt.from(7 * 12);
-final BigInt _year = BigInt.from(365);
+/// What a period of a kind is of a year: a twelfth, or its weeks of the 365
+/// days.
+({BigInt of, BigInt parts}) _shareOf(BudgetCycle cycle) =>
+    switch (cycle.weeks) {
+      final weeks? => (of: BigInt.from(7 * weeks), parts: BigInt.from(365)),
+      null => (of: BigInt.one, parts: BigInt.from(12)),
+    };
 
 /// What an [amount] for each period of one kind is for each one of another, in
 /// proportion: 400 a month are 92 a week. In whole units, unless none is left.
@@ -101,10 +110,9 @@ Money inProportion(
   required BudgetCycle from,
   required BudgetCycle to,
 }) {
-  if (from.isWeekly == to.isWeekly) return amount;
-  final (times, by) = to.isWeekly
-      ? (_weekOfMonth, _year)
-      : (_year, _weekOfMonth);
+  if (from.weeks == to.weeks) return amount;
+  final (was, becomes) = (_shareOf(from), _shareOf(to));
+  final (times, by) = (becomes.of * was.parts, becomes.parts * was.of);
   final scaled = BigInt.from(amount.minor) * times;
   final unit = powerOfTen(amount.currency.storageExponent);
   final whole = divideHalfToEven(scaled, by * unit) * unit;
