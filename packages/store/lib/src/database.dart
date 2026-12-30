@@ -54,11 +54,11 @@ class StoreDatabase extends _$StoreDatabase {
   new(super.e);
 
   /// The same number, for whoever needs it before a database is open.
-  static const newestVersion = 11;
+  static const newestVersion = 12;
 
   /// Raised with every change of a table; `tool/check_store.dart` holds that.
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 12;
 
   /// What brings version `n` to version `n + 1`, by `n`.
   ///
@@ -422,6 +422,12 @@ class StoreDatabase extends _$StoreDatabase {
         'INTEGER NULL, "acknowledged_at" INTEGER NULL, PRIMARY KEY ("id"), '
         'UNIQUE ("notification_kind", "target_type", "target_id", '
         '"about_on", "step")) STRICT',
+      );
+    },
+    11: (_) async {
+      await customStatement(
+        'ALTER TABLE "series" ADD COLUMN "is_income_guaranteed" INTEGER NOT '
+        'NULL DEFAULT 1 CHECK ("is_income_guaranteed" IN (0, 1))',
       );
     },
   };

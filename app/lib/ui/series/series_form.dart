@@ -256,6 +256,7 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
     plannedEndOn: widget.of?.facts.plannedEndOn,
     isReminderOn: _reminds,
     leadDays: _leadDays,
+    isCountedOn: true,
   );
 
   Agreed _agreed(Day first, Recurrence recurrence, Currency currency) => (

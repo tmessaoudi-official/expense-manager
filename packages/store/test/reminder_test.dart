@@ -99,6 +99,7 @@ void main() {
       plannedEndOn: plannedEndOn,
       isReminderOn: true,
       leadDays: 3,
+      isCountedOn: true,
     ),
     agreed(day, payee: payee, trial: trial),
     change(),

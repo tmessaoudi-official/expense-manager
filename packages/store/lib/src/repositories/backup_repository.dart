@@ -511,10 +511,20 @@ final class BackupRepository {
     // A new table, and an import that may be missing from a row.
     9: _asItWas,
     10: _fromTen,
+    11: _fromEleven,
   };
 
   static _Step _asItWas(LedgerRows _) =>
       (row: (_, row) => row, isWhole: () => true);
+
+  /// Every income was one to count on.
+  static _Step _fromEleven(LedgerRows _) => (
+    row: (table, row) => switch (table) {
+      'series' => {...row, 'is_income_guaranteed': 1},
+      _ => row,
+    },
+    isWhole: () => true,
+  );
 
   /// Nothing was announced. What the user pays by hand is from now on.
   static _Step _fromTen(LedgerRows _) => (

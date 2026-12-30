@@ -28,6 +28,9 @@ typedef SeriesFacts = ({
   /// hand.
   bool isReminderOn,
   int leadDays,
+
+  /// Whether what can be spent waits for this income.
+  bool isCountedOn,
 });
 
 /// Until when a trial lasts, and what it costs.
@@ -398,6 +401,7 @@ final class SeriesRepository {
         plannedEndOn: row.plannedEndOn,
         isReminderOn: row.isReminderOn,
         leadDays: row.reminderLeadDays,
+        isCountedOn: row.isIncomeGuaranteed,
       ),
       series: series,
       dates: dates,
@@ -816,6 +820,7 @@ final class SeriesRepository {
       plannedEndOn: Value(facts.plannedEndOn),
       isReminderOn: Value(facts.isReminderOn),
       reminderLeadDays: Value(facts.leadDays),
+      isIncomeGuaranteed: Value(facts.isCountedOn),
       updatedAt: Value(change.at),
     );
   }

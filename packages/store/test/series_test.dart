@@ -67,6 +67,7 @@ const SeriesFacts _bill = (
   plannedEndOn: null,
   isReminderOn: true,
   leadDays: 3,
+  isCountedOn: true,
 );
 
 SeriesFacts _of(SeriesKind kind) => (
@@ -79,6 +80,7 @@ SeriesFacts _of(SeriesKind kind) => (
   plannedEndOn: null,
   isReminderOn: true,
   leadDays: 3,
+  isCountedOn: true,
 );
 
 Agreed _agreed(
@@ -485,6 +487,7 @@ void main() {
           plannedEndOn: null,
           isReminderOn: true,
           leadDays: 3,
+          isCountedOn: true,
         ),
       );
       final undo = await _store.series.pay(
@@ -917,6 +920,7 @@ void main() {
         plannedEndOn: null,
         isReminderOn: true,
         leadDays: 3,
+        isCountedOn: true,
       ),
     );
     expect((await _one(id)).cancelBefore, Day(2027, 8, 2));
@@ -948,6 +952,7 @@ void main() {
         plannedEndOn: null,
         isReminderOn: true,
         leadDays: 3,
+        isCountedOn: true,
       ),
     );
     final payees = {

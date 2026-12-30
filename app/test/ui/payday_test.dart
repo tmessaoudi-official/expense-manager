@@ -43,6 +43,7 @@ void main() {
         plannedEndOn: null,
         isReminderOn: true,
         leadDays: 3,
+        isCountedOn: true,
       ),
       (
         first: first,

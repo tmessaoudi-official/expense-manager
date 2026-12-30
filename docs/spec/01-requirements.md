@@ -803,7 +803,8 @@ later are at feature level: a title, a phase and a short description.
      next opening or background refresh on iPhone.
   3. A reminder whose time has passed, that the user did not open and that is no longer in the notification tray,
      appears in "You may have missed" while its bill, trial or date is still open. The card says the reminder may
-     have been missed, never that it was. It goes when the item is settled or put off, or the user closes the card.
+     have been missed, never that it was. It goes when the item is settled, when it is put off
+     before it was said to be absent, or when the user closes the card.
   4. Amounts are hidden in reminder text unless the user turned them on.
   5. Without notification permission the app shows the same items in an in-app list and says reminders are off.
 - **Source:** research 03 §4.2, 06 risk R7
@@ -883,7 +884,7 @@ later are at feature level: a title, a phase and a short description.
 ### FOR-002 — The horizon: the next 45 days with the low point marked
 - **Phase:** MVP-1
 - **Depends:** FOR-001
-- **Data:** `HorizonCache`, `Occurrence`
+- **Data:** `Occurrence`, `PocketSetting.buffer_minor`
 - **Android:** Under safe-to-spend, a chart of the pocket's expected balance for 45 days, with the lowest point
   and its date marked, and the bills and income that shape it.
 - **iOS:** Same
@@ -891,13 +892,13 @@ later are at feature level: a title, a phase and a short description.
   1. Every test vector of `ENG-010` passes.
   2. Touching a day lists what is due that day.
   3. The chart has a text alternative: "Lowest point: 260 € on 11 March, after rent and before salary."
-  4. The chart draws from the cache at once and refreshes after any change to the ledger.
+  4. The chart refreshes after any change to the ledger.
 - **Source:** research 04 §3, 08 §1
 
 ### FOR-003 — Typical range, and honesty while learning
 - **Phase:** MVP-1
 - **Depends:** FOR-002
-- **Data:** `HorizonCache.low_minor`, `HorizonCache.high_minor`
+- **Data:** `Transaction`
 - **Android:** Once there is enough history, the horizon shows a band for the user's typical spending. Before
   that it shows bills only and says so.
 - **iOS:** Same
@@ -911,7 +912,7 @@ later are at feature level: a title, a phase and a short description.
 ### FOR-004 — Shortfall warning
 - **Phase:** MVP-1
 - **Depends:** FOR-002, OBL-003
-- **Data:** `HorizonCache`, `ScheduledNotification`
+- **Data:** `Occurrence`, `ScheduledNotification`
 - **Android:** When a pocket is expected to go below zero within 10 days, the app sends one notification and
   shows what causes it and what can be done.
 - **iOS:** Same
@@ -938,7 +939,7 @@ later are at feature level: a title, a phase and a short description.
 ### FOR-007 — The end of the month and of the year
 - **Phase:** MVP-1
 - **Depends:** FOR-002, FOR-006, BUD-001
-- **Data:** `HorizonCache`, `Series`, `BudgetLine`
+- **Data:** `Occurrence`, `Series`, `BudgetLine`
 - **Android:** What may be left on the last day of the month, and what the year may end with: at the usual pace, and if
   the budgets are kept.
 - **iOS:** Same
@@ -1043,7 +1044,7 @@ later are at feature level: a title, a phase and a short description.
 ### ASK-001 — Can I afford it?
 - **Phase:** MVP-1
 - **Depends:** FOR-002
-- **Data:** `HorizonCache`, `Series`
+- **Data:** `Occurrence`, `Series`
 - **Android:** The user types an amount, a currency and a date. The app shows the consequences: the new
   safe-to-spend, the new low point, and whether any pocket goes short.
 - **iOS:** Same

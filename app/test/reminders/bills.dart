@@ -44,6 +44,7 @@ Future<String> remindedBill(
       plannedEndOn: plannedEndOn,
       isReminderOn: true,
       leadDays: 3,
+      isCountedOn: true,
     ),
     (
       first: first,

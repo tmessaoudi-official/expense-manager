@@ -135,8 +135,8 @@ An entry that breaks an invariant is refused with everything that came with it. 
 makes an identifier: each write is given a `Change`, the instant, the user's day and a source of UUIDv7.
 
 **What the screens watch.** A screen listens to queries, and a saved change refreshes what depends on it.
-Safe-to-spend and the horizon are recomputed off the main thread, with `HorizonCache` drawn at once on the next start
-(`NFR-001`).
+Safe-to-spend and the horizon are recomputed from the ledger at each reading, and kept nowhere: with 50 000 entries that
+takes a fraction of a second (`NFR-001`), and no figure can be older than the ledger.
 
 ## 5. The database and its key
 
@@ -461,8 +461,8 @@ A backup that goes to Google Drive has one more field in that line, `"file"`: 16
    later version.
 5. **Tables inside:** every synced table; plus `Setting`, `CaptureTemplate` rows made by the user, and `FxRate`,
    because transactions point to its rows. Each key of `Setting` says whether it travels: an entry half typed and the
-   result of the last look at the ledger stay. **Left out:** `ScheduledNotification`, `PendingCapture`, `AskHistory`,
-   `HorizonCache` and the shipped reference tables, which are rebuilt or belong to one phone. The
+   result of the last look at the ledger stay. **Left out:** `ScheduledNotification`, `PendingCapture`, `AskHistory`
+   and the shipped reference tables, which are rebuilt or belong to one phone. The
    lock is never in it: it belongs to the phone. After a restore on another phone it is off, and the app offers to set
    one; a phone that has one keeps it. A test lists the tables of the schema and fails when one is named in neither list.
 6. The photos are opened on export and sealed again under the new phone's key on restore. Restored without photos, a

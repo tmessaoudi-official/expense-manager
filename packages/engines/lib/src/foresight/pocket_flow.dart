@@ -24,6 +24,7 @@ final class PocketFlow {
     required this.amount,
     this.isEstimate = false,
     this.date,
+    this.entryId,
   });
 
   final FlowKind kind;
@@ -36,19 +37,36 @@ final class PocketFlow {
   /// The price varies, or was converted.
   final bool isEstimate;
 
-  /// Where it comes from. Null for one that is only tried.
+  /// Where it comes from: a date of a series, or an entry that is dated in the
+  /// days to come. Neither for one that is only tried.
   final DueDate? date;
+  final String? entryId;
 }
 
-/// What a planned date does to the pockets, by the code of their currency.
-/// [codeOf] tells the currency of an account whose money can be spent, and null
-/// for another: a move between two accounts of a pocket changes nothing of it.
-/// [convert] gives the worth of a price at the reference rate, or null. The
-/// dates of a series are all of them, the oldest first.
+/// An entry that the user dated after today, with what it moves on its account:
+/// null while no rate is known. The other account is the one at the other end
+/// of a transfer.
+typedef Dated = ({
+  String id,
+  Day day,
+  String accountId,
+  String? other,
+  Money? amount,
+  bool isOut,
+  bool isIncome,
+});
+
+/// What the planned dates do to the pockets, by the code of their currency, and
+/// what the entries that are [ahead] do. [codeOf] tells the currency of an
+/// account whose money can be spent, and null for another: a move between two
+/// accounts of a pocket changes nothing of it. [convert] gives the worth of a
+/// price at the reference rate, or null. The dates of a series are all of them,
+/// the oldest first.
 Map<String, List<PocketFlow>> pocketFlows(
   Iterable<({List<DueDate> dates, bool isSure})> all, {
   required String? Function(String accountId) codeOf,
   required Money? Function(Money price, String code) convert,
+  Iterable<Dated> ahead = const [],
 }) {
   final flows = <String, List<PocketFlow>>{};
   for (final (:dates, :isSure) in all) {
@@ -93,6 +111,23 @@ Map<String, List<PocketFlow>> pocketFlows(
       }
       if (other != null) add(other, .moveIn);
     }
+  }
+  for (final one in ahead) {
+    final code = codeOf(one.accountId);
+    if (code == null) continue;
+    if (one.other case final other? when codeOf(other) == code) continue;
+    (flows[code] ??= []).add(
+      PocketFlow(
+        kind: one.isOut
+            ? .out
+            : one.isIncome
+            ? .sureIncome
+            : .moveIn,
+        day: one.day,
+        amount: one.amount?.abs(),
+        entryId: one.id,
+      ),
+    );
   }
   for (final one in flows.values) {
     one.sort((a, b) => a.day.compareTo(b.day));

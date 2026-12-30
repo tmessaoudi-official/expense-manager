@@ -48,7 +48,8 @@ final class AccountState {
   final bool isOnBudget;
   final bool isArchived;
 
-  bool get _isSpendable =>
+  /// Whether its money is counted in what can be spent.
+  bool get isSpendable =>
       isOnBudget &&
       type != AccountType.loan &&
       convertibility != Convertibility.blocked;
@@ -91,7 +92,7 @@ List<Pocket> pocketsOf(Iterable<AccountState> accounts) {
       Pocket._(
         total: _sum(held),
         spendable: _sum(
-          held.where((account) => account._isSpendable),
+          held.where((account) => account.isSpendable),
           held.first.balance.currency,
         ),
         hasLocalOnly: held.any(_staysThere),

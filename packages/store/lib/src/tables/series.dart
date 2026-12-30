@@ -46,6 +46,11 @@ class SeriesTable extends SyncedTable {
   IntColumn get reminderLeadDays => integer()
       .check(reminderLeadDays.isBiggerOrEqualValue(0))
       .withDefault(const Constant(3))();
+
+  /// Whether the user counts on an income. The default is for the ledgers that
+  /// did not ask.
+  BoolColumn get isIncomeGuaranteed =>
+      boolean().withDefault(const Constant(true))();
 }
 
 /// The terms of a series from a day on, until a newer row.

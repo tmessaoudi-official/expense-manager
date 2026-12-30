@@ -1,0 +1,371 @@
+import 'package:drift/native.dart';
+import 'package:engines/engines.dart' hide Series;
+import 'package:store/src/database.dart';
+import 'package:store/store.dart';
+import 'package:test/test.dart';
+
+import 'ledger.dart';
+
+final Currency _eur = Currency.of('EUR');
+final Currency _tnd = Currency.of('TND');
+Money _euros(int minor) => Money(minor, _eur);
+
+/// What is ahead, as the ledger tells it (`FOR-001`, `FOR-002`). Today is
+/// Tuesday 22 December 2026.
+void main() {
+  late StoreDatabase db;
+  late Store store;
+  late String bank;
+  var minute = 0;
+  Change change() => changeAt(++minute);
+  Day on(int days) => today.addDays(days);
+
+  Future<String> account(
+    Money opening, {
+    String name = 'Banque',
+    AccountType type = .current,
+    bool isOnBudget = true,
+  }) => store.accounts.save(
+    Account(
+      name: name,
+      type: type,
+      country: 'FR',
+      opening: opening,
+      openingDay: Day(2026, 1, 1),
+      isOnBudget: isOnBudget,
+    ),
+    change(),
+  );
+
+  Future<String> pay(
+    int days,
+    Money amount, {
+    String? from,
+    String? payee,
+    bool isOccasional = false,
+  }) async => (await store.entries.save([
+    Payment(
+      accountId: from ?? bank,
+      day: on(days),
+      amount: amount,
+      splits: [Split(amount: amount)],
+      payee: payee,
+      isOccasional: isOccasional,
+    ),
+  ], change())).single;
+
+  Future<String> plan(
+    int days,
+    Money price, {
+    SeriesKind kind = .bill,
+    String? payee = 'Énergie',
+    String? from,
+    String? to,
+    bool isCountedOn = true,
+  }) async => (await store.series.create(
+    (
+      kind: kind,
+      name: null,
+      categoryId: null,
+      isAutopay: true,
+      noticeDays: null,
+      commitmentEndsOn: null,
+      plannedEndOn: null,
+      isReminderOn: true,
+      leadDays: 3,
+      isCountedOn: isCountedOn,
+    ),
+    (
+      first: on(days),
+      recurrence: Yearly(month: on(days).month, day: on(days).day),
+      price: price,
+      accountId: from ?? bank,
+      toAccountId: to,
+      payee: to == null ? payee : null,
+      isAmountVariable: false,
+      isChargeUnknown: false,
+      trial: null,
+    ),
+    change(),
+  )).id;
+
+  Future<PocketAhead> pocket([Currency? currency]) async =>
+      (await store.foresight.on(today)).singleWhere(
+        (one) => one.safe.balance.currency.code == (currency ?? _eur).code,
+      );
+
+  setUp(() async {
+    db = StoreDatabase(NativeDatabase.memory());
+    store = Store(db);
+    addTearDown(store.close);
+    minute = 0;
+    await store.identity.createOwner(owner, change());
+    bank = await account(_euros(100000));
+  });
+
+  test('no account, no pocket', () async {
+    await store.accounts.archive(bank, change());
+    expect(await store.foresight.on(today), isEmpty);
+  });
+
+  test('bills until the next income are taken off, by hand', () async {
+    await plan(4, _euros(60000));
+    await plan(12, _euros(5000), payee: 'Eau');
+    await plan(10, _euros(200000), kind: .income, payee: 'Employeur');
+    final (:safe, :horizon) = await pocket();
+    // 1000 - 600. The other one is after the income.
+    expect(safe.safe, _euros(40000));
+    expect((safe.days, safe.perDay), (10, _euros(4000)));
+    expect(safe.taken.single.date?.price, _euros(60000));
+    expect(horizon.week, isA<Learning>());
+    expect(horizon.lowPoint.day, on(4));
+    expect(horizon.lowPoint.expected, _euros(40000));
+    expect(horizon.days.last.expected, _euros(235000));
+  });
+
+  test('an income nobody counts on is told, and changes nothing', () async {
+    await plan(
+      10,
+      _euros(200000),
+      kind: .income,
+      payee: 'Employeur',
+      isCountedOn: false,
+    );
+    final (:safe, :horizon) = await pocket();
+    expect((safe.income, safe.days), (null, 30));
+    expect(horizon.days.last.expected, _euros(100000));
+    expect(horizon.flows.single.kind, FlowKind.otherIncome);
+  });
+
+  test('what was paid is not taken off again', () async {
+    final id = await plan(2, _euros(60000));
+    await store.series.pay(id, on(2), on: today, change: change());
+    final (:safe, horizon: _) = await pocket();
+    expect((safe.balance, safe.safe), (_euros(40000), _euros(40000)));
+    // It was planned: it is not a purchase of today.
+    expect(safe.leftToday, safe.perDay);
+  });
+
+  test('a purchase of today is off the money of today', () async {
+    await pay(0, _euros(-1000));
+    await pay(0, _euros(-500), isOccasional: true);
+    final (:safe, horizon: _) = await pocket();
+    // 1000 for 30 days, and 15 are gone.
+    expect(safe.perDay, _euros(3333));
+    expect(safe.leftToday, _euros(1833));
+  });
+
+  test('what is put aside is not counted', () async {
+    final said = <Money>[];
+    final watched = store.foresight
+        .watch(today)
+        .listen((all) => said.add(all.single.safe.safe));
+    addTearDown(watched.cancel);
+    await pumpEventQueue();
+    await store.foresight.keepAside(_euros(30000), change());
+    await pumpEventQueue();
+    expect(said, [_euros(100000), _euros(70000)]);
+    expect((await pocket()).safe.buffer, _euros(30000));
+    await expectLater(
+      store.foresight.keepAside(Money(1, Currency.of('USD')), change()),
+      throwsStateError,
+    );
+    expect(
+      () => store.foresight.keepAside(_euros(-1), change()),
+      throwsArgumentError,
+    );
+  });
+
+  group('the savings', () {
+    late String savings;
+    setUp(() async {
+      savings = await account(
+        _euros(500000),
+        name: 'Épargne',
+        type: .savings,
+        isOnBudget: false,
+      );
+    });
+
+    test('are not in the pocket, and what goes there leaves', () async {
+      await plan(3, _euros(20000), kind: .transfer, to: savings);
+      final (:safe, :horizon) = await pocket();
+      expect(safe.balance, _euros(100000));
+      expect(safe.safe, _euros(80000));
+      expect(horizon.lowPoint.expected, _euros(80000));
+    });
+
+    test('are spent without touching a usual week', () async {
+      await pay(0, _euros(-7000), from: savings);
+      final (:safe, horizon: _) = await pocket();
+      expect(safe.leftToday, safe.perDay);
+    });
+  });
+
+  test('a series of a closed account is not waited for', () async {
+    final other = await account(_euros(0), name: 'Autre');
+    await plan(3, _euros(20000), from: other);
+    expect((await pocket()).safe.safe, _euros(80000));
+    await store.accounts.archive(other, change());
+    expect((await pocket()).safe.safe, _euros(100000));
+  });
+
+  group('what the user dated in the days to come', () {
+    test('is not in the balance, and is expected', () async {
+      final id = await pay(5, _euros(-30000), payee: 'Voyage');
+      await pay(8, _euros(150000), payee: 'Vente');
+      final (:safe, :horizon) = await pocket();
+      expect(safe.balance, _euros(100000));
+      expect((safe.safe, safe.days), (_euros(70000), 8));
+      expect(safe.taken.single.entryId, id);
+      expect(horizon.days.last.expected, _euros(220000));
+    });
+
+    test('inside the pocket changes nothing', () async {
+      final cash = await account(_euros(0), name: 'Espèces', type: .cash);
+      await store.entries.save([
+        Transfer(
+          fromId: bank,
+          toId: cash,
+          day: on(5),
+          sent: _euros(30000),
+          received: _euros(30000),
+        ),
+      ], change());
+      expect((await pocket()).safe.safe, _euros(100000));
+    });
+
+    test('that settles a bill is counted once', () async {
+      final bill = await plan(5, _euros(30000));
+      final id = await pay(5, _euros(-31000), payee: 'Énergie');
+      await store.series.link(bill, on(5), id, change());
+      expect((await pocket()).safe.safe, _euros(69000));
+    });
+  });
+
+  group('two currencies', () {
+    setUp(() async {
+      await account(Money(200000, _tnd), name: 'Dinars');
+    });
+
+    test('are two pockets, the one that goes short first', () async {
+      await plan(
+        3,
+        Money(250000, _tnd),
+        from: (await store.accounts.watch().first).last.id,
+      );
+      final all = await store.foresight.on(today);
+      expect(
+        [for (final one in all) one.safe.balance.currency.code],
+        ['TND', 'EUR'],
+      );
+      expect(all.first.safe.state, SafeState.short);
+      expect(all.first.horizon.state, HorizonState.shortfall);
+      expect(all.last.safe.state, SafeState.calm);
+    });
+
+    test('a price in the other one takes the rate of the day', () async {
+      await plan(3, Money(33000, _tnd));
+      expect((await pocket()).safe.withoutRate, hasLength(1));
+      expect((await pocket()).safe.safe, _euros(100000));
+      await store.rates.keep([
+        DatedRate(
+          day: Day(2026, 12, 21),
+          rate: FxRate(
+            base: _eur,
+            quote: _tnd,
+            value: Decimal.parse('3.3'),
+            day: Day(2026, 12, 21),
+            provider: .bct,
+          ),
+        ),
+      ], change());
+      final (:safe, horizon: _) = await pocket();
+      expect(safe.withoutRate, isEmpty);
+      expect(safe.safe, _euros(99000));
+      expect(safe.taken.single.isEstimate, isTrue);
+    });
+  });
+
+  group('the usual week', () {
+    /// Three purchases in each of the eight weeks that are over.
+    Future<void> weeks({int count = 8}) async {
+      for (var week = 1; week <= count; week++) {
+        for (var i = 0; i < 3; i++) {
+          await pay(-1 - 7 * week + i, _euros(-1000 * week));
+        }
+      }
+    }
+
+    test('is known after enough of them', () async {
+      await weeks();
+      final week = (await pocket()).horizon.week as UsualWeek;
+      expect((week.weeks, week.purchases), (8, 24));
+      // 30, 60, ... 240 in a week.
+      expect(
+        (week.low, week.typical, week.high),
+        (_euros(6000), _euros(13500), _euros(21000)),
+      );
+    });
+
+    test('says how far it is until then', () async {
+      await weeks(count: 3);
+      final week = (await pocket()).horizon.week;
+      expect(week, isA<Learning>());
+      expect((week.weeks, week.purchases), (3, 9));
+    });
+
+    test('holds no bill, and nothing occasional', () async {
+      await weeks();
+      final bill = await plan(-10, _euros(60000));
+      final id = await pay(-10, _euros(-60000), payee: 'Énergie');
+      await store.series.link(bill, on(-10), id, change());
+      await pay(-9, _euros(-90000), isOccasional: true);
+      final week = (await pocket()).horizon.week as UsualWeek;
+      expect(week.purchases, 24);
+      expect(week.high, _euros(21000));
+    });
+  });
+
+  test('years of entries do not slow it down', () async {
+    final id = await pay(-400, _euros(-100), payee: 'Payee');
+    final row = await db
+        .customSelect('SELECT * FROM "transaction" LIMIT 1')
+        .getSingle();
+    final part = await db
+        .customSelect('SELECT * FROM transaction_split LIMIT 1')
+        .getSingle();
+    String copy(Map<String, Object?> data, Map<String, String> changed) =>
+        [for (final column in data.keys) changed[column] ?? 't.$column']
+            .join(', ');
+    const numbers =
+        'WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n '
+        'WHERE i < 50000)';
+    final entries = copy(row.data, {
+      'id': "printf('%036d', i)",
+      'date': "date('2022-01-01', '+' || (i % 1800) || ' days')",
+    });
+    final parts = copy(part.data, {
+      'id': "printf('%036d', i + 60000)",
+      'transaction_id': "printf('%036d', i)",
+    });
+    await db.customStatement(
+      '$numbers INSERT INTO "transaction" (${row.data.keys.join(', ')}) '
+      'SELECT $entries FROM n, "transaction" t WHERE t.id = ?',
+      [id],
+    );
+    await db.customStatement(
+      '$numbers INSERT INTO transaction_split (${part.data.keys.join(', ')}) '
+      'SELECT $parts FROM n, transaction_split t WHERE t.transaction_id = ?',
+      [id],
+    );
+    for (var i = 0; i < 40; i++) {
+      await plan(i % 28, _euros(100), payee: 'Payee $i');
+    }
+    await pocket();
+    final watch = Stopwatch()..start();
+    expect((await pocket()).horizon.week, isA<UsualWeek>());
+    expect(watch.elapsedMilliseconds, lessThan(600));
+    printOnFailure('${watch.elapsedMilliseconds} ms');
+  });
+}

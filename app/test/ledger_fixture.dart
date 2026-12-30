@@ -732,6 +732,7 @@ Future<void> fillSeries(Store store) async {
       plannedEndOn: null,
       isReminderOn: true,
       leadDays: 3,
+      isCountedOn: true,
     ),
     (
       first: first,
