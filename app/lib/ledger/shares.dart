@@ -134,7 +134,8 @@ Shares? sharesOf(
 }
 
 /// Whether the share that was typed in [form] still holds: a draft can come
-/// back after the account began to stop, or the [other] one was put away.
+/// back after the account began to stop or lost its limits, or after the
+/// [other] one was put away. What is saved stays.
 bool _isStillGiven(
   EntryForm form,
   Account account,
@@ -142,7 +143,7 @@ bool _isStillGiven(
   LimitsOnDay? limits,
 ) {
   if (other == null || limits?.limits.beyond == BeyondLimit.stop) return false;
-  return other.covers(account) ||
+  return account.limits != null && other.covers(account) ||
       switch (form.saved) {
         Payment(cover: (:final accountId, amount: _)) => accountId == other.id,
         _ => false,

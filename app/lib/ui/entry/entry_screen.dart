@@ -423,7 +423,10 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     // A key that came before a frame: who pays was not seen yet. The next frame
     // says it.
     if (!identical(form, seen) &&
-        (shares != null || accounts[form.accountId]?.limits != null)) {
+        (shares != null ||
+            accounts[form.accountId]?.limits != null ||
+            (form.saved is Payment &&
+                (form.saved! as Payment).cover != null))) {
       return;
     }
     final awaited = _awaited(form);

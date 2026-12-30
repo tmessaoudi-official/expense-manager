@@ -3,6 +3,7 @@ import 'package:engines/engines.dart' hide Series;
 import 'package:store/src/change.dart';
 import 'package:store/src/database.dart';
 import 'package:store/src/repositories/account_repository.dart';
+import 'package:store/src/repositories/covering.dart';
 import 'package:store/src/repositories/rate_repository.dart';
 import 'package:store/src/repositories/series_repository.dart';
 import 'package:store/src/repositories/usual_rows.dart';
@@ -113,17 +114,21 @@ final class ForesightRepository {
       row.currency: row.bufferMinor,
   };
 
-  /// What the user recorded with a day to come. No balance holds it yet.
+  /// What the user recorded with a day to come. No balance holds it yet. Of a
+  /// purchase that two accounts pay, each part leaves its own account.
   Future<List<Dated>> _dated(String household, Day today) async {
     final rows = await _db
         .customSelect(
-          'SELECT t.id, t.date, t.account_id, t.amount_minor AS amount, '
+          'SELECT t.id, t.date, t.account_id, ' // one currency: of its row
+          't.amount_minor + $coveredOf AS amount, '
           "t.currency, t.fx_status = 'unconverted' AS is_waiting, "
           'coalesce(t.original_amount_minor, t.amount_minor) < 0 AS is_out, '
           't.repays_transaction_id IS NOT NULL AS is_back, '
-          'p.account_id AS other FROM "transaction" t '
+          'iif(t.rest_of_id IS NULL, p.account_id, NULL) AS other '
+          'FROM "transaction" t '
           'LEFT JOIN "transaction" p ON p.id = t.transfer_peer_id '
           'WHERE t.household_id = ? AND t.deleted_at IS NULL '
+          'AND (t.rest_of_id IS NULL OR t.amount_minor < 0) '
           'AND t.date > ? AND t.date <= ? ORDER BY t.date, t.id',
           variables: [
             Variable(household),

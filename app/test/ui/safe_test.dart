@@ -117,6 +117,37 @@ void main() {
     expect(lines.join(' '), isNot(contains('-32,00 €')));
   });
 
+  testWidgets('of two accounts that count, each part has its line', (
+    tester,
+  ) async {
+    await showApp(
+      tester,
+      phone: tall,
+      ledger: (store) async {
+        await fillCovered(store, day: testDay.addDays(1));
+        final card = (await store.accounts.watch().first).firstWhere(
+          (one) => one.name == 'Carte resto',
+        );
+        await store.accounts.save(
+          Account(
+            id: card.id,
+            name: card.name,
+            type: card.type,
+            country: card.country,
+            opening: card.opening,
+            openingDay: card.openingDay,
+            limits: card.limits,
+          ),
+          testChange(),
+        );
+      },
+    );
+    await tapAndSettle(tester, find.byType(SafeFigure).first);
+    final lines = linesOf(tester, find.byType(SafeScreen)).join(' ');
+    expect(lines, allOf(contains('-10,00 €'), contains('-22,00 €')));
+    expect(lines, isNot(contains('-32,00 €')));
+  });
+
   testWidgets('bills are taken off until the next income', (tester) async {
     await showApp(
       tester,

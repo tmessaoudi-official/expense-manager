@@ -236,6 +236,46 @@ void main() {
       expect((await pocket()).safe.safe, _euros(100000));
     });
 
+    for (final (counted, safe, taken) in [
+      ('both', 96800, [-2500, -700]),
+      ('the card', 7500, [-2500]),
+      ('the other one', 99300, [-700]),
+    ]) {
+      test('and two accounts pay takes from each its part: $counted', () async {
+        Future<String> one(String name, int held, {required bool isIn}) =>
+            account(_euros(held), name: name, isOnBudget: isIn);
+        final card = await one('Carte', 0, isIn: counted != 'the other one');
+        final other = await one('Autre', 0, isIn: counted != 'the card');
+        await store.accounts.archive(bank, change());
+        await store.entries.save([
+          for (final (id, held) in [
+            (card, counted == 'both' ? 50000 : 10000),
+            (other, counted == 'both' ? 50000 : 100000),
+          ])
+            Payment(
+              accountId: id,
+              day: today,
+              amount: _euros(held),
+              splits: [Split(amount: _euros(held))],
+            ),
+          Payment(
+            accountId: card,
+            day: on(1),
+            amount: _euros(-3200),
+            splits: [Split(amount: _euros(-3200))],
+            payee: 'Midi',
+            cover: (accountId: other, amount: _euros(700)),
+          ),
+        ], change());
+        final PocketAhead(safe: found, :horizon) = await pocket();
+        expect(found.safe.minor, safe);
+        expect([
+          for (final one in found.taken) -one.amount!.minor,
+        ], unorderedEquals(taken));
+        expect(horizon.days.last.expected.minor, safe);
+      });
+    }
+
     test('that settles a bill is counted once', () async {
       final bill = await plan(5, _euros(30000));
       final id = await pay(5, _euros(-31000), payee: 'Énergie');
