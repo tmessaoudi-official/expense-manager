@@ -219,6 +219,34 @@ final class Payment extends Entry {
   /// same.
   final Cover? cover;
 
+  /// The same for another [amount], when it has one part and nothing else goes
+  /// with it: no fee, no other currency, no other account.
+  Payment of(Money amount) {
+    assert(
+      splits.length == 1 && fees.isEmpty && foreign == null && cover == null,
+      'more than one amount',
+    );
+    return Payment(
+      id: id,
+      accountId: accountId,
+      day: day,
+      amount: amount,
+      splits: [splits.single.of(amount)],
+      payee: payee,
+      rawText: rawText,
+      occurredAt: occurredAt,
+      note: note,
+      tags: tags,
+      source: source,
+      status: status,
+      isExpectedBack: isExpectedBack,
+      isOccasional: isOccasional,
+      // It is of what arrived: it says something else of what left.
+      expiresOn: amount.isNegative == this.amount.isNegative ? expiresOn : null,
+      country: country,
+    );
+  }
+
   /// What its own account loses.
   Money get own => switch (cover) {
     (accountId: _, amount: final covered) => amount + covered,

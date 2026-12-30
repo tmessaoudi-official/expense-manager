@@ -205,7 +205,10 @@ newer version of the app; the user can add their own.* Source: research 07 §6.
 | `beyond` | TEXT | yes | `stop`, `rest`. Set exactly when the account has a limit, `only_at` included |
 | `rest_account_id` | TEXT | yes | References `Account.id`. The one that pays the rest. Set exactly when `beyond` is `rest` |
 | `only_at` | TEXT | yes | The only places where its money works, as the user writes them (`LED-015`). A label: no purchase is judged by it |
-| `opening_expires_on` | TEXT | yes | The last day of use of what the account started with (`LED-015`) |
+| `opening_expires_on` | TEXT | yes | The last day of use of what the account started with (`LED-015`). It counts while the account has a limit |
+| `expiry_unit` | TEXT | yes | `date`, `day`, `month`, `year`. The rule for the last day of what arrives (`ENG-034` rule 7): `date` for a day of the year, the others for a time after the arrival. A limit too. Null without a rule |
+| `expiry_count` | INTEGER | yes | How many of them, above zero. For `date`, how many years after that of the arrival, 0 or more |
+| `expiry_on` | TEXT | yes | The day of the year of a `date`, `02-31` being the last one of February. Null for the others |
 | `archived_at` | INTEGER | yes | |
 
 Index: `(household_id, archived_at, sort_order)`.
@@ -418,6 +421,20 @@ A newer table replaces the one that was carried forward to its day; the row keep
 | `counted_minor` | INTEGER | no | |
 | `expected_minor` | INTEGER | no | The computed balance at that moment |
 | `adjustment_transaction_id` | TEXT | yes | References `Transaction.id`. Null when the two matched |
+
+### Entity: KeptAmount
+
+*Phase: MVP-1 · Synced: yes · Money of an account that the user could still use after its last day (`LED-015`).*
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `account_id` | TEXT | no | References `Account.id` |
+| `expired_on` | TEXT | no | The last day that had passed |
+| `kept_on` | TEXT | no | The day the user said so, after `expired_on` |
+| `amount_minor` | INTEGER | no | How much of it, above zero, in the currency of the account |
+| `until_on` | TEXT | no | Its new last day, not before `kept_on` |
+
+Index: `(account_id)`.
 
 ## 5. Capture and import
 
@@ -736,8 +753,8 @@ Unique: `(series_id, transaction_id)`.
 
 | Column | Type | Null | Notes |
 |---|---|---|---|
-| `target_type` | TEXT | no | `occurrence`, `series`, `suggestion`, `rating`, `cash_count` |
-| `target_id` | TEXT | no | An occurrence is named by its series and its day: `<series>/2026-03-10` |
+| `target_type` | TEXT | no | `occurrence`, `series`, `suggestion`, `rating`, `cash_count`, `last_day` |
+| `target_id` | TEXT | no | An occurrence is named by its series and its day: `<series>/2026-03-10`; a last day by its account and itself |
 | `until_on` | TEXT | no | The day it comes back, at the user's reminder time, wherever the phone is then |
 
 Unique: `(target_type, target_id)`.

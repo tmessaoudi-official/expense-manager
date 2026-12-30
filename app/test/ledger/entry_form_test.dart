@@ -188,6 +188,123 @@ void main() {
       expect(write(turned).expiresOn, isNull);
     });
 
+    group('by the rule of the account', () {
+      final next = Day(2027, 2, 28);
+      final ruled = {
+        ...accounts,
+        'resto': Account(
+          id: 'resto',
+          name: 'Resto',
+          type: AccountType.card,
+          country: 'FR',
+          opening: Money(0, eur),
+          openingDay: today,
+          limits: const AccountLimits(
+            beyond: BeyondLimit.stop,
+            onlyAt: 'Resto',
+            expiry: ExpiresEachYear(month: 2, day: 31, yearsAfter: 1),
+          ),
+        ),
+      };
+      Day? until(EntryForm form) =>
+          form.toEntry(ruled, now: now, today: today).expiresOn;
+      Payment income({required Day day, Day? expiresOn, int minor = 4000}) =>
+          Payment(
+            id: 'x',
+            accountId: 'resto',
+            day: day,
+            amount: Money(minor, eur),
+            splits: [Split(amount: Money(minor, eur))],
+            expiresOn: expiresOn,
+          );
+      final given = EntryForm(
+        kind: EntryKind.income,
+        amount: typed(4000),
+        accountId: 'resto',
+      );
+
+      test('it follows the day of what is new', () {
+        expect(until(given), next);
+        expect(
+          until(given.copyWith(day: () => Day(2025, 12, 20))),
+          Day(2026, 2, 28),
+        );
+        expect(until(given.copyWith(accountId: 'courant')), isNull);
+      });
+
+      test('what the user said stays, none too', () {
+        final june = Day(2026, 6, 30);
+        final said = given.copyWith(expiresOn: () => june);
+        expect(until(said.copyWith(day: () => Day(2025, 12, 20))), june);
+        final none = given.copyWith(expiresOn: () => null);
+        expect(until(none.copyWith(note: 'x')), isNull);
+        final draft = none.toDraft(today: today);
+        expect(until(EntryForm.read(draft, today: today)!), isNull);
+        final untold = given.toDraft(today: today);
+        expect(until(EntryForm.read(untold, today: today)!), next);
+      });
+
+      test('a transfer counts from the day it arrives', () {
+        final saved = EntryForm.of(
+          Transfer(
+            id: 'z',
+            fromId: 'courant',
+            toId: 'resto',
+            day: Day(2025, 12, 31),
+            arrivalDay: Day(2026, 1, 2),
+            sent: Money(3800, eur),
+            received: Money(3800, eur),
+            expiresOn: next,
+          ),
+        );
+        expect(until(saved), next);
+        // It left another day, and arrived the same one.
+        final early = Day(2025, 12, 30);
+        expect(until(saved.copyWith(day: () => early)), next);
+        final moved = EntryForm(
+          kind: EntryKind.transfer,
+          amount: typed(3800),
+          accountId: 'courant',
+          toAccountId: 'resto',
+        );
+        expect(until(moved), next);
+        final gained = moved.copyWith(other: typed(4000));
+        expect(
+          gained
+              .gainEntry(ruled, today: today, note: 'x', categoryId: 'other')
+              ?.expiresOn,
+          until(gained),
+        );
+      });
+
+      test('a saved one follows only a day that the rule gave', () {
+        final march = Day(2026, 3, 1);
+        final before = Day(2025, 12, 20);
+        Day? moved(Day? was) => until(
+          EntryForm.of(income(day: march, expiresOn: was))
+              .copyWith(day: () => before),
+        );
+        expect(moved(next), Day(2026, 2, 28));
+        expect(moved(Day(2027, 3, 31)), Day(2027, 3, 31));
+        expect(moved(null), isNull);
+        // One that has passed is what the question is about.
+        final passed = Day(2026, 2, 28);
+        expect(
+          until(
+            EntryForm.of(income(day: before, expiresOn: passed))
+                .copyWith(day: () => march),
+          ),
+          passed,
+        );
+      });
+
+      test('a purchase that becomes an income follows it', () {
+        final turned = EntryForm.of(income(day: today, minor: -4000))
+            .copyWith(kind: EntryKind.income);
+        expect(until(turned), next);
+      });
+    });
+
     test('an expense names one of its own account only', () {
       final off = EntryForm(
         kind: EntryKind.expense,

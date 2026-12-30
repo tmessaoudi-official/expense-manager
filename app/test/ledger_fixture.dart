@@ -1447,6 +1447,80 @@ Future<void> fillGiftCard(Store store, {String name = 'Amazon'}) async {
   ], testChange(later: const Duration(minutes: -2)));
 }
 
+/// A meal card whose money works until the end of February of the year after:
+/// 60,00 € of last year, whose day has passed, and 90,00 € of this one. With
+/// [isDated] false the 60,00 € were there before the rule.
+Future<void> fillPassed(Store store, {bool isDated = true}) async {
+  await fillLedger(store);
+  final eur = Currency.of('EUR');
+  final id = await store.accounts.save(
+    Account(
+      name: 'Carte resto',
+      type: AccountType.card,
+      country: 'FR',
+      opening: Money(6000, eur),
+      openingDay: Day(2025, 12, 10),
+      isOnBudget: false,
+      limits: const AccountLimits(
+        beyond: BeyondLimit.stop,
+        expiry: ExpiresEachYear(month: 2, day: 31, yearsAfter: 1),
+      ),
+      openingExpiresOn: isDated ? Day(2026, 2, 28) : null,
+    ),
+    testChange(),
+  );
+  await store.entries.save([
+    Payment(
+      accountId: id,
+      day: Day(2026, 12, 2),
+      amount: Money(9000, eur),
+      splits: [Split(amount: Money(9000, eur))],
+      payee: 'Club Employeur',
+      expiresOn: Day(2027, 2, 28),
+    ),
+  ], testChange(later: const Duration(minutes: -2)));
+}
+
+/// The same card once it was answered: 40,00 € of the 60,00 € were kept and the
+/// rest was taken off, then an older purchase was typed. With [until] in the
+/// past, it is asked again.
+Future<void> fillKept(Store store, {Day? until}) async {
+  await fillPassed(store);
+  final eur = Currency.of('EUR');
+  final card = (await store.accounts.watch().first)
+      .firstWhere((one) => one.name == 'Carte resto')
+      .id!;
+  await store.expiries.answer(
+    card,
+    Day(2026, 2, 28),
+    kept: Money(4000, eur),
+    until: until ?? Day(2027, 2, 28),
+    note: 'Argent non utilisé à temps',
+    change: testChange(on: until?.addDays(-90)),
+  );
+  if (until != null) return;
+  await store.entries.save([
+    Payment(
+      accountId: card,
+      day: Day(2026, 1, 15),
+      amount: Money(-1000, eur),
+      splits: [Split(amount: Money(-1000, eur))],
+      payee: 'Boulangerie',
+    ),
+    Payment(
+      accountId: card,
+      day: Day(2026, 12, 20),
+      amount: Money(700, eur),
+      splits: [Split(amount: Money(700, eur))],
+      payee: 'Club Employeur',
+    ),
+  ], testChange(later: const Duration(minutes: 1)));
+}
+
+/// 40,00 € that were kept once, and whose new day has passed too.
+Future<void> fillKeptOnce(Store store) =>
+    fillKept(store, until: Day(2026, 11, 30));
+
 Future<void> fillMealCardStopped(Store store) =>
     fillMealCard(store, beyond: BeyondLimit.stop);
 

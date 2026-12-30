@@ -5030,13 +5030,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get accountOnlyAtHint => 'Par exemple, Amazon';
 
   @override
-  String get accountLimitsHelp =>
-      'Un maximum par jour, des jours où il ne fonctionne pas, ou un seul endroit où l’utiliser.';
-
-  @override
-  String get gapLimits => 'Indiquez un maximum, un jour ou un endroit';
-
-  @override
   String get accountBalanceUntil => 'Dernier jour pour utiliser ce solde';
 
   @override
@@ -5061,16 +5054,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String leftPassedOn(String amount, String day) {
-    return '$amount dont la date est passée ($day)';
-  }
-
-  @override
-  String takeOff(String amount) {
-    return 'Retirer $amount du compte';
-  }
-
-  @override
   String get notUsedInTime => 'Argent non utilisé à temps';
 
   @override
@@ -5092,21 +5075,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get reminderKindExpires => 'Argent à utiliser avant une date';
 
   @override
-  String get reminderKindExpiresNote => 'Un mois avant, puis une semaine avant';
-
-  @override
   String onlyAtPlace(String place) {
     return 'utilisable seulement : $place';
-  }
-
-  @override
-  String reminderExpires(String day) {
-    return 'Dernier jour pour utiliser cet argent : $day.';
-  }
-
-  @override
-  String reminderExpiresAmount(String amount, String day) {
-    return 'Dernier jour pour utiliser $amount : $day.';
   }
 
   @override
@@ -5255,5 +5225,248 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String pocketApart(String amount) {
     return 'À part : $amount utilisables à certains endroits';
+  }
+
+  @override
+  String get accountExpiry => 'Date limite de ce qui arrive';
+
+  @override
+  String get accountExpiryHelp =>
+      'Elle s’applique à tout ce qui arrive sur ce compte. La date d’un seul montant peut toujours être changée.';
+
+  @override
+  String expiryEachYear(int years, String day) {
+    String _temp0 = intl.Intl.pluralLogic(
+      years,
+      locale: localeName,
+      other: '$day, $years ans après',
+      one: '$day, l’année suivante',
+      zero: '$day, la même année',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String expiryEndOf(String month) {
+    return 'fin $month';
+  }
+
+  @override
+  String expiryAfterDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count jours après l’arrivée',
+      one: '1 jour après l’arrivée',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String expiryAfterMonths(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count mois après l’arrivée',
+      one: '1 mois après l’arrivée',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String expiryAfterYears(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ans après l’arrivée',
+      one: '1 an après l’arrivée',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get expiryYearly => 'Un jour de l’année';
+
+  @override
+  String get expiryAfter => 'Une durée après l’arrivée';
+
+  @override
+  String get expiryDay => 'Quel jour';
+
+  @override
+  String get expirySameYear => 'La même année';
+
+  @override
+  String get expiryNextYear => 'L’année suivante';
+
+  @override
+  String get expiryCount => 'Combien';
+
+  @override
+  String get expiryDays => 'jours';
+
+  @override
+  String get expiryMonths => 'mois';
+
+  @override
+  String get expiryYears => 'ans';
+
+  @override
+  String get expiryChoose => 'Choisir';
+
+  @override
+  String expiryUndated(String amount) {
+    return '$amount sans date limite';
+  }
+
+  @override
+  String get expiryDate => 'Dater';
+
+  @override
+  String get expiryDateAsk => 'Dater ce qui est déjà là ?';
+
+  @override
+  String expiryDateUndated(String amount) {
+    return '$amount n’ont pas de date limite.';
+  }
+
+  @override
+  String expiryDateRedated(String amount) {
+    return '$amount ont une date de l’ancienne règle.';
+  }
+
+  @override
+  String expiryDatePassed(String amount) {
+    return 'Avec la nouvelle règle, la date de $amount serait déjà passée : l’application demandera ce qu’ils sont devenus.';
+  }
+
+  @override
+  String get expiryDateNo => 'Laisser ainsi';
+
+  @override
+  String get expiryDated => 'Dates ajoutées';
+
+  @override
+  String passedOn(String day) {
+    return 'Date passée le $day, à confirmer';
+  }
+
+  @override
+  String get passedAsk => 'Qu’est devenu cet argent ?';
+
+  @override
+  String passedKeptBefore(String amount) {
+    return 'Dont $amount déjà gardés une fois. Vérifiez d’abord le solde réel.';
+  }
+
+  @override
+  String passedKeptUntil(String day) {
+    return 'Gardé, jusqu’au $day';
+  }
+
+  @override
+  String get passedKeptOther => 'Gardé, avec une autre date';
+
+  @override
+  String get passedPart => 'Une partie seulement a été gardée';
+
+  @override
+  String get passedPartAsk => 'Montant gardé';
+
+  @override
+  String passedPartMost(String amount) {
+    return 'Il n’en reste que $amount.';
+  }
+
+  @override
+  String get passedUntilAsk => 'Jusqu’à quand ?';
+
+  @override
+  String get passedRemoved => 'Perdu : le retirer du compte';
+
+  @override
+  String get passedWeek => 'Demander à nouveau dans une semaine';
+
+  @override
+  String get passedEntry => 'C’est cette opération qui l’a retiré';
+
+  @override
+  String passedDoneKept(String amount, String day) {
+    return '$amount gardés jusqu’au $day';
+  }
+
+  @override
+  String passedDoneRemoved(String amount) {
+    return '$amount retirés du compte';
+  }
+
+  @override
+  String passedDoneLater(String day) {
+    return 'La question reviendra le $day';
+  }
+
+  @override
+  String get passedDoneEntry => 'Opération reconnue';
+
+  @override
+  String get keptChange => 'Changer la date';
+
+  @override
+  String get keptChanged => 'Date changée';
+
+  @override
+  String get keptForget => 'Finalement, ce n’était pas gardé';
+
+  @override
+  String get keptForgotten => 'L’application demandera à nouveau';
+
+  @override
+  String tooMuchOff(String amount) {
+    return '$amount retirés en trop : une dépense d’avant a été ajoutée depuis';
+  }
+
+  @override
+  String get tooMuchFix => 'Corriger';
+
+  @override
+  String get tooMuchFixed => 'Montant corrigé';
+
+  @override
+  String reminderExpires(String day) {
+    return 'Dernier jour pour utiliser cet argent : $day. Utilisez-le, ou vérifiez s’il peut être gardé après.';
+  }
+
+  @override
+  String reminderExpiresAmount(String amount, String day) {
+    return 'Dernier jour pour utiliser $amount : $day. Utilisez-les, ou vérifiez s’ils peuvent être gardés après.';
+  }
+
+  @override
+  String reminderPassed(String day) {
+    return 'Cet argent était utilisable jusqu’au $day. Qu’est-il devenu ?';
+  }
+
+  @override
+  String reminderPassedAmount(String amount, String day) {
+    return '$amount étaient utilisables jusqu’au $day. Que sont-ils devenus ?';
+  }
+
+  @override
+  String get reminderKindExpiresNote =>
+      'Un mois avant, une semaine avant, puis le lendemain';
+
+  @override
+  String get accountLimitsHelp =>
+      'Un maximum par jour, des jours où il ne fonctionne pas, un seul endroit où l’utiliser, ou une date limite.';
+
+  @override
+  String get gapLimits => 'Indiquez au moins une limite';
+
+  @override
+  String get passedSee => 'Voir le compte';
+
+  @override
+  String expiryExample(String day) {
+    return 'Reçu aujourd’hui : valable jusqu’au $day';
   }
 }

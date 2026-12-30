@@ -47,6 +47,10 @@ enum ReminderKind {
   /// The last day of use of money is near (`NTF-009`).
   expires,
 
+  /// That day has passed and some is left (`NTF-011`). It goes on and off with
+  /// [expires].
+  expired,
+
   /// An amount that varies is to be told (`NTF-010`).
   check,
 }
@@ -117,6 +121,7 @@ final class Reminded {
     this.cancelBefore,
     this.plannedEndOn,
     this.lastDays = const [],
+    this.passed = const [],
   });
 
   final String id;
@@ -135,7 +140,7 @@ final class Reminded {
   /// Those of [open] whose amount is asked for (`ENG-035`).
   final Set<Day> asked;
 
-  /// "Later": the day it comes back, for some of these dates.
+  /// "Later": the day it comes back, for some of these dates, or of [passed].
   final Map<Day, Day> snoozed;
   final Day? trialEndsOn;
 
@@ -147,6 +152,9 @@ final class Reminded {
 
   /// The last days of use of what is left on an account (`ENG-034`).
   final List<Day> lastDays;
+
+  /// Those that have passed, while something is left of what they were of.
+  final List<Day> passed;
 }
 
 /// Whether what a reminder of that [kind] said [about] a date still waits for
@@ -162,6 +170,7 @@ bool isStillOpen(
   .lastDay => one.cancelBefore == about && about >= today,
   .plannedEnd => one.plannedEndOn == about,
   .expires => one.lastDays.contains(about) && about >= today,
+  .expired => one.passed.contains(about),
   // Of a limit or of a pocket, and of nothing that comes back.
   .pace || .shortfall => false,
 };
@@ -249,7 +258,7 @@ List<Reminder> wantedReminders(
   final found = <Reminder>[
     for (final one in all)
       for (final (:kind, :about, :step, :at) in _of(one, rules))
-        if (!rules.off.contains(kind))
+        if (!rules.off.contains(kind == .expired ? ReminderKind.expires : kind))
           Reminder(
             kind: kind,
             id: one.id,
@@ -331,5 +340,14 @@ Iterable<_Slot> _of(Reminded one, ReminderRules rules) sync* {
   if (one.plannedEndOn case final end?) yield* before(.plannedEnd, end, {3});
   for (final last in one.lastDays) {
     yield* before(.expires, last, {30, 7});
+  }
+  for (final day in [...one.passed, ...one.lastDays]) {
+    final later = one.snoozed[day];
+    yield (
+      kind: .expired,
+      about: day,
+      step: later == null ? '-1' : '$_later$later',
+      at: (day: later ?? day.addDays(1), minute: minute),
+    );
   }
 }

@@ -61,9 +61,12 @@ final class AboutLastDay extends ReminderSubject {
 
   final LimitedToday of;
 
-  /// What is left to use until [day].
+  /// What is left to use until [day], or was when it passed.
   Money? leftUntil(Day day) => [
-    for (final (:on, :left) in of.days.open)
+    for (final (:on, :left, keptBefore: _) in [
+      ...of.days.open,
+      ...of.days.passed,
+    ])
       if (on == day) left,
   ].firstOrNull;
 }
@@ -141,6 +144,7 @@ final class ReminderRepository {
   static const _pocket = 'pocket';
   static const _account = 'account';
   static const _occurrence = 'occurrence';
+  static const _lastDay = 'last_day';
 
   /// The items of docs/spec/05-ux.md.
   static const Map<ReminderKind, String> _codes = {
@@ -153,6 +157,7 @@ final class ReminderRepository {
     .plannedEnd: 'NTF-008',
     .expires: 'NTF-009',
     .check: 'NTF-010',
+    .expired: 'NTF-011',
   };
 
   static final Map<String, ReminderKind> _kinds = {
@@ -361,7 +366,7 @@ final class ReminderRepository {
   static String _typeOf(ReminderKind kind) => switch (kind) {
     .pace => _line,
     .shortfall => _pocket,
-    .expires => _account,
+    .expires || .expired => _account,
     .due || .trialEnds || .lastDay || .missed || .plannedEnd => _series,
     .check => _series,
   };
@@ -444,7 +449,7 @@ final class ReminderRepository {
           (final kind, final target, final about, _) => (
             kind: kind,
             seriesId: _typeOf(kind) == _series ? target : null,
-            accountId: kind == .expires ? target : null,
+            accountId: _typeOf(kind) == _account ? target : null,
             currency: kind == .shortfall ? target : null,
             about: about,
           ),
@@ -516,7 +521,7 @@ final class ReminderRepository {
     for (final row in rows) {
       if (_keyOf(row) case (final kind, final id, final about, final step)?) {
         final later = all[id]?.$1.snoozed[about];
-        if ((kind == .due || kind == .check) &&
+        if ((kind == .due || kind == .check || kind == .expired) &&
             isReplaced(about, step: step, later: later)) {
           (replaced[(kind, id, about)] ??= []).add(row.id);
           continue;
@@ -554,13 +559,26 @@ final class ReminderRepository {
     Day day, {
     required Day? until,
     required Change change,
+  }) => _putOff(_occurrence, '$seriesId/$day', until: until, change: change);
+
+  /// The same, of money on [accountId] that passed on [day].
+  Future<Day?> putOffPassed(
+    String accountId,
+    Day day, {
+    required Day? until,
+    required Change change,
+  }) => _putOff(_lastDay, '$accountId/$day', until: until, change: change);
+
+  Future<Day?> _putOff(
+    String type,
+    String target, {
+    required Day? until,
+    required Change change,
   }) => _db.transaction(() async {
-    final target = '$seriesId/$day';
     final row =
         await (_db.select(_snoozes)..where(
               (row) =>
-                  row.targetType.equals(_occurrence) &
-                  row.targetId.equals(target),
+                  row.targetType.equals(type) & row.targetId.equals(target),
             ))
             .getSingleOrNull();
     if (row == null) {
@@ -573,7 +591,7 @@ final class ReminderRepository {
               householdId: await _db.household(),
               createdAt: change.at,
               updatedAt: change.at,
-              targetType: _occurrence,
+              targetType: type,
               targetId: target,
               untilOn: until,
             ),
@@ -596,6 +614,7 @@ final class ReminderRepository {
   Set<TableInfo<Table, Object?>> get _worksFrom => {
     ...ForesightRepository(_db).readTables,
     _snoozes,
+    _db.keptAmountTable,
     // The names of the limits, and what they are.
     _db.categoryTable,
     _db.budgetLineTable,
@@ -693,7 +712,9 @@ final class ReminderRepository {
           of.account.id!: (
             Reminded(
               id: of.account.id!,
-              lastDays: [for (final (:on, left: _) in of.days.open) on],
+              lastDays: [for (final one in of.days.open) one.on],
+              passed: [for (final one in of.days.passed) one.on],
+              snoozed: of.putOff,
             ),
             AboutLastDay(of),
           ),

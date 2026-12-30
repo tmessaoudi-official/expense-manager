@@ -63,8 +63,9 @@ void main() {
   Future<List<String>> left([Day? day]) async {
     final LimitedToday(:days) = await today_(day);
     return [
-      for (final (:on, :left) in days.open) '$on ${left.minor}',
-      for (final (:on, :left) in days.passed) 'passed $on ${left.minor}',
+      for (final (:on, :left, keptBefore: _) in days.open) '$on ${left.minor}',
+      for (final (:on, :left, keptBefore: _) in days.passed)
+        'passed $on ${left.minor}',
     ];
   }
 
@@ -89,10 +90,11 @@ void main() {
       (read.limits!.onlyAt, read.openingExpiresOn),
       ('Offres du CE', june),
     );
-    // Without limits nothing says it any more.
+    // Without limits nothing says it, and it is there when they come back.
     await account('Club', id: id, opening: 4000, until: june);
     final plain = (await store.accounts.read(id))!;
-    expect((plain.limits, plain.openingExpiresOn), (null, null));
+    expect((plain.limits, plain.openingExpiresOn), (null, june));
+    expect(await store.accounts.limitedOn(today), hasLength(1));
     // The form counts what one sees: a picture is one, whatever it takes.
     final long = '${'a' * 99}👨‍👩‍👧';
     await account(

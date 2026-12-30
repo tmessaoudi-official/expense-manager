@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/ledger/passed.dart';
 import 'package:expense_manager/ledger/to_check.dart';
+import 'package:expense_manager/ui/accounts/passed.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/look.dart';
@@ -12,7 +14,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The amounts that are asked for, on the first page until they are answered
-/// (`OBL-009` acceptance 3).
+/// (`OBL-009` acceptance 3), after the money whose last day has passed
+/// (`LED-015` acceptance 9).
 class ToCheckCard extends ConsumerStatefulWidget {
   const new({super.key});
 
@@ -29,7 +32,16 @@ class _ToCheckCardState extends ConsumerState<ToCheckCard> {
   Widget build(BuildContext context) {
     final texts = context.texts;
     final theme = Theme.of(context);
-    final all = ref.watch(askedProvider);
+    final all = <Widget>[
+      for (final one in ref.watch(passedProvider))
+        PassedTile(
+          one,
+          withAccount: true,
+          key: ValueKey('${one.of.account.id}/${one.left.on}'),
+        ),
+      for (final one in ref.watch(askedProvider))
+        ToCheckTile(one, key: ValueKey(_keyOf(one))),
+    ];
     if (all.isEmpty) return const SizedBox.shrink();
     final shown = _showsAll ? all : all.take(_few).toList();
     return Card.filled(
@@ -52,7 +64,7 @@ class _ToCheckCardState extends ConsumerState<ToCheckCard> {
               ),
             ),
           ),
-          for (final one in shown) ToCheckTile(one, key: ValueKey(_keyOf(one))),
+          ...shown,
           if (shown.length < all.length)
             Align(
               alignment: AlignmentDirectional.centerEnd,

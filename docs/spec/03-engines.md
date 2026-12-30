@@ -486,7 +486,8 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      counts as said, whatever the phone tells of it. Of two that were said, the one whose day is still to come stays.
      When the user asked for it (`BUD-003`), a limit whose pace is "runs out": at the first reminder time after it is seen,
      once per limit and period, and not at all when the pace is right again, or the limit is passed, before that time.
-     The last day of use of an amount (`ENG-034`), 30 days and 7 days before, while something is left of it.
+     The last day of use of an amount (`ENG-034`), 30 days and 7 days before, while something is left of it; and the day after
+     it, or the day its question was put off to.
   4. Reminders fire at the user's reminder time (default 09:00 local). Quiet hours are 22:00 to 08:00 unless
      changed. A reminder falling inside them moves to their end. When that time is moved to an hour that is gone, what
      was still to come today comes at once, or at the end of the quiet hours. A warning that they bring to the next
@@ -1510,11 +1511,12 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
 ### ENG-034 — What is left of each amount that has a last day
 - **Phase:** MVP-1
 - **Basis:** account currency
-- **Data:** `Account`, `Transaction`
-- **Inputs:** what an account with limits started with and its last day of use, if any; each amount that arrived on it and
-  each that left it, up to `today`, with its day and, for one that arrived, its last day of use, if any; the balance.
-- **Outputs:** for each last day, what is left to use by then, the nearest first; and what is left of those that have
-  passed.
+- **Data:** `Account`, `KeptAmount`, `Transaction`
+- **Inputs:** the rule of the account, if it has one; what an account with limits started with and its last day of use, if any; each amount that arrived on it and
+  each that left it, up to `today`, with its day and, for one that arrived, its last day of use, if any; what the user kept
+  after a last day; the balance.
+- **Outputs:** the last day of what arrives on a day; for each last day, what is left to use by then, the nearest first,
+  and how much of it was kept once already; what is left of those that have passed; what was taken off beyond that.
 - **Rules:**
   1. Of one day, what arrived comes before what left. What left, whatever it was, is taken from what arrived first.
   2. An amount whose last day has passed on the day something leaves is taken last: the shop would not have taken it. The
@@ -1525,6 +1527,15 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
   5. An amount can be used on its last day. It has passed the day after.
   6. The entry that takes off what has passed is an expense in the budgets and in the month: that money is lost. It is no
      purchase of its day: it takes nothing of what the account still pays (`ENG-033`).
+  7. The rule of an account is a day of the year, that of the arrival or of a later one, or a number of days, months or
+     years after the arrival. A day that the month does not have is its last one, so the 31st of February is the 28th or the
+     29th. Money that arrives after the day of its own year has that day of the next one.
+  8. What the user kept has a new last day from the day they said so on, in the place it had: it is still the older money.
+     What moved on that day moved before. More was kept than is left now: what is left is kept. Less: the difference has
+     passed as before. The day proposed is the first later one of the rule that has not passed, counted from the old day.
+  9. When the entry that takes off what had passed takes more than was left of it, the difference is said: a purchase of
+     before was typed later. The same when less is left than what the user said they kept: they saw that amount on the
+     day of their answer, so that entry took too much, at most all of it.
 - **Test vectors:**
   1. 30,00 on 2026-12-01 until 2027-03-31, then 40,00 on 2026-12-10 without a date; 20,00 left → 1000 until 2027-03-31.
   2. The same, 45,00 left → nothing with a date.
@@ -1535,7 +1546,20 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
   6. 30,00 until 2027-03-31, and a balance of 12,00 → 1200 until 2027-03-31. A balance of 45,00 → 3000.
   7. 30,00 until 2026-12-15 and 40,00 until 2027-06-30, both on 2026-12-01; 30,00 that names 2026-12-15 leaves on
      2026-12-20 → 4000 until 2027-06-30, and nothing passed.
-- **Source:** DCN-036
+  8. The last day of February of the next year: arrived 2026-12-30 → 2027-02-28; arrived 2027-01-02 → 2028-02-29; kept
+     after 2027-02-28 → 2028-02-29. 31 March of the same year: arrived 2027-04-01 → 2028-03-31.
+  9. 3 months from 2026-11-30 → 2027-02-28. 1 year from 2028-02-29 → 2029-02-28. 90 days from 2026-12-30 → 2027-03-30.
+  10. 60,00 until 2027-02-28, kept on 2027-03-01 until 2028-02-29 → 6000 until 2028-02-29, all of it kept before. On
+      2028-03-02 → 6000 passed, all of it kept before; kept again until 2029-02-28 → 6000 until then.
+  11. The same with 40,00 of 2027-01-02 until 2028-02-29; 35,00 taken off and 25,00 kept on 2027-03-01 → 6500 until
+      2028-02-29, 2500 of it kept before. 30,00 left on 2027-03-05 → 3500, and nothing of it was kept.
+  12. 60,00 kept, then a purchase of 10,00 of 2027-02-20 is typed → 5000 until 2028-02-29. Then 5,00 more that had the first
+      last day → 500 passed.
+  13. 60,00 until 2027-02-28 and 40,00 without a day; 60,00 taken off on 2027-03-01; a purchase of 10,00 of 2027-02-20 →
+      1000 taken off too much. One of 2027-03-10 → nothing.
+  14. 60,00 until 2027-02-28; 20,00 taken off on 2027-03-01 and 40,00 kept on 2027-03-02; a purchase of 10,00 of 2027-02-20
+      → 1000 taken off too much. One of 50,00 → 2000.
+- **Source:** DCN-036, DCN-038
 
 ### ENG-035 — Amounts to check
 - **Phase:** MVP-1

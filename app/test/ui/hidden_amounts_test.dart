@@ -79,6 +79,7 @@ const _typed = {
   'new entry': '0 €',
   // Its amount, and what arrives, which is the same until it is corrected.
   'a gift card to buy': '38 € | 38,00 €',
+  'a part of it was kept': '0 €',
   'new entry, more': '0 €',
   'a category for a new name': '9 €',
   'categories that are not sure': '9 €',

@@ -79,12 +79,35 @@ final class BackupRepository {
 
   /// The tables that are in a backup.
   static const Set<String> carried = {
-    'household', 'member', 'setting', 'pocket_setting', 'account', 'category',
-    'payee', 'payee_alias', 'transaction', 'transaction_split', 'tag',
-    'transaction_tag', 'conversion', 'cash_count', 'fx_rate',
-    'import_profile', 'import_batch', 'import_merge', 'budget',
-    'budget_line', 'budget_cycle', 'series', 'series_terms', 'occurrence',
-    'series_refusal', 'declined_transfer', 'snooze', 'suggestion', //
+    'household',
+    'member',
+    'setting',
+    'pocket_setting',
+    'account',
+    'category',
+    'payee',
+    'payee_alias',
+    'transaction',
+    'transaction_split',
+    'tag',
+    'transaction_tag',
+    'conversion',
+    'cash_count',
+    'fx_rate',
+    'import_profile',
+    'import_batch',
+    'import_merge',
+    'budget',
+    'budget_line',
+    'budget_cycle',
+    'series',
+    'series_terms',
+    'occurrence',
+    'series_refusal',
+    'declined_transfer',
+    'kept_amount',
+    'snooze',
+    'suggestion',
   };
 
   /// The version that brought a table, when backups are older than it is.
@@ -94,6 +117,7 @@ final class BackupRepository {
     'declined_transfer': 10,
     'snooze': 11,
     'suggestion': 15,
+    'kept_amount': 19,
   };
 
   /// The tables that a backup of a [version] has.
@@ -528,10 +552,25 @@ final class BackupRepository {
     15: _fromFifteen,
     16: _fromSixteen,
     17: _fromSeventeen,
+    18: _fromEighteen,
   };
 
   static _Step _asItWas(LedgerRows _) =>
       (row: (_, row) => row, isWhole: () => true);
+
+  /// What arrived on an account had no rule for its last day.
+  static _Step _fromEighteen(LedgerRows _) => (
+    row: (table, row) => switch (table) {
+      'account' => {
+        ...row,
+        'expiry_unit': null,
+        'expiry_count': null,
+        'expiry_on': null,
+      },
+      _ => row,
+    },
+    isWhole: () => true,
+  );
 
   /// No amount was asked for. [restore] says from when on they are.
   static _Step _fromSeventeen(LedgerRows _) => (

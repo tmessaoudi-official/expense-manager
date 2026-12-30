@@ -1,17 +1,17 @@
 import 'dart:async';
 
 import 'package:engines/engines.dart';
-import 'package:expense_manager/ledger/entry_form.dart';
 import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/ledger/passed.dart';
 import 'package:expense_manager/ledger/to_check.dart';
 import 'package:expense_manager/rates/rates.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/accounts/account_form.dart';
 import 'package:expense_manager/ui/accounts/count_screen.dart';
+import 'package:expense_manager/ui/accounts/passed.dart';
 import 'package:expense_manager/ui/accounts/reconcile_screen.dart';
 import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/entry/entry_list.dart';
-import 'package:expense_manager/ui/entry/entry_screen.dart';
 import 'package:expense_manager/ui/entry/pickers.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
@@ -340,10 +340,10 @@ class AccountTile extends ConsumerWidget {
             ],
             _ => const <String>[],
           },
-          if (limited.days.open.firstOrNull case (:final on, :final left))
+          if (limited.days.open.firstOrNull case final next?)
             texts.leftUntil(
-              context.money(left),
-              context.dayInside(on, today: today),
+              context.money(next.left),
+              context.dayInside(next.on, today: today),
             ),
           if (limited.days.passed case [_, ...] && final passed)
             texts.leftPassed(
@@ -397,6 +397,7 @@ class AccountScreen extends ConsumerWidget {
     if (held == null) return Scaffold(appBar: AppBar());
     final asked = ref.watch(askedProvider);
     final toCheck = asked.on(id);
+    final limited = ref.watch(limitedProvider).value?[id];
     return Scaffold(
       appBar: AppBar(
         title: PageTitle(held.account.title),
@@ -414,6 +415,10 @@ class AccountScreen extends ConsumerWidget {
         accountId: id,
         header: _WithToCheck(
           toCheck,
+          passed: [
+            for (final left in limited?.days.passed ?? const <LeftUntil>[])
+              (of: limited!, left: left),
+          ],
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -469,9 +474,12 @@ class AccountScreen extends ConsumerWidget {
 
 /// What is said of an account, then the amounts of it that are to be checked.
 class _WithToCheck extends StatelessWidget {
-  const new(this.asked, {required this.child});
+  const new(this.asked, {required this.passed, required this.child});
 
   final List<Asked> asked;
+
+  /// Money whose last day has passed, also what is asked about later.
+  final List<Passed> passed;
   final Widget child;
 
   @override
@@ -479,6 +487,7 @@ class _WithToCheck extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8), child: child),
+      for (final one in passed) PassedTile(one, key: ValueKey(one.left.on)),
       for (final one in asked) ToCheckTile(one),
     ],
   );
@@ -494,45 +503,21 @@ class _LimitsLines extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final texts = context.texts;
     final today = ref.watch(todayProvider);
-    final days = ref.watch(limitedProvider).value?[account.id]?.days;
+    final limited = ref.watch(limitedProvider).value?[account.id];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (account.limits?.onlyAt case final place?)
           Text(toBeginningOfSentenceCase(texts.onlyAtPlace(place))),
-        for (final (:on, :left) in days?.open ?? const <LeftUntil>[])
+        for (final (:on, :left, keptBefore: _)
+            in limited?.days.open ?? const <LeftUntil>[])
           Text(
             texts.leftUntil(
               context.money(left),
               context.dayInside(on, today: today),
             ),
           ),
-        for (final (:on, :left) in days?.passed ?? const <LeftUntil>[]) ...[
-          Text(
-            texts.leftPassedOn(
-              context.money(left),
-              context.dayInside(on, today: today),
-            ),
-          ),
-          TextButton.icon(
-            icon: const Icon(Icons.remove_circle_outline),
-            label: Text(texts.takeOff(context.money(left))),
-            // The app never takes money away by itself: shops extend dates.
-            onPressed: () => openPage(
-              context,
-              EntryScreen(
-                form: EntryForm(
-                  kind: EntryKind.expense,
-                  amount: TypedAmount.of(left),
-                  accountId: account.id,
-                  note: texts.notUsedInTime,
-                  expiresOn: on,
-                ),
-              ),
-              isForm: true,
-            ),
-          ),
-        ],
+        if (limited != null) ExpiryLines(limited),
       ],
     );
   }

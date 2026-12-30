@@ -410,6 +410,13 @@
 - [2026-12-30 23:41] ASSUMED (review): 'It is right' and 'paid' on a cash account first ask whether a count held it already, as a typed entry does (LED-010) - because the money was written twice. Alternatives: never ask
 - [2026-12-30 23:51] AGREED: Expiry rule of an account: "What arrives here works until", set once on the account (a day of the same or a later year, 'end of February of the next year' included, or so many days, months or years after arrival). It fills in the date of the starting balance, recurring and single incomes and transfers; a single amount can still be changed; amounts already there without a date are dated only after a question. (user, 2026-12-30 23:5x: 'Okay for option 1')
 - [2026-12-30 23:51] AGREED: When a dated amount has expired the app always asks: kept (new date from the rule, can be changed), removed (one entry), only a part kept, or ask me in a week. No limit on how often it is kept; it says when that money was already kept once. 30 and 7 days before, it says to use it or to check whether it moves. Until answered it stays in the balance, marked. (user: 'Yes, exactly that')
+- [2026-12-31 00:05] ASSUMED (review): The rule of last days is one of the limits of an account and is enough by itself to set it apart, but it never bounds a purchase by the balance - because a place does the same (reviewer of the design agreed). Alternatives: a setting of any account; a bound as for a place
+- [2026-12-31 00:05] ASSUMED (review): In a form the last day follows the rule of the account until the user touches it; a saved one follows only while it is what the rule gave and has not passed - because what was typed wins (reviewer agreed). Alternatives: fill in once
+- [2026-12-31 00:05] ASSUMED (review): What the user keeps after a last day is a decision of its own, never a new date written on what arrived - because a purchase typed late, an undo and a second keep then all come out right (reviewer agreed). Alternatives: change the date of the entries
+- [2026-12-31 00:05] ASSUMED (review): When a rule is set or changed, the app asks once to date what is left without a date, and what is left with a date of the old rule that has not passed; a rule taken away leaves every date as it is - because an answer that names a passed date must keep its meaning (the reviewer refused the wider form). Alternatives: date everything again; future arrivals only
+- [2026-12-31 00:05] ASSUMED (review): Removed writes one expense at once, with an undo, on the day after the last day, or later when a statement or a count already confirmed that day - because the bank books the loss then, and its file will match it. Alternatives: on the day of the answer; a form to fill in as before
+- [2026-12-31 00:05] ASSUMED (review): When a purchase typed late shows that too much was taken off, the page of the account says how much and offers to correct it - because the entry was written by the app (finding of the reviewer). Alternatives: say nothing
+- [2026-12-31 00:05] ASSUMED (review): It asks in the card of the amounts to check and on the page of the account, with a reminder the day after; one switch holds the reminders before and after - because it is one subject (reviewer agreed). Alternatives: a card and a switch of its own
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -525,7 +532,8 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 | 49 | WPK-032 Suggestions and proof | L | done | 60a4a0c | packages/engines/lib/src/coach/**, packages/store/lib/src/repositories/suggestion_repository.dart, app/lib/ledger/suggestions.dart, app/lib/ui/insights/** |
 | 50 | WPK-026 Limits of an account | L | done | ed39857 | packages/engines/lib/src/ledger/account_limits.dart, packages/store/lib/src/repositories/covering.dart, app/lib/ledger/shares.dart, app/lib/ui/accounts/** |
 | 51 | WPK-027 Money that works in some places, or until a date | L | done | 3dd5bd6 | packages/engines/lib/src/ledger/last_days.dart, app/lib/ui/accounts/last_day.dart, app/lib/ui/entry/** |
-| 52 | WPK-028 Amounts that are to be checked | L | doing | - | packages/store/**, app/lib/ui/series/** |
+| 52 | WPK-028 Amounts that are to be checked | L | done | 1d04efe | packages/store/**, app/lib/ui/series/** |
+| 53 | WPK-027 The rule of last days | L | doing | - | packages/engines/lib/src/ledger/expiry_rule.dart, packages/store/lib/src/repositories/expiry_repository.dart, app/lib/ui/accounts/** |
 <!-- /progress-block -->
 
 Rows 15 to 21 are built and their acceptance tests pass on the build server. Rows 22 to 28 are built in part: what

@@ -47,6 +47,7 @@ part 'database.g.dart';
     OccurrenceTable,
     SeriesRefusalTable,
     DeclinedTransferTable,
+    KeptAmountTable,
     SnoozeTable,
     ScheduledNotificationTable,
     SuggestionTable,
@@ -56,11 +57,11 @@ class StoreDatabase extends _$StoreDatabase {
   new(super.e);
 
   /// The same number, for whoever needs it before a database is open.
-  static const newestVersion = 18;
+  static const newestVersion = 19;
 
   /// Raised with every change of a table; `tool/check_store.dart` holds that.
   @override
-  int get schemaVersion => 18;
+  int get schemaVersion => 19;
 
   /// What brings version `n` to version `n + 1`, by `n`.
   ///
@@ -566,6 +567,47 @@ CHECK("closed_weekdays" BETWEEN 0 AND 127)''',
         await customStatement('ALTER TABLE "$table" ADD COLUMN $column');
       }
       // `SeriesRepository.askFrom` says since when: it knows what day it is.
+    },
+    18: (_) async {
+      for (final column in const [
+        '''
+"expiry_unit" TEXT NULL
+CHECK("expiry_unit" IN ('date', 'day', 'month', 'year'))''',
+        '"expiry_count" INTEGER NULL CHECK("expiry_count" >= 0)',
+        '"expiry_on" TEXT NULL CHECK("expiry_on" LIKE \'__-__\')',
+      ]) {
+        await customStatement('ALTER TABLE "account" ADD COLUMN $column');
+      }
+      await customStatement(
+        'CREATE TABLE "kept_amount" ("household_id" TEXT NOT NULL REFERENCES '
+        'household (id), "id" TEXT NOT NULL CHECK(LENGTH("id") = 36 AND "id" '
+        '= LOWER("id")), "created_at" INTEGER NOT NULL, "updated_at" INTEGER '
+        'NOT NULL, "deleted_at" INTEGER NULL, "account_id" TEXT NOT NULL '
+        'REFERENCES account (id), "expired_on" TEXT NOT NULL '
+        "CHECK(\"expired_on\" LIKE '____-__-__'), \"kept_on\" TEXT NOT NULL "
+        "CHECK(\"kept_on\" LIKE '____-__-__'), \"amount_minor\" INTEGER NOT "
+        'NULL CHECK("amount_minor" > 0), "until_on" TEXT NOT NULL '
+        "CHECK(\"until_on\" LIKE '____-__-__'), PRIMARY KEY (\"id\")) STRICT",
+      );
+      await customStatement(
+        'CREATE INDEX kept_amount_account ON kept_amount (account_id)',
+      );
+      // The question about such an amount can be put off: made again.
+      await customStatement(
+        'CREATE TABLE "snooze_of_19" ("household_id" TEXT NOT NULL REFERENCES '
+        'household (id), "id" TEXT NOT NULL CHECK(LENGTH("id") = 36 AND "id" '
+        '= LOWER("id")), "created_at" INTEGER NOT NULL, "updated_at" INTEGER '
+        'NOT NULL, "deleted_at" INTEGER NULL, "target_type" TEXT NOT NULL '
+        "CHECK(\"target_type\" IN ('occurrence', 'series', 'suggestion', "
+        "'rating', 'cash_count', 'last_day')), \"target_id\" TEXT NOT NULL, "
+        '"until_on" TEXT NOT NULL CHECK("until_on" LIKE \'____-__-__\'), '
+        'PRIMARY KEY ("id"), UNIQUE ("target_type", "target_id")) STRICT',
+      );
+      await customStatement(
+        'INSERT INTO "snooze_of_19" SELECT * FROM "snooze" ORDER BY rowid',
+      );
+      await customStatement('DROP TABLE "snooze"');
+      await customStatement('ALTER TABLE "snooze_of_19" RENAME TO "snooze"');
     },
   };
 

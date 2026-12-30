@@ -169,6 +169,7 @@ final class EntryForm {
     this.repaid = const {},
     this.cover,
     this.expiresOn,
+    this.isLastDayChosen = false,
     this.saved,
   });
 
@@ -280,6 +281,7 @@ final class EntryForm {
           final String until => Day.parse(until),
           _ => null,
         },
+        isLastDayChosen: json['until'] != null || json['anytime'] == true,
       );
       // Whatever is wrong with it, an unreadable draft is no draft.
       // ignore: avoid_catches_without_on_clauses
@@ -362,7 +364,11 @@ final class EntryForm {
 
   /// The last day on which what arrives can be used (`LED-015`). Of an expense,
   /// the one of the amount whose rest it takes off once it has passed.
+  /// While the user has not said it, see [lastDayOn].
   final Day? expiresOn;
+
+  /// The user gave [expiresOn], or said that there is none.
+  final bool isLastDayChosen;
 
   /// The entry being changed, null for a new one.
   final Entry? saved;
@@ -420,6 +426,7 @@ final class EntryForm {
       null => null,
     },
     'until': expiresOn?.toString(),
+    'anytime': isLastDayChosen && expiresOn == null,
   });
 
   /// The currency [amount] is typed in.
@@ -516,7 +523,7 @@ final class EntryForm {
         ),
       ],
       note: note,
-      expiresOn: expiresOn,
+      expiresOn: lastDayOn(to, today: today),
     );
   }
 
@@ -535,7 +542,32 @@ final class EntryForm {
     null => null,
   };
 
-  Day? _lastDayOn(Account into) => hasLastDayOn(into) ? expiresOn : null;
+  /// The last day of what arrives [into] an account: what the user
+  /// said, or what the rule of the account gives. An entry that was saved
+  /// follows the rule only while its day is the one the rule gave, and has not
+  /// passed.
+  Day? lastDayOn(Account? into, {required Day today}) {
+    if (into == null || !hasLastDayOn(into)) return null;
+    if (kind == .expense ||
+        isLastDayChosen ||
+        saved == null && expiresOn != null) {
+      return expiresOn;
+    }
+    final day = this.day ?? today;
+    final ruled = into.lastDayOf(_arrivalDay(day) ?? day);
+    final (was, arrived) = switch (saved) {
+      Payment(:final amount) when amount.isNegative => (null, null),
+      final saved? when into.id == _savedInto => (
+        saved.expiresOn,
+        saved is Transfer ? saved.arrivalDay ?? saved.day : saved.day,
+      ),
+      _ => (null, null),
+    };
+    if (arrived == null) return ruled;
+    return was != null && was >= today && was == into.lastDayOf(arrived)
+        ? ruled
+        : was;
+  }
 
   /// [accounts] are those that can be picked, by identifier, and [rates] those
   /// of the day.
@@ -568,6 +600,15 @@ final class EntryForm {
         : null;
   }
 
+  /// The day on which a transfer of [day] was seen to arrive, when it is a
+  /// later one.
+  Day? _arrivalDay(Day day) => switch (saved) {
+    Transfer(:final arrivalDay?)
+        when kind == EntryKind.transfer && arrivalDay > day =>
+      arrivalDay,
+    _ => null,
+  };
+
   /// The entry to save. Only without a [gap]. What the form does not show, such
   /// as the text of the bank, is kept as it was. [shares] are those of the
   /// form, when its account does not pay all of it.
@@ -586,13 +627,12 @@ final class EntryForm {
       final money = amount.money(currency);
       final into = accounts[toAccountId]!.currency;
       final before = saved is Transfer ? saved! as Transfer : null;
-      final arrival = before?.arrivalDay;
       return Transfer(
         id: before?.id,
         fromId: accountId!,
         toId: toAccountId!,
         day: day,
-        arrivalDay: arrival == null || arrival <= day ? null : arrival,
+        arrivalDay: _arrivalDay(day),
         sent: money,
         received: into.code == currency.code ? money : other.money(into),
         method: into.code == currency.code || method.trim().isEmpty
@@ -602,7 +642,7 @@ final class EntryForm {
         note: note,
         tags: tags,
         source: before?.source ?? EntrySource.manual,
-        expiresOn: _lastDayOn(accounts[toAccountId]!),
+        expiresOn: lastDayOn(accounts[toAccountId], today: today),
       );
     }
     final before = saved is Payment ? saved! as Payment : null;
@@ -662,7 +702,7 @@ final class EntryForm {
           : (day == before.day ? before.occurredAt : null),
       status: before?.status ?? EntryStatus.pending,
       source: before?.source ?? EntrySource.manual,
-      expiresOn: _lastDayOn(account),
+      expiresOn: lastDayOn(account, today: today),
     );
   }
 
@@ -934,6 +974,9 @@ final class EntryForm {
               accountId != null && this.kind == EntryKind.expense
         ? null
         : this.expiresOn,
+    isLastDayChosen:
+        expiresOn != null ||
+        isLastDayChosen && (kind == null || kind == this.kind),
     saved: saved,
   );
 

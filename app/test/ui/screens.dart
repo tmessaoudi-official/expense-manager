@@ -7,6 +7,7 @@ import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/platform/secure_key_vault.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/accounts/limits_fields.dart';
+import 'package:expense_manager/ui/accounts/passed.dart';
 import 'package:expense_manager/ui/backup/passphrase_field.dart';
 import 'package:expense_manager/ui/budget/limit_view.dart';
 import 'package:expense_manager/ui/categories/merge_limits.dart';
@@ -719,16 +720,64 @@ final List<ScreenUnderTest> _ledgerScreens = [
     _profile,
     Icons.account_balance_outlined,
   ], ledger: fillGiftCard),
-  _filled('an account for one shop', ['Amazon'], ledger: fillGiftCard),
+  _filled('an account for one shop', [
+    _profile,
+    Icons.account_balance_outlined,
+    'Amazon',
+  ], ledger: fillGiftCard),
   _filled('an account for one shop, its form', [
+    _profile,
+    Icons.account_balance_outlined,
     'Amazon',
     Icons.edit_outlined,
     (top: LimitsFields),
   ], ledger: fillGiftCard),
-  _filled('money that nobody used in time', [
-    'Amazon',
-    Icons.remove_circle_outline,
-  ], ledger: fillGiftCard),
+  for (final (name, ledger) in [
+    ('money that nobody used in time', fillGiftCard),
+    ('money that nobody used in time, with a rule', fillPassed),
+    ('money that was kept once already', fillKeptOnce),
+  ])
+    _filled(name, [PassedTile], ledger: ledger),
+  _filled('a part of it was kept', [
+    PassedTile,
+    (named: ['Une partie seulement a été gardée', 'Only a part was kept']),
+  ], ledger: fillPassed),
+  _filled('an account whose money ends', [
+    _profile,
+    Icons.account_balance_outlined,
+    'Carte resto',
+  ], ledger: fillKept),
+  for (final (name, more) in <(String, List<Object>)>[
+    ('the rule of what arrives', []),
+    (
+      'the rule of what arrives, each year',
+      [
+        (named: ['Un jour de l’année', 'A day of the year']),
+      ],
+    ),
+    (
+      'the rule of what arrives, a time after',
+      [
+        (named: ['Une durée après l’arrivée', 'Some time after it arrives']),
+      ],
+    ),
+    (
+      'the rule of what arrives, what is there',
+      [
+        (named: ['Une durée après l’arrivée', 'Some time after it arrives']),
+        (named: ['Choisir', 'Choose']),
+        (named: ['Enregistrer', 'Save']),
+      ],
+    ),
+  ])
+    _filled(name, [
+      _profile,
+      Icons.account_balance_outlined,
+      'Carte resto',
+      Icons.edit_outlined,
+      (named: ['Date limite de ce qui arrive', 'Last day for what arrives']),
+      ...more,
+    ], ledger: fillPassed),
   _filled('a gift card to buy', [
     Icons.add,
     (named: ['Virement', 'Transfer']),
