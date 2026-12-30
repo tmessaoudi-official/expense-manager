@@ -2809,7 +2809,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lockForgottenSayFingerOnly =>
-      'Forgotten PIN: your fingerprint or your face lets you choose another one. Otherwise the only way is to erase the app, then restore a backup whose passphrase you know.';
+      'Forgotten PIN: your fingerprint or your face lets you choose another one. Otherwise the only way is to erase the app, then restore a backup whose passphrase you know, if you have one.';
 
   @override
   String get lockForgottenSayNothing =>

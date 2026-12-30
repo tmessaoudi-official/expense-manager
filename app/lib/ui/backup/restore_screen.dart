@@ -254,6 +254,5 @@ class _RestoreScreenState extends ConsumerState<RestoreScreen> {
         ),
       ),
     );
-    // Its passphrase will be one that opens a forgotten lock.
   }
 }

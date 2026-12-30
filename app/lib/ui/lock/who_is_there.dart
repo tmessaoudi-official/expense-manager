@@ -36,6 +36,8 @@ mixin WaitsAfterWrong<T extends ConsumerStatefulWidget> on ConsumerState<T> {
 
   /// Asks how long is left, and counts.
   Future<void> lookAtWait() async {
+    // The page can be gone by the time an answer comes.
+    if (!mounted) return;
     var left = Duration.zero;
     try {
       left = await ref

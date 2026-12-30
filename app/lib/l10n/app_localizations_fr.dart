@@ -2819,7 +2819,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get lockForgottenSayFingerOnly =>
-      'Code oublié : votre empreinte ou votre visage permet d’en choisir un autre. Sinon, la seule issue est d’effacer l’application, puis de restaurer une sauvegarde dont vous connaissez la phrase secrète.';
+      'Code oublié : votre empreinte ou votre visage permet d’en choisir un autre. Sinon, la seule issue est d’effacer l’application, puis de restaurer une sauvegarde dont vous connaissez la phrase secrète, si vous en avez une.';
 
   @override
   String get lockForgottenSayNothing =>
