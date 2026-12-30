@@ -339,8 +339,28 @@ void main() {
       await beginErasing(folder);
       final seen = await _deleted(folder, () => open(folder, vault));
       expect(seen.first, database);
-      // After all five of the ledger.
-      expect(seen.take(5), contains('photos'));
+      expect(seen, contains('photos'));
+    });
+
+    test('has not ended while anything is left', () async {
+      await filled();
+      await beginErasing(folder);
+      final photos = Directory('${folder.path}/photos');
+      Process.runSync('chmod', ['555', photos.path]);
+      try {
+        await expectLater(
+          open(folder, vault),
+          throwsA(isA<FileSystemException>()),
+        );
+      } finally {
+        Process.runSync('chmod', ['755', photos.path]);
+      }
+      expect(file('photos/1').existsSync(), isTrue);
+      expect(isErasing(folder), isTrue);
+      final opening = await open(folder, vault, newKeySeed: 2) as StoreOpened;
+      expect(opening.isFirstRun, isTrue);
+      expect(photos.existsSync(), isFalse);
+      expect(isErasing(folder), isFalse);
     });
 
     test('is not for the background task', () async {

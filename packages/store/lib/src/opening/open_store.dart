@@ -199,7 +199,12 @@ Future<void> deleteLedger(Directory folder) async {
     try {
       await one.delete(recursive: true);
     } on PathNotFoundException {
-      // A ledger that is still closing takes its log away itself.
+      // A ledger that is still closing takes its log away itself. A folder can
+      // say the same of one thing in it, and still be there.
+      if (FileSystemEntity.typeSync(one.path, followLinks: false) !=
+          FileSystemEntityType.notFound) {
+        rethrow;
+      }
     }
     if (place > 0) continue;
     try {

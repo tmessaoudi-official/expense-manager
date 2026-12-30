@@ -351,6 +351,7 @@ void main() {
     expect(says('Taux obtenu : 1 € = 3,3000 TND'), findsOneWidget);
     expect(says('Coût : 3,530 TND'), findsOneWidget);
     expect(says('Frais : •••'), findsWidgets);
+    expect(says('3,00 €'), findsNothing);
   });
 
   testWidgets('with amounts that are shown, a rate stays while one is typed', (
