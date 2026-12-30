@@ -7,7 +7,9 @@ import 'package:expense_manager/ledger/budgets.dart';
 import 'package:expense_manager/ledger/health.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/months.dart';
+import 'package:expense_manager/rates/rates.dart';
 import 'package:expense_manager/start/language.dart';
+import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/accounts/accounts_screen.dart';
 import 'package:expense_manager/ui/backup/backup_screen.dart';
 import 'package:expense_manager/ui/backup/drive_screen.dart';
@@ -24,10 +26,41 @@ import 'package:expense_manager/ui/rates/conversions_screen.dart';
 import 'package:expense_manager/ui/rates/rates_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:store/store.dart';
 
 /// What the user owns, then the settings (`SCR-022`).
 class SettingsScreen extends ConsumerWidget {
   const new({super.key});
+
+  /// Since when, once the user made it forget.
+  static DateTime? _learnsSince(WidgetRef ref) {
+    final since = int.tryParse(
+      ref.watch(settingsProvider).value?[SettingKey.learnsSince] ?? '',
+    );
+    return since == null ? null : DateTime.fromMillisecondsSinceEpoch(since);
+  }
+
+  /// The app learns the categories from now on (`RUL-004`).
+  Future<void> _forget(BuildContext context, WidgetRef ref) async {
+    final (texts, messenger) = (context.texts, undoMessenger(context));
+    final settings = ref.read(storeProvider).settings;
+    final now = ref.read(clockProvider)().toUtc();
+    String? before;
+    final isDone = await tryToSave(
+      context,
+      () => settings.change(.learnsSince, (value) {
+        before = value;
+        return '${now.millisecondsSinceEpoch}';
+      }, now: now),
+    );
+    if (!isDone) return;
+    offerUndo(
+      messenger,
+      texts,
+      done: texts.forgetDone,
+      onUndo: () => settings.change(.learnsSince, (_) => before, now: now),
+    );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -98,6 +131,20 @@ class SettingsScreen extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
               child: WholeWords(texts.keptProposals(kept, all)),
             ),
+          ListTile(
+            leading: const Icon(Icons.restart_alt),
+            title: Text(texts.forgetTitle),
+            subtitle: Text(switch (_learnsSince(ref)) {
+              null => texts.forgetNote,
+              final since => texts.forgetSince(
+                context.dayInside(
+                  dayOf(since),
+                  today: ref.watch(todayProvider),
+                ),
+              ),
+            }),
+            onTap: () => _forget(context, ref),
+          ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: FormTitle(texts.settingsOccasional),

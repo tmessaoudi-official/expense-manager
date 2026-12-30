@@ -82,7 +82,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
   Timer? _later;
 
   /// The last question about the category, while its answer is of use.
-  Object? _question;
+  Future<Categorised?>? _question;
 
   /// What the words of the payee point to without being sure.
   List<String> _offered = const [];
@@ -230,7 +230,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     // each letter.
     _change(form);
     if (usual != null) {
-      _propose(usual, null);
+      _propose(usual);
     } else {
       _later = Timer(_pause, _ask);
     }
@@ -238,17 +238,31 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
 
   /// Asks what the words of the payee say. Nothing waits for the answer.
   Future<void> _ask() async {
-    final question = _question = Object();
-    Categorised? found;
-    try {
-      found = await _suggested(_form!);
-    } on StoreFailure {
-      // A category is a help: without it the entry is typed all the same.
-    }
-    if (question == _question) _answer(found);
+    final question = _question = _suggested(_form!);
+    final found = await question;
+    if (question != _question) return;
+    _question = null;
+    _answer(found);
+  }
+
+  /// The words are asked now when the typing has not stopped yet. Null when
+  /// nothing is left to know.
+  Future<Categorised?>? _awaited(EntryForm form) {
+    final asks = _later?.isActive ?? false;
+    _later?.cancel();
+    return asks ? _suggested(form) : _question;
   }
 
   Future<Categorised?> _suggested(EntryForm form) async {
+    try {
+      return await _found(form);
+    } on StoreFailure {
+      // A category is a help: without it the entry is typed all the same.
+      return null;
+    }
+  }
+
+  Future<Categorised?> _found(EntryForm form) async {
     final account = ref
         .read(accountsProvider)
         .value
@@ -274,40 +288,45 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
 
   /// Shows what was [found] for the payee, in the place of the answer before.
   void _answer(Categorised? found) {
-    if (found?.categoryId case final id?) {
-      return _propose(
-        id,
-        found!.isToConfirm
-            ? Proposal(
-                categoryId: id,
-                source: found.source,
-                confidence: found.confidence,
-                words: found.words,
-              )
-            : null,
-      );
-    }
     _holdPayee();
-    setState(
-      () => _offered = [
+    _offered = [
+      if (found?.categoryId == null)
         for (final one in found?.suggested ?? const <CategoryChoice>[])
           one.categoryId,
-      ],
-    );
-    // What was found for an entry stays until there is something better.
-    if (_isNew && _form!.isGuess) {
-      _change(_form!.copyWith(categoryId: () => null, proposal: () => null));
-    }
+    ];
+    _change(_with(_form!, found));
   }
 
-  void _propose(String categoryId, Proposal? proposal) {
+  /// The [form] with what was [found] for its payee.
+  EntryForm _with(EntryForm form, Categorised? found) => switch (found) {
+    Categorised(categoryId: final id?) => form.copyWith(
+      categoryId: () => id,
+      isGuess: true,
+      proposal: () => found.isToConfirm
+          ? Proposal(
+              categoryId: id,
+              source: found.source,
+              confidence: found.confidence,
+              words: found.words,
+            )
+          : null,
+    ),
+    // What was found for an entry stays until there is something better.
+    _ when _isNew && form.isGuess => form.copyWith(
+      categoryId: () => null,
+      proposal: () => null,
+    ),
+    _ => form,
+  };
+
+  void _propose(String categoryId) {
     _holdPayee();
     _offered = const [];
     _change(
       _form!.copyWith(
         categoryId: () => categoryId,
         isGuess: true,
-        proposal: () => proposal,
+        proposal: () => null,
       ),
     );
   }
@@ -393,7 +412,9 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
   ) async {
     // A second tap that came before a frame: the first one is at work.
     if (isSaving) return;
-    final form = _form!;
+    var form = _form!;
+    final awaited = _awaited(form);
+    if (awaited == null) form = form.agreed();
     final messenger = undoMessenger(context);
     final asker = AlwaysAsker(context, ref);
     final texts = context.texts;
@@ -403,31 +424,43 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
       ref.read(entryMemoryProvider),
     );
     final today = ref.read(todayProvider);
-    final entry = form.toEntry(
-      accounts,
-      now: ref.read(clockProvider)(),
-      today: today,
-      rates: rates,
-    );
-    // Before the save: after it, the limits hold the entry already.
-    final said = _saidOf(
-      ref.read(runningLimitsProvider).value,
-      entry,
-      repayment,
-    ).firstOrNull;
-    final over = said != null && said.effect.isOver
-        ? context.limitSaid(
-            said,
-            ref.read(categoriesProvider).value ?? const [],
-            today: today,
-          )
-        : null;
+    late final Entry entry;
+    SaidLimit? said;
+    String? over;
     late final String id;
     final (isNew, hasDraft, after) = (_isNew, _hasDraft, widget.after);
     var evenReconciled = false;
     var explained = <ExplainedCount>[];
     final isSaved = await saveAndClose(
       asks: () async {
+        // Nobody saw what is found now: unless it is what was there, it waits.
+        if (awaited != null) {
+          final found = await awaited;
+          if (!mounted) return false;
+          final shown = form.categoryId;
+          form = _with(form, found);
+          if (form.categoryId == shown) form = form.agreed();
+          _answer(found);
+        }
+        entry = form.toEntry(
+          accounts,
+          now: ref.read(clockProvider)(),
+          today: today,
+          rates: rates,
+        );
+        // Before the save: after it, the limits hold the entry already.
+        said = _saidOf(
+          ref.read(runningLimitsProvider).value,
+          entry,
+          repayment,
+        ).firstOrNull;
+        if (said case final one? when one.effect.isOver) {
+          over = context.limitSaid(
+            one,
+            ref.read(categoriesProvider).value ?? const [],
+            today: today,
+          );
+        }
         if (!isNew) {
           final agreed = await agreeToChange(context, store.entries, entry.id!);
           evenReconciled = agreed.evenReconciled;
@@ -488,7 +521,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
               }),
             )
           : (done: null, undo: null),
-      crossed: said != null && said.effect.crosses ? over : null,
+      crossed: said?.effect.crosses ?? false ? over : null,
       payeeId: picked == null ? null : await _payeeNamed(store, form.payee),
       categoryId: picked ?? '',
       entryId: id,
@@ -1189,7 +1222,11 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
       payee: form.payee,
       usual: payee?.usualCategoryId,
     );
+    final refund = form.kind == EntryKind.income && payee != null
+        ? ref.watch(lastBoughtProvider(payee.id)).value
+        : null;
     final shown = {
+      ?refund,
       if (form.categoryId != null &&
           !_offered.contains(form.categoryId) &&
           !offered.contains(form.categoryId))
@@ -1209,11 +1246,15 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
                     .on(Theme.of(context).brightness),
               ),
               showCheckmark: false,
-              label: ChipText(
-                (id == form.categoryId ? form.isGuess : _offered.contains(id))
-                    ? texts.suggested(category.nameIn(context.language))
-                    : category.nameIn(context.language),
-              ),
+              label: ChipText(switch (category.nameIn(context.language)) {
+                final name when id == refund => texts.refundTo(name),
+                final name
+                    when id == form.categoryId
+                        ? form.isGuess
+                        : _offered.contains(id) =>
+                  texts.suggested(name),
+                final name => name,
+              }),
               selected: id == form.categoryId,
               // A tap on the one that is suggested accepts it.
               onSelected: (isSelected) =>

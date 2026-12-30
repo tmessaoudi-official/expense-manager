@@ -214,6 +214,9 @@ class FoundSummary extends StatelessWidget {
                   MoneyText(one.total, withSign: true, style: style),
               ],
             ),
+            for (final one in found.totals)
+              if (!one.paidBack.isZero)
+                Text(texts.foundPaidBack(context.money(one.paidBack))),
             if (estimated > 0) Text(texts.holdsEstimates(estimated)),
             if (unconverted > 0) Text(texts.holdsUnconverted(unconverted)),
           ],

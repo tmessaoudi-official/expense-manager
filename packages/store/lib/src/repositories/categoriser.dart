@@ -3,9 +3,11 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:engines/engines.dart';
 import 'package:store/src/database.dart';
+import 'package:store/src/repositories/setting_repository.dart';
 
-/// The parts whose category somebody chose.
-const _chosen =
+/// The parts whose category somebody chose, since the user last asked to learn
+/// from then on (`RUL-004`). A ledger of before kept no moment of a choice.
+final _chosen =
     'FROM transaction_split s '
     'JOIN "transaction" t ON t.id = s.transaction_id '
     'LEFT JOIN payee p ON p.id = t.payee_id '
@@ -13,11 +15,16 @@ const _chosen =
     // The app itself chose what a fee and the difference of a count are for.
     'AND t.fee_of_id IS NULL AND NOT EXISTS (SELECT 1 FROM cash_count c '
     'WHERE c.adjustment_transaction_id = t.id) '
-    'AND s.category_id IS NOT NULL';
+    'AND s.category_id IS NOT NULL '
+    'AND COALESCE(s.confirmed_at, s.created_at) > '
+    'COALESCE((SELECT CAST(value AS INTEGER) FROM setting '
+    "WHERE key = '$_since'), 0)";
+
+final String _since = SettingKey.learnsSince.key;
 
 /// Those that the user chose or confirmed, or that came from another app: the
 /// only ones that teach (`ENG-026` rule 2).
-const _teaching =
+final _teaching =
     "$_chosen AND (s.category_source IN ('user', 'imported') "
     'OR s.confirmed_at IS NOT NULL)';
 

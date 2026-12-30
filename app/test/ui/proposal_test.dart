@@ -33,7 +33,9 @@ void main() {
   bool isOn(WidgetTester tester, String words) =>
       tester.widget<RawChip>(chip(words)).selected;
 
-  testWidgets('a name never seen is given one, that waits', (tester) async {
+  testWidgets('a name never seen is given one, that Save confirms', (
+    tester,
+  ) async {
     final store = await showApp(tester, ledger: fillLedger);
     await start(tester);
     await typePayee(tester, 'Pharmacie du port');
@@ -42,7 +44,9 @@ void main() {
     final part = await saved(tester, store);
     expect(part.source, CategorySource.starter);
     expect(part.evidence, {'PHARMACIE'});
-    expect(part.isConfirmed, isFalse);
+    expect(part.isConfirmed, isTrue);
+    // It was agreed to, not picked: nothing is asked for the next ones.
+    expect(find.text('Toujours'), findsNothing);
   });
 
   testWidgets('a tap on it confirms it', (tester) async {
@@ -57,6 +61,36 @@ void main() {
     expect(part.isConfirmed, isTrue);
   });
 
+  testWidgets('money back is offered the category of the purchase', (
+    tester,
+  ) async {
+    final store = await showApp(tester, ledger: fillLedger);
+    await start(tester);
+    await typePayee(tester, 'Zorglub');
+    await tapAndSettle(tester, chip('Courses'));
+    await save(tester);
+    await start(tester);
+    await typePayee(tester, 'Zorglub');
+    // Another purchase is none.
+    expect(find.textContaining('remboursement'), findsNothing);
+    await tapAndSettle(tester, chip('Revenu'));
+    await letLedgerWork(tester);
+    await tester.pumpAndSettle();
+    expect(isOn(tester, 'Courses, remboursement'), isFalse);
+    await save(tester);
+    expect((await saved(tester, store)).categoryId, isNull);
+    await start(tester);
+    await tapAndSettle(tester, chip('Revenu'));
+    await typePayee(tester, 'Zorglub');
+    await tapAndSettle(tester, chip('Courses, remboursement'));
+    expect(isOn(tester, 'Courses, remboursement'), isTrue);
+    await save(tester);
+    final entry = (await entries(tester, store)).first as Payment;
+    expect(entry.amount.isNegative, isFalse);
+    expect(entry.splits.single.source, CategorySource.user);
+    expect(entry.splits.single.categoryId, isNotNull);
+  });
+
   testWidgets('what is not sure is only offered', (tester) async {
     final store = await showApp(tester, ledger: fillLedger);
     await start(tester);
@@ -67,24 +101,6 @@ void main() {
     expect(isOn(tester, 'Pharmacie'), isTrue);
     await save(tester);
     expect((await saved(tester, store)).source, CategorySource.user);
-  });
-
-  testWidgets('one that was not confirmed says so when it is opened again', (
-    tester,
-  ) async {
-    final store = await showApp(tester, ledger: fillLedger);
-    await start(tester);
-    await typePayee(tester, 'Pharmacie du port');
-    await save(tester);
-    await tapAndSettle(tester, find.text('Opérations'));
-    await tapAndSettle(tester, find.text('Pharmacie du port'));
-    expect(isOn(tester, 'Pharmacie, proposée'), isTrue);
-    // Another name for the shop is no reason to lose it.
-    await typePayee(tester, 'Chez Zxqv');
-    expect(isOn(tester, 'Pharmacie, proposée'), isTrue);
-    await tapAndSettle(tester, chip('Pharmacie, proposée'));
-    await save(tester);
-    expect((await saved(tester, store)).isConfirmed, isTrue);
   });
 
   testWidgets('it does not follow money that turns out to come in', (
@@ -100,19 +116,9 @@ void main() {
     expect(find.textContaining('Pharmacie,'), findsNothing);
     await save(tester);
     expect((await saved(tester, store)).source, CategorySource.none);
-    // Nor when it is opened again. What the user picked is a refund's.
+    // What the user picked is a refund's.
     await start(tester);
     await typePayee(tester, 'Boulangerie du port');
-    await save(tester);
-    await tapAndSettle(tester, find.text('Opérations'));
-    await tapAndSettle(tester, find.text('Boulangerie du port'));
-    expect(isOn(tester, 'Boulangerie, proposée'), isTrue);
-    await tapAndSettle(tester, chip('Revenu'));
-    expect(find.textContaining('Boulangerie,'), findsNothing);
-    await tapAndSettle(tester, chip('Dépense'));
-    await tester.pump(const Duration(milliseconds: 300));
-    await letLedgerWork(tester);
-    await tester.pumpAndSettle();
     await tapAndSettle(tester, chip('Boulangerie, proposée'));
     await tapAndSettle(tester, chip('Revenu'));
     expect(isOn(tester, 'Boulangerie'), isTrue);
@@ -288,13 +294,101 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('is not waited for by Save', (tester) async {
+    /// Saves, and gives the answer only then.
+    Future<Split> saveBefore(
+      WidgetTester tester,
+      Store store,
+      String category,
+    ) async {
+      final late = await found(tester, store, category);
+      await tester.tap(find.text('Enregistrer'));
+      await tester.pump();
+      expect(find.text('Enregistrer'), findsOneWidget);
+      asked.values.last.complete(late);
+      await letLedgerWork(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('Enregistrer'), findsNothing);
+      return await saved(tester, store);
+    }
+
+    testWidgets('that Save waited for was not seen: it waits', (tester) async {
       final store = await open(tester);
       await typePayee(tester, 'Un');
+      final part = await saveBefore(tester, store, 'health.pharmacy');
+      expect(asked.keys, ['Un expense']);
+      expect(part.source, CategorySource.starter);
+      expect(part.isConfirmed, isFalse);
+      // Opened again, it says so. Another name is no reason to lose it, and
+      // the user who saves it has seen it.
+      await tapAndSettle(tester, find.text('Opérations'));
+      await tapAndSettle(tester, find.text('Un'));
+      expect(isOn(tester, 'Pharmacie, proposée'), isTrue);
+      await typePayee(tester, 'Deux');
+      asked['Deux expense']!.complete(
+        const Categorised(source: CategorySource.none, rules: RuleOutcome()),
+      );
+      await tester.pumpAndSettle();
+      expect(isOn(tester, 'Pharmacie, proposée'), isTrue);
       await save(tester);
-      expect((await saved(tester, store)).source, CategorySource.none);
+      expect((await saved(tester, store)).isConfirmed, isTrue);
+    });
+
+    testWidgets('is asked for by Save when the typing had not stopped', (
+      tester,
+    ) async {
+      final store = await open(tester);
+      await tester.enterText(find.byType(TextField), 'Un');
+      await tester.pump();
+      expect(asked, isEmpty);
+      final part = await saveBefore(tester, store, 'health.pharmacy');
+      expect(asked.keys, ['Un expense']);
+      expect(part.source, CategorySource.starter);
+      expect(part.isConfirmed, isFalse);
+    });
+
+    testWidgets('and says what was there was seen', (tester) async {
+      final store = await open(tester);
+      await typePayee(tester, 'Un');
       await answer(tester, store, 'Un', 'health.pharmacy');
-      expect(tester.takeException(), isNull);
+      await tester.enterText(find.byType(TextField), 'Un d');
+      await tester.pump();
+      final part = await saveBefore(tester, store, 'health.pharmacy');
+      expect(part.isConfirmed, isTrue);
+    });
+
+    testWidgets('and says something else was not', (tester) async {
+      final store = await open(tester);
+      await typePayee(tester, 'Un');
+      await answer(tester, store, 'Un', 'health.pharmacy');
+      await tester.enterText(find.byType(TextField), 'Un d');
+      await tester.pump();
+      final part = await saveBefore(tester, store, 'food.bakery');
+      final all = await readLedger(tester, store.categories.watch().first);
+      expect(
+        all.firstWhere((one) => one.id == part.categoryId).nameKey,
+        'food.bakery',
+      );
+      expect(part.isConfirmed, isFalse);
+    });
+
+    testWidgets('is not looked for when the user picked', (tester) async {
+      final store = await open(tester);
+      await tester.enterText(find.byType(TextField), 'Un');
+      await tester.pump();
+      await tapAndSettle(tester, chip('Courses'));
+      await save(tester);
+      expect(asked, isEmpty);
+      expect((await saved(tester, store)).source, CategorySource.user);
+    });
+
+    testWidgets('and is an error does not stop Save', (tester) async {
+      final store = await open(tester);
+      await typePayee(tester, 'Un');
+      await tester.tap(find.text('Enregistrer'));
+      await tester.pump();
+      asked['Un expense']!.completeError(const StoreFailure(5));
+      await letLedgerWork(tester);
+      await tester.pumpAndSettle();
       expect((await saved(tester, store)).source, CategorySource.none);
     });
 

@@ -84,6 +84,14 @@ final suggestProvider = Provider<Suggest>(
   (ref) => ref.watch(storeProvider).guesses.suggest,
 );
 
+/// The category of the last purchase at a payee (`RUL-004`).
+// The type of a family is not exported.
+// ignore: specify_nonobvious_property_types
+final lastBoughtProvider = FutureProvider.autoDispose.family<String?, String>(
+  (ref, payeeId) => ref.watch(storeProvider).guesses.lastBought(payeeId),
+  retry: _never,
+);
+
 /// The categories the app found, that wait for the user (`SCR-008`).
 // The type of an automatically disposed provider is not exported.
 // ignore: specify_nonobvious_property_types

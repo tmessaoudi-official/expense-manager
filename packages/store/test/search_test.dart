@@ -430,6 +430,69 @@ void main() {
     expect(totals(found), {'EUR': -500, 'TND': -3000});
   });
 
+  group('what was paid back is told', () {
+    Map<String, int> back(Found found) => {
+      for (final one in found.totals)
+        if (!one.paidBack.isZero)
+          one.paidBack.currency.code: one.paidBack.minor,
+    };
+    Future<void> link(String purchase, String repayment) =>
+        store.repayments.link(purchase, repayment, changeAt(minute++));
+
+    test('of the purchases that are found, and both count', () async {
+      final [food, fun] = [
+        for (final one in categories)
+          if (one.parentId == null && one.kind == CategoryKind.expense) one.id!,
+      ].take(2).toList();
+      final lunch = await pay(-10000, note: 'midi', category: food);
+      expect(back(await find(const EntryFilter(text: 'midi'))), isEmpty);
+      final came = await pay(4000, note: 'midi de Léa', day: 12);
+      final later = await pay(1000, note: 'Marc', day: 13);
+      await link(lunch, came);
+      await link(lunch, later);
+      final found = await find(const EntryFilter(text: 'midi'));
+      expect(totals(found), {'EUR': -6000});
+      expect(back(found), {'EUR': 5000});
+      // What repaid is no purchase.
+      expect(back(await find(const EntryFilter(text: 'Marc'))), isEmpty);
+
+      // More came back than it cost: no more than that was paid back.
+      final show = await pay(
+        -3000,
+        note: 'soir',
+        parts: [(-1000, food), (-2000, fun)],
+      );
+      await link(show, await pay(9000, day: 14));
+      expect(back(await find(const EntryFilter(text: 'soir'))), {'EUR': 3000});
+      // Of a divided purchase, the part of the category that is asked for.
+      expect(back(await find(EntryFilter(categoryId: fun))), {'EUR': 2000});
+      expect(back(await find(EntryFilter(categoryId: food))), {'EUR': 6000});
+      // One part again: the other is no more.
+      await pay(-3000, id: show, note: 'soir', category: food);
+      expect(back(await find(EntryFilter(categoryId: food))), {'EUR': 8000});
+      expect(back(await find(EntryFilter(categoryId: fun))), isEmpty);
+    });
+
+    test('in the currency of the purchase', () async {
+      final here = await pay(-500, note: 'pain');
+      final there = await pay(
+        -3000,
+        note: 'pain',
+        account: tunis,
+        currency: tnd,
+      );
+      await link(here, await pay(200, day: 12));
+      await link(
+        there,
+        await pay(1000, day: 12, account: tunis, currency: tnd),
+      );
+      expect(back(await find(const EntryFilter(text: 'pain'))), {
+        'EUR': 200,
+        'TND': 1000,
+      });
+    });
+  });
+
   test('filters that ask the same are equal, and an empty one says so', () {
     expect(
       EntryFilter(text: 'a', from: december(1), least: Decimal.one),

@@ -649,6 +649,12 @@ final class EntryForm {
     );
   }
 
+  /// What the app proposed and the user saves as it is, they agree to
+  /// (`RUL-004` acceptance 2). Parts are on a page of their own: they wait.
+  EntryForm agreed() => isGuess && proposal != null
+      ? copyWith(categoryId: () => categoryId)
+      : this;
+
   /// Another kind of entry. A refund goes to the category of the purchase, so
   /// an expense keeps the ones that were picked when it becomes an income; the
   /// reverse makes no sense. What is expected back, or repaid, is of one kind

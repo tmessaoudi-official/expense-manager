@@ -304,7 +304,7 @@ has exactly one. Budgets and reports read splits, never transactions.*
 | `memo` | TEXT | yes | |
 | `category_source` | TEXT | no | `user`, `rule`, `payee_default`, `learned`, `words`, `starter`, `imported`, `none`. `words` and `starter` come from `ENG-026`; `imported` is a category the user had already chosen in the app they came from |
 | `confidence_bp` | INTEGER | yes | 0 to 10000 when the category was set automatically |
-| `confirmed_at` | INTEGER | yes | When the user confirmed an automatic category. Set at import for `imported`, which counts as confirmed |
+| `confirmed_at` | INTEGER | yes | When the user chose the category, or confirmed the one the app found. Set at import for `imported`, which counts as confirmed. A row of before 2026-12-30 may lack it for a choice: its `created_at` stands in |
 | `sort_order` | INTEGER | no | |
 | `proposed_category_id` | TEXT | yes | References `Category.id`. What the app applied by itself, kept when the user corrects it, to know how often it was right (`RUL-004`) |
 | `evidence` | TEXT | yes | JSON list of the words that pointed to the category, for "why this category?". Not worked out again: the words may point elsewhere since |

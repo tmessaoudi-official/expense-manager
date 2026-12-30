@@ -16,6 +16,10 @@ enum SettingKey {
   lastAccount('entry.account', travels: true),
   lastCurrency('entry.currency', travels: true),
 
+  /// What was said of the categories until then teaches nothing (`RUL-004`), in
+  /// milliseconds since 1970.
+  learnsSince('categories.learn_since', travels: true),
+
   /// What was pointed out and put away, and the kinds that are not wanted
   /// (`GRD-010`).
   insightsPutAway('insights.put_away', travels: true),

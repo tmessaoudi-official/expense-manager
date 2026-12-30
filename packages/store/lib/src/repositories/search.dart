@@ -64,17 +64,62 @@ SELECT currency, sum($sum) AS total, sum(fx_status = 'estimated') AS estimated,
 FROM hit GROUP BY currency ORDER BY currency""",
       variables: [...hits.values, ...?parts?.values],
     ).get();
+    final back = await _paidBack(hits, parts);
     return [
       for (final row in rows)
-        FilterTotal(
-          total: Money(
-            row.read<int>('total'),
-            Currency.of(row.read<String>('currency')),
+        if (Currency.of(row.read<String>('currency')) case final currency)
+          FilterTotal(
+            total: Money(row.read<int>('total'), currency),
+            paidBack: back[currency.code] ?? Money.zero(currency),
+            estimated: row.read<int>('estimated'),
+            unconverted: row.read<int>('unconverted'),
           ),
-          estimated: row.read<int>('estimated'),
-          unconverted: row.read<int>('unconverted'),
-        ),
     ];
+  }
+
+  /// What came back for the purchases among the [hits], by currency: only for
+  /// their [parts], when some are asked for.
+  Future<Map<String, Money>> _paidBack(
+    _Condition hits,
+    _Condition? parts,
+  ) async {
+    const repaid =
+        'SELECT repays_transaction_id FROM "transaction" '
+        'WHERE repays_transaction_id IS NOT NULL';
+    final which =
+        'p.id IN ($repaid) AND p.id IN (SELECT id FROM (${hits.sql}))';
+    final sums = await cameBack(which, hits.values);
+    if (sums.isEmpty) return const {};
+    final rows = await customSelect(
+      'SELECT s.transaction_id AS id, s.amount_minor AS amount, '
+      '${parts?.sql ?? '1'} AS is_asked FROM transaction_split s '
+      'WHERE s.deleted_at IS NULL '
+      'AND s.transaction_id IN (SELECT value FROM json_each(?)) '
+      'ORDER BY s.transaction_id, s.sort_order',
+      variables: [
+        ...?parts?.values,
+        Variable(jsonEncode([...sums.keys])),
+      ],
+    ).get();
+    final paid = <String, List<Money>>{};
+    final asked = <String, List<bool>>{};
+    for (final row in rows) {
+      final id = row.read<String>('id');
+      final back = sums[id]?.back;
+      if (back == null) continue;
+      (paid[id] ??= []).add(Money(row.read<int>('amount'), back.currency));
+      (asked[id] ??= []).add(row.read<bool>('is_asked'));
+    }
+    final found = <String, Money>{};
+    for (final MapEntry(key: id, value: all) in paid.entries) {
+      for (final (index, cost) in lessBack(all, sums[id]!.back).indexed) {
+        if (!asked[id]![index]) continue;
+        final code = cost.currency.code;
+        final before = found[code] ?? Money.zero(cost.currency);
+        found[code] = before + cost - all[index];
+      }
+    }
+    return found;
   }
 
   /// One pass over the table. A plus sign keeps an index out of it: an account
