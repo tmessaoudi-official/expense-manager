@@ -1,11 +1,7 @@
-/// Bills, subscriptions, regular income and transfers through time: what is
-/// expected of them, what settled it, and what a change leaves of it
-/// (`ENG-008`). What the user said is kept; the rest is worked out here.
-library;
-
 import 'package:engines/src/money/exact.dart';
 import 'package:engines/src/money/money.dart';
 import 'package:engines/src/series/expected.dart';
+import 'package:engines/src/series/paydays.dart';
 import 'package:engines/src/series/recurrence.dart';
 import 'package:engines/src/time/day.dart';
 
@@ -425,6 +421,10 @@ typedef TermsChange = ({
   /// The dates that nothing settled and that are gone with the old terms.
   List<Day> dropped,
 
+  /// Those that are still its dates and are not to be paid: they are over, and
+  /// something rests on them.
+  List<Day> passed,
+
   /// Where each date that was skipped ahead is now. Null when nothing is near:
   /// its period is expected again.
   Map<Day, Day?> skips,
@@ -435,13 +435,16 @@ typedef TermsChange = ({
 /// What was already agreed for later keeps what it says of its own: a price
 /// that was announced is not lost when only the account changes. The [dates] of
 /// [series] are those that [follow] gave. When nothing was expected since a day
-/// [overSince], what follows it was not due, and does not become so.
+/// [overSince], what follows it was not due, and does not become so. When the
+/// periods of a budget rest on its dates, [keepsPast] leaves all those that are
+/// over where they were, and the first terms too when they gave none yet.
 TermsChange changeTerms(
   Series series,
   List<DueDate> dates,
   Terms next, {
   required Day today,
   required bool keepsOpen,
+  bool keepsPast = false,
   Day? overSince,
 }) {
   final settled = lastSettled(dates, today: today);
@@ -464,19 +467,32 @@ TermsChange changeTerms(
     if (overSince != null) ?settled,
   ].fold<Day?>(null, (a, b) => a == null || b > a ? b : a)?.addDays(1);
   final from = [
-    if (!keepsOpen) ...between.take(1),
-    ?over,
+    if (!keepsOpen)
+      ...between.where((day) => !keepsPast || day > today).take(1),
+    if (!keepsPast) ?over,
   ].fold(first, (least, day) => day < least ? day : least);
   final terms = [...series.terms.where((one) => one.from < from)];
+  if (keepsPast && terms.isEmpty) {
+    terms.add(series.terms.first._since(from.addDays(-1)));
+  }
   // Those that gave no date yet leave nothing behind, but the older ones still
   // end where they began.
   var begins = from;
-  while (terms.isNotEmpty) {
+  while (terms.length > (keepsPast ? 1 : 0)) {
     final one = terms.last;
     final until = from.addDays(-1);
     if (one.recurrence.days(one.anchor, until: until).isNotEmpty) break;
     begins = one.from;
     terms.removeLast();
+  }
+  // The period that the first of the new dates ends began when it did.
+  if (keepsPast) {
+    final last = today < first ? today : first.addDays(-1);
+    final runs = Paydays(
+      incomeId: series.id,
+      terms: series.terms,
+    ).until(last).addDays(1);
+    if (begins < runs) begins = runs < from ? runs : from;
   }
   final before = series.termsOn(first);
   final now = before._with(shown, next, from: begins, anchor: first);
@@ -505,6 +521,14 @@ TermsChange changeTerms(
     terms: terms,
     endedOn: overSince == null ? series.endedOn : null,
   );
+  final known = {for (final date in dates) date.day};
+  final passed = [
+    if (keepsPast)
+      for (final day in changed.days(until: today))
+        if (day < first)
+          // Those that come back were not to be paid either.
+          if (!known.contains(day) || !keepsOpen && between.contains(day)) day,
+  ];
   final given = {
     ...changed.days(until: today.addDays(daysAhead)).where((d) => d >= from),
   };
@@ -527,11 +551,20 @@ TermsChange changeTerms(
     skips[date.day] = near.firstOrNull;
     given.remove(near.firstOrNull);
   }
-  return (terms: terms, dropped: keepsOpen ? const [] : between, skips: skips);
+  return (
+    terms: terms,
+    dropped: keepsOpen ? const [] : between,
+    passed: passed,
+    skips: skips,
+  );
 }
 
 extension on Terms {
-  /// These, with what the user changed between [shown] and [next].
+  Terms _since(Day from) =>
+      _choose(<T>(read) => read(this), from: from, anchor: anchor);
+
+  /// These, with what the user changed between [shown] and [next]. The day they
+  /// picked is one of its dates.
   Terms _with(
     Terms shown,
     Terms next, {
@@ -541,6 +574,9 @@ extension on Terms {
     <T>(read) => read(next) == read(shown) ? read(this) : read(next),
     from: from,
     anchor: anchor,
+    recurrence: recurrence.days(anchor, until: anchor).isEmpty
+        ? next.recurrence
+        : null,
   );
 
   /// These, when the terms [before] them became [now]. What they said otherwise
@@ -560,6 +596,7 @@ extension on Terms {
     T Function<T>(T Function(Terms)) choose, {
     required Day from,
     required Day anchor,
+    Recurrence? recurrence,
   }) {
     final (price, isVariable, isUnknown, tolerance) = choose(
       (one) => (
@@ -569,13 +606,17 @@ extension on Terms {
         one.toleranceBp,
       ),
     );
-    final (trialEnd, trialMoney) = choose(
+    final (trialEnd, trialMoney) = switch (choose(
       (one) => (one.trialEndsOn, one.trialPrice),
-    );
+    )) {
+      // A trial is at a price of its own, in the same currency.
+      (_, final money?) when money.currency != price.currency => (null, null),
+      final its => its,
+    };
     return Terms(
       from: from,
       anchor: anchor,
-      recurrence: choose((one) => one.recurrence),
+      recurrence: recurrence ?? choose((one) => one.recurrence),
       price: price,
       accountId: choose((one) => one.accountId),
       toAccountId: choose((one) => one.toAccountId),

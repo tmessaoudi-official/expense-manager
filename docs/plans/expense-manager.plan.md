@@ -313,6 +313,8 @@
 - [2026-12-30 03:39] ASSUMED (review): INS-009 counts a week 52 times in a year and gives the month as a twelfth of the year; subscriptions are ordered within a currency only (GRD-005). Alternatives: 365.25/7 weeks
 - [2026-12-30 04:37] ASSUMED (review): A budget from payday to payday follows the income the user chooses, by its due dates (not the day it was paid); past periods do not move; a limit keeps its amount when the income changes how often it comes, and the form says so - because BUD-002 needs one income and the 'guaranteed' mark only comes with WPK-023. Alternatives: wait for WPK-023; follow the day the money came in.
 - [2026-12-30 04:37] ASSUMED (review): The first steps (SET-001) are one card of the first page, not a page-by-page welcome: next income, up to three bills, hidden for good on request - because each step can be skipped and the ledger already starts from the first page. Alternatives: a welcome in several pages.
+- [2026-12-30 05:31] ASSUMED (review): When an income that begins the budget's periods changes, an open date that is over is kept as skipped, not removed, so no period that is over moves; the period that runs keeps its first day. Not when the income was written down the same day (a typing mistake). Basis: BUD-002 and ENG-011 rule 15 (periods of before do not move), review round 4. Alternatives: a flag on the old terms; the budget keeping its own list of days.
+- [2026-12-30 05:31] ASSUMED (review): 'Masquer' on the first-steps card has an undo (05 section 1: a reversible action offers undo). Alternative: none, hidden at once.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.

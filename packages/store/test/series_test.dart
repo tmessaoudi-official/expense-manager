@@ -834,6 +834,41 @@ void main() {
     }
   });
 
+  test('a date that is gone stays gone, whatever had settled it', () async {
+    final id = await _create(_agreed(_nov));
+    // Nine days late, four before the first date of the new terms: it is
+    // written that it settled the one of November.
+    final paid = await _pay(Day(2026, 11, 14), 8000);
+    await _store.series.change(
+      id,
+      _bill,
+      _change(),
+      agreed: _agreed(Day(2026, 11, 18)),
+    );
+    await _store.entries.save([
+      Payment(
+        id: paid,
+        accountId: _bank,
+        day: Day(2026, 7, 7),
+        amount: _euros(-8000),
+        splits: [Split(amount: _euros(-8000))],
+        payee: 'Énergie',
+      ),
+    ], _change());
+    expect(await _told(id, until: Day(2026, 11, 30)), [
+      '2026-11-05 missed',
+      '2026-11-18 missed',
+    ]);
+    await _store.series.change(
+      id,
+      _bill,
+      _change(),
+      agreed: _agreed(_jan),
+      keepsOpen: false,
+    );
+    expect(await _told(id, until: _jan), ['2027-01-05 upcoming']);
+  });
+
   test('an account that it left can be closed', () async {
     final id = await _create(_agreed(_nov));
     await _pay(_nov, 8000);

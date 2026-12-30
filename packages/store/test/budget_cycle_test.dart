@@ -672,6 +672,141 @@ void main() {
       expect((await _read('2027-01-05')).lines.single.state.limit, _e(40000));
     });
 
+    Future<void> moves(
+      String id,
+      String first, {
+      String on = '2026-12-08',
+      bool keepsOpen = false,
+    }) => _store.series.change(
+      id,
+      facts,
+      _on(_d(on)),
+      agreed: pay(first),
+      keepsOpen: keepsOpen,
+    );
+
+    /// The budget follows [id], with a limit since [since].
+    Future<void> follows(String id, {required String since}) async {
+      await _store.budgets.chooseCycle(
+        await cycle(id, '2026-12-08'),
+        _on(_d('2026-12-08')),
+      );
+      await _limit(40000, from: since, on: '2026-12-08');
+    }
+
+    Future<Money?> limitOn(String day) async =>
+        (await _read(day)).lines.firstOrNull?.state.limit;
+
+    test('stays when the income that was just added is taken back', () async {
+      final (:id, :undo) = await _store.series.create(
+        facts,
+        pay('2026-12-05'),
+        _on(_d('2026-12-08')),
+      );
+      await follows(id, since: '2026-12-05');
+      await _store.series.undo(undo, _on(_d('2026-12-08')));
+      expect(await _store.series.watch(_d('2026-12-08')).first, isEmpty);
+      expect(await periods(['2026-12-08']), ['2026-12-05..2027-01-04']);
+      await _change(const .monthly(), '2026-12-09');
+      expect(await periods(['2027-01-10']), ['2027-01-01..2027-01-31']);
+    });
+
+    test('nothing that began moves when no payday was seen paid', () async {
+      final id = await income('2026-10-01');
+      await follows(id, since: '2026-12-01');
+      final seen = ['2026-10-05', '2026-11-05'];
+      final before = await periods(seen);
+      await moves(id, '2026-12-25');
+      expect(await periods(seen), before);
+      expect(await periods(['2026-12-08', '2026-12-25']), [
+        '2026-12-01..2026-12-24',
+        '2026-12-25..2027-01-24',
+      ]);
+      expect(await limitOn('2026-12-08'), _e(40000));
+      // The days that nobody paid are not waited for any more.
+      final of = (await _store.series.watch(_d('2026-12-08')).first).single;
+      expect(of.waiting, isEmpty);
+      expect(of.next!.day, _d('2026-12-25'));
+      // And once more, before the first date of the new ones.
+      await moves(id, '2026-12-28', on: '2026-12-10');
+      expect(await periods([...seen, '2026-12-08', '2026-12-28']), [
+        ...before,
+        '2026-12-01..2026-12-27',
+        '2026-12-28..2027-01-27',
+      ]);
+    });
+
+    test('nor when it begins the periods since a change', () async {
+      await _limit(40000, from: '2026-12-01', on: '2026-12-08');
+      final id = await income('2026-10-01');
+      await _change(await cycle(id, '2026-12-08'), '2026-12-08');
+      await moves(id, '2027-01-25', on: '2027-01-20');
+      expect(await periods(['2026-12-08', '2027-01-20']), [
+        '2026-12-01..2026-12-31',
+        '2027-01-01..2027-01-24',
+      ]);
+    });
+
+    test('nor when its first payday is still to come', () async {
+      final id = (await _store.series.create(
+        facts,
+        pay('2026-12-25'),
+        _on(_d('2026-12-07')),
+      )).id;
+      await follows(id, since: '2026-11-25');
+      await moves(id, '2026-12-20');
+      expect(await periods(['2026-11-20', '2026-12-08', '2026-12-20']), [
+        '2026-10-25..2026-11-24',
+        '2026-11-25..2026-12-19',
+        '2026-12-20..2027-01-19',
+      ]);
+      expect(await limitOn('2026-12-08'), _e(40000));
+      final of = (await _store.series.watch(_d('2026-12-08')).first).single;
+      expect(of.dates.first.day, _d('2026-12-20'));
+    });
+
+    test('but a day that was typed wrong is put right the same day', () async {
+      final id = (await _store.series.create(
+        facts,
+        pay('2026-12-01'),
+        Change(
+          at: DateTime(2026, 12, 8, 0, 20),
+          today: _d('2026-12-08'),
+          newId: _on(_d('2026-12-08')).newId,
+        ),
+      )).id;
+      await _store.budgets.chooseCycle(
+        await cycle(id, '2026-12-08'),
+        _on(_d('2026-12-08')),
+      );
+      await moves(id, '2026-12-05');
+      expect(await periods(['2026-11-20', '2026-12-08']), [
+        '2026-11-05..2026-12-04',
+        '2026-12-05..2027-01-04',
+      ]);
+      final of = (await _store.series.watch(_d('2026-12-08')).first).single;
+      expect(of.dates.first.day, _d('2026-12-05'));
+    });
+
+    test('a change to come waits for a payday that moves later', () async {
+      await _limit(40000, from: '2026-12-01', on: '2026-12-08');
+      final id = await income('2026-11-28');
+      await _change(await cycle(id, '2026-12-08'), '2026-12-08');
+      expect(await periods(['2026-12-08', '2026-12-28']), [
+        '2026-12-01..2026-12-27',
+        '2026-12-28..2027-01-27',
+      ]);
+      await moves(id, '2026-12-30');
+      expect(await periods(['2026-12-08', '2026-12-29', '2026-12-30']), [
+        '2026-12-01..2026-12-29',
+        '2026-12-01..2026-12-29',
+        '2026-12-30..2027-01-29',
+      ]);
+      expect(await limitOn('2026-12-30'), _e(40000));
+      await _change(const .monthly(), '2026-12-29');
+      expect(await periods(['2026-12-30']), ['2026-12-01..2026-12-31']);
+    });
+
     test('goes on once the income ended, and once it is gone', () async {
       final id = await income('2026-10-27');
       await _store.budgets.chooseCycle(

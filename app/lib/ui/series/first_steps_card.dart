@@ -1,7 +1,9 @@
 import 'dart:async';
 
+import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/series.dart';
 import 'package:expense_manager/rates/rates.dart';
+import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/series/series_form.dart';
@@ -15,6 +17,24 @@ class FirstStepsCard extends ConsumerWidget {
   const new({super.key});
 
   static const _bills = 3;
+
+  Future<void> _hide(BuildContext context, WidgetRef ref) async {
+    final messenger = undoMessenger(context);
+    final texts = context.texts;
+    final settings = ref.read(storeProvider).settings;
+    final now = ref.read(clockProvider)().toUtc();
+    final isDone = await tryToSave(
+      context,
+      () => putFirstStepsAway(settings, now: now),
+    );
+    if (!isDone) return;
+    offerUndo(
+      messenger,
+      texts,
+      done: texts.firstStepsHidden,
+      onUndo: () => settings.forget(.firstStepsPutAway),
+    );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -74,8 +94,7 @@ class FirstStepsCard extends ConsumerWidget {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
               child: TextButton(
-                onPressed: () =>
-                    unawaited(tryToSave(context, () => putFirstStepsAway(ref))),
+                onPressed: () => unawaited(_hide(context, ref)),
                 child: Text(texts.firstStepsHide),
               ),
             ),

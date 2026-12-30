@@ -28,6 +28,8 @@ List<String> _firsts(Periods periods, String from, String until) {
     period = periods.after(period)
   ) {
     all.add('${period.first}');
+    // No day is in two of them, and none is in no one.
+    expect(periods.after(period).first, period.last.addDays(1));
   }
   return all;
 }
@@ -63,6 +65,40 @@ void main() {
         ),
         ['2027-01-31', '2027-02-28', '2027-03-31', '2027-04-30'],
       );
+    }
+  });
+
+  test('two days a week begin one period', () {
+    expect(
+      _firsts(
+        BudgetCycle.payday(
+          _paydays([
+            _terms('2026-12-31', Weekly(weekdays: const [1, 4])),
+          ]),
+        ),
+        '2027-01-04',
+        '2027-01-20',
+      ),
+      ['2027-01-04', '2027-01-11', '2027-01-18'],
+    );
+  });
+
+  test('what was agreed anew before its first date began nothing', () {
+    final cycle = BudgetCycle.payday(
+      _paydays([
+        _terms('2027-01-28', const Monthly(day: 28)),
+        _terms('2027-02-10', const Monthly(day: 5), anchor: '2027-03-05'),
+        _terms('2027-03-01', const Monthly(day: 20), anchor: '2027-03-20'),
+      ]),
+    );
+    final period = Period(_d('2027-01-28'), _d('2027-03-19'));
+    for (final day in [
+      '2027-01-28',
+      '2027-02-27',
+      '2027-03-06',
+      '2027-03-19',
+    ]) {
+      expect(cycle.holding(_d(day)), period, reason: day);
     }
   });
 
@@ -194,6 +230,126 @@ void main() {
     }
   });
 
+  test('no period that began moves, whatever is changed', () {
+    final met = {'unpaid': 0, 'not begun': 0, 'closed': 0, 'moved': 0};
+    for (var seed = 1; seed <= 400; seed++) {
+      final random = Random(seed);
+      Recurrence schedule() => switch (random.nextInt(3)) {
+        0 => Weekly(
+          weekdays: [1 + random.nextInt(7)],
+          every: 1 + random.nextInt(2),
+        ),
+        1 => const Monthly(day: lastDayOfMonth),
+        _ => Monthly(day: 1 + random.nextInt(31)),
+      };
+      // The first date is one of its own, as the form writes it.
+      Terms from(Day day) {
+        final every = schedule();
+        final first = every.days(day, until: day.addDays(60)).first;
+        return _terms('$first', every);
+      }
+
+      final begins = _d('2026-03-01').addDays(random.nextInt(30));
+      final payments = [
+        for (var i = 0; i < random.nextInt(8); i++)
+          Settlement(
+            id: 'p$i',
+            day: begins.addDays(random.nextInt(200)),
+            accountId: 'account',
+            payeeId: 'employer',
+            amount: Money(210000, _eur),
+            isIncome: true,
+          ),
+      ];
+      final said = <Day, Said>{};
+      var terms = [from(begins)];
+      var now = begins.addDays(random.nextInt(60) - 20);
+      for (
+        var turn = 0;
+        turn < 5;
+        turn++, now = now.addDays(1 + random.nextInt(40))
+      ) {
+        final series = Series(
+          id: 'salary',
+          isIncome: true,
+          terms: terms,
+          said: said,
+          endedOn: random.nextInt(5) == 0
+              ? now.addDays(-random.nextInt(40))
+              : null,
+        );
+        final dates = follow([series], payments, today: now)['salary']!;
+        final settled = lastSettled(dates, today: now);
+        final open = firstOpen(dates, today: now)?.day ?? now;
+        final least = settled == null || settled < now.addDays(-14)
+            ? now.addDays(-14)
+            : settled.addDays(1);
+        final wish = open.addDays(random.nextInt(40) - 15);
+        final next = from(wish < least ? least : wish);
+        final keepsOpen = random.nextBool();
+        final change = changeTerms(
+          series,
+          dates,
+          next,
+          today: now,
+          keepsOpen: keepsOpen,
+          keepsPast: true,
+          overSince: series.endedOn,
+        );
+        for (final day in change.passed) {
+          expect(day, lessThanOrEqualTo(now));
+          said[day] = const Skipped();
+        }
+        final (was, becomes) = (
+          BudgetCycle.payday(_paydays(terms)),
+          BudgetCycle.payday(_paydays(change.terms)),
+        );
+        if (change.passed.isNotEmpty) met['unpaid'] = met['unpaid']! + 1;
+        if (terms.first.anchor > now) met['not begun'] = met['not begun']! + 1;
+        if (series.endedOn != null) met['closed'] = met['closed']! + 1;
+        if (was != becomes) met['moved'] = met['moved']! + 1;
+        for (var back = 0; back < 150; back++) {
+          final day = now.addDays(-back);
+          // The user says that one began since.
+          if (day >= next.anchor) continue;
+          final (old, given) = (was.holding(day), becomes.holding(day));
+          final why = '$seed, $turn: $day on $now';
+          // Put off again, what goes on until then goes on for longer.
+          final isAgain = terms.length > 1 && terms.last.anchor > now;
+          if (isAgain && old.last >= now) {
+            expect(given.first, greaterThanOrEqualTo(old.first), reason: why);
+            continue;
+          }
+          expect(given.first, old.first, reason: why);
+          if (old.last < now && old.last < next.anchor) {
+            expect(given, old, reason: why);
+          }
+        }
+        terms = change.terms;
+        // Nothing waits before the new date, but what the user leaves open.
+        final then = follow(
+          [Series(id: 'salary', isIncome: true, terms: terms, said: said)],
+          payments,
+          today: now,
+        )['salary']!;
+        final waits = {
+          for (final one in dates)
+            if (one.isOpen) one.day,
+        };
+        for (final one in then) {
+          if (one.day >= next.anchor || one.day > now || !one.isOpen) continue;
+          expect(waits, contains(one.day), reason: '$seed, $turn');
+          expect(
+            keepsOpen || settled != null && one.day <= settled,
+            isTrue,
+            reason: '$seed, $turn: ${one.day}',
+          );
+        }
+      }
+    }
+    expect(met.values, everyElement(greaterThan(60)), reason: '$met');
+  });
+
   test('is the same when it says the same', () {
     Paydays of(String id, int day) => Paydays(
       incomeId: id,
@@ -238,6 +394,48 @@ void main() {
       expect(
         calendar.before(calendar.holding(_d('2026-12-29'))),
         Period(_d('2026-12-01'), _d('2026-12-27')),
+      );
+    });
+
+    test('a change waits for a payday that is a little later', () {
+      BudgetCalendar of(List<String> since, String payday) =>
+          BudgetCalendar(const .monthly(), [
+            (
+              from: _d(since.first),
+              cycle: BudgetCycle.payday(
+                _paydays([_terms(payday, Monthly(day: _d(payday).day))]),
+              ),
+            ),
+            for (final day in since.skip(1))
+              (from: _d(day), cycle: const .weekly()),
+          ]);
+      final later = of(['2026-12-28'], '2026-12-30');
+      expect(_firsts(later, '2026-12-08', '2027-01-30'), [
+        '2026-12-01',
+        '2026-12-30',
+        '2027-01-30',
+      ]);
+      expect(later.on(_d('2026-12-29')), const BudgetCycle.monthly());
+      final change = later.nextAfter(_d('2026-12-29'))!;
+      expect(change.from, _d('2026-12-28'));
+      expect(later.beginOf(change), _d('2026-12-30'));
+      expect(
+        later.changedTo(const .monthly(), today: _d('2026-12-29')).changes,
+        isEmpty,
+      );
+      // More than half of one is a period, and one that another change ends
+      // before it began is none.
+      expect(
+        _firsts(of(['2026-12-28'], '2027-01-14'), '2026-12-08', '2027-01-14'),
+        ['2026-12-01', '2026-12-28', '2027-01-14'],
+      );
+      expect(
+        _firsts(
+          of(['2026-12-28', '2026-12-29'], '2026-12-31'),
+          '2026-12-08',
+          '2027-01-05',
+        ),
+        ['2026-12-01', '2026-12-29', '2027-01-04'],
       );
     });
 

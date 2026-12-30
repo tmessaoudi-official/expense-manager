@@ -219,6 +219,79 @@ void main() {
     );
   });
 
+  testWidgets('the income that is followed comes back after another kind', (
+    tester,
+  ) async {
+    late String chosen;
+    final store = await open(
+      tester,
+      ledger: fillLedger,
+      incomes: (store) async {
+        await income(store, 'Cours du soir', Day(2026, 12, 25));
+        chosen = await income(store, 'Atelier Moreau', Day(2026, 12, 28));
+        final of = (await store.series.watch(testDay).first).firstWhere(
+          (of) => of.id == chosen,
+        );
+        await store.budgets.chooseCycle(
+          .payday(Paydays(incomeId: chosen, terms: of.series.terms)),
+          testChange(),
+        );
+      },
+    );
+    await tapAndSettle(tester, tile('Périodes'));
+    await tapAndSettle(tester, chip('Chaque mois'));
+    await tapAndSettle(tester, chip('De paie en paie'));
+    expect(says('Atelier Moreau'), findsOneWidget);
+    await tapAndSettle(tester, find.byType(CloseButton));
+    await tapAndSettle(tester, find.text('Quitter'));
+
+    // It ends today, or is deleted: it is still the one that is followed.
+    Future<void> comesBack(String words) async {
+      await tapAndSettle(tester, tile('Périodes'));
+      await tapAndSettle(tester, chip('Chaque mois'));
+      await tapAndSettle(tester, chip('De paie en paie'));
+      expect(says(words), findsOneWidget);
+      await tapAndSettle(tester, find.text('Revenu'));
+      await tapAndSettle(tester, find.text('Cours du soir'));
+      await tapAndSettle(tester, find.text('Revenu'));
+      await tapAndSettle(tester, says(words));
+      expect(says(words), findsOneWidget);
+      expect(canSave(tester), isTrue);
+      await tapAndSettle(tester, find.byType(CloseButton));
+      await tapAndSettle(tester, find.text('Quitter'));
+    }
+
+    await readLedger(tester, store.series.end(chosen, testDay, testChange()));
+    await comesBack('Atelier Moreau');
+    await readLedger(tester, store.series.delete(chosen, testChange()));
+    await comesBack('Supprimé : ses dates continuent');
+  });
+
+  testWidgets('one that does not come any more is not offered', (tester) async {
+    await open(
+      tester,
+      ledger: fillLedger,
+      incomes: (store) async {
+        final old = await income(store, 'Ancien poste', Day(2026, 12, 20));
+        await store.series.end(old, testDay, testChange());
+        await income(
+          store,
+          'Prime',
+          Day(2026, 12, 21),
+          recurrence: const Once(),
+        );
+        await income(store, 'Atelier Moreau', Day(2026, 12, 28));
+      },
+    );
+    await choose(tester);
+    expect(says('Atelier Moreau'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Revenu'));
+    expect(find.text('Ancien poste'), findsNothing);
+    expect(find.text('Prime'), findsNothing);
+    // One more can be said here.
+    expect(find.text('Ajouter un revenu'), findsOneWidget);
+  });
+
   testWidgets('the form of the income tells what moves with it', (
     tester,
   ) async {
@@ -273,6 +346,29 @@ void main() {
     await choose(tester);
     expect(says('aucun n’est noté'), findsNothing);
     expect(find.text('Ajouter un revenu'), findsNothing);
+    expect(says('pas pu être lues'), findsOneWidget);
     expect(canSave(tester), isFalse);
+  });
+
+  testWidgets('an income that is to begin the periods says so too', (
+    tester,
+  ) async {
+    final store = await open(
+      tester,
+      incomes: (store) => income(store, 'Atelier Moreau', Day(2026, 12, 28)),
+    );
+    await choose(tester);
+    await save(tester);
+    expect((await read(tester, store)).calendar.changes, hasLength(1));
+    await tapAndSettle(tester, find.byType(BackButton));
+    await tapAndSettle(
+      tester,
+      find.widgetWithText(SeriesTile, 'Atelier Moreau'),
+    );
+    await tapAndSettle(tester, find.byIcon(Icons.edit_outlined));
+    expect(
+      find.text('Les périodes du budget suivent ce revenu.'),
+      findsOneWidget,
+    );
   });
 }

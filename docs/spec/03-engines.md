@@ -426,7 +426,9 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   6. New terms hold from the first date after the last one that was settled, never before. The user sees that date
      and can move it, and says whether the open dates before it stay. What had settled a date by itself keeps
      settling it. A date that was skipped ahead moves to the nearest new date within 10 days, or is said to be back.
-     Terms that were agreed for later keep what they say otherwise than the ones that are changed.
+     Terms that were agreed for later keep what they say otherwise than the ones that are changed; the date the user picks
+     is always the next one. Of an income that begins the periods of the budget, an open date that is over is skipped, not
+     removed (ENG-011 rule 15), unless the income was written down the same day.
   7. `price_change_bp` = (charged − price) ÷ price, **in the charge currency**. It is not computed when the
      charge currency is unknown or the amount is variable.
   8. `fx_effect_bp` = the change of the implied rate (account amount ÷ charged amount) against the previous paid
@@ -624,7 +626,10 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   15. From payday to payday, a period begins on each day the chosen income is due, by what was agreed of it, and not by the day
      it was paid. Each agreement holds from its day on: the periods of before do not move. Until the first date of a new
      one, the days of the former go on as long as a whole period of theirs fits. An income of each quarter or year, or one that comes
-     once, gives the day of the month. One that ended or was deleted goes on giving its days. In proportion, a period
+     once, gives the day of the month. One that ended or was deleted goes on giving its days. When the income changes, a period
+     that is over stays, and the one that runs keeps its first day; put off again before it came, a payday gives back the
+     days of before that are whole by then. A change of kind that waits for its payday begins on the next one when less than
+     half a period would be left before it. In proportion, a period
      of weeks is their days of the 365 of a year, any other a twelfth. When the user changes how often the income comes, the limits keep their amounts, and the form says so.
 - **Test vectors:**
   1. Limit 400,00, 30-day period, day 10, spent 200,00, no history → rate 20,00 a day; projected 600,00; runs out

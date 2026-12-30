@@ -4894,6 +4894,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, one{{count} notée sur {most}} other{{count} notées sur {most}}}'**
   String firstBillsSome(int count, int most);
 
+  /// After that card was hidden. An undo stands beside it.
+  ///
+  /// In fr, this message translates to:
+  /// **'C’est masqué.'**
+  String get firstStepsHidden;
+
   /// The button that hides that card for good
   ///
   /// In fr, this message translates to:

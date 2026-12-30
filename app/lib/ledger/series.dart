@@ -239,11 +239,7 @@ Recurrence recurrenceOf(
 }
 
 /// The first steps are not shown again (`SET-001`).
-Future<void> putFirstStepsAway(WidgetRef ref) => ref
-    .read(storeProvider)
-    .settings
-    .write(
-      SettingKey.firstStepsPutAway,
-      'yes',
-      now: ref.read(clockProvider)().toUtc(),
-    );
+Future<void> putFirstStepsAway(
+  SettingRepository settings, {
+  required DateTime now,
+}) => settings.write(.firstStepsPutAway, 'yes', now: now);

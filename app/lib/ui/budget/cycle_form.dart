@@ -60,11 +60,19 @@ class _CycleFormState extends ConsumerState<CycleForm> with SavingForm {
   /// What was typed in the place of an amount that is proposed.
   final Map<(LineKey, Day), TypedAmount> _typed = {};
 
-  /// The incomes that can begin the periods, the one that does included.
+  /// The days of the incomes that begin the periods, or are to. One of them can
+  /// be over or deleted.
+  Iterable<Paydays> get _followed =>
+      [_before, _running].map((cycle) => cycle.paydays).nonNulls;
+
+  /// The incomes that can begin the periods: those that still come, and those
+  /// that do it already.
   List<Followed> _incomes() => [
     for (final of in ref.watch(seriesProvider).value ?? const <Followed>[])
       if (of.isIncome)
-        if (of.id == _incomeId || (of.endedOn ?? of.today) >= of.today) of,
+        if (of.dates.any((date) => date.day > of.today) ||
+            _followed.any((days) => days.incomeId == of.id))
+          of,
   ];
 
   /// Null as long as no income is there for it.
@@ -82,24 +90,24 @@ class _CycleFormState extends ConsumerState<CycleForm> with SavingForm {
           return .payday(Paydays(incomeId: of.id, terms: of.series.terms));
         }
         // A deleted one still says when.
-        for (final cycle in [_before, _running]) {
-          if (cycle.paydays case final days? when days.incomeId == _incomeId) {
-            return cycle;
-          }
-        }
-        return null;
+        final days = _followed
+            .where((days) => days.incomeId == _incomeId)
+            .firstOrNull;
+        return days == null ? null : .payday(days);
     }
   }
 
   String _dayName(BuildContext context, int day) =>
       _kind == .week ? toBeginningOfSentenceCase(context.weekday(day)) : '$day';
 
+  /// The income stays when nothing is said of it: the user can come back.
   void _choose(_Kind kind, {int startDay = 1, String? incomeId}) {
-    if (kind == _kind && startDay == _startDay && incomeId == _incomeId) return;
+    final income = incomeId ?? _incomeId;
+    if (kind == _kind && startDay == _startDay && income == _incomeId) return;
     touch(() {
       _kind = kind;
       _startDay = startDay;
-      _incomeId = incomeId;
+      _incomeId = income;
       _typed.clear();
     });
   }
@@ -171,6 +179,12 @@ class _CycleFormState extends ConsumerState<CycleForm> with SavingForm {
     if (picked != null) _choose(_kind, startDay: picked);
   }
 
+  /// The incomes that are followed and not there any more.
+  Set<String> _deleted(List<Followed> incomes) => {
+    for (final days in _followed)
+      if (incomes.every((of) => of.id != days.incomeId)) days.incomeId,
+  };
+
   Future<void> _pickIncome(List<Followed> incomes, String? selected) async {
     final accounts = ref.read(accountsProvider).value ?? const [];
     final picked = await showSheet<String>(
@@ -178,14 +192,23 @@ class _CycleFormState extends ConsumerState<CycleForm> with SavingForm {
       ListView(
         shrinkWrap: true,
         children: [
-          for (final of in incomes)
+          for (final (id, of) in [
+            for (final of in incomes) (of.id, of),
+            for (final id in _deleted(incomes)) (id, null),
+          ])
             Builder(
               builder: (context) => ListTile(
-                title: Text(context.seriesName(of, accounts)),
-                subtitle: Text(context.scheduleName(of.terms.recurrence)),
-                selected: of.id == selected,
-                trailing: of.id == selected ? const Icon(Icons.check) : null,
-                onTap: () => Navigator.of(context).pop(of.id),
+                title: Text(
+                  of == null
+                      ? context.texts.paydayGone
+                      : context.seriesName(of, accounts),
+                ),
+                subtitle: of == null
+                    ? null
+                    : Text(context.scheduleName(of.terms.recurrence)),
+                selected: id == selected,
+                trailing: id == selected ? const Icon(Icons.check) : null,
+                onTap: () => Navigator.of(context).pop(id),
               ),
             ),
         ],
@@ -256,7 +279,10 @@ class _CycleFormState extends ConsumerState<CycleForm> with SavingForm {
                       if (cycle == _before)
                         Text(
                           texts.cyclePlanned(
-                            context.dayInside(planned.from, today: today),
+                            context.dayInside(
+                              widget.budget.calendar.beginOf(planned),
+                              today: today,
+                            ),
                           ),
                         ),
                       Align(
@@ -302,21 +328,18 @@ class _CycleFormState extends ConsumerState<CycleForm> with SavingForm {
     List<Followed> incomes,
   ) {
     final texts = context.texts;
-    if (cycle == null) {
-      return [
-        Text(texts.paydayNone),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: TextButton.icon(
-            icon: const Icon(Icons.add),
-            label: Text(texts.paydayAdd),
-            onPressed: () => openSeriesForm(context, kind: .income),
-          ),
-        ),
-      ];
-    }
+    final add = Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: TextButton.icon(
+        icon: const Icon(Icons.add),
+        label: Text(texts.paydayAdd),
+        onPressed: () => openSeriesForm(context, kind: .income),
+      ),
+    );
+    if (cycle == null) return [Text(texts.paydayNone), add];
     final id = cycle.paydays!.incomeId;
     final of = incomes.where((of) => of.id == id).firstOrNull;
+    final hasChoice = incomes.length + _deleted(incomes).length > 1;
     return [
       ListTile(
         contentPadding: EdgeInsets.zero,
@@ -332,17 +355,14 @@ class _CycleFormState extends ConsumerState<CycleForm> with SavingForm {
                   context.scheduleName(of.terms.recurrence),
                 ].join('\n'),
         ),
-        trailing: incomes.length > 1 || (of == null && incomes.isNotEmpty)
-            ? const Icon(Icons.chevron_right)
-            : null,
-        onTap: incomes.length > 1 || (of == null && incomes.isNotEmpty)
-            ? () => _pickIncome(incomes, id)
-            : null,
+        trailing: hasChoice ? const Icon(Icons.chevron_right) : null,
+        onTap: hasChoice ? () => _pickIncome(incomes, id) : null,
       ),
       Text(switch (of?.terms.recurrence) {
         Weekly() || Monthly(every: 1) || null => texts.paydayHelp,
         _ => texts.paydayHelpRare,
       }),
+      add,
     ];
   }
 

@@ -66,6 +66,8 @@ void main() {
       await readLedger(tester, store.settings.read(.firstStepsPutAway)),
       'yes',
     );
+    await tapAndSettle(tester, find.text('Annuler'));
+    expect(find.text('Pour voir ce qui vient'), findsOneWidget);
   });
 
   testWidgets('nothing is said without an account', (tester) async {
