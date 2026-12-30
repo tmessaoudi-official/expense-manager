@@ -471,6 +471,8 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      trial ending, 3 days and 1 day before; a cancel-by date, 7 days and 1 day before; a planned cancellation
      (`Series.planned_end_on`), 3 days before; a missed occurrence, once; an expected shortfall, once per pocket and
      low point, when `ENG-010` reports `shortfall expected` with the low point within 10 days.
+     When the user asked for it (`BUD-003`), a limit whose pace is "runs out": at the first reminder time after it is seen,
+     once per limit and period, and not at all when the pace is right again, or the limit is passed, before that time.
   4. Reminders fire at the user's reminder time (default 09:00 local). Quiet hours are 22:00 to 08:00 unless
      changed. A reminder falling inside them moves to their end.
      "Later" puts a date off to a day, once: its reminders before that day are not wanted any more, and one comes on that
@@ -483,7 +485,8 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   7. On app open, a row whose time has passed is `opened` when the user tapped it and `delivered` when it is still
      in the notification tray or when the system reported that it was swiped away. Any other is marked `missed`:
      that report can be absent, so the lack of a trace does not prove that the reminder never fired. The "You may have
-     missed" card lists the `missed` rows whose bill, trial or date is still open, until it is settled or the user closes
+     missed" card lists the `missed` rows whose bill, trial or date is still open (a limit is not there: the first page
+     says by itself which ones will not last), until it is settled or the user closes
      the card (`acknowledged_at`). A payment is one line there, however many of its reminders passed: "absent" once it was said.
      A reminder that the phone still holds as waiting is given two hours after its time before it counts as passed.
   8. Amounts are left out of the notification text unless the user turned them on.

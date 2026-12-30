@@ -79,7 +79,9 @@ final class CategoryRepository {
   $CategoryTableTable get _categories => _db.categoryTable;
 
   /// Every category, a group just before its own, in the user's order.
-  Stream<List<Category>> watch() => _db.watching({_categories}, () async {
+  Stream<List<Category>> watch() => _db.watching({_categories}, all);
+
+  Future<List<Category>> all() async {
     final query = _db.select(_categories)
       ..where((row) => row.deletedAt.isNull())
       ..orderBy([
@@ -93,7 +95,7 @@ final class CategoryRepository {
         ...rows.where((row) => row.parentId == group.id).map(_of),
       ],
     ];
-  });
+  }
 
   /// Creates the category, or changes its name, nature, picture and colour.
   /// The name is the one shown in [language]: a shipped category keeps its

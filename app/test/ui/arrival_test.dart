@@ -1,6 +1,7 @@
 import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/platform/phone_reminders.dart';
+import 'package:expense_manager/ui/budget/budget_screen.dart';
 import 'package:expense_manager/ui/series/series_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:store/store.dart';
@@ -127,6 +128,18 @@ void main() {
     await touch(tester, 'Vous aviez prévu', .ended);
     expect(find.byType(SeriesScreen), findsOneWidget);
     expect(find.text('Un autre jour…'), findsOneWidget);
+  });
+
+  testWidgets('a limit that will not last opens the budget', (tester) async {
+    await open(
+      tester,
+      bills: (store, bank) async {
+        await shortLimit(store, bank);
+        await askForLimits(store);
+      },
+    );
+    await touch(tester, 'la limite sera atteinte');
+    expect(find.byType(BudgetScreen), findsOneWidget);
   });
 
   testWidgets('a bill that is gone is said to be gone', (tester) async {

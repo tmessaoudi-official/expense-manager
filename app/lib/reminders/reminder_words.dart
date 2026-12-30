@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:engines/engines.dart';
 import 'package:expense_manager/l10n/app_localizations.dart';
 import 'package:expense_manager/platform/phone_reminders.dart';
+import 'package:expense_manager/ui/budget/budget_words.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:store/store.dart';
@@ -50,17 +51,29 @@ final class ReminderWords {
   );
 
   /// Who or what it is about.
-  String titleOf(Followed of) =>
+  String titleOf(ReminderSubject subject) => switch (subject) {
+    AboutLimit(:final category) => category.nameIn(texts.localeName),
+    AboutSeries(:final of) =>
       of.facts.name ??
-      of.payee ??
-      switch (of.facts.kind) {
-        .bill => texts.seriesBill,
-        .subscription => texts.seriesSubscription,
-        .income => texts.kindIncome,
-        .transfer => texts.kindTransfer,
+          of.payee ??
+          switch (of.facts.kind) {
+            .bill => texts.seriesBill,
+            .subscription => texts.seriesSubscription,
+            .income => texts.kindIncome,
+            .transfer => texts.kindTransfer,
+          },
+  };
+
+  String bodyOf(ReminderKind kind, Day about, ReminderSubject subject) =>
+      switch (subject) {
+        AboutLimit(:final line) => texts.reminderPace(
+          paceSpanOf(line),
+          dayAlone(texts, line.state.pace.runsOutOn!),
+        ),
+        AboutSeries(:final of) => _ofSeries(kind, about, of),
       };
 
-  String bodyOf(ReminderKind kind, Day about, Followed of) {
+  String _ofSeries(ReminderKind kind, Day about, Followed of) {
     final day = dayAlone(texts, about);
     return switch (kind) {
       .due => _dueOn(day, about, of),
@@ -68,6 +81,8 @@ final class ReminderWords {
       .trialEnds => texts.reminderTrialEnds(day),
       .lastDay => texts.reminderLastDay(day),
       .plannedEnd => texts.reminderPlanned(day),
+      // Never of a series.
+      .pace => throw ArgumentError.value(kind),
     };
   }
 
@@ -91,12 +106,17 @@ final class ReminderWords {
         : texts.reminderDueAmount(day, amount);
   }
 
-  static ReminderButtons buttonsOf(ReminderKind kind, Followed of) =>
-      switch (kind) {
-        .due => of.facts.isAutopay ? .none : .due,
-        .missed => .missed,
-        .trialEnds => .trial,
-        .lastDay => .none,
-        .plannedEnd => .planned,
-      };
+  static ReminderButtons buttonsOf(
+    ReminderKind kind,
+    ReminderSubject subject,
+  ) => switch (kind) {
+    .due => switch (subject) {
+      AboutSeries(:final of) when !of.facts.isAutopay => .due,
+      _ => .none,
+    },
+    .missed => .missed,
+    .trialEnds => .trial,
+    .lastDay || .pace => .none,
+    .plannedEnd => .planned,
+  };
 }

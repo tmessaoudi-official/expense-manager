@@ -119,13 +119,13 @@ void main() {
     bool wasAllowed = true,
   }) async => (await look(waiting: waiting, wasAllowed: wasAllowed)).waiting;
 
-  String line(HandedReminder one) {
+  String sayLine(HandedReminder one) {
     final (:day, :minute) = wall.of(one.at);
     return '${one.kind.name} ${day.day} ${minute ~/ 60}h';
   }
 
   List<String> said(List<HandedReminder> all) => [
-    for (final one in all) line(one),
+    for (final one in all) sayLine(one),
   ];
 
   Future<List<ScheduledNotificationRow>> rows() => (db.select(
@@ -373,5 +373,176 @@ void main() {
     now = DateTime.utc(2027, 6);
     await settle();
     expect((await rows()).where((row) => row.aboutOn.year == 2026), isEmpty);
+  });
+
+  group('a limit that will not last', () {
+    late LineKey line;
+    setUp(() async {
+      final [food, ...] = [
+        for (final one in await store.categories.watch().first)
+          if (one.nameKey == 'food.groceries') one.id!,
+      ];
+      line = (
+        categoryId: food,
+        currency: Currency.of('EUR'),
+        span: LimitSpan.period,
+      );
+      await store.budgets.save(
+        line,
+        amount: Money(30000, Currency.of('EUR')),
+        from: Day(2026, 3, 1),
+        change: change(),
+      );
+      await reminders.choose((
+        rules: const ReminderRules(off: {}),
+        showsAmounts: false,
+      ), now: now);
+    });
+
+    Future<List<String>> spend(
+      int minor, {
+      String? id,
+      bool isOccasional = false,
+    }) => store.entries.save([
+      Payment(
+        id: id,
+        isOccasional: isOccasional,
+        accountId: bank,
+        day: wall.of(now).day,
+        amount: Money(-minor, Currency.of('EUR')),
+        splits: [
+          Split(
+            amount: Money(-minor, Currency.of('EUR')),
+            categoryId: line.categoryId,
+          ),
+        ],
+      ),
+    ], change());
+
+    test('is said at the next hour, once in the period', () async {
+      goTo(10, 12);
+      await spend(20000);
+      final [one] = (await look()).waiting;
+      expect(sayLine(one), 'pace 11 9h');
+      expect(one.about, Day(2026, 3, 1));
+      final about = one.of as AboutLimit;
+      expect(about.line.key, line);
+      expect(about.line.state.pace.runsOutOn, Day(2026, 3, 15));
+      expect(about.category.nameKey, 'food.groceries');
+      goTo(11, 9, 5);
+      final after = await look(shown: {one.id});
+      expect(after.waiting, isEmpty);
+      expect(after.over, isEmpty);
+      goTo(12, 12);
+      await spend(1000);
+      expect(await settle(), isEmpty);
+    });
+
+    test('is not said when it lasts again before that hour', () async {
+      goTo(10, 12);
+      await spend(20000);
+      expect(await settle(), hasLength(1));
+      await store.budgets.save(
+        line,
+        amount: Money(90000, Currency.of('EUR')),
+        from: Day(2026, 3, 1),
+        change: change(),
+      );
+      expect(await settle(), isEmpty);
+      expect(await rows(), isEmpty);
+    });
+
+    test('is taken out of sight when it lasts again', () async {
+      goTo(10, 12);
+      await spend(20000);
+      final [one] = await settle();
+      goTo(11, 10);
+      await look(shown: {one.id});
+      await store.budgets.save(
+        line,
+        amount: Money(90000, Currency.of('EUR')),
+        from: Day(2026, 3, 1),
+        change: change(),
+      );
+      expect((await look(shown: {one.id})).over, {one.id});
+    });
+
+    test('is said in the next period again', () async {
+      goTo(10, 12);
+      await spend(20000);
+      await settle();
+      now = DateTime.utc(2026, 4, 10, 12);
+      await spend(20000);
+      expect([for (final one in await settle()) one.about], [Day(2026, 4, 1)]);
+    });
+
+    test('is not among what was missed: the first page says it', () async {
+      goTo(10, 12);
+      await spend(20000);
+      final [one] = await settle();
+      goTo(11, 12);
+      await settle(wasAllowed: false);
+      expect(await reminders.watchMissed(Day(2026, 3, 11)).first, isEmpty);
+      expect((await reminders.open(one.id, now: now))?.kind, ReminderKind.pace);
+    });
+
+    test('is not said unless asked', () async {
+      await reminders.choose((
+        rules: const ReminderRules(),
+        showsAmounts: false,
+      ), now: now);
+      expect((await reminders.choices()).rules.off, {ReminderKind.pace});
+      goTo(10, 12);
+      await spend(20000);
+      expect(await settle(), isEmpty);
+    });
+
+    test('is asked for, and kept so', () async {
+      expect((await reminders.choices()).rules.off, isEmpty);
+    });
+
+    test('what was turned off before it existed leaves it off', () async {
+      await store.settings.write(.remindersOff, 'NTF-004', now: now);
+      expect((await reminders.choices()).rules.off, {
+        ReminderKind.missed,
+        ReminderKind.pace,
+      });
+    });
+
+    test('is among what is to come until it was said', () async {
+      goTo(10, 12);
+      await spend(20000);
+      Future<List<String>> coming() async => [
+        for (final one in await reminders.watchComing(() => now).first)
+          '${one.reminder.kind.name} ${one.reminder.at.day.day}',
+      ];
+      expect(await coming(), ['pace 11']);
+      await settle();
+      expect(await coming(), ['pace 11']);
+      goTo(11, 10);
+      await settle();
+      expect(await coming(), isEmpty);
+    });
+
+    test('leaves the occasional expenses out as the budget does', () async {
+      goTo(10, 12);
+      final [id] = await spend(20000);
+      await spend(20000, id: id, isOccasional: true);
+      expect(await settle(), hasLength(1));
+      await store.settings.write(.budgetsOccasionalOut, 'yes', now: now);
+      expect(await settle(), isEmpty);
+    });
+
+    test('a purchase makes the phone look again', () async {
+      goTo(10, 12);
+      final changed = reminders.changes.first;
+      await store.budgets.save(
+        line,
+        amount: Money(100, Currency.of('EUR')),
+        from: Day(2026, 3, 1),
+        change: change(),
+      );
+      await changed.timeout(const Duration(seconds: 2));
+    });
   });
 }

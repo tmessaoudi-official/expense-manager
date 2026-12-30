@@ -4,6 +4,7 @@ import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/lock/gate.dart';
 import 'package:expense_manager/reminders/reminders.dart';
 import 'package:expense_manager/start/start.dart';
+import 'package:expense_manager/ui/budget/budget_screen.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/series/date_actions.dart';
 import 'package:expense_manager/ui/series/series_screen.dart';
@@ -45,6 +46,10 @@ class _ArrivalDeskState extends ConsumerState<ArrivalDesk> {
 
   Future<void> _answer(Arrival arrival) async {
     final (:kind, :seriesId, :about) = arrival.of;
+    if (kind == .pace) {
+      unawaited(openPage(context, const BudgetScreen()));
+      return;
+    }
     final messenger = undoMessenger(context);
     void say(String sentence) => messenger
       ..clearSnackBars()
@@ -64,7 +69,7 @@ class _ArrivalDeskState extends ConsumerState<ArrivalDesk> {
 
     final date = switch (kind) {
       .due || .missed => of.dates.where((one) => one.day == about).firstOrNull,
-      .trialEnds || .lastDay || .plannedEnd => null,
+      .trialEnds || .lastDay || .plannedEnd || .pace => null,
     };
     if (date == null) {
       unawaited(openPage(context, SeriesScreen(of.id)));

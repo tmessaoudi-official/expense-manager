@@ -60,3 +60,38 @@ Future<String> remindedBill(
   );
   return id;
 }
+
+/// Of 300,00 € for the food of a month, 250,00 € are gone on [testDay]: nothing
+/// is left on the 26th. Gives the purchase.
+Future<String> shortLimit(
+  Store store,
+  String bank, {
+  bool isOccasional = false,
+}) async {
+  final eur = Currency.of('EUR');
+  final food = (await store.categories.all())
+      .firstWhere((one) => one.nameKey == 'food.groceries')
+      .id!;
+  await store.budgets.save(
+    (categoryId: food, currency: eur, span: LimitSpan.period),
+    amount: Money(30000, eur),
+    from: Day(2026, 12, 1),
+    change: testChange(),
+  );
+  final [id] = await store.entries.save([
+    Payment(
+      accountId: bank,
+      day: testDay,
+      amount: Money(-25000, eur),
+      splits: [Split(amount: Money(-25000, eur), categoryId: food)],
+      isOccasional: isOccasional,
+    ),
+  ], testChange());
+  return id;
+}
+
+/// The user asks for the reminders of the limits.
+Future<void> askForLimits(Store store) => store.reminders.choose((
+  rules: const ReminderRules(off: {}),
+  showsAmounts: false,
+), now: testNow.toUtc());

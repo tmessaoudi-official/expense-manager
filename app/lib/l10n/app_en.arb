@@ -1037,5 +1037,8 @@
   "seriesReminded": "with a reminder",
   "missedTitle": "You may have missed",
   "missedClose": "Seen",
-  "missedOthers": "{count, plural, one{Show 1 more} other{Show {count} more}}"
+  "missedOthers": "{count, plural, one{Show 1 more} other{Show {count} more}}",
+  "reminderPace": "{span, select, month{At this month’s pace, the limit is reached on {day}.} week{At this week’s pace, the limit is reached on {day}.} year{At this year’s pace, the limit is reached on {day}.} other{At this period’s pace, the limit is reached on {day}.}}",
+  "reminderKindPace": "Limits used up too soon",
+  "reminderKindPaceNote": "When a limit will not last until its period ends, once in each period"
 }

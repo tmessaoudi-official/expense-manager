@@ -354,6 +354,8 @@
 - [2026-12-30 12:57] ASSUMED (review): reminders, columns about_on and step on scheduled_notification: what a reminder is about and which of its turns it is - because the key of a row must say both without reading its text. Alternatives: parse the identifier
 - [2026-12-30 12:57] ASSUMED (review): reminders, buttons of a notification all open the app - because the encrypted ledger cannot be written safely by a second engine while the app is closed. Alternatives: a background write
 - [2026-12-30 12:57] ASSUMED (review): export: it stops and says so when the app was left before its end - because a half file must never look whole. Alternatives: go on in the background
+- [2026-12-30 13:10] ASSUMED (review): budget pace alert: off as shipped, a switch among the kinds; at the first reminder time after the pace is seen; dropped when the pace is right again or the limit is passed before; not among 'You may have missed' - because BUD-003 wants it by choice only, NTF-007 once per line and period, and the first page already lists the limits that will not last. Alternatives: at once, also at night; a line in the missed card
+- [2026-12-30 13:10] ASSUMED (review): reminders.off keeps the kinds the user switched from how they ship, not the kinds that are off - because a kind that comes in a later version must be as it ships for everybody. Alternatives: a second setting
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -462,6 +464,7 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 | 26 | WPK-018 Trust core and export | L | doing | affbee2 | packages/engines/lib/src/ledger/ledger_check.dart, app/lib/** |
 | 27 | WPK-025 The result of each month, occasional expenses | L | doing | c5cdb51 | packages/engines/lib/src/ledger/month_result.dart, packages/store/lib/src/repositories/month_repository.dart, app/lib/ui/month/** |
 | 28 | WPK-020 Budgets | L | doing | 592f207 | packages/engines/lib/src/ledger/budget_line.dart, packages/store/lib/src/repositories/budget_repository.dart, app/lib/ui/budget/** |
+| 29 | WPK-022 Reminders | L | doing | 806e64c | packages/engines/lib/src/reminders/**, packages/store/lib/src/repositories/reminder_repository.dart, app/lib/reminders/**, app/lib/ui/reminders/** |
 <!-- /progress-block -->
 
 Rows 15 to 21 are built and their acceptance tests pass on the build server. Rows 22 to 28 are built in part: what
@@ -697,8 +700,12 @@ keep the data. The user tested the budgets and said: "it works now, but it lacks
 5. **The insights** (`WPK-030`): **BUILT 2026-12-30 in the cloud session**: over budget, an unusual amount, a possible double charge. APK sent. Never seen on a real phone.
    **The bills** (`WPK-021`): BUILT 2026-12-30 in the cloud session: the dates of each bill, subscription, income and transfer, the Plan tab by
    week, the form, `INS-004`, `INS-009`, `INS-010`, a budget from payday to payday (`BUD-002`), and the card of the first steps (`SET-001`).
-   Never seen on a real phone. Left to other packages, in 07 §1.2: reminders (`WPK-022`), the guaranteed income (`WPK-023`), what the import
+   Never seen on a real phone. Left to other packages, in 07 §1.2: the guaranteed income (`WPK-023`), what the import
    report says (`WPK-015`), recurring charges that the app finds by itself (`WPK-050`). Where to save (`WPK-031`) comes after.
+   **The reminders** (`WPK-022`): BUILT 2026-12-30 in the cloud session: what the phone holds, worked out from the ledger each time; "paid",
+   "later" and the others from a reminder; their page; what may have been missed, on the first page; the limits that will not last, for who
+   asks. Never seen on a real phone, which alone tells whether a maker's battery saver lets them ring (`VER-006`). Left: the expected
+   shortfall (`NTF-005`), with `ENG-010`. An iPhone is not tried at all (`VER-014`).
 6. Then the list of 2026-12-27 below, from its step 3 (step 2 is done since 2026-12-30), and what waits in "Needs input".
 
 **What only the PC can do.** An APK that opens over the one the user has: the cloud's build is signed otherwise and installs beside it, so
@@ -741,8 +748,8 @@ In order:
    new store code of the pairs were not run (the session was refused it): run them on the PC before the milestone.
 3. The rest of `WPK-018`: hidden amounts and delete everything DONE 2026-12-30 (reviewed in five and four rounds, all fixed but these: an upload to
    Google Drive that has begun is not cut by erasing, written in 06 §5.2, and the first point of "Not proven about erasing" below); an unfinished entry whose amount a key replaces while hidden, to ask the user); export (`TRU-003`, `ENG-028`) built
-   2026-12-30, without the photos (none are kept yet) and without its way back in, which comes with the import of `CAP-012`: vectors 2 to 5 wait for it. After them, as ruled on 2026-12-30: reminders and
-   alerts (`WPK-022`); the import screens (`WPK-014` slice 4) once the user has a file from a bank; then the history of Money Manager; receipts
+   2026-12-30, without the photos (none are kept yet) and without its way back in, which comes with the import of `CAP-012`: vectors 2 to 5 wait for it. Then, as ruled on 2026-12-30: reminders and
+   alerts (`WPK-022`), built that day; the import screens (`WPK-014` slice 4) once the user has a file from a bank; then the history of Money Manager; receipts
    once there are some. Then the rest of the notebook without the user's files, milestones B and C, Hijri dates and zakat.
 
 **What the files of Money Manager look like** (`VER-011`, read on 2026-12-30 from the user's own two files, which stay in `samples/`; layout only).

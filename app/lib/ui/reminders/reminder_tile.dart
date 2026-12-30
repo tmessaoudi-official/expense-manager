@@ -1,8 +1,10 @@
 import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/reminders/reminder_words.dart';
+import 'package:expense_manager/ui/budget/budget_screen.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
+import 'package:expense_manager/ui/look.dart';
 import 'package:expense_manager/ui/series/date_actions.dart';
 import 'package:expense_manager/ui/series/series_screen.dart';
 import 'package:expense_manager/ui/series/series_words.dart';
@@ -21,14 +23,27 @@ class ReminderTile extends ConsumerWidget {
 
   final ReminderKind kind;
   final Day about;
-  final Followed of;
+  final ReminderSubject of;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context, WidgetRef ref) => switch (of) {
+    AboutSeries(:final of) => _ofSeries(context, ref, of),
+    AboutLimit(:final category) => LedgerTile(
+      leading: LookBadge(
+        icon: LookIcon.of(category.icon),
+        colour: LookColour.of(category.colour),
+      ),
+      title: category.nameIn(context.language),
+      subtitle: ReminderWords.onScreen(context.texts).bodyOf(kind, about, of),
+      onTap: () => openPage(context, const BudgetScreen()),
+    ),
+  };
+
+  Widget _ofSeries(BuildContext context, WidgetRef ref, Followed of) {
     final texts = context.texts;
     final date = switch (kind) {
       .due || .missed => of.dates.where((one) => one.day == about).firstOrNull,
-      .trialEnds || .lastDay || .plannedEnd => null,
+      .trialEnds || .lastDay || .plannedEnd || .pace => null,
     };
     return LedgerTile(
       leading: pictureOfSeries(
@@ -39,7 +54,7 @@ class ReminderTile extends ConsumerWidget {
         of,
         ref.watch(accountsProvider).value ?? const [],
       ),
-      subtitle: ReminderWords.onScreen(texts).bodyOf(kind, about, of),
+      subtitle: ReminderWords.onScreen(texts).bodyOf(kind, about, this.of),
       money: switch (date) {
         final date? when of.isIncome => date.price,
         final date? when of.facts.kind == .transfer => date.price,
