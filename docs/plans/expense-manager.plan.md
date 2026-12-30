@@ -666,7 +666,7 @@ keep the data. The user tested the budgets and said: "it works now, but it lacks
    week, the form, `INS-004`, `INS-009`, `INS-010`, a budget from payday to payday (`BUD-002`), and the card of the first steps (`SET-001`).
    Never seen on a real phone. Left to other packages, in 07 §1.2: reminders (`WPK-022`), the guaranteed income (`WPK-023`), what the import
    report says (`WPK-015`), recurring charges that the app finds by itself (`WPK-050`). Where to save (`WPK-031`) comes after.
-6. Then the list of 2026-12-27 below, from its step 2, and what waits in "Needs input".
+6. Then the list of 2026-12-27 below, from its step 3 (step 2 is done since 2026-12-30), and what waits in "Needs input".
 
 **What only the PC can do.** An APK that opens over the one the user has: the cloud's build is signed otherwise and installs beside it, so
 hand its package over (the page of a green run) to look at, and keep the user's real data in the other. The emulator with the ledger kept at the
@@ -697,10 +697,12 @@ In order:
 1. DONE 2026-12-27. Strike the answered points of "Needs input". Write the six additions and the changed rules into the spec (01, 02, 03, 05, 07), with
    new items, hours and packages; `python3 tools/spec_lint.py` at 0 findings.
 2. Apply the answers to what is built. DONE: several repayments, version 6 of the tables, the count of cash, coverage, a
-   waiting purchase settled by the bank. Left: two rows already in the ledger proposed as one transfer, with a no that is remembered (`ENG-006` vector 7,
-   `DeclinedTransfer`); such a transfer made two entries by hand; saving confirms a suggestion; the look at Save; "forget" learns from
-   today; the category offered to a refund; what was paid back in the search total; a column D or C. DONE 2026-12-28: the Android 17 check.
-3. The rest of `WPK-018` from slice 3 (restore, reminder, lock, export, delete everything), the import screens (`WPK-014` slice 4), the
+   waiting purchase settled by the bank. DONE 2026-12-28: the Android 17 check. DONE 2026-12-30 in the cloud session: two rows of the
+   ledger proposed as one transfer, with a no that is remembered (version 10 of the tables), and such a transfer made two entries by hand;
+   saving confirms a suggestion; the look at Save; "forget" learns from today; the category offered to a refund; what was paid back in the
+   search total; a column D or C, in the engine and the kept profile: its page comes with the import screens. The deliberate breaks of the
+   new store code of the pairs were not run (the session was refused it): run them on the PC before the milestone.
+3. The rest of `WPK-018`: hidden amounts (`TRU-004`), export, delete everything (restore, reminder and lock are built), the import screens (`WPK-014` slice 4), the
    rest of the notebook without the user's files, then milestones B and C, Hijri dates and zakat.
 
 For the user when reached: the script for the signing key, the page of starter words. The GitHub rule on `master` is in place since

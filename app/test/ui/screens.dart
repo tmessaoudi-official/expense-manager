@@ -140,6 +140,19 @@ Future<void> _search(WidgetTester tester, String text) async {
   await tester.pumpAndSettle();
 }
 
+/// Money that comes back from a shop where something was bought.
+Future<void> _typeRefund(WidgetTester tester) async {
+  await _path([
+    Icons.add,
+    (nth: 1, of: ChoiceChip),
+    (key: '9'),
+    (typed: 'Épicerie Barbès'),
+  ])(tester);
+  await tester.pump(const Duration(milliseconds: 300));
+  await letLedgerWork(tester);
+  await tester.pumpAndSettle();
+}
+
 /// The same for a dinner that was paid back in part.
 Future<void> _searchPaidBack(WidgetTester tester) async {
   await _path([_transactions])(tester);
@@ -539,6 +552,12 @@ final List<ScreenUnderTest> _ledgerScreens = [
     (key: '4'),
     (key: '5'),
   ], ledger: fillLent),
+  (
+    name: 'money back from a shop',
+    view: StartView.ready,
+    ledger: fillLedger,
+    open: _typeRefund,
+  ),
   _filled('an income that pays back', [
     Icons.add,
     (nth: 1, of: ChoiceChip),
