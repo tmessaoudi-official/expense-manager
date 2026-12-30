@@ -206,6 +206,29 @@ void main() {
       }
     });
 
+    test('another purchase there is not one more, whatever comes later', () {
+      Terms later(Day from, Money price, {bool isVariable = false}) => Terms(
+        from: from,
+        anchor: from,
+        recurrence: const Monthly(day: 5),
+        price: price,
+        accountId: 'bank',
+        payeeId: 'film',
+        isAmountVariable: isVariable,
+      );
+      for (final one in [
+        later(Day(2026, 12, 5), _euros(1349), isVariable: true),
+        later(Day(2026, 5, 5), Money(1500, Currency.of('USD'))),
+      ]) {
+        final proof = _ended(
+          _series([_terms(from, 1349), one], endedOn: Day(2026, 3, 10)),
+          [...before, _paid(Day(2026, 4, 7), 25000)],
+          Day(2026, 7, 20),
+        )!;
+        expect(proof.state, ProofState.verified);
+      }
+    });
+
     test('each date counts at its own price, in one currency', () {
       Terms later(Money price, {bool isVariable = false}) => Terms(
         from: Day(2026, 5, 5),
@@ -237,6 +260,7 @@ void main() {
       expect(fixed.realised, fixed.baseline + _euros(27000));
       final about = after([first, later(_euros(9000), isVariable: true)]);
       expect(about.isAbout, isTrue);
+      expect(about.realised, _euros(1349 + 3 * 9000));
       final dollars = after([first, later(Money(1500, Currency.of('USD')))]);
       expect((dollars.realised, dollars.times), (_euros(1349), 1));
     });
