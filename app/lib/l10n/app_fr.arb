@@ -7040,5 +7040,241 @@
         "example": "Assurance auto"
       }
     }
+  },
+  "sharesTitle": "Payé par deux comptes",
+  "@sharesTitle": {
+    "description": "Above what each of two accounts pays of one purchase."
+  },
+  "sharesOther": "Payé par {account}",
+  "@sharesOther": {
+    "description": "Above a purchase that another account pays whole, as the first one does not work that day.",
+    "placeholders": {
+      "account": {
+        "type": "String",
+        "example": "BNP"
+      }
+    }
+  },
+  "sharesOf": "{account}\u00a0: {amount}",
+  "@sharesOf": {
+    "description": "What one of two accounts pays of a purchase.",
+    "placeholders": {
+      "account": {
+        "type": "String",
+        "example": "Carte restaurant"
+      },
+      "amount": {
+        "type": "String",
+        "example": "25,00 €"
+      }
+    }
+  },
+  "sharesAsk": "Part payée par {account}",
+  "@sharesAsk": {
+    "description": "Above the keypad: the part of a purchase that the second account pays.",
+    "placeholders": {
+      "account": {
+        "type": "String",
+        "example": "BNP"
+      }
+    }
+  },
+  "sharesAllFirst": "Tout sur {account}",
+  "@sharesAllFirst": {
+    "description": "A button: the first account pays the whole purchase after all.",
+    "placeholders": {
+      "account": {
+        "type": "String",
+        "example": "Carte restaurant"
+      }
+    }
+  },
+  "sharesByLimits": "Suivre les limites",
+  "@sharesByLimits": {
+    "description": "A button: the limits of the account say again what each account pays."
+  },
+  "sharesAccount": "Le reste sur {account}",
+  "@sharesAccount": {
+    "description": "A button that changes the second account of a purchase.",
+    "placeholders": {
+      "account": {
+        "type": "String",
+        "example": "BNP"
+      }
+    }
+  },
+  "limitWeekday": "{account} ne fonctionne pas le {weekday}.",
+  "@limitWeekday": {
+    "description": "Why an account pays nothing of a purchase.",
+    "placeholders": {
+      "account": {
+        "type": "String",
+        "example": "Carte restaurant"
+      },
+      "weekday": {
+        "type": "String",
+        "example": "dimanche"
+      }
+    }
+  },
+  "limitHoliday": "{account} ne fonctionne pas les jours fériés.",
+  "@limitHoliday": {
+    "description": "Why an account pays nothing of a purchase.",
+    "placeholders": {
+      "account": {
+        "type": "String",
+        "example": "Carte restaurant"
+      }
+    }
+  },
+  "limitDay": "Il reste {amount} pour ce jour sur {account}.",
+  "@limitDay": {
+    "description": "Why an account does not pay all of a purchase: its most in one day.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "10,00 €"
+      },
+      "account": {
+        "type": "String",
+        "example": "Carte restaurant"
+      }
+    }
+  },
+  "limitBalance": "Il reste {amount} sur {account} dans l’application.",
+  "@limitBalance": {
+    "description": "Why an account does not pay all of a purchase: what it holds.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "12,00 €"
+      },
+      "account": {
+        "type": "String",
+        "example": "Carte restaurant"
+      }
+    }
+  },
+  "limitStopTitle": "{account} ne paie pas tout",
+  "@limitStopTitle": {
+    "description": "The title of the question before a purchase beyond a limit is saved.",
+    "placeholders": {
+      "account": {
+        "type": "String",
+        "example": "Carte restaurant"
+      }
+    }
+  },
+  "limitPaidAnyway": "Payé quand même",
+  "@limitPaidAnyway": {
+    "description": "A button: the purchase beyond the limit happened, and is saved."
+  },
+  "limitChange": "Modifier",
+  "@limitChange": {
+    "description": "A button: back to the purchase that is beyond the limit."
+  },
+  "limitedLeft": "reste {amount} aujourd’hui",
+  "@limitedLeft": {
+    "description": "Under the name of an account that has a most in one day.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "25,00 €"
+      }
+    }
+  },
+  "limitedWeekday": "ne fonctionne pas aujourd’hui",
+  "@limitedWeekday": {
+    "description": "Under the name of an account, on a day of the week it does not work."
+  },
+  "limitedHoliday": "ne fonctionne pas aujourd’hui, jour férié",
+  "@limitedHoliday": {
+    "description": "Under the name of an account, on a public holiday."
+  },
+  "countedApart": "compté à part",
+  "@countedApart": {
+    "description": "Under the name of an account that is not in what can be spent."
+  },
+  "partOf": "sur {amount}",
+  "@partOf": {
+    "description": "After what one account paid of a purchase: the whole of it.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "32,00 €"
+      }
+    }
+  },
+  "accountLimits": "Ce compte a des limites",
+  "@accountLimits": {
+    "description": "A switch in the form of an account."
+  },
+  "accountLimitsHelp": "Un maximum par jour, ou des jours où il ne fonctionne pas.",
+  "@accountLimitsHelp": {
+    "description": "Under the switch of the limits of an account."
+  },
+  "accountMealCard": "Remplir pour un titre-restaurant",
+  "@accountMealCard": {
+    "description": "A button that fills in the limits of a French meal card."
+  },
+  "accountDayMost": "Maximum par jour",
+  "@accountDayMost": {
+    "description": "The most the purchases of an account take in one day."
+  },
+  "accountDayMostNone": "Aucun",
+  "@accountDayMostNone": {
+    "description": "No most in one day."
+  },
+  "accountClosedDays": "Jours où il ne fonctionne pas",
+  "@accountClosedDays": {
+    "description": "Above the days of the week, in the form of an account."
+  },
+  "accountHolidays": "Jours fériés\u00a0: {country}",
+  "@accountHolidays": {
+    "description": "A chip beside the days of the week, in the form of an account.",
+    "placeholders": {
+      "country": {
+        "type": "String",
+        "example": "France"
+      }
+    }
+  },
+  "accountBeyond": "Au-delà des limites",
+  "@accountBeyond": {
+    "description": "Above what happens beyond the limits of an account."
+  },
+  "beyondStop": "M’arrêter avant d’enregistrer",
+  "@beyondStop": {
+    "description": "A choice: what happens beyond the limits of an account."
+  },
+  "beyondRest": "Prendre le reste sur un autre compte",
+  "@beyondRest": {
+    "description": "A choice: what happens beyond the limits of an account."
+  },
+  "beyondRestNone": "Aucun autre compte dans cette devise.",
+  "@beyondRestNone": {
+    "description": "Under the choice of another account for the rest, when there is none."
+  },
+  "beyondRestAccount": "Compte qui paie le reste",
+  "@beyondRestAccount": {
+    "description": "The second account of the limits."
+  },
+  "beyondRestGone": "{account} ne peut plus payer le reste\u00a0: l’application vous arrête à la place.",
+  "@beyondRestGone": {
+    "description": "Under the second account of the limits, when it was put away.",
+    "placeholders": {
+      "account": {
+        "type": "String",
+        "example": "BNP"
+      }
+    }
+  },
+  "gapLimits": "Indiquez un maximum ou un jour",
+  "@gapLimits": {
+    "description": "On the button that saves an account whose limits are empty."
+  },
+  "gapRest": "Choisissez le compte du reste",
+  "@gapRest": {
+    "description": "On the button that saves an account whose limits have no second account."
   }
 }

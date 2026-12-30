@@ -501,6 +501,40 @@ void main() {
       },
     );
 
+    test('are given again when what they rest on changes', () async {
+      final card = await _account('Meals', limits: meal());
+      final seen = <(int, int?)?>[];
+      final following = _store.accounts
+          .watchLimitsOn(card, today)
+          .listen(
+            (all) => seen.add(
+              all == null ? null : (all.spent.minor, all.limits.dayMostMinor),
+            ),
+          );
+      addTearDown(following.cancel);
+      await pumpEventQueue();
+      expect(seen.last, (0, 2500));
+      final id = await _save(_meal(account: card, amount: -400, covered: null));
+      await pumpEventQueue();
+      expect(seen.last, (400, 2500));
+      await _store.entries.delete(id, _change());
+      await pumpEventQueue();
+      expect(seen.last, (0, 2500));
+      await _store.accounts.save(
+        Account(
+          id: card,
+          name: 'Meals',
+          type: .current,
+          country: 'FR',
+          opening: _euros(10000),
+          openingDay: today,
+        ),
+        _change(),
+      );
+      await pumpEventQueue();
+      expect(seen.last, isNull);
+    });
+
     test('a fee and a transfer are no purchase', () async {
       final card = await _account('Meals', limits: meal());
       await _save(

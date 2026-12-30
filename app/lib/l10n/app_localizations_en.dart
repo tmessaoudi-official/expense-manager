@@ -4849,4 +4849,135 @@ class AppLocalizationsEn extends AppLocalizations {
   String asideName(String name) {
     return 'Set aside for $name';
   }
+
+  @override
+  String get sharesTitle => 'Paid by two accounts';
+
+  @override
+  String sharesOther(String account) {
+    return 'Paid by $account';
+  }
+
+  @override
+  String sharesOf(String account, String amount) {
+    return '$account: $amount';
+  }
+
+  @override
+  String sharesAsk(String account) {
+    return 'What $account pays';
+  }
+
+  @override
+  String sharesAllFirst(String account) {
+    return 'All from $account';
+  }
+
+  @override
+  String get sharesByLimits => 'Follow the limits';
+
+  @override
+  String sharesAccount(String account) {
+    return 'The rest from $account';
+  }
+
+  @override
+  String limitWeekday(String account, String weekday) {
+    return '$account does not work on ${weekday}s.';
+  }
+
+  @override
+  String limitHoliday(String account) {
+    return '$account does not work on public holidays.';
+  }
+
+  @override
+  String limitDay(String amount, String account) {
+    return '$amount left for that day on $account.';
+  }
+
+  @override
+  String limitBalance(String amount, String account) {
+    return '$amount left on $account in the app.';
+  }
+
+  @override
+  String limitStopTitle(String account) {
+    return '$account does not pay all of it';
+  }
+
+  @override
+  String get limitPaidAnyway => 'It was really paid';
+
+  @override
+  String get limitChange => 'Change it';
+
+  @override
+  String limitedLeft(String amount) {
+    return '$amount left today';
+  }
+
+  @override
+  String get limitedWeekday => 'does not work today';
+
+  @override
+  String get limitedHoliday => 'does not work today, public holiday';
+
+  @override
+  String get countedApart => 'counted apart';
+
+  @override
+  String partOf(String amount) {
+    return 'of $amount';
+  }
+
+  @override
+  String get accountLimits => 'This account has limits';
+
+  @override
+  String get accountLimitsHelp =>
+      'A maximum per day, or days it does not work.';
+
+  @override
+  String get accountMealCard => 'Fill in for a French meal card';
+
+  @override
+  String get accountDayMost => 'Maximum per day';
+
+  @override
+  String get accountDayMostNone => 'None';
+
+  @override
+  String get accountClosedDays => 'Days it does not work';
+
+  @override
+  String accountHolidays(String country) {
+    return 'Public holidays: $country';
+  }
+
+  @override
+  String get accountBeyond => 'Beyond the limits';
+
+  @override
+  String get beyondStop => 'Stop me before it is saved';
+
+  @override
+  String get beyondRest => 'Take the rest from another account';
+
+  @override
+  String get beyondRestNone => 'No other account in this currency.';
+
+  @override
+  String get beyondRestAccount => 'Account that pays the rest';
+
+  @override
+  String beyondRestGone(String account) {
+    return '$account can no longer pay the rest: the app stops you instead.';
+  }
+
+  @override
+  String get gapLimits => 'Give a maximum or a day';
+
+  @override
+  String get gapRest => 'Choose the account for the rest';
 }

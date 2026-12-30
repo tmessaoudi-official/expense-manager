@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:engines/engines.dart';
+import 'package:expense_manager/ledger/shares.dart';
 import 'package:flutter/foundation.dart';
 import 'package:store/store.dart';
 
@@ -130,6 +131,10 @@ final class FormPart {
 /// said too.
 typedef RepaymentLink = ({String? id});
 
+/// What the user said another account pays of a purchase (`LED-014`). Zero when
+/// they gave all of it back to the first one.
+typedef FormCover = ({String accountId, TypedAmount amount});
+
 /// Who chose a category, and the words that pointed to it.
 typedef Why = ({CategorySource source, Set<String> words});
 
@@ -162,6 +167,7 @@ final class EntryForm {
     this.isOccasional = false,
     this.link,
     this.repaid = const {},
+    this.cover,
     this.saved,
   });
 
@@ -260,6 +266,13 @@ final class EntryForm {
           final String id => (id: id),
           _ => null,
         },
+        cover: switch (json['cover']) {
+          [final String id, final String amount] => (
+            accountId: id,
+            amount: TypedAmount.read(amount),
+          ),
+          _ => null,
+        },
       );
       // Whatever is wrong with it, an unreadable draft is no draft.
       // ignore: avoid_catches_without_on_clauses
@@ -336,6 +349,10 @@ final class EntryForm {
   /// repaid it, or that it did not. The rest is linked as it was.
   final Map<String, bool> repaid;
 
+  /// Null while the limits of the account say who pays. Another amount, day or
+  /// account is another purchase to share: it is forgotten then.
+  final FormCover? cover;
+
   /// The entry being changed, null for a new one.
   final Entry? saved;
 
@@ -386,6 +403,10 @@ final class EntryForm {
     'back': isExpectedBack,
     'occasional': isOccasional,
     'repays': link?.id,
+    'cover': switch (cover) {
+      (:final accountId, :final amount) => [accountId, amount.saved],
+      null => null,
+    },
   });
 
   /// The currency [amount] is typed in.
@@ -475,14 +496,16 @@ final class EntryForm {
   }
 
   /// The entry to save. Only without a [gap]. What the form does not show, such
-  /// as the text of the bank, is kept as it was.
+  /// as the text of the bank, is kept as it was. [shares] are those of the
+  /// form, when its account does not pay all of it.
   Entry toEntry(
     Map<String, Account> accounts, {
     required DateTime now,
     required Day today,
     List<FxRate> rates = const [],
+    Shares? shares,
   }) {
-    final account = accounts[accountId]!;
+    final account = shares?.payer ?? accounts[accountId]!;
     final currency = currencyOn(account);
     final day = this.day ?? today;
     final fees = _fees(account);
@@ -544,13 +567,14 @@ final class EntryForm {
     if (settled != null) splits = rescale(splits, total);
     return Payment(
       id: before?.id,
-      accountId: accountId!,
+      accountId: account.id!,
       day: day,
       amount: total,
       splits: splits,
       foreign: settled?.foreign,
       fees: fees,
       feeOfId: before?.feeOfId,
+      cover: shares?.cover,
       country: country,
       payee: payee,
       note: note,
@@ -795,6 +819,7 @@ final class EntryForm {
     bool? isOccasional,
     RepaymentLink? Function()? link,
     Map<String, bool>? repaid,
+    FormCover? Function()? cover,
   }) => EntryForm(
     kind: kind ?? this.kind,
     amount: amount ?? this.amount,
@@ -817,6 +842,15 @@ final class EntryForm {
     isOccasional: isOccasional ?? this.isOccasional,
     link: link == null ? this.link : link(),
     repaid: repaid ?? this.repaid,
+    cover: cover != null
+        ? cover()
+        : kind == null &&
+              amount == null &&
+              currency == null &&
+              accountId == null &&
+              day == null
+        ? this.cover
+        : null,
     saved: saved,
   );
 

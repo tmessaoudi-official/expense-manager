@@ -1361,3 +1361,71 @@ Future<void> fillPaused(Store store) async {
     );
   }
 }
+
+/// The same life with a card for restaurants: 25,00 € a day, neither on Sundays
+/// nor on public holidays, 150,00 € on it. The current account pays the rest,
+/// unless [beyond] says to stop. [spent] was paid with it today, and [closed]
+/// are other days it does not work.
+Future<void> fillMealCard(
+  Store store, {
+  BeyondLimit beyond = BeyondLimit.rest,
+  int spent = 1500,
+  int held = 15000,
+  Set<int> closed = const {DateTime.sunday},
+}) async {
+  await fillLedger(store);
+  final eur = Currency.of('EUR');
+  final accounts = await store.accounts.watch().first;
+  final current = accounts.firstWhere((one) => one.name == 'Compte courant');
+  final card = await store.accounts.save(
+    Account(
+      name: 'Carte resto',
+      type: AccountType.card,
+      country: 'FR',
+      opening: Money(held, eur),
+      openingDay: Day(2026, 12, 1),
+      isOnBudget: false,
+      limits: AccountLimits(
+        beyond: beyond,
+        dayMostMinor: 2500,
+        closedWeekdays: closed,
+        holidaysOf: 'FR',
+        restAccountId: beyond == BeyondLimit.rest ? current.id : null,
+      ),
+    ),
+    testChange(),
+  );
+  if (spent == 0) return;
+  await store.entries.save([
+    Payment(
+      accountId: card,
+      day: testDay,
+      amount: Money(-spent, eur),
+      splits: [Split(amount: Money(-spent, eur))],
+      payee: 'Boulangerie',
+    ),
+  ], testChange(later: const Duration(minutes: -2)));
+}
+
+Future<void> fillMealCardStopped(Store store) =>
+    fillMealCard(store, beyond: BeyondLimit.stop);
+
+/// A purchase of 32,00 € with that card, of which the current account paid
+/// 22,00 €.
+Future<void> fillCovered(Store store) async {
+  await fillMealCard(store);
+  final eur = Currency.of('EUR');
+  final ids = {
+    for (final one in await store.accounts.watch().first) one.name: one.id!,
+  };
+  await store.entries.save([
+    Payment(
+      accountId: ids['Carte resto']!,
+      day: testDay,
+      amount: Money(-3200, eur),
+      splits: [Split(amount: Money(-3200, eur))],
+      payee: 'Chez Zoubida',
+      cover: (accountId: ids['Compte courant']!, amount: Money(2200, eur)),
+    ),
+  ], testChange(later: const Duration(minutes: -1)));
+}

@@ -218,6 +218,14 @@ final class AccountRepository {
         );
       });
 
+  /// What [limitsOn] gives, each time something of it changes.
+  Stream<LimitsOnDay?> watchLimitsOn(String id, Day day, {String? but}) =>
+      _db.watching({
+        _accounts,
+        _db.transactionTable,
+        _db.cashCountTable,
+      }, () => limitsOn(id, day, but: but));
+
   /// Every account with limits that is in use, and what it still pays on [day].
   Stream<List<LimitedToday>> watchLimited(Day day) => _db.watching(
     {_accounts, _db.transactionTable, _db.cashCountTable},

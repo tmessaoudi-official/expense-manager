@@ -6,6 +6,7 @@ import 'package:expense_manager/backup/drive_backups.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/platform/secure_key_vault.dart';
 import 'package:expense_manager/start/start.dart';
+import 'package:expense_manager/ui/accounts/limits_fields.dart';
 import 'package:expense_manager/ui/backup/passphrase_field.dart';
 import 'package:expense_manager/ui/budget/limit_view.dart';
 import 'package:expense_manager/ui/categories/merge_limits.dart';
@@ -674,6 +675,46 @@ final List<ScreenUnderTest> _ledgerScreens = [
     'Compte courant · Femme',
     Icons.edit_outlined,
   ], ledger: fillOwned),
+  _filled('an account with limits', [
+    'Carte resto',
+    Icons.edit_outlined,
+    (top: LimitsFields),
+  ], ledger: fillMealCard),
+  for (final (name, ledger, last) in [
+    ('a purchase for two accounts', fillMealCard, const <Object>[]),
+    (
+      'a purchase for two accounts, the rest',
+      fillMealCard,
+      const [
+        (named: ['Payé par deux comptes', 'Paid by two accounts']),
+      ],
+    ),
+    ('a purchase beyond a limit', fillMealCardStopped, const <Object>[]),
+    (
+      'a purchase beyond a limit, asked',
+      fillMealCardStopped,
+      const [
+        (named: ['Enregistrer', 'Save']),
+      ],
+    ),
+  ])
+    _filled(name, [
+      Icons.add,
+      Icons.account_balance_outlined,
+      const (inSheet: ['Carte resto']),
+      const (key: '3'),
+      const (key: '2'),
+      ...last,
+    ], ledger: ledger),
+  _filled('accounts, one with limits', [
+    _profile,
+    Icons.account_balance_outlined,
+  ], ledger: fillMealCard),
+  _filled('a purchase that two accounts paid', [
+    Icons.receipt_long_outlined,
+    'Chez Zoubida',
+  ], ledger: fillCovered),
+  _filled('an account that paid a part', ['Carte resto'], ledger: fillCovered),
   _filled('categories', [_profile, Icons.category_outlined]),
   _filled('a group', [_profile, Icons.category_outlined, Icons.restaurant]),
   _filled('a category', [

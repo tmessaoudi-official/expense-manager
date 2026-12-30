@@ -253,6 +253,9 @@ class AccountTile extends ConsumerWidget {
     final texts = context.texts;
     final AccountBalance(:account, :balance) = held;
     final today = ref.watch(todayProvider);
+    final limited = account.limits == null
+        ? null
+        : ref.watch(limitedProvider).value?[account.id];
     return LedgerTile(
       leading: LookBadge(
         icon: accountIcon(account.type),
@@ -264,6 +267,17 @@ class AccountTile extends ConsumerWidget {
           texts.accountOpeningNotSet
         else
           accountTypeName(texts, account.type),
+        if (limited != null) ...[
+          if (!account.isOnBudget) texts.countedApart,
+          ...switch (limited) {
+            LimitedToday(closed: .holiday) => [texts.limitedHoliday],
+            LimitedToday(closed: _?) => [texts.limitedWeekday],
+            LimitedToday(:final left?) => [
+              texts.limitedLeft(context.money(left)),
+            ],
+            _ => const <String>[],
+          },
+        ],
         if (account.convertibility == Convertibility.localOnly) texts.localOnly,
         ...switch (worth) {
           Converted(:final money, :final rate) when rate != null => [

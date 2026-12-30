@@ -224,6 +224,32 @@ final repaidByProvider = StreamProvider.autoDispose
       retry: _never,
     );
 
+typedef LimitedDay = ({String accountId, Day day, String? but});
+
+/// What limits an account on a day, without one of its purchases (`LED-014`).
+// The type of a family is not exported.
+// ignore: specify_nonobvious_property_types
+final limitsOnProvider = StreamProvider.autoDispose
+    .family<LimitsOnDay?, LimitedDay>(
+      (ref, of) => ref
+          .watch(storeProvider)
+          .accounts
+          .watchLimitsOn(of.accountId, of.day, but: of.but),
+      retry: _never,
+    );
+
+/// What each account with limits still pays today, by its identifier.
+// The type of an automatically disposed provider is not exported.
+// ignore: specify_nonobvious_property_types
+final limitedProvider = StreamProvider.autoDispose<Map<String, LimitedToday>>(
+  (ref) => ref
+      .watch(storeProvider)
+      .accounts
+      .watchLimited(ref.watch(todayProvider))
+      .map((all) => {for (final one in all) one.account.id!: one}),
+  retry: _never,
+);
+
 typedef Statement = ({String accountId, Day day});
 
 /// What no statement confirmed yet on an account until a day.

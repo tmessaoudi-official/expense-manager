@@ -5,6 +5,7 @@ import 'package:expense_manager/l10n/app_localizations.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/places.dart';
 import 'package:expense_manager/start/start.dart';
+import 'package:expense_manager/ui/accounts/limits_fields.dart';
 import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/entry/keypad.dart';
 import 'package:expense_manager/ui/entry/pickers.dart';
@@ -48,6 +49,13 @@ class _AccountFormState extends ConsumerState<AccountForm> with SavingForm {
     final account => account?.opening.isNegative ?? false,
   };
   late bool _isOnBudget = widget.account?.isOnBudget ?? true;
+  late LimitsTyped _limits = switch (widget.account) {
+    final account? => LimitsTyped.of(account.limits, account.currency),
+    null => const LimitsTyped(),
+  };
+
+  /// Whether it counted in what can be spent before it had limits.
+  bool _wasOnBudget = true;
   late Convertibility _convertibility =
       widget.account?.convertibility ?? Convertibility.unknown;
   late bool _showsMore = widget.account != null;
@@ -90,6 +98,12 @@ class _AccountFormState extends ConsumerState<AccountForm> with SavingForm {
         _opening = const TypedAmount();
         _isOpeningKnown = false;
       }
+      if (picked.code != _money.code) {
+        _limits = _limits.copyWith(
+          dayMost: const TypedAmount(),
+          restId: () => null,
+        );
+      }
       _currency = picked;
     });
   }
@@ -130,27 +144,48 @@ class _AccountFormState extends ConsumerState<AccountForm> with SavingForm {
     return typed.isEmpty || _me.contains(foldName(typed)) ? null : typed;
   }
 
-  Future<String> _write() {
+  /// The account as it is typed. A loan has no limits: nobody pays with it.
+  Account get _typed {
     final before = widget.account;
     final opening = _opening.money(_money);
-    return saveAccount(
-      ref,
-      Account(
-        id: before?.id,
-        name: _name.text.trim(),
-        type: _type,
-        country: _where.code,
-        opening: _isDebt ? -opening : opening,
-        openingDay: before?.openingDay ?? ref.read(todayProvider),
-        isOpeningKnown: _isOpeningKnown,
-        convertibility: _isAsked ? _convertibility : Convertibility.unknown,
-        isOnBudget: _isOnBudget,
-        institution: before?.institution,
-        owner: _ownerName,
-      ),
-      locale: context.moneyLocale,
+    return Account(
+      id: before?.id,
+      name: _name.text.trim(),
+      type: _type,
+      country: _where.code,
+      opening: _isDebt ? -opening : opening,
+      openingDay: before?.openingDay ?? ref.read(todayProvider),
+      isOpeningKnown: _isOpeningKnown,
+      convertibility: _isAsked ? _convertibility : Convertibility.unknown,
+      isOnBudget: _isOnBudget,
+      institution: before?.institution,
+      owner: _ownerName,
+      limits: _type == AccountType.loan ? null : _limits.toLimits(_money),
     );
   }
+
+  Future<String> _write() =>
+      saveAccount(ref, _typed, locale: context.moneyLocale);
+
+  /// What the limits still need before the account is saved.
+  String? get _gap => switch (_limits) {
+    _ when _type == AccountType.loan || !_limits.isOn => null,
+    _ when _limits.isEmptyIn(_money) => context.texts.gapLimits,
+    LimitsTyped(beyond: .rest, restId: null) => context.texts.gapRest,
+    _ => null,
+  };
+
+  /// Money that is limited is no money to spend freely: it is counted apart,
+  /// until the user says otherwise.
+  void _limit(LimitsTyped limits) => touch(() {
+    if (limits.isOn && !_limits.isOn) {
+      _wasOnBudget = _isOnBudget;
+      _isOnBudget = false;
+    } else if (!limits.isOn && _limits.isOn && widget.account?.limits == null) {
+      _isOnBudget = _wasOnBudget;
+    }
+    _limits = limits;
+  });
 
   Future<void> _archive() async {
     final messenger = undoMessenger(context);
@@ -161,7 +196,9 @@ class _AccountFormState extends ConsumerState<AccountForm> with SavingForm {
       ref.read(changeProvider),
     );
     final isDone = await saveAndClose(() async {
-      if (isTouched && _name.text.trim().isNotEmpty) await _write();
+      if (isTouched && _name.text.trim().isNotEmpty && _gap == null) {
+        await _write();
+      }
       await (isArchived
           ? accounts.bringBack(id, change())
           : accounts.archive(id, change()));
@@ -181,11 +218,9 @@ class _AccountFormState extends ConsumerState<AccountForm> with SavingForm {
     final theme = Theme.of(context);
     final account = widget.account;
     final opening = _opening.money(_money);
-    final owners = <String>{
-      for (final held
-          in ref.watch(accountsProvider).value ?? <AccountBalance>[])
-        ?held.account.owner,
-    };
+    final all = ref.watch(accountsProvider).value ?? const <AccountBalance>[];
+    final owners = <String>{for (final held in all) ?held.account.owner};
+    final typed = _typed;
     return guarded(
       Scaffold(
         appBar: AppBar(
@@ -303,6 +338,22 @@ class _AccountFormState extends ConsumerState<AccountForm> with SavingForm {
                         ),
                       )
                     else ...[
+                      if (_type != AccountType.loan)
+                        LimitsFields(
+                          limits: _limits,
+                          currency: _money,
+                          others: [
+                            for (final held in all)
+                              if (held.account.covers(typed)) held.account,
+                          ],
+                          rest: all
+                              .where(
+                                (held) => held.account.id == _limits.restId,
+                              )
+                              .firstOrNull
+                              ?.account,
+                          onChanged: _limit,
+                        ),
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
                         title: Text(texts.accountOnBudget),
@@ -373,9 +424,10 @@ class _AccountFormState extends ConsumerState<AccountForm> with SavingForm {
                 ),
               ),
               SaveBar(
-                onSave: _name.text.trim().isEmpty || isSaving
+                onSave: _name.text.trim().isEmpty || _gap != null || isSaving
                     ? null
                     : () => saveAndClose(_write),
+                label: _gap,
               ),
             ],
           ),
