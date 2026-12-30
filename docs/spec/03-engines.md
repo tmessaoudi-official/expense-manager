@@ -276,10 +276,11 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   8. Two rows in two of the user's own accounts with opposite amounts in the same currency within 3 days are
      proposed as one transfer. An ATM withdrawal is proposed as a transfer to a cash account, never as an expense.
      A row is proposed when a transfer can hold all it has: none with a fee, with an amount in another currency,
-     expected back, occasional, or in a repayment, and none that a count of the cash wrote. The transfer keeps the note and the
-     tags of the row that was there; the splits and the payees of the two are put aside. Two rows that are both in the
+     expected back, occasional, or in a repayment, none that a count of the cash wrote, and none that pays a series or has
+     the account and the payee of one: the series would lose its payment. The transfer keeps the note and the tags of the row that was there; the splits and the payees of the two are put aside. Two rows that are both in the
      ledger already are proposed the same way, in "to confirm", when neither is history. A no is kept in
-     `DeclinedTransfer`. The user can make such a transfer two entries again: each gets back what was put aside.
+     `DeclinedTransfer`; so is a line that the user keeps as an entry of its own beside the row it was proposed with. The
+     user can make such a transfer two entries again: each gets back what was put aside.
 - **Test vectors:**
   1. Manual −14,50 "Boulangerie" on 3 March; import line −14,50 `CB BOULANGERIE` booked 4 March → merge; the
      category is kept; `booked_on` = 4 March.
@@ -359,7 +360,7 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      decimal separator when each amount has two meanings, and which way the money went when no amount is below zero
      and there is neither a debit nor a credit column, nor one that says it line by line. Such a column of direction
      (`D` and `C`, `Débit` and `Crédit`, `DB` and `CR`) is recognised when each of its cells is one of two texts; the
-     two texts are shown, and kept in the profile.
+     two texts are shown, and kept in the profile. When all its cells hold the same text, its header must say so too.
   3. Amounts go through `ENG-004` with the account's currency and the profile's decimal separator. A debit is money
      out whether the file writes it with a minus or not; one written the other way round from the others is listed
      as unreadable.

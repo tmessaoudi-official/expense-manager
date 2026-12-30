@@ -10,8 +10,8 @@ import 'package:store/src/repositories/settling.dart';
 import 'package:store/src/whole_json.dart';
 
 /// Whether the row `t` has something that a transfer can not hold: a fee, a
-/// repayment, a count of the cash that wrote it, a date of a series that the
-/// user gave it (`ENG-006` rule 8).
+/// repayment, a count of the cash that wrote it, or a date of a series, given
+/// by the user or that it can settle by itself (`ENG-006` rule 8).
 const holdsMore =
     '(t.id IN (SELECT fee_of_id FROM "transaction" '
     'WHERE fee_of_id IS NOT NULL AND deleted_at IS NULL) OR '
@@ -23,7 +23,11 @@ const holdsMore =
     'WHERE adjustment_transaction_id IS NOT NULL) OR '
     't.id IN (SELECT m.matched_transaction_id FROM occurrence m '
     'JOIN series s ON s.id = m.series_id AND s.deleted_at IS NULL '
-    'WHERE m.matched_transaction_id IS NOT NULL AND m.deleted_at IS NULL))';
+    'WHERE m.matched_transaction_id IS NOT NULL AND m.deleted_at IS NULL) OR '
+    'EXISTS (SELECT 1 FROM series_terms a '
+    'JOIN series s ON s.id = a.series_id AND s.deleted_at IS NULL '
+    'WHERE a.payee_id = t.payee_id AND a.account_id = t.account_id '
+    'AND a.deleted_at IS NULL))';
 
 const _peer = 'transfer_peer_id';
 
@@ -172,7 +176,8 @@ extension JoinedRows on StoreDatabase {
     }
   }
 
-  /// Its own note and tags, unless the user changed those of the transfer.
+  /// Its own note, and its own tags, unless the user changed that of the
+  /// transfer.
   Future<void> _giveBackWords(ImportMergeRow merge, Change change) async {
     final (former, written) = (
       readWholeJson(merge.former),
@@ -180,15 +185,15 @@ extension JoinedRows on StoreDatabase {
     );
     if (!former.containsKey(keptNote)) return;
     final now = await wordsOf(merge.transactionId);
-    final isAsJoined =
-        now.note == written[keptNote] &&
+    final hasItsNote = now.note == written[keptNote];
+    final hasItsTags =
         jsonEncode([...now.tags]..sort()) ==
-            jsonEncode(_texts(written[keptTags])..sort());
-    if (!isAsJoined) return;
+        jsonEncode(_texts(written[keptTags])..sort());
+    if (!hasItsNote && !hasItsTags) return;
     await writeWords(
       merge.transactionId,
-      former[keptNote] as String?,
-      _texts(former[keptTags]).toSet(),
+      hasItsNote ? former[keptNote] as String? : now.note,
+      hasItsTags ? _texts(former[keptTags]).toSet() : now.tags,
       change,
     );
   }

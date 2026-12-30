@@ -721,6 +721,10 @@ void main() {
       expect(await _hits('MONOPRIX'), {'groceries': 1});
       await forget();
       expect(await _hits('MONOPRIX'), isEmpty);
+      // Its day changed, not what was said of it.
+      final one = (await _store.entries.watchLatest(limit: 1).first).single;
+      await _typed('Monoprix', 'groceries', id: one.id, day: today);
+      expect(await _hits('MONOPRIX'), isEmpty);
     });
   });
 

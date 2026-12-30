@@ -139,6 +139,12 @@ class _PairCard extends ConsumerWidget {
       ref.read(storeProvider).transfers,
       ref.read(changeProvider),
     );
+    final agreed = await agreeToChange(
+      context,
+      ref.read(storeProvider).entries,
+      [pair.outgoing.id!, pair.incoming.id!],
+    );
+    if (!agreed.isGiven || !context.mounted) return;
     var isJoined = false;
     await tryToSave(
       context,
@@ -150,6 +156,7 @@ class _PairCard extends ConsumerWidget {
       messenger,
       texts,
       done: texts.pairJoined,
+      entryId: pair.outgoing.id,
       onUndo: () async {
         final parted = await transfers.part(
           pair.outgoing.id!,
@@ -177,7 +184,9 @@ class _PairCard extends ConsumerWidget {
       messenger,
       texts,
       done: texts.pairDeclined,
-      onUndo: () => transfers.forget(pair, change()),
+      onUndo: () async {
+        if (!await transfers.forget(pair, change())) throw const UndoTooLate();
+      },
     );
   }
 }

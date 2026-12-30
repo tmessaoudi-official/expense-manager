@@ -62,7 +62,8 @@ mixin SavingForm<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       final navigator = Navigator.of(context);
       if (await mayLeave() && mounted) navigator.pop();
     },
-    child: form,
+    // What is changed while it is being saved would not be.
+    child: AbsorbPointer(absorbing: _isSaving, child: form),
   );
 
   /// Asks before what was typed is dropped.
@@ -191,11 +192,11 @@ typedef Agreement = ({bool isGiven, bool evenReconciled});
 Future<Agreement> agreeToChange(
   BuildContext context,
   EntryRepository entries,
-  String id,
+  List<String> ids,
 ) async {
   final bool isReconciled;
   try {
-    isReconciled = await entries.isReconciled(id);
+    isReconciled = await entries.isAnyReconciled(ids);
   } on StoreFailure {
     // The change itself meets it too, and says so.
     return (isGiven: true, evenReconciled: false);
@@ -255,7 +256,7 @@ Future<bool> deleteEntry(
     ref.read(storeProvider).entries,
     ref.read(changeProvider),
   );
-  final agreed = await agreeToChange(context, entries, entry.id!);
+  final agreed = await agreeToChange(context, entries, [entry.id!]);
   if (!agreed.isGiven || !context.mounted) return false;
   if (!await tryToSave(
     context,

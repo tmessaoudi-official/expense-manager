@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 import 'package:engines/engines.dart';
 import 'package:store/src/change.dart';
@@ -10,13 +12,22 @@ typedef ProposedTransfer = ({Payment outgoing, Payment incoming});
 
 /// What parting a transfer did, for its undo.
 final class Parted {
-  const new _(this._sides, this._words, this._conversions, this._at);
+  const new _(
+    this._sides,
+    this._words,
+    this._conversions,
+    this._full,
+    this._at,
+  );
 
   final Map<String, String> _sides;
 
   /// The note and the tags that each had as a transfer.
   final Map<String, ({String? note, Set<String> tags})> _words;
   final List<String> _conversions;
+
+  /// Those of the two that already had what a transfer has no place for.
+  final Set<String> _full;
   final DateTime _at;
 }
 
@@ -34,12 +45,7 @@ final class TransferRepository {
   /// The pairs that wait for the word of the user, the newest first. None has
   /// an entry of the past that was written down late (`is_history`).
   Stream<List<ProposedTransfer>> watchProposed() => _db.watching(
-    {
-      ..._entries.readTables,
-      _declined,
-      _db.cashCountTable,
-      _db.occurrenceTable,
-    },
+    {..._entries.readTables, ..._proposing},
     () async => [
       for (final (:outgoing, :incoming) in await _proposed())
         (
@@ -50,15 +56,24 @@ final class TransferRepository {
   );
 
   /// How many of them there are.
-  Stream<int> count() => _db.watching({
+  Stream<int> count() =>
+      _db.watching(_proposing, () async => (await _proposed()).length);
+
+  /// What the pairs rest on.
+  Set<TableInfo<Table, Object?>> get _proposing => {
     _rows,
     _declined,
     _db.cashCountTable,
     _db.occurrenceTable,
-  }, () async => (await _proposed()).length);
+    _db.seriesTable,
+    _db.seriesTermsTable,
+  };
 
   /// The engine chooses. Here only what can be of use to it is read.
-  Future<List<({String outgoing, String incoming})>> _proposed() async {
+  /// The no that was said of [but] is left out.
+  Future<List<({String outgoing, String incoming})>> _proposed({
+    ({String outgoing, String incoming})? but,
+  }) async {
     final pairs = await _db
         .customSelect(
           'WITH alone AS MATERIALIZED ' // one currency: that of both sides
@@ -101,7 +116,10 @@ final class TransferRepository {
       final (out, into) = (entry('o', isIn: false), entry('i', isIn: true));
       known[out.id] = out;
       known[into.id] = into;
-      if (pair.read<bool>('is_declined')) declined.add((out.id, into.id));
+      if (pair.read<bool>('is_declined') &&
+          but != (outgoing: out.id, incoming: into.id)) {
+        declined.add((out.id, into.id));
+      }
     }
     return [
       for (final (:outgoing, :incoming) in proposeTransfers([
@@ -150,9 +168,10 @@ final class TransferRepository {
 
   /// Two entries that are not one transfer, and are not proposed again.
   Future<void> decline(ProposedTransfer pair, Change change) =>
-      _decline(pair.outgoing.id!, pair.incoming.id!, change);
+      tellApart(pair.outgoing.id!, pair.incoming.id!, change);
 
-  Future<void> _decline(String out, String into, Change change) async =>
+  /// The same of the money that went [out] and the money that came [into].
+  Future<void> tellApart(String out, String into, Change change) async =>
       await _db
           .into(_declined)
           .insert(
@@ -173,9 +192,15 @@ final class TransferRepository {
             ),
           );
 
-  /// Undoes a [decline].
-  Future<void> forget(ProposedTransfer pair, Change change) =>
-      _forget({pair.outgoing.id!, pair.incoming.id!}, change);
+  /// Undoes a [decline]. False, and nothing is done, when the two would not be
+  /// proposed any more.
+  Future<bool> forget(ProposedTransfer pair, Change change) =>
+      _db.transaction(() async {
+        final both = (outgoing: pair.outgoing.id!, incoming: pair.incoming.id!);
+        if (!(await _proposed(but: both)).contains(both)) return false;
+        await _forget({both.outgoing, both.incoming}, change);
+        return true;
+      });
 
   Future<void> _forget(Set<String> sides, Change change) =>
       (_db.update(_declined)..where(
@@ -214,13 +239,24 @@ final class TransferRepository {
 
   /// Makes two entries again of the transfer [id]: each gets back what was put
   /// aside. The two are not proposed again. Undoing a [join] is the same,
-  /// without the last: [isUndo]. Null when the transfer is not of two entries.
+  /// without the last: [isUndo]. Null when the transfer is not of two entries,
+  /// or was changed since it would be undone.
   Future<Parted?> part(String id, Change change, {bool isUndo = false}) =>
       _db.transaction(() async {
         final merge = await _joinOf(id);
         if (merge == null) return null;
         final sides = {id: peerJoinedBy(merge)!};
         sides[sides[id]!] = id;
+        if (isUndo) {
+          final asJoined =
+              await (_db.select(_rows)..where(
+                    (row) =>
+                        row.id.isIn(sides.keys) &
+                        row.updatedAt.equalsValue(merge.updatedAt),
+                  ))
+                  .get();
+          if (asJoined.length != sides.length) return null;
+        }
         final conversions =
             await (_db.select(_db.conversionTable)..where(
                   (row) =>
@@ -238,15 +274,33 @@ final class TransferRepository {
           final (out, into) = row.amountMinor < 0
               ? (id, sides[id]!)
               : (sides[id]!, id);
-          await _decline(out, into, change);
+          await tellApart(out, into, change);
         }
-        return Parted._(sides, words, [
-          for (final row in conversions) row.id,
-        ], change.at);
+        return Parted._(
+          sides,
+          words,
+          [for (final row in conversions) row.id],
+          await _full(sides.keys),
+          change.at,
+        );
       });
 
+  /// Those of [ids] that have what a transfer has no place for.
+  Future<Set<String>> _full(Iterable<String> ids) async {
+    final rows = await _db
+        .customSelect(
+          'SELECT t.id FROM "transaction" t '
+          'WHERE t.id IN (SELECT value FROM json_each(?)) AND $holdsMore',
+          variables: [
+            Variable(jsonEncode([...ids])),
+          ],
+        )
+        .get();
+    return {for (final row in rows) row.read<String>('id')};
+  }
+
   /// Undoes a [part]. False, and nothing is done, when one of the two was
-  /// changed since.
+  /// changed since, or got what a transfer has no place for.
   Future<bool> joinAgain(Parted parted, Change change) =>
       _db.transaction(() async {
         final (sides, at) = (parted._sides, parted._at);
@@ -259,7 +313,10 @@ final class TransferRepository {
                       row.updatedAt.equals(at.millisecondsSinceEpoch),
                 ))
                 .get();
-        if (rows.length != sides.length) return false;
+        final full = await _full(sides.keys);
+        if (rows.length != sides.length || !parted._full.containsAll(full)) {
+          return false;
+        }
         for (final MapEntry(key: side, value: peer) in sides.entries) {
           final merge =
               (await (_db.select(_db.importMergeTable)..where(

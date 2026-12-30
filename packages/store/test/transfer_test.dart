@@ -94,6 +94,28 @@ Future<List<Object>> _ledger() async => [
       '$table ${{...row.data}..remove('updated_at')}',
 ];
 
+const SeriesFacts _bill = (
+  kind: SeriesKind.bill,
+  name: 'Assurance',
+  categoryId: null,
+  isAutopay: false,
+  noticeDays: null,
+  commitmentEndsOn: null,
+  plannedEndOn: null,
+);
+
+Agreed _terms(String payee) => (
+  first: _day(20),
+  recurrence: const Monthly(day: 20),
+  price: _money(20000),
+  accountId: _bank,
+  toAccountId: null,
+  payee: payee,
+  isAmountVariable: false,
+  isChargeUnknown: false,
+  trial: null,
+);
+
 Future<bool> _isJoined(String id) => _store.transfers.watchIsJoined(id).first;
 
 void main() {
@@ -222,6 +244,25 @@ void main() {
       await _store.series.delete(id, _change());
       expect(await _pairs(), hasLength(1));
     });
+
+    test('never when it can settle a date by itself', () async {
+      final out = await _save(_entry(20, -20000, payee: 'Assurance'));
+      final came = await _save(_entry(20, 20000));
+      expect(await _pairs(), [(out, came)]);
+      await _store.series.create(_bill, _terms('Assurance'), _change());
+      // The date is paid, and nobody said by what.
+      final bill = (await _store.series.watch(_day(22)).first).single;
+      expect(bill.dates.first.paidBy!.id, out);
+      expect(bill.dates.first.isByHand, isFalse);
+      expect(await _pairs(), isEmpty);
+      // The same payee, on an account that the series knows nothing of.
+      await _save(_entry(20, 20000, id: out, account: _other));
+      final other = await _save(
+        _entry(20, -20000, account: _other, payee: 'Assurance'),
+      );
+      await _save(_entry(20, 20000, id: came, account: _bank));
+      expect(await _pairs(), [(other, came)]);
+    });
   });
 
   group('a no', () {
@@ -239,6 +280,20 @@ void main() {
       // And said again.
       await _store.transfers.decline(pair, _change());
       expect(await _pairs(), [(out, third)]);
+    });
+
+    test('can not be taken back once the two do not fit', () async {
+      await _save(_entry(20, -20000));
+      final came = await _save(_entry(20, 20000));
+      final pair = (await _proposed()).single;
+      await _store.transfers.decline(pair, _change());
+      await _save(_entry(20, 19000, id: came));
+      expect(await _store.transfers.forget(pair, _change()), isFalse);
+      await _save(_entry(20, 20000, id: came));
+      // The no still stands.
+      expect(await _pairs(), isEmpty);
+      expect(await _store.transfers.forget(pair, _change()), isTrue);
+      expect(await _pairs(), hasLength(1));
     });
 
     test('is about these two only', () async {
@@ -384,6 +439,95 @@ void main() {
       expect(left.payee, 'Livret');
     });
 
+    test('gives back of the words those that nobody changed', () async {
+      Future<void> change({required String note, required Set<String> tags}) =>
+          _save(
+            Transfer(
+              id: out,
+              fromId: _bank,
+              toId: _other,
+              day: _day(20),
+              arrivalDay: _day(21),
+              sent: _money(20000),
+              received: _money(20000),
+              note: note,
+              tags: tags,
+            ),
+          );
+      Future<List<(String?, String)>> left() async => [
+        for (final id in [out, came])
+          if ((await _store.entries.read(id))! as Payment case final one)
+            (one.note, one.tags.join()),
+      ];
+
+      await two(note: 'Vacances', otherNote: 'Pour août');
+      await join();
+      await change(note: 'Noël', tags: {'été', 'Mer'});
+      await _store.transfers.part(out, _change());
+      expect(await left(), [('Noël', 'été'), ('Noël', 'Mer')]);
+
+      await _store.entries.deleteAll([out, came], _change());
+      await two(note: 'Vacances', otherNote: 'Pour août');
+      await join();
+      await change(note: 'Vacances\nPour août', tags: {'Neige'});
+      await _store.transfers.part(out, _change());
+      expect(await left(), [('Vacances', 'Neige'), ('Pour août', 'Neige')]);
+    });
+
+    test('is not undone once it was changed', () async {
+      await two();
+      await join();
+      final one = (await _store.entries.read(out))! as Transfer;
+      await _save(
+        Transfer(
+          id: out,
+          fromId: _bank,
+          toId: _other,
+          day: _day(20),
+          arrivalDay: one.arrivalDay,
+          sent: _money(19000),
+          received: _money(19000),
+          tags: one.tags,
+        ),
+      );
+      final before = await _ledger();
+      expect(await _store.transfers.part(out, _change(), isUndo: true), isNull);
+      expect(await _ledger(), before);
+      expect(await _isJoined(out), isTrue);
+    });
+
+    test('does not come back over what was said of the two since', () async {
+      for (final say in <Future<void> Function()>[
+        () async {
+          final gift = await _save(_entry(20, 700, account: _bank));
+          await _store.repayments.link(out, gift, _change());
+        },
+        () => _store.series.create(
+          _bill,
+          _terms('Assurance'),
+          _change(),
+          paidBy: out,
+        ),
+      ]) {
+        await two();
+        await join();
+        final parted = await _store.transfers.part(out, _change());
+        await say();
+        final before = await _ledger();
+        expect(await _store.transfers.joinAgain(parted!, _change()), isFalse);
+        expect(await _ledger(), before);
+        await _store.entries.deleteAll([out, came], _change());
+      }
+    });
+
+    test('comes back though a series knows its payee', () async {
+      await two();
+      await join();
+      await _store.series.create(_bill, _terms('Livret'), _change());
+      final parted = await _store.transfers.part(out, _change());
+      expect(await _store.transfers.joinAgain(parted!, _change()), isTrue);
+    });
+
     test('comes back with its exchange, or not at all', () async {
       await two();
       await join();
@@ -490,6 +634,35 @@ void main() {
       final left = (await _store.entries.watchLatest(limit: 9).first).single;
       expect((left.id, left.note), (out, 'Vacances'));
       expect(left.tags, {'Mer'});
+    });
+
+    test('is not asked of two that the import was told apart', () async {
+      out = await _save(_entry(20, -20000));
+      final back = await _save(_entry(20, 9000, account: _bank));
+      final lines = [
+        for (final (i, minor) in [20000, -9000].indexed)
+          StatementLine(
+            line: i + 1,
+            day: _day(21),
+            amount: _money(minor),
+            label: 'VIR',
+          ),
+      ];
+      final seen = await _store.imports.judge(_other, lines);
+      expect([for (final one in seen) (one as NewLine).peerId], [out, back]);
+      await _store.imports.save(
+        StatementImport(
+          accountId: _other,
+          fileName: 'releve.csv',
+          sha256: 'one',
+          lines: [
+            for (final one in seen) (seen: one, choice: const CreateEntry()),
+          ],
+        ),
+        _change(),
+      );
+      expect(await _store.entries.watchLatest(limit: 9).first, hasLength(4));
+      expect(await _pairs(), isEmpty);
     });
 
     test('of a file and an entry can be parted by hand', () async {

@@ -9,6 +9,7 @@ import 'package:store/src/repositories/entry_repository.dart';
 import 'package:store/src/repositories/joining.dart';
 import 'package:store/src/repositories/search.dart';
 import 'package:store/src/repositories/settling.dart';
+import 'package:store/src/repositories/transfer_repository.dart';
 import 'package:store/src/tables/columns.dart';
 import 'package:store/src/tables/imports.dart';
 import 'package:store/src/whole_json.dart';
@@ -360,6 +361,8 @@ final class ImportRepository {
     final verdicts = <LineVerdict>[];
     final entries = <Entry>[];
     final peers = <int, String>{};
+    // The guard named the other side, and the user said that it is not.
+    final apart = <int, String>{};
     for (final (:seen, :choice) in file.lines) {
       final line = seen.line;
       final entry = switch (choice) {
@@ -383,6 +386,8 @@ final class ImportRepository {
       if (entry == null) continue;
       if (choice case JoinTransfer(:final peerId)) {
         peers[entries.length] = peerId;
+      } else if (seen case NewLine(:final peerId?) when choice is CreateEntry) {
+        apart[entries.length] = peerId;
       }
       verdicts.add(seen);
       entries.add(entry);
@@ -417,6 +422,12 @@ final class ImportRepository {
     });
     for (final MapEntry(key: place, value: peer) in peers.entries) {
       await _join(batch, ids[place], peer, change);
+    }
+    for (final MapEntry(key: place, value: peer) in apart.entries) {
+      final (out, into) = verdicts[place].line.amount.isNegative
+          ? (ids[place], peer)
+          : (peer, ids[place]);
+      await TransferRepository(_db).tellApart(out, into, change);
     }
   }
 
