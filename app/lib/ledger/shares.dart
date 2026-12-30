@@ -169,11 +169,12 @@ Shares? _foreign(
   final typed = form.amount.money(form.currencyOn(account));
   if (typed.isZero) return null;
   final amount = form.settledOn(account, rates: rates, day: day).amount.abs();
-  final left = on.limits.leftOn(day, spent: on.spent);
+  // What it takes from the account may not be known yet: a day on which nothing
+  // is paid stops it all the same.
   final closed = on.limits.closedOn(day);
-  // What it takes from the account may not be known yet.
-  if (left == null || (closed == null && !(left < amount))) return null;
-  return _stopped(account, amount, amount - left, closed ?? .dayMost);
+  if (closed != null) return _stopped(account, amount, amount, closed);
+  final (share: _, :rest, :reason) = on.shareOf(amount, day);
+  return reason == null ? null : _stopped(account, amount, rest, reason);
 }
 
 Shares _stopped(Account account, Money all, Money rest, LimitReason reason) =>

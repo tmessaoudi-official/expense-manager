@@ -526,7 +526,16 @@ final class EntryForm {
   bool hasLastDayOn(Account? into) => kind == EntryKind.expense
       ? expiresOn != null
       : into?.limits != null ||
-            expiresOn != null && saved?.expiresOn == expiresOn;
+            expiresOn != null &&
+                saved?.expiresOn == expiresOn &&
+                into?.id == _savedInto;
+
+  /// Where what is saved arrived.
+  String? get _savedInto => switch (saved) {
+    Payment(:final accountId) => accountId,
+    Transfer(:final toId) => toId,
+    null => null,
+  };
 
   Day? _lastDayOn(Account into) => hasLastDayOn(into) ? expiresOn : null;
 

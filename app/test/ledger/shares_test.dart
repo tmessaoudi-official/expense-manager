@@ -85,6 +85,39 @@ void main() {
     }
   });
 
+  test('in another currency, what a place holds is a limit too', () {
+    final form = EntryForm(
+      kind: EntryKind.expense,
+      amount: typed(10000),
+      other: typed(9000),
+      currency: Currency.of('USD'),
+      accountId: 'card',
+    );
+    Shares? of(AccountLimits limits, {int? balance = 4000}) => sharesOf(
+      form,
+      accounts: accounts,
+      limits: LimitsOnDay(
+        account: accounts['card']!,
+        limits: limits,
+        spent: Money.zero(eur),
+        balance: balance == null ? null : Money(balance, eur),
+      ),
+      day: day,
+    );
+    const shop = AccountLimits(beyond: BeyondLimit.stop, onlyAt: 'Amazon');
+    final stopped = of(shop)!;
+    expect(
+      (stopped.isStopped, stopped.own.minor, stopped.rest.minor),
+      (true, 4000, 5000),
+    );
+    expect(stopped.reason, LimitReason.balance);
+    expect(of(shop, balance: 9000), isNull);
+    expect(of(shop, balance: null), isNull);
+    // An account that lends, and whose rest nobody pays, has no such limit.
+    const stops = AccountLimits(beyond: BeyondLimit.stop, dayMostMinor: 9900);
+    expect(of(stops), isNull);
+  });
+
   test('without limits to ask, what was shared stays so', () {
     Shares? of(EntryForm form) =>
         sharesOf(form, accounts: accounts, limits: null, day: day);

@@ -153,6 +153,31 @@ void main() {
         expiresOn: june,
       );
       expect(write(EntryForm.of(plain)).expiresOn, june);
+      // It does not follow what moves to another one.
+      final kept = Payment(
+        id: 'y',
+        accountId: 'amazon',
+        day: today,
+        amount: Money(4000, eur),
+        splits: [Split(amount: Money(4000, eur))],
+        expiresOn: june,
+      );
+      expect(
+        write(EntryForm.of(kept).copyWith(accountId: 'courant')).expiresOn,
+        isNull,
+      );
+      final turned = EntryForm.of(
+        Transfer(
+          id: 'z',
+          fromId: 'courant',
+          toId: 'amazon',
+          day: today,
+          sent: Money(3800, eur),
+          received: Money(3800, eur),
+          expiresOn: june,
+        ),
+      ).copyWith(accountId: 'amazon', toAccountId: 'courant');
+      expect(write(turned).expiresOn, isNull);
     });
 
     test('an expense names one of its own account only', () {
