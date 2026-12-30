@@ -906,7 +906,8 @@ later are at feature level: a title, a phase and a short description.
   1. The band appears only when `ENG-016` reports enough data; before that the screen shows progress ("3 of 4
      weeks, 12 of 20 purchases").
   2. The band is called a "typical range" and never a probability.
-  3. Tapping the band explains it in one sentence, with the number of weeks it rests on.
+  3. One sentence under the chart explains the band, with the number of weeks it rests on. It is always shown: a pale
+     band is not something people think of touching.
 - **Source:** research 08 §B.3, finding 9
 
 ### FOR-004 — Shortfall warning

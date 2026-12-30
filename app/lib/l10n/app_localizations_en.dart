@@ -4159,4 +4159,111 @@ class AppLocalizationsEn extends AppLocalizations {
   String safeTodaySpent(String amount) {
     return 'Spent today without being planned: $amount';
   }
+
+  @override
+  String horizonTitle(String currency) {
+    return '$currency: the next 45 days';
+  }
+
+  @override
+  String horizonOn(String day) {
+    return 'on $day';
+  }
+
+  @override
+  String get horizonToday => 'today';
+
+  @override
+  String horizonLow(String amount, String day) {
+    return 'Lowest point: $amount $day';
+  }
+
+  @override
+  String horizonLowAfter(String amount, String day, String out) {
+    return 'Lowest point: $amount $day, after $out';
+  }
+
+  @override
+  String horizonLowBefore(String amount, String day, String income) {
+    return 'Lowest point: $amount $day, before $income';
+  }
+
+  @override
+  String horizonLowBetween(
+    String amount,
+    String day,
+    String out,
+    String income,
+  ) {
+    return 'Lowest point: $amount $day, after $out and before $income';
+  }
+
+  @override
+  String horizonRange(String low, String high, int weeks) {
+    return 'Typical range: $low to $high spent a week, from $weeks weeks';
+  }
+
+  @override
+  String horizonLearning(
+    int weeks,
+    int weeksNeeded,
+    int purchases,
+    int purchasesNeeded,
+  ) {
+    return 'Only what is planned: the app is learning your usual spending ($weeks of $weeksNeeded weeks, $purchases of $purchasesNeeded purchases)';
+  }
+
+  @override
+  String get horizonTypical => 'Typical range';
+
+  @override
+  String get horizonOther => 'Possible income, not counted';
+
+  @override
+  String get horizonNotCounted => 'not counted';
+
+  @override
+  String get horizonNoRate => 'no rate, not counted';
+
+  @override
+  String get horizonTouch => 'Touch a day on the chart to see it alone';
+
+  @override
+  String get horizonAllDays => 'See all days';
+
+  @override
+  String get horizonNothing => 'Nothing planned in the next 45 days';
+
+  @override
+  String get horizonNothingThen => 'Nothing planned on that day';
+
+  @override
+  String horizonExpected(String amount) {
+    return '$amount expected at the end of the day';
+  }
+
+  @override
+  String horizonExpectedBetween(String amount, String low, String high) {
+    return '$amount expected at the end of the day, between $low and $high';
+  }
+
+  @override
+  String horizonShort(String amount) {
+    return '$amount would be missing on that day';
+  }
+
+  @override
+  String horizonUnderReserve(String amount) {
+    return 'Less than your reserve of $amount';
+  }
+
+  @override
+  String get horizonDearWeek =>
+      'Enough if you spend as usual, not if you spend more';
+
+  @override
+  String get horizonClear => 'Enough for all that is planned';
+
+  @override
+  String get horizonSee => 'see the next 45 days';
 }
