@@ -155,10 +155,12 @@ class _Shortfall extends ConsumerWidget {
     );
   }
 
-  /// What another pocket can give, without its own need of it and without the
-  /// money that stays in its country. Null when it is nothing.
+  /// What another pocket can give and still not go under its reserve in all the
+  /// days that are looked at, without the money that stays in its country. Null
+  /// when it is nothing.
   static Money? _toConvert(PocketAhead other, List<AccountBalance> accounts) {
-    final free = other.safe.safe;
+    final spare = other.horizon.lowPoint.expected - other.safe.buffer;
+    final free = spare < other.safe.safe ? spare : other.safe.safe;
     final movable = pocketsOf(statesOf(accounts))
         .where((one) => one.currency.code == free.currency.code)
         .firstOrNull

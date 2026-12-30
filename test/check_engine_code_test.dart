@@ -98,9 +98,20 @@ void main() {
       'final double size = double.infinity;',
       'final isIn = amount.minor > 0;',
       'final x = count.toDouble(); // not money: a width',
+      'final x = amount.minor.toDouble(); // only drawn: a height',
     ]) {
       expect(check(line), isEmpty, reason: line);
     }
+  });
+
+  test('what is only drawn is still no calculation on an amount', () {
+    expect(
+      checkAppCode(
+        'a.dart',
+        'final x = amount.minor / 100; // only drawn: a height',
+      ),
+      hasLength(1),
+    );
   });
 
   test('refuses a fixed number of decimals', () {

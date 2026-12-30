@@ -364,6 +364,8 @@
 - [2026-12-30 14:32] AGREED: An income is counted on from the start (switch 'Je compte dessus' on), those already recorded included; the user switches off the uncertain ones
 - [2026-12-30 14:59] ASSUMED (review): The chart of the first page opens a page; a day is touched on the large chart there, not on the small one — because 45 days in 340 points are 7 points each, too small for a finger beside a scroll. The sentence that explains the range is always shown instead of on a touch. Alternatives: a touch on the small chart; an explanation behind a touch.
 - [2026-12-30 15:09] ASSUMED (review): The shortfall warning (NTF-005) comes when a day below zero is within 10 days, not when the lowest day is: the spec said both. One warning covers the 10 days around its day until that day has passed. It gives no amount. Its page adds up to the missing amount line by line, usual spending included, and lists what can help; money that stays in Tunisia is never offered for a conversion. On by default. Basis: FOR-004 and NTF-005 agree against one rule of ENG-012; a warning tied to the lowest day would stay silent for an account that is empty in 3 days. Alternatives: the lowest day; an amount in the reminder; off by default.
+- [2026-12-30 15:30] ASSUMED (review): WPK-023, after its first review: what another currency can give when money will be missing is at most what stays above its reserve in all the 45 days, because the page must not offer what makes a second shortage. Alternatives: only until its next income (as first built), or leave the line out.
+- [2026-12-30 15:30] ASSUMED (review): The check that keeps floating point out of the app lets a line pass that ends with 'only drawn:' - a chart package takes no other numbers; a calculation on an amount is refused on such a line all the same (tested). Alternatives: no chart package, or a painter of our own with the same conversion.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -473,10 +475,11 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 | 27 | WPK-025 The result of each month, occasional expenses | L | doing | c5cdb51 | packages/engines/lib/src/ledger/month_result.dart, packages/store/lib/src/repositories/month_repository.dart, app/lib/ui/month/** |
 | 28 | WPK-020 Budgets | L | doing | 592f207 | packages/engines/lib/src/ledger/budget_line.dart, packages/store/lib/src/repositories/budget_repository.dart, app/lib/ui/budget/** |
 | 29 | WPK-022 Reminders | L | doing | 806e64c | packages/engines/lib/src/reminders/**, packages/store/lib/src/repositories/reminder_repository.dart, app/lib/reminders/**, app/lib/ui/reminders/** |
+| 30 | WPK-023 Foresight | L | doing | 4a83f67 | packages/engines/lib/src/foresight/**, packages/store/lib/src/repositories/foresight_repository.dart, app/lib/ledger/foresight.dart, app/lib/ui/foresight/** |
 <!-- /progress-block -->
 
 Rows 15 to 21 are built and their acceptance tests pass on the build server. Rows 22 to 28 are built in part: what
-they still lack is in the Handoff. They stay "doing" because 07 §2 calls a
+they still lack is in the Handoff. Rows 29 and 30 are built. They stay "doing" because 07 §2 calls a
 package done only when the user has used it on a real phone, and because of what "Needs input" lists.
 
 ### Blocked
@@ -757,7 +760,8 @@ In order:
 3. The rest of `WPK-018`: hidden amounts and delete everything DONE 2026-12-30 (reviewed in five and four rounds, all fixed but these: an upload to
    Google Drive that has begun is not cut by erasing, written in 06 §5.2, and the first point of "Not proven about erasing" below); an unfinished entry whose amount a key replaces while hidden, to ask the user); export (`TRU-003`, `ENG-028`) built
    2026-12-30, without the photos (none are kept yet) and without its way back in, which comes with the import of `CAP-012`: vectors 2 to 5 wait for it. Then, as ruled on 2026-12-30: reminders and
-   alerts (`WPK-022`), built that day; the import screens (`WPK-014` slice 4) once the user has a file from a bank; then the history of Money Manager; receipts
+   alerts (`WPK-022`) and what is ahead (`WPK-023`: what can be spent, the 45 days, the warning), both built that day; the end of the month and
+   of the year with the third switch of occasional expenses (`WPK-025`, begun); the import screens (`WPK-014` slice 4) once the user has a file from a bank; then the history of Money Manager; receipts
    once there are some. Then the rest of the notebook without the user's files, milestones B and C, Hijri dates and zakat.
 
 **What the files of Money Manager look like** (`VER-011`, read on 2026-12-30 from the user's own two files, which stay in `samples/`; layout only).

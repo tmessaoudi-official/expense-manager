@@ -1,4 +1,8 @@
+import 'dart:async';
+
 import 'package:engines/engines.dart' hide Series;
+import 'package:expense_manager/ledger/foresight.dart';
+import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/foresight/horizon_chart.dart';
 import 'package:expense_manager/ui/foresight/horizon_screen.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -62,7 +66,7 @@ void main() {
       lines,
       contains(
         'Seulement ce qui est prévu : l’application apprend vos dépenses '
-        'habituelles (0 semaines sur 4, 0 achats sur 20)',
+        'habituelles (0 semaine sur 4, 0 achat sur 20)',
       ),
     );
     // Nothing to tell apart: no key.
@@ -124,6 +128,158 @@ void main() {
     // And a payment opens what can be done about it.
     await tapAndSettle(tester, find.text('Assurance'));
     expect(find.byType(BottomSheet), findsOneWidget);
+  });
+
+  testWidgets('a finger that scrolls past the chart chooses no day', (
+    tester,
+  ) async {
+    await showApp(tester, phone: const Size(412, 700), ledger: fillAhead);
+    await tapAndSettle(tester, glance);
+    final all = find.text('Voir tous les jours');
+    final before = tester.getTopLeft(chart).dy;
+    await tester.dragFrom(dayOnChart(tester, 12), const Offset(0, -120));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(chart).dy, lessThan(before));
+    expect(all, findsNothing);
+    // One that goes along it does.
+    final finger = await tester.startGesture(dayOnChart(tester, 4));
+    for (var day = 5; day <= 12; day++) {
+      await finger.moveTo(dayOnChart(tester, day));
+    }
+    await finger.up();
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      all,
+      100,
+      scrollable: find
+          .descendant(of: page, matching: find.byType(Scrollable))
+          .first,
+    );
+    expect(find.text('3 janv. 2027', skipOffstage: false), findsOneWidget);
+  });
+
+  testWidgets('a transfer to come is seen from the pocket', (tester) async {
+    final (eur, tnd) = (Currency.of('EUR'), Currency.of('TND'));
+    await showApp(
+      tester,
+      phone: tall,
+      ledger: (store) async {
+        await bank(store);
+        final euros = (await store.accounts.watch().first).single.id!;
+        Future<String> open(String name, AccountType type, Money opening) =>
+            store.accounts.save(
+              Account(
+                name: name,
+                type: type,
+                country: 'FR',
+                isOnBudget: type == .current,
+                opening: opening,
+                openingDay: Day(2026, 1, 1),
+              ),
+              testChange(),
+            );
+        final savings = await open('Livret A', .savings, Money(0, eur));
+        final dinars = await open('Dinars', .current, Money(0, tnd));
+        await store.entries.save([
+          Transfer(
+            fromId: euros,
+            toId: savings,
+            day: testDay.addDays(3),
+            sent: Money(5000, eur),
+            received: Money(5000, eur),
+          ),
+          Transfer(
+            fromId: euros,
+            toId: dinars,
+            day: testDay.addDays(4),
+            sent: Money(10000, eur),
+            received: Money(330000, tnd),
+          ),
+        ], testChange());
+      },
+    );
+    expect(
+      linesOf(tester, glance.first).last,
+      'Au plus bas : 850,00 € le 26 déc., après Virement',
+    );
+    await tapAndSettle(tester, glance.first);
+    expect(
+      linesOf(tester, page),
+      containsAllInOrder(['Virement', '-50,00 €', 'Virement', '-100,00 €']),
+    );
+    await tapAndSettle(tester, find.byType(BackButton));
+    await tapAndSettle(tester, glance.last);
+    expect(linesOf(tester, page), contains('+330,000 TND'));
+  });
+
+  testWidgets('a payment that was recorded ahead is named', (tester) async {
+    await showApp(
+      tester,
+      phone: tall,
+      ledger: (store) async {
+        await bank(store);
+        final eur = Currency.of('EUR');
+        await store.entries.save([
+          Payment(
+            accountId: (await store.accounts.watch().first).single.id!,
+            day: testDay.addDays(5),
+            amount: Money(-30000, eur),
+            splits: [Split(amount: Money(-30000, eur))],
+            payee: 'Voyage',
+          ),
+        ], testChange());
+      },
+    );
+    expect(
+      linesOf(tester, glance).last,
+      'Au plus bas : 700,00 € le 27 déc., après Voyage',
+    );
+  });
+
+  testWidgets('an account that is put away while its page is open is said', (
+    tester,
+  ) async {
+    final store = await showApp(tester, phone: tall, ledger: bank);
+    await tapAndSettle(tester, glance);
+    final id = (await readLedger(
+      tester,
+      store.accounts.watch().first,
+    )).single.id!;
+    await tester.runAsync(() => store.accounts.archive(id, testChange()));
+    await letLedgerWork(tester);
+    await tester.pumpAndSettle();
+    expect(
+      linesOf(tester, page),
+      contains('Aucun compte ouvert dans cette devise ne sert aux dépenses'),
+    );
+  });
+
+  testWidgets('what could not be read again is not shown as it was', (
+    tester,
+  ) async {
+    late StreamController<List<PocketAhead>> read;
+    await showApp(
+      tester,
+      phone: tall,
+      ledger: fillAhead,
+      overrides: [
+        aheadProvider.overrideWith((ref) {
+          read = StreamController();
+          final real = ref
+              .watch(storeProvider)
+              .foresight
+              .watch(testDay)
+              .listen(read.add);
+          ref.onDispose(real.cancel);
+          return read.stream;
+        }),
+      ],
+    );
+    expect(glance, findsOneWidget);
+    read.addError(StateError('no'));
+    await tester.pumpAndSettle();
+    expect(glance, findsNothing);
+    expect(find.text('Compte courant'), findsOneWidget);
   });
 
   testWidgets('money that will be missing is told with its day', (

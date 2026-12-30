@@ -1,7 +1,5 @@
 import 'package:engines/engines.dart' hide Series;
 import 'package:expense_manager/ledger/foresight.dart';
-import 'package:expense_manager/ledger/ledger.dart';
-import 'package:expense_manager/ledger/series.dart';
 import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/foresight/flow_tile.dart';
 import 'package:expense_manager/ui/foresight/horizon_chart.dart';
@@ -37,8 +35,10 @@ class HorizonScreen extends ConsumerWidget {
       body: SafeArea(
         child: read.hasError
             ? Message(sentence: texts.notRead)
-            : ahead == null
+            : !read.hasValue
             ? const SizedBox.shrink()
+            : ahead == null
+            ? Message(sentence: texts.pocketGone)
             : _Days(ahead),
       ),
     );
@@ -91,11 +91,7 @@ class _DaysState extends ConsumerState<_Days> {
       children: [
         _Padded(
           child: Text(
-            context.horizonLow(
-              horizon,
-              ref.watch(seriesProvider).value ?? const [],
-              ref.watch(accountsProvider).value ?? const [],
-            ),
+            context.horizonLow(ref, horizon),
             style: theme.textTheme.titleMedium,
           ),
         ),
@@ -224,11 +220,7 @@ class HorizonGlance extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isShort = horizon.state == .shortfall;
     final currency = horizon.lowPoint.expected.currency;
-    final lowest = context.horizonLow(
-      horizon,
-      ref.watch(seriesProvider).value ?? const [],
-      ref.watch(accountsProvider).value ?? const [],
-    );
+    final lowest = context.horizonLow(ref, horizon);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

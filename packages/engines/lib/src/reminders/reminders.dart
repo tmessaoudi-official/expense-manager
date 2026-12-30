@@ -51,12 +51,14 @@ const daysWarned = 10;
 /// The day of the one warning that a pocket gets, when it is expected to end
 /// its first day [below] zero then. That day moves with each purchase: a
 /// warning that was [told] of a day covers the ten days around it, until that
-/// day has passed and the money is to be missing on another one. Null when
-/// there is nothing to say.
+/// day has passed and the money is to be missing on another one. One that
+/// [isDueToday] was seen before, and its hour has yet to come. Null when there
+/// is nothing to say.
 Day? warnedAbout(
   Day? below, {
   required Day today,
   required Iterable<Day> told,
+  bool isDueToday = false,
 }) {
   if (below == null) return null;
   final ahead = below.daysSince(today);
@@ -66,8 +68,9 @@ Day? warnedAbout(
       if (apart(one) <= daysWarned && (ahead <= 0 || one >= today)) one,
   ]..sort((a, b) => apart(a).compareTo(apart(b)));
   if (near.isNotEmpty) return near.first;
-  // Below zero since today, nobody needs to be told.
-  return ahead > 0 && ahead <= daysWarned ? below : null;
+  // Below zero since today, nobody needs to be told, unless it was seen before.
+  final isInTime = ahead > 0 || isDueToday && ahead == 0;
+  return isInTime && ahead <= daysWarned ? below : null;
 }
 
 /// The hours when nothing rings, from a minute of the day to another, which can

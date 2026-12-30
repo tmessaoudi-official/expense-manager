@@ -26,6 +26,10 @@ const wholeJson = 'packages/store/lib/src/whole_json.dart';
 /// Written at the end of a line whose 100 or 1000 has nothing to do with money.
 const exemption = '// not money:';
 
+/// Written at the end of a line of the app whose floating point is a place on
+/// the screen: a chart has no other. An amount is never read back from it.
+const drawn = '// only drawn:';
+
 const _floatingPoint = 'floating point';
 const _fixedDecimals =
     'a fixed number of decimals: ask the currency, or end the line with '
@@ -95,7 +99,8 @@ List<String> checkAppCode(String path, String source) {
   return [
     for (final (offset, what) in visitor.found)
       if (parsed.lineInfo.getLocation(offset).lineNumber case final line
-          when !lines[line - 1].contains(exemption))
+          when !lines[line - 1].contains(exemption) &&
+              !(what == _floatingPoint && lines[line - 1].contains(drawn)))
         '$path:$line: $what',
   ];
 }

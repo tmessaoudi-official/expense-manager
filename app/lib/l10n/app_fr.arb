@@ -5947,28 +5947,6 @@
       }
     }
   },
-  "horizonLearning": "Seulement ce qui est prévu\u00a0: l’application apprend vos dépenses habituelles ({weeks} semaines sur {weeksNeeded}, {purchases} achats sur {purchasesNeeded})",
-  "@horizonLearning": {
-    "description": "Before there is a typical range.",
-    "placeholders": {
-      "weeks": {
-        "type": "int",
-        "example": "3"
-      },
-      "weeksNeeded": {
-        "type": "int",
-        "example": "4"
-      },
-      "purchases": {
-        "type": "int",
-        "example": "12"
-      },
-      "purchasesNeeded": {
-        "type": "int",
-        "example": "20"
-      }
-    }
-  },
   "horizonTypical": "Fourchette habituelle",
   "@horizonTypical": {
     "description": "The key of the band of the chart."
@@ -6099,10 +6077,6 @@
   "@shortfallWhy": {
     "description": "Over the money on the accounts and the payments until the lowest point."
   },
-  "shortfallTouch": "Touchez un paiement s’il est déjà fait, ou pour le sauter ou le reporter",
-  "@shortfallTouch": {
-    "description": "Under the title of the list."
-  },
   "shortfallUsual": "Dépenses habituelles",
   "@shortfallUsual": {
     "description": "A line of the calculation: what is spent as usual until the lowest point."
@@ -6194,5 +6168,35 @@
   "reminderKindShortfallNote": "Quand vos comptes devraient passer sous zéro dans les 10 jours, une seule fois",
   "@reminderKindShortfallNote": {
     "description": "Under that kind of reminder."
+  },
+  "horizonLearning": "Seulement ce qui est prévu\u00a0: l’application apprend vos dépenses habituelles ({weeks, plural, one{{weeks} semaine} other{{weeks} semaines}} sur {weeksNeeded}, {purchases, plural, one{{purchases} achat} other{{purchases} achats}} sur {purchasesNeeded})",
+  "@horizonLearning": {
+    "description": "Before there is a typical range.",
+    "placeholders": {
+      "weeks": {
+        "type": "int",
+        "example": "3"
+      },
+      "weeksNeeded": {
+        "type": "int",
+        "example": "4"
+      },
+      "purchases": {
+        "type": "int",
+        "example": "12"
+      },
+      "purchasesNeeded": {
+        "type": "int",
+        "example": "20"
+      }
+    }
+  },
+  "shortfallTouch": "Touchez un paiement s’il est déjà fait, ou pour le sauter",
+  "@shortfallTouch": {
+    "description": "Under the title of what leads to a shortfall."
+  },
+  "pocketGone": "Aucun compte ouvert dans cette devise ne sert aux dépenses",
+  "@pocketGone": {
+    "description": "The page of a currency whose accounts were put away meanwhile."
   }
 }

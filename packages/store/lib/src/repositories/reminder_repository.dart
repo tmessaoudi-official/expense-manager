@@ -210,7 +210,7 @@ final class ReminderRepository {
       final rows = {
         for (final row in await _db.select(_given).get()) ?_keyOf(row): row,
       };
-      final standing = await _standing(today, rules, _toldOf(rows));
+      final standing = await _standing(today, rules, rows, now);
       final next = planReminders(
         wanted: {
           for (final one in wantedReminders(
@@ -346,12 +346,15 @@ final class ReminderRepository {
     .due || .trialEnds || .lastDay || .missed || .plannedEnd => _series,
   };
 
-  /// Those that the phone has shown, or should have.
+  /// Those that the phone has shown, or should have. One whose hour has passed
+  /// is among them before anything is known of it: the phone shows it by
+  /// itself, sometimes late.
   static Set<ReminderKey> _toldOf(
     Map<ReminderKey, ScheduledNotificationRow> rows,
+    DateTime now,
   ) => {
     for (final MapEntry(:key, :value) in rows.entries)
-      if (value.state != .scheduled) key,
+      if (value.state != .scheduled || !value.fireAt.isAfter(now)) key,
   };
 
   /// The user came by the one with that [id], and it is answered now. Null when
@@ -389,10 +392,11 @@ final class ReminderRepository {
         final today = _clock.of(at).day;
         final rules = (await choices()).rules;
         final all = await _reminded(today);
-        final told = _toldOf({
+        final rows = {
           for (final row in await _db.select(_given).get()) ?_keyOf(row): row,
-        });
-        final standing = await _standing(today, rules, told);
+        };
+        final told = _toldOf(rows, at);
+        final standing = await _standing(today, rules, rows, at);
         final wanted = [
           ...wantedReminders(
             [for (final (one, _) in all.values) one],
@@ -529,22 +533,35 @@ final class ReminderRepository {
       _db.watching({..._worksFrom, _given, _db.settingTable}, read);
 
   /// What is true now and has no date of its own: it is said at the next hour,
-  /// once. [told] are those that were.
+  /// once. [rows] are those that were given to the phone.
   Future<Map<ReminderKey, ReminderSubject>> _standing(
     Day today,
     ReminderRules rules,
-    Set<ReminderKey> told,
+    Map<ReminderKey, ScheduledNotificationRow> rows,
+    DateTime now,
   ) async => {
     ...await _limits(today, rules),
-    ...await _shortfalls(today, rules, told),
+    ...await _shortfalls(
+      today,
+      rules,
+      told: _toldOf(rows, now),
+      dueToday: {
+        for (final MapEntry(:key, :value) in rows.entries)
+          if (value.state == .scheduled &&
+              value.fireAt.isAfter(now) &&
+              _clock.of(value.fireAt).day == today)
+            key,
+      },
+    ),
   };
 
   /// The pockets that are expected to run short (`FOR-004`).
   Future<Map<ReminderKey, AboutShortfall>> _shortfalls(
     Day today,
-    ReminderRules rules,
-    Set<ReminderKey> told,
-  ) async {
+    ReminderRules rules, {
+    required Set<ReminderKey> told,
+    required Set<ReminderKey> dueToday,
+  }) async {
     if (rules.off.contains(ReminderKind.shortfall)) return const {};
     final found = <ReminderKey, AboutShortfall>{};
     for (final (safe: _, :horizon) in await ForesightRepository(
@@ -558,6 +575,9 @@ final class ReminderRepository {
           for (final (kind, target, day, _) in told)
             if (kind == .shortfall && target == currency.code) day,
         ],
+        isDueToday: dueToday.any(
+          (one) => one.$1 == .shortfall && one.$2 == currency.code,
+        ),
       );
       if (about == null) continue;
       found[(.shortfall, currency.code, about, '0')] = AboutShortfall(currency);

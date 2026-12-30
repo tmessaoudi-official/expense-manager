@@ -80,6 +80,7 @@ void main() {
         'cryptography',
         'decimal',
         'drift',
+        'fl_chart',
         'flutter',
         'flutter_riverpod',
         'go_router',

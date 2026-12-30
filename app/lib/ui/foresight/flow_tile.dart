@@ -72,7 +72,16 @@ class FlowTile extends ConsumerWidget {
       final entry = ref.watch(datedProvider(id)).value;
       return entry == null
           ? const SizedBox.shrink()
-          : EntryTile(entry, first: [if (!isUnderItsDay) day]);
+          : EntryTile(
+              entry,
+              first: [if (!isUnderItsDay) day],
+              // A transfer is seen from the pocket.
+              accountId: switch (entry) {
+                Transfer(:final fromId) when flow.kind == .out => fromId,
+                Transfer(:final toId) => toId,
+                _ => null,
+              },
+            );
     }
     final all = ref.watch(seriesProvider).value ?? const <Followed>[];
     final coming = comingOf(flow, all);

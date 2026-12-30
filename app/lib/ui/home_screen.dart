@@ -39,7 +39,10 @@ class HomeView extends ConsumerWidget {
     final reading = ref.watch(aheadProvider);
     if (reading.isLoading && !reading.hasValue) return const SizedBox.shrink();
     // What is ahead can be missing: the balances are still told.
-    final ahead = reading.value ?? const <PocketAhead>[];
+    // What was read before an error is not true any more.
+    final ahead = reading.hasError
+        ? const <PocketAhead>[]
+        : reading.value ?? const <PocketAhead>[];
     int place(Pocket pocket) => ahead.indexWhere(
       (one) => one.safe.balance.currency.code == pocket.currency.code,
     );

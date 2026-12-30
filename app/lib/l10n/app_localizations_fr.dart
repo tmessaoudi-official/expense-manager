@@ -4224,16 +4224,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String horizonLearning(
-    int weeks,
-    int weeksNeeded,
-    int purchases,
-    int purchasesNeeded,
-  ) {
-    return 'Seulement ce qui est prévu : l’application apprend vos dépenses habituelles ($weeks semaines sur $weeksNeeded, $purchases achats sur $purchasesNeeded)';
-  }
-
-  @override
   String get horizonTypical => 'Fourchette habituelle';
 
   @override
@@ -4307,10 +4297,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get shortfallWhy => 'Ce qui y mène';
 
   @override
-  String get shortfallTouch =>
-      'Touchez un paiement s’il est déjà fait, ou pour le sauter ou le reporter';
-
-  @override
   String get shortfallUsual => 'Dépenses habituelles';
 
   @override
@@ -4370,4 +4356,34 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get reminderKindShortfallNote =>
       'Quand vos comptes devraient passer sous zéro dans les 10 jours, une seule fois';
+
+  @override
+  String horizonLearning(
+    int weeks,
+    int weeksNeeded,
+    int purchases,
+    int purchasesNeeded,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      weeks,
+      locale: localeName,
+      other: '$weeks semaines',
+      one: '$weeks semaine',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      purchases,
+      locale: localeName,
+      other: '$purchases achats',
+      one: '$purchases achat',
+    );
+    return 'Seulement ce qui est prévu : l’application apprend vos dépenses habituelles ($_temp0 sur $weeksNeeded, $_temp1 sur $purchasesNeeded)';
+  }
+
+  @override
+  String get shortfallTouch =>
+      'Touchez un paiement s’il est déjà fait, ou pour le sauter';
+
+  @override
+  String get pocketGone =>
+      'Aucun compte ouvert dans cette devise ne sert aux dépenses';
 }

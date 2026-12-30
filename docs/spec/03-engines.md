@@ -471,7 +471,9 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      trial ending, 3 days and 1 day before; a cancel-by date, 7 days and 1 day before; a planned cancellation
      (`Series.planned_end_on`), 3 days before; a missed occurrence, once; an expected shortfall, when
      `ENG-010` expects a day below zero after today and within 10 days: at the first reminder time after it is seen, once
-     for the days around it (`FOR-004`), and taken back without a word when the money is there again.
+     for the days around it (`FOR-004`), and taken back without a word when the money is there again. One that waits for
+     its hour of today holds when the day below zero has become today. One whose hour has passed counts as said, whatever
+     the phone tells of it.
      When the user asked for it (`BUD-003`), a limit whose pace is "runs out": at the first reminder time after it is seen,
      once per limit and period, and not at all when the pace is right again, or the limit is passed, before that time.
   4. Reminders fire at the user's reminder time (default 09:00 local). Quiet hours are 22:00 to 08:00 unless
