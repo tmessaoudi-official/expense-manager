@@ -199,11 +199,15 @@ without its own code fallback, opens during a wait too, and clears the failures.
 
 A forgotten PIN is replaced after the finger, or the passphrase of the last backup, saved, sent or restored: a mark of
 its key is kept with that backup's date, and opens no backup. The passphrase shares the count and the waits of the
-PIN. So whoever holds the open phone and does not know the PIN is asked for it, or for the finger, before a new passphrase, a
-restore, a longer delay, another PIN, the finger, or no lock at all. Such a question closes itself when the app locks over it:
-whoever opens the app again did not ask it. On the lock too, leaving the app takes back what is half done there. With neither, all that is left is to erase the app: a file
+PIN. With neither, all that is left is to erase the app: a file
 says so first, and the app deletes the ledger, its copies and what it keeps for Google Drive before it opens anything, at the
 next start too when it was cut short.
+
+So whoever holds the open phone and does not know the PIN is asked for it, or for the finger, before a new passphrase, a
+restore, a longer delay, another PIN, the finger, or no lock at all. Whoever comes back to the app may be someone else, long before
+it locks: leaving it closes such a question and the page for another PIN, and a page for a new passphrase or a restore asks
+again, unless its work has begun. None of these asks for a finger by itself on the way back, so none takes one meant for the
+lock. On the lock too, leaving the app takes back what is half done there.
 
 The lock stands above every page, with its own messages and no page of its own to close: what is below stays as it
 was, half typed entries included, unseen, unheard and out of reach. It comes at each start, and when the app was out of

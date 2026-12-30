@@ -30,11 +30,20 @@ class LockSettings extends ConsumerStatefulWidget {
 class _LockSettingsState extends ConsumerState<LockSettings> {
   /// Whether the phone knows a finger or a face.
   bool _hasFinger = false;
+  late final AppLifecycleListener _lifecycle;
 
   @override
   void initState() {
     super.initState();
+    // Fingers come and go in the settings of the phone.
+    _lifecycle = AppLifecycleListener(onShow: _lookForFinger);
     unawaited(_lookForFinger());
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
   }
 
   Future<void> _lookForFinger() async {
@@ -58,27 +67,18 @@ class _LockSettingsState extends ConsumerState<LockSettings> {
   Future<bool> _choosePin(String title) async {
     final keeper = ref.read(lockKeeperProvider);
     final store = ref.read(storeProvider);
-    final isKept = await Navigator.of(context, rootNavigator: true).push<bool>(
-      MaterialPageRoute(
-        fullscreenDialog: true,
-        builder: (context) => Scaffold(
-          appBar: AppBar(),
-          body: SafeArea(
-            child: NewPin(
-              title: title,
-              onChosen: (pin) async {
-                final isKept = await tryToSave(
-                  context,
-                  () => keeper.switchOn(store, pin),
-                );
-                if (isKept && context.mounted) Navigator.of(context).pop(true);
-              },
-            ),
-          ),
-        ),
+    final isKept = await openBriefly(
+      context,
+      (context, close) => NewPin(
+        title: title,
+        onChosen: (pin) async {
+          if (await tryToSave(context, () => keeper.switchOn(store, pin))) {
+            close();
+          }
+        },
       ),
     );
-    return (isKept ?? false) && mounted;
+    return isKept && mounted;
   }
 
   Future<void> _switchOn() async {
@@ -105,7 +105,8 @@ class _LockSettingsState extends ConsumerState<LockSettings> {
     if (answer == .yes) {
       await _write(const {.lockBiometrics: '1'});
     } else {
-      _say(context.texts.lockFingerNot);
+      final texts = context.texts;
+      _say(answer == .no ? texts.lockFingerNot : texts.lockFingerNotAsked);
     }
   }
 
@@ -244,7 +245,7 @@ class _LockSettingsState extends ConsumerState<LockSettings> {
         child: Text(texts.lockOff, textAlign: TextAlign.center),
       ),
       const SizedBox(height: 12),
-      ..._whenForgotten(settings, usesFinger: usesFinger),
+      ..._whenForgotten(settings, usesFinger: usesFinger && _hasFinger),
     ];
   }
 }

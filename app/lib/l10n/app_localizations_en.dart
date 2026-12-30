@@ -2752,11 +2752,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lockForgottenErase =>
-      'Otherwise the only way is to erase the app, then restore a backup.';
+      'Otherwise the only way is to erase the app, then restore a backup whose passphrase you know, if you have one.';
 
   @override
   String get lockForgottenOnly =>
-      'The only way is to erase the app, then restore a backup if you have one.';
+      'The only way is to erase the app, then restore a backup whose passphrase you know, if you have one.';
 
   @override
   String get lockErase => 'Erase everything';
@@ -2771,7 +2771,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lockEraseKeeps =>
-      'Your backups kept in a file or on Google Drive stay where they are.';
+      'Your backups kept in a file or on Google Drive stay where they are. Each one opens only with its own passphrase.';
 
   @override
   String get lockNotErased => 'Nothing could be erased. Try again.';
@@ -2801,11 +2801,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lockForgottenSay =>
-      'Forgotten PIN: the passphrase of your last backup lets you choose another one. Without it, the only way is to erase the app, then restore a backup.';
+      'Forgotten PIN: the passphrase of your last backup lets you choose another one. Without it, the only way is to erase the app, then restore a backup whose passphrase you know.';
 
   @override
   String get lockForgottenSayFinger =>
-      'Forgotten PIN: your fingerprint or your face, or the passphrase of your last backup, lets you choose another one. With neither, the only way is to erase the app, then restore a backup.';
+      'Forgotten PIN: your fingerprint or your face, or the passphrase of your last backup, lets you choose another one. With neither, the only way is to erase the app, then restore a backup whose passphrase you know.';
 
   @override
   String get lockNoBackup =>
@@ -2830,7 +2830,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lockFingerNotAsked =>
-      'The phone reads no fingerprint or face for now. The PIN still works.';
+      'The phone reads no fingerprint or face for now. Try again later, or once the phone was unlocked with its own code.';
 
   @override
   String get lockFingerNot =>

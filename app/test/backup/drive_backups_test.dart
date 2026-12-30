@@ -113,6 +113,14 @@ void main() {
     });
   });
 
+  test('an app that was erased meanwhile keeps no account', () async {
+    final erased = memoryStore();
+    await fillOneAccount(erased);
+    await erased.close();
+    await expectLater(drive.connect(erased), throwsA(anything));
+    expect(secrets.kept, isEmpty);
+  });
+
   test('an empty ledger is never sent', () async {
     await drive.connect(store);
     await drive.choosePassphrase(store, backupWords, .day);

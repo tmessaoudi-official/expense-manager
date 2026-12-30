@@ -130,6 +130,7 @@ class _ForgottenState extends ConsumerState<_Forgotten>
   final _passphrase = TextEditingController();
   late final AppLifecycleListener _lifecycle;
   bool _hasFinger = false;
+  bool _isBlocked = false;
   bool _isTrying = false;
   String? _problem;
 
@@ -139,7 +140,8 @@ class _ForgottenState extends ConsumerState<_Forgotten>
     _lifecycle = AppLifecycleListener(
       onHide: () {
         unawaited(ref.read(biometricsProvider).stop());
-        setState(_passphrase.clear);
+        _passphrase.clear();
+        setState(() => _isBlocked = false);
       },
     );
     unawaited(lookAtWait());
@@ -159,15 +161,13 @@ class _ForgottenState extends ConsumerState<_Forgotten>
   }
 
   Future<void> _askFinger() async {
-    setState(() => _problem = null);
+    setState(() => _isBlocked = false);
     final answer = await ref
         .read(biometricsProvider)
         .recognise(fingerWords(context));
     if (!mounted) return;
     if (answer == .yes) widget.onKnown();
-    if (answer == .notAsked) {
-      setState(() => _problem = context.texts.lockFingerNotAsked);
-    }
+    setState(() => _isBlocked = answer == .notAsked);
   }
 
   bool get _canTry => !_isTrying && !mustWait && _passphrase.text.isNotEmpty;
@@ -223,8 +223,7 @@ class _ForgottenState extends ConsumerState<_Forgotten>
             onPressed: () => unawaited(_askFinger()),
             child: Text(texts.lockFinger, textAlign: TextAlign.center),
           ),
-          if (!hasPassphrase)
-            if (_problem case final problem?) Trouble(problem),
+          if (_isBlocked) Trouble(texts.lockFingerNotAsked),
           const SizedBox(height: 24),
         ],
         if (hasPassphrase) ...[

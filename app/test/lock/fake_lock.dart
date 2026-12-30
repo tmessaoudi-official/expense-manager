@@ -25,6 +25,9 @@ final class FakeBiometrics implements Biometrics {
   /// The phone does not ask any more: too many tries.
   bool isBlocked = false;
 
+  /// Taking the question away does not answer it at once.
+  bool isSlowToStop = false;
+
   bool get isUp => _question != null;
 
   /// A finger, or no.
@@ -49,7 +52,7 @@ final class FakeBiometrics implements Biometrics {
   @override
   Future<void> stop() async {
     stopped++;
-    if (isUp) answer(isRight: false);
+    if (isUp && !isSlowToStop) answer(isRight: false);
   }
 }
 

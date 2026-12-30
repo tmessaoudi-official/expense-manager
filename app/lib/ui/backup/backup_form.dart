@@ -95,6 +95,7 @@ class _BackupFormState extends ConsumerState<BackupForm> {
     final missing = passphraseMissing(texts, _first.text, _second.text);
     // Whoever chooses a passphrase could choose another PIN with it.
     return OnlyOnceKnown(
+      isBusy: _isWorking || sealed != null,
       child: PopScope(
         canPop: !_isWorking,
         child: Scaffold(

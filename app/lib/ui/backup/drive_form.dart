@@ -86,6 +86,7 @@ class _DriveFormState extends ConsumerState<DriveForm> {
     final starts = !widget.isAnother && _frequency?.days != null;
     // Whoever chooses a passphrase could choose another PIN with it.
     return OnlyOnceKnown(
+      isBusy: _isWorking,
       child: PopScope(
         canPop: !_isWorking,
         child: Scaffold(
