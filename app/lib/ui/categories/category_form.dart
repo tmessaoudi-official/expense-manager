@@ -108,7 +108,7 @@ class _CategoryFormState extends ConsumerState<CategoryForm> with SavingForm {
     offerUndo(
       messenger,
       texts,
-      done: texts.categoryArchived,
+      done: (_) => texts.categoryArchived,
       onUndo: () => categories.bringBack(id, change()),
     );
   }

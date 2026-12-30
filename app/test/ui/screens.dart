@@ -833,6 +833,26 @@ final List<ScreenUnderTest> screens = [
     open: _tab(Icons.account_circle_outlined),
     ledger: null,
   ),
+  for (final (name, path) in <(String, List<Object>)>[
+    ('hidden, home', []),
+    ('hidden, transactions', [_transactions]),
+    ('hidden, budget', [Icons.event_note_outlined]),
+    ('hidden, insights', [Icons.lightbulb_outline]),
+    ('hidden, an entry', [_transactions, 'Épicerie Barbès']),
+    ('hidden, accounts', [_profile, Icons.account_balance_outlined]),
+  ])
+    _filled(
+      name,
+      path,
+      ledger: (store) async {
+        await fillLedger(store);
+        await store.settings.write(.amountsHidden, 'yes', now: testNow);
+      },
+    ),
+  _filled('settings, amounts to hide', [
+    _profile,
+    (named: ['Masquer les montants', 'Hide the amounts']),
+  ]),
   for (final view in StartView.values)
     if (view != StartView.ready)
       (name: 'start: ${view.name}', view: view, open: _stay, ledger: null),

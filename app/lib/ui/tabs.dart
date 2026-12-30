@@ -2,6 +2,7 @@ import 'package:engines/engines.dart';
 import 'package:expense_manager/l10n/app_localizations.dart';
 import 'package:expense_manager/ledger/budgets.dart';
 import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/backup/restore_news.dart';
 import 'package:expense_manager/ui/budget/budget_screen.dart';
 import 'package:expense_manager/ui/entry/transactions_view.dart';
@@ -52,6 +53,7 @@ class TabScreen extends StatelessWidget {
       appBar: AppBar(
         title: PageTitle(tab.name(texts)),
         actions: [
+          const AmountsEye(),
           IconButton(
             tooltip: texts.settingsButton,
             icon: const Icon(Icons.account_circle_outlined),

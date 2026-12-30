@@ -91,6 +91,7 @@ void main() {
     await tapAndSettle(tester, find.text('Annuler'));
     expect(await waiting(tester, store), 2);
     await tapAndSettle(tester, inBlock('Retrait', 'Deux opérations'));
+    await tester.pump(const Duration(seconds: 1));
     await tapAndSettle(tester, inBlock('Épargne du mois', 'Deux opérations'));
     expect(find.text('Tout est confirmé.'), findsOneWidget);
     await tapAndSettle(tester, find.byType(BackButton));
@@ -109,6 +110,30 @@ void main() {
     expect(find.text('Un seul virement maintenant'), findsOneWidget);
     await tapAndSettle(tester, find.text('Annuler'));
     expect(await waiting(tester, store), 2);
+  });
+
+  testWidgets('a second tap that comes late does not answer the next pair', (
+    tester,
+  ) async {
+    final store = await open(tester);
+    final place = tester.getCenter(
+      inBlock('Épargne du mois', 'C’est un virement'),
+    );
+    await tester.tapAt(place);
+    await letLedgerWork(tester);
+    await tester.pump();
+    // The next pair has taken the place of the first.
+    expect(block('Épargne du mois'), findsNothing);
+    final next = tester.getCenter(inBlock('Retrait', 'C’est un virement'));
+    await tester.tapAt(next);
+    await letLedgerWork(tester);
+    await tester.pumpAndSettle();
+    expect(block('Retrait'), findsOneWidget);
+    expect(await waiting(tester, store), 1);
+    // A moment later it is an answer.
+    await tester.pump(const Duration(seconds: 1));
+    await tapAndSettle(tester, inBlock('Retrait', 'C’est un virement'));
+    expect(await waiting(tester, store), 0);
   });
 
   testWidgets('it is too late once the transfer was changed', (tester) async {
@@ -181,6 +206,7 @@ void main() {
     expect(says('Changer ce que le relevé confirme'), findsOneWidget);
     await tapAndSettle(tester, find.text('Annuler'));
     expect(await waiting(tester, store), 2);
+    await tester.pump(const Duration(seconds: 1));
     await tapAndSettle(tester, yes);
     await tapAndSettle(tester, find.text('Changer'));
     expect(await waiting(tester, store), 1);

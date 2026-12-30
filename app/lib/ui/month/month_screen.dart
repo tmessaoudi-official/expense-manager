@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/months.dart';
+import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/entry/entry_screen.dart';
 import 'package:expense_manager/ui/form.dart';
 import 'package:expense_manager/ui/formats.dart';
@@ -65,7 +66,10 @@ class _MonthScreenState extends ConsumerState<MonthScreen> {
     final isWithout =
         _isWithout ?? ref.watch<bool>(leavesOccasionalOutProvider);
     return Scaffold(
-      appBar: AppBar(title: PageTitle(texts.monthTitle)),
+      appBar: AppBar(
+        title: PageTitle(texts.monthTitle),
+        actions: const [AmountsEye()],
+      ),
       body: SafeArea(
         child: own.hasError || year.hasError
             ? Message(sentence: texts.notRead)

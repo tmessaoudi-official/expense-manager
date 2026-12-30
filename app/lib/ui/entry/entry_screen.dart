@@ -10,6 +10,7 @@ import 'package:expense_manager/ledger/series.dart';
 import 'package:expense_manager/rates/rates.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/accounts/account_form.dart';
+import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/budget/budget_words.dart';
 import 'package:expense_manager/ui/budget/limit_said.dart';
 import 'package:expense_manager/ui/entry/always.dart';
@@ -426,7 +427,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     final today = ref.read(todayProvider);
     late final Entry entry;
     SaidLimit? said;
-    String? over;
+    String Function(BuildContext)? over;
     late final String id;
     final (isNew, hasDraft, after) = (_isNew, _hasDraft, widget.after);
     var evenReconciled = false;
@@ -455,11 +456,8 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
           repayment,
         ).firstOrNull;
         if (said case final one? when one.effect.isOver) {
-          over = context.limitSaid(
-            one,
-            ref.read(categoriesProvider).value ?? const [],
-            today: today,
-          );
+          final categories = ref.read(categoriesProvider).value ?? const [];
+          over = (context) => context.limitSaid(one, categories, today: today);
         }
         if (!isNew) {
           final agreed = await agreeToChange(context, store.entries, [
@@ -514,7 +512,8 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     await asker.after(
       isNew
           ? (
-              done: [texts.entrySaved, ?over].join(' · '),
+              done: (context) =>
+                  [texts.entrySaved, ?over?.call(context)].join(' · '),
               undo: () => store.together(() async {
                 await store.entries.delete(id, change());
                 for (final count in explained) {
@@ -611,7 +610,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
       offerUndo(
         messenger,
         texts,
-        done: texts.transferParted,
+        done: (_) => texts.transferParted,
         onUndo: () async {
           if (!await transfers.joinAgain(parted, change())) {
             throw const UndoTooLate();
@@ -980,6 +979,15 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
   }
 
   Widget _amount(BuildContext context, EntryForm form, Currency currency) =>
+      // The bar at the top is full.
+      Row(
+        children: [
+          Expanded(child: _figure(context, form, currency)),
+          const AmountsEye(),
+        ],
+      );
+
+  Widget _figure(BuildContext context, EntryForm form, Currency currency) =>
       Semantics(
         key: _amountKey,
         liveRegion: true,

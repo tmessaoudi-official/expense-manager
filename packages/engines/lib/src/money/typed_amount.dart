@@ -5,9 +5,9 @@ import 'package:engines/src/money/money.dart';
 /// An amount being typed on the keypad, key by key. The keypad knows the
 /// currency, so nothing typed on it is ambiguous.
 final class TypedAmount {
-  const new() : _text = '';
+  const new() : _text = '', isKept = false;
 
-  const new _(this._text);
+  const new _(this._text, {this.isKept = false});
 
   /// What the keys would be for [money], without its sign.
   factory of(Money money) {
@@ -17,17 +17,22 @@ final class TypedAmount {
     final decimals = digits.substring(digits.length - places);
     return TypedAmount._(
       decimals.replaceAll('0', '').isEmpty ? whole : '$whole.$decimals',
+      isKept: true,
     );
   }
 
   /// Reads back a [saved] text. Anything else gives an empty amount.
   factory read(String saved) =>
       RegExp(r'^\d{0,12}(\.\d{0,4})?$').hasMatch(saved)
-      ? TypedAmount._(saved)
+      ? TypedAmount._(saved, isKept: saved.isNotEmpty)
       : const TypedAmount();
 
   /// Digits, and a point where the decimals start.
   final String _text;
+
+  /// Whether it was there before anyone typed: an amount that is hidden stays
+  /// so until a key changes it (`TRU-004`).
+  final bool isKept;
 
   String get saved => _text;
   bool get isEmpty => _text.isEmpty;
@@ -64,6 +69,7 @@ final class TypedAmount {
     }
     return TypedAmount._(
       _text.substring(0, places == 0 ? point : point + 1 + places),
+      isKept: isKept,
     );
   }
 

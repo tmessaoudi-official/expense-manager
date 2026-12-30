@@ -256,6 +256,7 @@ void main() {
       SettingKey.accountsCombined,
       SettingKey.occasionalOut,
       SettingKey.budgetsOccasionalOut,
+      SettingKey.amountsHidden,
       SettingKey.lastAccount,
       SettingKey.lastCurrency,
       SettingKey.learnsSince,

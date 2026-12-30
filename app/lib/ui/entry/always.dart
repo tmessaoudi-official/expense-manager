@@ -11,7 +11,10 @@ import 'package:store/store.dart';
 
 /// What the user just did by hand: the words that say it, and how to take it
 /// back. Both are null when there is nothing to take back.
-typedef Gesture = ({String? done, Future<void> Function()? undo});
+typedef Gesture = ({
+  String Function(BuildContext)? done,
+  Future<void> Function()? undo,
+});
 
 /// After the user put a payee in a category by hand: asks once whether it is
 /// always so (`ENG-005` rule 9, `RUL-002`), then offers one undo for all of
@@ -36,7 +39,7 @@ final class AlwaysAsker {
     required String? payeeId,
     required String categoryId,
     String? entryId,
-    String? crossed,
+    String Function(BuildContext)? crossed,
   }) async {
     final said = payeeId == null ? null : await _ask(payeeId, categoryId);
     if (!_navigator.mounted) return;
@@ -47,9 +50,9 @@ final class AlwaysAsker {
     offerUndo(
       undoMessenger(_navigator.context),
       texts,
-      done: [
+      done: (context) => [
         // Without an undo, what was crossed is all there is to say.
-        ?done ?? crossed,
+        ?(done ?? crossed)?.call(context),
         if (said != null) texts.alwaysSet(_name(categoryId)),
       ].join(' · '),
       entryId: entryId,
@@ -90,7 +93,7 @@ final class AlwaysAsker {
     final answer = await ask(
       context,
       title: texts.alwaysAsk(_name(categoryId), payee.name),
-      body: texts.alwaysAskBody,
+      body: (context) => texts.alwaysAskBody,
       yes: texts.alwaysYes,
       no: texts.alwaysNo,
     );

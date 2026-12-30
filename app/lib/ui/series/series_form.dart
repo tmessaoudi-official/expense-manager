@@ -4,6 +4,7 @@ import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/series.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/accounts/account_form.dart';
+import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/budget/budget_words.dart';
 import 'package:expense_manager/ui/entry/keypad.dart';
 import 'package:expense_manager/ui/entry/pickers.dart';
@@ -293,7 +294,7 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
     offerUndo(
       messenger,
       texts,
-      done: of == null ? texts.seriesAdded : texts.seriesChanged,
+      done: (_) => of == null ? texts.seriesAdded : texts.seriesChanged,
       onUndo: () => store.together(() async {
         for (final undo in undos.reversed) {
           await store.series.undo(undo, change());
@@ -332,6 +333,7 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
         appBar: AppBar(
           leading: const CloseButton(),
           title: PageTitle(_isNew ? texts.seriesNew : texts.seriesEdit),
+          actions: const [AmountsEye()],
         ),
         body: SafeArea(
           child: read.hasError
@@ -421,7 +423,9 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
               if (!_isTransfer) _payeeField(context),
               _Line(
                 title: texts.limitAmount,
-                value: price.isZero ? texts.gapAmount : context.money(price),
+                value: price.isZero
+                    ? texts.gapAmount
+                    : context.money(price, isTyped: !_amount.isKept),
                 onTap: () async {
                   final typed = await askAmount(
                     context,
@@ -759,7 +763,10 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
             title: texts.seriesTrialPrice,
             value: _trialAmount.isEmpty
                 ? texts.seriesTrialFree
-                : context.money(_trialAmount.money(currency)),
+                : context.money(
+                    _trialAmount.money(currency),
+                    isTyped: !_trialAmount.isKept,
+                  ),
             onTap: () async {
               final typed = await askAmount(
                 context,

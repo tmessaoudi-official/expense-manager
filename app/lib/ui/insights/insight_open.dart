@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/budgets.dart';
 import 'package:expense_manager/ledger/insights.dart';
+import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/budget/budget_screen.dart';
 import 'package:expense_manager/ui/budget/limit_view.dart';
 import 'package:expense_manager/ui/entry/entry_list.dart';
@@ -81,7 +82,10 @@ class InsightEntriesScreen extends ConsumerWidget {
     final now = all == null ? insight : insight.among(all);
     final said = wordsOf(context, ref, now ?? insight);
     return Scaffold(
-      appBar: AppBar(title: PageTitle(said.title)),
+      appBar: AppBar(
+        title: PageTitle(said.title),
+        actions: const [AmountsEye()],
+      ),
       body: SafeArea(
         child: EntryListView(
           filter: _filterOf((now ?? insight).odd),

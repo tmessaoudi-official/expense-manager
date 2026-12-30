@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:engines/engines.dart';
+import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -166,11 +167,16 @@ class TypedAmountText extends StatelessWidget {
     final theme = Theme.of(context);
     final locale = context.moneyLocale;
     final format = CurrencyFormat.of(locale, currency);
-    return FittedBox(
+    // What was there before anyone typed can be hidden, not what is typed.
+    final isHidden = amount.isKept && AmountsScope.hides(context);
+    final said = FittedBox(
       fit: BoxFit.scaleDown,
       alignment: AlignmentDirectional.centerStart,
       child: Text(
-        format.around(amount.written(locale, currency)),
+        format.around(
+          isHidden ? AmountsScope.mask : amount.written(locale, currency),
+        ),
+        semanticsLabel: isHidden ? context.texts.amountIsHidden : null,
         // Read from left to right in every language.
         textDirection: TextDirection.ltr,
         maxLines: 1,
@@ -182,6 +188,7 @@ class TypedAmountText extends StatelessWidget {
         ),
       ),
     );
+    return Touchable(isHidden: isHidden, child: said);
   }
 }
 

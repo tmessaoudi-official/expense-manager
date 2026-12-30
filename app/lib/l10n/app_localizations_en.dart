@@ -2784,6 +2784,29 @@ class AppLocalizationsEn extends AppLocalizations {
       'This passphrase will close the next backups.';
 
   @override
+  String get amountsPrivacy => 'Amounts on the screen';
+
+  @override
+  String get hideAmounts => 'Hide the amounts';
+
+  @override
+  String get hideAmountsNote =>
+      'An eye on the page, or a tap on an amount, shows them all. They are hidden again when you leave the app.';
+
+  @override
+  String get hideAmountsBlocks => 'While this is on, screenshots are blocked.';
+
+  @override
+  String get screenshotsAlwaysBlocked =>
+      'On this version of Android, screenshots are always blocked: the same setting of the phone hides the app in the list of open apps.';
+
+  @override
+  String get showAmounts => 'Show the amounts';
+
+  @override
+  String get amountIsHidden => 'hidden amount';
+
+  @override
   String get lockTitle => 'App lock';
 
   @override

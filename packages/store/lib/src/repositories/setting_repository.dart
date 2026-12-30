@@ -13,6 +13,9 @@ enum SettingKey {
 
   /// The same for the budgets.
   budgetsOccasionalOut('budgets.without_occasional', travels: true),
+
+  /// Whether no amount is shown until the user asks (`TRU-004`).
+  amountsHidden('screen.amounts_hidden', travels: true),
   lastAccount('entry.account', travels: true),
   lastCurrency('entry.currency', travels: true),
 

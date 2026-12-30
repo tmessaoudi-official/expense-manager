@@ -110,6 +110,24 @@ void main() {
     expect(await waiting(tester, store), 6);
   });
 
+  testWidgets('a second tap that comes late does not confirm the next', (
+    tester,
+  ) async {
+    await open(tester);
+    final places = find.text('Confirmer');
+    final count = places.evaluate().length;
+    final place = tester.getCenter(places.first);
+    await tester.tapAt(place);
+    await letLedgerWork(tester);
+    await tester.pump();
+    // The next block has taken the place of the first.
+    expect(places, findsNWidgets(count - 1));
+    await tester.tapAt(tester.getCenter(places.first));
+    await letLedgerWork(tester);
+    await tester.pumpAndSettle();
+    expect(places, findsNWidgets(count - 1));
+  });
+
   testWidgets('another category for all of a block', (tester) async {
     final store = await open(tester);
     await tapAndSettle(tester, inBlock('PHARMACIE DU PORT', 'Changer'));
@@ -161,6 +179,7 @@ void main() {
 
     await change();
     await tapAndSettle(tester, find.text('Annuler'));
+    await tester.pump(const Duration(seconds: 1));
     expect(await waiting(tester, store), 6);
     await change();
     await tapAndSettle(
@@ -173,6 +192,7 @@ void main() {
     expect(find.text('2 catégories changées'), findsOneWidget);
     expect(await waiting(tester, store), 4);
     // To agree changes nothing that a statement holds.
+    await tester.pump(const Duration(seconds: 1));
     await tapAndSettle(tester, inBlock('Chez Nadia', 'Confirmer'));
     expect(find.text('3 catégories confirmées'), findsOneWidget);
   });

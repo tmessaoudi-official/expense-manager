@@ -44,7 +44,7 @@ Future<bool> changeSeries(
   offerUndo(
     messenger,
     texts,
-    done: done,
+    done: (_) => done,
     entryId: undo.entryId,
     onUndo: () => series.undo(undo, newChange()),
   );

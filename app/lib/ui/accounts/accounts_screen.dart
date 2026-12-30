@@ -7,6 +7,7 @@ import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/accounts/account_form.dart';
 import 'package:expense_manager/ui/accounts/count_screen.dart';
 import 'package:expense_manager/ui/accounts/reconcile_screen.dart';
+import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/entry/entry_list.dart';
 import 'package:expense_manager/ui/entry/pickers.dart';
 import 'package:expense_manager/ui/formats.dart';
@@ -30,6 +31,7 @@ class AccountsScreen extends ConsumerWidget {
       appBar: AppBar(
         title: PageTitle(texts.accountsTitle),
         actions: [
+          const AmountsEye(),
           IconButton(
             tooltip: texts.accountNew,
             icon: const Icon(Icons.add),
@@ -305,6 +307,7 @@ class AccountScreen extends ConsumerWidget {
       appBar: AppBar(
         title: PageTitle(held.account.name),
         actions: [
+          const AmountsEye(),
           IconButton(
             tooltip: texts.accountEdit,
             icon: const Icon(Icons.edit_outlined),

@@ -3914,6 +3914,34 @@
   "@drivePassphraseKept": {
     "description": "After another passphrase was chosen, when no backup goes at once"
   },
+  "amountsPrivacy": "Montants à l’écran",
+  "@amountsPrivacy": {
+    "description": "Title in the settings, above the switch that hides the amounts."
+  },
+  "hideAmounts": "Masquer les montants",
+  "@hideAmounts": {
+    "description": "Switch in the settings, and name of the button with an eye once the amounts are shown."
+  },
+  "hideAmountsNote": "Un œil sur la page, ou un appui sur un montant, les affiche tous. Ils sont de nouveau masqués quand on quitte l’application.",
+  "@hideAmountsNote": {
+    "description": "Under the switch that hides the amounts."
+  },
+  "hideAmountsBlocks": "Tant que ce réglage est actif, les captures d’écran sont bloquées.",
+  "@hideAmountsBlocks": {
+    "description": "Under the switch that hides the amounts, on Android 13 and later."
+  },
+  "screenshotsAlwaysBlocked": "Sur cette version d’Android, les captures d’écran sont toujours bloquées\u00a0: le même réglage du téléphone cache l’application dans la liste des applications ouvertes.",
+  "@screenshotsAlwaysBlocked": {
+    "description": "Under the switch that hides the amounts, before Android 13."
+  },
+  "showAmounts": "Afficher les montants",
+  "@showAmounts": {
+    "description": "Name of the button with an eye while the amounts are hidden."
+  },
+  "amountIsHidden": "montant masqué",
+  "@amountIsHidden": {
+    "description": "What a screen reader says in the place of a hidden amount."
+  },
   "lockTitle": "Verrouillage",
   "@lockTitle": {
     "description": "The page of the lock, and its line in the settings"

@@ -22,7 +22,19 @@ void main() {
         'super.onCreate(savedInstanceState)',
       ),
     );
-    expect(activity, isNot(contains('clearFlags')));
+    // The flag goes away on a phone that has the other switch, and there only.
+    expect('clearFlags'.allMatches(activity), hasLength(1));
+    expect(
+      activity,
+      contains(
+        '"blockScreenshots" -> { '
+        'if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) { '
+        'if (call.arguments == true) { '
+        'window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) } else { '
+        'window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) } } '
+        'result.success(null) }',
+      ),
+    );
     // The question for a finger opens in such an activity only.
     expect(
       activity,

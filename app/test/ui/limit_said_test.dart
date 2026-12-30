@@ -221,7 +221,7 @@ void main() {
       offerUndo(
         ScaffoldMessenger.of(tester.element(find.byType(LimitsCard))),
         AppLocalizationsFr(),
-        done: 'Café',
+        done: (_) => 'Café',
         onUndo: () async => undone++,
         onSeeBudget: () {},
       );

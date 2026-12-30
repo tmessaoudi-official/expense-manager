@@ -1,6 +1,7 @@
 import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/months.dart';
+import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/entry/entry_list.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
@@ -54,7 +55,7 @@ class MonthEntriesScreen extends ConsumerWidget {
       _ => null,
     };
     return Scaffold(
-      appBar: AppBar(title: PageTitle(title)),
+      appBar: AppBar(title: PageTitle(title), actions: const [AmountsEye()]),
       body: SafeArea(
         child: EntryListView(
           filter: EntryFilter(figure: figure),

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/budgets.dart';
 import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/budget/budget_screen.dart';
 import 'package:expense_manager/ui/budget/budget_words.dart';
 import 'package:expense_manager/ui/budget/limit_view.dart';
@@ -40,7 +41,10 @@ class PastBudgetsScreen extends ConsumerWidget {
         ],
     ];
     return Scaffold(
-      appBar: AppBar(title: PageTitle(texts.budgetPast)),
+      appBar: AppBar(
+        title: PageTitle(texts.budgetPast),
+        actions: const [AmountsEye()],
+      ),
       body: SafeArea(
         child: read.hasError
             ? Message(sentence: texts.notRead)

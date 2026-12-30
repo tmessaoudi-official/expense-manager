@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/start/start.dart';
+import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/entry/always.dart';
 import 'package:expense_manager/ui/entry/entry_list.dart';
 import 'package:expense_manager/ui/entry/pickers.dart';
@@ -17,11 +20,42 @@ import 'package:store/store.dart';
 /// What waits for a word of the user (`SCR-008`): the entries that may be one
 /// transfer, then the categories that the app found by itself, one block for
 /// each payee or text of the bank.
-class ToConfirmScreen extends ConsumerWidget {
+class ToConfirmScreen extends ConsumerStatefulWidget {
   const new({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ToConfirmScreen> createState() => _ToConfirmScreenState();
+}
+
+/// Writes an answer, when it is the time for one.
+typedef _Answer = Future<void> Function(Future<void> Function() write);
+
+class _ToConfirmScreenState extends ConsumerState<ToConfirmScreen> {
+  /// Once one block is answered the next takes its place, under the finger. A
+  /// tap this soon was meant for the first.
+  static const _sameTap = Duration(milliseconds: 600);
+
+  var _isAnswering = false;
+  Timer? _pause;
+
+  @override
+  void dispose() {
+    _pause?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _answer(Future<void> Function() write) async {
+    if (_isAnswering) return;
+    _isAnswering = true;
+    try {
+      await write();
+    } finally {
+      if (mounted) _pause = Timer(_sameTap, () => _isAnswering = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final texts = context.texts;
     final (pairs, guesses, categories) = (
       ref.watch(pairsProvider),
@@ -33,7 +67,10 @@ class ToConfirmScreen extends ConsumerWidget {
         category.id: category,
     };
     return Scaffold(
-      appBar: AppBar(title: PageTitle(texts.toConfirm)),
+      appBar: AppBar(
+        title: PageTitle(texts.toConfirm),
+        actions: const [AmountsEye()],
+      ),
       body: SafeArea(
         child: switch ((pairs.value, guesses.value)) {
           _ when pairs.hasError || guesses.hasError || categories.hasError =>
@@ -48,12 +85,17 @@ class ToConfirmScreen extends ConsumerWidget {
                   padding: const EdgeInsets.only(bottom: 12),
                   child: Text(texts.pairsHint),
                 ),
-                for (final pair in pairs) _PairCard(pair),
+                for (final pair in pairs)
+                  _PairCard(
+                    pair,
+                    answer: _answer,
+                    key: ValueKey((pair.outgoing.id, pair.incoming.id)),
+                  ),
                 if (guesses.isNotEmpty) FormTitle(texts.guessesTitle),
               ],
               for (final guess in guesses)
                 if (byId[guess.categoryId] case final category?)
-                  _GuessCard(guess, category),
+                  _GuessCard(guess, category, answer: _answer),
             ];
             return ListView.builder(
               // The undo does not cover the last buttons.
@@ -70,9 +112,10 @@ class ToConfirmScreen extends ConsumerWidget {
 
 /// Two entries, and whether they are one transfer (`ENG-006` rule 8).
 class _PairCard extends ConsumerStatefulWidget {
-  const new(this.pair);
+  const new(this.pair, {required this.answer, super.key});
 
   final ProposedTransfer pair;
+  final _Answer answer;
 
   @override
   ConsumerState<_PairCard> createState() => _PairCardState();
@@ -80,19 +123,6 @@ class _PairCard extends ConsumerStatefulWidget {
 
 class _PairCardState extends ConsumerState<_PairCard> {
   ProposedTransfer get pair => widget.pair;
-
-  /// Two taps are one answer.
-  var _isAnswering = false;
-
-  Future<void> _answer(Future<void> Function() answer) async {
-    if (_isAnswering) return;
-    _isAnswering = true;
-    try {
-      await answer();
-    } finally {
-      _isAnswering = false;
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -130,14 +160,14 @@ class _PairCardState extends ConsumerState<_PairCard> {
               spacing: 8,
               children: [
                 FilledButton.tonal(
-                  onPressed: () => _answer(_join),
+                  onPressed: () => widget.answer(_join),
                   child: Text(
                     texts.pairJoin,
                     semanticsLabel: texts.pairJoinOf(amount, from, to),
                   ),
                 ),
                 TextButton(
-                  onPressed: () => _answer(_decline),
+                  onPressed: () => widget.answer(_decline),
                   child: Text(
                     texts.pairDecline,
                     semanticsLabel: texts.pairDeclineOf(amount, from, to),
@@ -180,7 +210,7 @@ class _PairCardState extends ConsumerState<_PairCard> {
     offerUndo(
       messenger,
       texts,
-      done: texts.pairJoined,
+      done: (_) => texts.pairJoined,
       entryId: pair.outgoing.id,
       onUndo: () async {
         final parted = await transfers.part(
@@ -210,7 +240,7 @@ class _PairCardState extends ConsumerState<_PairCard> {
     offerUndo(
       messenger,
       texts,
-      done: texts.pairDeclined,
+      done: (_) => texts.pairDeclined,
       onUndo: () async {
         if (!await transfers.forget(pair, change())) throw const UndoTooLate();
       },
@@ -219,9 +249,10 @@ class _PairCardState extends ConsumerState<_PairCard> {
 }
 
 class _GuessCard extends ConsumerWidget {
-  const new(this.guess, this.category);
+  const new(this.guess, this.category, {required this.answer});
 
   final Guess guess;
+  final _Answer answer;
   final Category category;
 
   @override
@@ -274,14 +305,14 @@ class _GuessCard extends ConsumerWidget {
               spacing: 8,
               children: [
                 FilledButton.tonal(
-                  onPressed: () => _confirm(context, ref),
+                  onPressed: () => answer(() => _confirm(context, ref)),
                   child: Text(
                     texts.guessConfirm,
                     semanticsLabel: texts.guessConfirmOf(chosen, title),
                   ),
                 ),
                 TextButton(
-                  onPressed: () => _change(context, ref),
+                  onPressed: () => answer(() => _change(context, ref)),
                   child: Text(
                     texts.guessChange,
                     semanticsLabel: texts.guessChangeOf(title),
@@ -312,7 +343,7 @@ class _GuessCard extends ConsumerWidget {
     offerUndo(
       messenger,
       texts,
-      done: texts.guessConfirmed(said.count),
+      done: (_) => texts.guessConfirmed(said.count),
       onUndo: () => guesses.undo(said, change()),
     );
   }
@@ -346,7 +377,7 @@ class _GuessCard extends ConsumerWidget {
     if (said == null || said.count == 0) return;
     await asker.after(
       (
-        done: texts.guessChanged(said.count),
+        done: (_) => texts.guessChanged(said.count),
         undo: () => guesses.undo(said, change()),
       ),
       payeeId: guess.payeeId,
