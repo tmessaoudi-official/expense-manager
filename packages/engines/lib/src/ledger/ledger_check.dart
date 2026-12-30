@@ -29,6 +29,7 @@ typedef CheckedEntry = ({
   int amount,
   List<int> parts,
   String? peerId,
+  String? restOfId,
   bool isDeleted,
   String? originalCurrency,
   FxStatus status,
@@ -95,6 +96,24 @@ List<Breach> checkLedger({
   ];
 }
 
+/// Whether two legs that cover a part of a purchase name the same one, which is
+/// there and is more than what they bring to its account. True of all others.
+bool _coversRight(
+  CheckedEntry leg,
+  CheckedEntry other,
+  Map<String, CheckedEntry> byId,
+) {
+  if (leg.restOfId != other.restOfId) return false;
+  final id = leg.restOfId;
+  if (id == null) return true;
+  final purchase = byId[id];
+  final into = leg.amount > 0 ? leg : other;
+  return purchase != null &&
+      !purchase.isDeleted &&
+      purchase.accountId == into.accountId &&
+      purchase.amount + into.amount < 0;
+}
+
 /// The transfers that are not two legs with, when the currencies differ, one
 /// conversion; and the conversions of something else.
 Iterable<List<String>> _brokenPairs(
@@ -121,6 +140,7 @@ Iterable<List<String>> _brokenPairs(
         other.peerId == leg.id &&
         !other.isDeleted &&
         leg.amount.sign * other.amount.sign == -1 &&
+        _coversRight(leg, other, byId) &&
         of.length == (leg.currency == other.currency ? 0 : 1) &&
         of.every(
           (one) =>

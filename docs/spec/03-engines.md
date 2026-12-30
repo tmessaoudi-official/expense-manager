@@ -1460,15 +1460,16 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
 - **Phase:** MVP-1
 - **Basis:** account currency
 - **Data:** `Account`, `Transaction`
-- **Inputs:** the limits of an account; a day; the purchases of that account on that day without the one that is edited;
-  the balance of the account on that day; the amount of the purchase.
+- **Inputs:** the limits of an account; a day; the purchases of that account on that day and its balance on that day, both
+  without the one that is edited and without what covers it; the amount of the purchase.
 - **Outputs:** what the account still pays on that day, or no limit, or why it pays nothing; for an amount, its share and the
   rest.
 - **Rules:**
   1. An account pays nothing on a day of the week it does not work, nor on a public holiday of the chosen country. The day
      of the week is named first.
   2. Else, with a most per day, it pays that most less what its purchases of that day took from it, and never less than
-     zero. Purchases are money that left, without transfers and fees. Money that came back on that day gives nothing back.
+     zero. Purchases are money that left, without transfers and fees, each less what another account
+     covered of it. Money that came back on that day gives nothing back.
   3. When another account pays the rest, the share of the account is also never more than its balance on that day, when its
      opening balance is known; a balance below zero is none. When the account stops, the balance stops nothing.
   4. Share = the smaller of the amount and what the account still pays. The rest is the amount less the share. A purchase
@@ -1476,8 +1477,6 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
   5. Public holidays of France (code of work, art. L3133-1): 1 January, Easter Monday, 1 May, 8 May, Ascension Day, Whit
      Monday, 14 July, 15 August, 1 November, 11 November, 25 December. Easter is that of the Gregorian calendar. The two
      more days of Alsace and Moselle are not among them.
-  6. Parts of a divided purchase: the share takes the parts in their order until it is used up; the part it ends in is cut
-     in two in the same category; the rest takes the others.
 - **Test vectors:**
   1. A most of 25,00 EUR; 32,00 on a Tuesday with nothing bought → share 2500, rest 700.
   2. The same with 15,00 bought that day → share 1000, rest 2200. With 30,00 bought → share 0, rest 3200.
@@ -1486,6 +1485,5 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
   4. Easter Monday: 2027-03-29, 2028-04-17, 2038-04-26. Ascension Day 2027-05-06, Whit Monday 2027-05-17.
   5. A most of 25,00 EUR, balance 12,00, another account pays the rest; 20,00 → share 1200, rest 800. The account stops:
      within the limits.
-  6. Parts 20,00 food and 12,00 home, share 25,00 → the account: food 2000, home 500; the other one: home 700.
 - **Source:** DCN-035. Days: legifrance.gouv.fr, art. L3133-1 [Unverified: known, not opened]. Easter: the computus of
   Meeus, Jones and Butcher, checked against the dates of vector 4

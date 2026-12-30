@@ -117,7 +117,7 @@ void main() {
   for (final (version, spaced) in [
     (5, false), (5, true), (6, false), (7, false), (8, false), //
     (9, false), (10, false), (11, false), (12, false), //
-    (13, false), (14, false),
+    (13, false), (14, false), (15, false),
   ]) {
     test(
       'what version $version wrote ${spaced ? 'with spaces ' : ''}comes back '
@@ -326,7 +326,7 @@ void main() {
   test('is made when only a rate is wrong', () async {
     raw.execute(
       'UPDATE "transaction" SET fx_status = \'estimated\', fx_rate = NULL '
-      'WHERE deleted_at IS NULL',
+      'WHERE deleted_at IS NULL AND original_currency IS NOT NULL',
     );
     expect(await store.health.check(), isNotEmpty);
     expect((await store.backup.read(changeAt(5))).rows, isNotNull);

@@ -1,4 +1,3 @@
-import 'package:engines/src/ledger/entry.dart';
 import 'package:engines/src/money/money.dart';
 import 'package:engines/src/time/day.dart';
 import 'package:engines/src/time/holidays.dart';
@@ -80,42 +79,4 @@ final class AccountLimits {
     }
     return (share: share, rest: amount - share, reason: reason);
   }
-}
-
-/// The parts of a purchase that [share] pays, and those of the rest: in their
-/// order, the one where [share] ends cut in two (`ENG-033` rule 6). [share] has
-/// the sign of the parts, and is never more than their sum.
-(List<Split>, List<Split>) divideParts(List<Split> parts, Money share) {
-  final mine = <Split>[];
-  final theirs = <Split>[];
-  var left = share;
-  for (final part in parts) {
-    if (left.isZero) {
-      theirs.add(part);
-    } else if (part.amount.minor.abs() <= left.minor.abs()) {
-      mine.add(part);
-      left -= part.amount;
-    } else {
-      mine.add(part.of(left));
-      theirs.add(part.of(part.amount - left));
-      left = Money.zero(share.currency);
-    }
-  }
-  return (mine, theirs);
-}
-
-/// The parts of a purchase that two accounts paid, as the user typed them: the
-/// one that was cut is whole again.
-List<Split> joinParts(List<Split> mine, List<Split> theirs) {
-  if (mine.isEmpty || theirs.isEmpty) return [...mine, ...theirs];
-  final last = mine.last;
-  final first = theirs.first;
-  if (last.categoryId != first.categoryId || last.memo != first.memo) {
-    return [...mine, ...theirs];
-  }
-  return [
-    ...mine.take(mine.length - 1),
-    last.of(last.amount + first.amount),
-    ...theirs.skip(1),
-  ];
 }

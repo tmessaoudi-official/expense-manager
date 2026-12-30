@@ -4523,6 +4523,67 @@ class $AccountTableTable extends AccountTable
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _dayMostMinorMeta = const VerificationMeta(
+    'dayMostMinor',
+  );
+  @override
+  late final GeneratedColumn<int> dayMostMinor = GeneratedColumn<int>(
+    'day_most_minor',
+    aliasedName,
+    true,
+    check: () => ComparableExpr(dayMostMinor).isBiggerThanValue(0),
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _closedWeekdaysMeta = const VerificationMeta(
+    'closedWeekdays',
+  );
+  @override
+  late final GeneratedColumn<int> closedWeekdays = GeneratedColumn<int>(
+    'closed_weekdays',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(closedWeekdays).isBetweenValues(0, 127),
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _holidaysOfMeta = const VerificationMeta(
+    'holidaysOf',
+  );
+  @override
+  late final GeneratedColumn<String> holidaysOf = GeneratedColumn<String>(
+    'holidays_of',
+    aliasedName,
+    true,
+    check: () => isCountryCode(holidaysOf),
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<BeyondLimit?, String> beyond =
+      GeneratedColumn<String>(
+        'beyond',
+        aliasedName,
+        true,
+        check: () => beyond.isIn(const ['stop', 'rest']),
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<BeyondLimit?>($AccountTableTable.$converterbeyondn);
+  static const VerificationMeta _restAccountIdMeta = const VerificationMeta(
+    'restAccountId',
+  );
+  @override
+  late final GeneratedColumn<String> restAccountId = GeneratedColumn<String>(
+    'rest_account_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES account (id)',
+    ),
+  );
   static const VerificationMeta _captureSenderKeyMeta = const VerificationMeta(
     'captureSenderKey',
   );
@@ -4612,6 +4673,11 @@ class $AccountTableTable extends AccountTable
     isZakatCounted,
     institutionName,
     ownerName,
+    dayMostMinor,
+    closedWeekdays,
+    holidaysOf,
+    beyond,
+    restAccountId,
     captureSenderKey,
     icon,
     colour,
@@ -4730,6 +4796,39 @@ class $AccountTableTable extends AccountTable
       context.handle(
         _ownerNameMeta,
         ownerName.isAcceptableOrUnknown(data['owner_name']!, _ownerNameMeta),
+      );
+    }
+    if (data.containsKey('day_most_minor')) {
+      context.handle(
+        _dayMostMinorMeta,
+        dayMostMinor.isAcceptableOrUnknown(
+          data['day_most_minor']!,
+          _dayMostMinorMeta,
+        ),
+      );
+    }
+    if (data.containsKey('closed_weekdays')) {
+      context.handle(
+        _closedWeekdaysMeta,
+        closedWeekdays.isAcceptableOrUnknown(
+          data['closed_weekdays']!,
+          _closedWeekdaysMeta,
+        ),
+      );
+    }
+    if (data.containsKey('holidays_of')) {
+      context.handle(
+        _holidaysOfMeta,
+        holidaysOf.isAcceptableOrUnknown(data['holidays_of']!, _holidaysOfMeta),
+      );
+    }
+    if (data.containsKey('rest_account_id')) {
+      context.handle(
+        _restAccountIdMeta,
+        restAccountId.isAcceptableOrUnknown(
+          data['rest_account_id']!,
+          _restAccountIdMeta,
+        ),
       );
     }
     if (data.containsKey('capture_sender_key')) {
@@ -4859,6 +4958,28 @@ class $AccountTableTable extends AccountTable
         DriftSqlType.string,
         data['${effectivePrefix}owner_name'],
       ),
+      dayMostMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}day_most_minor'],
+      ),
+      closedWeekdays: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}closed_weekdays'],
+      )!,
+      holidaysOf: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}holidays_of'],
+      ),
+      beyond: $AccountTableTable.$converterbeyondn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}beyond'],
+        ),
+      ),
+      restAccountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}rest_account_id'],
+      ),
       captureSenderKey: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}capture_sender_key'],
@@ -4913,6 +5034,10 @@ class $AccountTableTable extends AccountTable
       const EnumConverter(Convertibility.values);
   static TypeConverter<Day, String> $converteropeningDate =
       const DayConverter();
+  static TypeConverter<BeyondLimit, String> $converterbeyond =
+      const EnumConverter(BeyondLimit.values);
+  static TypeConverter<BeyondLimit?, String?> $converterbeyondn =
+      NullAwareTypeConverter.wrap($converterbeyond);
   static TypeConverter<Day, String> $converterlastReconciledOn =
       const DayConverter();
   static TypeConverter<Day?, String?> $converterlastReconciledOnn =
@@ -4947,6 +5072,17 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
 
   /// Whom it belongs to, as the user names them. Null for their own.
   final String? ownerName;
+
+  /// The limits of the account (`LED-014`): the most its purchases take in one
+  /// day, a bit for each weekday it pays nothing, Monday first, and the country
+  /// whose public holidays it does not work on.
+  final int? dayMostMinor;
+  final int closedWeekdays;
+  final String? holidaysOf;
+
+  /// What happens beyond them. Null exactly when it has none.
+  final BeyondLimit? beyond;
+  final String? restAccountId;
   final String? captureSenderKey;
   final String? icon;
   final String? colour;
@@ -4972,6 +5108,11 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
     required this.isZakatCounted,
     this.institutionName,
     this.ownerName,
+    this.dayMostMinor,
+    required this.closedWeekdays,
+    this.holidaysOf,
+    this.beyond,
+    this.restAccountId,
     this.captureSenderKey,
     this.icon,
     this.colour,
@@ -5028,6 +5169,21 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
     if (!nullToAbsent || ownerName != null) {
       map['owner_name'] = Variable<String>(ownerName);
     }
+    if (!nullToAbsent || dayMostMinor != null) {
+      map['day_most_minor'] = Variable<int>(dayMostMinor);
+    }
+    map['closed_weekdays'] = Variable<int>(closedWeekdays);
+    if (!nullToAbsent || holidaysOf != null) {
+      map['holidays_of'] = Variable<String>(holidaysOf);
+    }
+    if (!nullToAbsent || beyond != null) {
+      map['beyond'] = Variable<String>(
+        $AccountTableTable.$converterbeyondn.toSql(beyond),
+      );
+    }
+    if (!nullToAbsent || restAccountId != null) {
+      map['rest_account_id'] = Variable<String>(restAccountId);
+    }
     if (!nullToAbsent || captureSenderKey != null) {
       map['capture_sender_key'] = Variable<String>(captureSenderKey);
     }
@@ -5081,6 +5237,19 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       ownerName: ownerName == null && nullToAbsent
           ? const Value.absent()
           : Value(ownerName),
+      dayMostMinor: dayMostMinor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dayMostMinor),
+      closedWeekdays: Value(closedWeekdays),
+      holidaysOf: holidaysOf == null && nullToAbsent
+          ? const Value.absent()
+          : Value(holidaysOf),
+      beyond: beyond == null && nullToAbsent
+          ? const Value.absent()
+          : Value(beyond),
+      restAccountId: restAccountId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(restAccountId),
       captureSenderKey: captureSenderKey == null && nullToAbsent
           ? const Value.absent()
           : Value(captureSenderKey),
@@ -5129,6 +5298,11 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       isZakatCounted: serializer.fromJson<bool>(json['isZakatCounted']),
       institutionName: serializer.fromJson<String?>(json['institutionName']),
       ownerName: serializer.fromJson<String?>(json['ownerName']),
+      dayMostMinor: serializer.fromJson<int?>(json['dayMostMinor']),
+      closedWeekdays: serializer.fromJson<int>(json['closedWeekdays']),
+      holidaysOf: serializer.fromJson<String?>(json['holidaysOf']),
+      beyond: serializer.fromJson<BeyondLimit?>(json['beyond']),
+      restAccountId: serializer.fromJson<String?>(json['restAccountId']),
       captureSenderKey: serializer.fromJson<String?>(json['captureSenderKey']),
       icon: serializer.fromJson<String?>(json['icon']),
       colour: serializer.fromJson<String?>(json['colour']),
@@ -5161,6 +5335,11 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       'isZakatCounted': serializer.toJson<bool>(isZakatCounted),
       'institutionName': serializer.toJson<String?>(institutionName),
       'ownerName': serializer.toJson<String?>(ownerName),
+      'dayMostMinor': serializer.toJson<int?>(dayMostMinor),
+      'closedWeekdays': serializer.toJson<int>(closedWeekdays),
+      'holidaysOf': serializer.toJson<String?>(holidaysOf),
+      'beyond': serializer.toJson<BeyondLimit?>(beyond),
+      'restAccountId': serializer.toJson<String?>(restAccountId),
       'captureSenderKey': serializer.toJson<String?>(captureSenderKey),
       'icon': serializer.toJson<String?>(icon),
       'colour': serializer.toJson<String?>(colour),
@@ -5191,6 +5370,11 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
     bool? isZakatCounted,
     Value<String?> institutionName = const Value.absent(),
     Value<String?> ownerName = const Value.absent(),
+    Value<int?> dayMostMinor = const Value.absent(),
+    int? closedWeekdays,
+    Value<String?> holidaysOf = const Value.absent(),
+    Value<BeyondLimit?> beyond = const Value.absent(),
+    Value<String?> restAccountId = const Value.absent(),
     Value<String?> captureSenderKey = const Value.absent(),
     Value<String?> icon = const Value.absent(),
     Value<String?> colour = const Value.absent(),
@@ -5218,6 +5402,13 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
         ? institutionName.value
         : this.institutionName,
     ownerName: ownerName.present ? ownerName.value : this.ownerName,
+    dayMostMinor: dayMostMinor.present ? dayMostMinor.value : this.dayMostMinor,
+    closedWeekdays: closedWeekdays ?? this.closedWeekdays,
+    holidaysOf: holidaysOf.present ? holidaysOf.value : this.holidaysOf,
+    beyond: beyond.present ? beyond.value : this.beyond,
+    restAccountId: restAccountId.present
+        ? restAccountId.value
+        : this.restAccountId,
     captureSenderKey: captureSenderKey.present
         ? captureSenderKey.value
         : this.captureSenderKey,
@@ -5269,6 +5460,19 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
           ? data.institutionName.value
           : this.institutionName,
       ownerName: data.ownerName.present ? data.ownerName.value : this.ownerName,
+      dayMostMinor: data.dayMostMinor.present
+          ? data.dayMostMinor.value
+          : this.dayMostMinor,
+      closedWeekdays: data.closedWeekdays.present
+          ? data.closedWeekdays.value
+          : this.closedWeekdays,
+      holidaysOf: data.holidaysOf.present
+          ? data.holidaysOf.value
+          : this.holidaysOf,
+      beyond: data.beyond.present ? data.beyond.value : this.beyond,
+      restAccountId: data.restAccountId.present
+          ? data.restAccountId.value
+          : this.restAccountId,
       captureSenderKey: data.captureSenderKey.present
           ? data.captureSenderKey.value
           : this.captureSenderKey,
@@ -5307,6 +5511,11 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
           ..write('isZakatCounted: $isZakatCounted, ')
           ..write('institutionName: $institutionName, ')
           ..write('ownerName: $ownerName, ')
+          ..write('dayMostMinor: $dayMostMinor, ')
+          ..write('closedWeekdays: $closedWeekdays, ')
+          ..write('holidaysOf: $holidaysOf, ')
+          ..write('beyond: $beyond, ')
+          ..write('restAccountId: $restAccountId, ')
           ..write('captureSenderKey: $captureSenderKey, ')
           ..write('icon: $icon, ')
           ..write('colour: $colour, ')
@@ -5337,6 +5546,11 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
     isZakatCounted,
     institutionName,
     ownerName,
+    dayMostMinor,
+    closedWeekdays,
+    holidaysOf,
+    beyond,
+    restAccountId,
     captureSenderKey,
     icon,
     colour,
@@ -5366,6 +5580,11 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
           other.isZakatCounted == this.isZakatCounted &&
           other.institutionName == this.institutionName &&
           other.ownerName == this.ownerName &&
+          other.dayMostMinor == this.dayMostMinor &&
+          other.closedWeekdays == this.closedWeekdays &&
+          other.holidaysOf == this.holidaysOf &&
+          other.beyond == this.beyond &&
+          other.restAccountId == this.restAccountId &&
           other.captureSenderKey == this.captureSenderKey &&
           other.icon == this.icon &&
           other.colour == this.colour &&
@@ -5393,6 +5612,11 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
   final Value<bool> isZakatCounted;
   final Value<String?> institutionName;
   final Value<String?> ownerName;
+  final Value<int?> dayMostMinor;
+  final Value<int> closedWeekdays;
+  final Value<String?> holidaysOf;
+  final Value<BeyondLimit?> beyond;
+  final Value<String?> restAccountId;
   final Value<String?> captureSenderKey;
   final Value<String?> icon;
   final Value<String?> colour;
@@ -5419,6 +5643,11 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
     this.isZakatCounted = const Value.absent(),
     this.institutionName = const Value.absent(),
     this.ownerName = const Value.absent(),
+    this.dayMostMinor = const Value.absent(),
+    this.closedWeekdays = const Value.absent(),
+    this.holidaysOf = const Value.absent(),
+    this.beyond = const Value.absent(),
+    this.restAccountId = const Value.absent(),
     this.captureSenderKey = const Value.absent(),
     this.icon = const Value.absent(),
     this.colour = const Value.absent(),
@@ -5446,6 +5675,11 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
     this.isZakatCounted = const Value.absent(),
     this.institutionName = const Value.absent(),
     this.ownerName = const Value.absent(),
+    this.dayMostMinor = const Value.absent(),
+    this.closedWeekdays = const Value.absent(),
+    this.holidaysOf = const Value.absent(),
+    this.beyond = const Value.absent(),
+    this.restAccountId = const Value.absent(),
     this.captureSenderKey = const Value.absent(),
     this.icon = const Value.absent(),
     this.colour = const Value.absent(),
@@ -5486,6 +5720,11 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
     Expression<bool>? isZakatCounted,
     Expression<String>? institutionName,
     Expression<String>? ownerName,
+    Expression<int>? dayMostMinor,
+    Expression<int>? closedWeekdays,
+    Expression<String>? holidaysOf,
+    Expression<String>? beyond,
+    Expression<String>? restAccountId,
     Expression<String>? captureSenderKey,
     Expression<String>? icon,
     Expression<String>? colour,
@@ -5514,6 +5753,11 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
       if (isZakatCounted != null) 'is_zakat_counted': isZakatCounted,
       if (institutionName != null) 'institution_name': institutionName,
       if (ownerName != null) 'owner_name': ownerName,
+      if (dayMostMinor != null) 'day_most_minor': dayMostMinor,
+      if (closedWeekdays != null) 'closed_weekdays': closedWeekdays,
+      if (holidaysOf != null) 'holidays_of': holidaysOf,
+      if (beyond != null) 'beyond': beyond,
+      if (restAccountId != null) 'rest_account_id': restAccountId,
       if (captureSenderKey != null) 'capture_sender_key': captureSenderKey,
       if (icon != null) 'icon': icon,
       if (colour != null) 'colour': colour,
@@ -5544,6 +5788,11 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
     Value<bool>? isZakatCounted,
     Value<String?>? institutionName,
     Value<String?>? ownerName,
+    Value<int?>? dayMostMinor,
+    Value<int>? closedWeekdays,
+    Value<String?>? holidaysOf,
+    Value<BeyondLimit?>? beyond,
+    Value<String?>? restAccountId,
     Value<String?>? captureSenderKey,
     Value<String?>? icon,
     Value<String?>? colour,
@@ -5571,6 +5820,11 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
       isZakatCounted: isZakatCounted ?? this.isZakatCounted,
       institutionName: institutionName ?? this.institutionName,
       ownerName: ownerName ?? this.ownerName,
+      dayMostMinor: dayMostMinor ?? this.dayMostMinor,
+      closedWeekdays: closedWeekdays ?? this.closedWeekdays,
+      holidaysOf: holidaysOf ?? this.holidaysOf,
+      beyond: beyond ?? this.beyond,
+      restAccountId: restAccountId ?? this.restAccountId,
       captureSenderKey: captureSenderKey ?? this.captureSenderKey,
       icon: icon ?? this.icon,
       colour: colour ?? this.colour,
@@ -5649,6 +5903,23 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
     if (ownerName.present) {
       map['owner_name'] = Variable<String>(ownerName.value);
     }
+    if (dayMostMinor.present) {
+      map['day_most_minor'] = Variable<int>(dayMostMinor.value);
+    }
+    if (closedWeekdays.present) {
+      map['closed_weekdays'] = Variable<int>(closedWeekdays.value);
+    }
+    if (holidaysOf.present) {
+      map['holidays_of'] = Variable<String>(holidaysOf.value);
+    }
+    if (beyond.present) {
+      map['beyond'] = Variable<String>(
+        $AccountTableTable.$converterbeyondn.toSql(beyond.value),
+      );
+    }
+    if (restAccountId.present) {
+      map['rest_account_id'] = Variable<String>(restAccountId.value);
+    }
     if (captureSenderKey.present) {
       map['capture_sender_key'] = Variable<String>(captureSenderKey.value);
     }
@@ -5704,6 +5975,11 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
           ..write('isZakatCounted: $isZakatCounted, ')
           ..write('institutionName: $institutionName, ')
           ..write('ownerName: $ownerName, ')
+          ..write('dayMostMinor: $dayMostMinor, ')
+          ..write('closedWeekdays: $closedWeekdays, ')
+          ..write('holidaysOf: $holidaysOf, ')
+          ..write('beyond: $beyond, ')
+          ..write('restAccountId: $restAccountId, ')
           ..write('captureSenderKey: $captureSenderKey, ')
           ..write('icon: $icon, ')
           ..write('colour: $colour, ')
@@ -8167,6 +8443,20 @@ class $TransactionTableTable extends TransactionTable
       'REFERENCES "transaction" (id)',
     ),
   );
+  static const VerificationMeta _restOfIdMeta = const VerificationMeta(
+    'restOfId',
+  );
+  @override
+  late final GeneratedColumn<String> restOfId = GeneratedColumn<String>(
+    'rest_of_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES "transaction" (id)',
+    ),
+  );
   static const VerificationMeta _payeeIdMeta = const VerificationMeta(
     'payeeId',
   );
@@ -8391,6 +8681,7 @@ class $TransactionTableTable extends TransactionTable
     fxRateDate,
     referenceRateId,
     feeOfId,
+    restOfId,
     payeeId,
     descriptionRaw,
     note,
@@ -8500,6 +8791,12 @@ class $TransactionTableTable extends TransactionTable
       context.handle(
         _feeOfIdMeta,
         feeOfId.isAcceptableOrUnknown(data['fee_of_id']!, _feeOfIdMeta),
+      );
+    }
+    if (data.containsKey('rest_of_id')) {
+      context.handle(
+        _restOfIdMeta,
+        restOfId.isAcceptableOrUnknown(data['rest_of_id']!, _restOfIdMeta),
       );
     }
     if (data.containsKey('payee_id')) {
@@ -8720,6 +9017,10 @@ class $TransactionTableTable extends TransactionTable
         DriftSqlType.string,
         data['${effectivePrefix}fee_of_id'],
       ),
+      restOfId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}rest_of_id'],
+      ),
       payeeId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}payee_id'],
@@ -8849,6 +9150,10 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
   final Day? fxRateDate;
   final String? referenceRateId;
   final String? feeOfId;
+
+  /// On both legs of a transfer: the purchase that it covers a part of
+  /// (`LED-014`).
+  final String? restOfId;
   final String? payeeId;
   final String? descriptionRaw;
   final String? note;
@@ -8895,6 +9200,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     this.fxRateDate,
     this.referenceRateId,
     this.feeOfId,
+    this.restOfId,
     this.payeeId,
     this.descriptionRaw,
     this.note,
@@ -8979,6 +9285,9 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     }
     if (!nullToAbsent || feeOfId != null) {
       map['fee_of_id'] = Variable<String>(feeOfId);
+    }
+    if (!nullToAbsent || restOfId != null) {
+      map['rest_of_id'] = Variable<String>(restOfId);
     }
     if (!nullToAbsent || payeeId != null) {
       map['payee_id'] = Variable<String>(payeeId);
@@ -9070,6 +9379,9 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       feeOfId: feeOfId == null && nullToAbsent
           ? const Value.absent()
           : Value(feeOfId),
+      restOfId: restOfId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(restOfId),
       payeeId: payeeId == null && nullToAbsent
           ? const Value.absent()
           : Value(payeeId),
@@ -9136,6 +9448,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       fxRateDate: serializer.fromJson<Day?>(json['fxRateDate']),
       referenceRateId: serializer.fromJson<String?>(json['referenceRateId']),
       feeOfId: serializer.fromJson<String?>(json['feeOfId']),
+      restOfId: serializer.fromJson<String?>(json['restOfId']),
       payeeId: serializer.fromJson<String?>(json['payeeId']),
       descriptionRaw: serializer.fromJson<String?>(json['descriptionRaw']),
       note: serializer.fromJson<String?>(json['note']),
@@ -9181,6 +9494,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       'fxRateDate': serializer.toJson<Day?>(fxRateDate),
       'referenceRateId': serializer.toJson<String?>(referenceRateId),
       'feeOfId': serializer.toJson<String?>(feeOfId),
+      'restOfId': serializer.toJson<String?>(restOfId),
       'payeeId': serializer.toJson<String?>(payeeId),
       'descriptionRaw': serializer.toJson<String?>(descriptionRaw),
       'note': serializer.toJson<String?>(note),
@@ -9220,6 +9534,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     Value<Day?> fxRateDate = const Value.absent(),
     Value<String?> referenceRateId = const Value.absent(),
     Value<String?> feeOfId = const Value.absent(),
+    Value<String?> restOfId = const Value.absent(),
     Value<String?> payeeId = const Value.absent(),
     Value<String?> descriptionRaw = const Value.absent(),
     Value<String?> note = const Value.absent(),
@@ -9262,6 +9577,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
         ? referenceRateId.value
         : this.referenceRateId,
     feeOfId: feeOfId.present ? feeOfId.value : this.feeOfId,
+    restOfId: restOfId.present ? restOfId.value : this.restOfId,
     payeeId: payeeId.present ? payeeId.value : this.payeeId,
     descriptionRaw: descriptionRaw.present
         ? descriptionRaw.value
@@ -9326,6 +9642,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           ? data.referenceRateId.value
           : this.referenceRateId,
       feeOfId: data.feeOfId.present ? data.feeOfId.value : this.feeOfId,
+      restOfId: data.restOfId.present ? data.restOfId.value : this.restOfId,
       payeeId: data.payeeId.present ? data.payeeId.value : this.payeeId,
       descriptionRaw: data.descriptionRaw.present
           ? data.descriptionRaw.value
@@ -9389,6 +9706,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           ..write('fxRateDate: $fxRateDate, ')
           ..write('referenceRateId: $referenceRateId, ')
           ..write('feeOfId: $feeOfId, ')
+          ..write('restOfId: $restOfId, ')
           ..write('payeeId: $payeeId, ')
           ..write('descriptionRaw: $descriptionRaw, ')
           ..write('note: $note, ')
@@ -9430,6 +9748,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     fxRateDate,
     referenceRateId,
     feeOfId,
+    restOfId,
     payeeId,
     descriptionRaw,
     note,
@@ -9470,6 +9789,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           other.fxRateDate == this.fxRateDate &&
           other.referenceRateId == this.referenceRateId &&
           other.feeOfId == this.feeOfId &&
+          other.restOfId == this.restOfId &&
           other.payeeId == this.payeeId &&
           other.descriptionRaw == this.descriptionRaw &&
           other.note == this.note &&
@@ -9508,6 +9828,7 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
   final Value<Day?> fxRateDate;
   final Value<String?> referenceRateId;
   final Value<String?> feeOfId;
+  final Value<String?> restOfId;
   final Value<String?> payeeId;
   final Value<String?> descriptionRaw;
   final Value<String?> note;
@@ -9545,6 +9866,7 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
     this.fxRateDate = const Value.absent(),
     this.referenceRateId = const Value.absent(),
     this.feeOfId = const Value.absent(),
+    this.restOfId = const Value.absent(),
     this.payeeId = const Value.absent(),
     this.descriptionRaw = const Value.absent(),
     this.note = const Value.absent(),
@@ -9583,6 +9905,7 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
     this.fxRateDate = const Value.absent(),
     this.referenceRateId = const Value.absent(),
     this.feeOfId = const Value.absent(),
+    this.restOfId = const Value.absent(),
     this.payeeId = const Value.absent(),
     this.descriptionRaw = const Value.absent(),
     this.note = const Value.absent(),
@@ -9633,6 +9956,7 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
     Expression<String>? fxRateDate,
     Expression<String>? referenceRateId,
     Expression<String>? feeOfId,
+    Expression<String>? restOfId,
     Expression<String>? payeeId,
     Expression<String>? descriptionRaw,
     Expression<String>? note,
@@ -9672,6 +9996,7 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
       if (fxRateDate != null) 'fx_rate_date': fxRateDate,
       if (referenceRateId != null) 'reference_rate_id': referenceRateId,
       if (feeOfId != null) 'fee_of_id': feeOfId,
+      if (restOfId != null) 'rest_of_id': restOfId,
       if (payeeId != null) 'payee_id': payeeId,
       if (descriptionRaw != null) 'description_raw': descriptionRaw,
       if (note != null) 'note': note,
@@ -9714,6 +10039,7 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
     Value<Day?>? fxRateDate,
     Value<String?>? referenceRateId,
     Value<String?>? feeOfId,
+    Value<String?>? restOfId,
     Value<String?>? payeeId,
     Value<String?>? descriptionRaw,
     Value<String?>? note,
@@ -9752,6 +10078,7 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
       fxRateDate: fxRateDate ?? this.fxRateDate,
       referenceRateId: referenceRateId ?? this.referenceRateId,
       feeOfId: feeOfId ?? this.feeOfId,
+      restOfId: restOfId ?? this.restOfId,
       payeeId: payeeId ?? this.payeeId,
       descriptionRaw: descriptionRaw ?? this.descriptionRaw,
       note: note ?? this.note,
@@ -9850,6 +10177,9 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
     if (feeOfId.present) {
       map['fee_of_id'] = Variable<String>(feeOfId.value);
     }
+    if (restOfId.present) {
+      map['rest_of_id'] = Variable<String>(restOfId.value);
+    }
     if (payeeId.present) {
       map['payee_id'] = Variable<String>(payeeId.value);
     }
@@ -9934,6 +10264,7 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
           ..write('fxRateDate: $fxRateDate, ')
           ..write('referenceRateId: $referenceRateId, ')
           ..write('feeOfId: $feeOfId, ')
+          ..write('restOfId: $restOfId, ')
           ..write('payeeId: $payeeId, ')
           ..write('descriptionRaw: $descriptionRaw, ')
           ..write('note: $note, ')
@@ -25338,6 +25669,10 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
     'transaction_fee_of',
     'CREATE INDEX transaction_fee_of ON "transaction" (fee_of_id) WHERE fee_of_id IS NOT NULL',
   );
+  late final Index transactionRestOf = Index(
+    'transaction_rest_of',
+    'CREATE INDEX transaction_rest_of ON "transaction" (rest_of_id) WHERE rest_of_id IS NOT NULL',
+  );
   late final Index transactionRepays = Index(
     'transaction_repays',
     'CREATE INDEX transaction_repays ON "transaction" (repays_transaction_id) WHERE repays_transaction_id IS NOT NULL',
@@ -25427,6 +25762,7 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
     transactionStatus,
     transactionHistory,
     transactionFeeOf,
+    transactionRestOf,
     transactionRepays,
     splitTransaction,
     splitCategory,

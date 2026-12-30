@@ -45,6 +45,19 @@ final class CameBack {
     );
   }
 
+  /// What of it is for the share [paid] of a purchase [of] so much.
+  CameBack forShare(Money paid, {required Money of}) {
+    final shares = [paid.minor.abs(), (of - paid).minor.abs()];
+    Money share(Money all) => all.allocate(shares).first;
+    return CameBack(
+      back: share(back),
+      missing: paid.abs() - share(back),
+      beyond: share(beyond),
+      isEstimated: isEstimated,
+      unconverted: unconverted,
+    );
+  }
+
   /// What the purchase costs less: never more than it cost.
   final Money back;
 

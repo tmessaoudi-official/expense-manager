@@ -29,6 +29,7 @@ final class HealthRepository {
       table.currency,
       table.amountMinor,
       table.transferPeerId,
+      table.restOfId,
       table.deletedAt,
       table.originalCurrency,
       table.fxStatus,
@@ -62,6 +63,7 @@ final class HealthRepository {
             amount: row.read(table.amountMinor)!,
             parts: parts[row.read(table.id)] ?? const [],
             peerId: row.read(table.transferPeerId),
+            restOfId: row.read(table.restOfId),
             isDeleted: row.read(table.deletedAt) != null,
             originalCurrency: row.read(table.originalCurrency),
             status: row.readWithConverter(table.fxStatus)!,
@@ -103,6 +105,10 @@ final class HealthRepository {
     ) => _db.selectOnly(conversions)
       ..addColumns([leg])
       ..where(conversions.deletedAt.isNull());
+    final legs = _db.alias(table, 'leg');
+    final covered = _db.selectOnly(legs)
+      ..addColumns([legs.restOfId])
+      ..where(legs.restOfId.isNotNull());
     return _db.selectOnly(table).join([
         leftOuterJoin(
           accounts,
@@ -121,7 +127,8 @@ final class HealthRepository {
                         .equalsExp(table.amountMinor)
                         .not()) |
             table.id.isInQuery(ends(conversions.legOutId)) |
-            table.id.isInQuery(ends(conversions.legInId)),
+            table.id.isInQuery(ends(conversions.legInId)) |
+            table.id.isInQuery(covered),
       );
   }
 

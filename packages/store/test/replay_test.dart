@@ -20,7 +20,7 @@ const _operations = 300;
 /// How many kinds of things a history can meet: what is done, what becomes of
 /// it, what is said of repayments, what becomes of a limit, and what the user
 /// makes of two entries that may be one transfer.
-const int _kinds = 17 + 29 + 8 + 10 + 7 + 1;
+const int _kinds = 17 + 29 + 8 + 10 + 7 + 1 + 5;
 
 /// The first meets the undo of the first of two imports on one entry, and a
 /// table corrected after it was carried to another day. A new kind of operation
@@ -83,6 +83,12 @@ class Model {
   Set<String> tags = {};
   // the line of a file it came from or was completed by, while it is kept
   StatementLine? line;
+
+  /// What another account gave of it, in the same currency.
+  Move? cover;
+
+  /// What its own account paid.
+  int get own => minor - (cover?.minor ?? 0);
   // expected back, and what the user said it repays
   bool isExpected = false;
   Model? repays;
@@ -109,7 +115,8 @@ class Model {
   Iterable<Move> moves() sync* {
     if (deleted) return;
     if (kind == 'pay') {
-      yield Move(account, day, minor)..held = heldOut;
+      yield Move(account, day, own)..held = heldOut;
+      if (cover case final cover?) yield cover;
     } else {
       yield Move(account, day, -minor)..held = heldOut;
       yield Move(to!, arrivalDay ?? day, received!)..held = heldIn;
@@ -210,6 +217,7 @@ typedef Line = ({
   Set<String> tags,
   List<(String?, int)> splits,
   ({String code, int minor, bool realised})? foreign,
+  String? giver,
 });
 
 BigInt roundEven(BigInt number, BigInt d) {
@@ -334,6 +342,7 @@ Future<Map<String, int>> replay(int seed) async {
   final z = Random(7000 + seed);
   final q = Random(8000 + seed);
   final p = Random(9000 + seed);
+  final c = Random(11000 + seed);
   final met = {
     'new': 0,
     'merge': 0,
@@ -379,6 +388,12 @@ Future<Map<String, int>> replay(int seed) async {
     'one, with two notes': 0,
     // what a search said came back
     'told back': 0,
+    // what another account paid of a purchase
+    'covered': 0,
+    'covered otherwise': 0,
+    'covered no more': 0,
+    'covered, and confirmed': 0,
+    'covered, and released': 0,
   };
   var db = StoreDatabase(memory());
   addTearDown(() => db.close());
@@ -642,6 +657,7 @@ Future<Map<String, int>> replay(int seed) async {
       m.kind == 'pay' &&
       m.account == a &&
       m.originalCode == null &&
+      m.cover == null &&
       m.fees.isEmpty &&
       m.splits.length == 1 &&
       m.splits.single.$1 == untracked;
@@ -809,7 +825,25 @@ Future<Map<String, int>> replay(int seed) async {
         ? s.nextInt(5) > 0
         : s.nextInt(5) < 2;
     final isOccasional = z.nextInt(4) == 0;
-    log.add('pay ${before?.id} $a $code d$day $minor $cut $originalCode');
+    // Another account gives a part of it, often the one that did before.
+    final was = before?.cover;
+    final givers = [
+      for (final other in accounts)
+        if (other != a && codes[other] == code) other,
+    ];
+    Move? cover;
+    if (!foreign && minor < -1 && givers.isNotEmpty && c.nextInt(3) > 0) {
+      final isKept = was != null && was.minor > minor && c.nextInt(3) > 0;
+      cover = Move(
+        givers[c.nextInt(givers.length)],
+        day,
+        isKept ? was.minor : -1 - c.nextInt(-minor - 1),
+      );
+    }
+    log.add(
+      'pay ${before?.id} $a $code d$day $minor $cut $originalCode '
+      '${cover?.account} ${cover?.minor}',
+    );
     final entry = Payment(
       id: before?.id,
       accountId: a,
@@ -834,6 +868,13 @@ Future<Map<String, int>> replay(int seed) async {
       tags: tags,
       isExpectedBack: isMarked,
       isOccasional: isOccasional,
+      cover: switch (cover) {
+        Move(:final account, minor: final given) => (
+          accountId: account,
+          amount: money(-given, code),
+        ),
+        null => null,
+      },
     );
     final asked = await store.counts.explainedBy(entry);
     await refused(
@@ -876,12 +917,37 @@ Future<Map<String, int>> replay(int seed) async {
     } else {
       m.heldOut =
           stays(m.heldOut, m.account, m.minor, a, minor, day) &&
-          (!foreign || realised);
+          (!foreign || realised) &&
+          was?.minor == cover?.minor;
+      if (was != null && was.held) {
+        met['covered, and confirmed'] = met['covered, and confirmed']! + 1;
+      }
+      if (cover != null && was != null) {
+        cover.held = stays(
+          was.held,
+          was.account,
+          was.minor,
+          cover.account,
+          cover.minor,
+          day,
+        );
+        if (was.held && !cover.held) {
+          met['covered, and released'] = met['covered, and released']! + 1;
+        }
+      }
     }
+    final how = switch ((was, cover)) {
+      (null, null) => null,
+      (null, _) => 'covered',
+      (_, null) => 'covered no more',
+      _ => 'covered otherwise',
+    };
+    if (how != null) met[how] = met[how]! + 1;
     m
       ..account = a
       ..day = day
       ..minor = minor
+      ..cover = cover
       ..splits = [for (final (i, part) in cut.indexed) (cats[i], part)]
       ..typed = typed
       ..originalCode = originalCode
@@ -900,6 +966,64 @@ Future<Map<String, int>> replay(int seed) async {
     if (hasMoved) m.line = null;
     await readFees(m, fees);
     await hold(m, asked, isNew: before == null);
+  }
+
+  /// The user changes nothing but what another account gave of [m].
+  Future<void> cover(Model m) async {
+    final code = codes[m.account]!;
+    final others = [
+      for (final other in accounts)
+        if (other != m.account && codes[other] == code) other,
+    ];
+    if (m.originalCode != null || m.minor >= -1 || others.isEmpty) return;
+    final was = m.cover;
+    final now = switch (c.nextInt(4)) {
+      0 => null,
+      // As it was.
+      1 => was,
+      _ => Move(
+        others[c.nextInt(others.length)],
+        m.day,
+        -1 - c.nextInt(-m.minor - 1),
+      ),
+    };
+    log.add('cover ${m.id} ${was?.minor} > ${now?.account} ${now?.minor}');
+    final read = (await store.entries.read(m.id))! as Payment;
+    final entry = Payment(
+      id: read.id,
+      accountId: read.accountId,
+      day: read.day,
+      amount: read.amount,
+      splits: read.splits,
+      fees: read.fees,
+      payee: read.payee,
+      rawText: read.rawText,
+      note: read.note,
+      tags: read.tags,
+      isExpectedBack: read.isExpectedBack,
+      isOccasional: read.isOccasional,
+      cover: now == null
+          ? null
+          : (accountId: now.account, amount: money(-now.minor, code)),
+    );
+    final isKept = was?.account == now?.account && was?.minor == now?.minor;
+    final held = isHeld(m);
+    await refused(held, () => store.entries.save([entry], changeAt(minute++)));
+    await store.entries.save([entry], changeAt(minute++), evenReconciled: held);
+    met['covered otherwise'] = met['covered otherwise']! + 1;
+    if (held && !isKept) {
+      met['covered, and released'] = met['covered, and released']! + 1;
+    }
+    if (isKept) {
+      now?.held = was!.held && m.day <= statements[was.account]!.$1;
+    }
+    m
+      ..cover = now
+      ..heldOut =
+          m.heldOut &&
+          m.day <= statements[m.account]!.$1 &&
+          was?.minor == now?.minor;
+    await readFees(m, read.fees);
   }
 
   Future<void> move(Model? before, {bool isTurned = false}) async {
@@ -1955,6 +2079,7 @@ Future<Map<String, int>> replay(int seed) async {
                 foreign: seen.foreign,
                 fees: seen.fees,
                 feeOfId: seen.feeOfId,
+                cover: seen.cover,
                 country: seen.country,
                 note: seen.note,
                 tags: seen.tags,
@@ -2125,6 +2250,7 @@ Future<Map<String, int>> replay(int seed) async {
       codes[m.account] == codes[like ?? a] &&
       m.fees.isEmpty &&
       m.originalCode == null &&
+      m.cover == null &&
       !m.isExpected &&
       !m.isOccasional &&
       !m.isFromCount &&
@@ -2528,7 +2654,7 @@ Future<Map<String, int>> replay(int seed) async {
             Shown(
               of(
                 m.day,
-                m.kind == 'pay' ? m.minor : -m.minor,
+                m.kind == 'pay' ? m.own : -m.minor,
                 aliased.contains(m.payee)
                     ? 'CB NOM ${m.payee} 12/12'
                     : m.splits.any((part) => part.$1 == categories[3])
@@ -2567,8 +2693,8 @@ Future<Map<String, int>> replay(int seed) async {
     final twice = [
       for (final m in all)
         if (!m.deleted && m.account == a && m.kind == 'pay' && m.line != null)
-          if (m.line!.day == d(m.day) && m.line!.amount.minor == m.minor)
-            Shown(line(m.day, m.minor, 'AUTRE ${++serial}'), m),
+          if (m.line!.day == d(m.day) && m.line!.amount.minor == m.own)
+            Shown(line(m.day, m.own, 'AUTRE ${++serial}'), m),
     ]..shuffle(t);
     final pairs = [
       for (final one in there)
@@ -2764,7 +2890,7 @@ Future<Map<String, int>> replay(int seed) async {
         m
           ..line = one.line
           ..realised = m.originalCode != null;
-        if (m.minor != minor) {
+        if (m.own != minor) {
           m.minor = minor;
           await reshare(m);
         }
@@ -3000,7 +3126,7 @@ Future<Map<String, int>> replay(int seed) async {
       row(
         m.account,
         m.day,
-        m.kind == 'pay' ? m.minor : -m.minor,
+        m.kind == 'pay' ? m.own : -m.minor,
         held: m.heldOut || isOut,
         isWaiting:
             m.kind == 'pay' &&
@@ -3017,6 +3143,23 @@ Future<Map<String, int>> replay(int seed) async {
           held: m.heldIn || isInOut,
           isWaiting: false,
           confirm: () => m.heldIn = true,
+        );
+      }
+      if (m.cover case final cover?) {
+        row(
+          cover.account,
+          m.day,
+          cover.minor,
+          held:
+              cover.held ||
+              open.lines.any(
+                (one) =>
+                    without.contains(one.line.id) &&
+                    one.entry.id == m.id &&
+                    one.line.id != m.id,
+              ),
+          isWaiting: false,
+          confirm: () => cover.held = true,
         );
       }
       for (final MapEntry(key: id, value: fee) in m.fees.entries) {
@@ -3177,8 +3320,13 @@ Future<Map<String, int>> replay(int seed) async {
     final lines = <Line>[
       for (final m in all)
         if (!m.deleted) ...[
-          for (final (i, move)
-              in m.moves().take(m.kind == 'pay' ? 1 : 2).indexed)
+          for (final (i, move) in [
+            // Whatever was paid by whom, one looks for a purchase whole.
+            if (m.kind == 'pay')
+              Move(m.account, m.day, m.minor)
+            else
+              ...m.moves().take(2),
+          ].indexed)
             (
               id: m.id,
               move: move,
@@ -3199,6 +3347,7 @@ Future<Map<String, int>> replay(int seed) async {
                       minor: m.originalMinor!,
                       realised: m.realised,
                     ),
+              giver: m.cover?.account,
             ),
           for (final MapEntry(:key, :value) in m.fees.entries)
             (
@@ -3214,6 +3363,7 @@ Future<Map<String, int>> replay(int seed) async {
                       minor: value.typed!,
                       realised: value.realised,
                     ),
+              giver: null,
             ),
         ],
     ];
@@ -3248,7 +3398,9 @@ Future<Map<String, int>> replay(int seed) async {
                 looked[text]!.split(' ').every(line.text.contains)) &&
             (from == null || line.move.day >= from) &&
             (to == null || line.move.day <= to) &&
-            (account == null || line.move.account == account) &&
+            (account == null ||
+                line.move.account == account ||
+                line.giver == account) &&
             (tag == null || line.tags.contains(tag)) &&
             (category == null || line.splits.any((s) => isIn(s.$1))) &&
             ((side(codes[line.move.account]!, line.move.minor) &&
@@ -3506,8 +3658,24 @@ Future<Map<String, int>> replay(int seed) async {
       }
       expect(read!.problems, isEmpty, reason: 'seed $seed ${log.last}');
       switch (read) {
-        case Payment(:final amount, :final splits, :final foreign, :final day):
+        case Payment(
+          :final amount,
+          :final splits,
+          :final foreign,
+          :final day,
+          :final cover,
+        ):
           expect(amount.minor, m.minor);
+          expect(
+            (cover?.accountId, cover?.amount.minor),
+            (
+              m.cover?.account,
+              switch (m.cover) {
+                final cover? => -cover.minor,
+                null => null,
+              },
+            ),
+          );
           expect(day, d(m.day));
           expect([
             for (final s in splits) (s.categoryId, s.amount.minor),
@@ -3642,6 +3810,13 @@ Future<Map<String, int>> replay(int seed) async {
     if (y.nextInt(4) == 0) await letGo();
     if (p.nextInt(4) == 0) await pair();
     if (s.nextInt(3) == 0) await repay();
+    final plain = [
+      for (final m in all)
+        if (m.isOutgoing) m,
+    ];
+    if (plain.isNotEmpty && c.nextInt(5) == 0) {
+      await cover(plain[c.nextInt(plain.length)]);
+    }
     await repaymentsHold();
     await monthHolds();
     if (q.nextInt(6) == 0) await limit();

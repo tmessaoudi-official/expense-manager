@@ -3,6 +3,7 @@ import 'package:engines/engines.dart';
 import 'package:store/src/change.dart';
 import 'package:store/src/database.dart';
 import 'package:store/src/repositories/account_repository.dart';
+import 'package:store/src/repositories/covering.dart';
 import 'package:store/src/repositories/rate_repository.dart';
 import 'package:store/src/repositories/search.dart';
 import 'package:store/src/repositories/settling.dart';
@@ -69,8 +70,10 @@ final class EntryRepository {
                 // The leg that arrived is shown with the one that left.
                 ? row.householdId.equals(household) &
                       (row.transferPeerId.isNull() |
-                          row.amountMinor.isSmallerThanValue(0))
-                : row.accountId.equals(accountId),
+                          row.amountMinor.isSmallerThanValue(0)) &
+                      row.restOfId.isNull()
+                // What arrived for a purchase is a part of it.
+                : row.accountId.equals(accountId) & _isShown(row),
           )
           ..orderBy([
             (row) => OrderingTerm.desc(row.date),
@@ -82,7 +85,8 @@ final class EntryRepository {
       });
 
   /// Every entry [from] a day and until [to] another, oldest first. A transfer
-  /// is there once, when it left or arrived on one of these days.
+  /// is there once, when it left or arrived on one of these days. What another
+  /// account covers of a purchase is there as the transfer it is.
   Future<List<Entry>> readAll({Day? from, Day? to}) =>
       _db.transaction(() async {
         final other = _db.alias(_rows, 'other');
@@ -114,7 +118,7 @@ final class EntryRepository {
             (row) => OrderingTerm.asc(row.createdAt),
             (row) => OrderingTerm.asc(row.id),
           ]);
-        return await _entries(await query.get());
+        return await _entries(await query.get(), isAsBanks: true);
       });
 
   /// The first [limit] entries of the [filter], newest first, with what all of
@@ -148,6 +152,7 @@ final class EntryRepository {
       ..where(
         (row) =>
             row.accountId.equals(accountId) &
+            _isShown(row) &
             _db.isOpenedWith(row).not() &
             row.deletedAt.isNull() &
             row.status.equalsValue(EntryStatus.reconciled).not() &
@@ -166,7 +171,10 @@ final class EntryRepository {
           line: OpenLine(
             id: row.id,
             day: row.date,
-            amount: Money(row.amountMinor, Currency.of(row.currency)),
+            amount: switch (entries[index]) {
+              final Payment entry => entry.ownOf(accountId),
+              Transfer() => Money(row.amountMinor, Currency.of(row.currency)),
+            },
           ),
           entry: entries[index],
           isWaiting: row.fxStatus == FxStatus.unconverted,
@@ -192,10 +200,9 @@ final class EntryRepository {
   /// Whether one of [ids] [isReconciled].
   Future<bool> isAnyReconciled(List<String> ids) async {
     if (ids.isEmpty) return false;
-    final rows = await _in(
-      ids,
-      (some) => (_db.select(_rows)..where((row) => row.id.isIn(some))).get(),
-    );
+    final rows = await _in([
+      ...await _db.coveredBy(ids),
+    ], (some) => (_db.select(_rows)..where((row) => row.id.isIn(some))).get());
     final legs = [
       for (final row in rows) ...[row.id, ?row.transferPeerId],
     ];
@@ -252,7 +259,7 @@ final class EntryRepository {
 
   /// Null when there is no such entry or it was deleted.
   Future<Entry?> read(String id) => _db.transaction(() async {
-    final row = await _live(id);
+    final row = await _live((await _db.coveredBy([id])).single);
     return row == null ? null : (await _entries([row])).single;
   });
 
@@ -304,7 +311,7 @@ final class EntryRepository {
     bool evenReconciled = false,
   }) => _db.transaction(() async {
     final rows = await _in(
-      ids,
+      [...await _db.coveredBy(ids)],
       (some) => (_db.select(
         _rows,
       )..where((row) => row.id.isIn(some) & row.deletedAt.isNull())).get(),
@@ -318,7 +325,8 @@ final class EntryRepository {
 
   /// Undoes a [delete], and only what it hid.
   Future<void> bringBack(String id, Change change) => _db.transaction(() async {
-    final query = _db.select(_rows)..where((row) => row.id.equals(id));
+    final whole = (await _db.coveredBy([id])).single;
+    final query = _db.select(_rows)..where((row) => row.id.equals(whole));
     final row = await query.getSingleOrNull();
     if (row?.deletedAt == null) return;
     await _mark([row!], was: row.deletedAt, becomes: null, at: change.at);
@@ -391,7 +399,20 @@ final class EntryRepository {
             ..where((row) => row.id.equals(id) & row.deletedAt.isNull()))
           .getSingleOrNull();
 
-  Future<List<Entry>> _entries(List<TransactionRow> rows) async {
+  /// Every row but what arrived for a purchase of its account.
+  static Expression<bool> _isShown($TransactionTableTable row) =>
+      row.restOfId.isNull() | row.amountMinor.isSmallerThanValue(0);
+
+  /// The entry of each of [found]: the purchase for what covers it, unless they
+  /// are told apart, [isAsBanks] do.
+  Future<List<Entry>> _entries(
+    List<TransactionRow> found, {
+    bool isAsBanks = false,
+  }) async {
+    final rows = isAsBanks ? found : await _whole(found);
+    final covers = isAsBanks
+        ? const <String, (TransactionRow, TransactionRow)>{}
+        : await _db.coversOf([for (final row in rows) row.id]);
     final ids = [for (final row in rows) row.id];
     final peers = {
       for (final row in await _in(
@@ -464,8 +485,22 @@ final class EntryRepository {
             tags,
             fees[row.id] ?? const [],
             rates[row.referenceRateId],
+            covers[row.id],
           ),
     ];
+  }
+
+  Future<List<TransactionRow>> _whole(List<TransactionRow> rows) async {
+    final purchases = {
+      for (final row in await _in(
+        {for (final row in rows) ?row.restOfId}.toList(),
+        (some) => (_db.select(
+          _rows,
+        )..where((row) => row.id.isIn(some) & row.deletedAt.isNull())).get(),
+      ))
+        row.id: row,
+    };
+    return [for (final row in rows) purchases[row.restOfId] ?? row];
   }
 
   /// A fee of its entry: money taken, or that will be once there is a rate. A
@@ -545,6 +580,7 @@ final class EntryRepository {
     Map<String, Set<String>> tags,
     List<Fee> fees,
     FxRate? reference,
+    (TransactionRow, TransactionRow)? cover,
   ) {
     final currency = Currency.of(row.currency);
     final typed = switch (row.originalCurrency) {
@@ -581,6 +617,13 @@ final class EntryRepository {
       source: row.source,
       fees: fees,
       feeOfId: row.feeOfId,
+      cover: switch (cover) {
+        (final left, _) => (
+          accountId: left.accountId,
+          amount: -Money(left.amountMinor, Currency.of(left.currency)),
+        ),
+        null => null,
+      },
       country: row.jurisdictionOverride,
       isExpectedBack: row.isReimbursable,
       isOccasional: row.isOccasional,
@@ -648,13 +691,51 @@ final class _Writer {
   final _newTags = <Insertable<TransactionTagRow>>[];
   final _newConversions = <Insertable<ConversionRow>>[];
 
-  Future<void> finish() => _db.batch((batch) {
-    batch
-      ..insertAll(_db.transactionTable, _newRows)
-      ..insertAll(_db.transactionSplitTable, _newSplits)
-      ..insertAll(_db.transactionTagTable, _newTags)
-      ..insertAll(_db.conversionTable, _newConversions);
-  });
+  final _covered = <String>[];
+  final _uncovered = <String>[];
+
+  Future<void> finish() async {
+    await _db.batch((batch) {
+      batch
+        ..insertAll(_db.transactionTable, _newRows)
+        ..insertAll(_db.transactionSplitTable, _newSplits)
+        ..insertAll(_db.transactionTagTable, _newTags)
+        ..insertAll(_db.conversionTable, _newConversions);
+    });
+    for (final id in _covered) {
+      await _confirmTogether(id);
+    }
+    // Its own account paid less than all of it on the statement that held it.
+    await _release(_uncovered);
+  }
+
+  /// A statement holds one line for a purchase and what arrived for it: when
+  /// one of the two is not on it any more, none is.
+  Future<void> _confirmTogether(String id) async {
+    final table = _db.transactionTable;
+    final rows =
+        await (_db.select(table)..where(
+              (row) =>
+                  (row.id.equals(id) |
+                      row.restOfId.equals(id) &
+                          row.amountMinor.isBiggerThanValue(0)) &
+                  row.deletedAt.isNull(),
+            ))
+            .get();
+    final held = rows.where((row) => row.status == EntryStatus.reconciled);
+    if (held.isEmpty || held.length == rows.length) return;
+    await _release([for (final row in held) row.id]);
+  }
+
+  Future<void> _release(List<String> ids) =>
+      (_db.update(_db.transactionTable)..where(
+            (row) =>
+                row.id.isIn(ids) &
+                row.status.equalsValue(EntryStatus.reconciled),
+          ))
+          .write(
+            const TransactionTableCompanion(status: Value(EntryStatus.pending)),
+          );
 
   Future<void> prepare() async {
     _accounts = {
@@ -732,7 +813,56 @@ final class _Writer {
     await _writeSplits(id, entry.splits, isNew: entry.id == null);
     await _writeTags(id, entry.tags, isNew: entry.id == null);
     await _writeFees(id, entry, [if (entry.id != null) id]);
+    await _writeCover(id, entry);
     return id;
+  }
+
+  /// Both rows of what another account covers, or none: each keeps its place
+  /// while the amount changes.
+  Future<void> _writeCover(String id, Payment entry) async {
+    final cover = entry.cover;
+    final before = entry.id == null ? null : (await _db.coversOf([id]))[id];
+    if (cover == null) {
+      if (before case (final left, final arrived)) {
+        await (_db.update(
+          _db.transactionTable,
+        )..where((row) => row.id.isIn([left.id, arrived.id]))).write(
+          TransactionTableCompanion(
+            deletedAt: Value(_change.at),
+            updatedAt: Value(_change.at),
+          ),
+        );
+        _uncovered.add(id);
+      }
+      return;
+    }
+    _money(cover.accountId, cover.amount);
+    final left = before?.$1.id ?? _change.newId();
+    final arrived = before?.$2.id ?? _change.newId();
+    for (final (row, own, peer, account, amount) in [
+      (before?.$1, left, arrived, cover.accountId, -cover.amount),
+      (before?.$2, arrived, left, entry.accountId, cover.amount),
+    ]) {
+      final values = TransactionTableCompanion(
+        accountId: Value(account),
+        date: Value(entry.day),
+        amountMinor: Value(amount.minor),
+        currency: Value(amount.currency.code),
+        transferPeerId: Value(peer),
+        restOfId: Value(id),
+        updatedAt: Value(_change.at),
+      );
+      if (row == null) {
+        _insert(
+          own,
+          entry,
+          values.copyWith(status: const Value(EntryStatus.pending)),
+        );
+      } else {
+        await _update(row, values);
+      }
+    }
+    _covered.add(id);
   }
 
   Future<String> transfer(Transfer entry) async {

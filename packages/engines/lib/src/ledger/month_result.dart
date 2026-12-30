@@ -70,6 +70,45 @@ final class MonthEntry {
             part.amount.isNegative || (part.original?.isNegative ?? false),
       );
 
+  /// The same purchase when only [paid] of it is meant, below zero and no more
+  /// than all of it: each part, and what came back, for its share.
+  MonthEntry reduced(Money paid) {
+    final amounts = paid.allocate([
+      for (final part in parts) part.amount.minor.abs(),
+    ]);
+    final back = repaid;
+    return MonthEntry(
+      id: id,
+      day: day,
+      currency: currency,
+      parts: [
+        for (final (index, part) in parts.indexed)
+          (
+            amount: amounts[index],
+            kind: part.kind,
+            categoryId: part.categoryId,
+            original: null,
+          ),
+      ],
+      isKnown: isKnown,
+      isEstimated: isEstimated,
+      isOccasional: isOccasional,
+      repaid: back == null
+          ? null
+          : (
+              sum: back.sum?.forShare(
+                paid,
+                of: Money.sum([
+                  for (final part in parts) part.amount,
+                ], currency),
+              ),
+              last: back.last,
+              withoutRate: back.withoutRate,
+            ),
+      backOn: backOn,
+    );
+  }
+
   /// What has no known amount: the purchase, or repayments of it.
   List<String> get _unknown => [if (!isKnown) id, ...?repaid?.withoutRate];
 }

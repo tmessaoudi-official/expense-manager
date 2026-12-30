@@ -31,9 +31,14 @@ const _mayBeOfSeries =
     'WHERE a.payee_id = t.payee_id AND a.account_id = t.account_id '
     'AND a.deleted_at IS NULL)';
 
+const _covered =
+    'EXISTS (SELECT 1 FROM "transaction" c WHERE c.rest_of_id = t.id '
+    'AND c.deleted_at IS NULL)';
+
 /// What the row `t` may have that a transfer can not hold: a fee, a repayment,
-/// a count of the cash that wrote it, or a date of a series, given by the user
-/// or that it can settle by itself (`ENG-006` rule 8).
+/// a count of the cash that wrote it, a date of a series, given by the user or
+/// that it can settle by itself, or another account that covers a part of it
+/// (`ENG-006` rule 8).
 const List<String> held = [
   _fee,
   _repays,
@@ -41,6 +46,7 @@ const List<String> held = [
   _counted,
   _ofSeries,
   _mayBeOfSeries,
+  _covered,
 ];
 
 /// Whether the row `t` has something of [held].

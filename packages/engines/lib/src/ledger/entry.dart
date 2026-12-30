@@ -28,6 +28,10 @@ enum EntryProblem {
   /// Without a rate there is nothing to divide yet.
   partsNeedRate,
 
+  /// Another account covers a part of what is no purchase of this one, or not a
+  /// part of it.
+  badCover,
+
   /// Its category was merged into another meanwhile. Found when saving.
   unknownCategory,
 }
@@ -157,6 +161,10 @@ final class Split {
   );
 }
 
+/// What another account covers of a purchase that its own account does not pay
+/// whole (`LED-014`): above zero, and less than the purchase.
+typedef Cover = ({String accountId, Money amount});
+
 /// An expense, an income or a refund.
 final class Payment extends Entry {
   const new({
@@ -175,6 +183,7 @@ final class Payment extends Entry {
     this.status = EntryStatus.pending,
     this.foreign,
     this.feeOfId,
+    this.cover,
     this.country,
     this.isExpectedBack = false,
     this.isOccasional = false,
@@ -200,6 +209,22 @@ final class Payment extends Entry {
   /// The entry this one is a fee of.
   final String? feeOfId;
 
+  /// The part another account pays. [amount] is of the whole purchase all the
+  /// same.
+  final Cover? cover;
+
+  /// What its own account loses.
+  Money get own => switch (cover) {
+    (accountId: _, amount: final covered) => amount + covered,
+    null => amount,
+  };
+
+  /// What the account [id] loses of it.
+  Money ownOf(String id) => switch (cover) {
+    (:final accountId, amount: final covered) when accountId == id => -covered,
+    _ => own,
+  };
+
   /// Where the money was spent, as two letters. Null in the country of the
   /// account (`CUR-006`).
   final String? country;
@@ -215,12 +240,26 @@ final class Payment extends Entry {
 
   @override
   List<({String accountId, Day day, Money amount})> get moves => [
-    (accountId: accountId, day: day, amount: amount),
+    (accountId: accountId, day: day, amount: own),
+    if (cover case (accountId: final other, amount: final covered))
+      (accountId: other, day: day, amount: -covered),
     ...super.moves,
   ];
 
   /// What the parts do not cover yet. The form saves at zero only.
   Money get leftToAssign => splits.fold(amount, (left, s) => left - s.amount);
+
+  bool get _isCoverRight {
+    final cover = this.cover;
+    return cover == null ||
+        cover.accountId != accountId &&
+            foreign == null &&
+            feeOfId == null &&
+            cover.amount.currency.code == amount.currency.code &&
+            !cover.amount.isNegative &&
+            !cover.amount.isZero &&
+            own.isNegative;
+  }
 
   /// The typed parts add up to what was typed, on its side.
   bool get _areOriginalsRight {
@@ -258,6 +297,7 @@ final class Payment extends Entry {
       if (isWaiting && splits.length > 1) return {EntryProblem.partsNeedRate};
     }
     if (!_areOriginalsRight) return {EntryProblem.badOriginal};
+    if (!_isCoverRight) return {EntryProblem.badCover};
     return {
       ..._feeProblems,
       if (amount.isZero && !isWaiting) EntryProblem.nothing,

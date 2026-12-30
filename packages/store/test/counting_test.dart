@@ -337,6 +337,31 @@ void main() {
       expect(await asked(paid(-100)), isEmpty);
     });
 
+    test('leaves the gap alone once another account paid of it', () async {
+      final bank = await _store.accounts.save(
+        Account(
+          name: 'Banque',
+          type: AccountType.current,
+          country: 'TN',
+          opening: _dinars(0),
+          openingDay: before,
+        ),
+        _change(),
+      );
+      final gap = (await _store.entries.read(made))! as Payment;
+      await _store.entries.save([
+        Payment(
+          id: gap.id,
+          accountId: gap.accountId,
+          day: gap.day,
+          amount: gap.amount,
+          splits: gap.splits,
+          cover: (accountId: bank, amount: _dinars(1000)),
+        ),
+      ], _change());
+      expect(await asked(paid(-2000)), isEmpty);
+    });
+
     test('leaves the gap alone with a no', () async {
       await asked(paid(-2000));
       await _store.entries.save([paid(-2000)], _change());
