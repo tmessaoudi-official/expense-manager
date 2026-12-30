@@ -339,12 +339,29 @@ void main() {
 
   test('what is to come, before the phone has it', () async {
     await bill(10);
+    Future<List<String>> coming() async => [
+      for (final one in await reminders.watchComing(() => now).first)
+        one.reminder.kind.name,
+    ];
     goTo(7, 10);
-    final coming = await reminders.watchComing(() => now).first;
-    expect(
-      [for (final one in coming) one.reminder.kind.name],
-      ['due', 'missed'],
-    );
+    // A payment that is still ahead cannot be absent.
+    expect(await coming(), ['due']);
+    goTo(12, 10);
+    expect(await coming(), ['missed']);
+  });
+
+  test('a late date is one line, closed at once', () async {
+    await bill(10);
+    await settle();
+    goTo(17, 12);
+    await settle(wasAllowed: false);
+    Stream<List<MissedReminder>> missed() =>
+        reminders.watchMissed(Day(2026, 3, 17));
+    final [one] = await missed().first;
+    expect(one.kind, ReminderKind.missed);
+    expect(one.ids, hasLength(3));
+    await reminders.close(one.ids, now: now);
+    expect(await missed().first, isEmpty);
   });
 
   test('what became of one is kept for a year or so', () async {

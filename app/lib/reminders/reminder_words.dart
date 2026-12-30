@@ -13,6 +13,9 @@ import 'package:store/store.dart';
 final class ReminderWords {
   const new _(this.texts, this._moneyLocale, {required this.showsAmounts});
 
+  /// For a page of the app, which shows the amounts in its own way.
+  const new onScreen(this.texts) : _moneyLocale = '', showsAmounts = false;
+
   final AppLocalizations texts;
   final String _moneyLocale;
   final bool showsAmounts;

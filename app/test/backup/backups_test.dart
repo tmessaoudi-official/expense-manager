@@ -5,6 +5,7 @@ import 'package:engines/engines.dart';
 import 'package:expense_manager/backup/backups.dart';
 import 'package:expense_manager/backup/passphrase_mark.dart';
 import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/platform/phone_reminders.dart';
 import 'package:expense_manager/rates/rates.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,6 +15,7 @@ import 'package:store/testing.dart';
 
 import '../ledger_fixture.dart';
 import '../phone.dart';
+import '../reminders/fake_reminders.dart';
 import 'fake_files.dart';
 
 final class _Vault implements KeyVault {
@@ -53,7 +55,9 @@ void main() {
   late Directory folder;
   late _Vault vault;
   late FakeFiles files;
+  late FakeReminders reminders;
   setUp(() {
+    reminders = FakeReminders();
     folder = Directory.systemTemp.createTempSync('backups');
     vault = _Vault();
     files = FakeFiles();
@@ -68,6 +72,7 @@ void main() {
         ),
         keyVaultProvider.overrideWithValue(vault),
         clockProvider.overrideWithValue(() => testNow),
+        phoneRemindersProvider.overrideWithValue(reminders),
         ...withFiles(files),
       ],
     )..listen(startViewProvider, (_, _) {});
@@ -202,6 +207,7 @@ void main() {
     expect(second.read(startViewProvider), StartView.ready);
     expect((vault.reading as KeyFound).key, isNot(oldKey));
     expect(await accounts(second), before);
+    expect(reminders.told, ['drop all']);
   });
 
   test('another phone gets it too', () async {

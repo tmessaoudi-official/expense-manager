@@ -54,7 +54,8 @@ Change testChange({Duration later = Duration.zero}) => Change(
 /// Shows the app as if the ledger were in the state [view]. An open one is in
 /// memory, and holds what [ledger] writes in it. The app killed and started
 /// again is given the [store] it had. The [clock] stands still unless the test
-/// moves it. Without [reminders], nobody looks for those that are due.
+/// moves it. Without [reminders], or when nobody [keepsReminders], none is
+/// handed to the phone.
 Future<Store> showApp(
   WidgetTester tester, {
   StartView view = StartView.ready,
@@ -67,6 +68,7 @@ Future<Store> showApp(
   Store? store,
   RecordingNetwork? network,
   FakeReminders? reminders,
+  bool keepsReminders = true,
   DateTime Function()? clock,
   List<Override> overrides = const [],
   ProviderListenable<StartView>? views,
@@ -116,7 +118,7 @@ Future<Store> showApp(
         clockProvider.overrideWithValue(clock ?? () => testNow),
         networkProvider.overrideWithValue(network ?? RecordingNetwork()),
         phoneRemindersProvider.overrideWithValue(reminders ?? FakeReminders()),
-        if (reminders == null)
+        if (reminders == null || !keepsReminders)
           reminderKeeperProvider.overrideWith(IdleKeeper.new),
         languageProvider.overrideWith((ref) async* {
           yield Language.system;
@@ -253,6 +255,9 @@ final class _LongAppLocalizations implements AppLocalizations {
   static final _texts = jsonDecode(
     File('lib/l10n/app_fr.arb').readAsStringSync(),
   ) as Map<String, Object?>;
+
+  @override
+  String get localeName => 'fr';
 
   @override
   Object? noSuchMethod(Invocation invocation) {

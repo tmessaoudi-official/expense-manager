@@ -123,6 +123,10 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
                   ?account?.name,
                   if (of.facts.isAutopay) texts.seriesAutopayShort,
                 ].join(' · '),
+                if (of.isReminded && next != null)
+                  texts.seriesReminder(
+                    of.facts.isAutopay ? 1 : of.facts.leadDays,
+                  ),
                 if (of.isAccountClosed) texts.seriesAccountClosed,
                 if (of.endedOn case final day? when !of.isAccountClosed)
                   if (of.isOver)

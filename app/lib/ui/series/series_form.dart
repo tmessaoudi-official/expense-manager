@@ -1,4 +1,5 @@
 import 'package:engines/engines.dart';
+import 'package:expense_manager/l10n/app_localizations.dart';
 import 'package:expense_manager/ledger/budgets.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/series.dart';
@@ -12,6 +13,7 @@ import 'package:expense_manager/ui/form.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/message.dart';
+import 'package:expense_manager/ui/reminders/ask_for_reminders.dart';
 import 'package:expense_manager/ui/series/date_actions.dart';
 import 'package:expense_manager/ui/series/series_words.dart';
 import 'package:flutter/services.dart';
@@ -81,6 +83,11 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
   bool _isVariable = false;
   bool _isChargeUnknown = false;
   bool _isAutopay = false;
+
+  /// Null until the user says it: what is paid by hand is announced, and what
+  /// is charged by itself is not.
+  bool? _isReminderOn;
+  int _leadDays = _leads[2];
   Schedule? _schedule = Schedule.month;
   bool _isLastDay = false;
   Day? _first;
@@ -94,6 +101,9 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
 
   /// What it was when the form opened.
   late final Agreed? _was = widget.of?.agreed;
+
+  /// How long before, when the user pays by hand.
+  static const _leads = [0, 1, 3, 7, 14];
 
   bool get _isNew => widget.of == null;
 
@@ -119,6 +129,7 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
     _isVariable = was.isAmountVariable;
     _isChargeUnknown = was.isChargeUnknown;
     _isAutopay = facts.isAutopay;
+    _leadDays = facts.leadDays;
     _schedule = scheduleOf(was.recurrence);
     _isLastDay = switch (was.recurrence) {
       Monthly(day: lastDayOfMonth) => true,
@@ -228,6 +239,13 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
     return (first: rule.after(least.addDays(-1), anchor: start)!, paidBy: null);
   }
 
+  bool get _reminds =>
+      _isReminderOn ??
+      switch (widget.of?.facts) {
+        final was? when was.isAutopay == _isAutopay => was.isReminderOn,
+        _ => !_isAutopay,
+      };
+
   SeriesFacts get _facts => (
     kind: _kind,
     name: _name.text,
@@ -236,8 +254,8 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
     noticeDays: _isContract ? int.tryParse(_notice.text) : null,
     commitmentEndsOn: _isContract ? _commitmentEnd : null,
     plannedEndOn: widget.of?.facts.plannedEndOn,
-    isReminderOn: widget.of?.facts.isReminderOn ?? !_isAutopay,
-    leadDays: widget.of?.facts.leadDays ?? 3,
+    isReminderOn: _reminds,
+    leadDays: _leadDays,
   );
 
   Agreed _agreed(Day first, Recurrence recurrence, Currency currency) => (
@@ -266,6 +284,14 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
     final (facts, of, resumes) = (_facts, widget.of, widget.resumes);
     final undos = <SeriesUndo>[];
     final keepsOpen = _keepsOpen ?? _keepsByItself(agreed);
+    final (navigator, container) = (
+      Navigator.of(context),
+      ProviderScope.containerOf(context, listen: false),
+    );
+    final remindsOfIt =
+        (facts.isReminderOn && facts.kind != .income) ||
+        agreed.trial != null ||
+        facts.noticeDays != null;
     final isDone = await saveAndClose(
       () => store.together(() async {
         undos.clear();
@@ -293,6 +319,7 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
       }),
     );
     if (!isDone) return;
+    if (remindsOfIt) await askForReminders(navigator, container);
     offerUndo(
       messenger,
       texts,
@@ -601,6 +628,7 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
                   value: _isAutopay,
                   onChanged: (isOn) => touch(() => _isAutopay = isOn),
                 ),
+              if (!_isIncome) ..._reminder(texts),
               if (!_showsMore)
                 Align(
                   alignment: AlignmentDirectional.centerStart,
@@ -624,6 +652,30 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
       ],
     );
   }
+
+  List<Widget> _reminder(AppLocalizations texts) => [
+    SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text(texts.seriesRemind),
+      subtitle: _isAutopay ? Text(texts.seriesRemindCharge) : null,
+      value: _reminds,
+      onChanged: (isOn) => touch(() => _isReminderOn = isOn),
+    ),
+    if (_reminds && !_isAutopay) ...[
+      Chips(
+        children: [
+          for (final days in {..._leads, _leadDays}.toList()..sort())
+            ChoiceChip(
+              showCheckmark: false,
+              label: ChipText(texts.seriesLead(days)),
+              selected: days == _leadDays,
+              onSelected: (_) => touch(() => _leadDays = days),
+            ),
+        ],
+      ),
+      if (_leadDays > 0) Text(texts.seriesRemindAgain),
+    ],
+  ];
 
   /// Whether the periods of the budget begin on its days, now or later on.
   bool _beginsPeriods(Day today) {

@@ -27,6 +27,7 @@ import '../backup/fake_files.dart';
 import '../ledger_fixture.dart';
 import '../lock/fake_lock.dart';
 import '../phone.dart';
+import '../reminders/fake_reminders.dart';
 
 /// Every screen and sheet there is, and how to reach it from the start. A new
 /// screen is added here, and all the checks of the layout then cover it.
@@ -198,6 +199,7 @@ const IconData _profile = Icons.account_circle_outlined;
 const IconData _transactions = Icons.receipt_long_outlined;
 const IconData _plan = Icons.event_note_outlined;
 const IconData _advice = Icons.lightbulb_outline;
+const IconData _bell = Icons.notifications_outlined;
 
 ScreenUnderTest _filled(
   String name,
@@ -709,6 +711,8 @@ final List<ScreenUnderTest> _ledgerScreens = [
   ),
   for (final (name, path) in <(String, List<Object>)>[
     ('home, with bills', []),
+    ('reminders', [_profile, _bell]),
+    ('reminders, their hour', [_profile, _bell, Icons.schedule]),
     ('home, bills, due soon', [Icons.event_outlined]),
     ('insights, bills', [_advice]),
     (
@@ -735,6 +739,38 @@ final List<ScreenUnderTest> _ledgerScreens = [
   ])
     _filled(name, [_plan, ...path], ledger: fillSeries),
   _filled('a new bill', [_plan, FilledButton]),
+  (
+    name: 'reminders, the next ones',
+    view: StartView.ready,
+    ledger: fillSeries,
+    open: (tester) async {
+      await _path([_profile, _bell])(tester);
+      await tester.fling(find.byType(ListView), const Offset(0, -9000), 9000);
+      await tester.pumpAndSettle();
+    },
+  ),
+  for (final (name, path, ledger)
+      in <(String, List<Object>, Future<void> Function(Store))>[
+        ('reminders, none', [_profile, _bell], fillLedger),
+        ('reminders, refused', [_profile, _bell], _refuseReminders),
+        ('reminders, late', [_profile, _bell], _delayReminders),
+        ('reminders, chosen', [_profile, _bell], _chooseReminders),
+        ('home, reminders missed', [], _missReminders),
+        ('home, more reminders missed', [(last: TextButton)], _missReminders),
+        ('what comes back, reminders refused', [_plan], _refuseReminders),
+        (
+          'why the phone asks for reminders',
+          [
+            _plan,
+            (series: 'Loyer'),
+            Icons.edit_outlined,
+            (named: ['7 jours avant', '7 days before']),
+            (last: FilledButton),
+          ],
+          _refuseReminders,
+        ),
+      ])
+    _filled(name, path, ledger: ledger),
   _filled('a new bill, more', [_plan, FilledButton, Icons.expand_more]),
   _filled('a bill from a purchase', [
     _transactions,
@@ -899,8 +935,11 @@ Future<void> showScreen(
   _access = FakeAccess();
   _secrets = FakeSecrets();
   _lock = TestLock();
+  _reminders = FakeReminders();
   await showApp(
     tester,
+    reminders: _reminders,
+    keepsReminders: false,
     network: _google,
     overrides: [
       ..._lock.overrides,
@@ -923,6 +962,40 @@ var _google = FakeDrive();
 var _access = FakeAccess();
 var _secrets = FakeSecrets();
 var _lock = TestLock();
+var _reminders = FakeReminders();
+
+/// The phone shows none of them.
+Future<void> _refuseReminders(Store store) async {
+  await fillSeries(store);
+  _reminders.allowance = (toShow: false, isExact: true);
+}
+
+/// They may be late.
+Future<void> _delayReminders(Store store) async {
+  await fillSeries(store);
+  _reminders.allowance = (toShow: true, isExact: false);
+}
+
+/// The hours of some went by, and the phone showed nothing.
+Future<void> _missReminders(Store store) async {
+  await _refuseReminders(store);
+  for (final at in [DateTime.utc(2026, 12, 9), testNow.toUtc()]) {
+    await store.reminders.settle((
+      waiting: const {},
+      shown: const {},
+      wasAllowed: false,
+    ), Change(at: at, today: dayOf(at), newId: testChange().newId));
+  }
+}
+
+/// A quiet hour, the amounts, and a kind that is off.
+Future<void> _chooseReminders(Store store) async {
+  await fillSeries(store);
+  await store.reminders.choose((
+    rules: const ReminderRules(minute: 7 * 60, off: {.missed}),
+    showsAmounts: true,
+  ), now: testNow.toUtc());
+}
 
 Future<DriveBackups> _connect(Store store) async {
   final drive = DriveBackups(

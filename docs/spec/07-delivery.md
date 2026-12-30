@@ -49,8 +49,7 @@ milestones are judged on Android, and that row closes in step 2 (`DCN-029`).
 | `ENG-030`: the end of the month and of the year | `ENG-010`, `ENG-008`, `ENG-016` | The result of the past months and of this one, so far | WPK-023 |
 | `SET-001` acceptance 1: a first safe-to-spend figure | Safe-to-spend | The first page offers the next income and up to three bills, and shows the balances | WPK-023 |
 | `SET-002`: every section of Settings | Its feature | Only the sections whose feature exists are shown | Each package adds its own |
-| `TRU-004` acceptance 2: no amount in a notification | Notifications | The setting exists and is tested | WPK-022 |
-| `TRU-006`: erases reminders and pending captures | Reminders, capture | Everything that exists is erased. A test lists the tables and keys, so a new one cannot be forgotten | WPK-022, WPK-024 |
+| `TRU-006`: erases pending captures | Capture | Everything that exists is erased. A test lists the tables and keys, so a new one cannot be forgotten | WPK-024 |
 | Everything stated in an `iOS` field, the iPhone half of `OBL-003` acceptance 2, and `TRU-002` acceptance 1: a backup restores on the other platform | A real iPhone (`DCN-029`) | It is written, except the iPhone receipt reader (06 §6.2), its shared part is tested, and the iPhone build passes. Nothing is claimed about a real iPhone | WPK-056, by `VER-008` and `VER-014` |
 | `ENG-017` rule 1: a figure in a notification comes from the registry | The fact registry | Reminder, shortfall and capture texts use templates filled by the engines | WPK-030, which moves them onto the registry |
 

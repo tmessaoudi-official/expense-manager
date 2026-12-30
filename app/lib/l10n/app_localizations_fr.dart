@@ -3855,4 +3855,173 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get reminderGone =>
       'Ce rappel ne correspond plus à rien : l’opération prévue a été supprimée.';
+
+  @override
+  String get reminderHour => 'Heure des rappels';
+
+  @override
+  String reminderHourQuiet(String time) {
+    return 'Cette heure est calme : ils arrivent à $time.';
+  }
+
+  @override
+  String get quietHours => 'Heures calmes';
+
+  @override
+  String get quietHoursNote =>
+      'Un rappel qui tombe entre ces deux heures attend la fin.';
+
+  @override
+  String get quietFrom => 'Début';
+
+  @override
+  String get quietTo => 'Fin';
+
+  @override
+  String get reminderAmounts => 'Montrer les montants';
+
+  @override
+  String get reminderAmountsNote =>
+      'Un rappel peut se lire sans ouvrir l’application.';
+
+  @override
+  String get reminderAmountsHidden =>
+      'Tant que les montants sont masqués dans l’application, les rappels n’en montrent pas.';
+
+  @override
+  String get reminderKinds => 'Ce qui est rappelé';
+
+  @override
+  String get reminderKindDue => 'Paiements prévus';
+
+  @override
+  String get reminderKindDueNote => 'Selon le choix fait pour chacun';
+
+  @override
+  String get reminderKindMissed => 'Opérations absentes';
+
+  @override
+  String get reminderKindMissedNote =>
+      'Quand une opération prévue n’est toujours pas là';
+
+  @override
+  String get reminderKindTrial => 'Fins d’essai';
+
+  @override
+  String get reminderKindTrialNote => 'Trois jours avant, puis la veille';
+
+  @override
+  String get reminderKindLastDay => 'Derniers jours pour résilier';
+
+  @override
+  String get reminderKindLastDayNote => 'Une semaine avant, puis la veille';
+
+  @override
+  String get reminderKindPlanned => 'Résiliations prévues';
+
+  @override
+  String get reminderKindPlannedNote => 'Trois jours avant la date choisie';
+
+  @override
+  String get remindersNext => 'Prochains rappels';
+
+  @override
+  String remindersNone(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Aucun rappel n’est prévu dans les $days prochains jours.',
+      one: 'Aucun rappel n’est prévu d’ici demain.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reminderAt(String day, String time) {
+    return 'Le $day à $time';
+  }
+
+  @override
+  String get remindersRefused => 'Les rappels ne s’affichent pas';
+
+  @override
+  String get remindersRefusedWhy =>
+      'Le téléphone ne laisse pas l’application afficher de notifications. Les prochains rappels restent listés sur cette page.';
+
+  @override
+  String get remindersAllow => 'Autoriser';
+
+  @override
+  String get remindersLate => 'Un rappel peut arriver en retard';
+
+  @override
+  String get remindersLateWhy =>
+      'Le téléphone choisit le moment. Pour l’heure exacte, autorisez les alarmes.';
+
+  @override
+  String get remindersAsk => 'Afficher les rappels ?';
+
+  @override
+  String get remindersAskBody =>
+      'Le téléphone va demander si l’application peut afficher des notifications. Elles ne servent qu’à vos rappels.';
+
+  @override
+  String get remindersAskYes => 'Continuer';
+
+  @override
+  String get remindersAskLater => 'Plus tard';
+
+  @override
+  String get seriesRemind => 'Me le rappeler';
+
+  @override
+  String get seriesRemindCharge => 'La veille du prélèvement';
+
+  @override
+  String get seriesRemindAgain =>
+      'Et de nouveau le jour même, si rien n’est fait.';
+
+  @override
+  String seriesLead(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days jours avant',
+      one: 'La veille',
+      zero: 'Le jour même',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String seriesReminder(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Rappel $days jours avant',
+      one: 'Rappel la veille',
+      zero: 'Rappel le jour même',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get seriesReminded => 'avec rappel';
+
+  @override
+  String get missedTitle => 'Vous avez peut-être manqué';
+
+  @override
+  String get missedClose => 'C’est vu';
+
+  @override
+  String missedOthers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Afficher $count autres',
+      one: 'Afficher 1 autre',
+    );
+    return '$_temp0';
+  }
 }
