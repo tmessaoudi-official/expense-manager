@@ -346,6 +346,23 @@ void main() {
     await spend(10000, null, fee: 450);
     expect((await asked(fees)).maybe, isNull);
     expect((await asked(fees)).estimate!.usual, euros(-500));
+    // Nor when the user names who took it.
+    final fee = (await store.entries.readAll())
+        .whereType<Payment>()
+        .singleWhere((one) => one.feeOfId != null);
+    await store.entries.save([
+      Payment(
+        id: fee.id,
+        accountId: bank,
+        day: today,
+        amount: fee.amount,
+        splits: fee.splits,
+        payee: 'Banque',
+        feeOfId: fee.feeOfId,
+      ),
+    ], change());
+    expect((await asked(fees)).maybe, isNull);
+    expect((await asked(fees)).estimate!.usual, euros(-500));
 
     final energy = all
         .firstWhere((one) => one.kind == .expense && one.parentId != null)
@@ -358,6 +375,8 @@ void main() {
     final waiting = [for (final id in both) await asked(id)];
     expect([for (final one in waiting) ?one.maybe], hasLength(2));
     expect([for (final one in waiting) ?one.estimate], hasLength(1));
+    await spend(7900, energy);
+    expect([for (final id in both) ?(await asked(id)).estimate], isEmpty);
   });
 
   test('what a count could not explain is not the salary', () async {

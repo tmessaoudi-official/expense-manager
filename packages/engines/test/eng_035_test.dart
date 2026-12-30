@@ -72,7 +72,7 @@ List<ToCheck> _asked(
   List<Settlement> payments = const [],
   List<Settlement> free = const [],
   Set<String> refused = const {},
-  Set<String>? taken,
+  Stood? stood,
   Day? provenOn,
   String? categoryId,
 }) {
@@ -112,7 +112,7 @@ List<ToCheck> _asked(
     isCounted: isCounted,
     isSure: isSure,
     free: free,
-    taken: taken,
+    stood: stood,
     provenOn: (_) => provenOn,
     categoryId: categoryId,
   );
@@ -301,18 +301,41 @@ void main() {
     });
 
     test('an entry stands for one of two dates', () {
-      final taken = <String>{};
+      final stood = Stood();
       ToCheck asked(int price) => _asked(
         day,
         price: price,
         isIncome: false,
         categoryId: 'energy',
         free: [_payment(7500, day, payee: null, category: 'energy')],
-        taken: taken,
+        stood: stood,
       ).single;
       final (gas, power) = (asked(7000), asked(8000));
       expect((gas.maybe?.id, power.maybe?.id), ('payment', 'payment'));
       expect((gas.estimate, power.estimate!.usual), (null, _eur(-8000)));
+    });
+
+    test('two entries stand for two dates, whichever is nearest', () {
+      final stood = Stood();
+      ToCheck asked(int price, List<int> amounts) => _asked(
+        day,
+        price: price,
+        isIncome: false,
+        categoryId: 'energy',
+        free: [
+          for (final minor in amounts)
+            _payment(minor, day, id: '$minor', payee: null, category: 'energy'),
+        ],
+        stood: stood,
+      ).single;
+      // Both may be the first: the bill of 20,00 takes only that one, and the
+      // one before it moves to the other.
+      final all = [3900, 9000];
+      final large = asked(6000, all);
+      final small = asked(2000, all);
+      expect((large.maybe?.id, small.maybe?.id), ('3900', '3900'));
+      expect((large.estimate, small.estimate), (null, null));
+      expect(asked(6000, all).estimate!.usual, _eur(-6000));
     });
 
     test('is what the user has not answered', () {

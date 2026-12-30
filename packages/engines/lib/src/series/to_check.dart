@@ -25,14 +25,37 @@ typedef Estimate = ({Money usual, Money careful});
 /// How long after its day an entry can still be asked about.
 const daysMaybe = 30;
 
+/// Which entry stands for which date, so that none stands for two (rule 7). A
+/// date that has one keeps one, whatever the next ones need.
+final class Stood {
+  /// What may be each date, by the entry that stands for it.
+  final _by = <String, List<String>>{};
+
+  /// Whether one of the entries that [fit] a date can stand for it, when need
+  /// be once another date moved to one that fits it as well.
+  bool takes(List<String> fit) => _takes(fit, {});
+
+  bool _takes(List<String> fit, Set<String> seen) {
+    for (final id in fit) {
+      if (!seen.add(id)) continue;
+      final other = _by[id];
+      if (other == null || _takes(other, seen)) {
+        _by[id] = fit;
+        return true;
+      }
+    }
+    return false;
+  }
+}
+
 /// The dates of a series that wait for their amount [today] (rules 1 to 3 and
 /// 7), from all its [dates]. The [free] payments settle nothing.
 /// [provenOn] gives the last day that the account was counted, or its statement
 /// confirmed, or before which its opening balance holds everything. [codeOf]
 /// gives the currency of an account. An income that the user is not [isSure] of
 /// is asked for, and not counted. The bill is of the category [categoryId].
-/// An entry takes the place of one estimate: those that did are [taken], which
-/// all the series share.
+/// An entry takes the place of one estimate: [stood], which all the series
+/// share, says which.
 List<ToCheck> toCheck(
   Iterable<DueDate> dates, {
   required Day today,
@@ -41,11 +64,11 @@ List<ToCheck> toCheck(
   required bool isCounted,
   required bool isSure,
   Iterable<Settlement> free = const [],
-  Set<String>? taken,
+  Stood? stood,
   Day? Function(String accountId)? provenOn,
   String? categoryId,
 }) {
-  final stood = taken ?? {};
+  final standing = stood ?? Stood();
   ToCheck? one(DueDate date) {
     if (!date.isOpen || !date.series.isAsked(date.day)) return null;
     final later = putOff[date.day];
@@ -53,7 +76,7 @@ List<ToCheck> toCheck(
     final askedOn = isLater ? later : date.day;
     if (askedOn > today) return null;
     final isIncome = date.series.isIncome;
-    final maybe = _maybe(date, free, categoryId);
+    final fit = _fitting(date, free, categoryId);
     final proven = provenOn?.call(date.terms.accountId);
     final counts =
         isCounted &&
@@ -62,12 +85,12 @@ List<ToCheck> toCheck(
         (isSure || !isIncome) &&
         codeOf(date.terms.accountId) == date.price.currency.code &&
         // The last one: only an estimate that would count gives its place.
-        (maybe == null || !stood.add(maybe.id));
+        !standing.takes([for (final one in fit) one.id]);
     final careful = date.terms.carefulOn(date.day);
     return (
       date: date,
       askedOn: askedOn,
-      maybe: maybe,
+      maybe: fit.firstOrNull,
       estimate: !counts
           ? null
           : isIncome
@@ -79,15 +102,15 @@ List<ToCheck> toCheck(
   return [for (final date in dates) ?one(date)];
 }
 
-/// The nearest of the [free] ones that the user may have meant.
-Settlement? _maybe(
+/// Those of the [free] ones that the user may have meant, the nearest first.
+List<Settlement> _fitting(
   DueDate date,
   Iterable<Settlement> free,
   String? categoryId,
 ) {
   int away(Settlement one) => one.day.daysSince(date.day).abs();
   final terms = date.terms;
-  Settlement? nearest;
+  final found = <Settlement>[];
   for (final one in free) {
     final late = one.day.daysSince(date.day);
     if (one.accountId != terms.accountId ||
@@ -104,9 +127,11 @@ Settlement? _maybe(
             date.series.expectedOn(date.day).takes(one))) {
       continue;
     }
-    if (nearest == null || away(one) < away(nearest)) nearest = one;
+    // As near, the one that came first stays first.
+    final at = found.indexWhere((other) => away(one) < away(other));
+    found.insert(at < 0 ? found.length : at, one);
   }
-  return nearest;
+  return found;
 }
 
 /// How many checked amounts a better usual one needs, and how many of the last

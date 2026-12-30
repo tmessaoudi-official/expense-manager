@@ -413,7 +413,7 @@ final class SeriesRepository {
     };
     final series = {for (final one in all) one.id: one};
     final followed = await _db.followedIncomes();
-    final taken = <String>{};
+    final stood = Stood();
     return {
       for (final row in rows)
         if (series[row.id] case final one?)
@@ -435,7 +435,7 @@ final class SeriesRepository {
                     isCounted: row.isEstimateCounted,
                     isSure: row.isIncomeGuaranteed,
                     free: free,
-                    taken: taken,
+                    stood: stood,
                     provenOn: (id) => proven[id],
                     categoryId: row.categoryId,
                   ),
@@ -581,7 +581,8 @@ final class SeriesRepository {
           'AND c.deleted_at IS NULL) AS category '
           'FROM "transaction" t '
           'LEFT JOIN "transaction" p ON p.id = t.transfer_peer_id '
-          'WHERE t.deleted_at IS NULL AND t.id IN ( '
+          // A fee is no payment of a bill (rule 4 of `ENG-008`).
+          'WHERE t.deleted_at IS NULL AND t.fee_of_id IS NULL AND t.id IN ( '
           'SELECT b.id FROM "transaction" b '
           'WHERE b.payee_id IN (SELECT payee_id FROM agreed) '
           'AND b.date >= (SELECT day FROM since) '
@@ -607,7 +608,7 @@ final class SeriesRepository {
           'AND c.category_id = s.category_id AND c.deleted_at IS NULL '
           "WHERE s.deleted_at IS NULL AND s.kind IN ('bill', 'subscription') "
           'AND b.date >= date(s.asked_from, ?1) AND ${isOutgoing('b')} '
-          'AND b.fee_of_id IS NULL AND NOT $isGap '
+          'AND NOT $isGap '
           'UNION ALL SELECT b.id FROM occurrence c '
           'JOIN "transaction" b ON b.id = c.matched_transaction_id '
           'WHERE c.deleted_at IS NULL '
