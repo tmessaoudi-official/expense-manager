@@ -267,12 +267,46 @@ void main() {
     await comesBack('Supprimé : ses dates continuent');
   });
 
+  testWidgets('it is there again when months are to come', (tester) async {
+    await open(
+      tester,
+      incomes: (store) async {
+        await income(store, 'Cours du soir', Day(2026, 12, 25));
+        final chosen = await income(store, 'Atelier Moreau', Day(2026, 12, 20));
+        Future<void> goTo(BudgetCycle cycle, Change change) async =>
+            await store.budgets.changeCycle(
+              await store.budgets.planCycle(cycle, today: change.today),
+              cycle,
+              change,
+            );
+        final of = (await store.series.watch(testDay).first).firstWhere(
+          (of) => of.id == chosen,
+        );
+        await goTo(
+          .payday(Paydays(incomeId: chosen, terms: of.series.terms)),
+          Change(
+            at: DateTime.utc(2026, 12, 10, 12),
+            today: Day(2026, 12, 10),
+            newId: testChange().newId,
+          ),
+        );
+        await goTo(const .monthly(), testChange());
+      },
+    );
+    await tapAndSettle(tester, tile('Périodes'));
+    await tapAndSettle(tester, chip('De paie en paie'));
+    expect(says('Atelier Moreau'), findsOneWidget);
+    expect(says('Cours du soir'), findsNothing);
+  });
+
   testWidgets('one that does not come any more is not offered', (tester) async {
     await open(
       tester,
       ledger: fillLedger,
       incomes: (store) async {
         final old = await income(store, 'Ancien poste', Day(2026, 12, 20));
+        // Nor does one with a day ahead that was skipped.
+        await store.series.skip(old, Day(2027, 1, 20), testChange());
         await store.series.end(old, testDay, testChange());
         await income(
           store,

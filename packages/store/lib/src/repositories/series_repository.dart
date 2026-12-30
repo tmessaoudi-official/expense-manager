@@ -3,6 +3,7 @@ import 'package:engines/engines.dart' hide Series;
 import 'package:engines/engines.dart' as engines show Series, newPrice;
 import 'package:store/src/change.dart';
 import 'package:store/src/database.dart';
+import 'package:store/src/repositories/budget_repository.dart';
 import 'package:store/src/repositories/entry_repository.dart';
 import 'package:store/src/repositories/moved.dart';
 import 'package:store/src/tables/series.dart';
@@ -541,6 +542,7 @@ final class SeriesRepository {
       change,
     );
     await _writeTerms(id, next.terms, change);
+    await _db.movePlannedPeriods(id, change);
     for (final day in next.dropped) {
       await _forget(id, day, change);
     }
@@ -751,6 +753,9 @@ final class SeriesRepository {
     ...await _rowsOf(_terms, (row) => row.id),
     ...await _rowsOf(_occurrences, (row) => row.id),
     ...await _rowsOf(_refusals, (row) => row.id),
+    // A change of the periods that is to come goes with the paydays.
+    ...await _rowsOf(_db.budgetCycleTable, (row) => row.id),
+    ...await _rowsOf(_db.budgetLineTable, (row) => row.id),
   };
 
   Future<_Rows> _rowsOf<T extends Table, D extends DataClass>(

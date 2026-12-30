@@ -469,7 +469,9 @@ TermsChange changeTerms(
   final from = [
     if (!keepsOpen)
       ...between.where((day) => !keepsPast || day > today).take(1),
-    if (!keepsPast) ?over,
+    // Those that are over stay, and none comes back before the first new one.
+    if (over != null)
+      if (keepsPast && over <= today) today.addDays(1) else over,
   ].fold(first, (least, day) => day < least ? day : least);
   final terms = [...series.terms.where((one) => one.from < from)];
   if (keepsPast && terms.isEmpty) {

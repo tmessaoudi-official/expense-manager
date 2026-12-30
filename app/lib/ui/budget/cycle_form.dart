@@ -55,7 +55,7 @@ class _CycleFormState extends ConsumerState<CycleForm> with SavingForm {
 
   /// The income whose days begin the periods. The first one until the user
   /// says which.
-  late String? _incomeId = _before.paydays?.incomeId;
+  late String? _incomeId = _followed.firstOrNull?.incomeId;
 
   /// What was typed in the place of an amount that is proposed.
   final Map<(LineKey, Day), TypedAmount> _typed = {};
@@ -70,7 +70,9 @@ class _CycleFormState extends ConsumerState<CycleForm> with SavingForm {
   List<Followed> _incomes() => [
     for (final of in ref.watch(seriesProvider).value ?? const <Followed>[])
       if (of.isIncome)
-        if (of.dates.any((date) => date.day > of.today) ||
+        if (of.dates.any(
+              (date) => date.day > of.today && date.state != .skipped,
+            ) ||
             _followed.any((days) => days.incomeId == of.id))
           of,
   ];
@@ -279,10 +281,7 @@ class _CycleFormState extends ConsumerState<CycleForm> with SavingForm {
                       if (cycle == _before)
                         Text(
                           texts.cyclePlanned(
-                            context.dayInside(
-                              widget.budget.calendar.beginOf(planned),
-                              today: today,
-                            ),
+                            context.dayInside(planned.from, today: today),
                           ),
                         ),
                       Align(

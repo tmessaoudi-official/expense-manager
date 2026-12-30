@@ -70,11 +70,11 @@ Future<void> Function(WidgetTester) _path(List<Object> steps) =>
           (inSheet: final List<String> names) => find.descendant(
             of: find.byType(BottomSheet),
             matching: find.byWidgetPredicate(
-              (widget) => widget is Text && names.contains(widget.data),
+              (widget) => widget is Text && _holds(widget, names),
             ),
           ),
           (named: final List<String> names) => find.byWidgetPredicate(
-            (widget) => widget is Text && names.contains(widget.data),
+            (widget) => widget is Text && _holds(widget, names),
           ),
           (reached: final Type type) => find.byType(type),
           (lastText: final String text) => find.text(text).last,
@@ -908,6 +908,10 @@ Future<void> _seal(WidgetTester tester, String words, String name) async {
   await letLedgerWork(tester);
   await tester.pump(const Duration(seconds: 1));
 }
+
+/// The language that the tests made up has another way to write each of them.
+bool _holds(Text widget, List<String> names) =>
+    names.any((name) => [name, pseudo(name)].contains(widget.data));
 
 /// Picks a backup, then goes as far as [steps]: a wrong passphrase, the right
 /// one, the button that puts it back.

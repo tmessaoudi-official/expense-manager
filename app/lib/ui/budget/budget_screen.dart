@@ -105,10 +105,7 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
                       context.cycleName(budget.calendar.on(today)),
                       if (budget.calendar.nextAfter(today) case final next?)
                         texts.budgetPeriodsNext(
-                          context.dayInside(
-                            budget.calendar.beginOf(next),
-                            today: today,
-                          ),
+                          context.dayInside(next.from, today: today),
                           context.cycleInside(next.cycle),
                         ),
                     ].join('\n'),

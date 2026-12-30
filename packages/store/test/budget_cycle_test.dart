@@ -527,11 +527,16 @@ void main() {
   );
 
   group('from payday to payday', () {
-    Agreed pay(String first, {Recurrence? every, int minor = 230000}) => (
+    Agreed pay(
+      String first, {
+      Recurrence? every,
+      int minor = 230000,
+      String? into,
+    }) => (
       first: _d(first),
       recurrence: every ?? Monthly(day: _d(first).day),
       price: _e(minor),
-      accountId: _bank,
+      accountId: into ?? _bank,
       toAccountId: null,
       payee: 'Atelier',
       isAmountVariable: false,
@@ -805,6 +810,177 @@ void main() {
       expect(await limitOn('2026-12-30'), _e(40000));
       await _change(const .monthly(), '2026-12-29');
       expect(await periods(['2026-12-30']), ['2026-12-01..2026-12-31']);
+    });
+
+    group('the limits go with it', () {
+      late String id;
+
+      /// Weeks of 92, and from 28 December on what an income of a month gets.
+      Future<void> plan({Map<int, int> others = const {}}) async {
+        await _store.budgets.chooseCycle(
+          const .weekly(),
+          _on(_d('2026-12-08')),
+        );
+        await _limit(9200, from: '2026-12-07', on: '2026-12-08');
+        await _limit(10000, from: '2027-01-04', on: '2026-12-08');
+        id = await income('2026-11-28');
+        await _change(
+          await cycle(id, '2026-12-08'),
+          '2026-12-08',
+          others: others,
+        );
+      }
+
+      test('to a payday that moves later', () async {
+        await plan();
+        final was = await _limitsNow();
+        expect(was, [
+          ('2026-12-07', 9200),
+          ('2026-12-28', 40000),
+          ('2027-01-28', 43500),
+        ]);
+        final undo = await _store.series.change(
+          id,
+          facts,
+          _on(_d('2026-12-08')),
+          agreed: pay('2027-01-08'),
+          keepsOpen: false,
+        );
+        expect(await _limitsNow(), [
+          ('2026-12-07', 9200),
+          // What was said of the weeks holds while they go on.
+          ('2027-01-04', 10000),
+          ('2027-01-08', 40000),
+          ('2027-01-28', 43500),
+        ]);
+        expect(await periods(['2026-12-28', '2027-01-04', '2027-01-08']), [
+          '2026-12-28..2027-01-03',
+          '2027-01-04..2027-01-07',
+          '2027-01-08..2027-02-07',
+        ]);
+        await _store.series.undo(undo, _on(_d('2026-12-08')));
+        expect(await _limitsNow(), was);
+        expect(await periods(['2026-12-28']), ['2026-12-28..2027-01-27']);
+      });
+
+      test('to one that moves earlier', () async {
+        await plan();
+        await moves(id, '2026-12-20');
+        expect(await _limitsNow(), [
+          ('2026-12-07', 9200),
+          ('2026-12-20', 40000),
+          ('2027-01-28', 43500),
+        ]);
+        expect(await periods(['2026-12-08', '2026-12-14', '2026-12-20']), [
+          '2026-12-07..2026-12-13',
+          '2026-12-14..2026-12-19',
+          '2026-12-20..2027-01-19',
+        ]);
+      });
+
+      test('to one before what was said of a week', () async {
+        await _store.budgets.chooseCycle(
+          const .weekly(),
+          _on(_d('2026-12-08')),
+        );
+        await _limit(9200, from: '2026-12-07', on: '2026-12-08');
+        await _limit(10000, from: '2026-12-21', on: '2026-12-08');
+        id = await income('2026-11-28');
+        await _change(await cycle(id, '2026-12-08'), '2026-12-08');
+        expect(await limitOn('2026-12-28'), _e(43500));
+        await moves(id, '2026-12-20');
+        expect(await _limitsNow(), [
+          ('2026-12-07', 9200),
+          ('2026-12-20', 43500),
+        ]);
+      });
+
+      test('but to none that is more than a period away', () async {
+        await plan();
+        final was = await _limitsNow();
+        await moves(id, '2027-02-05');
+        expect(await _limitsNow(), was);
+        expect(await periods(['2026-12-28']), ['2026-12-28..2027-02-04']);
+      });
+
+      test('but not those of a year', () async {
+        await plan();
+        final key = (
+          categoryId: _categories['transport']!,
+          currency: Currency.of('EUR'),
+          span: LimitSpan.year,
+        );
+        await _limit(90000, from: '2026-01-01', on: '2026-12-08', key: key);
+        await _limit(95000, from: '2027-01-01', on: '2026-12-08', key: key);
+        await moves(id, '2027-01-08');
+        expect(
+          [
+            for (final one in (await _store.budgets.limitsOf(key)).all)
+              '${one.from}',
+          ],
+          ['2026-01-01', '2027-01-01'],
+        );
+      });
+
+      test('and come back with it', () async {
+        await plan(others: {0: 50000});
+        await moves(id, '2027-01-08');
+        expect(await _limitsNow(), contains(('2027-01-08', 50000)));
+        // The weeks again, as they were.
+        await _change(const .weekly(), '2026-12-08');
+        expect(await _limitsNow(), [
+          ('2026-12-07', 9200),
+          ('2027-01-04', 10000),
+        ]);
+        expect(await periods(['2027-01-12']), ['2027-01-11..2027-01-17']);
+      });
+
+      test('with what was said since', () async {
+        await plan();
+        await _limit(45000, from: '2026-12-28', on: '2026-12-09');
+        await moves(id, '2027-01-08', on: '2026-12-09');
+        expect(await _limitsNow(), contains(('2027-01-08', 45000)));
+        expect(await limitOn('2026-12-28'), _e(9200));
+      });
+
+      test('with the last word on the weeks', () async {
+        await plan();
+        // It holds for all that comes after: no more 100 from 4 January.
+        await _limit(12000, from: '2026-12-07', on: '2026-12-09');
+        await moves(id, '2027-01-08', on: '2026-12-09');
+        expect(await _limitsNow(), [
+          ('2026-12-07', 12000),
+          ('2027-01-08', 52100),
+        ]);
+      });
+    });
+
+    test('an income of a closed account comes on no day before', () async {
+      final id = await income('2026-10-01');
+      await follows(id, since: '2026-12-01');
+      final other = await _store.accounts.save(
+        Account(
+          name: 'other',
+          type: AccountType.current,
+          country: 'FR',
+          opening: _e(0),
+          openingDay: _d('2025-12-01'),
+        ),
+        _on(_d('2025-12-01')),
+      );
+      await _store.accounts.archive(_bank, _on(_d('2026-11-15')));
+      await _store.series.change(
+        id,
+        facts,
+        _on(_d('2026-12-08')),
+        agreed: pay('2027-01-25', into: other),
+        keepsOpen: false,
+      );
+      final of = (await _store.series.watch(_d('2026-12-08')).first).single;
+      expect(
+        of.dates.where((one) => one.day > _d('2026-12-08')).first.day,
+        _d('2027-01-25'),
+      );
     });
 
     test('goes on once the income ended, and once it is gone', () async {

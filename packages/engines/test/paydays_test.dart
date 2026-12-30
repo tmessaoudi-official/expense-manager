@@ -334,10 +334,11 @@ void main() {
         )['salary']!;
         final waits = {
           for (final one in dates)
-            if (one.isOpen) one.day,
+            // A payment can settle another one now.
+            if (one.state != .skipped) one.day,
         };
         for (final one in then) {
-          if (one.day >= next.anchor || one.day > now || !one.isOpen) continue;
+          if (one.day >= next.anchor || !one.isOpen) continue;
           expect(waits, contains(one.day), reason: '$seed, $turn');
           expect(
             keepsOpen || settled != null && one.day <= settled,
@@ -397,45 +398,40 @@ void main() {
       );
     });
 
-    test('a change waits for a payday that is a little later', () {
-      BudgetCalendar of(List<String> since, String payday) =>
-          BudgetCalendar(const .monthly(), [
+    test('a change goes with its payday', () {
+      BudgetCalendar of(String since, String payday) =>
+          BudgetCalendar(const .weekly(), [
             (
-              from: _d(since.first),
+              from: _d(since),
               cycle: BudgetCycle.payday(
                 _paydays([_terms(payday, Monthly(day: _d(payday).day))]),
               ),
             ),
-            for (final day in since.skip(1))
-              (from: _d(day), cycle: const .weekly()),
           ]);
-      final later = of(['2026-12-28'], '2026-12-30');
-      expect(_firsts(later, '2026-12-08', '2027-01-30'), [
-        '2026-12-01',
-        '2026-12-30',
-        '2027-01-30',
+      final today = _d('2026-12-08');
+      final moved = of(
+        '2026-12-28',
+        '2027-01-08',
+      ).movedWith('salary', today: today)!;
+      expect(moved.from, _d('2026-12-28'));
+      expect(moved.to, _d('2027-01-08'));
+      expect(_firsts(moved.calendar, '2026-12-28', '2027-02-08'), [
+        '2026-12-28',
+        '2027-01-04',
+        '2027-01-08',
+        '2027-02-08',
       ]);
-      expect(later.on(_d('2026-12-29')), const BudgetCycle.monthly());
-      final change = later.nextAfter(_d('2026-12-29'))!;
-      expect(change.from, _d('2026-12-28'));
-      expect(later.beginOf(change), _d('2026-12-30'));
+      final there = of('2026-12-28', '2026-12-28');
+      expect(there.movedWith('salary', today: today), isNull);
+      // Another income, one that began already, and no payday at all.
+      final later = of('2026-12-28', '2026-12-30');
+      expect(later.movedWith('rent', today: today), isNull);
+      expect(later.movedWith('salary', today: _d('2026-12-28')), isNull);
       expect(
-        later.changedTo(const .monthly(), today: _d('2026-12-29')).changes,
-        isEmpty,
-      );
-      // More than half of one is a period, and one that another change ends
-      // before it began is none.
-      expect(
-        _firsts(of(['2026-12-28'], '2027-01-14'), '2026-12-08', '2027-01-14'),
-        ['2026-12-01', '2026-12-28', '2027-01-14'],
-      );
-      expect(
-        _firsts(
-          of(['2026-12-28', '2026-12-29'], '2026-12-31'),
-          '2026-12-08',
-          '2027-01-05',
-        ),
-        ['2026-12-01', '2026-12-29', '2027-01-04'],
+        BudgetCalendar(const .weekly(), [
+          (from: _d('2027-01-01'), cycle: const .monthly()),
+        ]).movedWith('salary', today: today),
+        isNull,
       );
     });
 
