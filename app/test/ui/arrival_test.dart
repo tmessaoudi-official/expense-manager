@@ -3,6 +3,7 @@ import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/platform/phone_reminders.dart';
 import 'package:expense_manager/ui/accounts/accounts_screen.dart';
 import 'package:expense_manager/ui/budget/budget_screen.dart';
+import 'package:expense_manager/ui/entry/entry_screen.dart';
 import 'package:expense_manager/ui/series/series_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:store/store.dart';
@@ -120,6 +121,38 @@ void main() {
     await tapAndSettle(tester, find.text('Annuler'));
     await letLedgerWork(tester);
     expect(days(), isNot(contains(Day(2027, 1, 3))));
+  });
+
+  testWidgets('an amount that is asked for is typed next', (tester) async {
+    final store = await open(
+      tester,
+      bills: (store, bank) => remindedBill(store, bank, due, isVariable: true),
+    );
+    await touch(tester, 'Quel est le montant', .amount);
+    expect(find.byType(EntryScreen), findsOneWidget);
+    await save(tester);
+    expect((await date(tester, store)).charged, isNotNull);
+  });
+
+  testWidgets('"not paid" asks again the day after', (tester) async {
+    await open(
+      tester,
+      bills: (store, bank) => remindedBill(store, bank, due, isVariable: true),
+    );
+    final one = phone.held.values.firstWhere(
+      (one) => one.body.contains('Quel est le montant'),
+    );
+    now = one.at.toLocal().add(const Duration(minutes: 5));
+    phone
+      ..show(one.number)
+      ..tap!((mark: one.mark, button: .notPaid));
+    await letLedgerWork(tester);
+    await tester.pumpAndSettle();
+    expect(find.text('La question revient demain'), findsOneWidget);
+    expect(phone.tray, isEmpty);
+    expect({
+      for (final one in phone.held.values) dayOf(one.at.toLocal()),
+    }, contains(due.addDays(1)));
   });
 
   testWidgets('a contract is left from its own reminder', (tester) async {

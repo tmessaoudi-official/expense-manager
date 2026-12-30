@@ -16,6 +16,7 @@ final class Terms {
     this.toAccountId,
     this.payeeId,
     this.isAmountVariable = false,
+    this.careful,
     this.isChargeUnknown = false,
     this.toleranceBp = defaultToleranceBp,
     this.trialEndsOn,
@@ -27,6 +28,10 @@ final class Terms {
     }
     if ((trialEndsOn == null) != (trialPrice == null)) {
       throw ArgumentError('a trial has an end and a price');
+    }
+    if (careful?.currency.code case final code?
+        when !isAmountVariable || code != price.currency.code) {
+      throw ArgumentError.value(careful, 'careful');
     }
   }
 
@@ -43,6 +48,10 @@ final class Terms {
   final String? payeeId;
   final bool isAmountVariable;
 
+  /// The least that an income which varies can be, or the most that a bill can
+  /// be (`ENG-035`). Null when the user did not say, and for a fixed price.
+  final Money? careful;
+
   /// Only what the account gives is known: a change of the price cannot be
   /// told from one of the rate.
   final bool isChargeUnknown;
@@ -56,6 +65,9 @@ final class Terms {
   };
 
   Money priceOn(Day day) => isTrialOn(day) ? trialPrice! : price;
+
+  /// What is counted while nobody knows better. The price of a trial is known.
+  Money carefulOn(Day day) => isTrialOn(day) ? trialPrice! : careful ?? price;
 }
 
 /// What the user said of one date.
@@ -92,6 +104,7 @@ final class Series {
     this.said = const {},
     this.refused = const {},
     this.endedOn,
+    this.askedFrom,
   }) : terms = [...terms]..sort((a, b) => a.from.compareTo(b.from)) {
     if (this.terms.isEmpty) throw ArgumentError.value(terms, 'terms');
   }
@@ -108,6 +121,40 @@ final class Series {
 
   /// Nothing is expected after it.
   final Day? endedOn;
+
+  /// The first day that the app asks for an amount that varies (`ENG-035`).
+  /// Null when it never does.
+  final Day? askedFrom;
+
+  /// Whether the app asks what the amount of [day] was.
+  bool isAsked(Day day) {
+    final from = askedFrom;
+    final one = termsOn(day);
+    return from != null &&
+        day >= from &&
+        one.isAmountVariable &&
+        one.toAccountId == null &&
+        !one.isTrialOn(day);
+  }
+
+  /// What settles the date [day], when nobody said it.
+  Expected expectedOn(Day day) {
+    final terms = termsOn(day);
+    return Expected(
+      id: '$id $day',
+      dueOn: day,
+      amount: terms.priceOn(day),
+      accountId: terms.accountId,
+      toAccountId: terms.toAccountId,
+      payeeId: terms.payeeId,
+      isIncome: isIncome,
+      isAmountVariable: terms.isAmountVariable,
+      careful: terms.careful,
+      isBounded: isAsked(day),
+      toleranceBp: terms.toleranceBp,
+      refused: refused,
+    );
+  }
 
   /// Those that hold on [day]. Before the first ones, the first ones.
   Terms termsOn(Day day) =>
@@ -225,22 +272,6 @@ Map<String, List<DueDate>> follow(
         if (isThere(series, day)) (series: series, day: day),
   ];
   String named(Series series, Day day) => '${series.id} $day';
-  Expected expected(Series series, Day day) {
-    final terms = series.termsOn(day);
-    return Expected(
-      id: named(series, day),
-      dueOn: day,
-      amount: terms.priceOn(day),
-      accountId: terms.accountId,
-      toAccountId: terms.toAccountId,
-      payeeId: terms.payeeId,
-      isIncome: series.isIncome,
-      isAmountVariable: terms.isAmountVariable,
-      toleranceBp: terms.toleranceBp,
-      refused: series.refused,
-    );
-  }
-
   final byHand = <String, Settlement>{};
   for (final (:series, :day) in dates) {
     if (series.said[day] case PaidBy(:final paymentId)) {
@@ -253,7 +284,7 @@ Map<String, List<DueDate>> follow(
   for (final (:series, :day) in dates) {
     if (series.said[day] case SettledBefore(:final paymentId)) {
       final one = left[paymentId];
-      if (one != null && settles(one, expected(series, day))) {
+      if (one != null && settles(one, series.expectedOn(day))) {
         found[named(series, day)] = one;
         left.remove(paymentId);
       }
@@ -265,7 +296,7 @@ Map<String, List<DueDate>> follow(
         if (series.said[day] is! Skipped &&
             !byHand.containsKey(named(series, day)) &&
             !found.containsKey(named(series, day)))
-          expected(series, day),
+          series.expectedOn(day),
     ], left.values),
   );
   final told = {for (final series in all) series.id: <DueDate>[]};
@@ -602,10 +633,11 @@ extension on Terms {
     required Day anchor,
     Recurrence? recurrence,
   }) {
-    final (price, isVariable, isUnknown, tolerance) = choose(
+    final (price, isVariable, careful, isUnknown, tolerance) = choose(
       (one) => (
         one.price,
         one.isAmountVariable,
+        one.careful,
         one.isChargeUnknown,
         one.toleranceBp,
       ),
@@ -626,6 +658,7 @@ extension on Terms {
       toAccountId: choose((one) => one.toAccountId),
       payeeId: choose((one) => one.payeeId),
       isAmountVariable: isVariable,
+      careful: careful,
       isChargeUnknown: isUnknown,
       toleranceBp: tolerance,
       trialEndsOn: trialEnd,
@@ -643,6 +676,7 @@ extension on Terms {
     toAccountId,
     payeeId,
     isAmountVariable,
+    careful,
     isChargeUnknown,
     toleranceBp,
     trialEndsOn,

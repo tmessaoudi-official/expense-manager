@@ -90,6 +90,21 @@ List<({String label, Future<bool> Function() act})> actionsOf(
           ),
         ),
       ],
+      UsualProposal(of: final series, :final better) => [
+        (
+          label: texts.usualKeep(context.money(better.now)),
+          act: () => _answer(
+            context,
+            ref,
+            of,
+            .accepted,
+            done: texts.usualKept,
+            change: _ofSeries(
+              (all, change) => all.keepUsual(series.id, change),
+            ),
+          ),
+        ),
+      ],
       PutOffProposal(:final coming) => [
         (
           label: texts.seriesSkip,

@@ -2,6 +2,7 @@ import 'package:engines/engines.dart' hide Series;
 import 'package:expense_manager/ui/accounts/accounts_screen.dart';
 import 'package:expense_manager/ui/entry/entry_list.dart';
 import 'package:expense_manager/ui/entry/shares_tile.dart';
+import 'package:expense_manager/ui/formats.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Split;
 import 'package:store/store.dart';
@@ -80,6 +81,37 @@ void main() {
     expect(find.text('Sans date limite'), findsOneWidget);
     await save(tester);
     expect((await saved()).openingExpiresOn, isNull);
+  });
+
+  testWidgets('its money is in no total, and says so', (tester) async {
+    final store = await show(tester);
+    final all = await readLedger(
+      tester,
+      store.accounts.watchBalances(testDay).first,
+    );
+    final rest = Money.sum([
+      for (final one in all)
+        if (one.account.currency.code == 'EUR' && one.account.name != 'Amazon')
+          one.balance,
+    ], Currency.of('EUR'));
+    final apart = says('À part : 52,00 € utilisables à certains endroits');
+    expect(apart, findsOneWidget);
+    await openSetting(tester, Icons.account_balance_outlined);
+    Finder total(Money money) => find.byWidgetPredicate(
+      (widget) =>
+          widget is MoneyText && widget.style != null && widget.money == money,
+    );
+    expect(apart, findsOneWidget);
+    expect(total(rest), findsOneWidget);
+    // Counted in what can be spent, it is in the total again.
+    final amazon = all.firstWhere((one) => one.account.name == 'Amazon');
+    await tapAndSettle(tester, find.text('Amazon'));
+    await tapAndSettle(tester, find.byIcon(Icons.edit_outlined));
+    await tapAndSettle(tester, tile('Compter dans ce que je peux dépenser'));
+    await save(tester);
+    await tapAndSettle(tester, find.byType(BackButton));
+    expect(apart, findsNothing);
+    expect(total(rest + amazon.balance), findsOneWidget);
   });
 
   testWidgets('says where it works, and what is to use by when', (

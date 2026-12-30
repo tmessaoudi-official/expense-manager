@@ -7,7 +7,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 /// A button under a reminder. Each one opens the app, which does the rest.
-enum ReminderButton { paid, received, moved, tomorrow, skip, plan, ended }
+enum ReminderButton {
+  paid,
+  received,
+  moved,
+  tomorrow,
+  skip,
+  plan,
+  ended,
+
+  /// The amount is typed next.
+  amount,
+  notReceived,
+  notPaid,
+}
 
 /// The buttons a reminder can carry, together.
 enum ReminderButtons {
@@ -18,7 +31,9 @@ enum ReminderButtons {
   missedIncome([.received, .skip]),
   missedMove([.moved, .skip]),
   trial([.plan]),
-  planned([.ended]);
+  planned([.ended]),
+  check([.amount, .notPaid, .skip]),
+  checkIncome([.amount, .notReceived, .skip]);
 
   new(this.all);
 

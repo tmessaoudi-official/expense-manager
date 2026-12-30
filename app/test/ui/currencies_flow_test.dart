@@ -196,6 +196,41 @@ void main() {
     expect(says('Ensemble'), findsOneWidget);
   });
 
+  testWidgets('money of one place is told beside what is put together', (
+    tester,
+  ) async {
+    await showApp(
+      tester,
+      ledger: (store) async {
+        await fillTravels(store);
+        final tnd = Currency.of('TND');
+        await store.accounts.save(
+          Account(
+            name: 'Bons',
+            type: AccountType.wallet,
+            country: 'TN',
+            opening: Money(33353, tnd),
+            openingDay: Day(2026, 12, 1),
+            isOnBudget: false,
+            limits: const AccountLimits(
+              beyond: BeyondLimit.stop,
+              onlyAt: 'Boutique',
+            ),
+          ),
+          testChange(),
+        );
+      },
+    );
+    await tapAndSettle(tester, find.byIcon(Icons.account_circle_outlined));
+    await tapAndSettle(tester, find.byIcon(Icons.account_balance_outlined));
+    await tapAndSettle(tester, find.byType(SwitchListTile));
+    expect(
+      says('À part : 10,00 € utilisables à certains endroits'),
+      findsOneWidget,
+    );
+    expect(says('À part : 33,353 TND utilisables'), findsOneWidget);
+  });
+
   testWidgets('a balance without a rate is left out, and it says so', (
     tester,
   ) async {

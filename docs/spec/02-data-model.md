@@ -671,6 +671,8 @@ in `SeriesTerms`.* Source: research 04 §6, 07 §3.b.
 | `commitment_ends_on` | TEXT | yes | |
 | `planned_end_on` | TEXT | yes | The user intends to cancel by this date. Drives a reminder; changes no forecast until the series is ended |
 | `ended_on` | TEXT | yes | Nothing is expected after it |
+| `is_estimate_counted` | INTEGER | no | 1 by default: when the amount varies, the usual one counts in the balance from its day on, to be checked (`ENG-035`). Says nothing of a transfer, of a fixed price, nor of an income the user does not count on |
+| `asked_from` | TEXT | yes | The day the series was made, or the day the version of the app that asks first opened the ledger, whether the amount varies or not: no date before it is asked about (`ENG-035`). Never changed after. Null when it is not known: nothing is asked |
 | `is_income_guaranteed` | INTEGER | no | The user counts on this income: only such income begins a window of `ENG-009` and is in the line of `ENG-010`. 1 unless they say otherwise; read for an income only |
 | `is_reminder_on` | INTEGER | no | 1 by default when the user pays by hand, 0 when `is_autopay` = 1. |
 | `reminder_lead_days` | INTEGER | no | 3 by default. Used for bills paid by hand; an automatic charge is announced the day before. |
@@ -696,6 +698,7 @@ A savings contribution is a transfer to a savings account.
 | `is_charge_currency_unknown` | INTEGER | no | 1 = only the account amount is known; price-change detection is switched off, with a visible reason |
 | `amount_minor` | INTEGER | no | In `charge_currency`, above zero. The price the user accepted: the one that lasts, after any trial |
 | `is_amount_variable` | INTEGER | no | 1 for bills that differ each time (energy, water) |
+| `careful_minor` | INTEGER | yes | In `charge_currency`, above zero, when `is_amount_variable` is set: the least that an income can be, never above `amount_minor`, or the most that a bill can be, never below it (`ENG-035`) |
 | `amount_tolerance_bp` | INTEGER | no | How far a payment may differ and still match. 3000 (30 %) by default, wide enough for a price rise to match its own bill |
 | `trial_ends_on` | TEXT | yes | Its last day |
 | `trial_amount_minor` | INTEGER | yes | The price until then, zero when it is free. Null exactly when `trial_ends_on` is |

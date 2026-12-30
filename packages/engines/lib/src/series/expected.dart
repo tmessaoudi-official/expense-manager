@@ -48,6 +48,8 @@ final class Expected {
     this.payeeId,
     this.isIncome = false,
     this.isAmountVariable = false,
+    this.careful,
+    this.isBounded = false,
     this.toleranceBp = defaultToleranceBp,
     this.refused = const {},
   });
@@ -64,14 +66,32 @@ final class Expected {
   final String? payeeId;
   final bool isIncome;
 
-  /// A bill that differs each time: its amount says nothing.
+  /// It differs each time: how far it can be is not told by [toleranceBp].
   final bool isAmountVariable;
+
+  /// The least or the most that one that varies can be (`ENG-035`).
+  final Money? careful;
+
+  /// The app asks for the amount: one that is far from what is usual is
+  /// something else. Else the amount of what varies says nothing.
+  final bool isBounded;
 
   /// How far the amount can be, in hundredths of a percent.
   final int toleranceBp;
 
   /// The payments that never settle it by themselves: the user said so.
   final Set<String> refused;
+
+  /// Whether the amount of [one] can be its own. When it is not known in the
+  /// currency it is charged in, who and when decide.
+  bool takes(Settlement one) {
+    final charged = one.chargedAs(this);
+    if (charged == null) return true;
+    if (isAmountVariable) return !isBounded || _isUsual(charged, this);
+    final away = BigInt.from((charged - amount).abs().minor);
+    return away * BigInt.from(10000) <=
+        BigInt.from(amount.minor) * BigInt.from(toleranceBp);
+  }
 }
 
 /// A payment, or a transfer, that may settle one.
@@ -110,26 +130,29 @@ final class Settlement {
       .firstOrNull;
 }
 
-/// Whether [one] can be what was [expected] (`ENG-008` rule 4). When the amount
-/// is not known in the currency it is charged in, who and when decide.
+/// Whether [one] can be what was [expected] (`ENG-008` rule 4).
 bool settles(Settlement one, Expected expected) {
   final late = one.day.daysSince(expected.dueOn);
   final isTo = expected.toAccountId;
-  if (expected.refused.contains(one.id) ||
-      one.accountId != expected.accountId ||
-      one.isIncome != expected.isIncome ||
-      late < -daysEarly ||
-      late > daysLate ||
-      one.toAccountId != isTo ||
-      isTo == null &&
-          (expected.payeeId == null || one.payeeId != expected.payeeId)) {
-    return false;
-  }
-  final charged = one.chargedAs(expected);
-  if (expected.isAmountVariable || charged == null) return true;
-  final away = BigInt.from((charged - expected.amount).abs().minor);
-  return away * BigInt.from(10000) <=
-      BigInt.from(expected.amount.minor) * BigInt.from(expected.toleranceBp);
+  return !expected.refused.contains(one.id) &&
+      one.accountId == expected.accountId &&
+      one.isIncome == expected.isIncome &&
+      late >= -daysEarly &&
+      late <= daysLate &&
+      one.toAccountId == isTo &&
+      (isTo != null ||
+          expected.payeeId != null && one.payeeId == expected.payeeId) &&
+      expected.takes(one);
+}
+
+/// From half of what is usual to twice that, and up to the careful amount.
+bool _isUsual(Money charged, Expected expected) {
+  final given = BigInt.from(charged.minor);
+  final usual = BigInt.from(expected.amount.minor);
+  final careful = expected.careful;
+  return (given * BigInt.two >= usual ||
+          careful != null && charged >= careful) &&
+      (given <= usual * BigInt.two || careful != null && charged <= careful);
 }
 
 /// Which payment settles which: the identifier of each [Expected] that found

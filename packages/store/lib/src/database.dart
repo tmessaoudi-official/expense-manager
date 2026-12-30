@@ -56,11 +56,11 @@ class StoreDatabase extends _$StoreDatabase {
   new(super.e);
 
   /// The same number, for whoever needs it before a database is open.
-  static const newestVersion = 17;
+  static const newestVersion = 18;
 
   /// Raised with every change of a table; `tool/check_store.dart` holds that.
   @override
-  int get schemaVersion => 17;
+  int get schemaVersion => 18;
 
   /// What brings version `n` to version `n + 1`, by `n`.
   ///
@@ -546,6 +546,26 @@ CHECK("closed_weekdays" BETWEEN 0 AND 127)''',
         'ALTER TABLE "scheduled_notification_of_17" '
         'RENAME TO "scheduled_notification"',
       );
+    },
+    17: (_) async {
+      for (final (table, column) in const [
+        (
+          'series',
+          '"is_estimate_counted" INTEGER NOT NULL DEFAULT 1 '
+              'CHECK ("is_estimate_counted" IN (0, 1))',
+        ),
+        (
+          'series',
+          '"asked_from" TEXT NULL CHECK("asked_from" LIKE \'____-__-__\')',
+        ),
+        (
+          'series_terms',
+          '"careful_minor" INTEGER NULL CHECK("careful_minor" > 0)',
+        ),
+      ]) {
+        await customStatement('ALTER TABLE "$table" ADD COLUMN $column');
+      }
+      // `SeriesRepository.askFrom` says since when: it knows what day it is.
     },
   };
 

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/ledger/to_check.dart';
 import 'package:expense_manager/reminders/reminders.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/formats.dart';
@@ -35,7 +36,22 @@ class _MissedCardState extends ConsumerState<MissedCard> {
   Widget build(BuildContext context) {
     final texts = context.texts;
     final theme = Theme.of(context);
-    final all = ref.watch(missedRemindersProvider).value ?? const [];
+    final asked = ref.watch(askedProvider);
+    final all = [
+      for (final one
+          in ref.watch(missedRemindersProvider).value ??
+              const <MissedReminder>[])
+        // What is to be checked has a card of its own.
+        if (!asked.any(
+          (check) =>
+              switch (one.of) {
+                AboutSeries(:final of) => of.id == check.of.id,
+                _ => false,
+              } &&
+              one.about == check.check.date.day,
+        ))
+          one,
+    ];
     if (all.isEmpty) return const SizedBox.shrink();
     final shown = _showsAll ? all : all.take(_few);
     return Card.filled(

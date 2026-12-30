@@ -13,12 +13,14 @@ Map<String, List<PocketFlow>> _flows(
   List<DueDate> dates, {
   bool isSure = false,
   bool hasRates = true,
+  Set<Day> estimated = const {},
 }) => pocketFlows(
   [(id: 'series', dates: dates, isSure: isSure)],
   codeOf: (id) => _codes[id],
   // Two for one, whatever they are.
   convert: (price, code) =>
       hasRates ? Money(price.minor * 2, Currency.of(code)) : null,
+  estimated: {for (final day in estimated) ('series', day)},
 );
 
 /// What the planned dates do to each pocket (`ENG-009` rules 2, 3 and 9).
@@ -86,6 +88,59 @@ void main() {
   test('a price that varies is about right', () {
     final flows = _flows([date(day, euros(900), isVariable: true)]);
     expect(flows['EUR']!.single.isEstimate, isTrue);
+  });
+
+  group('an amount that varies', () {
+    PocketFlow one(
+      DueDate date, {
+      bool hasRates = true,
+      bool isEstimated = false,
+    }) => _flows(
+      [date],
+      isSure: true,
+      hasRates: hasRates,
+      estimated: {if (isEstimated) date.day},
+    )['EUR']!.single;
+
+    test('is counted with care when it leaves', () {
+      final flow = one(date(day, euros(8000), careful: euros(12000)));
+      expect((flow.amount, flow.counted), (euros(8000), euros(12000)));
+      final plain = one(date(day, euros(8000), isVariable: true));
+      expect(plain.counted, euros(8000));
+    });
+
+    test('is counted with care in another currency too', () {
+      final flow = one(date(day, _dollars(8000), careful: _dollars(12000)));
+      expect((flow.amount, flow.counted), (euros(16000), euros(24000)));
+      final unknown = one(
+        date(day, _dollars(8000), careful: _dollars(12000)),
+        hasRates: false,
+      );
+      expect((unknown.amount, unknown.counted), (null, null));
+    });
+
+    test('is never counted for less than what it took the last time', () {
+      final flow = _flows([
+        date(ahead(-30), _dollars(1000), isVariable: true, paid: euros(3000)),
+        date(day, _dollars(1000), careful: _dollars(1200)),
+      ])['EUR']!.single;
+      expect((flow.amount, flow.counted), (euros(3000), euros(3000)));
+    });
+
+    test('comes in on its day with the least that it can be', () {
+      final paid = date(
+        ahead(-1),
+        euros(9000),
+        isIncome: true,
+        careful: euros(7000),
+      );
+      final flow = one(paid, isEstimated: true);
+      expect((flow.kind, flow.isEstimate), (FlowKind.toCheck, true));
+      expect((flow.amount, flow.counted), (euros(9000), euros(7000)));
+      // One that is to come is what is usual: nothing rests on it yet.
+      final later = one(paid);
+      expect((later.kind, later.counted), (FlowKind.sureIncome, euros(9000)));
+    });
   });
 
   group('an entry of a day to come', () {

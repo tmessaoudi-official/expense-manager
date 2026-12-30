@@ -46,6 +46,9 @@ enum ReminderKind {
 
   /// The last day of use of money is near (`NTF-009`).
   expires,
+
+  /// An amount that varies is to be told (`NTF-010`).
+  check,
 }
 
 /// How long before it a pocket that runs short is said (rule 3).
@@ -108,6 +111,7 @@ final class Reminded {
     this.isAutopay = false,
     this.isIncome = false,
     this.open = const [],
+    this.asked = const {},
     this.snoozed = const {},
     this.trialEndsOn,
     this.cancelBefore,
@@ -127,6 +131,9 @@ final class Reminded {
 
   /// The dates that nothing settled and that the user did not skip.
   final List<Day> open;
+
+  /// Those of [open] whose amount is asked for (`ENG-035`).
+  final Set<Day> asked;
 
   /// "Later": the day it comes back, for some of these dates.
   final Map<Day, Day> snoozed;
@@ -150,7 +157,7 @@ bool isStillOpen(
   required Day about,
   required Day today,
 }) => switch (kind) {
-  .due || .missed => one.open.contains(about),
+  .due || .missed || .check => one.open.contains(about),
   .trialEnds => one.trialEndsOn == about && about >= today,
   .lastDay => one.cancelBefore == about && about >= today,
   .plannedEnd => one.plannedEndOn == about,
@@ -280,15 +287,25 @@ Iterable<_Slot> _of(Reminded one, int minute) sync* {
   ];
 
   for (final day in one.open) {
+    final later = one.snoozed[day];
+    final isAsked = one.asked.contains(day);
+    if (isAsked) {
+      final isLater = later != null && later > day;
+      yield (
+        kind: .check,
+        about: day,
+        step: isLater ? '$_later$later' : '0',
+        at: (day: isLater ? later : day, minute: minute),
+      );
+    }
     if (one.isReminderOn && !one.isIncome) {
-      final later = one.snoozed[day];
       // An automatic charge needs nobody on its day.
-      final days = one.isAutopay ? {1} : {one.leadDays, 0};
+      final days = one.isAutopay ? {1} : {one.leadDays, if (!isAsked) 0};
       yield* before(.due, day, days).where(
         // Put off: not before.
         (slot) => later == null || later < slot.at.day,
       );
-      if (later != null) {
+      if (later != null && !(isAsked && later >= day)) {
         yield (
           kind: .due,
           about: day,
@@ -297,6 +314,7 @@ Iterable<_Slot> _of(Reminded one, int minute) sync* {
         );
       }
     }
+    if (isAsked) continue;
     // The day it stops being due.
     yield (
       kind: .missed,

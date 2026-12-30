@@ -2,6 +2,7 @@ import 'package:engines/engines.dart' hide Series;
 import 'package:expense_manager/ledger/foresight.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/series.dart';
+import 'package:expense_manager/ledger/to_check.dart';
 import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/foresight/flow_tile.dart';
 import 'package:expense_manager/ui/foresight/horizon_screen.dart';
@@ -67,6 +68,10 @@ class _Shortfall extends ConsumerWidget {
     final low = horizon.lowPoint;
     final followed = ref.watch(seriesProvider).value ?? const <Followed>[];
     final accounts = ref.watch(accountsProvider).value ?? const [];
+    final asking = ref
+        .watch(askedProvider)
+        .of(safe.balance.currency, accounts)
+        .length;
     final [counted, maybe, withoutRate] = [
       for (final test in <bool Function(PocketFlow)>[
         (one) => one.kind != .otherIncome && one.amount != null,
@@ -142,6 +147,7 @@ class _Shortfall extends ConsumerWidget {
         FlowsTitle(texts.shortfallWhy, under: texts.shortfallTouch),
         LedgerTile(
           title: texts.safeOnAccounts,
+          subtitle: asking > 0 ? texts.toCheckWithout(asking) : null,
           money: safe.balance,
           onTap: null,
         ),

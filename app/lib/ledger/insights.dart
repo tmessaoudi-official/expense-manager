@@ -29,7 +29,8 @@ enum InsightKind {
   cancelBy('cancelBy'),
   putOff('putOff'),
   awaited('awaited'),
-  yearly('yearly');
+  yearly('yearly'),
+  usual('usual');
 
   new(this.key);
 

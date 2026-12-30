@@ -124,6 +124,10 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
   /// The one it is charged in, when it is not the one of the account.
   Currency? _currency;
   bool _isVariable = false;
+  bool _isEstimateCounted = true;
+
+  /// The least of an income, or the most of a bill. Empty when it is not said.
+  TypedAmount _careful = const TypedAmount();
   bool _isChargeUnknown = false;
   bool _isAutopay = false;
 
@@ -181,6 +185,8 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
     _amount = TypedAmount.of(was.price);
     _currency = was.price.currency;
     _isVariable = was.isAmountVariable;
+    _isEstimateCounted = facts.isEstimateCounted;
+    if (was.careful case final careful?) _careful = TypedAmount.of(careful);
     _isCountedOn = facts.isCountedOn;
     _isChargeUnknown = was.isChargeUnknown;
     _isAutopay = facts.isAutopay;
@@ -316,7 +322,15 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
     isReminderOn: _reminds,
     leadDays: _leadDays,
     isCountedOn: _isCountedOn,
+    isEstimateCounted: _isEstimateCounted,
   );
+
+  /// An amount that varies is asked for. What the user moves themselves is
+  /// known.
+  bool get _asksAmount => _isVariable && !_isTransfer;
+
+  Money? _carefulIn(Currency currency) =>
+      _asksAmount && !_careful.isEmpty ? _careful.money(currency) : null;
 
   Agreed _agreed(Day first, Recurrence recurrence, Currency currency) => (
     first: first,
@@ -331,6 +345,7 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
         ? _was?.payee
         : _payee.text.trim(),
     isAmountVariable: _isVariable,
+    careful: _carefulIn(currency),
     isChargeUnknown: _asksCharge(currency) && _isChargeUnknown,
     trial: _isContract && _trialEnd != null
         ? (endsOn: _trialEnd!, price: _trialAmount.money(currency))
@@ -467,13 +482,18 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
         : _payee.text.trim().isEmpty
         ? (_isIncome ? texts.seriesGapFrom : texts.seriesGapWho)
         : null;
+    final careful = _carefulIn(currency);
     final missing =
         gap ??
         (price.isZero
             ? texts.gapAmount
             : first == null
             ? texts.seriesGapDay
-            : null);
+            : careful == null || (_isIncome ? careful < price : careful > price)
+            ? null
+            : _isIncome
+            ? texts.seriesGapLowest
+            : texts.seriesGapHighest);
     final agreed = missing == null
         ? _agreed(start!.first, _recurrence(first!), currency)
         : null;
@@ -514,14 +534,18 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
               const SizedBox(height: 8),
               if (!_isTransfer) _payeeField(context),
               _Line(
-                title: texts.limitAmount,
+                title: _asksAmount
+                    ? texts.seriesUsualAmount
+                    : texts.limitAmount,
                 value: price.isZero
                     ? texts.gapAmount
                     : context.money(price, isTyped: !_amount.isKept),
                 onTap: () async {
                   final typed = await askAmount(
                     context,
-                    title: texts.limitAmount,
+                    title: _asksAmount
+                        ? texts.seriesUsualAmount
+                        : texts.limitAmount,
                     currency: currency,
                     start: _amount,
                   );
@@ -546,6 +570,7 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
                     if (picked.storageExponent != currency.storageExponent) {
                       _amount = const TypedAmount();
                       _trialAmount = const TypedAmount();
+                      _careful = const TypedAmount();
                     }
                     _currency = picked;
                     _isChargeUnknown = false;
@@ -559,6 +584,7 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
                 value: _isVariable,
                 onChanged: (isOn) => touch(() => _isVariable = isOn),
               ),
+              if (_asksAmount) ..._toCheck(context, currency),
               FormTitle(texts.seriesWhen),
               Chips(
                 children: [
@@ -728,6 +754,38 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
     );
   }
 
+  /// What counts until the amount is told (`OBL-009`).
+  List<Widget> _toCheck(BuildContext context, Currency currency) {
+    final texts = context.texts;
+    final title = _isIncome ? texts.seriesLowest : texts.seriesHighest;
+    final careful = _carefulIn(currency);
+    return [
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        title: Text(texts.seriesEstimate),
+        subtitle: Text(texts.seriesEstimateHelp),
+        value: _isEstimateCounted,
+        onChanged: (isOn) => touch(() => _isEstimateCounted = isOn),
+      ),
+      _Line(
+        title: title,
+        value: careful == null
+            ? texts.seriesOptional
+            : context.money(careful, isTyped: !_careful.isKept),
+        onTap: () async {
+          final typed = await askAmount(
+            context,
+            title: title,
+            currency: currency,
+            start: _careful,
+          );
+          if (typed != null) touch(() => _careful = typed);
+        },
+      ),
+      Text(texts.seriesCarefulHelp),
+    ];
+  }
+
   List<Widget> _reminder(AppLocalizations texts) => [
     SwitchListTile(
       contentPadding: EdgeInsets.zero,
@@ -782,6 +840,8 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
   void _pickKind(SeriesKind kind) {
     final wasIncome = _isIncome;
     _kind = kind;
+    // The least of one is no most of the other.
+    if (wasIncome != _isIncome) _careful = const TypedAmount();
     // A category of what goes out is none of what comes in.
     if (wasIncome != _isIncome) _categoryId = null;
   }

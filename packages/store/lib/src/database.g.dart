@@ -17498,6 +17498,31 @@ class $SeriesTableTable extends SeriesTable
     ),
     defaultValue: const Constant(true),
   );
+  static const VerificationMeta _isEstimateCountedMeta = const VerificationMeta(
+    'isEstimateCounted',
+  );
+  @override
+  late final GeneratedColumn<bool> isEstimateCounted = GeneratedColumn<bool>(
+    'is_estimate_counted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_estimate_counted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<Day?, String> askedFrom =
+      GeneratedColumn<String>(
+        'asked_from',
+        aliasedName,
+        true,
+        check: () => isDay(askedFrom),
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<Day?>($SeriesTableTable.$converteraskedFromn);
   @override
   List<GeneratedColumn> get $columns => [
     householdId,
@@ -17516,6 +17541,8 @@ class $SeriesTableTable extends SeriesTable
     isReminderOn,
     reminderLeadDays,
     isIncomeGuaranteed,
+    isEstimateCounted,
+    askedFrom,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -17598,6 +17625,15 @@ class $SeriesTableTable extends SeriesTable
         isIncomeGuaranteed.isAcceptableOrUnknown(
           data['is_income_guaranteed']!,
           _isIncomeGuaranteedMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_estimate_counted')) {
+      context.handle(
+        _isEstimateCountedMeta,
+        isEstimateCounted.isAcceptableOrUnknown(
+          data['is_estimate_counted']!,
+          _isEstimateCountedMeta,
         ),
       );
     }
@@ -17688,6 +17724,16 @@ class $SeriesTableTable extends SeriesTable
         DriftSqlType.bool,
         data['${effectivePrefix}is_income_guaranteed'],
       )!,
+      isEstimateCounted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_estimate_counted'],
+      )!,
+      askedFrom: $SeriesTableTable.$converteraskedFromn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}asked_from'],
+        ),
+      ),
     );
   }
 
@@ -17718,6 +17764,9 @@ class $SeriesTableTable extends SeriesTable
   static TypeConverter<Day, String> $converterendedOn = const DayConverter();
   static TypeConverter<Day?, String?> $converterendedOnn =
       NullAwareTypeConverter.wrap($converterendedOn);
+  static TypeConverter<Day, String> $converteraskedFrom = const DayConverter();
+  static TypeConverter<Day?, String?> $converteraskedFromn =
+      NullAwareTypeConverter.wrap($converteraskedFrom);
   @override
   bool get isStrict => true;
 }
@@ -17747,6 +17796,14 @@ class SeriesRow extends DataClass implements Insertable<SeriesRow> {
   /// Whether the user counts on an income. The default is for the ledgers that
   /// did not ask.
   final bool isIncomeGuaranteed;
+
+  /// Whether the balance counts the usual amount from its day on, until the
+  /// user tells the real one (`ENG-035`).
+  final bool isEstimateCounted;
+
+  /// No amount is asked for before this day. Null when it is not known: then
+  /// none is.
+  final Day? askedFrom;
   const SeriesRow({
     required this.householdId,
     required this.id,
@@ -17764,6 +17821,8 @@ class SeriesRow extends DataClass implements Insertable<SeriesRow> {
     required this.isReminderOn,
     required this.reminderLeadDays,
     required this.isIncomeGuaranteed,
+    required this.isEstimateCounted,
+    this.askedFrom,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -17818,6 +17877,12 @@ class SeriesRow extends DataClass implements Insertable<SeriesRow> {
     map['is_reminder_on'] = Variable<bool>(isReminderOn);
     map['reminder_lead_days'] = Variable<int>(reminderLeadDays);
     map['is_income_guaranteed'] = Variable<bool>(isIncomeGuaranteed);
+    map['is_estimate_counted'] = Variable<bool>(isEstimateCounted);
+    if (!nullToAbsent || askedFrom != null) {
+      map['asked_from'] = Variable<String>(
+        $SeriesTableTable.$converteraskedFromn.toSql(askedFrom),
+      );
+    }
     return map;
   }
 
@@ -17851,6 +17916,10 @@ class SeriesRow extends DataClass implements Insertable<SeriesRow> {
       isReminderOn: Value(isReminderOn),
       reminderLeadDays: Value(reminderLeadDays),
       isIncomeGuaranteed: Value(isIncomeGuaranteed),
+      isEstimateCounted: Value(isEstimateCounted),
+      askedFrom: askedFrom == null && nullToAbsent
+          ? const Value.absent()
+          : Value(askedFrom),
     );
   }
 
@@ -17876,6 +17945,8 @@ class SeriesRow extends DataClass implements Insertable<SeriesRow> {
       isReminderOn: serializer.fromJson<bool>(json['isReminderOn']),
       reminderLeadDays: serializer.fromJson<int>(json['reminderLeadDays']),
       isIncomeGuaranteed: serializer.fromJson<bool>(json['isIncomeGuaranteed']),
+      isEstimateCounted: serializer.fromJson<bool>(json['isEstimateCounted']),
+      askedFrom: serializer.fromJson<Day?>(json['askedFrom']),
     );
   }
   @override
@@ -17898,6 +17969,8 @@ class SeriesRow extends DataClass implements Insertable<SeriesRow> {
       'isReminderOn': serializer.toJson<bool>(isReminderOn),
       'reminderLeadDays': serializer.toJson<int>(reminderLeadDays),
       'isIncomeGuaranteed': serializer.toJson<bool>(isIncomeGuaranteed),
+      'isEstimateCounted': serializer.toJson<bool>(isEstimateCounted),
+      'askedFrom': serializer.toJson<Day?>(askedFrom),
     };
   }
 
@@ -17918,6 +17991,8 @@ class SeriesRow extends DataClass implements Insertable<SeriesRow> {
     bool? isReminderOn,
     int? reminderLeadDays,
     bool? isIncomeGuaranteed,
+    bool? isEstimateCounted,
+    Value<Day?> askedFrom = const Value.absent(),
   }) => SeriesRow(
     householdId: householdId ?? this.householdId,
     id: id ?? this.id,
@@ -17939,6 +18014,8 @@ class SeriesRow extends DataClass implements Insertable<SeriesRow> {
     isReminderOn: isReminderOn ?? this.isReminderOn,
     reminderLeadDays: reminderLeadDays ?? this.reminderLeadDays,
     isIncomeGuaranteed: isIncomeGuaranteed ?? this.isIncomeGuaranteed,
+    isEstimateCounted: isEstimateCounted ?? this.isEstimateCounted,
+    askedFrom: askedFrom.present ? askedFrom.value : this.askedFrom,
   );
   SeriesRow copyWithCompanion(SeriesTableCompanion data) {
     return SeriesRow(
@@ -17974,6 +18051,10 @@ class SeriesRow extends DataClass implements Insertable<SeriesRow> {
       isIncomeGuaranteed: data.isIncomeGuaranteed.present
           ? data.isIncomeGuaranteed.value
           : this.isIncomeGuaranteed,
+      isEstimateCounted: data.isEstimateCounted.present
+          ? data.isEstimateCounted.value
+          : this.isEstimateCounted,
+      askedFrom: data.askedFrom.present ? data.askedFrom.value : this.askedFrom,
     );
   }
 
@@ -17995,7 +18076,9 @@ class SeriesRow extends DataClass implements Insertable<SeriesRow> {
           ..write('endedOn: $endedOn, ')
           ..write('isReminderOn: $isReminderOn, ')
           ..write('reminderLeadDays: $reminderLeadDays, ')
-          ..write('isIncomeGuaranteed: $isIncomeGuaranteed')
+          ..write('isIncomeGuaranteed: $isIncomeGuaranteed, ')
+          ..write('isEstimateCounted: $isEstimateCounted, ')
+          ..write('askedFrom: $askedFrom')
           ..write(')'))
         .toString();
   }
@@ -18018,6 +18101,8 @@ class SeriesRow extends DataClass implements Insertable<SeriesRow> {
     isReminderOn,
     reminderLeadDays,
     isIncomeGuaranteed,
+    isEstimateCounted,
+    askedFrom,
   );
   @override
   bool operator ==(Object other) =>
@@ -18038,7 +18123,9 @@ class SeriesRow extends DataClass implements Insertable<SeriesRow> {
           other.endedOn == this.endedOn &&
           other.isReminderOn == this.isReminderOn &&
           other.reminderLeadDays == this.reminderLeadDays &&
-          other.isIncomeGuaranteed == this.isIncomeGuaranteed);
+          other.isIncomeGuaranteed == this.isIncomeGuaranteed &&
+          other.isEstimateCounted == this.isEstimateCounted &&
+          other.askedFrom == this.askedFrom);
 }
 
 class SeriesTableCompanion extends UpdateCompanion<SeriesRow> {
@@ -18058,6 +18145,8 @@ class SeriesTableCompanion extends UpdateCompanion<SeriesRow> {
   final Value<bool> isReminderOn;
   final Value<int> reminderLeadDays;
   final Value<bool> isIncomeGuaranteed;
+  final Value<bool> isEstimateCounted;
+  final Value<Day?> askedFrom;
   final Value<int> rowid;
   const SeriesTableCompanion({
     this.householdId = const Value.absent(),
@@ -18076,6 +18165,8 @@ class SeriesTableCompanion extends UpdateCompanion<SeriesRow> {
     this.isReminderOn = const Value.absent(),
     this.reminderLeadDays = const Value.absent(),
     this.isIncomeGuaranteed = const Value.absent(),
+    this.isEstimateCounted = const Value.absent(),
+    this.askedFrom = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   SeriesTableCompanion.insert({
@@ -18095,6 +18186,8 @@ class SeriesTableCompanion extends UpdateCompanion<SeriesRow> {
     this.isReminderOn = const Value.absent(),
     this.reminderLeadDays = const Value.absent(),
     this.isIncomeGuaranteed = const Value.absent(),
+    this.isEstimateCounted = const Value.absent(),
+    this.askedFrom = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : householdId = Value(householdId),
        id = Value(id),
@@ -18119,6 +18212,8 @@ class SeriesTableCompanion extends UpdateCompanion<SeriesRow> {
     Expression<bool>? isReminderOn,
     Expression<int>? reminderLeadDays,
     Expression<bool>? isIncomeGuaranteed,
+    Expression<bool>? isEstimateCounted,
+    Expression<String>? askedFrom,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -18139,6 +18234,8 @@ class SeriesTableCompanion extends UpdateCompanion<SeriesRow> {
       if (reminderLeadDays != null) 'reminder_lead_days': reminderLeadDays,
       if (isIncomeGuaranteed != null)
         'is_income_guaranteed': isIncomeGuaranteed,
+      if (isEstimateCounted != null) 'is_estimate_counted': isEstimateCounted,
+      if (askedFrom != null) 'asked_from': askedFrom,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -18160,6 +18257,8 @@ class SeriesTableCompanion extends UpdateCompanion<SeriesRow> {
     Value<bool>? isReminderOn,
     Value<int>? reminderLeadDays,
     Value<bool>? isIncomeGuaranteed,
+    Value<bool>? isEstimateCounted,
+    Value<Day?>? askedFrom,
     Value<int>? rowid,
   }) {
     return SeriesTableCompanion(
@@ -18179,6 +18278,8 @@ class SeriesTableCompanion extends UpdateCompanion<SeriesRow> {
       isReminderOn: isReminderOn ?? this.isReminderOn,
       reminderLeadDays: reminderLeadDays ?? this.reminderLeadDays,
       isIncomeGuaranteed: isIncomeGuaranteed ?? this.isIncomeGuaranteed,
+      isEstimateCounted: isEstimateCounted ?? this.isEstimateCounted,
+      askedFrom: askedFrom ?? this.askedFrom,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -18250,6 +18351,14 @@ class SeriesTableCompanion extends UpdateCompanion<SeriesRow> {
     if (isIncomeGuaranteed.present) {
       map['is_income_guaranteed'] = Variable<bool>(isIncomeGuaranteed.value);
     }
+    if (isEstimateCounted.present) {
+      map['is_estimate_counted'] = Variable<bool>(isEstimateCounted.value);
+    }
+    if (askedFrom.present) {
+      map['asked_from'] = Variable<String>(
+        $SeriesTableTable.$converteraskedFromn.toSql(askedFrom.value),
+      );
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -18275,6 +18384,8 @@ class SeriesTableCompanion extends UpdateCompanion<SeriesRow> {
           ..write('isReminderOn: $isReminderOn, ')
           ..write('reminderLeadDays: $reminderLeadDays, ')
           ..write('isIncomeGuaranteed: $isIncomeGuaranteed, ')
+          ..write('isEstimateCounted: $isEstimateCounted, ')
+          ..write('askedFrom: $askedFrom, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -20994,6 +21105,18 @@ class $SeriesTermsTableTable extends SeriesTermsTable
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _carefulMinorMeta = const VerificationMeta(
+    'carefulMinor',
+  );
+  @override
+  late final GeneratedColumn<int> carefulMinor = GeneratedColumn<int>(
+    'careful_minor',
+    aliasedName,
+    true,
+    check: () => ComparableExpr(carefulMinor).isBiggerThanValue(0),
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     householdId,
@@ -21015,6 +21138,7 @@ class $SeriesTermsTableTable extends SeriesTermsTable
     amountToleranceBp,
     trialEndsOn,
     trialAmountMinor,
+    carefulMinor,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -21147,6 +21271,15 @@ class $SeriesTermsTableTable extends SeriesTermsTable
         ),
       );
     }
+    if (data.containsKey('careful_minor')) {
+      context.handle(
+        _carefulMinorMeta,
+        carefulMinor.isAcceptableOrUnknown(
+          data['careful_minor']!,
+          _carefulMinorMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -21248,6 +21381,10 @@ class $SeriesTermsTableTable extends SeriesTermsTable
         DriftSqlType.int,
         data['${effectivePrefix}trial_amount_minor'],
       ),
+      carefulMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}careful_minor'],
+      ),
     );
   }
 
@@ -21297,6 +21434,10 @@ class SeriesTermsRow extends DataClass implements Insertable<SeriesTermsRow> {
   /// The two go together: until when, and at which price.
   final Day? trialEndsOn;
   final int? trialAmountMinor;
+
+  /// The least that an income can be, or the most of a bill. Only of an amount
+  /// that varies.
+  final int? carefulMinor;
   const SeriesTermsRow({
     required this.householdId,
     required this.id,
@@ -21317,6 +21458,7 @@ class SeriesTermsRow extends DataClass implements Insertable<SeriesTermsRow> {
     required this.amountToleranceBp,
     this.trialEndsOn,
     this.trialAmountMinor,
+    this.carefulMinor,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -21370,6 +21512,9 @@ class SeriesTermsRow extends DataClass implements Insertable<SeriesTermsRow> {
     if (!nullToAbsent || trialAmountMinor != null) {
       map['trial_amount_minor'] = Variable<int>(trialAmountMinor);
     }
+    if (!nullToAbsent || carefulMinor != null) {
+      map['careful_minor'] = Variable<int>(carefulMinor);
+    }
     return map;
   }
 
@@ -21404,6 +21549,9 @@ class SeriesTermsRow extends DataClass implements Insertable<SeriesTermsRow> {
       trialAmountMinor: trialAmountMinor == null && nullToAbsent
           ? const Value.absent()
           : Value(trialAmountMinor),
+      carefulMinor: carefulMinor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(carefulMinor),
     );
   }
 
@@ -21434,6 +21582,7 @@ class SeriesTermsRow extends DataClass implements Insertable<SeriesTermsRow> {
       amountToleranceBp: serializer.fromJson<int>(json['amountToleranceBp']),
       trialEndsOn: serializer.fromJson<Day?>(json['trialEndsOn']),
       trialAmountMinor: serializer.fromJson<int?>(json['trialAmountMinor']),
+      carefulMinor: serializer.fromJson<int?>(json['carefulMinor']),
     );
   }
   @override
@@ -21461,6 +21610,7 @@ class SeriesTermsRow extends DataClass implements Insertable<SeriesTermsRow> {
       'amountToleranceBp': serializer.toJson<int>(amountToleranceBp),
       'trialEndsOn': serializer.toJson<Day?>(trialEndsOn),
       'trialAmountMinor': serializer.toJson<int?>(trialAmountMinor),
+      'carefulMinor': serializer.toJson<int?>(carefulMinor),
     };
   }
 
@@ -21484,6 +21634,7 @@ class SeriesTermsRow extends DataClass implements Insertable<SeriesTermsRow> {
     int? amountToleranceBp,
     Value<Day?> trialEndsOn = const Value.absent(),
     Value<int?> trialAmountMinor = const Value.absent(),
+    Value<int?> carefulMinor = const Value.absent(),
   }) => SeriesTermsRow(
     householdId: householdId ?? this.householdId,
     id: id ?? this.id,
@@ -21507,6 +21658,7 @@ class SeriesTermsRow extends DataClass implements Insertable<SeriesTermsRow> {
     trialAmountMinor: trialAmountMinor.present
         ? trialAmountMinor.value
         : this.trialAmountMinor,
+    carefulMinor: carefulMinor.present ? carefulMinor.value : this.carefulMinor,
   );
   SeriesTermsRow copyWithCompanion(SeriesTermsTableCompanion data) {
     return SeriesTermsRow(
@@ -21551,6 +21703,9 @@ class SeriesTermsRow extends DataClass implements Insertable<SeriesTermsRow> {
       trialAmountMinor: data.trialAmountMinor.present
           ? data.trialAmountMinor.value
           : this.trialAmountMinor,
+      carefulMinor: data.carefulMinor.present
+          ? data.carefulMinor.value
+          : this.carefulMinor,
     );
   }
 
@@ -21575,7 +21730,8 @@ class SeriesTermsRow extends DataClass implements Insertable<SeriesTermsRow> {
           ..write('isAmountVariable: $isAmountVariable, ')
           ..write('amountToleranceBp: $amountToleranceBp, ')
           ..write('trialEndsOn: $trialEndsOn, ')
-          ..write('trialAmountMinor: $trialAmountMinor')
+          ..write('trialAmountMinor: $trialAmountMinor, ')
+          ..write('carefulMinor: $carefulMinor')
           ..write(')'))
         .toString();
   }
@@ -21601,6 +21757,7 @@ class SeriesTermsRow extends DataClass implements Insertable<SeriesTermsRow> {
     amountToleranceBp,
     trialEndsOn,
     trialAmountMinor,
+    carefulMinor,
   );
   @override
   bool operator ==(Object other) =>
@@ -21624,7 +21781,8 @@ class SeriesTermsRow extends DataClass implements Insertable<SeriesTermsRow> {
           other.isAmountVariable == this.isAmountVariable &&
           other.amountToleranceBp == this.amountToleranceBp &&
           other.trialEndsOn == this.trialEndsOn &&
-          other.trialAmountMinor == this.trialAmountMinor);
+          other.trialAmountMinor == this.trialAmountMinor &&
+          other.carefulMinor == this.carefulMinor);
 }
 
 class SeriesTermsTableCompanion extends UpdateCompanion<SeriesTermsRow> {
@@ -21647,6 +21805,7 @@ class SeriesTermsTableCompanion extends UpdateCompanion<SeriesTermsRow> {
   final Value<int> amountToleranceBp;
   final Value<Day?> trialEndsOn;
   final Value<int?> trialAmountMinor;
+  final Value<int?> carefulMinor;
   final Value<int> rowid;
   const SeriesTermsTableCompanion({
     this.householdId = const Value.absent(),
@@ -21668,6 +21827,7 @@ class SeriesTermsTableCompanion extends UpdateCompanion<SeriesTermsRow> {
     this.amountToleranceBp = const Value.absent(),
     this.trialEndsOn = const Value.absent(),
     this.trialAmountMinor = const Value.absent(),
+    this.carefulMinor = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   SeriesTermsTableCompanion.insert({
@@ -21690,6 +21850,7 @@ class SeriesTermsTableCompanion extends UpdateCompanion<SeriesTermsRow> {
     required int amountToleranceBp,
     this.trialEndsOn = const Value.absent(),
     this.trialAmountMinor = const Value.absent(),
+    this.carefulMinor = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : householdId = Value(householdId),
        id = Value(id),
@@ -21725,6 +21886,7 @@ class SeriesTermsTableCompanion extends UpdateCompanion<SeriesTermsRow> {
     Expression<int>? amountToleranceBp,
     Expression<String>? trialEndsOn,
     Expression<int>? trialAmountMinor,
+    Expression<int>? carefulMinor,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -21748,6 +21910,7 @@ class SeriesTermsTableCompanion extends UpdateCompanion<SeriesTermsRow> {
       if (amountToleranceBp != null) 'amount_tolerance_bp': amountToleranceBp,
       if (trialEndsOn != null) 'trial_ends_on': trialEndsOn,
       if (trialAmountMinor != null) 'trial_amount_minor': trialAmountMinor,
+      if (carefulMinor != null) 'careful_minor': carefulMinor,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -21772,6 +21935,7 @@ class SeriesTermsTableCompanion extends UpdateCompanion<SeriesTermsRow> {
     Value<int>? amountToleranceBp,
     Value<Day?>? trialEndsOn,
     Value<int?>? trialAmountMinor,
+    Value<int?>? carefulMinor,
     Value<int>? rowid,
   }) {
     return SeriesTermsTableCompanion(
@@ -21795,6 +21959,7 @@ class SeriesTermsTableCompanion extends UpdateCompanion<SeriesTermsRow> {
       amountToleranceBp: amountToleranceBp ?? this.amountToleranceBp,
       trialEndsOn: trialEndsOn ?? this.trialEndsOn,
       trialAmountMinor: trialAmountMinor ?? this.trialAmountMinor,
+      carefulMinor: carefulMinor ?? this.carefulMinor,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -21875,6 +22040,9 @@ class SeriesTermsTableCompanion extends UpdateCompanion<SeriesTermsRow> {
     if (trialAmountMinor.present) {
       map['trial_amount_minor'] = Variable<int>(trialAmountMinor.value);
     }
+    if (carefulMinor.present) {
+      map['careful_minor'] = Variable<int>(carefulMinor.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -21903,6 +22071,7 @@ class SeriesTermsTableCompanion extends UpdateCompanion<SeriesTermsRow> {
           ..write('amountToleranceBp: $amountToleranceBp, ')
           ..write('trialEndsOn: $trialEndsOn, ')
           ..write('trialAmountMinor: $trialAmountMinor, ')
+          ..write('carefulMinor: $carefulMinor, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();

@@ -546,6 +546,20 @@ exists, and a statement of how it is proved afterwards.
 - **Drill-down:** The rated purchases.
 - **Guardrails:** GRD-001, GRD-004, GRD-006, GRD-008, GRD-013
 
+### SUG-014 — A usual amount that is no longer usual
+- **Phase:** MVP-1
+- **Basis:** charge currency
+- **Data:** `SeriesTerms`, `Transaction`
+- **Trigger:** `ENG-035` rule 6, on a bill, a subscription or an income.
+- **Text:** "{series}: the last {n} were about {new_amount}, and you count on {old_amount}."
+- **Action:** "Count on {new_amount}" (`accept_price`).
+- **Impact:** None claimed: it is a better guess, not a saving.
+- **Proof:** None.
+- **Min data:** 3 checked amounts since the price was agreed.
+- **Cold start:** Absent.
+- **Drill-down:** The payments it was read from.
+- **Guardrails:** GRD-001, GRD-005, GRD-006
+
 ## 5. Question patterns
 
 Parsing and running are `ENG-022`. Every answer shows the interpreted question as chips and opens its rows.

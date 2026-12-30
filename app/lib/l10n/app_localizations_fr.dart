@@ -5108,4 +5108,152 @@ class AppLocalizationsFr extends AppLocalizations {
   String reminderExpiresAmount(String amount, String day) {
     return 'Dernier jour pour utiliser $amount : $day.';
   }
+
+  @override
+  String get toCheckTitle => 'À vérifier';
+
+  @override
+  String toCheckCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count montants à vérifier',
+      one: '$count montant à vérifier',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String toCheckWithout(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Sans $count montants à vérifier',
+      one: 'Sans $count montant à vérifier',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String checkRight(String amount) {
+    return 'C’est bien $amount';
+  }
+
+  @override
+  String get checkReal => 'Donner le montant exact';
+
+  @override
+  String get checkNotReceived => 'Pas encore reçu';
+
+  @override
+  String get checkNotPaid => 'Pas encore payé';
+
+  @override
+  String get checkAgain => 'La question revient demain';
+
+  @override
+  String get checkOther => 'C’est une autre opération';
+
+  @override
+  String get checkMaybe => 'Est-ce cette opération ?';
+
+  @override
+  String get checkYes => 'Oui, c’est elle';
+
+  @override
+  String get checkNo => 'Non, c’est autre chose';
+
+  @override
+  String reminderCheck(String day) {
+    return 'Prévu le $day. Quel est le montant ?';
+  }
+
+  @override
+  String reminderCheckAmount(String day, String amount) {
+    return 'Prévu le $day, environ $amount. Quel est le montant ?';
+  }
+
+  @override
+  String get reminderAmount => 'Donner le montant';
+
+  @override
+  String get reminderKindCheck => 'Montants à vérifier';
+
+  @override
+  String get reminderKindCheckNote =>
+      'Le jour prévu, quand le montant change à chaque fois';
+
+  @override
+  String get seriesUsualAmount => 'Montant habituel';
+
+  @override
+  String get seriesEstimate => 'Compter ce montant dès sa date';
+
+  @override
+  String get seriesEstimateHelp =>
+      'Il est dans le solde, à vérifier, jusqu’à votre réponse. Sinon, rien ne compte avant elle.';
+
+  @override
+  String get seriesLowest => 'Montant le plus bas';
+
+  @override
+  String get seriesHighest => 'Montant le plus haut';
+
+  @override
+  String get seriesOptional => 'Facultatif';
+
+  @override
+  String get seriesCarefulHelp =>
+      'Ce qui peut être dépensé compte celui-ci tant que le montant n’est pas vérifié.';
+
+  @override
+  String get seriesGapLowest => 'Le plus bas est sous le montant habituel';
+
+  @override
+  String get seriesGapHighest => 'Le plus haut dépasse le montant habituel';
+
+  @override
+  String get usualTitle => 'Un montant habituel plus juste';
+
+  @override
+  String usualSaid(int count, String now, String before) {
+    return 'Les $count derniers montants sont autour de $now. Vous comptez sur $before.';
+  }
+
+  @override
+  String usualKeep(String amount) {
+    return 'Compter sur $amount';
+  }
+
+  @override
+  String get usualKept => 'Montant habituel changé';
+
+  @override
+  String usualWhy(int count) {
+    return 'C’est le montant du milieu des $count derniers. L’application le dit à partir de trois, quand il s’éloigne d’au moins 3 % de celui sur lequel vous comptez.';
+  }
+
+  @override
+  String get safeAdded => 'Ajouté, à vérifier';
+
+  @override
+  String get countedLowest => 'compté au plus bas';
+
+  @override
+  String get countedHighest => 'compté au plus haut';
+
+  @override
+  String get insightsUsual => 'Montants habituels à revoir';
+
+  @override
+  String get insightsUsualHelp =>
+      'Un salaire ou une facture qui s’éloigne du montant habituel';
+
+  @override
+  String get toCheckInside => 'à vérifier';
+
+  @override
+  String pocketApart(String amount) {
+    return 'À part : $amount utilisables à certains endroits';
+  }
 }

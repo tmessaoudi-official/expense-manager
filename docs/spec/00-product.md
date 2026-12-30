@@ -375,3 +375,14 @@ it) or **Open** (needs a ruling; the spec says what it assumes meanwhile).
   of what can be spent and shown on a line of its own, and what is bought with it counts in the budgets and in the month.
   Each amount received can have one last day of use: the oldest is used first, and the user is told a month and a week
   before, never once that money is used.
+
+### DCN-037 — Amounts that are to be checked
+- **Status:** Ruled
+- **Ruling:** 2026-12-30. A salary or an electricity bill comes on a known day with an amount that nobody knows before. From
+  that day the usual amount counts in the balance of its account by itself, marked "to check", and the app asks the user for
+  the real one. The phone sees no bank: it asks on the day that was expected, never when the money lands. A switch on each
+  bill or income, on by default, turns the counting off; then the app only asks. "Not arrived" takes the amount out and asks
+  again the next day. An amount that is not checked is never shown as sure: the balance says how many there are, and what
+  can be spent counts the least that an income can be and the most that a bill can be. It becomes an entry when the user
+  answers: until then no report and no budget holds it, and an entry that settles the same date takes its place by itself,
+  so that nothing is counted twice. After three real amounts the app proposes a better usual one, and the user decides.

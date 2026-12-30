@@ -68,6 +68,7 @@ const SeriesFacts _bill = (
   isReminderOn: true,
   leadDays: 3,
   isCountedOn: true,
+  isEstimateCounted: true,
 );
 
 SeriesFacts _of(SeriesKind kind) => (
@@ -81,6 +82,7 @@ SeriesFacts _of(SeriesKind kind) => (
   isReminderOn: true,
   leadDays: 3,
   isCountedOn: true,
+  isEstimateCounted: true,
 );
 
 Agreed _agreed(
@@ -100,6 +102,7 @@ Agreed _agreed(
   toAccountId: to,
   payee: to == null ? payee : null,
   isAmountVariable: isAmountVariable,
+  careful: null,
   isChargeUnknown: false,
   trial: trial,
 );
@@ -221,6 +224,7 @@ void main() {
           toAccountId: _savings,
           payee: 'Énergie',
           isAmountVariable: false,
+          careful: null,
           isChargeUnknown: false,
           trial: null,
         ),
@@ -488,6 +492,7 @@ void main() {
           isReminderOn: true,
           leadDays: 3,
           isCountedOn: true,
+          isEstimateCounted: true,
         ),
       );
       final undo = await _store.series.pay(
@@ -921,6 +926,7 @@ void main() {
         isReminderOn: true,
         leadDays: 3,
         isCountedOn: true,
+        isEstimateCounted: true,
       ),
     );
     expect((await _one(id)).cancelBefore, Day(2027, 8, 2));
@@ -953,6 +959,7 @@ void main() {
         isReminderOn: true,
         leadDays: 3,
         isCountedOn: true,
+        isEstimateCounted: true,
       ),
     );
     final payees = {

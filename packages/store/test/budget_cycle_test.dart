@@ -540,6 +540,7 @@ void main() {
       toAccountId: null,
       payee: 'Atelier',
       isAmountVariable: false,
+      careful: null,
       isChargeUnknown: false,
       trial: null,
     );
@@ -555,6 +556,7 @@ void main() {
       isReminderOn: true,
       leadDays: 3,
       isCountedOn: true,
+      isEstimateCounted: true,
     );
 
     Future<String> income(String first, {Recurrence? every}) async =>
@@ -1065,6 +1067,7 @@ Future<String> _income(Day first, Recurrence recurrence) async =>
         isReminderOn: true,
         leadDays: 3,
         isCountedOn: true,
+        isEstimateCounted: true,
       ),
       (
         first: first,
@@ -1074,6 +1077,7 @@ Future<String> _income(Day first, Recurrence recurrence) async =>
         toAccountId: null,
         payee: 'Atelier',
         isAmountVariable: false,
+        careful: null,
         isChargeUnknown: false,
         trial: null,
       ),

@@ -64,8 +64,8 @@ sealed class YearEnd {
         // What is late is still to be paid.
         bills += amount;
       } else if (amount != null &&
-          one.kind == .sureIncome &&
-          one.day >= today) {
+          (one.kind == .toCheck ||
+              one.kind == .sureIncome && one.day >= today && !one.isLate)) {
         income += amount;
       } else {
         notCounted.add(one);

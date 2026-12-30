@@ -270,17 +270,25 @@ const EntryList recentEntries = (limit: 200, accountId: null);
 /// An error of the ledger is not a hiccup of the network: it is shown.
 Duration? _never(int _, Object _) => null;
 
-/// What the balances of the pockets are made from (`ENG-001`).
-Iterable<AccountState> statesOf(Iterable<AccountBalance> accounts) =>
-    accounts.map(
-      (held) => AccountState(
-        balance: held.balance,
-        type: held.account.type,
-        convertibility: held.account.convertibility,
-        isOnBudget: held.account.isOnBudget,
-        isArchived: held.account.isArchived,
-      ),
-    );
+/// What the balances of the pockets are made from (`ENG-001`), each one as
+/// [balanceOf] gives it.
+Iterable<AccountState> statesOf(
+  Iterable<AccountBalance> accounts, {
+  Money Function(AccountBalance held)? balanceOf,
+}) => accounts.map(
+  (held) => AccountState(
+    balance: balanceOf?.call(held) ?? held.balance,
+    type: held.account.type,
+    convertibility: held.account.convertibility,
+    isOnBudget: held.account.isOnBudget,
+    isArchived: held.account.isArchived,
+    isApart: held.account.limits != null,
+  ),
+);
+
+/// Those whose money is in the total of its currency (`ENG-001` rule 2).
+Iterable<AccountBalance> inTotal(Iterable<AccountBalance> accounts) => accounts
+    .where((held) => held.account.isOnBudget || held.account.limits == null);
 
 /// Saves an account. The first one also makes the household, with the currency
 /// of this account as the home currency, until the first run asks (`SET-001`).

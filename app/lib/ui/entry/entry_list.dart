@@ -120,24 +120,20 @@ class _EntryListViewState extends ConsumerState<EntryListView> {
       // Still a list: the field being typed in keeps its place.
       if (_answered == widget.filter) rows.add(widget.whenNoneFound!);
     } else if (entries.isEmpty) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Nothing to look for in an empty ledger.
-          if (widget.accountId != null) ?widget.header,
-          Expanded(
-            child: Message(
-              sentence: texts.transactionsEmpty,
-              actions: [
-                FilledButton(
-                  onPressed: () => addEntry(context),
-                  child: Text(texts.transactionsEmptyAction),
-                ),
-              ],
-            ),
+      final nothing = Message(
+        sentence: texts.transactionsEmpty,
+        actions: [
+          FilledButton(
+            onPressed: () => addEntry(context),
+            child: Text(texts.transactionsEmptyAction),
           ),
         ],
       );
+      // Nothing to look for in an empty ledger. What is said of an account can
+      // be longer than the screen.
+      return widget.accountId == null
+          ? nothing
+          : ListView(children: [?widget.header, nothing]);
     }
     return ListView.builder(
       padding: const EdgeInsets.only(bottom: 24),

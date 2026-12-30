@@ -7422,5 +7422,223 @@
         "example": "mercredi 30 juin"
       }
     }
+  },
+  "toCheckTitle": "À vérifier",
+  "@toCheckTitle": {
+    "description": "Over the amounts that are asked for, and of a date whose amount is."
+  },
+  "toCheckCount": "{count, plural, one{{count} montant à vérifier} other{{count} montants à vérifier}}",
+  "@toCheckCount": {
+    "description": "Beside a balance: how many amounts of it are guesses until the user answers.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "toCheckWithout": "{count, plural, one{Sans {count} montant à vérifier} other{Sans {count} montants à vérifier}}",
+  "@toCheckWithout": {
+    "description": "Beside a balance that holds entries only: how many amounts that are asked for are not in it.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "checkRight": "C’est bien {amount}",
+  "@checkRight": {
+    "description": "An answer: the usual amount is the real one.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "2 400,00 €"
+      }
+    }
+  },
+  "checkReal": "Donner le montant exact",
+  "@checkReal": {
+    "description": "An answer: the real amount is typed next."
+  },
+  "checkNotReceived": "Pas encore reçu",
+  "@checkNotReceived": {
+    "description": "An answer, about an income. The question comes back the next day."
+  },
+  "checkNotPaid": "Pas encore payé",
+  "@checkNotPaid": {
+    "description": "An answer, about a bill. The question comes back the next day."
+  },
+  "checkAgain": "La question revient demain",
+  "@checkAgain": {
+    "description": "Said after “Not received yet” or “Not paid yet”, with an undo."
+  },
+  "checkOther": "C’est une autre opération",
+  "@checkOther": {
+    "description": "An answer: the money is in an entry that is there already. It is chosen next."
+  },
+  "checkMaybe": "Est-ce cette opération\u202f?",
+  "@checkMaybe": {
+    "description": "Over an entry that may be the salary or the bill that is expected."
+  },
+  "checkYes": "Oui, c’est elle",
+  "@checkYes": {
+    "description": "The entry is the salary or the bill that is expected."
+  },
+  "checkNo": "Non, c’est autre chose",
+  "@checkNo": {
+    "description": "The entry is not the salary or the bill that is expected."
+  },
+  "reminderCheck": "Prévu le {day}. Quel est le montant\u202f?",
+  "@reminderCheck": {
+    "description": "In a notification.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "lundi 28 janvier"
+      }
+    }
+  },
+  "reminderCheckAmount": "Prévu le {day}, environ {amount}. Quel est le montant\u202f?",
+  "@reminderCheckAmount": {
+    "description": "In a notification, when it may show amounts.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "lundi 28 janvier"
+      },
+      "amount": {
+        "type": "String",
+        "example": "2 400,00 €"
+      }
+    }
+  },
+  "reminderAmount": "Donner le montant",
+  "@reminderAmount": {
+    "description": "A button under a notification. Short."
+  },
+  "reminderKindCheck": "Montants à vérifier",
+  "@reminderKindCheck": {
+    "description": "A switch, among what is announced."
+  },
+  "reminderKindCheckNote": "Le jour prévu, quand le montant change à chaque fois",
+  "@reminderKindCheckNote": {
+    "description": "Under that switch."
+  },
+  "seriesUsualAmount": "Montant habituel",
+  "@seriesUsualAmount": {
+    "description": "A field, when the amount changes each time."
+  },
+  "seriesEstimate": "Compter ce montant dès sa date",
+  "@seriesEstimate": {
+    "description": "A switch, when the amount changes each time."
+  },
+  "seriesEstimateHelp": "Il est dans le solde, à vérifier, jusqu’à votre réponse. Sinon, rien ne compte avant elle.",
+  "@seriesEstimateHelp": {
+    "description": "Under that switch."
+  },
+  "seriesLowest": "Montant le plus bas",
+  "@seriesLowest": {
+    "description": "A field: the least that an income can be."
+  },
+  "seriesHighest": "Montant le plus haut",
+  "@seriesHighest": {
+    "description": "A field: the most that a bill can be."
+  },
+  "seriesOptional": "Facultatif",
+  "@seriesOptional": {
+    "description": "In a field that can stay empty."
+  },
+  "seriesCarefulHelp": "Ce qui peut être dépensé compte celui-ci tant que le montant n’est pas vérifié.",
+  "@seriesCarefulHelp": {
+    "description": "Under the lowest or the highest amount."
+  },
+  "seriesGapLowest": "Le plus bas est sous le montant habituel",
+  "@seriesGapLowest": {
+    "description": "On the button, when the lowest amount is not below the usual one: what to change."
+  },
+  "seriesGapHighest": "Le plus haut dépasse le montant habituel",
+  "@seriesGapHighest": {
+    "description": "On the button, when the highest amount is not above the usual one: what to change."
+  },
+  "usualTitle": "Un montant habituel plus juste",
+  "@usualTitle": {
+    "description": "Over a card that proposes one."
+  },
+  "usualSaid": "Les {count} derniers montants sont autour de {now}. Vous comptez sur {before}.",
+  "@usualSaid": {
+    "description": "What a card says of a bill or an income whose amount changes.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      },
+      "now": {
+        "type": "String",
+        "example": "2 305,00 €"
+      },
+      "before": {
+        "type": "String",
+        "example": "2 400,00 €"
+      }
+    }
+  },
+  "usualKeep": "Compter sur {amount}",
+  "@usualKeep": {
+    "description": "A button of that card.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "2 305,00 €"
+      }
+    }
+  },
+  "usualKept": "Montant habituel changé",
+  "@usualKept": {
+    "description": "Said after that button, with an undo."
+  },
+  "usualWhy": "C’est le montant du milieu des {count} derniers. L’application le dit à partir de trois, quand il s’éloigne d’au moins 3\u00a0% de celui sur lequel vous comptez.",
+  "@usualWhy": {
+    "description": "Why it is proposed.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "safeAdded": "Ajouté, à vérifier",
+  "@safeAdded": {
+    "description": "Over the incomes that the balance counts until their amount is told."
+  },
+  "countedLowest": "compté au plus bas",
+  "@countedLowest": {
+    "description": "Beside an income to check, where its lowest amount is counted."
+  },
+  "countedHighest": "compté au plus haut",
+  "@countedHighest": {
+    "description": "Beside a bill, where its highest amount is counted."
+  },
+  "insightsUsual": "Montants habituels à revoir",
+  "@insightsUsual": {
+    "description": "A switch: whether a closer usual amount is proposed."
+  },
+  "insightsUsualHelp": "Un salaire ou une facture qui s’éloigne du montant habituel",
+  "@insightsUsualHelp": {
+    "description": "Under that switch."
+  },
+  "toCheckInside": "à vérifier",
+  "@toCheckInside": {
+    "description": "After a date, inside a line: the amount is asked for."
+  },
+  "pocketApart": "À part\u00a0: {amount} utilisables à certains endroits",
+  "@pocketApart": {
+    "description": "Under the total of a currency: money of accounts with limits or places, which is not in it.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "52,00 €"
+      }
+    }
   }
 }

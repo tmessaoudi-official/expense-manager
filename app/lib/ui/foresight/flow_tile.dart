@@ -2,6 +2,7 @@ import 'package:engines/engines.dart' hide Series;
 import 'package:expense_manager/ledger/foresight.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/series.dart';
+import 'package:expense_manager/ledger/to_check.dart';
 import 'package:expense_manager/ui/entry/entry_list.dart';
 import 'package:expense_manager/ui/foresight/safe_words.dart';
 import 'package:expense_manager/ui/formats.dart';
@@ -54,6 +55,7 @@ class FlowTile extends ConsumerWidget {
     this.flow, {
     required this.today,
     this.isUnderItsDay = false,
+    this.isCareful = false,
     super.key,
   });
 
@@ -63,6 +65,10 @@ class FlowTile extends ConsumerWidget {
   /// In a list by day, of all that is planned: the day is not told again, and
   /// what is not in the figures is.
   final bool isUnderItsDay;
+
+  /// Where what can be spent is worked out: the most that a bill can be is
+  /// shown, and the least of an income to check.
+  final bool isCareful;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -98,14 +104,21 @@ class FlowTile extends ConsumerWidget {
     if (coming == null) return const SizedBox.shrink();
     final isOut = flow.kind == FlowKind.out;
     // Without a rate, what is known is its price.
-    final amount = flow.amount ?? coming.date.price;
+    final amount =
+        (isCareful ? flow.counted : flow.amount) ?? coming.date.price;
+    final isAsked = coming.of.askedOn(coming.date.day) != null;
     final about = [
       if (!isUnderItsDay || flow.day < today) day,
-      if (flow.day < today) texts.safeLate,
-      if (isUnderItsDay && flow.kind == FlowKind.otherIncome)
+      if (isAsked)
+        texts.toCheckInside
+      else if (flow.day < today)
+        texts.safeLate,
+      if (isCareful && flow.careful != null)
+        if (isOut) texts.countedHighest else texts.countedLowest,
+      if (isUnderItsDay && (flow.kind == FlowKind.otherIncome || flow.isLate))
         texts.horizonNotCounted,
       if (isUnderItsDay && flow.amount == null) texts.horizonNoRate,
-      if (flow.isEstimate && flow.amount != null) texts.estimated,
+      if (flow.isEstimate && flow.amount != null && !isAsked) texts.estimated,
     ];
     return LedgerTile(
       leading: pictureOfSeries(

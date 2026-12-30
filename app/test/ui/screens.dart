@@ -929,6 +929,35 @@ final List<ScreenUnderTest> _ledgerScreens = [
     ('a trial changed', [(series: 'Dessins en ligne'), Icons.edit_outlined]),
   ])
     _filled(name, [_plan, ...path], ledger: fillSeries),
+  for (final (name, path) in <(String, List<Object>)>[
+    ('home, amounts to check', []),
+    ('an amount to check', [(lastText: 'Employeur')]),
+    ('a bill to check', [(lastText: 'Énergie')]),
+    (
+      'an amount to check, typed',
+      [(lastText: 'Employeur'), Icons.edit_outlined],
+    ),
+    ('accounts, amounts to check', [_profile, Icons.account_balance_outlined]),
+    (
+      'an account, amounts to check',
+      [_profile, Icons.account_balance_outlined, 'Banque'],
+    ),
+    ('what can be spent, amounts to check', [SafeFigure]),
+    ('what is upcoming, amounts to check', [_plan]),
+    (
+      'a salary that changes',
+      [_plan, (series: 'Employeur'), Icons.edit_outlined],
+    ),
+  ])
+    _filled(name, path, ledger: fillToCheck),
+  _filled('an amount to check, maybe an entry', [
+    (lastText: 'Employeur'),
+  ], ledger: fillMaybeIt),
+  _filled('a usual amount to look at again', [
+    _plan,
+    (series: 'Bureau'),
+  ], ledger: fillUsual),
+  _filled('suggestions, a usual amount', [_advice], ledger: fillUsual),
   _filled('a new bill', [_plan, FilledButton]),
   for (final (name, ledger) in [
     ('reminders, the next ones', fillSeries),

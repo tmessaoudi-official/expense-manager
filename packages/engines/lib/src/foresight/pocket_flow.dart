@@ -14,6 +14,10 @@ enum FlowKind {
 
   /// Never added to anything.
   otherIncome,
+
+  /// An income whose day has come, that the balance counts until the user tells
+  /// its amount (`ENG-035`).
+  toCheck,
 }
 
 /// Money that is expected to move in a pocket.
@@ -22,7 +26,9 @@ final class PocketFlow {
     required this.kind,
     required this.day,
     required this.amount,
+    this.careful,
     this.isEstimate = false,
+    this.isLate = false,
     this.seriesId,
     this.date,
     this.entryId,
@@ -35,8 +41,18 @@ final class PocketFlow {
   /// price in another currency, that was never paid and has no rate.
   final Money? amount;
 
+  /// The most that a bill can be when that is above [amount], or the least that
+  /// an income to check can be when that is below it.
+  final Money? careful;
+
+  /// What it does to what can be spent (`ENG-009` rule 12).
+  Money? get counted => careful ?? amount;
+
   /// The price varies, or was converted.
   final bool isEstimate;
+
+  /// An income whose amount is asked for, and that the balance does not hold.
+  final bool isLate;
 
   /// Where it comes from: a date of a series, or an entry that is dated in the
   /// days to come. Neither for one that is only tried.
@@ -63,12 +79,15 @@ typedef Dated = ({
 /// account whose money can be spent, and null for another: a move between two
 /// accounts of a pocket changes nothing of it. [convert] gives the worth of a
 /// price at the reference rate, or null. The dates of a series are all of them,
-/// the oldest first.
+/// the oldest first. The income of those that are [estimated] is counted,
+/// and that of those that are [late] is no more waited for.
 Map<String, List<PocketFlow>> pocketFlows(
   Iterable<({String id, List<DueDate> dates, bool isSure})> all, {
   required String? Function(String accountId) codeOf,
   required Money? Function(Money price, String code) convert,
   Iterable<Dated> ahead = const [],
+  Set<(String, Day)> estimated = const {},
+  Set<(String, Day)> late = const {},
 }) {
   final flows = <String, List<PocketFlow>>{};
   for (final (:id, :dates, :isSure) in all) {
@@ -83,16 +102,30 @@ Map<String, List<PocketFlow>> pocketFlows(
       if (terms.toAccountId != null && code == other) continue;
       void add(String code, FlowKind kind, {Money? last}) {
         final isKnown = date.price.currency.code == code;
+        final amount = isKnown
+            ? date.price
+            : last?.currency.code == code
+            ? last
+            : convert(date.price, code);
+        final most = terms.carefulOn(date.day);
+        final careful = amount == null
+            ? null
+            : isKnown
+            ? most
+            : convert(most, code);
+        final isWorse = switch (kind) {
+          .out => careful != null && careful > amount!,
+          .toCheck => careful != null && careful < amount!,
+          _ => false,
+        };
         (flows[code] ??= []).add(
           PocketFlow(
             kind: kind,
             day: date.day,
-            amount: isKnown
-                ? date.price
-                : last?.currency.code == code
-                ? last
-                : convert(date.price, code),
+            amount: amount,
+            careful: isWorse ? careful : null,
             isEstimate: !isKnown || terms.isAmountVariable,
+            isLate: date.series.isIncome && late.contains((id, date.day)),
             seriesId: id,
             date: date,
           ),
@@ -105,6 +138,8 @@ Map<String, List<PocketFlow>> pocketFlows(
           code,
           !isIncome
               ? .out
+              : estimated.contains((id, date.day))
+              ? .toCheck
               : isSure
               ? .sureIncome
               : .otherIncome,

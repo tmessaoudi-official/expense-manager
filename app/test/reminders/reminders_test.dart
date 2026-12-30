@@ -226,6 +226,41 @@ void main() {
     );
   });
 
+  test('an amount that changes is asked for on its day', () async {
+    await remindedBill(store, bank, due, isVariable: true);
+    await remindedBill(
+      store,
+      bank,
+      due,
+      payee: 'Employeur',
+      kind: .income,
+      isVariable: true,
+    );
+    final container = app();
+    await settle(container);
+    Iterable<(String, String, ReminderButtons)> onTheDay() => [
+      for (final one in phone.held.values)
+        if (dayOf(one.at.toLocal()) == due) (one.title, one.body, one.buttons),
+    ];
+    const asked = 'Prévu le mardi 5 janvier. Quel est le montant\u202f?';
+    expect(
+      onTheDay(),
+      containsAll([
+        ('Énergie', asked, ReminderButtons.check),
+        ('Employeur', asked, ReminderButtons.checkIncome),
+      ]),
+    );
+    await store.settings.write(.reminderAmounts, 'yes', now: now);
+    await settle(container);
+    expect(
+      [for (final (_, body, _) in onTheDay()) body],
+      contains(
+        'Prévu le mardi 5 janvier, environ 84,50\u00a0€. '
+        'Quel est le montant\u202f?',
+      ),
+    );
+  });
+
   test('what comes by itself has nothing to pay', () async {
     await bill(due, isAutopay: true);
     await settle(app());

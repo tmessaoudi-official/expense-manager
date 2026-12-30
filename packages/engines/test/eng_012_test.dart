@@ -88,6 +88,58 @@ void main() {
     expect([_d(10), _d(11), _d(2)].map(isOpen), [true, false, false]);
   });
 
+  group('an amount that is asked for', () {
+    Reminded one({
+      bool isIncome = false,
+      bool isAutopay = false,
+      bool isReminderOn = true,
+      Day? putOff,
+    }) => Reminded(
+      id: 'a',
+      isIncome: isIncome,
+      isAutopay: isAutopay,
+      isReminderOn: isReminderOn,
+      open: [_d(10)],
+      asked: {_d(10)},
+      snoozed: {_d(10): ?putOff},
+    );
+
+    test('is asked for on its day, once, and never said to be missing', () {
+      expect(_wanted(one()), ['3/7 09:00 due 3', '3/10 09:00 check 0']);
+      expect(_wanted(one(isAutopay: true)), [
+        '3/9 09:00 due 1',
+        '3/10 09:00 check 0',
+      ]);
+      for (final quiet in [one(isIncome: true), one(isReminderOn: false)]) {
+        expect(_wanted(quiet), ['3/10 09:00 check 0']);
+      }
+    });
+
+    test('is asked for again on the day it was put off to', () {
+      expect(_wanted(one(isIncome: true, putOff: _d(12))), [
+        '3/12 09:00 check later 2026-03-12',
+      ]);
+      expect(_wanted(one(putOff: _d(12))), [
+        '3/12 09:00 check later 2026-03-12',
+      ]);
+    });
+
+    test('is still asked for when the bill was put off before its day', () {
+      expect(_wanted(one(putOff: _d(8))), [
+        '3/8 09:00 due later 2026-03-08',
+        '3/10 09:00 check 0',
+      ]);
+      expect(_wanted(one(putOff: _d(10))), ['3/10 09:00 check 0']);
+    });
+
+    test('waits until the date is settled', () {
+      bool isOpen(Reminded one) =>
+          isStillOpen(one, kind: .check, about: _d(10), today: _d(20));
+      expect(isOpen(one()), isTrue);
+      expect(isOpen(const Reminded(id: 'a')), isFalse);
+    });
+  });
+
   test('an income is told of when it is missing, and not before', () {
     final one = Reminded(id: 'a', isIncome: true, open: [_d(10)]);
     expect(_wanted(one), ['3/16 09:00 missed 0']);
@@ -111,7 +163,8 @@ void main() {
   test('each kind can be switched off alone', () {
     final one = Reminded(
       id: 'a',
-      open: [_d(10)],
+      open: [_d(10), _d(12)],
+      asked: {_d(12)},
       trialEndsOn: _d(20),
       cancelBefore: _d(20),
       plannedEndOn: _d(20),

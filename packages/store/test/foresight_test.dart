@@ -74,6 +74,7 @@ void main() {
       isReminderOn: true,
       leadDays: 3,
       isCountedOn: isCountedOn,
+      isEstimateCounted: true,
     ),
     (
       first: on(days),
@@ -83,6 +84,7 @@ void main() {
       toAccountId: to,
       payee: to == null ? payee : null,
       isAmountVariable: false,
+      careful: null,
       isChargeUnknown: false,
       trial: null,
     ),

@@ -97,6 +97,8 @@ final class YearRepository {
             Converted(:final money) => money,
             Unconverted() => null,
           },
+      estimated: all.estimated,
+      late: all.late,
     );
 
     final week = await _db.usualRowsOn(household, today, all, accounts);

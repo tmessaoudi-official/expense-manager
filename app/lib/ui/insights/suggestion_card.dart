@@ -26,6 +26,7 @@ Widget pictureOfProposal(BuildContext context, Proposal of) =>
       DoubledProposal() => Icons.content_copy,
       AwaitedProposal() => Icons.assignment_return_outlined,
       YearlyProposal() => Icons.calendar_month_outlined,
+      UsualProposal() => Icons.balance,
     }, color: Theme.of(context).colorScheme.primary);
 
 enum _More { why, link, notThisKind }
@@ -80,7 +81,8 @@ class _SuggestionCardState extends ConsumerState<SuggestionCard> {
   void _openEvidence() => unawaited(switch (widget.of) {
     TrialProposal(:final of) ||
     CancelByProposal(:final of) ||
-    PriceProposal(:final of) => openPage(context, SeriesScreen(of.id)),
+    PriceProposal(:final of) ||
+    UsualProposal(:final of) => openPage(context, SeriesScreen(of.id)),
     YearlyProposal(:final coming) => openPage(
       context,
       SeriesScreen(coming.of.id),
@@ -161,6 +163,7 @@ class _Why extends ConsumerWidget {
                   TrialProposal() ||
                   CancelByProposal() ||
                   PriceProposal() ||
+                  UsualProposal() ||
                   YearlyProposal() => texts.suggestSeeSeries,
                   PutOffProposal() => texts.suggestSeeShortfall,
                   DoubledProposal() => texts.insightSee,

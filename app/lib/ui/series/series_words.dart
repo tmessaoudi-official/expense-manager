@@ -1,5 +1,6 @@
 import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/series.dart';
+import 'package:expense_manager/ledger/to_check.dart';
 import 'package:expense_manager/ui/budget/budget_words.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/look.dart';
@@ -46,6 +47,7 @@ extension SeriesWords on BuildContext {
 
   /// Where a date is, when there is something to say of it.
   String? stateOf(Followed of, DueDate date) => switch (date.state) {
+    _ when of.askedOn(date.day) != null => texts.toCheckTitle,
     .upcoming || .due => null,
     .missed => of.isIncome ? texts.seriesNotReceived : texts.seriesMissed,
     .paid => switch (of.facts.kind) {
@@ -76,6 +78,13 @@ extension SeriesWords on BuildContext {
       money(year.abs()),
     );
   }
+
+  /// "Les 3 derniers montants sont autour de 2 305,00 €" (`SUG-014`).
+  String usualSaid(BetterUsual better) => texts.usualSaid(
+    better.of.length,
+    money(better.now),
+    money(better.before),
+  );
 
   /// Amounts of several currencies, side by side.
   String allOf(List<Money> totals) => totals.map(money).join(' + ');

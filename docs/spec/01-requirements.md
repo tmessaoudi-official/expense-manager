@@ -316,13 +316,14 @@ later are at feature level: a title, a phase and a short description.
 - **Phase:** MVP-1
 - **Depends:** LED-014
 - **Data:** `Account.only_at`, `Account.opening_expires_on`, `Transaction.expires_on`
-- **Android:** Among the limits of an account, "This money can only be used at" takes one short text: "Amazon", "the offers of
+- **Android:** Among the limits of an account, "Only at" takes one short text: "Amazon", "the offers of
   the works council". An amount that arrives on an account with limits can have a last day of use.
 - **iOS:** Same
 - **Acceptance:**
   1. The place is one more limit of `LED-014`, on any account, and enough by itself: the money is left out of what can be
      spent, has its own line with where it works, and what it cannot pay is stopped or taken from another account, by its
-     balance alone. It is a label: no purchase is ever refused for the name of its shop.
+     balance alone. It is a label: no purchase is ever refused for the name of its shop. The total of its currency leaves it
+     out too, and a line under it says how much there is.
   2. Its purchases count in the budgets and in the month. Money that moves from one such account to another, such as a
      works council that becomes a gift card, is a transfer.
   3. A gift card bought for less than it holds: the transfer form of an account with a place asks what arrived when it is
@@ -922,6 +923,26 @@ later are at feature level: a title, a phase and a short description.
 ### OBL-008 — Proof vault with legal clocks
 - **Phase:** v1
 - Warranties and return windows from attached receipts, with dated French parameters, for France only.
+
+### OBL-009 — Amounts to check
+- **Phase:** MVP-1
+- **Depends:** OBL-002, OBL-003
+- **Data:** `Series.is_estimate_counted`, `Series.asked_from`, `SeriesTerms.careful_minor`, `Snooze`
+- **Android:** A bill, a subscription or an income whose amount changes each time is asked about on its day. From then on the
+  usual amount counts in the balance, to be checked, unless its switch is off; then nothing counts until the user answers.
+- **iOS:** Same
+- **Acceptance:**
+  1. Every test vector of `ENG-035` passes.
+  2. On the day, at the reminder time, one notification asks for the amount (`NTF-010`), for an income too.
+  3. What is to be checked is listed on the first page until it is answered. The answers are: it is right; the real
+     amount and its day; not received, or not paid yet, which asks again the next day; none this time; or it is another
+     entry that is there already. Each one can be undone.
+  4. While an amount in it is to be checked, the balance of an account and the total of its currency say so.
+  5. Beside the usual amount the user can give the least that an income can be, or the most that a bill can be. What can be
+     spent counts that one until the amount is checked (`ENG-009` rule 12); every other figure counts the usual one.
+  6. An entry that settles the date takes the place of the estimate, typed or imported: the money is never counted twice.
+  7. After three checked amounts the app proposes a better usual amount (`SUG-014`). Nothing changes until the user agrees.
+- **Source:** DCN-037
 
 ## 8. Foresight
 

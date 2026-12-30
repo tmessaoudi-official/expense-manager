@@ -37,6 +37,10 @@ Said proposedWords(BuildContext context, WidgetRef ref, Proposal of) {
       title: name(series),
       sentence: context.newPriceSaid(series, price),
     ),
+    UsualProposal(of: final series, :final better) => (
+      title: name(series),
+      sentence: context.usualSaid(better),
+    ),
     PutOffProposal(:final coming, :final missing, :final lowOn) => (
       title: name(coming.of),
       sentence: texts.suggestPutOff(
@@ -84,5 +88,6 @@ String whyOf(BuildContext context, Proposal of) {
     DoubledProposal() => texts.suggestWhyDoubled,
     AwaitedProposal() => texts.suggestWhyAwaited(AwaitedProposal.days),
     YearlyProposal() => texts.suggestWhyYearly,
+    UsualProposal(:final better) => texts.usualWhy(better.of.length),
   };
 }

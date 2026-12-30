@@ -135,6 +135,24 @@ void main() {
       expect(end.notCounted.single.amount, _e(300));
     });
 
+    test('an income in the balance for now is counted, one put off is not', () {
+      final end = _known(
+        _year(
+          flows: [
+            _flow(.toCheck, Day(2026, 9, 25), 300),
+            PocketFlow(
+              kind: .sureIncome,
+              day: _today,
+              amount: _e(500),
+              isLate: true,
+            ),
+          ],
+        ),
+      );
+      expect(end.income, _e(300));
+      expect(end.notCounted.single.amount, _e(500));
+    });
+
     test('nothing of the next year is in it', () {
       final end = _known(
         _year(

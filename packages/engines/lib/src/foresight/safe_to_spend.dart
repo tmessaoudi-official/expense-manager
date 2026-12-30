@@ -17,6 +17,7 @@ final class SafeToSpend {
     required this.leftToday,
     required this.state,
     required this.taken,
+    required this.toCheck,
     required this.withoutRate,
     required this.lateIncome,
     required this.income,
@@ -35,8 +36,9 @@ final class SafeToSpend {
     final sorted = [...flows]..sort((a, b) => a.day.compareTo(b.day));
     final incomes = sorted.where((one) => one.kind == .sureIncome);
     final last = today.addDays(farthest);
+    bool isLate(PocketFlow one) => one.day < today || one.isLate;
     final next = incomes
-        .where((one) => one.day >= today && one.day <= last)
+        .where((one) => !isLate(one) && one.day <= last)
         .firstOrNull;
     // It may still come today: the money has to last until it does.
     final days = switch (next) {
@@ -50,10 +52,18 @@ final class SafeToSpend {
         if (one.kind == .out && one.day < end) one,
     ];
     final taken = Money.sum(
-      due.map((one) => one.amount).nonNulls,
+      due.map((one) => one.counted).nonNulls,
       balance.currency,
     );
-    final safe = balance - taken - buffer;
+    final toCheck = [
+      for (final one in sorted)
+        if (one.kind == .toCheck) one,
+    ];
+    final counted = Money.sum(
+      toCheck.map((one) => one.counted).nonNulls,
+      balance.currency,
+    );
+    final safe = balance + counted - taken - buffer;
     final atStart = safe + spentToday;
     final perDay = atStart.isNegative
         ? Money.zero(atStart.currency)
@@ -75,13 +85,14 @@ final class SafeToSpend {
         for (final one in due)
           if (one.amount != null) one,
       ],
+      toCheck: toCheck,
       withoutRate: [
         for (final one in due)
           if (one.amount == null) one,
       ],
       lateIncome: [
         for (final one in incomes)
-          if (one.day < today) one,
+          if (isLate(one)) one,
       ],
       income: next,
     );
@@ -116,6 +127,9 @@ final class SafeToSpend {
 
   /// What was taken off, late ones first.
   final List<PocketFlow> taken;
+
+  /// The incomes that were added, with the least that they can be.
+  final List<PocketFlow> toCheck;
 
   /// What could not be, for want of a rate.
   final List<PocketFlow> withoutRate;

@@ -43,6 +43,7 @@ class InsightSettings extends ConsumerWidget {
                   InsightKind.putOff => texts.insightsPutOff,
                   InsightKind.awaited => texts.insightsAwaited,
                   InsightKind.yearly => texts.insightsYearly,
+                  InsightKind.usual => texts.insightsUsual,
                 }),
                 subtitle: Text(switch (kind) {
                   InsightKind.limits => texts.insightsLimitsHelp,
@@ -59,6 +60,7 @@ class InsightSettings extends ConsumerWidget {
                     AwaitedProposal.days,
                   ),
                   InsightKind.yearly => texts.insightsYearlyHelp,
+                  InsightKind.usual => texts.insightsUsualHelp,
                 }),
                 value: !quiet.contains(kind),
                 onChanged: (isOn) => unawaited(
