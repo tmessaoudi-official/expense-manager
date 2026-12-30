@@ -2894,4 +2894,86 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get lockOffer => 'Verrouiller l’application';
+
+  @override
+  String insightUnusual(String amount, String day, String usual, int count) {
+    return '$amount le $day, contre environ $usual d’habitude, d’après $count paiements.';
+  }
+
+  @override
+  String insightAgainThatDay(String amount, int count, String day) {
+    return '$count paiements de $amount le $day : l’un a peut-être été saisi ou débité en double.';
+  }
+
+  @override
+  String insightAgain(String amount, int count, String first, String last) {
+    return '$count paiements de $amount entre le $first et le $last : l’un a peut-être été saisi ou débité en double.';
+  }
+
+  @override
+  String get insightSee => 'Voir les paiements';
+
+  @override
+  String get insightSeeLimit => 'Voir la limite';
+
+  @override
+  String get insightNormal => 'C’est normal';
+
+  @override
+  String get insightPutAway => 'Masquer';
+
+  @override
+  String get insightHidden => 'Ce ne sera plus signalé.';
+
+  @override
+  String get insightGone => 'Ces paiements ont changé depuis.';
+
+  @override
+  String get insightsChoose => 'Ce qui est signalé';
+
+  @override
+  String get insightsLimits => 'Limites à surveiller';
+
+  @override
+  String get insightsLimitsHelp =>
+      'Une limite dépassée, ou qui le sera avant la fin de sa période.';
+
+  @override
+  String get insightsUnusual => 'Montants inhabituels';
+
+  @override
+  String get insightsUnusualHelp =>
+      'Un paiement bien plus élevé que d’habitude au même endroit. L’application compare à partir du septième paiement.';
+
+  @override
+  String get insightsAgain => 'Paiements en double';
+
+  @override
+  String get insightsAgainHelp =>
+      'Le même montant au même endroit, à deux jours d’écart au plus.';
+
+  @override
+  String insightsHidden(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count conseils sont masqués.',
+      one: '$count conseil est masqué.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get insightsBringBack => 'Les signaler de nouveau';
+
+  @override
+  String get homeInsights => 'À vérifier';
+
+  @override
+  String get homeInsightsSee => 'Voir les conseils';
+
+  @override
+  String insightUsualHere(String amount) {
+    return 'D’habitude, vous y payez environ $amount.';
+  }
 }

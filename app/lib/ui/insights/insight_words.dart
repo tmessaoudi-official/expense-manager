@@ -1,0 +1,55 @@
+import 'package:engines/engines.dart';
+import 'package:expense_manager/ledger/insights.dart';
+import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/ui/budget/budget_words.dart';
+import 'package:expense_manager/ui/formats.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// What an insight is about, and what it says. Each figure comes from the
+/// ledger, none is written in a text (`GRD-001`).
+typedef Said = ({String title, String sentence});
+
+Said wordsOf(BuildContext context, WidgetRef ref, Insight insight) {
+  final today = ref.watch(todayProvider);
+  return switch (insight) {
+    LimitInsight(:final line) => (
+      title:
+          categoryOf(ref, line.key.categoryId)?.nameIn(context.language) ?? '',
+      sentence: context.shortSaid(line, today: today),
+    ),
+    OddInsight(:final odd) => (
+      title:
+          ref
+              .watch(payeesProvider)
+              .value
+              ?.where((payee) => payee.id == odd.last.payeeId)
+              .firstOrNull
+              ?.name ??
+          '',
+      sentence: _odd(context, odd, today),
+    ),
+  };
+}
+
+String _odd(BuildContext context, OddCharge odd, Day today) {
+  final texts = context.texts;
+  String day(Charge charge) => context.dayInside(charge.day, today: today);
+  final cost = context.money(odd.last.cost);
+  return switch (odd) {
+    UnusualAmount(:final typical) => texts.insightUnusual(
+      cost,
+      day(odd.last),
+      context.money(typical.median),
+      typical.count,
+    ),
+    SameAgain(:final charges) when charges.first.day == odd.last.day =>
+      texts.insightAgainThatDay(cost, charges.length, day(odd.last)),
+    SameAgain(:final charges) => texts.insightAgain(
+      cost,
+      charges.length,
+      day(charges.first),
+      day(odd.last),
+    ),
+  };
+}

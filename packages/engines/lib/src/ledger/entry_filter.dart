@@ -18,6 +18,7 @@ final class EntryFilter {
     this.most,
     this.accountId,
     this.categoryId,
+    this.payeeId,
     this.tag,
     this.status,
     this.currency,
@@ -40,6 +41,9 @@ final class EntryFilter {
 
   /// The categories inside it are looked at too.
   final String? categoryId;
+
+  /// That payee, whatever else is written like it.
+  final String? payeeId;
   final String? tag;
   final EntryStatus? status;
 
@@ -69,6 +73,7 @@ final class EntryFilter {
     Decimal? Function()? most,
     String? Function()? accountId,
     String? Function()? categoryId,
+    String? Function()? payeeId,
     String? Function()? tag,
     EntryStatus? Function()? status,
     Currency? Function()? currency,
@@ -83,6 +88,7 @@ final class EntryFilter {
     most: most == null ? this.most : most(),
     accountId: accountId == null ? this.accountId : accountId(),
     categoryId: categoryId == null ? this.categoryId : categoryId(),
+    payeeId: payeeId == null ? this.payeeId : payeeId(),
     tag: tag == null ? this.tag : tag(),
     status: status == null ? this.status : status(),
     currency: currency == null ? this.currency : currency(),
@@ -94,8 +100,8 @@ final class EntryFilter {
   bool get isEmpty => words.isEmpty && _others == const EntryFilter()._others;
 
   Object get _others => (
-    from, to, least, most, accountId, categoryId, tag, status, //
-    currency?.code, isAwaited, figure, line,
+    from, to, least, most, accountId, categoryId, payeeId, tag, //
+    status, currency?.code, isAwaited, figure, line,
   );
 
   @override

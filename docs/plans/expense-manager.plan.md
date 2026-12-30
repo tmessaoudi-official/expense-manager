@@ -298,6 +298,10 @@
 - [2026-12-30 00:35] ASSUMED (review): the PIN's hash and the count of failures are kept in the ledger, not in secure storage — because the ledger is sealed, its writes are on the disk when they return, and erasing leaves nothing. Alternatives: secure storage, as 06 said.
 - [2026-12-30 00:35] ASSUMED (review): with the lock on, a new passphrase, a restore, a longer delay, another PIN and switching the lock off ask for the finger or the PIN first — because the passphrase of the last backup replaces a forgotten PIN (ruled), so whoever could set one could get in. Alternatives: no question.
 - [2026-12-30 00:35] ASSUMED (review): one count of failures for PIN and passphrase; a finger opens during a wait and clears it — because two counts double the tries. Alternatives: a count each.
+- [2026-12-30 01:37] ASSUMED (review): INS-007 (unusual amount) is said only for more than usual, by a quarter at least, for the payments of the last 30 days — because MAD alone flags cents when a price is very regular, and less than usual asks nothing of the user. Basis: INS-007 text, GRD-006; reversible. Alternatives: both directions, or no floor
+- [2026-12-30 01:37] ASSUMED (review): INS-008 (paid twice) looks at every state, groups 2 or more, ignores a habit (same amount on two other days of the two weeks before) and says it was typed or charged twice — because most entries are typed by hand and the app cannot know which. Basis: GRD-013, DCN-033; reversible. Alternatives: cleared rows only, as the first text said
+- [2026-12-30 01:37] ASSUMED (review): A limit insight can be hidden and comes back when its state changes; home shows the payments only, as the limits have their card there (BUD-010). Basis: no double on one page; reversible. Alternatives: limits not on the insights page
+- [2026-12-30 01:37] ASSUMED (review): The usual amount is said while an expense is typed, in a neutral colour and without a question at the save. Basis: DCN-033 first moment, GRD-013; reversible. Alternatives: a message after the save
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.

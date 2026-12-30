@@ -16,6 +16,11 @@ enum SettingKey {
   lastAccount('entry.account', travels: true),
   lastCurrency('entry.currency', travels: true),
 
+  /// What was pointed out and put away, and the kinds that are not wanted
+  /// (`GRD-010`).
+  insightsPutAway('insights.put_away', travels: true),
+  insightsOff('insights.off', travels: true),
+
   /// An entry half typed.
   draft('entry.draft', travels: false),
 
@@ -121,6 +126,16 @@ final class SettingRepository {
           .insertOnConflictUpdate(
             SettingRow(key: key.key, value: value, updatedAt: now),
           );
+
+  /// Writes what [become] makes of the value that is there, so that two changes
+  /// one after the other both hold. Null forgets it.
+  Future<void> change(
+    SettingKey key,
+    String? Function(String? value) become, {
+    required DateTime now,
+  }) => _db.transaction(
+    () async => await writeAll({key: become(await read(key))}, now: now),
+  );
 
   /// All of [values] or none of them. Null forgets one.
   Future<void> writeAll(

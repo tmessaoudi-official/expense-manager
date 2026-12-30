@@ -20,6 +20,7 @@ import 'package:expense_manager/ui/entry/repayment.dart';
 import 'package:expense_manager/ui/entry/why.dart';
 import 'package:expense_manager/ui/form.dart';
 import 'package:expense_manager/ui/formats.dart';
+import 'package:expense_manager/ui/insights/usual_said.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/look.dart';
 import 'package:expense_manager/ui/message.dart';
@@ -624,18 +625,17 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
       // A tick changes nothing of what is in view.
       isOffering: repayment is Repays && !repayment.isEmpty,
     );
-    final said = gap == null && rates != null
-        ? _saidOf(
-            limits,
-            current.toEntry(
-              accounts,
-              now: ref.read(clockProvider)(),
-              today: today,
-              rates: rates,
-            ),
-            repayment,
+    final written = gap == null && rates != null
+        ? current.toEntry(
+            accounts,
+            now: ref.read(clockProvider)(),
+            today: today,
+            rates: rates,
           )
-        : const <SaidLimit>[];
+        : null;
+    final said = written == null
+        ? const <SaidLimit>[]
+        : _saidOf(limits, written, repayment);
     final fields = ListView(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       children: [
@@ -671,6 +671,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
         if (isExchange)
           _arrived(context, current, account, to, rates ?? const [], day),
         LimitSaidView(said),
+        UsualSaidView(written),
         if (repayment case final Repays repays)
           RepaysTile(
             key: _offerKey,

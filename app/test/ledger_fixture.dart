@@ -436,6 +436,46 @@ Future<void> fillWeeksToCome(Store store) async {
   await store.budgets.changeCycle(plan, weeks, testChange());
 }
 
+/// The same life with payments that are not like the others: a market that cost
+/// much more than usual, a car park paid twice on one day, and a shop in dinars
+/// paid twice in three days.
+Future<void> fillInsights(Store store) async {
+  await fillBudget(store);
+  final (eur, tnd) = (Currency.of('EUR'), Currency.of('TND'));
+  final accounts = {
+    for (final account in await store.accounts.watch().first)
+      account.name: account.id!,
+  };
+  await store.entries.save([
+    for (final (month, day, payee, amount) in [
+      for (final (month, day, minor) in [
+        (10, 17, 2890),
+        (10, 24, 3140),
+        (10, 31, 3020),
+        (11, 7, 2975),
+        (11, 21, 3260),
+        (12, 5, 2905),
+        (12, 19, 9640),
+      ])
+        (month, day, 'Marché des Capucins', Money(-minor, eur)),
+      (12, 21, 'Parking Gambetta', Money(-1200, eur)),
+      (12, 21, 'Parking Gambetta', Money(-1200, eur)),
+      (12, 16, 'Pâtisserie du Lac', Money(-24500, tnd)),
+      (12, 18, 'Pâtisserie du Lac', Money(-24500, tnd)),
+    ])
+      Payment(
+        accountId:
+            accounts[amount.currency.code == 'EUR'
+                ? 'Compte courant'
+                : 'Compte à Tunis']!,
+        day: Day(2026, month, day),
+        amount: amount,
+        splits: [Split(amount: amount)],
+        payee: payee,
+      ),
+  ], testChange());
+}
+
 const CarryOver _surplus = CarryOver.carrySurplus;
 const CarryOver _nothing = CarryOver.none;
 

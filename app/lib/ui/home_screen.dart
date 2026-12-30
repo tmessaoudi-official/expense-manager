@@ -8,6 +8,7 @@ import 'package:expense_manager/ui/accounts/accounts_screen.dart';
 import 'package:expense_manager/ui/backup/drive_screen.dart';
 import 'package:expense_manager/ui/budget/limits_card.dart';
 import 'package:expense_manager/ui/formats.dart';
+import 'package:expense_manager/ui/insights/insights_card.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/message.dart';
 import 'package:expense_manager/ui/month/month_screen.dart';
@@ -141,6 +142,7 @@ class HomeView extends ConsumerWidget {
               ],
             ),
           ),
+        const InsightsCard(),
       ],
     );
   }

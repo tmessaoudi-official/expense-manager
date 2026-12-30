@@ -2883,4 +2883,86 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lockOffer => 'Lock the app';
+
+  @override
+  String insightUnusual(String amount, String day, String usual, int count) {
+    return '$amount on $day, while you usually pay about $usual there, based on $count payments.';
+  }
+
+  @override
+  String insightAgainThatDay(String amount, int count, String day) {
+    return '$count payments of $amount on $day: one may have been typed or charged twice.';
+  }
+
+  @override
+  String insightAgain(String amount, int count, String first, String last) {
+    return '$count payments of $amount between $first and $last: one may have been typed or charged twice.';
+  }
+
+  @override
+  String get insightSee => 'See the payments';
+
+  @override
+  String get insightSeeLimit => 'See the limit';
+
+  @override
+  String get insightNormal => 'This is normal';
+
+  @override
+  String get insightPutAway => 'Hide';
+
+  @override
+  String get insightHidden => 'This will not be pointed out again.';
+
+  @override
+  String get insightGone => 'These payments have changed since.';
+
+  @override
+  String get insightsChoose => 'What is pointed out';
+
+  @override
+  String get insightsLimits => 'Limits to watch';
+
+  @override
+  String get insightsLimitsHelp =>
+      'A limit that is over, or that will be before its period ends.';
+
+  @override
+  String get insightsUnusual => 'Unusual amounts';
+
+  @override
+  String get insightsUnusualHelp =>
+      'A payment much higher than usual at the same place. The app compares from the seventh payment on.';
+
+  @override
+  String get insightsAgain => 'Payments made twice';
+
+  @override
+  String get insightsAgainHelp =>
+      'The same amount at the same place, two days apart at most.';
+
+  @override
+  String insightsHidden(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count insights are hidden.',
+      one: '$count insight is hidden.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get insightsBringBack => 'Point them out again';
+
+  @override
+  String get homeInsights => 'Worth a check';
+
+  @override
+  String get homeInsightsSee => 'See the insights';
+
+  @override
+  String insightUsualHere(String amount) {
+    return 'You usually pay about $amount there.';
+  }
 }

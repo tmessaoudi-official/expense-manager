@@ -135,12 +135,21 @@ Future<void> _search(WidgetTester tester, String text) async {
 }
 
 /// The form of a purchase at [payee], a name that the ledger does not know.
-ScreenUnderTest _newName(String name, String payee) => (
+ScreenUnderTest _newName(
+  String name,
+  String payee, {
+  Future<void> Function(Store) ledger = fillLedger,
+  String keys = '9',
+}) => (
   name: name,
   view: StartView.ready,
-  ledger: fillLedger,
+  ledger: ledger,
   open: (tester) async {
-    await _path([Icons.add, (key: '9'), (typed: payee)])(tester);
+    await _path([
+      Icons.add,
+      for (final key in keys.split('')) (key: key),
+      (typed: payee),
+    ])(tester);
     await tester.pump(const Duration(milliseconds: 300));
     await letLedgerWork(tester);
     await tester.pumpAndSettle();
@@ -160,6 +169,7 @@ List<Object> _keys(String amount) => [
 const IconData _profile = Icons.account_circle_outlined;
 const IconData _transactions = Icons.receipt_long_outlined;
 const IconData _plan = Icons.event_note_outlined;
+const IconData _advice = Icons.lightbulb_outline;
 
 ScreenUnderTest _filled(
   String name,
@@ -618,6 +628,20 @@ final List<ScreenUnderTest> _ledgerScreens = [
     (last: FilledButton),
   ], ledger: fillBudget),
   _filled('plan, with limits', [_plan], ledger: fillBudget),
+  for (final (name, path) in <(String, List<Object>)>[
+    ('home, with insights', []),
+    ('insights, some', [_advice]),
+    ('insights, what they rest on', ['Marché des Capucins']),
+    ('insights, what is pointed out', [_advice, Icons.tune]),
+  ])
+    _filled(name, path, ledger: fillInsights),
+  _filled('insights, none', [_advice]),
+  _newName(
+    'new entry, much more than usual',
+    'Marché des Capucins',
+    ledger: fillInsights,
+    keys: '300',
+  ),
   _filled('no limit yet', [_plan, Icons.speed]),
   for (final (name, path) in <(String, List<Object>)>[
     ('the budget', []),

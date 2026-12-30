@@ -53,6 +53,19 @@ extension BudgetWords on BuildContext {
     );
   }
 
+  /// The same for one that is over or will run out: by how much, or when.
+  String shortSaid(BudgetLine line, {required Day today}) {
+    final LineState(:period, :remaining) = line.state;
+    return [
+      // The same category can have a limit of the month too.
+      if (line.key.span == LimitSpan.year) '${period.first.year}',
+      if (remaining.isNegative)
+        texts.limitIsOver(money(remaining.abs()))
+      else
+        ?paceOf(line, today: today),
+    ].join(' · ');
+  }
+
   /// Where a limit is going. Null while it is too early to say.
   String? paceOf(BudgetLine line, {required Day today}) {
     final LineState(:period, :pace) = line.state;

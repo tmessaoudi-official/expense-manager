@@ -23,6 +23,8 @@ export 'src/imports/source_cell.dart';
 export 'src/imports/source_file.dart';
 export 'src/imports/statement_layout.dart';
 export 'src/imports/statement_reader.dart';
+export 'src/insights/charges.dart';
+export 'src/insights/typical.dart';
 export 'src/ledger/balances.dart';
 export 'src/ledger/budget.dart';
 export 'src/ledger/budget_calendar.dart';

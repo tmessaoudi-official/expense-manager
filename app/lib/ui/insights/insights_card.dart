@@ -1,0 +1,72 @@
+import 'package:expense_manager/ledger/insights.dart';
+import 'package:expense_manager/ui/formats.dart';
+import 'package:expense_manager/ui/insights/insight_open.dart';
+import 'package:expense_manager/ui/insights/insight_words.dart';
+import 'package:expense_manager/ui/ledger_tile.dart';
+import 'package:expense_manager/ui/tabs.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Under the pockets of the first page: the newest payments that are worth a
+/// look (`SCR-002`). The limits have a card of their own above.
+class InsightsCard extends ConsumerWidget {
+  const new({super.key});
+
+  static const _most = 3;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final texts = context.texts;
+    final theme = Theme.of(context);
+    final odd = [
+      ...?ref.watch(insightsProvider).value?.whereType<OddInsight>(),
+    ];
+    if (odd.isEmpty) return const SizedBox.shrink();
+    return Card.filled(
+      margin: const EdgeInsets.only(bottom: 16),
+      color: theme.colorScheme.surfaceContainerLow,
+      clipBehavior: Clip.antiAlias,
+      semanticContainer: false,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+            child: Semantics(
+              header: true,
+              child: WholeWords(
+                texts.homeInsights,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ),
+          for (final insight in odd.take(_most))
+            if (wordsOf(context, ref, insight) case (
+              :final title,
+              :final sentence,
+            ))
+              LedgerTile(
+                leading: pictureOf(context, insight),
+                leadingWidth: 24,
+                title: title,
+                subtitle: sentence,
+                onTap: () => openInsight(context, ref, insight),
+              ),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+              child: TextButton(
+                onPressed: () => context.go(AppTab.insights.path),
+                child: Text(texts.homeInsightsSee),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

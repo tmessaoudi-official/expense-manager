@@ -4,10 +4,10 @@ import 'package:expense_manager/ledger/budgets.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ui/backup/restore_news.dart';
 import 'package:expense_manager/ui/budget/budget_screen.dart';
-import 'package:expense_manager/ui/entry/entry_screen.dart';
 import 'package:expense_manager/ui/entry/transactions_view.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/home_screen.dart';
+import 'package:expense_manager/ui/insights/insights_view.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/message.dart';
 import 'package:expense_manager/ui/month/month_screen.dart';
@@ -79,10 +79,7 @@ class TabScreen extends StatelessWidget {
             Expanded(child: Message(sentence: texts.planEmpty)),
           ],
         ),
-        AppTab.insights => _Empty(
-          texts.insightsEmpty,
-          texts.insightsEmptyAction,
-        ),
+        AppTab.insights => const InsightsView(),
       },
     );
   }
@@ -119,19 +116,4 @@ class _Budgets extends ConsumerWidget {
       onTap: () => openPage(context, const BudgetScreen()),
     );
   }
-}
-
-class _Empty extends StatelessWidget {
-  const new(this.sentence, this.action);
-
-  final String sentence;
-  final String action;
-
-  @override
-  Widget build(BuildContext context) => Message(
-    sentence: sentence,
-    actions: [
-      FilledButton(onPressed: () => addEntry(context), child: Text(action)),
-    ],
-  );
 }

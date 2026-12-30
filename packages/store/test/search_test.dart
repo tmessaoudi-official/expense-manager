@@ -258,6 +258,25 @@ void main() {
     }
   });
 
+  test('a payee is that one, whatever else is written like it', () async {
+    final first = await pay(-100, payee: 'Marché');
+    final second = await pay(
+      -200,
+      payee: 'marche',
+      account: tunis,
+      currency: tnd,
+    );
+    await pay(-300, payee: 'Marché du port');
+    await pay(-400, note: 'Marché');
+    final payees = await store.payees.watch().first;
+    final id = payees.singleWhere((payee) => payee.name == 'Marché').id;
+    expect(await ids(EntryFilter(payeeId: id)), [second, first]);
+    expect(await ids(EntryFilter(payeeId: id, currency: eur)), [first]);
+    expect(await ids(const EntryFilter(payeeId: 'nobody')), isEmpty);
+    expect(EntryFilter(payeeId: id) == const EntryFilter(), isFalse);
+    expect(EntryFilter(payeeId: id).isEmpty, isFalse);
+  });
+
   group('a category', () {
     late String group;
     late String inside;

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:test/test.dart';
 
 import '../tool/check_texts.dart';
@@ -82,5 +84,54 @@ void main() {
         );
       }
     }
+  });
+
+  group('an insight', () {
+    List<String> check(String key, String text) =>
+        checkInsights('app_fr.arb', jsonEncode({key: text}));
+
+    test('says a fact', () {
+      for (final text in [
+        'D’habitude, vous y payez environ {amount}.',
+        '{amount} on {day}. You usually pay about {usual} there.',
+        'C’est normal',
+        'Un paiement a peut-être été saisi ou débité en double.',
+      ]) {
+        expect(check('insightA', text), isEmpty, reason: text);
+      }
+    });
+
+    test('has no figure of its own', () {
+      for (final text in ['Plus de 3 paiements', '{amount}, 25 % de plus']) {
+        expect(check('insightA', text), hasLength(1), reason: text);
+      }
+    });
+
+    test('neither advises nor judges', () {
+      for (final text in [
+        'You should spend less',
+        'Vous devriez payer moins',
+        'Il faut comparer',
+        'Un conseil',
+        'You overspent',
+        'Trop cher',
+        'A better shop',
+        'Un excès',
+        'C’est beaucoup !',
+      ]) {
+        expect(check('insightA', text), hasLength(1), reason: text);
+      }
+    });
+
+    test('is looked for by its name, and must be there', () {
+      expect(check('insightsHidden', 'Un conseil'), hasLength(1));
+      expect(
+        checkInsights(
+          'app_fr.arb',
+          jsonEncode({'insightA': 'Bien', 'budget': '3 !'}),
+        ),
+        isEmpty,
+      );
+    });
   });
 }
