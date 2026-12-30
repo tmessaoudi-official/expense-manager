@@ -398,6 +398,22 @@ void main() {
     await work(tester);
     expect(says('L’application apprend depuis'), findsNothing);
 
+    // A little later it is meant: what was said meanwhile is forgotten too.
+    Future<int> since() async {
+      final at = await tester.runAsync(() => store.settings.read(.learnsSince));
+      return int.parse(at!);
+    }
+
+    await tapAndSettle(tester, says('Oublier ce que'));
+    await work(tester);
+    final first = await since();
+    now = now.add(const Duration(seconds: 5));
+    await tapAndSettle(tester, says('Oublier ce que'));
+    await work(tester);
+    expect(await since(), first + 5000);
+    await tester.runAsync(() => store.settings.forget(.learnsSince));
+    await work(tester);
+
     // Said again elsewhere meanwhile, the undo of the first would lose it.
     await tapAndSettle(tester, says('Oublier ce que'));
     await work(tester);

@@ -69,13 +69,33 @@ class ToConfirmScreen extends ConsumerWidget {
 }
 
 /// Two entries, and whether they are one transfer (`ENG-006` rule 8).
-class _PairCard extends ConsumerWidget {
+class _PairCard extends ConsumerStatefulWidget {
   const new(this.pair);
 
   final ProposedTransfer pair;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_PairCard> createState() => _PairCardState();
+}
+
+class _PairCardState extends ConsumerState<_PairCard> {
+  ProposedTransfer get pair => widget.pair;
+
+  /// Two taps are one answer.
+  var _isAnswering = false;
+
+  Future<void> _answer(Future<void> Function() answer) async {
+    if (_isAnswering) return;
+    _isAnswering = true;
+    try {
+      await answer();
+    } finally {
+      _isAnswering = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final texts = context.texts;
     final today = ref.watch(todayProvider);
     final names = {
@@ -110,14 +130,14 @@ class _PairCard extends ConsumerWidget {
               spacing: 8,
               children: [
                 FilledButton.tonal(
-                  onPressed: () => _join(context, ref),
+                  onPressed: () => _answer(_join),
                   child: Text(
                     texts.pairJoin,
                     semanticsLabel: texts.pairJoinOf(amount, from, to),
                   ),
                 ),
                 TextButton(
-                  onPressed: () => _decline(context, ref),
+                  onPressed: () => _answer(_decline),
                   child: Text(
                     texts.pairDecline,
                     semanticsLabel: texts.pairDeclineOf(amount, from, to),
@@ -131,8 +151,9 @@ class _PairCard extends ConsumerWidget {
     );
   }
 
-  Future<void> _join(BuildContext context, WidgetRef ref) async {
+  Future<void> _join() async {
     // Read now: this block is gone once it is answered.
+    final pair = widget.pair;
     final messenger = undoMessenger(context);
     final texts = context.texts;
     final (transfers, change) = (
@@ -144,11 +165,15 @@ class _PairCard extends ConsumerWidget {
       ref.read(storeProvider).entries,
       [pair.outgoing.id!, pair.incoming.id!],
     );
-    if (!agreed.isGiven || !context.mounted) return;
+    if (!agreed.isGiven || !mounted) return;
     var isJoined = false;
     await tryToSave(
       context,
-      () async => isJoined = await transfers.join(pair, change()),
+      () async => isJoined = await transfers.join(
+        pair,
+        change(),
+        evenReconciled: agreed.evenReconciled,
+      ),
     );
     // A second tap finds nothing left to say, and leaves the undo of the first.
     if (!isJoined) return;
@@ -168,7 +193,9 @@ class _PairCard extends ConsumerWidget {
     );
   }
 
-  Future<void> _decline(BuildContext context, WidgetRef ref) async {
+  Future<void> _decline() async {
+    // Read now: this block is gone once it is answered.
+    final pair = widget.pair;
     final messenger = undoMessenger(context);
     final texts = context.texts;
     final (transfers, change) = (

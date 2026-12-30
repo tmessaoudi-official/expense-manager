@@ -120,11 +120,18 @@ class Model {
 
 /// A payment that is one side of a transfer since a file showed the other side.
 class Twin {
-  new(this.row, this.other, this.file, this.line, this.splits, {this.words});
+  new(
+    this.row,
+    this.other,
+    this.file,
+    this.line,
+    this.splits, {
+    required this.words,
+  });
 
   /// The row of the payment, and the one that the file brought, or the other
-  /// one that the user meant. Then there is no file, and [words] has the notes
-  /// and the tags: of the two, and what became of them.
+  /// one that the user meant: then there is no file. [words] has the notes and
+  /// the tags: of the two, and what became of them.
   final String row;
   final Model other;
   final String file;
@@ -132,7 +139,7 @@ class Twin {
   /// What each carries of a file, while it stays on its account.
   StatementLine? line;
   List<(String?, int)> splits;
-  final ({Words own, Words other, Words both})? words;
+  final ({Words own, Words other, Words both}) words;
 }
 
 typedef Words = ({String? note, Set<String> tags});
@@ -2129,8 +2136,17 @@ Future<Map<String, int>> replay(int seed) async {
   /// Makes one transfer of [m] and of the row [id] that [line] became on [a].
   Model join(Model m, String id, StatementLine line, String a, String file) {
     final other = Model(id, 'pay')..line = line;
+    // The transfer has the words of the entry: a bank gives none.
+    final said = (note: m.note, tags: m.tags);
     m
-      ..twin = Twin(m.id, other, file, m.line, m.splits)
+      ..twin = Twin(
+        m.id,
+        other,
+        file,
+        m.line,
+        m.splits,
+        words: (own: said, other: (note: null, tags: {}), both: said),
+      )
       ..kind = 'move'
       ..line = line
       ..splits = [];
@@ -2168,15 +2184,14 @@ Future<Map<String, int>> replay(int seed) async {
       ..note = m.note
       ..tags = m.tags
       ..deleted = m.deleted;
-    if (twin.words case (:final own, other: final theirs, :final both)) {
-      if (m.note == both.note) {
-        m.note = own.note;
-        other.note = theirs.note;
-      }
-      if (_same(m.tags, both.tags)) {
-        m.tags = own.tags;
-        other.tags = theirs.tags;
-      }
+    final (:own, other: theirs, :both) = twin.words;
+    if (m.note == both.note) {
+      m.note = own.note;
+      other.note = theirs.note;
+    }
+    if (_same(m.tags, both.tags)) {
+      m.tags = own.tags;
+      other.tags = theirs.tags;
     }
     m
       ..id = twin.row
@@ -2200,7 +2215,7 @@ Future<Map<String, int>> replay(int seed) async {
       ..minor = received
       ..heldOut = heldIn
       ..fees = {};
-    if (twin.words == null) other.splits = [(other.guess, other.minor)];
+    if (twin.file != '') other.splits = [(other.guess, other.minor)];
     all.add(other);
     for (final file in files) {
       for (final one in file.shown) {
@@ -2391,7 +2406,14 @@ Future<Map<String, int>> replay(int seed) async {
       }
       log.add('one ${m.id} ${other.id}, $isUndone');
       met['one transfer'] = met['one transfer']! + 1;
-      expect(await store.transfers.join(two, changeAt(minute++)), isTrue);
+      expect(
+        await store.transfers.join(
+          two,
+          changeAt(minute++),
+          evenReconciled: true,
+        ),
+        isTrue,
+      );
       final said = {?m.note, ?other.note};
       if (said.length > 1) {
         met['one, with two notes'] = met['one, with two notes']! + 1;
@@ -2434,7 +2456,11 @@ Future<Map<String, int>> replay(int seed) async {
     log.add('two again ${m.id}, $isUndone');
     met['two again'] = met['two again']! + 1;
     final words = (note: m.note, tags: m.tags);
-    final done = await store.transfers.part(m.id, changeAt(minute++));
+    final done = await store.transfers.part(
+      m.id,
+      changeAt(minute++),
+      evenReconciled: true,
+    );
     part(m);
     await readParts(m);
     await readParts(twin.other);

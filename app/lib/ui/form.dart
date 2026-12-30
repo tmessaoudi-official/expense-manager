@@ -62,8 +62,11 @@ mixin SavingForm<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       final navigator = Navigator.of(context);
       if (await mayLeave() && mounted) navigator.pop();
     },
-    // What is changed while it is being saved would not be.
-    child: AbsorbPointer(absorbing: _isSaving, child: form),
+    // What is changed while it is being saved would not be, by a keyboard too.
+    child: ExcludeFocus(
+      excluding: _isSaving,
+      child: AbsorbPointer(absorbing: _isSaving, child: form),
+    ),
   );
 
   /// Asks before what was typed is dropped.

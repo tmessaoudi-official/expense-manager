@@ -174,6 +174,8 @@ void main() {
     await letLedgerWork(tester);
     await tester.pumpAndSettle();
     final yes = inBlock('Épargne du mois', 'C’est un virement');
+    // Two taps are one question.
+    await tester.tap(yes);
     await tapAndSettle(tester, yes);
     expect(find.text('Changer ce que le relevé confirme ?'), findsNothing);
     expect(says('Changer ce que le relevé confirme'), findsOneWidget);

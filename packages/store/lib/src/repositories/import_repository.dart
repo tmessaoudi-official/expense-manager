@@ -202,8 +202,26 @@ final class ImportRepository {
       accountId: accountId,
       known: await _known(accountId, lines),
       payeeOf: (await _finder()).payeeOf,
+      paidBySeries: await _paidBySeries(accountId),
     );
   });
+
+  /// The payees that a series pays from the account [id], or is paid by.
+  Future<Set<String>> _paidBySeries(String id) async {
+    final (terms, series) = (_db.seriesTermsTable, _db.seriesTable);
+    final query =
+        _db.selectOnly(terms, distinct: true).join([
+            innerJoin(series, series.id.equalsExp(terms.seriesId)),
+          ])
+          ..addColumns([terms.payeeId])
+          ..where(
+            terms.accountId.equals(id) &
+                terms.payeeId.isNotNull() &
+                terms.deletedAt.isNull() &
+                series.deletedAt.isNull(),
+          );
+    return {for (final row in await query.get()) row.read(terms.payeeId)!};
+  }
 
   /// Writes the whole file or nothing of it, and returns the identifier of the
   /// import. Throws [FileImported] when it is there already, and [LedgerMoved]
@@ -459,7 +477,24 @@ final class ImportRepository {
         tags: peer.tags,
       ),
     ], change);
-    await _db.joinRows(id, peerId, change: change, batch: batch);
+    final words = {
+      keptNote: peer.note,
+      keptTags: [...peer.tags],
+    };
+    await _db.joinRows(
+      id,
+      peerId,
+      change: change,
+      batch: batch,
+      former: {
+        id: {
+          keptNote: one.note,
+          keptTags: [...one.tags],
+        },
+        peerId: words,
+      },
+      written: words,
+    );
   }
 
   /// Two payments again, of each transfer that has a row of the import [id],

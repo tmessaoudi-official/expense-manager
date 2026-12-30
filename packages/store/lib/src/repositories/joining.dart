@@ -9,25 +9,42 @@ import 'package:store/src/repositories/search.dart';
 import 'package:store/src/repositories/settling.dart';
 import 'package:store/src/whole_json.dart';
 
-/// Whether the row `t` has something that a transfer can not hold: a fee, a
-/// repayment, a count of the cash that wrote it, or a date of a series, given
-/// by the user or that it can settle by itself (`ENG-006` rule 8).
-const holdsMore =
-    '(t.id IN (SELECT fee_of_id FROM "transaction" '
-    'WHERE fee_of_id IS NOT NULL AND deleted_at IS NULL) OR '
+const _fee =
+    't.id IN (SELECT fee_of_id FROM "transaction" '
+    'WHERE fee_of_id IS NOT NULL AND deleted_at IS NULL)';
+const _repays =
     'EXISTS (SELECT 1 FROM "transaction" o '
-    'WHERE o.id = t.repays_transaction_id AND o.deleted_at IS NULL) OR '
+    'WHERE o.id = t.repays_transaction_id AND o.deleted_at IS NULL)';
+const _repaid =
     't.id IN (SELECT repays_transaction_id FROM "transaction" '
-    'WHERE repays_transaction_id IS NOT NULL AND deleted_at IS NULL) OR '
+    'WHERE repays_transaction_id IS NOT NULL AND deleted_at IS NULL)';
+const _counted =
     't.id IN (SELECT adjustment_transaction_id FROM cash_count '
-    'WHERE adjustment_transaction_id IS NOT NULL) OR '
+    'WHERE adjustment_transaction_id IS NOT NULL)';
+const _ofSeries =
     't.id IN (SELECT m.matched_transaction_id FROM occurrence m '
     'JOIN series s ON s.id = m.series_id AND s.deleted_at IS NULL '
-    'WHERE m.matched_transaction_id IS NOT NULL AND m.deleted_at IS NULL) OR '
+    'WHERE m.matched_transaction_id IS NOT NULL AND m.deleted_at IS NULL)';
+const _mayBeOfSeries =
     'EXISTS (SELECT 1 FROM series_terms a '
     'JOIN series s ON s.id = a.series_id AND s.deleted_at IS NULL '
     'WHERE a.payee_id = t.payee_id AND a.account_id = t.account_id '
-    'AND a.deleted_at IS NULL))';
+    'AND a.deleted_at IS NULL)';
+
+/// What the row `t` may have that a transfer can not hold: a fee, a repayment,
+/// a count of the cash that wrote it, or a date of a series, given by the user
+/// or that it can settle by itself (`ENG-006` rule 8).
+const List<String> held = [
+  _fee,
+  _repays,
+  _repaid,
+  _counted,
+  _ofSeries,
+  _mayBeOfSeries,
+];
+
+/// Whether the row `t` has something of [held].
+final String holdsMore = '(${held.join(' OR ')})';
 
 const _peer = 'transfer_peer_id';
 
