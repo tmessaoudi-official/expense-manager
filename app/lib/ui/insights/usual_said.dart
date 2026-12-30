@@ -36,7 +36,7 @@ class UsualSaidView extends ConsumerWidget {
               ?.where((payee) => foldName(payee.name) == name)
               .firstOrNull;
     if (payee == null) return const SizedBox.shrink();
-    final usual = ref
+    final before = ref
         .watch(
           usualProvider((
             payeeId: payee.id,
@@ -46,6 +46,8 @@ class UsualSaidView extends ConsumerWidget {
           )),
         )
         .value;
+    if (before == null) return const SizedBox.shrink();
+    final (:usual, :occasional, charges: _) = before;
     if (usual is! Typical || !usual.isMuchMore(entry.amount.abs())) {
       return const SizedBox.shrink();
     }
@@ -63,7 +65,11 @@ class UsualSaidView extends ConsumerWidget {
             const SizedBox(width: 8),
             Expanded(
               child: WholeWords(
-                context.texts.insightUsualHere(context.money(usual.median)),
+                [
+                  context.texts.insightUsualHere(context.money(usual.median)),
+                  if (occasional != null)
+                    context.texts.monthLeftOut(context.money(occasional)),
+                ].join('\n'),
                 style: TextStyle(color: colour),
               ),
             ),

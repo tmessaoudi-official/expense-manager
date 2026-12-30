@@ -1,5 +1,6 @@
 import 'package:engines/engines.dart' hide Series;
 import 'package:expense_manager/ui/foresight/horizon_screen.dart';
+import 'package:expense_manager/ui/foresight/safe_screen.dart';
 import 'package:expense_manager/ui/foresight/shortfall_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Split;
@@ -142,6 +143,62 @@ void main() {
         'Jusqu’à 240,000 TND à convertir sans manquer dans les 45 jours',
         'Sans la réserve de 1 000,000 TND',
       ]),
+    );
+  });
+
+  testWidgets('what waits for an income of another currency says so', (
+    tester,
+  ) async {
+    await showApp(
+      tester,
+      phone: tall,
+      ledger: (store) async {
+        await fillShort(store);
+        final tnd = Currency.of('TND');
+        final tunis = (await store.accounts.watch().first)
+            .firstWhere((one) => one.name == 'Compte Tunis')
+            .id!;
+        for (final (kind, who, minor) in [
+          (SeriesKind.bill, 'Syndic', 1000000),
+          (SeriesKind.income, 'Locataire', 500000),
+        ]) {
+          await store.series.create(
+            (
+              kind: kind,
+              name: null,
+              categoryId: null,
+              isAutopay: false,
+              noticeDays: null,
+              commitmentEndsOn: null,
+              plannedEndOn: null,
+              isReminderOn: true,
+              leadDays: 3,
+              isCountedOn: true,
+            ),
+            (
+              first: testDay,
+              recurrence: const Yearly(month: 12, day: 22),
+              price: Money(minor, tnd),
+              accountId: tunis,
+              toAccountId: null,
+              payee: who,
+              isAmountVariable: false,
+              isChargeUnknown: false,
+              trial: null,
+            ),
+            testChange(),
+          );
+        }
+      },
+    );
+    await tapAndSettle(tester, button);
+    // 1 240,000 - 1 000,000: the 500,000 are not there yet.
+    final line = find.textContaining('Jusqu’à 240,000');
+    expect(line, findsOneWidget);
+    await tapAndSettle(tester, line);
+    expect(
+      linesOf(tester, find.byType(SafeScreen)),
+      containsAllInOrder(['Syndic', '-1 000,000 TND', '240,000 TND']),
     );
   });
 

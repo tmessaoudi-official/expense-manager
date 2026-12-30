@@ -1,8 +1,6 @@
 /// INS-007 and INS-008: what is odd among the last payments.
 library;
 
-import 'dart:math';
-
 import 'package:engines/src/insights/typical.dart';
 import 'package:engines/src/money/money.dart';
 import 'package:engines/src/time/day.dart';
@@ -48,11 +46,45 @@ sealed class OddCharge {
 
 /// Much more than usual at that payee.
 final class UnusualAmount extends OddCharge {
-  new(Charge charge, this.before, this.typical) : super([charge]);
+  new(Charge charge, this.before, this.typical, {this.occasional})
+    : super([charge]);
 
   /// The payments that say what is usual there, oldest first.
   final List<Charge> before;
   final Typical typical;
+
+  /// See [UsualBefore].
+  final Money? occasional;
+}
+
+/// What is usual at a payee, with the payments that say so, oldest first. What
+/// was occasional among them is no part of it, and is told beside it
+/// (`LED-013`). Null when nothing was.
+typedef UsualBefore = ({List<Charge> charges, Usual usual, Money? occasional});
+
+/// [earlier] are the payments to one payee in one currency, in the order they
+/// were made.
+UsualBefore usualBefore(List<Charge> earlier) {
+  final charges = <Charge>[];
+  final others = <Money>[];
+  // Those that came before the first that counts, of the ones just seen.
+  var older = 0;
+  for (final one in earlier.reversed) {
+    if (one.isOccasional) {
+      others.add(one.cost);
+    } else if (charges.length < Usual.mostPayments) {
+      charges.add(one);
+      older = others.length;
+    } else {
+      break;
+    }
+  }
+  final among = others.take(older);
+  return (
+    charges: [...charges.reversed],
+    usual: Usual.of([for (final one in charges) one.cost]),
+    occasional: among.isEmpty ? null : Money.sum(among, among.first.currency),
+  );
 }
 
 /// The same amount twice, or more, within two days.
@@ -72,7 +104,8 @@ const daysOfHabit = 14;
 /// The newest first. [all] are the payments to the payees of the last
 /// [daysTold] days, in the order they were made: those of these days and of the
 /// [daysOfHabit] before them, and before those the last
-/// [Usual.mostPayments] of each payee in each currency that are not occasional.
+/// [Usual.mostPayments] of each payee in each currency that are not occasional,
+/// with the occasional ones among them.
 /// A payment is judged by those before it, never by itself or by what came
 /// later.
 List<OddCharge> oddCharges(Iterable<Charge> all, {required Day today}) {
@@ -107,16 +140,13 @@ Iterable<UnusualAmount> _unusual(
   List<Charge> charges,
   bool Function(Charge) isTold,
 ) sync* {
-  final usual = [
-    for (final charge in charges)
-      if (!charge.isOccasional) charge,
-  ];
-  for (final (at, charge) in usual.indexed) {
-    if (!isTold(charge)) continue;
-    final before = usual.sublist(max(0, at - Usual.mostPayments), at);
-    final typical = Usual.of([for (final one in before) one.cost]);
-    if (typical is Typical && typical.isMuchMore(charge.cost)) {
-      yield UnusualAmount(charge, before, typical);
+  for (final (at, charge) in charges.indexed) {
+    if (charge.isOccasional || !isTold(charge)) continue;
+    final (charges: before, :usual, :occasional) = usualBefore(
+      charges.sublist(0, at),
+    );
+    if (usual is Typical && usual.isMuchMore(charge.cost)) {
+      yield UnusualAmount(charge, before, usual, occasional: occasional);
     }
   }
 }

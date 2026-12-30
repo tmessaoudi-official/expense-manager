@@ -50,8 +50,9 @@ Map<ReminderKey, Planned> planReminders({
   required OnPhone phone,
   required DateTime now,
 
-  /// The first instant from now on that is not in the quiet hours.
-  required DateTime soonest,
+  /// When one comes that is late: its hour was moved to one that is gone. It is
+  /// asked of the instant that it had, which is still ahead.
+  required DateTime Function(DateTime) atOnce,
   int most = remindersHanded,
 }) {
   final next = <ReminderKey, Planned>{};
@@ -72,7 +73,7 @@ Map<ReminderKey, Planned> planReminders({
     } else if (wanted[key] case final at? when !at.isAfter(now)) {
       // Its hour was moved to one that is gone: in another zone, or by the
       // user. It is late, and not forgotten.
-      ahead[key] = one.at.isBefore(soonest) ? one.at : soonest;
+      ahead[key] = atOnce(one.at);
     }
   }
   final nearest = ahead.entries.toList()

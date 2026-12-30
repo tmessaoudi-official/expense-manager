@@ -232,7 +232,7 @@ final class ReminderRepository {
           shown: _those(rows, phone.shown),
         ),
         now: now,
-        soonest: _clock.at(rules.quiet.after(_clock.of(now.add(_handing)))),
+        atOnce: (had) => _clock.at(_atOnce(had, rules, now)),
       );
       final least = now.subtract(kept);
       var number = rows.values.fold(
@@ -354,27 +354,40 @@ final class ReminderRepository {
       if (value.state != .scheduled || !value.fireAt.isAfter(now)) key,
   };
 
-  /// When one of a limit or of a pocket comes. It has yet to come today, and
-  /// its hour was moved to one that is gone: it is late, and not forgotten. The
-  /// day that it speaks of can have moved since.
+  /// When one of a limit or of a pocket comes. Its hour may have been moved to
+  /// one that is gone: it is late, and not forgotten. The day that it speaks of
+  /// can have moved since.
   Moment _momentOf(
     ReminderKey same,
     Map<ReminderKey, ScheduledNotificationRow> rows,
     ReminderRules rules,
     DateTime now,
   ) {
-    final today = _clock.of(now).day;
-    final isGone = !_clock
-        .at(rules.quiet.after((day: today, minute: rules.minute)))
-        .isAfter(now);
-    final due = [
+    final (day: today, minute: _) = _clock.of(now);
+    final next = rules.next(_clock.of(now));
+    final had = [
       for (final MapEntry(:key, :value) in rows.entries)
-        if ((key.$1, key.$2) == (same.$1, same.$2) && _isDueToday(value, now))
+        if ((key.$1, key.$2) == (same.$1, same.$2) &&
+            value.state == .scheduled &&
+            value.fireAt.isAfter(now))
           value.fireAt,
     ].firstOrNull;
-    if (!isGone || due == null) return rules.next(_clock.of(now));
+    if (had == null) return next;
+    final of = _clock.of(had);
+    // It was for today, and no hour of today is left for it. Or it was moved to
+    // the end of the quiet hours already.
+    final isLate =
+        of.day == today && next.day > today ||
+        of == rules.quiet.after(_clock.of(now)) ||
+        of == rules.quiet.after(_clock.of(now.add(_handing)));
+    return isLate ? _atOnce(had, rules, now) : next;
+  }
+
+  /// When a late one comes: at the instant that it [had], or as soon as can be
+  /// when that is sooner, and never in the quiet hours.
+  Moment _atOnce(DateTime had, ReminderRules rules, DateTime now) {
     final soon = now.add(_handing);
-    return rules.quiet.after(_clock.of(due.isBefore(soon) ? due : soon));
+    return rules.quiet.after(_clock.of(had.isBefore(soon) ? had : soon));
   }
 
   /// A minute is cut, and handing over takes a moment.

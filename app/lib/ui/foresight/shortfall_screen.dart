@@ -6,6 +6,7 @@ import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/foresight/flow_tile.dart';
 import 'package:expense_manager/ui/foresight/horizon_screen.dart';
 import 'package:expense_manager/ui/foresight/horizon_words.dart';
+import 'package:expense_manager/ui/foresight/safe_screen.dart';
 import 'package:expense_manager/ui/foresight/safe_words.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
@@ -100,6 +101,7 @@ class _Shortfall extends ConsumerWidget {
           :final money,
           :final stays,
           :final reserve,
+          :final isUntilIncome,
         ))
           LedgerTile(
             leading: const Icon(Icons.currency_exchange),
@@ -112,7 +114,12 @@ class _Shortfall extends ConsumerWidget {
               if (reserve != null)
                 texts.shortfallConvertReserve(context.money(reserve)),
             ].join('\n'),
-            onTap: () => openPage(context, HorizonScreen(money.currency)),
+            onTap: () => openPage(
+              context,
+              isUntilIncome
+                  ? SafeScreen(money.currency)
+                  : HorizonScreen(money.currency),
+            ),
           ),
     ];
     final days = low.day.daysSince(today);
@@ -173,13 +180,13 @@ class _Shortfall extends ConsumerWidget {
   /// What another pocket can give and still not go under its reserve in all the
   /// days that are looked at, without the money that stays in its country. Null
   /// when it is nothing. What stays or the reserve is told when that is what
-  /// makes it less.
-  static ({Money money, Money? stays, Money? reserve})? _toConvert(
-    PocketAhead other,
-    List<AccountBalance> accounts,
-  ) {
+  /// makes it less. When what comes in later makes it less, only the page of
+  /// what can be spent until then shows why.
+  static ({Money money, Money? stays, Money? reserve, bool isUntilIncome})?
+  _toConvert(PocketAhead other, List<AccountBalance> accounts) {
     final spare = other.horizon.lowPoint.expected - other.safe.buffer;
-    final free = spare < other.safe.safe ? spare : other.safe.safe;
+    final isUntilIncome = other.safe.safe < spare;
+    final free = isUntilIncome ? other.safe.safe : spare;
     final movable = pocketsOf(statesOf(accounts))
         .where((one) => one.currency.code == free.currency.code)
         .firstOrNull
@@ -192,6 +199,7 @@ class _Shortfall extends ConsumerWidget {
       money: money,
       stays: movable < free ? other.safe.balance - movable : null,
       reserve: movable < free || hasNoReserve ? null : other.safe.buffer,
+      isUntilIncome: isUntilIncome && free <= movable,
     );
   }
 }

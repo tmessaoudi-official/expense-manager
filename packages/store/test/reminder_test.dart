@@ -228,6 +228,28 @@ void main() {
     expect(said(await settle()), ['due 11 8h', 'missed 16 20h']);
   });
 
+  test('one that is late does not ring in the quiet hours', () async {
+    Future<void> at(int minute, {QuietHours quiet = const QuietHours()}) =>
+        reminders.choose((
+          rules: ReminderRules(minute: minute, quiet: quiet),
+          showsAmounts: false,
+        ), now: now);
+    await at(21 * 60 + 30);
+    await bill(10);
+    await settle();
+    goTo(7, 21, 10);
+    expect(
+      (await settle()).first.at,
+      wall.at((day: Day(2026, 3, 7), minute: 1290)),
+    );
+    // Its hour of today is gone, and the one it had is quiet now.
+    await at(20 * 60, quiet: const QuietHours(from: 21 * 60));
+    for (final (day, hour) in [(7, 21), (7, 23), (8, 1)]) {
+      goTo(day, hour, 20);
+      expect(said(await settle()).first, 'due 8 8h');
+    }
+  });
+
   test('one that is still waited for has two hours', () async {
     await bill(10);
     final [first, ...] = await settle();
@@ -773,23 +795,78 @@ void main() {
       );
     });
 
-    test('goes to the next morning with an hour that is quiet', () async {
-      await rent(8);
-      await reminders.choose((
-        rules: const ReminderRules(minute: 21 * 60),
+    test('comes at once when its hour of the evening before is gone', () async {
+      Future<void> until(int hour) => reminders.choose((
+        rules: ReminderRules(
+          minute: 23 * 60,
+          quiet: QuietHours(to: hour * 60),
+        ),
         showsAmounts: false,
       ), now: now);
-      goTo(2, 20, 30);
-      await warnings();
-      await reminders.choose((
-        rules: const ReminderRules(minute: 23 * 60),
-        showsAmounts: false,
-      ), now: now);
+      await rent(2);
+      await until(8);
+      expect(sayLine((await warnings()).single), 'shortfall 2 8h');
+      goTo(2, 7);
+      await until(6);
       expect(
         [for (final one in await warnings()) wall.of(one.at)],
-        [(day: Day(2026, 3, 3), minute: 8 * 60)],
+        [(day: Day(2026, 3, 2), minute: 7 * 60 + 2)],
       );
     });
+
+    test('that is late stays at the end of the quiet hours', () async {
+      await rent(8);
+      await reminders.choose((
+        rules: const ReminderRules(minute: 21 * 60 + 30),
+        showsAmounts: false,
+      ), now: now);
+      goTo(2, 21, 10);
+      await warnings();
+      await reminders.choose((
+        rules: const ReminderRules(
+          minute: 20 * 60,
+          quiet: QuietHours(from: 21 * 60),
+        ),
+        showsAmounts: false,
+      ), now: now);
+      for (final (day, hour) in [(2, 21), (2, 21), (2, 23), (3, 1)]) {
+        goTo(day, hour, 20);
+        expect(
+          [for (final one in await warnings()) sayLine(one)],
+          ['shortfall 3 8h'],
+        );
+        expect(
+          [
+            for (final (:reminder, of: _)
+                in await reminders.watchComing(() => now).first)
+              if (reminder.kind == .shortfall) reminder.at,
+          ],
+          [(day: Day(2026, 3, 3), minute: 8 * 60)],
+        );
+      }
+    });
+
+    test(
+      'of today is not put off to tomorrow by an hour that is quiet',
+      () async {
+        await rent(8);
+        await reminders.choose((
+          rules: const ReminderRules(minute: 21 * 60),
+          showsAmounts: false,
+        ), now: now);
+        goTo(2, 20, 30);
+        await warnings();
+        await reminders.choose((
+          rules: const ReminderRules(minute: 23 * 60),
+          showsAmounts: false,
+        ), now: now);
+        expect(
+          [for (final one in await warnings()) wall.of(one.at)],
+          // At 8 h it would have been said this morning: it is late.
+          [(day: Day(2026, 3, 2), minute: 20 * 60 + 32)],
+        );
+      },
+    );
 
     test('that is late stays so when its day becomes today', () async {
       const lunch = QuietHours(from: 12 * 60, to: 14 * 60);
