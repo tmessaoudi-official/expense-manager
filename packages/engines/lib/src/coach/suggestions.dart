@@ -159,7 +159,7 @@ Suggestions suggest(
 
   final wanted = [...now.where(isWanted)];
   final urgent = <String, Candidate>{};
-  for (final one in wanted.where((one) => _isUrgent(one, today))) {
+  for (final one in wanted.where((one) => isUrgent(one, today))) {
     final other = urgent[one.target];
     if (other == null || _byDate(one, other) < 0) urgent[one.target] = one;
   }
@@ -170,7 +170,7 @@ Suggestions suggest(
   final shown = <Candidate>[...first];
   final toKeep = [...first.where((one) => !open.containsKey(one.key))];
   for (final one in _takingTurns([
-    ...wanted.where((one) => !_isUrgent(one, today)),
+    ...wanted.where((one) => !isUrgent(one, today)),
   ])) {
     if (!open.containsKey(one.key)) {
       if (left <= 0) continue;
@@ -190,7 +190,8 @@ Suggestions suggest(
   );
 }
 
-bool _isUrgent(Candidate one, Day today) => switch (one.urgentOn) {
+/// Whether it is said at once, whatever was said this week.
+bool isUrgent(Candidate one, Day today) => switch (one.urgentOn) {
   final day? => day >= today && day <= today.addDays(daysUrgent),
   null => false,
 };

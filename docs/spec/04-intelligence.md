@@ -48,7 +48,7 @@ Each guardrail has a test that runs in the build. The tests live in the work pac
   investment or any other financial product or provider. The only link an action may open is the cancel link the
   user saved themselves.
 - **Check:** `guard_no_provider_names` checks every template against a deny-list of provider and product terms,
-  and checks that the action list of `Suggestion.action_kind` contains no action that opens an external address
+  and checks that the closed list of actions of `ENG-018` contains no action that opens an external address
   other than the user's own.
 
 ### GRD-003 — No timing signal on exchange rates
@@ -351,7 +351,7 @@ Each guardrail has a test that runs in the build. The tests live in the work pac
 
 ## 4. Suggestions
 
-Each suggestion has one action from the closed list in `Suggestion.action_kind`, an estimated impact where one
+Each suggestion has one action from the closed list of `ENG-018` rule 8, an estimated impact where one
 exists, and a statement of how it is proved afterwards.
 
 ### SUG-001 — A trial is about to turn into a paid plan
@@ -518,7 +518,7 @@ exists, and a statement of how it is proved afterwards.
 ### SUG-012 — Put a verified saving toward a goal
 - **Phase:** MVP-2
 - **Basis:** pocket
-- **Data:** `ProofEntry`, `Goal`, `Series`
+- **Data:** `Suggestion`, `Goal`, `Series`
 - **Trigger:** A proof entry becomes verified, the user has an active goal in the same currency, and the pocket's
   horizon is `clear`.
 - **Text:** "{series} is confirmed gone: {baseline} a {period}. Add it to {goal}? You would reach it on {new_date}

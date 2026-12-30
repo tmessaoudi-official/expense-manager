@@ -769,56 +769,29 @@ One that is no longer wanted before its time is gone from here. A restore emptie
 
 ### Entity: Suggestion
 
-*Phase: MVP-1 · Synced: yes · One proposed action. The lifecycle is `ENG-018`.*
+*Phase: MVP-1 · Synced: yes · One action that was proposed, once it was shown, with what the user answered. The
+lifecycle is `ENG-018`. What could be proposed, and the facts it is said with, are worked out from the ledger each time
+and never stored.*
 
 | Column | Type | Null | Notes |
 |---|---|---|---|
 | `suggestion_type` | TEXT | no | The identifier of the suggestion item in [04-intelligence.md](04-intelligence.md) |
-| `dedupe_key` | TEXT | no | Type plus target. At most one open suggestion per key |
-| `target_type` | TEXT | no | `series`, `occurrence`, `transaction`, `budget_line`, `category`, `pocket`, `goal`, `payee` |
-| `target_id` | TEXT | no | |
-| `currency` | TEXT(3) | yes | Currency of the estimated impact |
-| `estimated_impact_minor` | INTEGER | yes | Null when the suggestion has no money impact |
-| `impact_period` | TEXT | yes | `once`, `month`, `year` |
-| `facts` | TEXT | no | JSON: the fact keys and values the suggestion was shown with, frozen for later audit |
-| `urgency_date` | TEXT | yes | The date that makes it urgent (a trial end, a cancel-by date, a low point) |
-| `state` | TEXT | no | `candidate`, `shown`, `accepted`, `dismissed`, `snoozed`, `expired` |
-| `action_kind` | TEXT | no | The one action accepting runs: `end_series`, `plan_cancel`, `accept_price`, `skip_occurrence`, `create_series`, `mark_duplicate`, `mark_reimbursed`, `set_budget_line`, `assign_goal`, `open_target`. A closed list: none of them moves money or contacts anyone |
-| `shown_at` | INTEGER | yes | |
-| `decided_at` | INTEGER | yes | |
+| `target_id` | TEXT | no | A series, a payment, or one date of a series as `<series>@2026-03-10`. With the type, it is the key of `ENG-018` rule 2 |
+| `currency` | TEXT(3) | yes | References `Currency.code`. Currency of the estimated impact |
+| `estimated_impact_minor` | INTEGER | yes | Over a year, as it was estimated when it was shown, then when it was answered. Null when nothing can be said |
+| `shown_on` | TEXT | no | The first day it was shown |
+| `was_urgent` | INTEGER | no | 1 = it was said at once, whatever was said that week |
+| `state` | TEXT | no | `shown`, `accepted`, `dismissed`, `snoozed`, `expired` |
+| `decided_on` | TEXT | yes | The day of the answer, or the day it held no more |
+| `decided_at` | INTEGER | yes | The instant of the answer: it orders the answers of one day. Null when it held no more by itself |
+| `until_on` | TEXT | yes | The day a snoozed one comes back |
+| `is_forgiven` | INTEGER | no | 1 = the user asked for this type again after they dismissed it |
 
-Index: `(state, urgency_date)`, `(dedupe_key)`.
+Unique: `(household_id, suggestion_type, target_id)`. Among those that are shown or snoozed only.
 
-### Entity: SuggestionPreference
-
-*Phase: MVP-1 · Synced: yes · The user's switch for each suggestion type.*
-
-| Column | Type | Null | Notes |
-|---|---|---|---|
-| `suggestion_type` | TEXT | no | Unique per household |
-| `is_enabled` | INTEGER | no | 0 = this type never produces a suggestion |
-| `dismiss_streak` | INTEGER | no | Consecutive dismissals; reset by an acceptance |
-| `muted_until_at` | INTEGER | yes | Set when the streak reaches the limit |
-
-### Entity: ProofEntry
-
-*Phase: MVP-1 · Synced: yes · One claimed saving and whether the ledger confirmed it. The realised amount is
-computed by `ENG-019`, never stored.*
-
-| Column | Type | Null | Notes |
-|---|---|---|---|
-| `suggestion_id` | TEXT | yes | Null when the user acted without a suggestion |
-| `series_id` | TEXT | yes | |
-| `transaction_id` | TEXT | yes | For a refunded duplicate |
-| `kind` | TEXT | no | `series_ended`, `price_reduced`, `refund_received` |
-| `currency` | TEXT(3) | no | The charge currency |
-| `baseline_minor` | INTEGER | no | What one period used to cost, or the difference for a price reduction |
-| `impact_period` | TEXT | no | `once`, `week`, `month`, `quarter`, `year` |
-| `started_on` | TEXT | no | The date the saving starts to count from |
-| `check_after_on` | TEXT | no | The first date on which the ledger can confirm it |
-| `state` | TEXT | no | `pending`, `verified`, `not_confirmed`, `reversed` |
-| `verified_on` | TEXT | yes | |
-| `reversed_on` | TEXT | yes | The date a charge came back |
+The type's own switch is in the setting of the insights that are off (`GRD-010`), and the 90 quiet days after three
+dismissals are read from the answers. A saving and what the ledger says of it (`ENG-019`) are worked out from the series,
+the payments and the accepted suggestions each time: none of the two has a table.
 
 ### Entity: Rating
 
@@ -941,8 +914,8 @@ Unique: `(due_on, currency)`.
 | Proposed category of a new expense | Rules, payee history, the words of the confirmed splits, the starter list of the app | `ENG-005`, `ENG-026` |
 | How often a word went with a category | The labels of the user's confirmed splits, counted when they are asked for | `ENG-026` |
 | Receipt fields and lines | The lines read from the photo | `ENG-025` |
-| Suggestions to show this week | Candidates, preferences, the weekly cap | `ENG-018` |
-| Proof state and realised saving | `ProofEntry`, the series' schedule, later transactions | `ENG-019` |
+| Suggestions to show this week | Candidates, what was shown and answered, the weekly cap | `ENG-018` |
+| Proof state and realised saving | Ended and cheaper series, accepted suggestions, later transactions | `ENG-019` |
 | Own price index | Paid occurrences of the same series a year apart | `ENG-023` |
 | Goal progress and projected date | `Goal`, paid and upcoming occurrences of its series | `ENG-024` |
 

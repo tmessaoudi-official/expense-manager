@@ -20,6 +20,7 @@ import 'package:store/src/repositories/reminder_repository.dart';
 import 'package:store/src/repositories/repayment_repository.dart';
 import 'package:store/src/repositories/series_repository.dart';
 import 'package:store/src/repositories/setting_repository.dart';
+import 'package:store/src/repositories/suggestion_repository.dart';
 import 'package:store/src/repositories/tag_repository.dart';
 import 'package:store/src/repositories/transfer_repository.dart';
 import 'package:store/src/repositories/year_repository.dart';
@@ -52,6 +53,7 @@ final class Store {
   late final ReminderRepository reminders = ReminderRepository(_db);
   late final ForesightRepository foresight = ForesightRepository(_db);
   late final YearRepository year = YearRepository(_db);
+  late final SuggestionRepository suggestions = SuggestionRepository(_db);
   late final HealthRepository health = HealthRepository(_db);
   late final BackupRepository backup = BackupRepository(_db);
 

@@ -10,6 +10,10 @@ import 'package:store/src/repositories/rate_repository.dart';
 /// waits for a rate: nobody knows what it cost.
 typedef Owed = ({Payment purchase, CameBack? sum});
 
+/// A purchase that is still expected back, and the last day something of it
+/// moved: its own, or that of the last repayment.
+typedef StillOwed = ({Payment purchase, CameBack? sum, Day since});
+
 /// Money that came in: what it is worth in the currency of a purchase, and
 /// whether it repays it.
 typedef CameIn = ({Payment payment, Returned returned, bool isLinked});
@@ -167,6 +171,13 @@ final class RepaymentRepository {
 
   EntryRepository get _entries => EntryRepository(_db);
 
+  /// The purchase [id]. Null when it was deleted.
+  Future<Payment?> purchase(String id) async =>
+      switch (await _entries.read(id)) {
+        final Payment one => one,
+        _ => null,
+      };
+
   Stream<T> _watching<T>(Future<T> Function() read) =>
       _db.watching(_entries.readTables, read);
 
@@ -189,6 +200,20 @@ final class RepaymentRepository {
         ..removeWhere((_, sum) => sum?.missing != money),
     ),
   );
+
+  /// All that is still expected back, the one that waits longest first.
+  Stream<List<StillOwed>> watchOpen() => _watching(() async {
+    final all = await _db.paidBack('p.is_reimbursable = 1', const [])
+      ..removeWhere((_, one) => one.sum?.missing.isZero ?? false);
+    return [
+      for (final MapEntry(key: id, value: one) in all.entries)
+        (
+          purchase: await _payment(id),
+          sum: one.sum,
+          since: one.days.lastOrNull ?? one.day,
+        ),
+    ]..sort((a, b) => a.since.compareTo(b.since));
+  });
 
   /// The purchase, while it is still expected back.
   Stream<Owed?> watchAwaited(String purchaseId) => _watching(

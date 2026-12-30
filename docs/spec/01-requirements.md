@@ -980,7 +980,7 @@ later are at feature level: a title, a phase and a short description.
 ### COA-002 — The proof ledger
 - **Phase:** MVP-1
 - **Depends:** COA-001
-- **Data:** `ProofEntry`
+- **Data:** `Suggestion`, `Series`
 - **Android:** A screen lists what the user acted on and whether the ledger confirmed it: pending, verified, not
   confirmed, or reversed, with the realised amount per currency.
 - **iOS:** Same
@@ -994,7 +994,7 @@ later are at feature level: a title, a phase and a short description.
 ### COA-003 — A weekly limit and the user's switches
 - **Phase:** MVP-1
 - **Depends:** COA-001
-- **Data:** `SuggestionPreference`
+- **Data:** `Suggestion`, `Setting`
 - **Android:** At most three new suggestions a week, apart from those with a date in the next 7 days. Each type
   can be switched off.
 - **iOS:** Same
@@ -1019,7 +1019,7 @@ later are at feature level: a title, a phase and a short description.
 ### COA-005 — Month in review
 - **Phase:** MVP-2
 - **Depends:** COA-004
-- **Data:** `TransactionSplit`, `ProofEntry`
+- **Data:** `TransactionSplit`, `Suggestion`
 - **Android:** At the end of each budget period: where the money went, what changed against the user's typical
   month, what was verified in the proof ledger.
 - **iOS:** Same

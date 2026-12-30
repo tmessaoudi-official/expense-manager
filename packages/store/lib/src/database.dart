@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:engines/engines.dart';
 import 'package:store/src/reference_rows.dart';
 import 'package:store/src/tables/budget.dart';
+import 'package:store/src/tables/coach.dart';
 import 'package:store/src/tables/columns.dart';
 import 'package:store/src/tables/device.dart';
 import 'package:store/src/tables/identity.dart';
@@ -48,17 +49,18 @@ part 'database.g.dart';
     DeclinedTransferTable,
     SnoozeTable,
     ScheduledNotificationTable,
+    SuggestionTable,
   ],
 )
 class StoreDatabase extends _$StoreDatabase {
   new(super.e);
 
   /// The same number, for whoever needs it before a database is open.
-  static const newestVersion = 14;
+  static const newestVersion = 15;
 
   /// Raised with every change of a table; `tool/check_store.dart` holds that.
   @override
-  int get schemaVersion => 14;
+  int get schemaVersion => 15;
 
   /// What brings version `n` to version `n + 1`, by `n`.
   ///
@@ -459,6 +461,29 @@ class StoreDatabase extends _$StoreDatabase {
     13: (_) async {
       await customStatement(
         'ALTER TABLE "account" ADD COLUMN "owner_name" TEXT NULL',
+      );
+    },
+    14: (_) async {
+      await customStatement(
+        'CREATE TABLE "suggestion" ("household_id" TEXT NOT NULL REFERENCES '
+        'household (id), "id" TEXT NOT NULL CHECK(LENGTH("id") = 36 AND '
+        '"id" = LOWER("id")), "created_at" INTEGER NOT NULL, "updated_at" '
+        'INTEGER NOT NULL, "deleted_at" INTEGER NULL, "suggestion_type" TEXT '
+        'NOT NULL, "target_id" TEXT NOT NULL, "currency" TEXT NULL '
+        'REFERENCES currency (code), "estimated_impact_minor" INTEGER NULL, '
+        '"shown_on" TEXT NOT NULL CHECK("shown_on" LIKE \'____-__-__\'), '
+        '"was_urgent" INTEGER NOT NULL CHECK ("was_urgent" IN (0, 1)), '
+        '"state" TEXT NOT NULL CHECK("state" IN ' // one line for the values
+        "('shown', 'snoozed', 'accepted', 'dismissed', 'expired')), "
+        '"decided_on" TEXT NULL CHECK("decided_on" LIKE \'____-__-__\'), '
+        '"decided_at" INTEGER NULL, "until_on" TEXT NULL CHECK("until_on" '
+        'LIKE \'____-__-__\'), "is_forgiven" INTEGER NOT NULL CHECK '
+        '("is_forgiven" IN (0, 1)), PRIMARY KEY ("id")) STRICT',
+      );
+      await customStatement(
+        'CREATE UNIQUE INDEX suggestion_open '
+        'ON suggestion (household_id, suggestion_type, target_id) '
+        "WHERE deleted_at IS NULL AND state IN ('shown', 'snoozed')",
       );
     },
   };
