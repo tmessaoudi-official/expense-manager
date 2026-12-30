@@ -147,7 +147,7 @@ BREAKS: list[tuple[str, str, Change]] = [
     (
         "BUDGET",
         "names no decision",
-        sub(DEL, r"^(\| \*{0,2}Foundations \+ MVP-1\*{0,2} \|.*)`DCN-\d{3}`.*`DCN-\d{3}`", r"\1a decision"),
+        sub(DEL, r"^(\| \*{0,2}Foundations \+ MVP-1\*{0,2} \|.*?)`DCN-\d{3}`.*`DCN-\d{3}`", r"\1a decision"),
     ),
     ("MOMENTS", "says nothing of: over time", sub(DEL, r"^(\| Budgets: WPK-020 \|[^|]*\|[^|]*\|)[^|]*\|", r"\1  |")),
     ("MOMENTS", "says nothing of: after a new install", sub(DEL, r"^(\| Budgets: WPK-020 \|.*)\|[^|]*\|$", r"\1|")),
