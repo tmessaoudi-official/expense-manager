@@ -254,8 +254,7 @@ void main() {
     test('follows what the budget leaves out', () async {
       await shortLimit(store, bank, isOccasional: true);
       await askForLimits(store);
-      final container = app()
-        ..listen(remindersFollowedProvider, (_, _) {});
+      final container = app()..listen(remindersFollowedProvider, (_, _) {});
       await waitUntil(() => phone.held.length == 1);
       await store.settings.write(.budgetsOccasionalOut, 'yes', now: now);
       await waitUntil(() => phone.held.isEmpty);
