@@ -252,8 +252,12 @@ String _quoted(String text) =>
 final _special = RegExp(r'[",;\t\r\n]|^\s|\s$');
 
 /// What a spreadsheet can take for the start of a cell, then for a formula. In
-/// French, Excel cuts at each semicolon, and it cuts at the end of a line.
-final _formula = RegExp(r"""((?:^|[;\t\r\n])[\s"]*)('*)(?=[=+@\-＝＋＠－])""");
+/// French, Excel cuts at each semicolon, and it cuts at the end of a line. Of
+/// several such places in a row, the last one is enough: this reads a long text
+/// once.
+final _formula = RegExp(
+  r"""((?:^|[;\t\r\n])(?:[^\S\t\r\n]|")*)('*)(?=[=+@\-＝＋＠－])""",
+);
 
 /// Rule 6: a spreadsheet runs what starts like a formula. One apostrophe more
 /// also for what has some already, so that it can be told from ours.

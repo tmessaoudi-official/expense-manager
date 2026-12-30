@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:engines/engines.dart';
 import 'package:test/test.dart';
@@ -396,5 +397,51 @@ Alimentation |  |  |  |  |  |  |  | pending | one | 0'''),
     final csv = _csv(_rows([_spent(-100, note: 'pain ', payee: ' ici')]));
     expect(csv, contains(',"pain ",'));
     expect(csv, contains(',"\u0020ici",'));
+  });
+
+  test('a long run of empty lines is read once', () {
+    final text = '${'\n' * 200000}=1';
+    final watch = Stopwatch()..start();
+    expect(withoutFormula(text), "${'\n' * 200000}'=1");
+    // It took minutes when each line end was a start of its own.
+    expect(watch.elapsed, lessThan(const Duration(seconds: 5)));
+  });
+
+  test('blanks, quotes and line ends in any order', () {
+    final random = Random(28);
+    const signs = [
+      '\n',
+      '\r',
+      '\t',
+      ';',
+      ' ',
+      '"',
+      "'",
+      '=',
+      'a',
+      '\u00a0',
+      ',',
+    ];
+    // As it was first written, one character at a time.
+    String slowly(String text) {
+      final to = StringBuffer();
+      for (var at = 0; at < text.length; at++) {
+        final before = text.substring(0, at);
+        final isStart = RegExp(r'(?:^|[;\t\r\n])[\s"]*$').hasMatch(before);
+        final isRun = RegExp("^'*=").hasMatch(text.substring(at));
+        if (isStart && isRun) to.write("'");
+        to.write(text[at]);
+      }
+      return '$to';
+    }
+
+    for (var round = 0; round < 20000; round++) {
+      final text = [
+        for (var i = random.nextInt(9); i > 0; i--)
+          signs[random.nextInt(signs.length)],
+      ].join();
+      expect(withoutFormula(text), slowly(text), reason: '$round');
+      expect(readFormulaText(withoutFormula(text)), text, reason: '$round');
+    }
   });
 }

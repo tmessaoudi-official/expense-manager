@@ -267,6 +267,34 @@ void main() {
     expect(find.byType(Trouble).hitTestable(), findsOneWidget);
   });
 
+  testWidgets('no dialog once the app was left', (tester) async {
+    await open(tester);
+    await tester.tap(save);
+    [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+    ].forEach(tester.binding.handleAppLifecycleStateChanged);
+    // The file is made meanwhile.
+    for (var i = 0; i < 100; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
+    expect(files.saved, isEmpty);
+    [
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ].forEach(tester.binding.handleAppLifecycleStateChanged);
+    await waitFor(tester, save);
+    expect(files.saved, isEmpty);
+    // Asked again, it is there.
+    await export(tester, done);
+    expect(files.saved, hasLength(1));
+  });
+
   testWidgets('asks who is there first', (tester) async {
     await open(tester, ledger: lock.on(ledger: fillLedger));
     await tapAndSettle(tester, save);

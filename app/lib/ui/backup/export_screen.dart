@@ -56,6 +56,22 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
     );
   }
 
+  /// Whether the app is in sight, and not locked. It locks once it is back.
+  bool get _isInUse =>
+      ref.read(gateProvider) == .open &&
+      switch (WidgetsBinding.instance.lifecycleState) {
+        null || .resumed || .inactive => true,
+        .hidden || .paused || .detached => false,
+      };
+
+  /// Closes this page, also from under another one.
+  void _leave(NavigatorState navigator) {
+    setState(() => _isWorking = false);
+    final page = ModalRoute.of(context);
+    if (page == null || page.isCurrent) return navigator.pop();
+    navigator.removeRoute(page);
+  }
+
   Future<void> _export() async {
     if (_isWorking) return;
     // The file has no lock of its own.
@@ -79,14 +95,12 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
       isMade = true;
       if (file == null) {
         problem = texts.exportNothing;
-        // The app may have locked meanwhile: no dialog over the PIN.
-      } else if (mounted &&
-          ref.read(gateProvider) == .open &&
-          await exports.keep(file)) {
+        // The user may have left meanwhile: no dialog for whoever comes next.
+      } else if (mounted && _isInUse && await exports.keep(file)) {
         messenger
           ..clearSnackBars()
           ..showSnackBar(SnackBar(content: Text(texts.exportDone)));
-        if (mounted) navigator.pop();
+        if (mounted) _leave(navigator);
         return;
       }
       // Whatever failed, no file can be trusted.
@@ -131,34 +145,37 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
                       // What was chosen stays as it is while the file is made.
                       IgnorePointer(
                         ignoring: _isWorking,
-                        child: Column(
-                          crossAxisAlignment: .stretch,
-                          children: [
-                            FormTitle(texts.exportFormat),
-                            Chips(
-                              children: [
-                                for (final (one, name) in [
-                                  (ExportFormat.excel, texts.exportExcel),
-                                  (ExportFormat.csv, texts.exportCsv),
-                                  (ExportFormat.json, texts.exportJson),
-                                ])
-                                  ChoiceChip(
-                                    showCheckmark: false,
-                                    label: ChipText(name),
-                                    selected: one == _format,
-                                    onSelected: (_) =>
-                                        _change(() => _format = one),
-                                  ),
-                              ],
-                            ),
-                            const SizedBox(height: 4),
-                            Text(switch (_format) {
-                              .excel => texts.exportExcelNote,
-                              .csv => texts.exportCsvNote,
-                              .json => texts.exportJsonNote,
-                            }),
-                            if (_format != .json) ..._filters(),
-                          ],
+                        child: ExcludeFocus(
+                          excluding: _isWorking,
+                          child: Column(
+                            crossAxisAlignment: .stretch,
+                            children: [
+                              FormTitle(texts.exportFormat),
+                              Chips(
+                                children: [
+                                  for (final (one, name) in [
+                                    (ExportFormat.excel, texts.exportExcel),
+                                    (ExportFormat.csv, texts.exportCsv),
+                                    (ExportFormat.json, texts.exportJson),
+                                  ])
+                                    ChoiceChip(
+                                      showCheckmark: false,
+                                      label: ChipText(name),
+                                      selected: one == _format,
+                                      onSelected: (_) =>
+                                          _change(() => _format = one),
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 4),
+                              Text(switch (_format) {
+                                .excel => texts.exportExcelNote,
+                                .csv => texts.exportCsvNote,
+                                .json => texts.exportJsonNote,
+                              }),
+                              if (_format != .json) ..._filters(),
+                            ],
+                          ),
                         ),
                       ),
                       if (_problem case final problem?)
