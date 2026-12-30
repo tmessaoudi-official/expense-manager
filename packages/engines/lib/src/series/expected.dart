@@ -16,6 +16,10 @@ const daysDue = 5;
 const daysEarly = 5;
 const daysLate = 10;
 
+/// How far its amount can be when nobody says otherwise: wide enough for a
+/// price that rose.
+const defaultToleranceBp = 3000;
+
 enum ExpectedState { upcoming, due, missed, paid, skipped }
 
 /// Where an expected payment is today. It is worked out each time: a state that
@@ -44,7 +48,8 @@ final class Expected {
     this.payeeId,
     this.isIncome = false,
     this.isAmountVariable = false,
-    this.toleranceBp = 3000,
+    this.toleranceBp = defaultToleranceBp,
+    this.refused = const {},
   });
 
   final String id;
@@ -64,6 +69,9 @@ final class Expected {
 
   /// How far the amount can be, in hundredths of a percent.
   final int toleranceBp;
+
+  /// The payments that never settle it by themselves: the user said so.
+  final Set<String> refused;
 }
 
 /// A payment, or a transfer, that may settle one.
@@ -103,7 +111,8 @@ final class Settlement {
 bool settles(Settlement one, Expected expected) {
   final late = one.day.daysSince(expected.dueOn);
   final isTo = expected.toAccountId;
-  if (one.accountId != expected.accountId ||
+  if (expected.refused.contains(one.id) ||
+      one.accountId != expected.accountId ||
       one.isIncome != expected.isIncome ||
       late < -daysEarly ||
       late > daysLate ||
@@ -120,24 +129,38 @@ bool settles(Settlement one, Expected expected) {
 }
 
 /// Which payment settles which: the identifier of each [Expected] that found
-/// its own. The nearest in days go together first (rule 5), then the oldest.
+/// its own. Those of the very amount go together first, so that two contracts
+/// with one company are not taken for each other; then the nearest in days,
+/// then the oldest (rule 5).
 Map<String, Settlement> settle(
   Iterable<Expected> expected,
   Iterable<Settlement> payments,
 ) {
+  // Years of payments are looked at: each one beside what is expected of the
+  // same account and the same payee only.
+  (String, String) place(String from, String? to, String? payee) =>
+      (from, to ?? 'payee $payee');
+  final alike = <(String, String), List<Expected>>{};
+  for (final due in expected) {
+    (alike[place(due.accountId, due.toAccountId, due.payeeId)] ??= []).add(due);
+  }
   final pairs =
       [
         for (final (at, one) in payments.indexed)
-          for (final due in expected)
+          for (final due
+              in alike[place(one.accountId, one.toAccountId, one.payeeId)] ??
+                  const <Expected>[])
             if (settles(one, due))
               (
                 due: due,
                 one: one,
                 at: at,
                 away: one.day.daysSince(due.dueOn).abs(),
+                exact: one.chargedAs(due)?.minor == due.amount.minor ? 0 : 1,
               ),
       ]..sort((a, b) {
         for (final order in [
+          a.exact.compareTo(b.exact),
           a.away.compareTo(b.away),
           a.due.dueOn.compareTo(b.due.dueOn),
           a.at.compareTo(b.at),
@@ -149,7 +172,7 @@ Map<String, Settlement> settle(
       });
   final found = <String, Settlement>{};
   final used = <String>{};
-  for (final (:due, :one, at: _, away: _) in pairs) {
+  for (final (:due, :one, at: _, away: _, exact: _) in pairs) {
     if (found.containsKey(due.id) || !used.add(one.id)) continue;
     found[due.id] = one;
   }

@@ -1,0 +1,505 @@
+/// Bills, subscriptions, regular income and transfers through time: what is
+/// expected of them, what settled it, and what a change leaves of it
+/// (`ENG-008`). What the user said is kept; the rest is worked out here.
+library;
+
+import 'package:engines/src/money/money.dart';
+import 'package:engines/src/series/expected.dart';
+import 'package:engines/src/series/recurrence.dart';
+import 'package:engines/src/time/day.dart';
+
+/// What is agreed from a day on, until newer ones.
+final class Terms {
+  new({
+    required this.from,
+    required this.anchor,
+    required this.recurrence,
+    required this.price,
+    required this.accountId,
+    this.toAccountId,
+    this.payeeId,
+    this.isAmountVariable = false,
+    this.isChargeUnknown = false,
+    this.toleranceBp = defaultToleranceBp,
+    this.trialEndsOn,
+    this.trialPrice,
+  }) {
+    if (anchor < from) throw ArgumentError.value(anchor, 'anchor');
+    if ((toAccountId == null) == (payeeId == null)) {
+      throw ArgumentError('a payee, or the account it goes to');
+    }
+    if ((trialEndsOn == null) != (trialPrice == null)) {
+      throw ArgumentError('a trial has an end and a price');
+    }
+  }
+
+  final Day from;
+
+  /// The first date it gives.
+  final Day anchor;
+  final Recurrence recurrence;
+
+  /// The one that lasts, in the currency it is charged in, above zero.
+  final Money price;
+  final String accountId;
+  final String? toAccountId;
+  final String? payeeId;
+  final bool isAmountVariable;
+
+  /// Only what the account gives is known: a change of the price cannot be
+  /// told from one of the rate.
+  final bool isChargeUnknown;
+  final int toleranceBp;
+  final Day? trialEndsOn;
+  final Money? trialPrice;
+
+  bool isTrialOn(Day day) => switch (trialEndsOn) {
+    final end? => day <= end,
+    null => false,
+  };
+
+  Money priceOn(Day day) => isTrialOn(day) ? trialPrice! : price;
+}
+
+/// What the user said of one date.
+sealed class Said {
+  const new();
+}
+
+/// Nothing is to be paid that time.
+final class Skipped extends Said {
+  const new();
+}
+
+/// This payment settled it.
+final class PaidBy extends Said {
+  const new(this.paymentId);
+
+  final String paymentId;
+}
+
+/// This payment had settled it by itself when other terms came: they do not
+/// take it. It holds as long as it would settle it still.
+final class SettledBefore extends Said {
+  const new(this.paymentId);
+
+  final String paymentId;
+}
+
+/// Something that comes back.
+final class Series {
+  new({
+    required this.id,
+    required Iterable<Terms> terms,
+    this.isIncome = false,
+    this.said = const {},
+    this.refused = const {},
+    this.endedOn,
+  }) : terms = [...terms]..sort((a, b) => a.from.compareTo(b.from)) {
+    if (this.terms.isEmpty) throw ArgumentError.value(terms, 'terms');
+  }
+
+  final String id;
+  final bool isIncome;
+
+  /// The oldest first, at least one.
+  final List<Terms> terms;
+  final Map<Day, Said> said;
+
+  /// The payments that never settle a date of it by themselves.
+  final Set<String> refused;
+
+  /// Nothing is expected after it.
+  final Day? endedOn;
+
+  /// Those that hold on [day]. Before the first ones, the first ones.
+  Terms termsOn(Day day) =>
+      terms.lastWhere((one) => one.from <= day, orElse: () => terms.first);
+
+  /// Its dates until [until], in order. One that the user said something of is
+  /// there whatever the terms became.
+  List<Day> days({required Day until}) {
+    final all = <Day>{...said.keys.where((day) => day <= until)};
+    for (final (at, one) in terms.indexed) {
+      var last = until;
+      if (at + 1 < terms.length && terms[at + 1].from <= last) {
+        last = terms[at + 1].from.addDays(-1);
+      }
+      if (endedOn case final end? when end < last) last = end;
+      for (final day in one.recurrence.days(one.anchor, until: last)) {
+        // Free for now: nothing is expected.
+        if (!one.priceOn(day).isZero) all.add(day);
+      }
+    }
+    return [...all]..sort();
+  }
+}
+
+/// One date of a series, and where it is today.
+final class DueDate {
+  const new({
+    required this.series,
+    required this.day,
+    required this.state,
+    this.paidBy,
+    this.isByHand = false,
+  });
+
+  final Series series;
+  final Day day;
+  final ExpectedState state;
+  final Settlement? paidBy;
+
+  /// The user said that [paidBy] settled it.
+  final bool isByHand;
+
+  Terms get terms => series.termsOn(day);
+
+  /// In the currency it is charged in.
+  Money get price => terms.priceOn(day);
+
+  bool get isInTrial => terms.isTrialOn(day);
+
+  /// Nothing settled it, and the user did not skip it.
+  bool get isOpen => switch (state) {
+    .upcoming || .due || .missed => true,
+    .paid || .skipped => false,
+  };
+
+  /// What was charged, when it is known in the currency of [price].
+  Money? get charged => [
+    ?paidBy?.charged,
+    ?paidBy?.amount,
+  ].where((one) => one.currency.code == price.currency.code).firstOrNull;
+}
+
+/// Every date of [all] until [daysAhead] days after [today], by the identifier
+/// of its series. What the user said comes first, then what was settled before
+/// a change; the [payments] that are left settle what is open. Each one settles
+/// a single date (rules 4 and 5).
+Map<String, List<DueDate>> follow(
+  Iterable<Series> all,
+  Iterable<Settlement> payments, {
+  required Day today,
+}) {
+  final left = {for (final one in payments) one.id: one};
+  final until = today.addDays(daysAhead);
+  final dates = [
+    for (final series in all)
+      for (final day in series.days(until: until)) (series: series, day: day),
+  ];
+  String named(Series series, Day day) => '${series.id} $day';
+  Expected expected(Series series, Day day) {
+    final terms = series.termsOn(day);
+    return Expected(
+      id: named(series, day),
+      dueOn: day,
+      amount: terms.priceOn(day),
+      accountId: terms.accountId,
+      toAccountId: terms.toAccountId,
+      payeeId: terms.payeeId,
+      isIncome: series.isIncome,
+      isAmountVariable: terms.isAmountVariable,
+      toleranceBp: terms.toleranceBp,
+      refused: series.refused,
+    );
+  }
+
+  final byHand = <String, Settlement>{};
+  for (final (:series, :day) in dates) {
+    if (series.said[day] case PaidBy(:final paymentId)) {
+      if (left.remove(paymentId) case final one?) {
+        byHand[named(series, day)] = one;
+      }
+    }
+  }
+  final found = <String, Settlement>{};
+  for (final (:series, :day) in dates) {
+    if (series.said[day] case SettledBefore(:final paymentId)) {
+      final one = left[paymentId];
+      if (one != null && settles(one, expected(series, day))) {
+        found[named(series, day)] = one;
+        left.remove(paymentId);
+      }
+    }
+  }
+  found.addAll(
+    settle([
+      for (final (:series, :day) in dates)
+        if (series.said[day] is! Skipped &&
+            !byHand.containsKey(named(series, day)) &&
+            !found.containsKey(named(series, day)))
+          expected(series, day),
+    ], left.values),
+  );
+  final told = {for (final series in all) series.id: <DueDate>[]};
+  for (final (:series, :day) in dates) {
+    final said = byHand[named(series, day)];
+    final paidBy = said ?? found[named(series, day)];
+    told[series.id]!.add(
+      DueDate(
+        series: series,
+        day: day,
+        paidBy: paidBy,
+        isByHand: said != null,
+        state: expectedState(
+          day,
+          today: today,
+          isPaid: paidBy != null,
+          isSkipped: series.said[day] is Skipped,
+        ),
+      ),
+    );
+  }
+  return told;
+}
+
+/// A price that is not the agreed one any more.
+typedef NewPrice = ({DueDate on, Money before, Money now, int changeBp});
+
+/// What the last payment of a series says of its price, from its [dates]
+/// (rules 7 and 9). Null when there is nothing to tell: one at the agreed price
+/// comes first, and the next date can be at the new one already. The end of a
+/// trial is no new price.
+NewPrice? newPrice(Iterable<DueDate> dates) {
+  final paid = [
+    for (final date in dates)
+      if (date.paidBy != null) date,
+  ];
+  final last = paid.lastOrNull;
+  final now = last?.charged;
+  if (last == null || now == null || last.series.isIncome) return null;
+  final next = dates.where((date) => date.day > last.day).firstOrNull;
+  bool isWatched(Terms terms) =>
+      !terms.isAmountVariable &&
+      !terms.isChargeUnknown &&
+      terms.toAccountId == null;
+  if (next == null ||
+      !isWatched(last.terms) ||
+      !isWatched(next.terms) ||
+      last.isInTrial != next.isInTrial ||
+      next.price.currency.code != now.currency.code ||
+      !isPriceChange(now, last.price) ||
+      !isPriceChange(now, next.price)) {
+    return null;
+  }
+  final wasAgreed = paid.any((date) {
+    final charged = date.charged;
+    return charged != null && !isPriceChange(charged, date.price);
+  });
+  if (!wasAgreed) return null;
+  return (
+    on: last,
+    before: last.price,
+    now: now,
+    changeBp: priceChangeBp(now, last.price)!,
+  );
+}
+
+/// What the rate alone changed for [date] since the payment before it among the
+/// [dates] of its series, in hundredths of a percent (rule 8). Null when
+/// nothing was converted.
+int? rateEffectBp(DueDate date, Iterable<DueDate> dates) {
+  Abroad? abroad(DueDate one) => switch ((one.charged, one.paidBy)) {
+    (final charged?, final by?) => (charged: charged, paid: by.amount),
+    _ => null,
+  };
+  final now = abroad(date);
+  final before = dates
+      .where((one) => one.day < date.day)
+      .map(abroad)
+      .nonNulls
+      .lastOrNull;
+  return now == null || before == null ? null : fxEffectBp(now, before);
+}
+
+/// A match that a change must not take away.
+typedef KeptMatch = ({String seriesId, Day day, String paymentId});
+
+/// What a payment had settled by itself, near enough to [from] that a date of
+/// new terms could take it. [all] is what [follow] gave.
+List<KeptMatch> matchesToKeep(
+  Map<String, List<DueDate>> all, {
+  required Day from,
+}) => [
+  for (final MapEntry(key: id, value: dates) in all.entries)
+    for (final date in dates)
+      if (date.paidBy case final one? when !date.isByHand)
+        if (one.day >= from.addDays(-daysEarly))
+          (seriesId: id, day: date.day, paymentId: one.id),
+];
+
+/// The last day that a change leaves alone: something settled it, or the user
+/// skipped it and it is gone.
+Day? lastSettled(Iterable<DueDate> dates, {required Day today}) => dates
+    .where(
+      (date) => switch (date.state) {
+        .paid => true,
+        .skipped => date.day <= today,
+        .upcoming || .due || .missed => false,
+      },
+    )
+    .lastOrNull
+    ?.day;
+
+/// The first date that is still to be paid after [lastSettled]: what a form of
+/// the series shows as its next one.
+DueDate? firstOpen(Iterable<DueDate> dates, {required Day today}) {
+  final settled = lastSettled(dates, today: today);
+  return dates
+      .where((date) => date.isOpen && (settled == null || date.day > settled))
+      .firstOrNull;
+}
+
+/// What becomes of a series when the user changes it.
+typedef TermsChange = ({
+  List<Terms> terms,
+
+  /// The dates that nothing settled and that are gone with the old terms.
+  List<Day> dropped,
+
+  /// Where each date that was skipped ahead is now. Null when nothing is near:
+  /// its period is expected again.
+  Map<Day, Day?> skips,
+});
+
+/// Puts [next] in the place of what the form showed, from its first date on.
+/// What comes before stays, the open dates before it too when [keepsOpen].
+/// What was already agreed for later keeps what it says of its own: a price
+/// that was announced is not lost when only the account changes.
+TermsChange changeTerms(
+  List<DueDate> dates,
+  Terms next, {
+  required Day today,
+  required bool keepsOpen,
+}) {
+  final series = dates.first.series;
+  final settled = lastSettled(dates, today: today);
+  final first = next.anchor;
+  if (settled != null && first <= settled) {
+    throw ArgumentError.value(first, 'next', 'not after $settled');
+  }
+  final shown = series.termsOn(
+    firstOpen(dates, today: today)?.day ?? next.anchor,
+  );
+  final between = [
+    for (final date in dates)
+      if (date.isOpen &&
+          date.day < first &&
+          (settled == null || date.day > settled))
+        date.day,
+  ];
+  final from = keepsOpen || between.isEmpty ? first : between.first;
+  final terms = [...series.terms.where((one) => one.from < from)];
+  // Those that gave no date yet leave nothing behind, but the older ones still
+  // end where they began.
+  var begins = from;
+  while (terms.isNotEmpty) {
+    final one = terms.last;
+    final until = from.addDays(-1);
+    if (one.recurrence.days(one.anchor, until: until).isNotEmpty) break;
+    begins = one.from;
+    terms.removeLast();
+  }
+  terms.add(
+    series.termsOn(first)._merged(shown, next, from: begins, anchor: first),
+  );
+  for (final later in series.terms.where((one) => one.from > first)) {
+    final isSame = later.recurrence == shown.recurrence;
+    final anchor = isSame
+        ? next.recurrence.after(later.from.addDays(-1), anchor: first)
+        : later.anchor;
+    // Nothing comes any more by then.
+    if (anchor == null) continue;
+    final one = later._merged(
+      shown,
+      next,
+      from: isSame ? anchor : later.from,
+      anchor: anchor,
+    );
+    if (!one._saysAs(terms.last)) terms.add(one);
+  }
+  final changed = Series(id: series.id, terms: terms, endedOn: series.endedOn);
+  final given = {
+    ...changed.days(until: today.addDays(daysAhead)).where((d) => d >= from),
+  };
+  final skips = <Day, Day?>{};
+  for (final date in dates) {
+    if (date.state != .skipped || date.day < from) continue;
+    // Still one of its dates: it stays skipped.
+    if (given.remove(date.day)) continue;
+    final near =
+        [
+          for (final day in given)
+            if (day.daysSince(date.day).abs() <= daysLate) day,
+        ]..sort((a, b) {
+          final nearer = a
+              .daysSince(date.day)
+              .abs()
+              .compareTo(b.daysSince(date.day).abs());
+          return nearer != 0 ? nearer : a.compareTo(b);
+        });
+    skips[date.day] = near.firstOrNull;
+    given.remove(near.firstOrNull);
+  }
+  return (
+    terms: terms,
+    dropped: from < first ? between : const [],
+    skips: skips,
+  );
+}
+
+extension on Terms {
+  /// These, with what changed between [shown] and [next]. What they said
+  /// otherwise than [shown] is their own.
+  Terms _merged(
+    Terms shown,
+    Terms next, {
+    required Day from,
+    required Day anchor,
+  }) {
+    T choose<T>(T Function(Terms) read) =>
+        read(this) == read(shown) ? read(next) : read(this);
+    final (price, isVariable, isUnknown, tolerance) = choose(
+      (one) => (
+        one.price,
+        one.isAmountVariable,
+        one.isChargeUnknown,
+        one.toleranceBp,
+      ),
+    );
+    final (trialEnd, trialMoney) = choose(
+      (one) => (one.trialEndsOn, one.trialPrice),
+    );
+    return Terms(
+      from: from,
+      anchor: anchor,
+      recurrence: choose((one) => one.recurrence),
+      price: price,
+      accountId: choose((one) => one.accountId),
+      toAccountId: choose((one) => one.toAccountId),
+      payeeId: choose((one) => one.payeeId),
+      isAmountVariable: isVariable,
+      isChargeUnknown: isUnknown,
+      toleranceBp: tolerance,
+      trialEndsOn: trialEnd,
+      trialPrice: trialMoney,
+    );
+  }
+
+  /// Whether they say the same as [other], whatever day each begins.
+  bool _saysAs(Terms other) => _said == other._said;
+
+  Object get _said => (
+    recurrence,
+    price,
+    accountId,
+    toAccountId,
+    payeeId,
+    isAmountVariable,
+    isChargeUnknown,
+    toleranceBp,
+    trialEndsOn,
+    trialPrice,
+  );
+}

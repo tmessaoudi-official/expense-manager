@@ -58,5 +58,6 @@ export 'src/money/money.dart';
 export 'src/money/typed_amount.dart';
 export 'src/series/expected.dart';
 export 'src/series/recurrence.dart';
+export 'src/series/series.dart';
 export 'src/time/day.dart';
 export 'src/time/month.dart';
