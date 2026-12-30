@@ -9,6 +9,7 @@ import 'package:store/src/tables/imports.dart';
 import 'package:store/src/tables/ledger.dart';
 import 'package:store/src/tables/rates.dart';
 import 'package:store/src/tables/reference.dart';
+import 'package:store/src/tables/series.dart';
 
 part 'database.g.dart';
 
@@ -39,17 +40,21 @@ part 'database.g.dart';
     BudgetTable,
     BudgetLineTable,
     BudgetCycleTable,
+    SeriesTable,
+    SeriesTermsTable,
+    OccurrenceTable,
+    SeriesRefusalTable,
   ],
 )
 class StoreDatabase extends _$StoreDatabase {
   new(super.e);
 
   /// The same number, for whoever needs it before a database is open.
-  static const newestVersion = 8;
+  static const newestVersion = 9;
 
   /// Raised with every change of a table; `tool/check_store.dart` holds that.
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   /// What brings version `n` to version `n + 1`, by `n`.
   ///
@@ -262,6 +267,71 @@ class StoreDatabase extends _$StoreDatabase {
       '"limits" TEXT NOT NULL, '
       'PRIMARY KEY ("id"), UNIQUE ("budget_id", "effective_from")) STRICT',
     ),
+    8: (_) async {
+      await customStatement(
+        'CREATE TABLE "series" ("household_id" TEXT NOT NULL '
+        'REFERENCES household (id), "id" TEXT NOT NULL '
+        'CHECK(LENGTH("id") = 36 AND "id" = LOWER("id")), '
+        '"created_at" INTEGER NOT NULL, "updated_at" INTEGER NOT '
+        'NULL, "deleted_at" INTEGER NULL, "kind" TEXT NOT NULL '
+        "CHECK(\"kind\" IN ('bill', 'subscription', 'income', "
+        '\'transfer\')), "name" TEXT NULL, "category_id" TEXT NULL '
+        'REFERENCES category (id), "is_autopay" INTEGER NOT NULL '
+        'CHECK ("is_autopay" IN (0, 1)), "notice_period_days" INTEGER '
+        'NULL CHECK("notice_period_days" >= 0), "commitment_ends_on" '
+        'TEXT NULL CHECK("commitment_ends_on" LIKE \'____-__-__\'), '
+        '"planned_end_on" TEXT NULL CHECK("planned_end_on" LIKE '
+        '\'____-__-__\'), "ended_on" TEXT NULL CHECK("ended_on" LIKE '
+        '\'____-__-__\'), PRIMARY KEY ("id")) STRICT',
+      );
+      await customStatement(
+        'CREATE TABLE "series_terms" ("household_id" TEXT NOT NULL '
+        'REFERENCES household (id), "id" TEXT NOT NULL '
+        'CHECK(LENGTH("id") = 36 AND "id" = LOWER("id")), '
+        '"created_at" INTEGER NOT NULL, "updated_at" INTEGER NOT '
+        'NULL, "deleted_at" INTEGER NULL, "series_id" TEXT NOT NULL '
+        'REFERENCES series (id), "effective_from" TEXT NOT NULL '
+        'CHECK("effective_from" LIKE \'____-__-__\'), "anchor_date" '
+        'TEXT NOT NULL CHECK("anchor_date" LIKE \'____-__-__\'), '
+        '"rrule" TEXT NOT NULL, "account_id" TEXT NOT NULL REFERENCES '
+        'account (id), "to_account_id" TEXT NULL REFERENCES account '
+        '(id), "payee_id" TEXT NULL REFERENCES payee (id), '
+        '"charge_currency" TEXT NOT NULL REFERENCES currency (code), '
+        '"is_charge_currency_unknown" INTEGER NOT NULL CHECK '
+        '("is_charge_currency_unknown" IN (0, 1)), "amount_minor" '
+        'INTEGER NOT NULL CHECK("amount_minor" > 0), '
+        '"is_amount_variable" INTEGER NOT NULL CHECK '
+        '("is_amount_variable" IN (0, 1)), "amount_tolerance_bp" '
+        'INTEGER NOT NULL CHECK("amount_tolerance_bp" >= 0), '
+        '"trial_ends_on" TEXT NULL CHECK("trial_ends_on" LIKE '
+        '\'____-__-__\'), "trial_amount_minor" INTEGER NULL '
+        'CHECK("trial_amount_minor" >= 0), PRIMARY KEY ("id"), UNIQUE '
+        '("series_id", "effective_from")) STRICT',
+      );
+      await customStatement(
+        'CREATE TABLE "occurrence" ("household_id" TEXT NOT NULL '
+        'REFERENCES household (id), "id" TEXT NOT NULL '
+        'CHECK(LENGTH("id") = 36 AND "id" = LOWER("id")), '
+        '"created_at" INTEGER NOT NULL, "updated_at" INTEGER NOT '
+        'NULL, "deleted_at" INTEGER NULL, "series_id" TEXT NOT NULL '
+        'REFERENCES series (id), "due_on" TEXT NOT NULL '
+        'CHECK("due_on" LIKE \'____-__-__\'), "decision" TEXT NOT NULL '
+        "CHECK(\"decision\" IN ('skipped', 'matched', 'settled')), "
+        '"matched_transaction_id" TEXT NULL REFERENCES "transaction" '
+        '(id), PRIMARY KEY ("id"), UNIQUE ("series_id", "due_on")) '
+        'STRICT',
+      );
+      await customStatement(
+        'CREATE TABLE "series_refusal" ("household_id" TEXT NOT NULL '
+        'REFERENCES household (id), "id" TEXT NOT NULL '
+        'CHECK(LENGTH("id") = 36 AND "id" = LOWER("id")), '
+        '"created_at" INTEGER NOT NULL, "updated_at" INTEGER NOT '
+        'NULL, "deleted_at" INTEGER NULL, "series_id" TEXT NOT NULL '
+        'REFERENCES series (id), "transaction_id" TEXT NOT NULL '
+        'REFERENCES "transaction" (id), PRIMARY KEY ("id"), UNIQUE '
+        '("series_id", "transaction_id")) STRICT',
+      );
+    },
   };
 
   @override
