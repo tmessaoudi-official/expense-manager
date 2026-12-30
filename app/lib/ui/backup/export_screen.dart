@@ -56,13 +56,23 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
     );
   }
 
-  /// Whether the app is in sight, and not locked. It locks once it is back.
-  bool get _isInUse =>
-      ref.read(gateProvider) == .open &&
-      switch (WidgetsBinding.instance.lifecycleState) {
-        null || .resumed || .inactive => true,
-        .hidden || .paused || .detached => false,
-      };
+  /// Whether the app was out of sight since the file was asked for. Whoever is
+  /// back may be somebody else.
+  var _wasLeft = false;
+
+  late final AppLifecycleListener _leaving;
+
+  @override
+  void initState() {
+    super.initState();
+    _leaving = AppLifecycleListener(onHide: () => _wasLeft = true);
+  }
+
+  @override
+  void dispose() {
+    _leaving.dispose();
+    super.dispose();
+  }
 
   /// Closes this page, also from under another one.
   void _leave(NavigatorState navigator) {
@@ -78,6 +88,7 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
     if (!await isKnown(context, ref) || !mounted) return;
     setState(() {
       _isWorking = true;
+      _wasLeft = false;
       _problem = null;
     });
     final texts = context.texts;
@@ -95,8 +106,9 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
       isMade = true;
       if (file == null) {
         problem = texts.exportNothing;
-        // The user may have left meanwhile: no dialog for whoever comes next.
-      } else if (mounted && _isInUse && await exports.keep(file)) {
+      } else if (!mounted || _wasLeft || ref.read(gateProvider) != .open) {
+        problem = texts.exportLeft;
+      } else if (await exports.keep(file)) {
         messenger
           ..clearSnackBars()
           ..showSnackBar(SnackBar(content: Text(texts.exportDone)));

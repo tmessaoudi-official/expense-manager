@@ -3766,6 +3766,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get exportNothing => 'Aucune opération ne correspond à ces choix.';
 
   @override
+  String get exportLeft =>
+      'L’application a été quittée pendant la préparation du fichier. Rien n’a été enregistré.';
+
+  @override
   String get exportNotMade => 'Le fichier n’a pas pu être préparé. Réessayez.';
 
   @override

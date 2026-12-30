@@ -84,14 +84,18 @@ void main() {
     });
 
     test('one that stays does not keep the others', () async {
-      final kept = Directory('${temporary.path}/a')..createSync();
+      final kept = Directory('${temporary.path}/kept')..createSync();
       File('${kept.path}/x').writeAsStringSync('x');
-      File('${temporary.path}/b').writeAsStringSync('x');
+      // Nobody knows in which order they come.
+      for (var one = 0; one < 20; one++) {
+        File('${temporary.path}/$one').writeAsStringSync('x');
+      }
       answer(() => null);
       await Process.run('chmod', ['500', kept.path]);
       addTearDown(() => Process.run('chmod', ['700', kept.path]));
       await const PhoneBackupFiles().tidy();
-      expect(File('${temporary.path}/b').existsSync(), isFalse);
+      final left = temporary.listSync().single;
+      expect(left.path, kept.path, reason: 'needs a user who is not root');
     });
 
     test('and what cannot be erased yet stops nothing', () async {

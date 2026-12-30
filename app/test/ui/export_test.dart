@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -290,9 +289,41 @@ void main() {
     ].forEach(tester.binding.handleAppLifecycleStateChanged);
     await waitFor(tester, save);
     expect(files.saved, isEmpty);
+    expect(says('L’application a été quittée'), findsOneWidget);
     // Asked again, it is there.
     await export(tester, done);
     expect(files.saved, hasLength(1));
+  });
+
+  testWidgets('nor for whoever is back before the file is ready', (
+    tester,
+  ) async {
+    await open(tester);
+    await tester.tap(save);
+    [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ].forEach(tester.binding.handleAppLifecycleStateChanged);
+    await waitFor(tester, find.byType(Trouble));
+    expect(says('L’application a été quittée'), findsOneWidget);
+    expect(files.saved, isEmpty);
+  });
+
+  testWidgets('closes from under another page', (tester) async {
+    await open(tester);
+    final navigator = Navigator.of(tester.element(save));
+    await tester.tap(save);
+    navigator.push(
+      MaterialPageRoute<void>(builder: (_) => const Text('Autre page')),
+    );
+    await waitFor(tester, done);
+    await tester.pumpAndSettle();
+    expect(find.text('Autre page'), findsOneWidget);
+    navigator.pop();
+    await tester.pumpAndSettle();
+    expect(save, findsNothing);
   });
 
   testWidgets('asks who is there first', (tester) async {

@@ -164,8 +164,6 @@ void main() {
       addTearDown(app.dispose);
       final oldKey = (vault.reading as KeyFound).key;
       expect(files.forgotten, 0);
-      // What an export left goes at each start, whatever becomes of it.
-      expect(files.tidied, 1);
       await app.read(openingProvider.notifier).erase();
       await expectFirstDay(app);
       expect(files.forgotten, 1);
@@ -234,6 +232,17 @@ void main() {
       await app.read(openingProvider.notifier).erase();
       await expectFirstDay(app);
     });
+
+    test(
+      'what an export left goes also when the ledger does not open',
+      () async {
+        vault.isBroken = true;
+        final app = phone();
+        addTearDown(app.dispose);
+        expect(await viewOf(app), isNot(StartView.ready));
+        expect(files.tidied, 1);
+      },
+    );
 
     test('what could not begin leaves all as it was', () async {
       final app = await used();

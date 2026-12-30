@@ -975,6 +975,7 @@
   "exportNoOpenings": "The opening balances will not be in the file.",
   "exportWorking": "Preparing the file…",
   "exportNothing": "No transaction matches these choices.",
+  "exportLeft": "The app was left while the file was being prepared. Nothing was saved.",
   "exportNotMade": "The file could not be prepared. Try again.",
   "exportFailed": "The file could not be saved. Try again, or choose another place.",
   "exportDone": "File saved"
