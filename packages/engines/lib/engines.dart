@@ -9,6 +9,8 @@ export 'src/categories/categorising.dart';
 export 'src/categories/category_words.dart';
 export 'src/categories/rules.dart';
 export 'src/categories/starter_words.dart';
+export 'src/coach/proof.dart';
+export 'src/coach/suggestions.dart';
 export 'src/export/ledger_export.dart';
 export 'src/foresight/horizon.dart';
 export 'src/foresight/pocket_ahead.dart';
