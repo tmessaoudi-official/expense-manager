@@ -232,7 +232,7 @@ void main() {
     testWidgets('in a form is not dropped by the back key', (tester) async {
       await showApp(tester);
       await tapAndSettle(tester, find.text('Ajouter un compte'));
-      await tester.enterText(find.byType(TextField), 'Banque');
+      await tester.enterText(find.byType(TextField).first, 'Banque');
       await tester.pump();
       await back(tester);
       expect(find.textContaining('Quitter sans enregistrer'), findsOneWidget);
@@ -448,7 +448,7 @@ void main() {
     ) async {
       final store = await showApp(tester);
       await tapAndSettle(tester, find.text('Ajouter un compte'));
-      await tester.enterText(find.byType(TextField), 'Voiture');
+      await tester.enterText(find.byType(TextField).first, 'Voiture');
       await tapAndSettle(tester, find.text('Prêt'));
       await save(tester);
       await tapAndSettle(tester, find.text('Voiture'));
@@ -480,7 +480,7 @@ void main() {
       final store = await showApp(tester, ledger: fillLedger);
       await tapAndSettle(tester, find.text('Livret'));
       await tapAndSettle(tester, find.byTooltip('Modifier le compte'));
-      await tester.enterText(find.byType(TextField), 'Livret A');
+      await tester.enterText(find.byType(TextField).first, 'Livret A');
       await tester.pump();
       await findAndTap(tester, find.text('Archiver'));
       final saved = (await accounts(
