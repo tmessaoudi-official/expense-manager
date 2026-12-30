@@ -3778,4 +3778,81 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get exportDone => 'Fichier enregistré';
+
+  @override
+  String get remindersTitle => 'Rappels';
+
+  @override
+  String reminderDue(String day) {
+    return 'À payer le $day.';
+  }
+
+  @override
+  String reminderDueAmount(String day, String amount) {
+    return 'À payer le $day : $amount.';
+  }
+
+  @override
+  String reminderCharged(String day) {
+    return 'Prélèvement le $day.';
+  }
+
+  @override
+  String reminderChargedAmount(String day, String amount) {
+    return 'Prélèvement le $day : $amount.';
+  }
+
+  @override
+  String reminderMoves(String day) {
+    return 'À virer le $day.';
+  }
+
+  @override
+  String reminderMovesAmount(String day, String amount) {
+    return 'À virer le $day : $amount.';
+  }
+
+  @override
+  String reminderMissed(String day) {
+    return 'Prévu le $day, absent de vos opérations.';
+  }
+
+  @override
+  String reminderTrialEnds(String day) {
+    return 'L’essai se termine le $day.';
+  }
+
+  @override
+  String reminderLastDay(String day) {
+    return 'Dernier jour pour résilier : $day.';
+  }
+
+  @override
+  String reminderPlanned(String day) {
+    return 'Vous aviez prévu de résilier au plus tard le $day.';
+  }
+
+  @override
+  String get reminderTomorrow => 'Demain';
+
+  @override
+  String get reminderSkip => 'Ignorer';
+
+  @override
+  String get reminderPlan => 'Je compte résilier';
+
+  @override
+  String get reminderEnded => 'C’est résilié';
+
+  @override
+  String reminderPutOff(String day) {
+    return 'Rappel remis au $day';
+  }
+
+  @override
+  String get reminderLater => 'Me le rappeler plus tard';
+
+  @override
+  String get reminderGone =>
+      'Ce rappel ne correspond plus à rien : l’opération prévue a été supprimée.';
 }

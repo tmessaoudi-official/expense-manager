@@ -189,7 +189,7 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
             _Action(
               icon: Icons.stop_circle_outlined,
               label: texts.seriesEnd,
-              onPressed: () => _end(of),
+              onPressed: () => endSeries(context, ref, of),
             ),
         _Action(
           icon: Icons.delete_outline,
@@ -247,7 +247,7 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
         _Action(
           icon: Icons.flag_outlined,
           label: texts.seriesPlanToLeave,
-          onPressed: () => _plan(of),
+          onPressed: () => planToLeave(context, ref, of),
         )
       else
         _Action(
@@ -275,42 +275,6 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
           ),
         ),
     ];
-  }
-
-  Future<void> _plan(Followed of) async {
-    final texts = context.texts;
-    final day = await pickDay(
-      context,
-      start: of.cancelBefore ?? of.today,
-      first: of.today,
-      last: Day(of.today.year + 5, 12, 31),
-    );
-    if (day == null || !mounted) return;
-    await changeSeries(
-      context,
-      ref,
-      done: texts.seriesPlanKept,
-      change: (series, change) => series.planEnd(of.id, day, change),
-    );
-  }
-
-  Future<void> _end(Followed of) async {
-    final texts = context.texts;
-    final day = await askDay(
-      context,
-      title: texts.seriesLastDate,
-      days: [of.today],
-      today: of.today,
-      first: of.earliest ?? of.dates.first.day,
-      last: Day(of.today.year + 5, 12, 31),
-    );
-    if (day == null || !mounted) return;
-    await changeSeries(
-      context,
-      ref,
-      done: texts.seriesEndKept,
-      change: (series, change) => series.end(of.id, day, change),
-    );
   }
 }
 

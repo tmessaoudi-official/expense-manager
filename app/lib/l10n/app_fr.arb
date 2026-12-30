@@ -5233,5 +5233,155 @@
   "exportDone": "Fichier enregistré",
   "@exportDone": {
     "description": "Said once an exported file was saved"
+  },
+  "remindersTitle": "Rappels",
+  "@remindersTitle": {
+    "description": "The name of the page about reminders, and of the reminders in the settings of the phone."
+  },
+  "reminderDue": "À payer le {day}.",
+  "@reminderDue": {
+    "description": "A reminder, under the name of a bill. {day} is like \"jeudi 7 janvier\".",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "jeudi 7 janvier"
+      }
+    }
+  },
+  "reminderDueAmount": "À payer le {day}\u00a0: {amount}.",
+  "@reminderDueAmount": {
+    "description": "The same with the amount.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "jeudi 7 janvier"
+      },
+      "amount": {
+        "type": "String",
+        "example": "45,20 €"
+      }
+    }
+  },
+  "reminderCharged": "Prélèvement le {day}.",
+  "@reminderCharged": {
+    "description": "A reminder, under the name of what is charged by itself.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "jeudi 7 janvier"
+      }
+    }
+  },
+  "reminderChargedAmount": "Prélèvement le {day}\u00a0: {amount}.",
+  "@reminderChargedAmount": {
+    "description": "The same with the amount.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "jeudi 7 janvier"
+      },
+      "amount": {
+        "type": "String",
+        "example": "45,20 €"
+      }
+    }
+  },
+  "reminderMoves": "À virer le {day}.",
+  "@reminderMoves": {
+    "description": "A reminder, under the name of a transfer that comes back.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "jeudi 7 janvier"
+      }
+    }
+  },
+  "reminderMovesAmount": "À virer le {day}\u00a0: {amount}.",
+  "@reminderMovesAmount": {
+    "description": "The same with the amount.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "jeudi 7 janvier"
+      },
+      "amount": {
+        "type": "String",
+        "example": "45,20 €"
+      }
+    }
+  },
+  "reminderMissed": "Prévu le {day}, absent de vos opérations.",
+  "@reminderMissed": {
+    "description": "A reminder, under the name of something whose date is past.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "jeudi 7 janvier"
+      }
+    }
+  },
+  "reminderTrialEnds": "L’essai se termine le {day}.",
+  "@reminderTrialEnds": {
+    "description": "A reminder, under the name of a subscription.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "jeudi 7 janvier"
+      }
+    }
+  },
+  "reminderLastDay": "Dernier jour pour résilier\u00a0: {day}.",
+  "@reminderLastDay": {
+    "description": "A reminder, under the name of a contract.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "jeudi 7 janvier"
+      }
+    }
+  },
+  "reminderPlanned": "Vous aviez prévu de résilier au plus tard le {day}.",
+  "@reminderPlanned": {
+    "description": "A reminder, under the name of a contract.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "jeudi 7 janvier"
+      }
+    }
+  },
+  "reminderTomorrow": "Demain",
+  "@reminderTomorrow": {
+    "description": "A button under a reminder: to be told again tomorrow."
+  },
+  "reminderSkip": "Ignorer",
+  "@reminderSkip": {
+    "description": "A button under a reminder of a payment that did not come: nothing is expected any more."
+  },
+  "reminderPlan": "Je compte résilier",
+  "@reminderPlan": {
+    "description": "A button under a reminder about the end of a trial."
+  },
+  "reminderEnded": "C’est résilié",
+  "@reminderEnded": {
+    "description": "A button under a reminder about a plan to cancel."
+  },
+  "reminderPutOff": "Rappel remis au {day}",
+  "@reminderPutOff": {
+    "description": "Said once a reminder is put off. {day} is a short day.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "8 janv."
+      }
+    }
+  },
+  "reminderLater": "Me le rappeler plus tard",
+  "@reminderLater": {
+    "description": "On the page of one date of a bill, and over the days to choose from."
+  },
+  "reminderGone": "Ce rappel ne correspond plus à rien\u00a0: l’opération prévue a été supprimée.",
+  "@reminderGone": {
+    "description": "Said when the user comes from a reminder whose bill is no more."
   }
 }

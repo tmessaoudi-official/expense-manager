@@ -40,6 +40,10 @@ enum SettingKey {
   /// Whether they say how much.
   reminderAmounts('reminders.amounts', travels: true),
 
+  /// The phone let the app show none, when it was last asked: what it was given
+  /// then was not shown.
+  remindersRefused('reminders.refused', travels: false),
+
   /// An entry half typed.
   draft('entry.draft', travels: false),
 

@@ -104,7 +104,7 @@ void main() {
     change(),
   )).id;
 
-  Future<List<HandedReminder>> settle({
+  Future<HandedOver> look({
     Set<String> waiting = const {},
     Set<String> shown = const {},
     bool wasAllowed = true,
@@ -113,6 +113,11 @@ void main() {
     shown: shown,
     wasAllowed: wasAllowed,
   ), change());
+
+  Future<List<HandedReminder>> settle({
+    Set<String> waiting = const {},
+    bool wasAllowed = true,
+  }) async => (await look(waiting: waiting, wasAllowed: wasAllowed)).waiting;
 
   String line(HandedReminder one) {
     final (:day, :minute) = wall.of(one.at);
@@ -220,6 +225,26 @@ void main() {
     goTo(7, 11);
     expect(await settle(waiting: {first.id}), hasLength(2));
     expect((await states()).first, '3 missed');
+  });
+
+  test('one that is shown goes once it has nothing more to say', () async {
+    final id = await bill(10);
+    final [first, ...] = await settle();
+    goTo(7, 10);
+    expect((await look(shown: {first.id, 'of another ledger'})).over, {
+      'of another ledger',
+    });
+    await reminders.putOff(
+      id,
+      Day(2026, 3, 10),
+      until: Day(2026, 3, 8),
+      change: change(),
+    );
+    expect((await look(shown: {first.id})).over, {first.id});
+    await reminders.putOff(id, Day(2026, 3, 10), until: null, change: change());
+    expect((await look(shown: {first.id})).over, isEmpty);
+    await store.series.skip(id, Day(2026, 3, 10), change());
+    expect((await look(shown: {first.id})).over, {first.id});
   });
 
   test('another hour, quiet hours and kinds', () async {

@@ -3,6 +3,7 @@
 android.permission.INTERNET                                  # exchange rates
 android.permission.ACCESS_NETWORK_STATE                      # androidx.work: wait for a connection before fetching
 android.permission.POST_NOTIFICATIONS                        # reminders
+android.permission.SCHEDULE_EXACT_ALARM                      # reminders at their hour, once the user allows it
 android.permission.VIBRATE                                   # reminders
 android.permission.RECEIVE_BOOT_COMPLETED                    # androidx.work: daily task and reminders after a restart
 android.permission.WAKE_LOCK                                 # androidx.work: finish the daily task

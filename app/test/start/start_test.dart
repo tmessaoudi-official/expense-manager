@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:expense_manager/backup/backup_file.dart';
 import 'package:expense_manager/backup/drive_backups.dart';
 import 'package:expense_manager/platform/backup_files.dart';
+import 'package:expense_manager/platform/phone_reminders.dart';
 import 'package:expense_manager/platform/secure_key_vault.dart';
 import 'package:expense_manager/start/language.dart';
 import 'package:expense_manager/start/start.dart';
@@ -14,6 +15,7 @@ import 'package:store/testing.dart';
 
 import '../backup/fake_drive.dart';
 import '../backup/fake_files.dart' show FakeFiles, cheap;
+import '../reminders/fake_reminders.dart';
 
 /// Stands in for the key storage of a phone. The real ones are `VER-001` and
 /// `VER-014`.
@@ -41,8 +43,10 @@ void main() {
   late Directory folder;
   late _Vault vault;
   late FakeFiles files;
+  late FakeReminders reminders;
 
   setUp(() {
+    reminders = FakeReminders();
     files = FakeFiles();
     folder = Directory.systemTemp.createTempSync('start');
     vault = _Vault();
@@ -57,6 +61,7 @@ void main() {
         secretsProvider.overrideWithValue(secrets ?? FakeSecrets()),
         driveAccessProvider.overrideWithValue(FakeAccess()),
         backupFilesProvider.overrideWithValue(files),
+        phoneRemindersProvider.overrideWithValue(reminders),
       ],
     );
     // As the first screen does.
@@ -124,6 +129,7 @@ void main() {
     addTearDown(second.dispose);
     await viewOf(second);
     await second.read(openingProvider.notifier).startOver();
+    expect(reminders.told, ['drop all']);
     expect(second.read(startViewProvider), StartView.ready);
     expect((vault.reading as KeyFound).key, isNot(oldKey));
     second.listen(languageProvider, (_, _) {});
@@ -167,6 +173,7 @@ void main() {
       await app.read(openingProvider.notifier).erase();
       await expectFirstDay(app);
       expect(files.forgotten, 1);
+      expect(reminders.told, ['drop all']);
       expect((vault.reading as KeyFound).key, isNot(oldKey));
     });
 

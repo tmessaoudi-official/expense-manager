@@ -4,6 +4,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:expense_manager/platform/backup_files.dart';
+import 'package:expense_manager/platform/phone_reminders.dart';
 import 'package:expense_manager/platform/secure_key_vault.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
@@ -72,6 +73,8 @@ base class Opening extends AsyncNotifier<StoreOpening> {
       }
       try {
         await ref.read(backupFilesProvider).forget();
+        // The phone keeps the words of those that wait, and shows them.
+        await ref.read(phoneRemindersProvider).dropAll();
       } on Exception {
         throw const NotErased();
       }
@@ -142,6 +145,11 @@ base class Opening extends AsyncNotifier<StoreOpening> {
       } on FileSystemException {
         if (isErased(folder)) throw const NotErased();
         rethrow;
+      }
+      try {
+        await ref.read(phoneRemindersProvider).dropAll();
+      } on Exception {
+        // The new ledger knows none of them: it drops them once it is open.
       }
       end = fill == null ? StartedOver.done : StartedOver.notFilled;
       final opening = await build();

@@ -344,6 +344,8 @@
 - [2026-12-30 11:16] ASSUMED (review): Export: JSON is the whole ledger without deleted rows and without the settings of this phone, and has no filter — because rules 8 and 9 of ENG-028 say so. Alternatives: deleted rows with their date; a filter.
 - [2026-12-30 11:18] ASSUMED (review): While amounts are hidden, the first key on an unfinished entry that came back replaces its amount too, and the former one is lost (the fifth review of hidden amounts found it; the loop is at its limit of five rounds) — because what the page shows is what is kept, and the eye shows the amount first at one touch. TO ASK THE USER. Alternatives: keep the former amount until the new one is confirmed; show the amount of an unfinished entry.
 - [2026-12-30 11:35] ASSUMED (review): Export: a column transfer_date for the day a transfer arrived, and a transfer is in the file of the account it reached on that day — because TRU-003 acceptance 2 wants the same transfers back, and the day of arrival is a part of one. Alternatives: leave the day out; write a second row.
+- [2026-12-30 12:01] ASSUMED (review): « Plus tard » sur un rappel remet la date à un autre jour, à l'heure des rappels, et non à un instant. — because the user chooses one hour for all reminders, and an instant drifts with the time zone. Alternatives: an instant 24 h later.
+- [2026-12-30 12:01] ASSUMED (review): A reminder still to come that is no longer wanted is deleted, not kept as cancelled. — because nothing reads such a row. Alternatives: a state cancelled.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.

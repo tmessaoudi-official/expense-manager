@@ -59,6 +59,15 @@ typedef MissedReminder = ({
 /// What a reminder was about.
 typedef RemindedOf = ({ReminderKind kind, String seriesId, Day about});
 
+/// What the phone is to hold from now on.
+typedef HandedOver = ({
+  /// Those that are still to come.
+  List<HandedReminder> waiting,
+
+  /// Of those that it shows, the ones that have nothing more to say.
+  Set<String> over,
+});
+
 /// What the phone tells, by the rows it was given: see [OnPhone].
 typedef PhoneTells = ({
   Set<String> waiting,
@@ -69,7 +78,7 @@ typedef PhoneTells = ({
 /// The reminders of bills, trials and dates to cancel by (`ENG-012`). They are
 /// worked out from the ledger each time; what this phone was given is kept.
 final class ReminderRepository {
-  const new(this._db, {this._clock = const WallClock()});
+  new(this._db, {this._clock = const WallClock()});
 
   final StoreDatabase _db;
   final WallClock _clock;
@@ -144,99 +153,116 @@ final class ReminderRepository {
   }
 
   /// Compares what is wanted now with what the phone was given, and keeps what
-  /// became of each. Gives those that the phone is to hold, and no other.
-  Future<List<HandedReminder>> settle(
-    PhoneTells phone,
-    Change change,
-  ) => _db.transaction(() async {
-    final now = change.at;
-    final all = await _reminded(_clock.of(now).day);
-    final rules = (await choices()).rules;
-    final rows = {
-      for (final row in await _db.select(_given).get()) ?_keyOf(row): row,
-    };
-    final next = planReminders(
-      wanted: {
-        for (final one in wantedReminders(
-          [for (final (one, _) in all.values) one],
-          today: _clock.of(now).day,
-          rules: rules,
-        ))
-          one.same: _clock.at(one.at),
-      },
-      plan: {
+  /// became of each.
+  Future<HandedOver> settle(PhoneTells phone, Change change) => _db.transaction(
+    () async {
+      final now = change.at;
+      final today = _clock.of(now).day;
+      final all = await _reminded(today);
+      final rules = (await choices()).rules;
+      final rows = {
+        for (final row in await _db.select(_given).get()) ?_keyOf(row): row,
+      };
+      final next = planReminders(
+        wanted: {
+          for (final one in wantedReminders(
+            [for (final (one, _) in all.values) one],
+            today: today,
+            rules: rules,
+          ))
+            one.same: _clock.at(one.at),
+        },
+        plan: {
+          for (final MapEntry(:key, value: row) in rows.entries)
+            key: (at: row.fireAt, state: row.state),
+        },
+        phone: OnPhone(
+          waiting: _those(rows, phone.waiting),
+          shown: _those(rows, phone.shown),
+          wasAllowed: phone.wasAllowed,
+        ),
+        now: now,
+        soonest: _clock.at(
+          rules.quiet.after(_clock.of(now.add(const Duration(minutes: 1)))),
+        ),
+      );
+      final least = now.subtract(kept);
+      var number = rows.values.fold(
+        0,
+        (most, row) => row.platformId > most ? row.platformId : most,
+      );
+      final handed = <HandedReminder>[];
+      for (final MapEntry(:key, value: row) in rows.entries) {
+        final one = next[key];
+        if (one == null || !one.at.isAfter(least)) {
+          await (_db.delete(_given)..where((it) => it.id.equals(row.id))).go();
+        } else if (one.state != row.state ||
+            !one.at.isAtSameMomentAs(row.fireAt)) {
+          await (_db.update(_given)..where((it) => it.id.equals(row.id))).write(
+            ScheduledNotificationTableCompanion(
+              fireAt: Value(one.at),
+              state: Value(one.state),
+              checkedAt: Value(now),
+            ),
+          );
+        }
+      }
+      for (final MapEntry(:key, value: one) in next.entries) {
+        if (one.state != .scheduled) continue;
+        final (kind, seriesId, about, step) = key;
+        final row = rows[key];
+        final id = row?.id ?? change.newId();
+        if (row == null) {
+          await _db
+              .into(_given)
+              .insert(
+                ScheduledNotificationTableCompanion.insert(
+                  id: id,
+                  platformId: ++number,
+                  notificationKind: _codes[kind]!,
+                  targetType: _series,
+                  targetId: seriesId,
+                  aboutOn: about,
+                  step: step,
+                  fireAt: one.at,
+                  state: .scheduled,
+                ),
+              );
+        }
+        // One that is late may be of a series that is gone since.
+        if (all[seriesId] case (_, final of)?) {
+          handed.add(
+            HandedReminder(
+              id: id,
+              number: row?.platformId ?? number,
+              kind: kind,
+              about: about,
+              at: one.at,
+              of: of,
+            ),
+          );
+        }
+      }
+      final told = {
         for (final MapEntry(:key, value: row) in rows.entries)
-          key: (at: row.fireAt, state: row.state),
-      },
-      phone: OnPhone(
-        waiting: _those(rows, phone.waiting),
-        shown: _those(rows, phone.shown),
-        wasAllowed: phone.wasAllowed,
-      ),
-      now: now,
-      soonest: _clock.at(
-        rules.quiet.after(_clock.of(now.add(const Duration(minutes: 1)))),
-      ),
-    );
-    final least = now.subtract(kept);
-    var number = rows.values.fold(
-      0,
-      (most, row) => row.platformId > most ? row.platformId : most,
-    );
-    final handed = <HandedReminder>[];
-    for (final MapEntry(:key, value: row) in rows.entries) {
-      final one = next[key];
-      if (one == null || !one.at.isAfter(least)) {
-        await (_db.delete(_given)..where((it) => it.id.equals(row.id))).go();
-      } else if (one.state != row.state ||
-          !one.at.isAtSameMomentAs(row.fireAt)) {
-        await (_db.update(_given)..where((it) => it.id.equals(row.id))).write(
-          ScheduledNotificationTableCompanion(
-            fireAt: Value(one.at),
-            state: Value(one.state),
-            checkedAt: Value(now),
-          ),
-        );
+          if (next.containsKey(key) && _isTold(key, all[key.$2], today)) row.id,
+      };
+      return (waiting: handed, over: phone.shown.difference(told));
+    },
+  );
+
+  /// Whether one that is shown still says something true.
+  static bool _isTold(ReminderKey key, (Reminded, Followed)? held, Day today) {
+    final (kind, _, about, _) = key;
+    if (held case (final one, _)?) {
+      if (!isStillOpen(one, kind: kind, about: about, today: today)) {
+        return false;
       }
+      final later = one.snoozed[about];
+      return kind != .due || later == null || later <= today;
     }
-    for (final MapEntry(:key, value: one) in next.entries) {
-      if (one.state != .scheduled) continue;
-      final (kind, seriesId, about, step) = key;
-      final row = rows[key];
-      final id = row?.id ?? change.newId();
-      if (row == null) {
-        await _db
-            .into(_given)
-            .insert(
-              ScheduledNotificationTableCompanion.insert(
-                id: id,
-                platformId: ++number,
-                notificationKind: _codes[kind]!,
-                targetType: _series,
-                targetId: seriesId,
-                aboutOn: about,
-                step: step,
-                fireAt: one.at,
-                state: .scheduled,
-              ),
-            );
-      }
-      // One that is late may be of a series that is gone since.
-      if (all[seriesId] case (_, final of)?) {
-        handed.add(
-          HandedReminder(
-            id: id,
-            number: row?.platformId ?? number,
-            kind: kind,
-            about: about,
-            at: one.at,
-            of: of,
-          ),
-        );
-      }
-    }
-    return handed;
-  });
+    return false;
+  }
 
   static Set<ReminderKey> _those(
     Map<ReminderKey, ScheduledNotificationRow> rows,
@@ -336,8 +362,8 @@ final class ReminderRepository {
       );
 
   /// "Later": the date [day] of a series is announced again on [until]. Null
-  /// takes that back.
-  Future<void> putOff(
+  /// takes that back. Gives the day it was put off to before.
+  Future<Day?> putOff(
     String seriesId,
     Day day, {
     required Day? until,
@@ -352,7 +378,7 @@ final class ReminderRepository {
             ))
             .getSingleOrNull();
     if (row == null) {
-      if (until == null) return;
+      if (until == null) return null;
       await _db
           .into(_snoozes)
           .insert(
@@ -366,7 +392,7 @@ final class ReminderRepository {
               untilOn: until,
             ),
           );
-      return;
+      return null;
     }
     await (_db.update(_snoozes)..where((it) => it.id.equals(row.id))).write(
       SnoozeTableCompanion(
@@ -375,7 +401,13 @@ final class ReminderRepository {
         deletedAt: Value(until == null ? change.at : null),
       ),
     );
+    return row.deletedAt == null ? row.untilOn : null;
   });
+
+  /// Something changed that reminders are worked out from.
+  late final Stream<void> changes = _db.tableUpdates(
+    .onAllTables([...SeriesRepository(_db).readTables, _snoozes]),
+  );
 
   Stream<T> _watching<T>(Future<T> Function() read) => _db.watching({
     ...SeriesRepository(_db).readTables,

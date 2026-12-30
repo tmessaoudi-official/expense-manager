@@ -5983,6 +5983,114 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Fichier enregistré'**
   String get exportDone;
+
+  /// The name of the page about reminders, and of the reminders in the settings of the phone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rappels'**
+  String get remindersTitle;
+
+  /// A reminder, under the name of a bill. {day} is like "jeudi 7 janvier".
+  ///
+  /// In fr, this message translates to:
+  /// **'À payer le {day}.'**
+  String reminderDue(String day);
+
+  /// The same with the amount.
+  ///
+  /// In fr, this message translates to:
+  /// **'À payer le {day} : {amount}.'**
+  String reminderDueAmount(String day, String amount);
+
+  /// A reminder, under the name of what is charged by itself.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prélèvement le {day}.'**
+  String reminderCharged(String day);
+
+  /// The same with the amount.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prélèvement le {day} : {amount}.'**
+  String reminderChargedAmount(String day, String amount);
+
+  /// A reminder, under the name of a transfer that comes back.
+  ///
+  /// In fr, this message translates to:
+  /// **'À virer le {day}.'**
+  String reminderMoves(String day);
+
+  /// The same with the amount.
+  ///
+  /// In fr, this message translates to:
+  /// **'À virer le {day} : {amount}.'**
+  String reminderMovesAmount(String day, String amount);
+
+  /// A reminder, under the name of something whose date is past.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prévu le {day}, absent de vos opérations.'**
+  String reminderMissed(String day);
+
+  /// A reminder, under the name of a subscription.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’essai se termine le {day}.'**
+  String reminderTrialEnds(String day);
+
+  /// A reminder, under the name of a contract.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dernier jour pour résilier : {day}.'**
+  String reminderLastDay(String day);
+
+  /// A reminder, under the name of a contract.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous aviez prévu de résilier au plus tard le {day}.'**
+  String reminderPlanned(String day);
+
+  /// A button under a reminder: to be told again tomorrow.
+  ///
+  /// In fr, this message translates to:
+  /// **'Demain'**
+  String get reminderTomorrow;
+
+  /// A button under a reminder of a payment that did not come: nothing is expected any more.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ignorer'**
+  String get reminderSkip;
+
+  /// A button under a reminder about the end of a trial.
+  ///
+  /// In fr, this message translates to:
+  /// **'Je compte résilier'**
+  String get reminderPlan;
+
+  /// A button under a reminder about a plan to cancel.
+  ///
+  /// In fr, this message translates to:
+  /// **'C’est résilié'**
+  String get reminderEnded;
+
+  /// Said once a reminder is put off. {day} is a short day.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rappel remis au {day}'**
+  String reminderPutOff(String day);
+
+  /// On the page of one date of a bill, and over the days to choose from.
+  ///
+  /// In fr, this message translates to:
+  /// **'Me le rappeler plus tard'**
+  String get reminderLater;
+
+  /// Said when the user comes from a reminder whose bill is no more.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce rappel ne correspond plus à rien : l’opération prévue a été supprimée.'**
+  String get reminderGone;
 }
 
 class _AppLocalizationsDelegate

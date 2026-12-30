@@ -1,0 +1,270 @@
+import 'dart:async';
+import 'dart:ui' show Locale;
+
+import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/platform/phone_reminders.dart';
+import 'package:expense_manager/rates/rates.dart';
+import 'package:expense_manager/reminders/reminder_words.dart';
+import 'package:expense_manager/start/language.dart';
+import 'package:expense_manager/start/start.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:store/store.dart';
+
+/// What the user came by: what it was about, and the button they touched.
+typedef Arrival = ({RemindedOf of, ReminderButton? button});
+
+/// The reminder that the app was opened from, until a page answers it.
+final arrivalProvider = NotifierProvider<Arrivals, Arrival?>(Arrivals.new);
+
+final class Arrivals extends Notifier<Arrival?> {
+  @override
+  Arrival? build() => null;
+
+  // It is what happened, and not a value of theirs.
+  // ignore: use_setters_to_change_properties
+  void came(Arrival arrival) => state = arrival;
+
+  /// Whoever takes it is alone to answer it.
+  Arrival? take() {
+    final arrival = state;
+    state = null;
+    return arrival;
+  }
+}
+
+/// The languages of the phone, the first one first.
+final phoneLocalesProvider = Provider<List<Locale> Function()>(
+  (ref) =>
+      () => SchedulerBinding.instance.platformDispatcher.locales,
+);
+
+/// Makes the phone hold the reminders that the ledger asks for (`ENG-012`),
+/// whatever became of those it was given before. True when the last look did
+/// not go to its end.
+final reminderKeeperProvider = NotifierProvider<ReminderKeeper, bool>(
+  ReminderKeeper.new,
+);
+
+base class ReminderKeeper extends Notifier<bool> {
+  Future<void>? _running;
+  bool _isAsked = false;
+
+  /// Nothing was handed over since the app started. What the phone says it
+  /// holds may be lost: some stop all that waits when the app is swept away.
+  bool _isFirst = true;
+
+  bool _isStartKnown = false;
+
+  /// The language in which the phone was told the names of the buttons.
+  String? _toldIn;
+
+  final List<ReminderTap> _taps = [];
+
+  @override
+  bool build() => false;
+
+  /// Never throws, and never twice at a time: what is asked meanwhile is seen
+  /// by one more look at the end.
+  Future<void> settle() {
+    _isAsked = true;
+    return _running ??= _untilQuiet();
+  }
+
+  Future<void> _untilQuiet() async {
+    // A background task can do the same at the same time: the last look must
+    // find nothing to do. Each one that does something makes less to do.
+    for (var looks = 0; _isAsked && looks < 5; looks++) {
+      _isAsked = false;
+      try {
+        final store = _store;
+        if (store == null) break;
+        final (:didSomething, :isWhole) = await _look(store);
+        if (!ref.mounted) break;
+        if (didSomething && isWhole) _isAsked = true;
+        state = !isWhole;
+        // Whatever it is, such as a ledger that was closed meanwhile, the next
+        // look begins anew.
+        // ignore: avoid_catches_without_on_clauses
+      } catch (_) {
+        if (!ref.mounted) break;
+        state = true;
+      }
+    }
+    _running = null;
+  }
+
+  /// Null while no ledger is open.
+  Store? get _store => ref.read(startViewProvider) == StartView.ready
+      ? ref.read(storeProvider)
+      : null;
+
+  Future<({bool didSomething, bool isWhole})> _look(Store store) async {
+    final phone = ref.read(phoneRemindersProvider);
+    final settings = await store.settings.watchAll().first;
+    final (:rules, :showsAmounts) = await store.reminders.choices();
+    final locales = ref.read(phoneLocalesProvider)();
+    final words = await ReminderWords.read(
+      Language.ofSetting(settings[SettingKey.language]).locale ??
+          resolveLocale(locales, const []),
+      phone: locales,
+      showsAmounts: showsAmounts && settings[SettingKey.amountsHidden] != 'yes',
+    );
+    if (_toldIn != words.texts.localeName) {
+      await phone.begin(words.names, (tap) {
+        _taps.add(tap);
+        unawaited(settle());
+      });
+      _toldIn = words.texts.localeName;
+    }
+    if (!_isStartKnown) {
+      if (await phone.startedBy() case final tap?) _taps.add(tap);
+      _isStartKnown = true;
+    }
+    await _answer(store);
+
+    final (waiting, shown, allowed) = await (
+      phone.waiting(),
+      phone.shown(),
+      phone.allowed(),
+    ).wait;
+    final wasRefused = settings.containsKey(SettingKey.remindersRefused);
+    final change = ref.read(changeProvider)();
+    final next = await store.reminders.settle((
+      waiting: _idsOf(waiting),
+      shown: _idsOf(shown),
+      wasAllowed: allowed.toShow && !wasRefused,
+    ), change);
+    if (wasRefused == allowed.toShow) {
+      await store.settings.change(
+        .remindersRefused,
+        (_) => allowed.toShow ? null : 'yes',
+        now: change.at,
+      );
+    }
+
+    final held = {for (final one in waiting) one.number: one};
+    final over = {for (final one in waiting) one.number}
+        .difference({for (final one in next.waiting) one.number});
+    final isFirst = _isFirst;
+    var didSomething = false;
+    var isWhole = true;
+    Future<void> each(Future<void> Function() act) async {
+      // The ledger may go meanwhile, and all that it asked for with it.
+      if (!ref.mounted || !identical(_store, store)) return;
+      didSomething = true;
+      try {
+        await act();
+        // One that does not go through keeps none of the others from it.
+      } on Exception {
+        isWhole = false;
+      }
+    }
+
+    for (final number in over) {
+      await each(() => phone.drop(number));
+    }
+    for (final one in shown) {
+      final id = _idOf(one.mark);
+      if (id == null || next.over.contains(id)) {
+        await each(() => phone.drop(one.number));
+      }
+    }
+    for (final one in next.waiting) {
+      // Its hour is past, and the phone may still be about to show it.
+      if (!one.at.isAfter(change.at)) continue;
+      final wanted = _phoneOf(one, words, isExact: allowed.isExact);
+      if (isFirst || !_isSame(held[one.number], wanted)) {
+        await each(() => phone.hold(wanted));
+      }
+    }
+    if (isWhole) _isFirst = false;
+    return (didSomething: didSomething, isWhole: isWhole);
+  }
+
+  Future<void> _answer(Store store) async {
+    while (_taps.isNotEmpty) {
+      final tap = _taps.removeAt(0);
+      final id = _idOf(tap.mark);
+      if (id == null) continue;
+      final of = await store.reminders.open(
+        id,
+        now: ref.read(changeProvider)().at,
+      );
+      if (of == null || !ref.mounted) continue;
+      ref.read(arrivalProvider.notifier).came((of: of, button: tap.button));
+    }
+  }
+
+  static PhoneReminder _phoneOf(
+    HandedReminder one,
+    ReminderWords words, {
+    required bool isExact,
+  }) {
+    final buttons = ReminderWords.buttonsOf(one.kind, one.of);
+    return (
+      number: one.number,
+      title: words.titleOf(one.of),
+      body: words.bodyOf(one.kind, one.about, one.of),
+      // With all that the phone does not tell of what it holds.
+      mark: [
+        one.id,
+        one.at.millisecondsSinceEpoch,
+        if (isExact) 'exact' else 'about',
+        words.texts.localeName,
+        buttons.name,
+      ].join('|'),
+      at: one.at,
+      buttons: buttons,
+      isExact: isExact,
+    );
+  }
+
+  static bool _isSame(HeldReminder? held, PhoneReminder wanted) =>
+      held != null &&
+      held.mark == wanted.mark &&
+      held.title == wanted.title &&
+      held.body == wanted.body;
+
+  /// The row that a reminder of the phone is of. Null for what is of another
+  /// version of the app.
+  static String? _idOf(String? mark) => switch (mark?.split('|')) {
+    [final id, _, ...] => id,
+    _ => null,
+  };
+
+  static Set<String> _idsOf(List<HeldReminder> held) => {
+    for (final one in held) ?_idOf(one.mark),
+  };
+}
+
+/// Keeps the phone right for as long as the ledger is open.
+final remindersFollowedProvider = Provider<void>((ref) {
+  final keeper = ref.watch(reminderKeeperProvider.notifier);
+  void look() => unawaited(keeper.settle());
+  final changes = ref
+      .watch(storeProvider)
+      .reminders
+      .changes
+      .listen((_) => look());
+  ref
+    ..onDispose(changes.cancel)
+    ..listen(todayProvider, (_, _) => look())
+    ..listen(
+      settingsProvider.select((all) => _chosen(all.value ?? const {})),
+      (_, _) => look(),
+    );
+  look();
+});
+
+/// The choices that change what a reminder is or says.
+(String?, String?, String?, String?, String?, String?) _chosen(
+  Map<SettingKey, String> all,
+) => (
+  all[SettingKey.language],
+  all[SettingKey.amountsHidden],
+  all[SettingKey.reminderMinute],
+  all[SettingKey.reminderQuiet],
+  all[SettingKey.remindersOff],
+  all[SettingKey.reminderAmounts],
+);

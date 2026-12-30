@@ -12,6 +12,7 @@ List<String> checkApk({
   required String badging,
   required String manifest,
   required String permissions,
+  required String resources,
   required String minSdk,
   required bool release,
 }) {
@@ -43,6 +44,11 @@ List<String> checkApk({
   if (!RegExp(r'allowBackup(\(0x[0-9a-f]+\))?=false').hasMatch(manifest)) {
     problems.add('the system backup is not switched off');
   }
+  // Only the Dart side names it: what makes the package smaller may drop it,
+  // and no reminder would be shown.
+  if (!RegExp(r'\bdrawable/ic_reminder\b').hasMatch(resources)) {
+    problems.add('the picture of the reminders is not in the package');
+  }
   if (release && badging.contains('application-debuggable')) {
     problems.add('the release can be opened with a debugger');
   }
@@ -64,6 +70,7 @@ void main(List<String> arguments) {
     badging: badging,
     manifest: run(['dump', 'xmltree', '--file', 'AndroidManifest.xml', apk]),
     permissions: File(permissionList).readAsStringSync(),
+    resources: run(['dump', 'resources', apk]),
     minSdk: readMinSdk(File(spec).readAsStringSync()),
     release: kind == 'release',
   )..forEach(stderr.writeln);
