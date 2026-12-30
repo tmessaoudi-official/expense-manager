@@ -334,6 +334,20 @@ void main() {
         await buy(Day(2026, 8, 20), backOn: Day(2026, 10, 20));
         expect((await known()).kept!.limits, _euros(330000));
       });
+
+      test('of a period that was over its limit until then', () async {
+        // August spends 805 and the 100, September 855.
+        await limit(
+          'food.groceries',
+          88000,
+          carry: .carrySurplus,
+          from: Day(2026, 8, 1),
+        );
+        await buy(Day(2026, 8, 20), backOn: Day(2026, 10, 20));
+        // 880 - 855 for September, and 880 for each of the three months. With
+        // the 60 August leaves 880 - 845.
+        expect((await known()).kept!.limits, _euros(270000));
+      });
     });
 
     test('what was spent over a limit is taken off the next period', () async {
@@ -361,6 +375,45 @@ void main() {
       final after = await year();
       expect((after.unknown, after.unknownLater), (1, 1));
       expect((after.end as YearEstimate).recorded, _euros(0));
+    });
+
+    test('money that comes back later without a rate is one entry', () async {
+      Payment xof(Day day, int minor) => Payment(
+        accountId: bank,
+        day: day,
+        amount: Money.zero(_eur),
+        splits: [Split(amount: Money.zero(_eur))],
+        foreign: ForeignAmount(
+          original: Money(minor, Currency.of('XOF')),
+          status: FxStatus.unconverted,
+        ),
+      );
+      final [bought, back] = await store.entries.save([
+        payment(Day(2026, 9, 5), -10000, category: 'food.groceries'),
+        xof(Day(2026, 10, 20), 30000),
+      ], change());
+      await store.repayments.link(bought, back, change());
+      final after = await year();
+      expect((after.unknown, after.unknownLater), (0, 1));
+    });
+
+    test('one without a rate is not a later one for what comes back', () async {
+      final [bought, back] = await store.entries.save([
+        Payment(
+          accountId: bank,
+          day: Day(2026, 9, 5),
+          amount: Money.zero(_eur),
+          splits: [Split(amount: Money.zero(_eur))],
+          foreign: ForeignAmount(
+            original: Money(-90000, Currency.of('XOF')),
+            status: FxStatus.unconverted,
+          ),
+        ),
+        payment(Day(2026, 10, 20), 6000),
+      ], change());
+      await store.repayments.link(bought, back, change());
+      final after = await year();
+      expect((after.unknown, after.unknownLater), (1, 0));
     });
 
     test('says what a list kept by hand says, whatever is written', () async {

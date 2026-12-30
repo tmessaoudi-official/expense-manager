@@ -7102,6 +7102,18 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'{count, plural, one{{count} date passée} other{{count} dates passées}}'**
   String yearLateDates(int count);
+
+  /// Button that reads the day before on the chart of a purchase that is tried.
+  ///
+  /// In fr, this message translates to:
+  /// **'Jour précédent'**
+  String get affordEarlier;
+
+  /// Button that reads the day after on the chart of a purchase that is tried.
+  ///
+  /// In fr, this message translates to:
+  /// **'Jour suivant'**
+  String get affordLater;
 }
 
 class _AppLocalizationsDelegate

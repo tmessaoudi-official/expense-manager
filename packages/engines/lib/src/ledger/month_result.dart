@@ -245,7 +245,10 @@ final class MonthResult {
       : estimated;
 
   /// How many entries have no known amount, and are in no figure.
-  int get unknown => _ids[MonthSide.unknown]?.length ?? 0;
+  int get unknown => unknownIds.length;
+
+  /// One that came back without a rate is there in each month it changes.
+  Set<String> get unknownIds => _idsOf(MonthSide.unknown, null);
 
   /// The entries behind a [figure] of this month.
   Set<String> behind(MonthFigure figure) {

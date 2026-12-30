@@ -556,7 +556,7 @@ extension BudgetsRead on StoreDatabase {
       Day? since,
     })
   >
-  _heldOn(Day day, {required Day today}) async {
+  _heldOn(Day day, {required Day today, Day? backBy}) async {
     final calendar = await _calendar();
     final period = calendar.holding(day);
     final all = await _limits();
@@ -582,7 +582,7 @@ extension BudgetsRead on StoreDatabase {
           : await entriesBetween(
               _reach(running, calendar, period, year, today),
               today,
-              until: today,
+              until: backBy ?? today,
             ),
       since: since,
     );
@@ -610,9 +610,11 @@ extension BudgetsRead on StoreDatabase {
     );
   }
 
+  /// With [backBy], what is written down to come back by that day has come.
   Future<Budget> budgetOn(
     Day day, {
     required Day today,
+    Day? backBy,
     bool isWithoutOccasional = false,
     Currency? into,
   }) async {
@@ -628,6 +630,7 @@ extension BudgetsRead on StoreDatabase {
     ) = await _heldOn(
       day,
       today: today,
+      backBy: backBy,
     );
     final order = categories.keys.toList();
     final coming = {

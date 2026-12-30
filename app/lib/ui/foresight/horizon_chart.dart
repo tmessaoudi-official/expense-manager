@@ -69,9 +69,11 @@ class HorizonChart extends StatelessWidget {
       color: isMain
           ? line
           : before != null
-          ? colors.outline
+          ? colors.onSurfaceVariant
           : Colors.transparent,
-      barWidth: before == null ? 2 : 1.5,
+      barWidth: 2,
+      // Told apart by its dots, not by its colour alone.
+      dashArray: before == null ? null : const [1, 4],
       isStrokeCapRound: true,
       isStrokeJoinRound: true,
       dotData: FlDotData(

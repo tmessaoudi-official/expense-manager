@@ -7,7 +7,6 @@ import 'package:store/src/repositories/budget_repository.dart';
 import 'package:store/src/repositories/foresight_repository.dart';
 import 'package:store/src/repositories/month_repository.dart';
 import 'package:store/src/repositories/rate_repository.dart';
-import 'package:store/src/repositories/running_limits.dart';
 import 'package:store/src/repositories/series_repository.dart';
 import 'package:store/src/repositories/setting_repository.dart';
 import 'package:store/src/repositories/usual_rows.dart';
@@ -116,10 +115,10 @@ final class YearRepository {
       until: december.last,
     );
 
-    final comesBack = await _comingBack(
-      budget.lines,
-      calendar: budget.calendar,
+    final lines = await _withWhatComesBack(
+      budget,
       today: today,
+      isWithoutOccasional: isWithoutOccasional,
       isAny: dated.any((one) => one.day <= today),
     );
 
@@ -149,12 +148,10 @@ final class YearRepository {
             flows: flows[code] ?? const [],
             week: week,
             lines: [
-              for (final line in budget.lines)
+              for (final line in lines)
                 if (line.key.currency.code == code) line,
             ],
             calendar: budget.calendar,
-            comesBack: comesBack,
-            isWithoutOccasional: isWithoutOccasional,
             groups: groups,
             categoryOf: {
               for (final one in all)
@@ -179,8 +176,6 @@ final class YearRepository {
     required UsualRows week,
     required List<BudgetLine> lines,
     required Periods calendar,
-    required Map<LineKey, _ComesBack> comesBack,
-    required bool isWithoutOccasional,
     required _Groups groups,
     required Map<String, String?> categoryOf,
     required List<({String? categoryId, Money cost, bool isOccasional})> dated,
@@ -189,20 +184,6 @@ final class YearRepository {
     final (:categories, :parents, :none) = groups;
     bool isIn(String id, String limited) =>
         id == limited || parents[id] == limited;
-    // What comes back for a purchase of a limit can be spent again in it.
-    Money back(LineKey key) {
-      final read = comesBack[key];
-      if (read == null) return sum(const []);
-      Money cost(List<MonthEntry> entries) => sum([
-        for (final one in costsOf(entries, currency: currency))
-          if (!isWithoutOccasional || !one.isOccasional)
-            if (one.categoryId ?? none case final id?
-                when isIn(id, key.categoryId))
-              one.cost,
-      ]);
-      return cost(read.today) - cost(read.later);
-    }
-
     final allowed = [
       for (final line in lines)
         // One that counts prices says nothing of what leaves these accounts.
@@ -212,7 +193,7 @@ final class YearRepository {
                 line.limits,
                 periods: line.key.span == LimitSpan.period ? calendar : null,
                 period: line.state.period,
-                remaining: line.state.remaining + back(line.key),
+                remaining: line.state.remaining,
                 today: today,
               )
               case final amount?)
@@ -228,13 +209,15 @@ final class YearRepository {
           },
     };
     final result = sum(results.map((one) => one.all.difference));
-    final unknown = results.fold(0, (n, one) => n + one.unknown);
+    final unknown = {for (final one in results) ...one.unknownIds};
     return (
       currency: currency,
       since: since,
       occasional: sum(results.map((one) => one.occasional)),
-      unknown: unknown,
-      unknownLater: whole.fold(0, (n, one) => n + one.unknown) - unknown,
+      unknown: unknown.length,
+      unknownLater: {for (final one in whole) ...one.unknownIds}
+          .difference(unknown)
+          .length,
       end: .of(
         result: result,
         recorded: sum(whole.map((one) => one.all.difference)) - result,
@@ -263,44 +246,38 @@ final class YearRepository {
     );
   }
 
-  /// The purchases of each limit until [today], with what came back of them by
-  /// today, and with what is written down to come back. What comes once the
-  /// period of a limit is over is not spent in it, unless what is left is
-  /// carried.
-  Future<Map<LineKey, _ComesBack>> _comingBack(
-    List<BudgetLine> lines, {
-    required Periods calendar,
+  /// The lines of [budget], as if what is written down to come back for their
+  /// purchases had come. What comes once the period of a limit is over is not
+  /// spent in it, unless what is left is carried.
+  Future<List<BudgetLine>> _withWhatComesBack(
+    Budget budget, {
     required Day today,
+    required bool isWithoutOccasional,
     required bool isAny,
   }) async {
-    if (!isAny || lines.isEmpty) return const {};
-    final year = Period.year(today.year);
-    final first = [for (final line in lines) line.state.carriedFrom]
-        .reduce((least, one) => one < least ? one : least);
-    final read = <Day, List<MonthEntry>>{};
-    Future<List<MonthEntry>> until(Day day, Day from) async => [
-      for (final one in read[day] ??= await _db.entriesBetween(
-        first,
-        today,
-        until: day,
-      ))
-        if (one.day >= from) one,
+    if (!isAny || budget.lines.isEmpty) return budget.lines;
+    final year = Period.year(today.year).last;
+    final read = <Day, Budget>{};
+    Future<Budget> by(Day day) async => read[day] ??= await _db.budgetOn(
+      today,
+      today: today,
+      backBy: day,
+      isWithoutOccasional: isWithoutOccasional,
+    );
+    Day countsUntil(BudgetLine line) =>
+        line.key.span == LimitSpan.year ||
+            year < line.state.period.last ||
+            line.limits.carryInto(
+                  budget.calendar.after(line.state.period).first,
+                ) !=
+                CarryOver.none
+        ? year
+        : line.state.period.last;
+    return [
+      for (final line in budget.lines)
+        (await by(countsUntil(line))).lines
+            .firstWhere((one) => one.key == line.key),
     ];
-    return {
-      for (final (:key, :limits, :state) in lines)
-        key: (
-          today: await until(today, state.carriedFrom),
-          later: await until(
-            key.span == LimitSpan.year ||
-                    year.last < state.period.last ||
-                    limits.carryInto(calendar.after(state.period).first) !=
-                        CarryOver.none
-                ? year.last
-                : state.period.last,
-            state.carriedFrom,
-          ),
-        ),
-    };
   }
 
   Future<_Groups> _groups() async {
@@ -321,8 +298,6 @@ final class YearRepository {
     );
   }
 }
-
-typedef _ComesBack = ({List<MonthEntry> today, List<MonthEntry> later});
 
 /// The categories of what is spent, the group of each, and the one of what has
 /// no category.
