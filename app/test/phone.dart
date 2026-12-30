@@ -147,14 +147,20 @@ Future<void> letLedgerWork(WidgetTester tester) async {
 
 /// Waits for what is made beside, in real time: a file that is sealed or
 /// opened. What moves for ever, such as a bar of progress, is no obstacle.
-Future<void> waitFor(WidgetTester tester, Finder finder) async {
+/// Two pages show the same word for a while when one takes the place of the
+/// other: then it [isOnce] no more.
+Future<void> waitFor(
+  WidgetTester tester,
+  Finder finder, {
+  bool isOnce = true,
+}) async {
   for (var i = 0; i < 400 && finder.evaluate().isEmpty; i++) {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 10)),
     );
     await tester.pump(const Duration(milliseconds: 20));
   }
-  expect(finder, findsOneWidget);
+  expect(finder, isOnce ? findsOneWidget : findsWidgets);
   await letLedgerWork(tester);
   for (var i = 0; i < 10; i++) {
     await tester.pump(const Duration(milliseconds: 100));

@@ -1,0 +1,319 @@
+import 'dart:convert';
+
+import 'package:engines/engines.dart';
+import 'package:test/test.dart';
+
+Money _m(int minor, String code) => Money(minor, Currency.of(code));
+Day _d(int day, [int month = 3]) => Day(2026, month, day);
+
+ExportedAccount _account(String name, String code, [int? opening]) => (
+  name: name,
+  currency: Currency.of(code),
+  opening: opening == null ? null : _m(opening, code),
+  openingDay: _d(1, 1),
+);
+
+final Map<String, ExportedAccount> _accounts = {
+  'bank': _account('Compte courant', 'EUR'),
+  'tunis': _account('Compte à Tunis', 'TND'),
+};
+
+const Map<String, ExportedCategory> _categories = {
+  'food': (name: 'Alimentation', group: null),
+  'bread': (name: 'Pain', group: 'Alimentation'),
+};
+
+Payment _spent(
+  int minor, {
+  String code = 'EUR',
+  String? payee,
+  String? note,
+  Set<String> tags = const {},
+  List<Split>? splits,
+  ForeignAmount? foreign,
+}) => Payment(
+  id: 'one',
+  accountId: code == 'EUR' ? 'bank' : 'tunis',
+  day: _d(13),
+  amount: _m(minor, code),
+  splits: splits ?? [Split(amount: _m(minor, code), categoryId: 'bread')],
+  payee: payee,
+  note: note,
+  tags: tags,
+  foreign: foreign,
+);
+
+List<ExportRow> _rows(
+  List<Entry> entries, [
+  Map<String, ExportedAccount>? accounts,
+  ExportScope scope = const ExportScope(),
+]) => exportedRows(
+  scope: scope,
+  entries: entries,
+  accounts: accounts ?? _accounts,
+  categories: _categories,
+);
+
+/// The text of a file without its mark, which is looked at on its own.
+String _csv(List<ExportRow> rows) => utf8.decode(exportedCsv(rows));
+
+/// What a cell of the only row of a file holds.
+String _cell(Entry entry, ExportColumn column) =>
+    switch (_rows([entry]).single[column]) {
+      null => '',
+      ExportedDay(:final day) => '$day',
+      ExportedAmount(:final written) => written,
+      ExportedText(:final text) => text,
+    };
+
+/// A line of a file, its cells told by bars to be readable here.
+String _line(String cells) =>
+    cells.split('|').map((cell) => cell.trim()).join(',');
+
+void main() {
+  test('eng_028_v_1', () {
+    final dinars = _spent(-14500, code: 'TND');
+    expect(_cell(dinars, ExportColumn.amount), '14.500');
+    expect(_cell(dinars, ExportColumn.currency), 'TND');
+    final euros = _spent(-1230);
+    expect(_cell(euros, ExportColumn.amount), '12.30');
+    expect(_cell(euros, ExportColumn.currency), 'EUR');
+  });
+
+  test('eng_028_v_6', () {
+    const note = 'du pain, "complet"\net du lait';
+    expect(
+      _csv(_rows([_spent(-100, note: note)])),
+      contains('"du pain, ""complet""\net du lait"'),
+    );
+    // As the app reads any file of rows.
+    final bytes = exportedCsv(_rows([_spent(-100, note: note)]));
+    expect(formatOf(bytes), SourceFormat.text);
+    final text = decodeText(bytes)!.text;
+    expect(delimiterOf(text), ',');
+    final read = splitRows(text, ',').last.cells;
+    expect(read[ExportColumn.note.index].text, note);
+  });
+
+  test('eng_028_v_7', () {
+    final text = _csv(_rows([_spent(-100, payee: '=SUM(A1)')]));
+    expect(text, contains(",'=SUM(A1),"));
+    expect(readFormulaText("'=SUM(A1)"), '=SUM(A1)');
+  });
+
+  test('a header, a mark that Excel needs, and lines that end as it wants', () {
+    final bytes = exportedCsv(_rows([_spent(-1230, payee: 'Fournil')]));
+    expect(bytes.take(3), [0xef, 0xbb, 0xbf]);
+    expect(const LineSplitter().convert(utf8.decode(bytes)), [
+      _line('''
+date | account | account_currency | type | amount | currency |
+original_amount | original_currency | payee | category | subcategory |
+note | tags | transfer_account | transfer_amount | transfer_currency |
+status | transaction_id | split_index'''),
+      _line('''
+2026-03-13 | Compte courant | EUR | expense | 12.30 | EUR |  |  |
+Fournil | Alimentation | Pain |  |  |  |  |  | pending | one | 0'''),
+    ]);
+    expect(utf8.decode(bytes), endsWith('one,0\r\n'));
+  });
+
+  test('one row for each part, with the same identifier', () {
+    final rows = _rows([
+      _spent(
+        -3000,
+        splits: [
+          Split(amount: _m(-1800, 'EUR'), categoryId: 'food'),
+          Split(amount: _m(-1200, 'EUR')),
+        ],
+      ),
+    ]);
+    final lines = const LineSplitter().convert(_csv(rows)).skip(1);
+    expect(lines, [
+      _line('''
+2026-03-13 | Compte courant | EUR | expense | 18.00 | EUR |  |  |  |
+Alimentation |  |  |  |  |  |  | pending | one | 0'''),
+      _line('''
+2026-03-13 | Compte courant | EUR | expense | 12.00 | EUR |  |  |  |  |
+ |  |  |  |  |  | pending | one | 1'''),
+    ]);
+  });
+
+  test('a transfer is one row, with what left and what arrived', () {
+    final rows = _rows([
+      Transfer(
+        id: 'two',
+        fromId: 'bank',
+        toId: 'tunis',
+        day: _d(14),
+        sent: _m(10000, 'EUR'),
+        received: _m(335000, 'TND'),
+      ),
+    ]);
+    expect(
+      const LineSplitter().convert(_csv(rows)).last,
+      _line('''
+2026-03-14 | Compte courant | EUR | transfer | 100.00 | EUR |  |  |  |
+ |  |  |  | Compte à Tunis | 335.000 | TND |  | two | 0'''),
+    );
+  });
+
+  test(
+    'an opening balance keeps its sign, and one nobody gave is left out',
+    () {
+      final rows = _rows([], {
+        'card': _account('Carte', 'EUR', -50000),
+        'cash': _account('Espèces', 'EUR'),
+      });
+      expect(const LineSplitter().convert(_csv(rows)).skip(1), [
+        _line('''
+2026-01-01 | Carte | EUR | opening | -500.00 | EUR |  |  |  |  |  |  |
+ |  |  |  |  |  |'''),
+      ]);
+    },
+  );
+
+  test('money back is an income in the category of the expense', () {
+    final back = _spent(1230);
+    expect(_cell(back, ExportColumn.type), 'income');
+    expect(_cell(back, ExportColumn.amount), '12.30');
+    expect(_cell(back, ExportColumn.subcategory), 'Pain');
+  });
+
+  group('a purchase in another currency', () {
+    ForeignAmount foreign(FxStatus status) =>
+        ForeignAmount(original: _m(-2000, 'USD'), status: status);
+
+    test('has both amounts', () {
+      final entry = _spent(-1818, foreign: foreign(FxStatus.realised));
+      expect(_cell(entry, ExportColumn.amount), '18.18');
+      expect(_cell(entry, ExportColumn.originalAmount), '20.00');
+      expect(_cell(entry, ExportColumn.originalCurrency), 'USD');
+    });
+
+    test('is an expense while it waits for a rate', () {
+      final entry = _spent(0, foreign: foreign(FxStatus.unconverted));
+      expect(_cell(entry, ExportColumn.type), 'expense');
+      expect(_cell(entry, ExportColumn.amount), '0.00');
+      expect(_cell(entry, ExportColumn.originalAmount), '20.00');
+    });
+
+    test('has what was typed for each part', () {
+      final rows = _rows([
+        _spent(
+          -1818,
+          foreign: foreign(FxStatus.realised),
+          splits: [
+            Split(amount: _m(-909, 'EUR'), original: _m(-1000, 'USD')),
+            Split(amount: _m(-909, 'EUR'), original: _m(-1000, 'USD')),
+          ],
+        ),
+      ]);
+      for (final row in rows) {
+        final original = row[ExportColumn.originalAmount]! as ExportedAmount;
+        expect(original.written, '10.00');
+      }
+    });
+  });
+
+  group('a part of the ledger', () {
+    final accounts = {
+      'bank': _account('Compte courant', 'EUR', 10000),
+      'tunis': _account('Compte à Tunis', 'TND', 5000),
+    };
+    Payment paid(String id, String accountId, Day day) => Payment(
+      id: id,
+      accountId: accountId,
+      day: day,
+      amount: _m(-3000, accountId == 'bank' ? 'EUR' : 'TND'),
+      splits: [
+        Split(
+          amount: _m(-1800, accountId == 'bank' ? 'EUR' : 'TND'),
+          categoryId: 'food',
+        ),
+        Split(
+          amount: _m(-1200, accountId == 'bank' ? 'EUR' : 'TND'),
+          categoryId: 'bread',
+        ),
+      ],
+    );
+    Transfer moved(String id, Day day) => Transfer(
+      id: id,
+      fromId: 'bank',
+      toId: 'tunis',
+      day: day,
+      sent: _m(10000, 'EUR'),
+      received: _m(335000, 'TND'),
+    );
+    final entries = [
+      paid('february', 'bank', _d(28, 2)),
+      paid('first', 'bank', _d(1)),
+      paid('elsewhere', 'tunis', _d(15)),
+      moved('moved', _d(20)),
+      paid('last', 'bank', _d(31)),
+      paid('april', 'bank', _d(1, 4)),
+    ];
+
+    /// The identifiers of the rows, each once for each row.
+    List<String> found(ExportScope scope) => [
+      for (final row in _rows(entries, accounts, scope))
+        switch (row[ExportColumn.transactionId]) {
+          ExportedText(:final text) => text,
+          _ => 'opening',
+        },
+    ];
+
+    test('eng_028_v_8', () {
+      expect(
+        found(ExportScope(from: _d(1), to: _d(31), accountIds: {'bank'})),
+        ['first', 'first', 'moved', 'last', 'last'],
+      );
+    });
+
+    test('of one account has its opening, and what arrived on it', () {
+      expect(found(const ExportScope(accountIds: {'tunis'})), [
+        'opening', 'elsewhere', 'elsewhere', 'moved', //
+      ]);
+    });
+
+    test('of one category has the parts of it, by their own number', () {
+      final rows = _rows(
+        entries,
+        accounts,
+        const ExportScope(categoryIds: {'bread'}),
+      );
+      expect(rows, hasLength(5));
+      for (final row in rows) {
+        expect((row[ExportColumn.amount]! as ExportedAmount).money.minor, 1200);
+        expect((row[ExportColumn.splitIndex]! as ExportedText).text, '1');
+      }
+    });
+
+    test('and all of it has everything', () {
+      expect(found(const ExportScope()), hasLength(2 + 5 * 2 + 1));
+    });
+  });
+
+  test('tags stand in one cell', () {
+    expect(
+      _cell(_spent(-100, tags: {'Été', 'Mer'}), ExportColumn.tags),
+      'Été; Mer',
+    );
+  });
+
+  test('a currency without decimals has no dot', () {
+    expect(ExportedAmount(_m(145, 'JPY')).written, '145');
+    expect(ExportedAmount(_m(5, 'EUR')).written, '0.05');
+    expect(ExportedAmount(_m(-5, 'TND')).written, '-0.005');
+  });
+
+  test('no text can be run, and each comes back as it was', () {
+    for (final text in ['=1', '+33 6', '-5 %', '@moi', "'=1", "''-1"]) {
+      expect(withoutFormula(text), "'$text");
+      expect(readFormulaText(withoutFormula(text)), text, reason: text);
+    }
+    for (final text in ['', 'pain', "'pain", "l'eau", 'a=b', "'"]) {
+      expect(withoutFormula(text), text);
+      expect(readFormulaText(text), text);
+    }
+  });
+}

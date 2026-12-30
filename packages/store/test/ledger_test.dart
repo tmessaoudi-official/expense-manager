@@ -533,6 +533,40 @@ void main() {
     expect(entries.map((entry) => entry.day.day), [9, 9, 5]);
   });
 
+  test('all entries are read oldest first, a transfer once', () async {
+    final current = await account('Courant');
+    final savings = await account('Livret', type: AccountType.savings);
+    final food = await category('food');
+    Payment paid(int day, {List<Fee> fees = const []}) => Payment(
+      accountId: current,
+      day: march(day),
+      amount: Money(-100 * day, eur),
+      splits: [Split(amount: Money(-100 * day, eur), categoryId: food)],
+      fees: fees,
+    );
+    final ids = await store.entries.save([
+      paid(20),
+      paid(3),
+      Transfer(
+        fromId: current,
+        toId: savings,
+        day: march(10),
+        sent: Money(500, eur),
+        received: Money(500, eur),
+      ),
+      paid(12),
+    ], changeAt(2));
+    await store.entries.delete(ids.last, changeAt(3));
+    Future<List<String?>> read({Day? from, Day? to}) async => [
+      for (final entry in await store.entries.readAll(from: from, to: to))
+        entry.id,
+    ];
+    expect(await read(), [ids[1], ids[2], ids[0]]);
+    expect(await read(from: march(10)), [ids[2], ids[0]]);
+    expect(await read(to: march(10)), [ids[1], ids[2]]);
+    expect(await read(from: march(4), to: march(9)), isEmpty);
+  });
+
   test('a list is told of a change of what it shows', () async {
     final id = await account('Courant');
     final seen = <String?>[];

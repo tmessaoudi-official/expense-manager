@@ -1230,8 +1230,9 @@ them uses a model, a network request or a paid service.
      header names are the same in every interface language.
   2. `type` is `expense`, `income`, `transfer` or `opening`. A transfer is one row: `account` is where the money
      left, `transfer_account` where it arrived, `amount` what left, `transfer_amount` and `transfer_currency`
-     what arrived. An account's opening balance is one row of type `opening` on its opening date.
-  3. Amounts are unsigned, in major units, with a dot as decimal separator, no thousands separator and exactly
+     what arrived. An account's opening balance is one row of type `opening` on its opening date, when nothing but
+     accounts was chosen; it is the one amount with a sign, for a debt.
+  3. The other amounts are unsigned, in major units, with a dot as decimal separator, no thousands separator and exactly
      the currency's number of decimals. The direction is in `type`. A refund is an `income` row in an expense
      category.
   4. CSV: UTF-8 with a byte-order mark, comma-delimited, quoted where needed, dates as `YYYY-MM-DD`. Excel:
@@ -1240,16 +1241,22 @@ them uses a model, a network request or a paid service.
      split's amount.
   6. A text that starts with `=`, `+`, `-` or `@` is written so that a spreadsheet cannot run it as a formula:
      with a leading apostrophe in CSV, as a text cell in Excel. The import removes that apostrophe only in front
-     of one of those four characters.
+     of one of those four characters. A text that already has apostrophes before such a character gets one more, so
+     that it comes back as it was. Characters that no Excel file may hold are left out of it.
   7. The app's own layout ships as an `ImportPreset` with the key `expense_manager`, already verified, so an
      export is recognised when it comes back.
-  8. Soft-deleted rows are not exported. Archived accounts are.
+  8. Soft-deleted rows are not exported, nor what is a part of one, in JSON as well. Archived accounts are.
   9. CSV and Excel carry the ledger. They do not carry fee links, rules, budgets, series, ratings or settings.
      JSON carries every synced table, one array per table, with the schema version and the app version at the
-     top. Caches are left out.
+     top. Caches are left out, and so are the settings that only this phone may know, the PIN among them. Its form:
+     `{"app": "expense_manager", "app_version": …, "schema_version": …, "tables": {"account": [{…}, …], …}}`, each row
+     with the columns of 02-data-model.md, amounts in minor units and instants in milliseconds. It has no filter.
   10. When photos are asked for, the export is a zip file holding the data file and a `receipts` folder with
       the photos, decrypted, named by `transaction_id`.
-  11. The file is written where the user picks. The app keeps no copy.
+  11. The file is written where the user picks. The app keeps no copy. With a lock on, it asks who is there first.
+  12. A transfer is in the file of either of its accounts, and in none when categories were chosen: it has none. A
+      chosen category lets through the parts that have it, not the whole transaction; a group stands for all that is
+      in it. What the bank wrote stands for a payee without a name. Tags are joined by `; `.
 - **Test vectors:**
   1. An expense of 14,500 DT → `14.500` with `TND`. An expense of 12,30 € → `12.30` with `EUR`.
   2. A split of 30,00 € into 18,00 and 12,00 → two rows with the same `transaction_id` and `split_index` 0 and

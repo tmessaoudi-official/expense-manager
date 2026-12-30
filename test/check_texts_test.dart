@@ -52,6 +52,22 @@ void main() {
     expect(checkTexts('app/lib/start/a.dart', "const key = 'k';"), isEmpty);
   });
 
+  test('a text of several lines is let through as a whole, and alone', () {
+    const xml = "'''\n<row name=\"\$n\">\n<cell name=\"\$n\"/>\n</row>'''";
+    String file(String before) =>
+        "const xml = $before\n    $xml;\nconst other = 'Two words';";
+    expect(checkTexts('app/lib/a.dart', file('')), hasLength(3));
+    expect(
+      checkTexts('app/lib/a.dart', file('// not shown: XML')).single,
+      startsWith('app/lib/a.dart:6: '),
+    );
+    // One line has its own end.
+    expect(
+      checkTexts('app/lib/a.dart', "// not shown: XML\nconst a = 'Two words';"),
+      hasLength(1),
+    );
+  });
+
   test('elsewhere it refuses a sentence, and lets names for code be', () {
     for (final line in [
       "const title = 'Reste en Tunisie';",

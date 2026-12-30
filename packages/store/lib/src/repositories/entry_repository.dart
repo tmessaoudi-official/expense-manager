@@ -81,6 +81,31 @@ final class EntryRepository {
         return await _entries(await query.get());
       });
 
+  /// Every entry [from] a day and until [to] another, oldest first. A transfer
+  /// is there once, on the day it left.
+  Future<List<Entry>> readAll({Day? from, Day? to}) =>
+      _db.transaction(() async {
+        final query = _db.select(_rows)
+          ..where(
+            (row) =>
+                row.deletedAt.isNull() &
+                (row.transferPeerId.isNull() |
+                    row.amountMinor.isSmallerThanValue(0)),
+          )
+          ..orderBy([
+            (row) => OrderingTerm.asc(row.date),
+            (row) => OrderingTerm.asc(row.createdAt),
+            (row) => OrderingTerm.asc(row.id),
+          ]);
+        if (from != null) {
+          query.where((row) => row.date.isBiggerOrEqualValue('$from'));
+        }
+        if (to != null) {
+          query.where((row) => row.date.isSmallerOrEqualValue('$to'));
+        }
+        return await _entries(await query.get());
+      });
+
   /// The first [limit] entries of the [filter], newest first, with what all of
   /// them come to.
   Stream<Found> watchFound(EntryFilter filter, {required int limit}) =>
