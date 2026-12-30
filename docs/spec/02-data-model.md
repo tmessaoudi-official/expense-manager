@@ -743,7 +743,7 @@ It is both the schedule and the audit log behind "was any reminder missed?".* So
 | `about_on` | TEXT | no | The date it speaks of |
 | `step` | TEXT | no | Which one of those about that date: how many days before, or `later` and the day it was put off to |
 | `fire_at` | INTEGER | no | |
-| `state` | TEXT | no | `scheduled`, `delivered` (seen in the notification tray, or reported as swiped away), `opened`, `missed` (its time passed and the app has no trace of it, which does not prove it was never shown) |
+| `state` | TEXT | no | `scheduled`, `delivered` (in the notification tray when the app last looked), `opened`, `missed` (its time passed and the app has no trace of it, which does not prove it was never shown) |
 | `checked_at` | INTEGER | yes | When the app last compared this row with what the system actually delivered |
 | `acknowledged_at` | INTEGER | yes | When the user closed the "You may have missed" card that listed it |
 

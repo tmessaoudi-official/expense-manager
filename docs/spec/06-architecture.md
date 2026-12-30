@@ -415,7 +415,7 @@ terms page], so rates are fetched by each phone and never shipped with the app o
 6. If that grant is withdrawn, the notification package drops its waiting reminders without a word [Verified: read in
    its source]. The database is therefore the only truth: each opening compares what is wanted with what the system
    holds.
-7. A reminder still in the tray, opened, or reported as swiped away was shown. Without one of these three, nothing
+7. A reminder still in the tray, or opened, was shown. Without one of these two, nothing
    proves that it was shown or that it was not, and the app never claims to know (`OBL-003`).
 
 ## 9. The backup file
