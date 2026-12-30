@@ -404,8 +404,53 @@ void main() {
       await tapAndSettle(tester, forgotten);
       await tester.enterText(find.byType(TextField), backupWords);
       await lock.leave(tester, const Duration(seconds: 1));
-      expect(find.text(backupWords), findsNothing);
+      expect(title, findsOneWidget);
+      await tapAndSettle(tester, forgotten);
       expect(find.byType(TextField), findsOneWidget);
+      expect(find.text(backupWords), findsNothing);
+      await tapAndSettle(tester, find.text('Tout effacer'));
+      await tester.enterText(find.byType(TextField), 'effacer');
+      await lock.leave(tester, const Duration(seconds: 1));
+      expect(title, findsOneWidget);
+    });
+
+    testWidgets('a PIN that is right too late opens nothing', (tester) async {
+      await show(tester, ledger: lock.on(ledger: fillLedger));
+      await typePin(tester, '2580');
+      await tester.tap(find.text('Ouvrir'));
+      await lock.leave(tester, const Duration(seconds: 1));
+      await letLedgerWork(tester);
+      await tester.pumpAndSettle();
+      expect(title, findsOneWidget);
+      expect(tabs, findsNothing);
+      await tryPin(tester, '2580', find.byTooltip('Ajouter'));
+    });
+
+    testWidgets('nor does a passphrase', (tester) async {
+      await show(tester, ledger: lock.on(passphrase: backupWords));
+      await tapAndSettle(tester, forgotten);
+      await tester.enterText(find.byType(TextField), backupWords);
+      await tester.pump();
+      await tester.tap(find.text('Choisir un autre code'));
+      await lock.leave(tester, const Duration(seconds: 1));
+      await letLedgerWork(tester);
+      await tester.pumpAndSettle();
+      expect(find.byType(NewPin), findsNothing);
+      expect(title, findsOneWidget);
+    });
+
+    testWidgets('a finger the phone lost is not offered any more', (
+      tester,
+    ) async {
+      lock.biometrics.isKnown = true;
+      await show(tester, ledger: lock.on(usesFinger: true));
+      lock.biometrics.answer(isRight: false);
+      await tester.pumpAndSettle();
+      expect(find.text('Empreinte ou visage'), findsOneWidget);
+      lock.biometrics.isKnown = false;
+      await lock.leave(tester, const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(find.text('Empreinte ou visage'), findsNothing);
     });
   });
 
@@ -832,82 +877,74 @@ void main() {
       expect(await setting(tester, store, .lockPin), before);
     });
 
-    testWidgets('nor one for another passphrase, and no finger is asked for', (
-      tester,
-    ) async {
-      lock.biometrics.isKnown = true;
-      await unlocked(tester, usesFinger: true, files: FakeFiles());
+    Future<void> openBackups(WidgetTester tester) async {
       await tapAndSettle(tester, find.byIcon(Icons.account_circle_outlined));
       await findAndTap(tester, find.text('Sauvegarde'));
-      await findAndTap(tester, find.text('Sauvegarder maintenant'));
-      lock.biometrics.answer(isRight: true);
-      await waitFor(tester, find.byType(NewPassphrase));
-      await lock.leave(tester, const Duration(seconds: 5));
-      await letLedgerWork(tester);
-      await tester.pumpAndSettle();
-      expect(find.byType(NewPassphrase), findsNothing);
-      expect(title, findsOneWidget);
-      expect(lock.biometrics.isUp, isFalse);
-      await tapAndSettle(tester, find.text('Empreinte ou visage'));
-      lock.biometrics.answer(isRight: true);
-      await waitFor(tester, find.byType(NewPassphrase));
-    });
+    }
 
-    testWidgets('the page of the phone for a file takes nothing away', (
-      tester,
-    ) async {
-      await unlocked(tester, files: FakeFiles());
-      await tapAndSettle(tester, find.byIcon(Icons.account_circle_outlined));
-      await findAndTap(tester, find.text('Sauvegarde'));
-      await findAndTap(tester, find.text('Sauvegarder maintenant'));
-      await sayWho(tester, find.byType(NewPassphrase));
+    Future<void> typeWords(WidgetTester tester) async {
       for (var i = 0; i < 2; i++) {
         await tester.enterText(find.byType(TextField).at(i), backupWords);
       }
       await tester.pump();
-      await tester.tap(find.text('Préparer la sauvegarde'));
-      await waitFor(tester, find.text('Choisir où l’enregistrer'));
+    }
+
+    bool isShown(WidgetTester tester) =>
+        !tester.widget<TextField>(find.byType(TextField).first).obscureText;
+
+    testWidgets('a passphrase half typed is covered for whoever comes next', (
+      tester,
+    ) async {
+      await unlocked(tester, files: FakeFiles());
+      await openBackups(tester);
+      await findAndTap(tester, find.text('Sauvegarder maintenant'));
+      await typeWords(tester);
+      final show = find.byTooltip('Montrer la phrase').first;
+      await tapAndSettle(tester, show);
+      expect(isShown(tester), isTrue, reason: 'nobody left');
+      await lock.leave(tester, const Duration(seconds: 5));
+      expect(isShown(tester), isFalse);
+      expect(find.text(backupWords), findsNWidgets(2), reason: 'still there');
+      await tapAndSettle(tester, show);
+      expect(title, findsOneWidget);
+      await tapAndSettle(tester, find.byType(CloseButton));
+      expect(isShown(tester), isFalse);
+      await tapAndSettle(tester, show);
+      await sayWho(tester, find.byType(NewPassphrase));
+      await tester.pumpAndSettle();
+      expect(isShown(tester), isTrue);
+    });
+
+    testWidgets('a backup asks who is there when it is made', (tester) async {
+      await unlocked(tester, files: FakeFiles());
+      await openBackups(tester);
+      await findAndTap(tester, find.text('Sauvegarder maintenant'));
+      await typeWords(tester);
+      await tapAndSettle(tester, find.text('Préparer la sauvegarde'));
+      expect(title, findsOneWidget);
+      await tapAndSettle(tester, find.byType(CloseButton));
+      expect(find.byType(WorkProgress), findsNothing);
+      expect(find.text('Choisir où l’enregistrer'), findsNothing);
+
+      // Left while it asks: a right PIN that comes late makes no backup.
+      await tapAndSettle(tester, find.text('Préparer la sauvegarde'));
+      await typePin(tester, '2580');
+      await tester.tap(find.text('Continuer'));
+      await lock.leave(tester, const Duration(seconds: 5));
+      await letLedgerWork(tester);
+      await tester.pumpAndSettle();
+      expect(title, findsNothing);
+      expect(find.byType(WorkProgress), findsNothing);
+      expect(find.text('Choisir où l’enregistrer'), findsNothing);
+
+      await tapAndSettle(tester, find.text('Préparer la sauvegarde'));
+      await sayWho(tester, find.text('Choisir où l’enregistrer'));
+
+      // The page of the phone for a file is one more way to leave.
       await lock.leave(tester, const Duration(seconds: 5));
       await tester.pumpAndSettle();
       expect(find.text('Choisir où l’enregistrer'), findsOneWidget);
       expect(title, findsNothing);
-    });
-
-    testWidgets('a yes that comes under the lock opens no page', (
-      tester,
-    ) async {
-      lock.biometrics.isKnown = true;
-      await unlocked(tester, usesFinger: true, files: FakeFiles());
-      await tapAndSettle(tester, find.byIcon(Icons.account_circle_outlined));
-      await findAndTap(tester, find.text('Sauvegarde'));
-      await findAndTap(tester, find.text('Sauvegarder maintenant'));
-      lock.biometrics.isSlowToStop = true;
-      lock
-        ..go(tester, const [.inactive, .hidden, .paused])
-        ..uptime += const Duration(minutes: 1)
-        ..go(tester, const [.hidden, .inactive, .resumed]);
-      lock.biometrics.answer(isRight: true);
-      await letLedgerWork(tester);
-      await tester.pump();
-      expect(find.byType(NewPassphrase, skipOffstage: false), findsNothing);
-      lock.biometrics.isSlowToStop = false;
-    });
-
-    testWidgets('nor does the one before a backup', (tester) async {
-      lock.biometrics.isKnown = true;
-      await unlocked(tester, usesFinger: true, files: FakeFiles());
-      await tapAndSettle(tester, find.byIcon(Icons.account_circle_outlined));
-      await findAndTap(tester, find.text('Sauvegarde'));
-      await findAndTap(tester, find.text('Sauvegarder maintenant'));
-      await lock.leave(tester, const Duration(minutes: 1));
-      await letLedgerWork(tester);
-      await tester.pump();
-      lock.biometrics.answer(isRight: true);
-      await letLedgerWork(tester);
-      await tester.pumpAndSettle();
-      expect(find.byType(NewPassphrase), findsNothing);
-      expect(title, findsOneWidget, reason: 'asked again, by the page');
-      expect(find.byType(CloseButton), findsNothing);
     });
 
     testWidgets('the words on a forgotten PIN say what helps today', (
@@ -917,7 +954,7 @@ void main() {
       final store = await unlocked(tester);
       await openLock(tester);
       await tester.scrollUntilVisible(says('Code oublié :'), 200);
-      expect(says('votre empreinte ou votre visage, ou'), findsNothing);
+      expect(says('votre empreinte ou votre visage'), findsNothing);
       expect(says('Mieux vaut commencer par là'), findsOneWidget);
       await tester.runAsync(
         () => store.settings.writeAll({
@@ -927,7 +964,8 @@ void main() {
       );
       await letLedgerWork(tester);
       await tester.pumpAndSettle();
-      expect(says('votre empreinte ou votre visage, ou'), findsOneWidget);
+      expect(says('votre empreinte ou votre visage permet'), findsOneWidget);
+      expect(says('la phrase secrète de votre dernière'), findsNothing);
       expect(says('Mieux vaut commencer par là'), findsNothing);
       expect(says('Une nouvelle le permettra'), findsOneWidget);
     });
@@ -937,11 +975,11 @@ void main() {
       await unlocked(tester, usesFinger: true);
       await openLock(tester);
       await tester.scrollUntilVisible(says('Code oublié :'), 200);
-      expect(says('votre empreinte ou votre visage, ou'), findsOneWidget);
+      expect(says('votre empreinte ou votre visage'), findsOneWidget);
       lock.biometrics.isKnown = false;
       await lock.leave(tester, const Duration(seconds: 5));
       await tester.pumpAndSettle();
-      expect(says('votre empreinte ou votre visage, ou'), findsNothing);
+      expect(says('votre empreinte ou votre visage'), findsNothing);
       expect(says('Code oublié :'), findsOneWidget);
     });
 
@@ -976,34 +1014,45 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('whoever holds the open phone puts no backup back', (
-      tester,
-    ) async {
-      await unlocked(tester, files: FakeFiles()..picked = Uint8List(9));
-      await tapAndSettle(tester, find.byIcon(Icons.account_circle_outlined));
-      await findAndTap(tester, find.text('Sauvegarde'));
-      await findAndTap(tester, find.text('Restaurer une sauvegarde'));
-      expect(find.byType(PassphraseField), findsNothing);
-      await sayWho(tester, find.byType(PassphraseField));
-    });
-
-    testWidgets('whoever holds the open phone chooses no new passphrase', (
-      tester,
-    ) async {
-      await unlocked(tester, files: FakeFiles());
-      await tapAndSettle(tester, find.byIcon(Icons.account_circle_outlined));
-      await findAndTap(tester, find.text('Sauvegarde'));
-      await findAndTap(tester, find.text('Sauvegarder maintenant'));
-      expect(find.byType(NewPassphrase), findsNothing);
-      await sayWho(tester, find.byType(NewPassphrase));
-    });
-
     testWidgets('without a lock nobody is asked', (tester) async {
       await show(tester, ledger: fillLedger, files: FakeFiles());
-      await tapAndSettle(tester, find.byIcon(Icons.account_circle_outlined));
-      await findAndTap(tester, find.text('Sauvegarde'));
+      await openBackups(tester);
       await findAndTap(tester, find.text('Sauvegarder maintenant'));
-      expect(find.byType(NewPassphrase), findsOneWidget);
+      await typeWords(tester);
+      await lock.leave(tester, const Duration(days: 1));
+      await tapAndSettle(tester, find.byTooltip('Montrer la phrase').first);
+      expect(isShown(tester), isTrue);
+      await tester.tap(find.text('Préparer la sauvegarde'));
+      await waitFor(tester, find.text('Choisir où l’enregistrer'));
+    });
+
+    testWidgets('a finger is not allowed by whoever comes next', (
+      tester,
+    ) async {
+      lock.biometrics.isKnown = true;
+      final store = await show(tester);
+      await openLock(tester);
+      await tapAndSettle(tester, find.text('Choisir un code'));
+      await typePin(tester, '2580');
+      await tapAndSettle(tester, find.text('Continuer'));
+      await typePin(tester, '2580');
+      await tester.tap(find.text('Enregistrer'));
+      await waitFor(tester, find.text('Oui'));
+      await lock.leave(tester, const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      await tapAndSettle(tester, find.text('Oui'));
+      expect(title, findsOneWidget);
+      expect(lock.biometrics.isUp, isFalse);
+      await sayWho(tester, find.text('Se verrouille après'));
+      await tester.pumpAndSettle();
+      expect(lock.biometrics.isUp, isTrue);
+
+      // Left again while the phone asks: that yes is nobody's.
+      await lock.leave(tester, const Duration(seconds: 5));
+      lock.biometrics.answer(isRight: true);
+      await letLedgerWork(tester);
+      await tester.pumpAndSettle();
+      expect(await setting(tester, store, .lockBiometrics), isNull);
     });
   });
 

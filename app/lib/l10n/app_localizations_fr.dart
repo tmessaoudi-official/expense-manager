@@ -2818,6 +2818,14 @@ class AppLocalizationsFr extends AppLocalizations {
       'Code oublié : votre empreinte ou votre visage, ou la phrase secrète de votre dernière sauvegarde, permet d’en choisir un autre. Sans l’un ni l’autre, la seule issue est d’effacer l’application, puis de restaurer une sauvegarde dont vous connaissez la phrase secrète.';
 
   @override
+  String get lockForgottenSayFingerOnly =>
+      'Code oublié : votre empreinte ou votre visage permet d’en choisir un autre. Sinon, la seule issue est d’effacer l’application, puis de restaurer une sauvegarde dont vous connaissez la phrase secrète.';
+
+  @override
+  String get lockForgottenSayNothing =>
+      'Code oublié : pour l’instant, la seule issue est d’effacer l’application. La phrase secrète d’une sauvegarde permettra d’en choisir un autre.';
+
+  @override
   String get lockNoBackup =>
       'Vous n’avez pas encore de sauvegarde. Mieux vaut commencer par là.';
 

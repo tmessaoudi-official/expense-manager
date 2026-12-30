@@ -2808,6 +2808,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Forgotten PIN: your fingerprint or your face, or the passphrase of your last backup, lets you choose another one. With neither, the only way is to erase the app, then restore a backup whose passphrase you know.';
 
   @override
+  String get lockForgottenSayFingerOnly =>
+      'Forgotten PIN: your fingerprint or your face lets you choose another one. Otherwise the only way is to erase the app, then restore a backup whose passphrase you know.';
+
+  @override
+  String get lockForgottenSayNothing =>
+      'Forgotten PIN: for now, the only way is to erase the app. The passphrase of a backup will let you choose another one.';
+
+  @override
   String get lockNoBackup =>
       'You have no backup yet. It is better to begin there.';
 

@@ -30,13 +30,20 @@ class LockSettings extends ConsumerStatefulWidget {
 class _LockSettingsState extends ConsumerState<LockSettings> {
   /// Whether the phone knows a finger or a face.
   bool _hasFinger = false;
+
+  /// Whether the app was left since a question was asked: someone else may be
+  /// the one who answers it.
+  bool _wasLeft = false;
   late final AppLifecycleListener _lifecycle;
 
   @override
   void initState() {
     super.initState();
     // Fingers come and go in the settings of the phone.
-    _lifecycle = AppLifecycleListener(onShow: _lookForFinger);
+    _lifecycle = AppLifecycleListener(
+      onHide: () => _wasLeft = true,
+      onShow: _lookForFinger,
+    );
     unawaited(_lookForFinger());
   }
 
@@ -86,6 +93,7 @@ class _LockSettingsState extends ConsumerState<LockSettings> {
     if (!await _choosePin(texts.lockChoose) || !mounted) return;
     _say(texts.lockOnDone);
     if (!_hasFinger) return;
+    _wasLeft = false;
     final isWanted = await ask(
       context,
       title: texts.lockFingerAsk,
@@ -93,39 +101,44 @@ class _LockSettingsState extends ConsumerState<LockSettings> {
       yes: texts.lockFingerYes,
       no: texts.lockFingerLater,
     );
-    if ((isWanted ?? false) && mounted) await _allowFinger();
+    if (!(isWanted ?? false) || !mounted) return;
+    if (_wasLeft && !await isKnown(context, ref)) return;
+    if (mounted) await _allowFinger();
   }
 
   /// It has to be recognised once before it is counted on.
   Future<void> _allowFinger() async {
+    _wasLeft = false;
     final answer = await ref
         .read(biometricsProvider)
         .recognise(fingerWords(context));
     if (!mounted) return;
-    if (answer == .yes) {
+    if (answer == .yes && !_wasLeft) {
       await _write(const {.lockBiometrics: '1'});
     } else {
       final texts = context.texts;
-      _say(answer == .no ? texts.lockFingerNot : texts.lockFingerNotAsked);
+      _say(
+        answer != .notAsked ? texts.lockFingerNot : texts.lockFingerNotAsked,
+      );
     }
   }
 
   Future<void> _changeFinger({required bool isOn}) async {
     if (!isOn) {
       await _write(const {.lockBiometrics: null});
-    } else if (await isKnown(context) && mounted) {
+    } else if (await isKnown(context, ref) && mounted) {
       await _allowFinger();
     }
   }
 
   Future<void> _changeDelay(LockDelay chosen, LockDelay now) async {
-    if (chosen.time > now.time && !await isKnown(context)) return;
+    if (chosen.time > now.time && !await isKnown(context, ref)) return;
     if (mounted) await _write({.lockTimeout: '${chosen.time.inSeconds}'});
   }
 
   Future<void> _changePin() async {
     final texts = context.texts;
-    if (!await isKnown(context) || !mounted) return;
+    if (!await isKnown(context, ref) || !mounted) return;
     if (await _choosePin(texts.lockChooseOther)) _say(texts.lockChanged);
   }
 
@@ -133,7 +146,7 @@ class _LockSettingsState extends ConsumerState<LockSettings> {
     final texts = context.texts;
     final keeper = ref.read(lockKeeperProvider);
     final store = ref.read(storeProvider);
-    if (!await isKnown(context) || !mounted) return;
+    if (!await isKnown(context, ref) || !mounted) return;
     if (await tryToSave(context, () => keeper.switchOff(store)) && mounted) {
       _say(texts.lockOffDone);
     }
@@ -176,9 +189,15 @@ class _LockSettingsState extends ConsumerState<LockSettings> {
     bool usesFinger = false,
   }) {
     final texts = context.texts;
+    final hasPassphrase = settings.containsKey(SettingKey.lockPassphrase);
     return [
-      Text(usesFinger ? texts.lockForgottenSayFinger : texts.lockForgottenSay),
-      if (!settings.containsKey(SettingKey.lockPassphrase)) ...[
+      Text(switch ((usesFinger, hasPassphrase)) {
+        (true, true) => texts.lockForgottenSayFinger,
+        (true, false) => texts.lockForgottenSayFingerOnly,
+        (false, true) => texts.lockForgottenSay,
+        (false, false) => texts.lockForgottenSayNothing,
+      }),
+      if (!hasPassphrase) ...[
         const SizedBox(height: 12),
         Text(
           ref.watch(lastBackupProvider) == null
