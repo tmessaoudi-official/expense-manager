@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:drift/drift.dart';
 import 'package:engines/engines.dart';
@@ -30,10 +31,10 @@ final class InsightRepository {
   }) => _watching(() async {
     // One recorded after the entry that is changed is not before it.
     final charges = await _charges(
-      't.payee_id = ? AND t.currency = ? AND t.is_occasional = 0 '
-      'AND t.id IS NOT ? AND (t.date < ? OR t.date = ? AND NOT EXISTS '
-      '(SELECT 1 FROM "transaction" w '
-      'WHERE w.id = ? AND w.created_at < t.created_at))',
+      't.id IN ${_lastOf('b.payee_id = ? AND b.currency = ? '
+      'AND b.id IS NOT ? AND (b.date < ? OR b.date = ? AND NOT EXISTS '
+      '(SELECT 1 FROM "transaction" w WHERE w.id = ? '
+      'AND (w.created_at, w.id) < (b.created_at, b.id)))')}',
       [
         Variable(payeeId),
         Variable(currency.code),
@@ -42,10 +43,23 @@ final class InsightRepository {
         Variable('$day'),
         Variable(without),
       ],
-      most: Usual.mostPayments,
     );
-    return Usual.of([for (final one in charges) one.cost]);
+    final beyond = max(0, charges.length - Usual.mostPayments);
+    return Usual.of([for (final one in charges.skip(beyond)) one.cost]);
   });
+
+  /// Among the ordinary payments [which] holds for, enough of each payee in
+  /// each currency to hold the last [Usual.mostPayments] that cost something.
+  /// One that something came back of may have cost nothing in the end: it is
+  /// brought, and takes the place of none. It names them `b`.
+  static String _lastOf(String which) =>
+      '(SELECT id FROM (SELECT b.id, sum(b.amount_minor <> 0 AND NOT EXISTS '
+      '(SELECT 1 FROM "transaction" r WHERE r.repays_transaction_id = b.id)) '
+      'OVER (PARTITION BY b.payee_id, b.currency '
+      'ORDER BY b.date DESC, b.created_at DESC, b.id DESC '
+      'ROWS UNBOUNDED PRECEDING) AS place FROM "transaction" b '
+      "WHERE $which AND ${isOutgoing('b')} AND b.is_occasional = 0) "
+      'WHERE place <= ${Usual.mostPayments})';
 
   Stream<T> _watching<T>(Future<T> Function() read) =>
       _db.watching(EntryRepository(_db).readTables, read);
@@ -61,32 +75,23 @@ final class InsightRepository {
     // Of what is older, only what [Usual] looks at is brought here.
     final charges = await _charges(
       't.date <= ? AND t.payee_id IN ($recent) AND (t.date >= ? OR t.id IN '
-      '(SELECT id FROM (SELECT b.id, row_number() OVER '
-      '(PARTITION BY b.payee_id, b.currency '
-      'ORDER BY b.date DESC, b.created_at DESC, b.id DESC) AS place '
-      'FROM "transaction" b WHERE b.payee_id IN ($recent) AND b.date < ? '
-      "AND ${isOutgoing('b')} AND b.is_occasional = 0) WHERE place <= ?))",
+      '${_lastOf('b.payee_id IN ($recent) AND b.date < ?')})',
       [
         Variable('$today'),
         Variable('$since'), Variable('$today'), //
         Variable('$habits'),
         Variable('$since'), Variable('$today'), //
         Variable('$habits'),
-        const Variable(Usual.mostPayments),
       ],
     );
     return oddCharges(charges, today: today);
   });
 
   /// The payments to somebody that [which] holds for, in the order they were
-  /// made, the last [most] of them. It names them `t`. A fee is paid to nobody.
+  /// made. It names them `t`. A fee is paid to nobody.
   /// One that waits for its rate cost nothing yet, and nothing is what one that
   /// came back whole did.
-  Future<List<Charge>> _charges(
-    String which,
-    List<Variable> variables, {
-    int most = -1,
-  }) async {
+  Future<List<Charge>> _charges(String which, List<Variable> variables) async {
     final household = await _db.householdOrNull();
     if (household == null) return const [];
     final rows = await _db
@@ -95,8 +100,8 @@ final class InsightRepository {
           't.payee_id, t.account_id, t.is_history, t.is_occasional '
           'FROM "transaction" t WHERE t.household_id = ? '
           "AND t.payee_id IS NOT NULL AND ${isOutgoing('t')} AND $which "
-          'ORDER BY t.date DESC, t.created_at DESC, t.id DESC LIMIT ?',
-          variables: [Variable(household), ...variables, Variable(most)],
+          'ORDER BY t.date, t.created_at, t.id',
+          variables: [Variable(household), ...variables],
         )
         .get();
     final back = await _db.paidBack(
@@ -106,7 +111,7 @@ final class InsightRepository {
       ],
     );
     return [
-      for (final row in rows.reversed)
+      for (final row in rows)
         if (back[row.read<String>('id')]?.sum?.missing ??
                 Money(
                   -row.read<int>('amount'),

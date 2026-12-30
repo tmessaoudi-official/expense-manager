@@ -114,7 +114,27 @@ void main() {
   });
 
   testWidgets('opens the payments it is about', (tester) async {
-    await open(tester);
+    await open(
+      tester,
+      ledger: (store) async {
+        await fillInsights(store);
+        final one = (await store.entries.watchLatest(limit: 99).first)
+            .whereType<Payment>()
+            .firstWhere((entry) => entry.payee == _parking);
+        // Of the same payees and days, but neither usual nor twice.
+        await store.entries.save([
+          for (final (payee, minor) in [(_parking, 300), (_market, 700)])
+            Payment(
+              accountId: one.accountId,
+              day: payee == _parking ? one.day : Day(2026, 12, 12),
+              amount: Money(-minor, one.amount.currency),
+              splits: [Split(amount: Money(-minor, one.amount.currency))],
+              payee: payee,
+              isOccasional: true,
+            ),
+        ], testChange());
+      },
+    );
     await tapAndSettle(tester, inCard(_market, 'Voir les paiements'));
     await letLedgerWork(tester);
     await tester.pumpAndSettle();
@@ -137,7 +157,10 @@ void main() {
     expect(says('180,00 € le 19 déc., contre environ 29,98'), findsOneWidget);
     await correct(tester, store, 3000);
     expect(says('30,00 € le 19 déc., contre'), findsNothing);
-    expect(find.text('Ces paiements ont changé depuis.'), findsOneWidget);
+    expect(
+      find.text('Il n’y a plus rien à signaler sur ces paiements.'),
+      findsOneWidget,
+    );
     expect(find.byType(EntryTile), findsNWidgets(7));
   });
 
@@ -209,6 +232,9 @@ void main() {
       await tester.pumpAndSettle();
     }
     expect(find.text('Réparations'), findsNothing);
+    await tapAndSettle(tester, find.byIcon(Icons.home_outlined));
+    expect(find.text('Réparations'), findsNothing, reason: 'it was hidden');
+    await tapAndSettle(tester, find.byIcon(Icons.lightbulb_outline));
     final repairs = (await readLedger(
       tester,
       store.categories.watch().first,
@@ -254,7 +280,7 @@ void main() {
       await tapAndSettle(tester, find.byType(BackButton));
       expect(find.text(gone), findsNothing);
     }
-    expect(says('Rien à signaler'), findsOneWidget);
+    expect(says('Rien d’autre à signaler'), findsOneWidget);
     await tapAndSettle(tester, find.text('Ce qui est signalé'));
     await tapAndSettle(tester, find.text('Montants inhabituels'));
     await letLedgerWork(tester);
@@ -447,6 +473,13 @@ void main() {
       await letLedgerWork(tester);
       await tester.pumpAndSettle();
       expect(usual, isSaid ? findsOneWidget : findsNothing, reason: why);
+      if (isSaid) {
+        expect(
+          tester.getSemantics(usual),
+          isSemantics(isLiveRegion: true),
+          reason: 'heard by itself',
+        );
+      }
       Navigator.of(context).pop();
       await tester.pumpAndSettle();
     }
@@ -493,6 +526,49 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(EntryScreen), findsOneWidget);
     expect(usual, findsNothing);
+  });
+
+  test('an insight finds itself among those of now', () {
+    final eur = Currency.of('EUR');
+    Charge charge(String id, int minor) => Charge(
+      id: id,
+      day: testDay,
+      cost: Money(minor, eur),
+      payeeId: 'p',
+      accountId: 'c',
+    );
+    final usual = Usual.of(List.filled(6, Money(100, eur))) as Typical;
+    final unusual = UnusualAmount(charge('b', 900), const [], usual);
+    final twice = SameAgain([charge('a', 900), charge('b', 900)]);
+    final others = SameAgain([charge('x', 900), charge('y', 900)]);
+    final three = SameAgain([charge('b', 900), charge('c', 900)]);
+    OddCharge? found(OddCharge odd, List<OddCharge> all) =>
+        OddInsight(odd).among(all)?.odd;
+    expect(found(twice, [unusual, others, three]), three);
+    expect(found(unusual, [twice, unusual]), unusual);
+    expect(found(twice, [unusual, others]), isNull);
+    expect(found(twice, []), isNull);
+  });
+
+  test('another payee, day or amount is something else', () {
+    String key({String payee = 'p', int ago = 0, int minor = 5}) => OddInsight(
+      SameAgain([
+        Charge(
+          id: 'a',
+          day: testDay.addDays(-ago),
+          cost: Money(minor, Currency.of('EUR')),
+          payeeId: payee,
+          accountId: 'c',
+        ),
+      ]),
+    ).key;
+    expect({
+      key(),
+      key(),
+      key(payee: 'q'),
+      key(ago: 1),
+      key(minor: 6),
+    }, hasLength(4));
   });
 
   test('more answers than are kept lose the oldest', () async {

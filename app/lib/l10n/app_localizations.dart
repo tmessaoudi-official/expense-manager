@@ -179,6 +179,12 @@ abstract class AppLocalizations {
   /// **'Rien à signaler pour l’instant. Les conseils arrivent quand l’application connaît votre mois habituel.'**
   String get insightsEmpty;
 
+  /// In place of insightsEmpty, once the user has hidden something or switched a kind off.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien d’autre à signaler pour l’instant.'**
+  String get insightsNone;
+
   /// The one button of the empty insights.
   ///
   /// In fr, this message translates to:
@@ -4633,7 +4639,7 @@ abstract class AppLocalizations {
   /// On the page behind an insight, in place of what it said, once that no longer holds.
   ///
   /// In fr, this message translates to:
-  /// **'Ces paiements ont changé depuis.'**
+  /// **'Il n’y a plus rien à signaler sur ces paiements.'**
   String get insightGone;
 
   /// Title of the page where each kind of insight has a switch, and the way to it.

@@ -64,10 +64,9 @@ final class OddInsight extends Insight {
 
   /// What it says when the ledger was changed since, or null when it no longer
   /// holds. [all] is what holds now.
-  OddInsight? among(Iterable<Insight> all) {
+  OddInsight? among(List<OddCharge> all) {
     final ids = {for (final charge in odd.charges) charge.id};
-    return all
-        .whereType<OddInsight>()
+    return [for (final one in all) OddInsight(one)]
         .where(
           (one) =>
               one.kind == kind &&
@@ -88,7 +87,7 @@ final class OddInsight extends Insight {
 /// What is odd among the last payments, whatever the user said of it.
 // The type of a provider is not exported.
 // ignore: specify_nonobvious_property_types
-final _oddProvider = StreamProvider.autoDispose<List<OddCharge>>(
+final oddProvider = StreamProvider.autoDispose<List<OddCharge>>(
   (ref) => ref.watch(storeProvider).insights.watchOdd(ref.watch(todayProvider)),
   retry: (_, _) => null,
 );
@@ -141,7 +140,7 @@ final Provider<AsyncValue<List<Insight>>> everyInsightProvider =
           into: null,
         )),
       );
-      final odd = ref.watch(_oddProvider);
+      final odd = ref.watch(oddProvider);
       for (final part in [settings, budget, odd]) {
         if (part.hasError) return AsyncError(part.error!, part.stackTrace!);
       }

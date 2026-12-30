@@ -52,6 +52,8 @@ class UsualSaidView extends ConsumerWidget {
     final colour = Theme.of(context).colorScheme.onSurfaceVariant;
     return Semantics(
       container: true,
+      // Heard by itself: a slip of the finger is easy to miss without eyes.
+      liveRegion: true,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(
