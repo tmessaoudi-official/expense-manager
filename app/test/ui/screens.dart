@@ -659,6 +659,16 @@ final List<ScreenUnderTest> _ledgerScreens = [
     Icons.chevron_right,
   ]),
   _filled('an account changed', ['Compte à Tunis', Icons.edit_outlined]),
+  _filled('accounts of a family', [
+    _profile,
+    Icons.account_balance_outlined,
+  ], ledger: fillOwned),
+  _filled('an account of someone else', [
+    _profile,
+    Icons.account_balance_outlined,
+    'Compte courant · Femme',
+    Icons.edit_outlined,
+  ], ledger: fillOwned),
   _filled('categories', [_profile, Icons.category_outlined]),
   _filled('a group', [_profile, Icons.category_outlined, Icons.restaurant]),
   _filled('a category', [

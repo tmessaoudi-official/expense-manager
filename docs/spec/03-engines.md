@@ -1372,7 +1372,8 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
      under a group that has a limit too is held by the tighter of the two. A limit that ends before the year, or that
      counts prices and not what leaves the account, is not used here. When what is over is taken off the next period, it
      is taken off here too. Money that is to come back for a purchase can be spent again in its limit, when it comes
-     before that limit is over or when what is left is carried.
+     before that limit is over, or later when what is left is carried from period to period
+     until then.
   4. Income that is not guaranteed is said apart and is in no figure.
   5. Silent before 3 complete months with entries in this currency, or while `ENG-016` has not enough data: it says what
      is missing. From 1 December on it is shown with the end of the month, which is the same day.

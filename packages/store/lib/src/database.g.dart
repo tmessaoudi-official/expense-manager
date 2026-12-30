@@ -4512,6 +4512,17 @@ class $AccountTableTable extends AccountTable
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _ownerNameMeta = const VerificationMeta(
+    'ownerName',
+  );
+  @override
+  late final GeneratedColumn<String> ownerName = GeneratedColumn<String>(
+    'owner_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _captureSenderKeyMeta = const VerificationMeta(
     'captureSenderKey',
   );
@@ -4600,6 +4611,7 @@ class $AccountTableTable extends AccountTable
     isOnBudget,
     isZakatCounted,
     institutionName,
+    ownerName,
     captureSenderKey,
     icon,
     colour,
@@ -4712,6 +4724,12 @@ class $AccountTableTable extends AccountTable
           data['institution_name']!,
           _institutionNameMeta,
         ),
+      );
+    }
+    if (data.containsKey('owner_name')) {
+      context.handle(
+        _ownerNameMeta,
+        ownerName.isAcceptableOrUnknown(data['owner_name']!, _ownerNameMeta),
       );
     }
     if (data.containsKey('capture_sender_key')) {
@@ -4837,6 +4855,10 @@ class $AccountTableTable extends AccountTable
         DriftSqlType.string,
         data['${effectivePrefix}institution_name'],
       ),
+      ownerName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}owner_name'],
+      ),
       captureSenderKey: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}capture_sender_key'],
@@ -4922,6 +4944,9 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
   /// The user counts it for zakat (`ENG-032`).
   final bool isZakatCounted;
   final String? institutionName;
+
+  /// Whom it belongs to, as the user names them. Null for their own.
+  final String? ownerName;
   final String? captureSenderKey;
   final String? icon;
   final String? colour;
@@ -4946,6 +4971,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
     required this.isOnBudget,
     required this.isZakatCounted,
     this.institutionName,
+    this.ownerName,
     this.captureSenderKey,
     this.icon,
     this.colour,
@@ -4999,6 +5025,9 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
     if (!nullToAbsent || institutionName != null) {
       map['institution_name'] = Variable<String>(institutionName);
     }
+    if (!nullToAbsent || ownerName != null) {
+      map['owner_name'] = Variable<String>(ownerName);
+    }
     if (!nullToAbsent || captureSenderKey != null) {
       map['capture_sender_key'] = Variable<String>(captureSenderKey);
     }
@@ -5049,6 +5078,9 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       institutionName: institutionName == null && nullToAbsent
           ? const Value.absent()
           : Value(institutionName),
+      ownerName: ownerName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(ownerName),
       captureSenderKey: captureSenderKey == null && nullToAbsent
           ? const Value.absent()
           : Value(captureSenderKey),
@@ -5096,6 +5128,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       isOnBudget: serializer.fromJson<bool>(json['isOnBudget']),
       isZakatCounted: serializer.fromJson<bool>(json['isZakatCounted']),
       institutionName: serializer.fromJson<String?>(json['institutionName']),
+      ownerName: serializer.fromJson<String?>(json['ownerName']),
       captureSenderKey: serializer.fromJson<String?>(json['captureSenderKey']),
       icon: serializer.fromJson<String?>(json['icon']),
       colour: serializer.fromJson<String?>(json['colour']),
@@ -5127,6 +5160,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       'isOnBudget': serializer.toJson<bool>(isOnBudget),
       'isZakatCounted': serializer.toJson<bool>(isZakatCounted),
       'institutionName': serializer.toJson<String?>(institutionName),
+      'ownerName': serializer.toJson<String?>(ownerName),
       'captureSenderKey': serializer.toJson<String?>(captureSenderKey),
       'icon': serializer.toJson<String?>(icon),
       'colour': serializer.toJson<String?>(colour),
@@ -5156,6 +5190,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
     bool? isOnBudget,
     bool? isZakatCounted,
     Value<String?> institutionName = const Value.absent(),
+    Value<String?> ownerName = const Value.absent(),
     Value<String?> captureSenderKey = const Value.absent(),
     Value<String?> icon = const Value.absent(),
     Value<String?> colour = const Value.absent(),
@@ -5182,6 +5217,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
     institutionName: institutionName.present
         ? institutionName.value
         : this.institutionName,
+    ownerName: ownerName.present ? ownerName.value : this.ownerName,
     captureSenderKey: captureSenderKey.present
         ? captureSenderKey.value
         : this.captureSenderKey,
@@ -5232,6 +5268,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       institutionName: data.institutionName.present
           ? data.institutionName.value
           : this.institutionName,
+      ownerName: data.ownerName.present ? data.ownerName.value : this.ownerName,
       captureSenderKey: data.captureSenderKey.present
           ? data.captureSenderKey.value
           : this.captureSenderKey,
@@ -5269,6 +5306,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
           ..write('isOnBudget: $isOnBudget, ')
           ..write('isZakatCounted: $isZakatCounted, ')
           ..write('institutionName: $institutionName, ')
+          ..write('ownerName: $ownerName, ')
           ..write('captureSenderKey: $captureSenderKey, ')
           ..write('icon: $icon, ')
           ..write('colour: $colour, ')
@@ -5298,6 +5336,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
     isOnBudget,
     isZakatCounted,
     institutionName,
+    ownerName,
     captureSenderKey,
     icon,
     colour,
@@ -5326,6 +5365,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
           other.isOnBudget == this.isOnBudget &&
           other.isZakatCounted == this.isZakatCounted &&
           other.institutionName == this.institutionName &&
+          other.ownerName == this.ownerName &&
           other.captureSenderKey == this.captureSenderKey &&
           other.icon == this.icon &&
           other.colour == this.colour &&
@@ -5352,6 +5392,7 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
   final Value<bool> isOnBudget;
   final Value<bool> isZakatCounted;
   final Value<String?> institutionName;
+  final Value<String?> ownerName;
   final Value<String?> captureSenderKey;
   final Value<String?> icon;
   final Value<String?> colour;
@@ -5377,6 +5418,7 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
     this.isOnBudget = const Value.absent(),
     this.isZakatCounted = const Value.absent(),
     this.institutionName = const Value.absent(),
+    this.ownerName = const Value.absent(),
     this.captureSenderKey = const Value.absent(),
     this.icon = const Value.absent(),
     this.colour = const Value.absent(),
@@ -5403,6 +5445,7 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
     required bool isOnBudget,
     this.isZakatCounted = const Value.absent(),
     this.institutionName = const Value.absent(),
+    this.ownerName = const Value.absent(),
     this.captureSenderKey = const Value.absent(),
     this.icon = const Value.absent(),
     this.colour = const Value.absent(),
@@ -5442,6 +5485,7 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
     Expression<bool>? isOnBudget,
     Expression<bool>? isZakatCounted,
     Expression<String>? institutionName,
+    Expression<String>? ownerName,
     Expression<String>? captureSenderKey,
     Expression<String>? icon,
     Expression<String>? colour,
@@ -5469,6 +5513,7 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
       if (isOnBudget != null) 'is_on_budget': isOnBudget,
       if (isZakatCounted != null) 'is_zakat_counted': isZakatCounted,
       if (institutionName != null) 'institution_name': institutionName,
+      if (ownerName != null) 'owner_name': ownerName,
       if (captureSenderKey != null) 'capture_sender_key': captureSenderKey,
       if (icon != null) 'icon': icon,
       if (colour != null) 'colour': colour,
@@ -5498,6 +5543,7 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
     Value<bool>? isOnBudget,
     Value<bool>? isZakatCounted,
     Value<String?>? institutionName,
+    Value<String?>? ownerName,
     Value<String?>? captureSenderKey,
     Value<String?>? icon,
     Value<String?>? colour,
@@ -5524,6 +5570,7 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
       isOnBudget: isOnBudget ?? this.isOnBudget,
       isZakatCounted: isZakatCounted ?? this.isZakatCounted,
       institutionName: institutionName ?? this.institutionName,
+      ownerName: ownerName ?? this.ownerName,
       captureSenderKey: captureSenderKey ?? this.captureSenderKey,
       icon: icon ?? this.icon,
       colour: colour ?? this.colour,
@@ -5599,6 +5646,9 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
     if (institutionName.present) {
       map['institution_name'] = Variable<String>(institutionName.value);
     }
+    if (ownerName.present) {
+      map['owner_name'] = Variable<String>(ownerName.value);
+    }
     if (captureSenderKey.present) {
       map['capture_sender_key'] = Variable<String>(captureSenderKey.value);
     }
@@ -5653,6 +5703,7 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
           ..write('isOnBudget: $isOnBudget, ')
           ..write('isZakatCounted: $isZakatCounted, ')
           ..write('institutionName: $institutionName, ')
+          ..write('ownerName: $ownerName, ')
           ..write('captureSenderKey: $captureSenderKey, ')
           ..write('icon: $icon, ')
           ..write('colour: $colour, ')

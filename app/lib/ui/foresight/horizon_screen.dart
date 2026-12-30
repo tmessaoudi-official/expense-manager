@@ -65,9 +65,12 @@ class _DaysState extends ConsumerState<_Days> {
     final horizon = widget.ahead.horizon;
     final reserve = widget.ahead.safe.buffer;
     final today = horizon.days.first.day;
-    // Midnight may have passed over the day that was touched.
+    // The day that was touched may be outside by now: midnight passed, or the
+    // clock was set back.
     final chosen = switch (_touched) {
-      final day? when day >= today => day,
+      final day?
+          when day >= today && day.daysSince(today) < horizon.days.length =>
+        day,
       _ => null,
     };
     // What is late is still to be paid, today at the earliest.

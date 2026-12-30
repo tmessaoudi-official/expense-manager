@@ -16,6 +16,7 @@ final class Account {
     this.convertibility = Convertibility.unknown,
     this.isOnBudget = true,
     this.institution,
+    this.owner,
     this.isOpeningKnown = true,
     this.isArchived = false,
   });
@@ -39,7 +40,15 @@ final class Account {
   final Convertibility convertibility;
   final bool isOnBudget;
   final String? institution;
+
+  /// Whom it belongs to, as the user names them. Null for their own. It says so
+  /// and changes no figure.
+  final String? owner;
   final bool isArchived;
+
+  /// What it is called wherever it is shown: the same bank may hold one for
+  /// each of the family.
+  String get title => owner == null ? name : '$name · $owner';
 
   Currency get currency => opening.currency;
 
@@ -284,6 +293,7 @@ final class AccountRepository {
           isOpeningKnown: Value(account.isOpeningKnown),
           isOnBudget: Value(account.isOnBudget),
           institutionName: Value(account.institution),
+          ownerName: Value(account.owner),
           updatedAt: Value(change.at),
         );
         if (account.id == null) {
@@ -500,6 +510,7 @@ final class AccountRepository {
     convertibility: row.convertibility,
     isOnBudget: row.isOnBudget,
     institution: row.institutionName,
+    owner: row.ownerName,
     isArchived: row.archivedAt != null,
   );
 }

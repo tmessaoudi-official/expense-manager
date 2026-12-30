@@ -1025,8 +1025,8 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     final status = settled?.foreign.status;
     return _SecondAmount(
       title: form.kind == EntryKind.income
-          ? texts.creditedAmount(account.name)
-          : texts.chargedAmount(account.name),
+          ? texts.creditedAmount(account.title)
+          : texts.chargedAmount(account.title),
       money: status == null || status == FxStatus.unconverted
           ? null
           : settled!.amount.abs(),
@@ -1070,7 +1070,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _SecondAmount(
-          title: texts.arrivedOn(to.name),
+          title: texts.arrivedOn(to.title),
           money: arrived.isZero ? null : arrived,
           isTyped: !form.other.isKept,
           placeholder: texts.toFillIn,
@@ -1105,7 +1105,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
                   ),
                 ],
           onTap: () => _typeOther(
-            title: texts.arrivedOn(to.name),
+            title: texts.arrivedOn(to.title),
             currency: to.currency,
           ),
         ),
@@ -1206,8 +1206,8 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
             from == null
                 ? texts.gapAccount
                 : isTransfer
-                ? texts.fromAccount(from.name)
-                : from.name,
+                ? texts.fromAccount(from.title)
+                : from.title,
           ),
           onPressed: () async {
             final picked = await pickAccount(
@@ -1226,7 +1226,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
               size: 18,
             ),
             label: ChipText(
-              to == null ? texts.pickDestination : texts.toAccount(to.name),
+              to == null ? texts.pickDestination : texts.toAccount(to.title),
             ),
             onPressed: () async {
               final picked = await pickAccount(

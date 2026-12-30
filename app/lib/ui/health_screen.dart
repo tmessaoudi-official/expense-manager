@@ -57,7 +57,7 @@ class _Findings extends ConsumerWidget {
     final names = {
       for (final held
           in ref.watch(accountsProvider).value ?? <AccountBalance>[])
-        held.account.id: held.account.name,
+        held.account.id: held.account.title,
     };
     const sides = EdgeInsets.symmetric(horizontal: 16);
     final rows = <Widget>[

@@ -283,7 +283,7 @@ class EntryTile extends ConsumerWidget {
     final accounts = {
       for (final held
           in ref.watch(accountsProvider).value ?? <AccountBalance>[])
-        held.account.id: held.account.name,
+        held.account.id: held.account.title,
     };
     final (icon, colour, title, details, money, isIn) = switch (entry) {
       Payment(:final splits, :final payee, :final foreign) => () {

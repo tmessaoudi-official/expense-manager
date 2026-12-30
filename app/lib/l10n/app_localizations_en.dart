@@ -4563,4 +4563,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get affordLater => 'Day after';
+
+  @override
+  String get accountOwner => 'Belongs to';
+
+  @override
+  String get accountOwnerMe => 'Me';
 }

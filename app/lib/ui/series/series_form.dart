@@ -611,7 +611,7 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
                 title: _isTransfer
                     ? texts.seriesFromWhere
                     : texts.filterAccount,
-                value: account.name,
+                value: account.title,
                 onTap: () async {
                   final id = await pickAccount(
                     context,
@@ -624,7 +624,7 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
               if (_isTransfer)
                 _Line(
                   title: texts.seriesToWhere,
-                  value: to?.name ?? texts.gapDestination,
+                  value: to?.title ?? texts.gapDestination,
                   onTap: () async {
                     final id = await pickAccount(
                       context,

@@ -63,7 +63,7 @@ Future<String?> pickAccount(
               icon: accountIcon(account.type),
               colour: LookColour.blue,
             ),
-            title: Text(account.name),
+            title: Text(account.title),
             subtitle: Text(context.currencyName(account.currency)),
             selected: account.id == selected,
             trailing: account.id == selected ? const Icon(Icons.check) : null,

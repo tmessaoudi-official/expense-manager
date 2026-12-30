@@ -131,7 +131,7 @@ class _PairCardState extends ConsumerState<_PairCard> {
     final names = {
       for (final held
           in ref.watch(accountsProvider).value ?? const <AccountBalance>[])
-        held.account.id: held.account.name,
+        held.account.id: held.account.title,
     };
     final (:outgoing, :incoming) = pair;
     final (amount, from, to) = (

@@ -514,10 +514,20 @@ final class BackupRepository {
     11: _fromEleven,
     // What only the phone knows.
     12: _asItWas,
+    13: _fromThirteen,
   };
 
   static _Step _asItWas(LedgerRows _) =>
       (row: (_, row) => row, isWhole: () => true);
+
+  /// Every account was the user's own.
+  static _Step _fromThirteen(LedgerRows _) => (
+    row: (table, row) => switch (table) {
+      'account' => {...row, 'owner_name': null},
+      _ => row,
+    },
+    isWhole: () => true,
+  );
 
   /// Every income was one to count on.
   static _Step _fromEleven(LedgerRows _) => (

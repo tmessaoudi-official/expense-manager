@@ -54,11 +54,11 @@ class StoreDatabase extends _$StoreDatabase {
   new(super.e);
 
   /// The same number, for whoever needs it before a database is open.
-  static const newestVersion = 13;
+  static const newestVersion = 14;
 
   /// Raised with every change of a table; `tool/check_store.dart` holds that.
   @override
-  int get schemaVersion => 13;
+  int get schemaVersion => 14;
 
   /// What brings version `n` to version `n + 1`, by `n`.
   ///
@@ -454,6 +454,11 @@ class StoreDatabase extends _$StoreDatabase {
       await customStatement(
         'ALTER TABLE "scheduled_notification_of_13" '
         'RENAME TO "scheduled_notification"',
+      );
+    },
+    13: (_) async {
+      await customStatement(
+        'ALTER TABLE "account" ADD COLUMN "owner_name" TEXT NULL',
       );
     },
   };

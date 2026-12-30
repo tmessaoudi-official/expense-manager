@@ -232,7 +232,7 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
           children: [
             for (final AccountBalance(:account) in accounts)
               FilterChip(
-                label: ChipText(account.name),
+                label: ChipText(account.title),
                 selected: _accounts.contains(account.id),
                 onSelected: (isOn) => _change(
                   () => isOn
