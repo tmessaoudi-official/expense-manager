@@ -248,7 +248,7 @@ final class YearRepository {
 
   /// The lines of [budget], as if what is written down to come back for their
   /// purchases had come. What comes once the period of a limit is over is not
-  /// spent in it, unless what is left is carried.
+  /// spent in it, unless what is left is carried, from period to period.
   Future<List<BudgetLine>> _withWhatComesBack(
     Budget budget, {
     required Day today,
@@ -264,15 +264,19 @@ final class YearRepository {
       backBy: day,
       isWithoutOccasional: isWithoutOccasional,
     );
-    Day countsUntil(BudgetLine line) =>
-        line.key.span == LimitSpan.year ||
-            year < line.state.period.last ||
-            line.limits.carryInto(
-                  budget.calendar.after(line.state.period).first,
-                ) !=
-                CarryOver.none
-        ? year
-        : line.state.period.last;
+    Day countsUntil(BudgetLine line) {
+      if (line.key.span == LimitSpan.year) return year;
+      var period = line.state.period;
+      while (period.last < year) {
+        final next = budget.calendar.after(period);
+        if (line.limits.carryInto(next.first) == CarryOver.none) {
+          return period.last;
+        }
+        period = next;
+      }
+      return year;
+    }
+
     return [
       for (final line in budget.lines)
         (await by(countsUntil(line))).lines

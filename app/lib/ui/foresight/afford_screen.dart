@@ -220,9 +220,14 @@ class _AffordScreenState extends ConsumerState<AffordScreen> {
         ? texts.affordSame
         : texts.affordBefore(context.money(was));
     final read = switch (_touched) {
-      final touched? when touched >= today => touched,
+      // The date of the phone may have moved, either way.
+      final touched?
+          when touched >= today &&
+              touched.daysSince(today) < horizon.days.length =>
+        touched,
       _ => day,
     }.daysSince(today);
+    final readOn = context.shortDay(today.addDays(read), today: today);
     Widget step(IconData icon, String label, int by) {
       final at = read + by;
       return IconButton(
@@ -234,6 +239,10 @@ class _AffordScreenState extends ConsumerState<AffordScreen> {
       );
     }
 
+    final said = [
+      context.horizonExpected(horizon.days[read]),
+      texts.affordBefore(context.money(before.horizon.days[read].expected)),
+    ].join('\n');
     final unknown = {
       ...safe.withoutRate,
       for (final one in horizon.flows)
@@ -335,25 +344,22 @@ class _AffordScreenState extends ConsumerState<AffordScreen> {
               children: [
                 step(Icons.chevron_left, texts.affordEarlier, -1),
                 Expanded(
-                  child: Text(
-                    context.shortDay(today.addDays(read), today: today),
-                    style: Theme.of(context).textTheme.titleSmall,
-                    textAlign: TextAlign.center,
+                  // Told below, with what is expected on it.
+                  child: ExcludeSemantics(
+                    child: Text(
+                      readOn,
+                      style: Theme.of(context).textTheme.titleSmall,
+                      textAlign: TextAlign.center,
+                    ),
                   ),
                 ),
                 step(Icons.chevron_right, texts.affordLater, 1),
               ],
             ),
             Semantics(
+              container: true,
               liveRegion: true,
-              child: Text(
-                [
-                  context.horizonExpected(horizon.days[read]),
-                  texts.affordBefore(
-                    context.money(before.horizon.days[read].expected),
-                  ),
-                ].join('\n'),
-              ),
+              child: Text(said, semanticsLabel: '$readOn\n$said'),
             ),
             const SizedBox(height: 8),
             Text(context.horizonWeek(horizon.week)),
