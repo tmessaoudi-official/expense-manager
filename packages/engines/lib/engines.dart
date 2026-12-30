@@ -11,6 +11,7 @@ export 'src/categories/rules.dart';
 export 'src/categories/starter_words.dart';
 export 'src/export/ledger_export.dart';
 export 'src/foresight/horizon.dart';
+export 'src/foresight/pocket_ahead.dart';
 export 'src/foresight/pocket_flow.dart';
 export 'src/foresight/safe_to_spend.dart';
 export 'src/foresight/usual_week.dart';

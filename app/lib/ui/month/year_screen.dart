@@ -44,7 +44,7 @@ class EstimateTiles extends StatelessWidget {
 
   Widget _month(BuildContext context, PocketAhead ahead) {
     final texts = context.texts;
-    final (:safe, :horizon) = ahead;
+    final PocketAhead(:safe, :horizon) = ahead;
     final end = horizon.endOfMonth;
     return LedgerTile(
       title: texts.monthEndOnAccounts(context.monthInside(Month.of(end.day))),
@@ -224,8 +224,15 @@ class _Calculation extends StatelessWidget {
             if (year.unknown > 0) texts.holdsUnconverted(year.unknown),
           ].join('\n').orNull,
         ),
-        if (!recorded.isZero)
-          line(texts.yearRecorded, recorded, withSign: true),
+        if (!recorded.isZero || year.unknownLater > 0)
+          line(
+            texts.yearRecorded,
+            recorded,
+            withSign: !recorded.isZero,
+            subtitle: year.unknownLater > 0
+                ? texts.holdsUnconverted(year.unknownLater)
+                : null,
+          ),
         line(
           texts.yearIncome,
           end.income,
@@ -257,7 +264,8 @@ class _Calculation extends StatelessWidget {
         for (final (title, flows) in apart)
           if (flows.isNotEmpty) ...[
             FlowsTitle(title),
-            for (final (_, of) in _bySeries(flows)) _Apart(of),
+            for (final (_, of) in _bySeries(flows))
+              _Apart(of, isLate: title == texts.safeLateIncome),
           ],
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
@@ -284,9 +292,10 @@ extension on String {
 /// What comes back and is in no figure: all its dates in one line, which opens
 /// the first.
 class _Apart extends ConsumerWidget {
-  const new(this.flows);
+  const new(this.flows, {required this.isLate});
 
   final List<PocketFlow> flows;
+  final bool isLate;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -306,7 +315,9 @@ class _Apart extends ConsumerWidget {
         coming.of,
         ref.watch(accountsProvider).value ?? const [],
       ),
-      subtitle: context.texts.yearDates(flows.length),
+      subtitle: isLate
+          ? context.texts.yearLateDates(flows.length)
+          : context.texts.yearDates(flows.length),
       money: isOut && sum != null ? -sum : sum,
       withSign: !isOut,
       onTap: () => openDate(context, ref, coming, withSeries: true),

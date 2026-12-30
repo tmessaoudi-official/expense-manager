@@ -15,20 +15,24 @@ import 'package:material_ui/material_ui.dart';
 class HorizonChart extends StatelessWidget {
   const new(this.horizon, {super.key})
     : reserve = null,
+      before = null,
       chosen = null,
       onDay = null;
 
   /// With its scale, the [reserve], the income that nobody counts on, and days
-  /// that can be touched.
+  /// that can be touched. [before] is what it would be without a purchase that
+  /// is tried.
   const new large(
     this.horizon, {
     required Money this.reserve,
     required this.chosen,
     required ValueChanged<Day> this.onDay,
+    this.before,
     super.key,
   });
 
   final Horizon horizon;
+  final Horizon? before;
   final Money? reserve;
   final Day? chosen;
   final ValueChanged<Day>? onDay;
@@ -43,6 +47,8 @@ class HorizonChart extends StatelessWidget {
     final reserve = this.reserve;
     final scale = _Scale.of([
       for (final one in days) ...[one.low.minor, one.high.minor],
+      for (final one in before?.days ?? const <HorizonDay>[])
+        one.expected.minor,
       if (reserve != null) reserve.minor,
     ], unit: pow(10, days.first.expected.currency.storageExponent).toInt());
     final low = horizon.lowPoint;
@@ -50,17 +56,22 @@ class HorizonChart extends StatelessWidget {
     LineChartBarData curve(
       Money Function(HorizonDay) of, {
       bool isMain = false,
+      List<HorizonDay>? before,
     }) => LineChartBarData(
       // Both corners of each step: the package draws the way back of a range
       // with its steps on the other side.
       spots: [
-        for (final (x, one) in days.indexed) ...[
-          if (x > 0) FlSpot(_across(x), _up(of(days[x - 1]).minor)),
+        for (final (x, one) in (before ?? days).indexed) ...[
+          if (x > 0) FlSpot(_across(x), _up(of((before ?? days)[x - 1]).minor)),
           FlSpot(_across(x), _up(of(one).minor)),
         ],
       ],
-      color: isMain ? line : Colors.transparent,
-      barWidth: 2,
+      color: isMain
+          ? line
+          : before != null
+          ? colors.outline
+          : Colors.transparent,
+      barWidth: before == null ? 2 : 1.5,
       isStrokeCapRound: true,
       isStrokeJoinRound: true,
       dotData: FlDotData(
@@ -85,6 +96,8 @@ class HorizonChart extends StatelessWidget {
         lineBarsData: [
           curve((one) => one.expected, isMain: true),
           if (hasRange) ...[curve((one) => one.low), curve((one) => one.high)],
+          if (before case Horizon(:final days))
+            curve((one) => one.expected, before: days),
         ],
         betweenBarsData: [
           if (hasRange)

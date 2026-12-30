@@ -581,7 +581,8 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   6. State: `shortfall expected` when the expected line goes below zero; `at risk` when only the low edge does, or
      the expected line goes below the buffer; otherwise `clear`.
   7. Hypothetical entries are added to the scheduled flows of a copy; nothing is saved. The result reports the new
-     safe-to-spend, the new low point and how both moved.
+     safe-to-spend, the new low point and how both moved. One that comes after the next income leaves the safe-to-spend as
+     it was, and the result says so. It can be of today or of any day that the horizon holds.
   8. The horizon is recomputed from the ledger at each reading, on any change and on a new day. It is stored nowhere.
   9. The band is called a "typical range" everywhere. It is never called a probability or a confidence level.
 - **Test vectors:**
@@ -1369,7 +1370,9 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
      spending is then that of the other categories. No line in this currency: this second figure is absent. A bill or an
      entry of the days to come that is in a category with a limit is inside that limit, and is counted once. A category
      under a group that has a limit too is held by the tighter of the two. A limit that ends before the year, or that
-     counts prices and not what leaves the account, is not used here.
+     counts prices and not what leaves the account, is not used here. When what is over is taken off the next period, it
+     is taken off here too. Money that is to come back for a purchase can be spent again in its limit, when it comes
+     before that limit is over or when what is left is carried.
   4. Income that is not guaranteed is said apart and is in no figure.
   5. Silent before 3 complete months with entries in this currency, or while `ENG-016` has not enough data: it says what
      is missing. From 1 December on it is shown with the end of the month, which is the same day.

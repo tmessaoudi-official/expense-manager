@@ -865,7 +865,7 @@ void main() {
       await rent(9);
       var changes = 0;
       for (var round = 0; round < 250; round++) {
-        goTo(1 + random.nextInt(8), random.nextInt(24), random.nextInt(60));
+        goTo(1 + random.nextInt(9), random.nextInt(24), random.nextInt(60));
         final quiet = QuietHours(
           from: random.nextInt(1440),
           to: random.nextInt(1440),
@@ -917,6 +917,31 @@ void main() {
         );
       },
     );
+
+    test('of today is not said tomorrow', () async {
+      Future<void> at(int hour, {int from = 22}) => reminders.choose((
+        rules: ReminderRules(
+          minute: hour * 60,
+          quiet: QuietHours(from: from * 60),
+        ),
+        showsAmounts: false,
+      ), now: now);
+      await rent(2);
+      goTo(1, 22);
+      await at(21);
+      await warnings();
+      goTo(2, 20, 50);
+      expect(sayLine((await warnings()).single), 'shortfall 2 21h');
+      await at(20, from: 20);
+      for (var looks = 0; looks < 2; looks++) {
+        expect([
+          for (final (:reminder, of: _)
+              in await reminders.watchComing(() => now).first)
+            if (reminder.kind == .shortfall) reminder.at,
+        ], isEmpty);
+        expect(await warnings(), isEmpty);
+      }
+    });
 
     test('that is late stays so when its day becomes today', () async {
       const lunch = QuietHours(from: 12 * 60, to: 14 * 60);

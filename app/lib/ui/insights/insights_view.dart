@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:expense_manager/ledger/insights.dart';
 import 'package:expense_manager/ui/entry/entry_screen.dart';
+import 'package:expense_manager/ui/foresight/afford_screen.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/insights/insight_open.dart';
 import 'package:expense_manager/ui/insights/insight_settings.dart';
@@ -45,6 +46,7 @@ class InsightsView extends ConsumerWidget {
               ],
             ),
           ),
+          const AffordTile(null),
           settings,
         ],
       );
@@ -54,6 +56,7 @@ class InsightsView extends ConsumerWidget {
       children: [
         for (final insight in insights)
           _InsightCard(insight, key: ValueKey(insight.key)),
+        const AffordTile(null),
         settings,
       ],
     );

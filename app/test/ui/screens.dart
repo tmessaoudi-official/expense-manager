@@ -11,6 +11,7 @@ import 'package:expense_manager/ui/budget/limit_view.dart';
 import 'package:expense_manager/ui/categories/merge_limits.dart';
 import 'package:expense_manager/ui/entry/entry_list.dart';
 import 'package:expense_manager/ui/entry/keypad.dart';
+import 'package:expense_manager/ui/foresight/afford_screen.dart';
 import 'package:expense_manager/ui/foresight/horizon_chart.dart';
 import 'package:expense_manager/ui/foresight/horizon_screen.dart';
 import 'package:expense_manager/ui/foresight/safe_figure.dart';
@@ -189,6 +190,8 @@ ScreenUnderTest _newName(
   },
 );
 
+const ({List<String> named}) _ok = (named: ['OK', 'Done']);
+const ({List<String> named}) _amount = (named: ['Montant', 'Amount']);
 const _statement = <Object>['Compte courant', Icons.fact_check_outlined];
 
 const _count = <Object>['Espèces', Icons.calculate_outlined];
@@ -762,6 +765,34 @@ final List<ScreenUnderTest> _ledgerScreens = [
   ])
     _filled(name, [Icons.bar_chart, ...path], ledger: fillYear),
   _filled('a year that is not estimated', [Icons.bar_chart], ledger: fillAhead),
+  for (final (name, path) in <(String, List<Object>)>[
+    ('a purchase to try', []),
+    ('a purchase to try, the amount', [_amount, '1']),
+    ('a purchase that was tried', [_amount, '1', '2', '0', _ok]),
+    (
+      'a purchase that was tried, one day',
+      [_amount, '1', '2', '0', _ok, HorizonChart],
+    ),
+  ])
+    _filled(name, [SafeFigure, AffordTile, ...path], ledger: fillAhead),
+  _filled('a purchase that cannot be paid', [
+    SafeFigure,
+    AffordTile,
+    _amount,
+    '9',
+    '0',
+    _ok,
+  ], ledger: fillShort),
+  _filled('a purchase to plan', [
+    SafeFigure,
+    AffordTile,
+    _amount,
+    '1',
+    '2',
+    '0',
+    _ok,
+    (named: ['Prévoir cet achat', 'Plan this purchase']),
+  ], ledger: fillAhead),
   for (final (name, path) in <(String, List<Object>)>[
     ('home, money will be missing', []),
     (

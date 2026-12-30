@@ -22,7 +22,6 @@ import 'package:expense_manager/ui/series/first_steps_card.dart';
 import 'package:expense_manager/ui/series/series_lists.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:store/store.dart';
 
 /// One card for each pocket (`SCR-002`), the one that needs a look first.
 class HomeView extends ConsumerWidget {

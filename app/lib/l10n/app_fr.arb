@@ -6345,7 +6345,7 @@
   "@yearIncome": {
     "description": "Income that comes back, that the user counts on, until 31 December."
   },
-  "yearNoIncome": "Aucun revenu attendu d’ici la fin de l’année",
+  "yearNoIncome": "Aucun revenu compté d’ici la fin de l’année",
   "@yearNoIncome": {
     "description": "Under an amount of zero: no income that comes back is counted on, so the result is low."
   },
@@ -6422,5 +6422,115 @@
   "yearIfKeptHere": "Si les limites sont tenues",
   "@yearIfKeptHere": {
     "description": "The same for the other one."
+  },
+  "affordTitle": "Puis-je l’acheter\u00a0?",
+  "@affordTitle": {
+    "description": "Title of the page where a purchase is tried before it is made"
+  },
+  "affordOpen": "Essayer un achat",
+  "@affordOpen": {
+    "description": "Opens the page where a purchase is tried before it is made"
+  },
+  "affordOpenHelp": "Voir ce qu’il changerait, sans rien enregistrer",
+  "@affordOpenHelp": {
+    "description": "Under the line that opens the page where a purchase is tried"
+  },
+  "affordHelp": "Entrez un montant\u00a0: l’application montre ce que cet achat changerait. Rien n’est enregistré.",
+  "@affordHelp": {
+    "description": "Before an amount was typed on the page where a purchase is tried"
+  },
+  "affordDay": "Date de l’achat",
+  "@affordDay": {
+    "description": "The day of a purchase that is tried"
+  },
+  "affordWith": "Payé avec",
+  "@affordWith": {
+    "description": "Title over the currencies of the money that could pay a purchase"
+  },
+  "affordResult": "Avec cet achat",
+  "@affordResult": {
+    "description": "Title over what a purchase that is tried would change. Also what the main line of the chart is"
+  },
+  "affordWithout": "Sans cet achat",
+  "@affordWithout": {
+    "description": "What the grey line of the chart is"
+  },
+  "affordBefore": "{amount} sans cet achat",
+  "@affordBefore": {
+    "description": "Under an amount: what it would be if the purchase was not made",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "470,00 €"
+      }
+    }
+  },
+  "affordSame": "Ne change pas\u00a0: l’achat vient après",
+  "@affordSame": {
+    "description": "Under what can be spent until the next income, when the purchase is planned after that income"
+  },
+  "affordLow": "Au plus bas, {day}",
+  "@affordLow": {
+    "description": "The day that is expected to hold the least once the purchase is made. The day is \"on 4 Jan\" or \"today\"",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "le 4 janv."
+      }
+    }
+  },
+  "affordBeforeOn": "{amount} {day} sans cet achat",
+  "@affordBeforeOn": {
+    "description": "Under the lowest point: what it would be, and when, if the purchase was not made. The day is \"on 4 Jan\" or \"today\"",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "470,00 €"
+      },
+      "day": {
+        "type": "String",
+        "example": "le 4 janv."
+      }
+    }
+  },
+  "affordInto": "{amount} environ, estimé à {rate}",
+  "@affordInto": {
+    "description": "What a purchase in another currency would cost in the currency that pays it",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "45,20 €"
+      },
+      "rate": {
+        "type": "String",
+        "example": "1 € = 3,3353 DT"
+      }
+    }
+  },
+  "affordNoRate": "Aucun taux connu entre ces deux devises\u00a0: ce que l’achat changerait ne peut pas être calculé",
+  "@affordNoRate": {
+    "description": "A purchase in another currency is tried, and no rate is known"
+  },
+  "affordTouch": "Touchez un jour du graphique pour comparer les deux lignes",
+  "@affordTouch": {
+    "description": "Under the chart with and without the purchase"
+  },
+  "affordPlan": "Prévoir cet achat",
+  "@affordPlan": {
+    "description": "Button: opens the form of a payment planned once, filled in with the purchase that was tried"
+  },
+  "affordPlanHelp": "Il sera compté dans les jours à venir",
+  "@affordPlanHelp": {
+    "description": "Under the button that plans the purchase that was tried"
+  },
+  "yearLateDates": "{count, plural, one{{count} date passée} other{{count} dates passées}}",
+  "@yearLateDates": {
+    "description": "Under an income that was expected and did not arrive: how many of its dates are behind",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
   }
 }

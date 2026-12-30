@@ -211,6 +211,7 @@ final class ReminderRepository {
         for (final row in await _db.select(_given).get()) ?_keyOf(row): row,
       };
       final standing = await _standing(today, rules, rows, now);
+      final told = _toldOf(rows, now);
       final next = planReminders(
         wanted: {
           for (final one in wantedReminders(
@@ -221,7 +222,9 @@ final class ReminderRepository {
           ))
             one.same: _clock.at(one.at),
           for (final same in standing.keys)
-            same: _clock.at(_momentOf(same, rows, rules, now)),
+            if (_momentOf(same, rows, rules, now) case final at
+                when told.contains(same) || _isInTime(same, at))
+              same: _clock.at(at),
         },
         plan: {
           for (final MapEntry(:key, value: row) in rows.entries)
@@ -291,13 +294,13 @@ final class ReminderRepository {
           );
         }
       }
-      final told = {
+      final stillTrue = {
         for (final MapEntry(:key, value: row) in rows.entries)
           if (next.containsKey(key) &&
               (standing.containsKey(key) || _isTold(key, all[key.$2], today)))
             row.id,
       };
-      return (waiting: handed, over: phone.shown.difference(told));
+      return (waiting: handed, over: phone.shown.difference(stillTrue));
     },
   );
 
@@ -381,6 +384,10 @@ final class ReminderRepository {
     return late.day > today ? next : late;
   }
 
+  /// That money will be missing on a day is not said once this day is over.
+  static bool _isInTime(ReminderKey same, Moment at) =>
+      same.$1 != .shortfall || at.day <= same.$3;
+
   /// When a late one comes: at the instant that it [had], or as soon as can be
   /// when that is sooner, and never in the quiet hours.
   Moment _atOnce(DateTime had, ReminderRules rules, DateTime now) {
@@ -444,13 +451,14 @@ final class ReminderRepository {
             rules: rules,
           ),
           for (final same in standing.keys)
-            if (!told.contains(same))
+            if (_momentOf(same, rows, rules, at) case final moment
+                when !told.contains(same) && _isInTime(same, moment))
               Reminder(
                 kind: same.$1,
                 id: same.$2,
                 about: same.$3,
                 step: same.$4,
-                at: _momentOf(same, rows, rules, at),
+                at: moment,
               ),
         ]..sort();
         return [
@@ -601,7 +609,7 @@ final class ReminderRepository {
   }) async {
     if (rules.off.contains(ReminderKind.shortfall)) return const {};
     final found = <ReminderKey, AboutShortfall>{};
-    for (final (safe: _, :horizon) in await ForesightRepository(
+    for (final PocketAhead(:horizon) in await ForesightRepository(
       _db,
     ).on(today)) {
       final currency = horizon.lowPoint.expected.currency;

@@ -85,6 +85,38 @@ void main() {
     expect(says('Jeudi 24 décembre'), findsOneWidget);
   });
 
+  testWidgets('an entry of a later day without a rate is said', (tester) async {
+    await open(
+      tester,
+      ledger: (store) async {
+        await fillYear(store);
+        await store.entries.save([
+          Payment(
+            accountId: (await store.accounts.watch().first).single.id!,
+            day: Day(2026, 12, 28),
+            amount: Money.zero(Currency.of('EUR')),
+            splits: [Split(amount: Money.zero(Currency.of('EUR')))],
+            foreign: ForeignAmount(
+              original: Money(-90000, Currency.of('XOF')),
+              status: FxStatus.unconverted,
+            ),
+          ),
+        ], testChange());
+      },
+    );
+    await tapAndSettle(tester, says('au rythme habituel'));
+    expect(
+      linesOf(tester, find.byType(ListView)),
+      containsAllInOrder([
+        '+542,00 €',
+        'Déjà noté pour les jours à venir',
+        'Une opération sans taux n’est pas comptée',
+        '0,00 €',
+        '+995,57 €',
+      ]),
+    );
+  });
+
   testWidgets('kept limits take the place of what is usual', (tester) async {
     await open(tester);
     await tapAndSettle(tester, says('si les limites'));
@@ -195,9 +227,10 @@ void main() {
       lines,
       containsAllInOrder([
         'Revenus à venir',
-        'Aucun revenu attendu d’ici la fin de l’année',
+        'Aucun revenu compté d’ici la fin de l’année',
         'Attendu, pas encore arrivé, non compté',
         'Employeur',
+        '1 date passée',
       ]),
     );
     expect(lines, isNot(contains('Dépenses habituelles')));

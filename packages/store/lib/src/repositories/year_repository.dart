@@ -7,6 +7,7 @@ import 'package:store/src/repositories/budget_repository.dart';
 import 'package:store/src/repositories/foresight_repository.dart';
 import 'package:store/src/repositories/month_repository.dart';
 import 'package:store/src/repositories/rate_repository.dart';
+import 'package:store/src/repositories/running_limits.dart';
 import 'package:store/src/repositories/series_repository.dart';
 import 'package:store/src/repositories/setting_repository.dart';
 import 'package:store/src/repositories/usual_rows.dart';
@@ -23,8 +24,10 @@ typedef YearAhead = ({
   /// The occasional expenses that are in this result.
   Money occasional,
 
-  /// How many entries of the year have no known amount, and are in no figure.
+  /// How many entries of the year have no known amount, and are in no figure:
+  /// until today, and in the days to come.
   int unknown,
+  int unknownLater,
 });
 
 /// The end of the year (`FOR-007`). Worked out from the rows at each read, and
@@ -113,6 +116,13 @@ final class YearRepository {
       until: december.last,
     );
 
+    final comesBack = await _comingBack(
+      budget.lines,
+      calendar: budget.calendar,
+      today: today,
+      isAny: dated.any((one) => one.day <= today),
+    );
+
     return [
       for (final code in currencies.keys.toList()..sort())
         if (currencies[code]! case final currency)
@@ -143,6 +153,8 @@ final class YearRepository {
                 if (line.key.currency.code == code) line,
             ],
             calendar: budget.calendar,
+            comesBack: comesBack,
+            isWithoutOccasional: isWithoutOccasional,
             groups: groups,
             categoryOf: {
               for (final one in all)
@@ -167,11 +179,30 @@ final class YearRepository {
     required UsualRows week,
     required List<BudgetLine> lines,
     required Periods calendar,
+    required Map<LineKey, _ComesBack> comesBack,
+    required bool isWithoutOccasional,
     required _Groups groups,
     required Map<String, String?> categoryOf,
     required List<({String? categoryId, Money cost, bool isOccasional})> dated,
   }) {
     Money sum(Iterable<Money> all) => Money.sum(all, currency);
+    final (:categories, :parents, :none) = groups;
+    bool isIn(String id, String limited) =>
+        id == limited || parents[id] == limited;
+    // What comes back for a purchase of a limit can be spent again in it.
+    Money back(LineKey key) {
+      final read = comesBack[key];
+      if (read == null) return sum(const []);
+      Money cost(List<MonthEntry> entries) => sum([
+        for (final one in costsOf(entries, currency: currency))
+          if (!isWithoutOccasional || !one.isOccasional)
+            if (one.categoryId ?? none case final id?
+                when isIn(id, key.categoryId))
+              one.cost,
+      ]);
+      return cost(read.today) - cost(read.later);
+    }
+
     final allowed = [
       for (final line in lines)
         // One that counts prices says nothing of what leaves these accounts.
@@ -181,28 +212,29 @@ final class YearRepository {
                 line.limits,
                 periods: line.key.span == LimitSpan.period ? calendar : null,
                 period: line.state.period,
-                remaining: line.state.remaining,
+                remaining: line.state.remaining + back(line.key),
                 today: today,
               )
               case final amount?)
             groups.put(line.key.categoryId, amount),
     ];
-    final (:categories, :parents, :none) = groups;
     final limited = {
       for (final one in allowed)
         for (final id in categories)
-          if (id == one.categoryId || parents[id] == one.categoryId) ...{
+          if (isIn(id, one.categoryId)) ...{
             id,
             // What has no category is with the one that says so.
             if (id == none) null,
           },
     };
     final result = sum(results.map((one) => one.all.difference));
+    final unknown = results.fold(0, (n, one) => n + one.unknown);
     return (
       currency: currency,
       since: since,
       occasional: sum(results.map((one) => one.occasional)),
-      unknown: results.fold(0, (n, one) => n + one.unknown),
+      unknown: unknown,
+      unknownLater: whole.fold(0, (n, one) => n + one.unknown) - unknown,
       end: .of(
         result: result,
         recorded: sum(whole.map((one) => one.all.difference)) - result,
@@ -231,6 +263,46 @@ final class YearRepository {
     );
   }
 
+  /// The purchases of each limit until [today], with what came back of them by
+  /// today, and with what is written down to come back. What comes once the
+  /// period of a limit is over is not spent in it, unless what is left is
+  /// carried.
+  Future<Map<LineKey, _ComesBack>> _comingBack(
+    List<BudgetLine> lines, {
+    required Periods calendar,
+    required Day today,
+    required bool isAny,
+  }) async {
+    if (!isAny || lines.isEmpty) return const {};
+    final year = Period.year(today.year);
+    final first = [for (final line in lines) line.state.carriedFrom]
+        .reduce((least, one) => one < least ? one : least);
+    final read = <Day, List<MonthEntry>>{};
+    Future<List<MonthEntry>> until(Day day, Day from) async => [
+      for (final one in read[day] ??= await _db.entriesBetween(
+        first,
+        today,
+        until: day,
+      ))
+        if (one.day >= from) one,
+    ];
+    return {
+      for (final (:key, :limits, :state) in lines)
+        key: (
+          today: await until(today, state.carriedFrom),
+          later: await until(
+            key.span == LimitSpan.year ||
+                    year.last < state.period.last ||
+                    limits.carryInto(calendar.after(state.period).first) !=
+                        CarryOver.none
+                ? year.last
+                : state.period.last,
+            state.carriedFrom,
+          ),
+        ),
+    };
+  }
+
   Future<_Groups> _groups() async {
     final rows =
         await (_db.select(_db.categoryTable)..where(
@@ -249,6 +321,8 @@ final class YearRepository {
     );
   }
 }
+
+typedef _ComesBack = ({List<MonthEntry> today, List<MonthEntry> later});
 
 /// The categories of what is spent, the group of each, and the one of what has
 /// no category.
