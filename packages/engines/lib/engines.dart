@@ -12,6 +12,7 @@ export 'src/categories/starter_words.dart';
 export 'src/coach/proof.dart';
 export 'src/coach/put_aside.dart';
 export 'src/coach/suggestions.dart';
+export 'src/coach/worth.dart';
 export 'src/export/ledger_export.dart';
 export 'src/foresight/horizon.dart';
 export 'src/foresight/pocket_ahead.dart';

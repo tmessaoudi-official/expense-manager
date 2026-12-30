@@ -1615,3 +1615,38 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
   10. The bill of vector 5, of the category "Energy"; 96,40 is spent in that category with nobody named → asked about with that
      entry, not counted. In another category or in none, or 12,00 → counted.
 - **Source:** DCN-037
+
+### ENG-036 — What the weekly review asks
+- **Phase:** MVP-1
+- **Basis:** charge currency
+- **Data:** `Transaction`, `TransactionSplit`, `Category`, `Series`, `SeriesTerms`, `Rating`
+- **Inputs:** the purchases of the week before with what each cost, less what came back of it; the subscriptions with their first
+  and last days; what the user answered; `today`; the first day of the user's week.
+- **Outputs:** the purchases to ask about; the month whose use is asked about; what one use cost; two months in a row without
+  any use.
+- **Rules:**
+  1. The purchases of the seven days before this week are asked about, all through this week. Then they are not any more.
+  2. A purchase can be asked about when every part of it is of a category of nature "discretionary" (`GRD-008`), it is no history
+     (`GRD-016`), it settles no date of a series, what it cost is known, and that is at least 20 whole units of its
+     own currency.
+  3. At most five, the largest first, in whole units whatever the currency: no rate is needed to put them in order. One that was
+     answered or passed keeps its place, so nothing new comes up behind it.
+  4. Passing is an answer that says nothing. It is counted nowhere.
+  5. The use of a subscription is asked about for the last whole month, when it ran from the 15th of it at the latest to its last
+     day, and its switch is on.
+  6. What one use cost is the price of a month, the twelfth of what it costs in a year, divided by the number of uses, to the
+     nearest minor unit. It is said only when the user gave a number above zero.
+  7. "Never", or zero uses, for two months in a row is not used. The last of the two is the month asked about, or the one before
+     while that one has no answer.
+- **Test vectors:**
+  1. 19,99 EUR → no. 20,00 EUR, 20,000 TND and 20 JPY → yes, and 19,999 TND → no.
+  2. On the week of Monday 2026-12-21: 14 to 20 December are asked about, the 13th and the 21st are not.
+  3. Seven purchases that can be asked about → the five largest.
+  4. Four of five are answered and a larger one is typed later → it is asked about in place of the fifth. One of 5,00 that was
+     answered before most of it came back keeps its place.
+  5. In December, November is asked about. A subscription from 2026-11-15 on → yes, from the 16th on → no. One that ended on
+     2026-11-30 → yes, on the 29th → no.
+  6. 13,49 a month and 4 uses → 337. No use, or "often" → nothing.
+  7. October and November never → not used, also in January while December has no answer; no more in February. November alone, or
+     October never and November often → used.
+- **Source:** DCN-015
