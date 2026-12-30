@@ -62,7 +62,7 @@ enum AliasOrigin { user, learned }
 enum BudgetMode { limits, envelope }
 
 /// How long a period of a budget is (`BUD-002`). From payday to payday comes
-/// with the income that repeats.
+/// with the income the user chose (`ENG-011` rule 15).
 enum BudgetPeriod { monthly, weekly, payCycle, custom }
 
 /// Whether a limit is for each period of the budget, or for a calendar year

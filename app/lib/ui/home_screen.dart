@@ -14,6 +14,7 @@ import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/message.dart';
 import 'package:expense_manager/ui/month/month_screen.dart';
 import 'package:expense_manager/ui/rates/rate_words.dart';
+import 'package:expense_manager/ui/series/first_steps_card.dart';
 import 'package:expense_manager/ui/series/series_lists.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -146,6 +147,7 @@ class HomeView extends ConsumerWidget {
               ],
             ),
           ),
+        const FirstStepsCard(),
         const InsightsCard(),
       ],
     );

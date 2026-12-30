@@ -621,6 +621,11 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      it begins, a change can give its place to another or be taken back: the limits are then what they were before it, with
      what was planned for later, and one that began or changed since is told in proportion. Another amount given to a limit
      before that day is followed by its proportion from that day on.
+  15. From payday to payday, a period begins on each day the chosen income is due, by what was agreed of it, and not by the day
+     it was paid. Each agreement holds from its day on: the periods of before do not move. Until the first date of a new
+     one, the days of the former go on as long as a whole period of theirs fits. An income of each quarter or year, or one that comes
+     once, gives the day of the month. One that ended or was deleted goes on giving its days. In proportion, a period
+     of weeks is their days of the 365 of a year, any other a twelfth. When the user changes how often the income comes, the limits keep their amounts, and the form says so.
 - **Test vectors:**
   1. Limit 400,00, 30-day period, day 10, spent 200,00, no history → rate 20,00 a day; projected 600,00; runs out
      in 10 days (day 20); state `runs out`.

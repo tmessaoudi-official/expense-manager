@@ -7,6 +7,7 @@ import 'package:store/src/repositories/entry_repository.dart';
 import 'package:store/src/repositories/month_repository.dart';
 import 'package:store/src/repositories/rate_repository.dart';
 import 'package:store/src/repositories/running_limits.dart';
+import 'package:store/src/repositories/series_repository.dart';
 
 /// A line that has a limit in the period that is looked at.
 typedef BudgetLine = ({LineKey key, Limits limits, LineState state});
@@ -149,6 +150,7 @@ final class BudgetRepository {
       _db.budgetTable,
       _db.budgetLineTable,
       _db.budgetCycleTable,
+      _db.seriesTermsTable,
     },
     () => _db.budgetOn(
       on,
@@ -169,6 +171,7 @@ final class BudgetRepository {
     _db.budgetTable,
     _db.budgetLineTable,
     _db.budgetCycleTable,
+    _db.seriesTermsTable,
   }, () => _db.runningOn(today, isWithoutOccasional: isWithoutOccasional));
 
   /// The budget of each period that is over and has limits, the last one first,
@@ -184,6 +187,7 @@ final class BudgetRepository {
       _db.budgetTable,
       _db.budgetLineTable,
       _db.budgetCycleTable,
+      _db.seriesTermsTable,
     },
     () async {
       final past = <Budget>[];
@@ -444,8 +448,9 @@ final class BudgetRepository {
           _db.budgetTable,
         )..where((row) => row.id.equals(id))).write(
           BudgetTableCompanion(
-            period: Value(cycle.isWeekly ? .weekly : .monthly),
+            period: Value(_periodOf(cycle)),
             startDay: Value(cycle.startDay),
+            incomeSeriesId: Value(cycle.paydays?.incomeId),
             updatedAt: Value(change.at),
           ),
         );
@@ -487,6 +492,12 @@ final class BudgetRepository {
     return period;
   }
 }
+
+BudgetPeriod _periodOf(BudgetCycle cycle) => cycle.paydays != null
+    ? .payCycle
+    : cycle.isWeekly
+    ? .weekly
+    : .monthly;
 
 /// The first day of the period or of the year that holds [day].
 Day _runningFrom(LimitSpan span, Periods periods, Day day) => switch (span) {
@@ -889,19 +900,32 @@ extension BudgetsRead on StoreDatabase {
     if (budget == null) return BudgetCalendar(const .monthly());
     final query = select(budgetCycleTable)
       ..where((row) => row.budgetId.equals(budget.id) & row.deletedAt.isNull());
-    return BudgetCalendar(_cycleOf(budget.period, budget.startDay), [
-      for (final row in await query.get())
-        (from: row.effectiveFrom, cycle: _cycleOf(row.period, row.startDay)),
-    ]);
+    return BudgetCalendar(
+      await _cycleOf(budget.period, budget.startDay, budget.incomeSeriesId),
+      [
+        for (final row in await query.get())
+          (
+            from: row.effectiveFrom,
+            cycle: await _cycleOf(row.period, row.startDay, row.incomeSeriesId),
+          ),
+      ],
+    );
   }
 
-  static BudgetCycle _cycleOf(BudgetPeriod period, int startDay) =>
-      switch (period) {
-        .weekly => .weekly(startDay: startDay),
-        .monthly => .monthly(startDay: startDay),
-        .payCycle ||
-        .custom => throw StateError('No such period: ${period.name}'),
-      };
+  /// The days of an income are those of its terms, once it is deleted too: the
+  /// periods that are over stay what they were.
+  Future<BudgetCycle> _cycleOf(
+    BudgetPeriod period,
+    int startDay,
+    String? incomeId,
+  ) async => switch (period) {
+    .weekly => .weekly(startDay: startDay),
+    .monthly => .monthly(startDay: startDay),
+    .payCycle when incomeId != null => .payday(
+      Paydays(incomeId: incomeId, terms: await termsOfSeries(incomeId)),
+    ),
+    .payCycle || .custom => throw StateError('No such period: ${period.name}'),
+  };
 
   /// Makes the rows of the budget say just these [changes] of its periods. The
   /// one to come is written with what it made of the [lines].
@@ -930,8 +954,9 @@ extension BudgetsRead on StoreDatabase {
         continue;
       }
       final values = BudgetCycleTableCompanion(
-        period: Value(cycle.isWeekly ? .weekly : .monthly),
+        period: Value(_periodOf(cycle)),
         startDay: Value(cycle.startDay),
+        incomeSeriesId: Value(cycle.paydays?.incomeId),
         limits: Value(writeLimitsKept(lines)),
         updatedAt: Value(change.at),
         deletedAt: const Value(null),

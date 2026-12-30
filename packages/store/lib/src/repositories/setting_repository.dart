@@ -21,6 +21,9 @@ enum SettingKey {
   insightsPutAway('insights.put_away', travels: true),
   insightsOff('insights.off', travels: true),
 
+  /// Whether the user wants no more of the first steps (`SET-001`).
+  firstStepsPutAway('start.steps_put_away', travels: true),
+
   /// An entry half typed.
   draft('entry.draft', travels: false),
 

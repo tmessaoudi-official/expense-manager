@@ -311,6 +311,8 @@
 - [2026-12-30 03:39] ASSUMED (review): Bills: the cancel link is copied, not opened - because opening one needs one more package that reaches other apps. Alternatives: url_launcher
 - [2026-12-30 03:39] ASSUMED (review): INS-010 is one line in the card of each pocket and opens the dates behind it; its window is today and the six days after, not the calendar week - because the spec says the next 7 days. Transfers and income are left out. Alternatives: a card of its own, the calendar week of the Plan tab
 - [2026-12-30 03:39] ASSUMED (review): INS-009 counts a week 52 times in a year and gives the month as a twelfth of the year; subscriptions are ordered within a currency only (GRD-005). Alternatives: 365.25/7 weeks
+- [2026-12-30 04:37] ASSUMED (review): A budget from payday to payday follows the income the user chooses, by its due dates (not the day it was paid); past periods do not move; a limit keeps its amount when the income changes how often it comes, and the form says so - because BUD-002 needs one income and the 'guaranteed' mark only comes with WPK-023. Alternatives: wait for WPK-023; follow the day the money came in.
+- [2026-12-30 04:37] ASSUMED (review): The first steps (SET-001) are one card of the first page, not a page-by-page welcome: next income, up to three bills, hidden for good on request - because each step can be skipped and the ledger already starts from the first page. Alternatives: a welcome in several pages.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -652,9 +654,9 @@ keep the data. The user tested the budgets and said: "it works now, but it lacks
    Android can keep the data at an uninstall, so a new install must ask for the lock too. The fingerprint needs a real phone: the cloud has a stand-in only.
 5. **The insights** (`WPK-030`): **BUILT 2026-12-30 in the cloud session**: over budget, an unusual amount, a possible double charge. APK sent. Never seen on a real phone.
    **The bills** (`WPK-021`): BUILT 2026-12-30 in the cloud session: the dates of each bill, subscription, income and transfer, the Plan tab by
-   week, the form, and `INS-004`, `INS-009`, `INS-010`. Never seen on a real phone. Still to do in this package, the rows of 07 that it
-   closes: a budget from payday to payday (`BUD-002`), the first-run steps for the next income and up to three bills (`SET-001`), the
-   words of the import report (`ENG-027` rule 15), and a test for `LED-002` acceptance 4. Where to save (`WPK-031`) comes after.
+   week, the form, `INS-004`, `INS-009`, `INS-010`, a budget from payday to payday (`BUD-002`), and the card of the first steps (`SET-001`).
+   Never seen on a real phone. Left to other packages, in 07 §1.2: reminders (`WPK-022`), the guaranteed income (`WPK-023`), what the import
+   report says (`WPK-015`), recurring charges that the app finds by itself (`WPK-050`). Where to save (`WPK-031`) comes after.
 6. Then the list of 2026-12-27 below, from its step 2, and what waits in "Needs input".
 
 **What only the PC can do.** An APK that opens over the one the user has: the cloud's build is signed otherwise and installs beside it, so

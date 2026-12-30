@@ -5455,7 +5455,332 @@
       "id": 22,
       "references": [
         4,
-        0
+        9
+      ],
+      "type": "table",
+      "data": {
+        "name": "series",
+        "was_declared_in_moor": false,
+        "columns": [
+          {
+            "name": "household_id",
+            "getter_name": "householdId",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "REFERENCES household (id)",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "REFERENCES household (id)"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "foreign_key": {
+                  "to": {
+                    "table": "household",
+                    "column": "id"
+                  },
+                  "initially_deferred": false,
+                  "on_update": null,
+                  "on_delete": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "id",
+            "getter_name": "id",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "check": {
+                  "dart_expression": {
+                    "elements": [
+                      {
+                        "lexeme": "isIdentifier",
+                        "import_uri": "package:store/src/tables/columns.dart"
+                      },
+                      "(",
+                      {
+                        "lexeme": "id",
+                        "tag": "id"
+                      },
+                      ")"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "created_at",
+            "getter_name": "createdAt",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [],
+            "type_converter": {
+              "dart_expr": "const InstantConverter()",
+              "dart_type_name": "DateTime"
+            }
+          },
+          {
+            "name": "updated_at",
+            "getter_name": "updatedAt",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [],
+            "type_converter": {
+              "dart_expr": "const InstantConverter()",
+              "dart_type_name": "DateTime"
+            }
+          },
+          {
+            "name": "deleted_at",
+            "getter_name": "deletedAt",
+            "moor_type": "int",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [],
+            "type_converter": {
+              "dart_expr": "const InstantConverter()",
+              "dart_type_name": "DateTime"
+            }
+          },
+          {
+            "name": "kind",
+            "getter_name": "kind",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "check": {
+                  "dart_expression": {
+                    "elements": [
+                      {
+                        "lexeme": "kind",
+                        "tag": "kind"
+                      },
+                      ".isIn(const ['bill','subscription','income','transfer'])"
+                    ]
+                  }
+                }
+              }
+            ],
+            "type_converter": {
+              "dart_expr": "const EnumConverter(SeriesKind.values)",
+              "dart_type_name": "SeriesKind"
+            }
+          },
+          {
+            "name": "name",
+            "getter_name": "name",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "category_id",
+            "getter_name": "categoryId",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": null,
+            "defaultConstraints": "REFERENCES category (id)",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "REFERENCES category (id)"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "foreign_key": {
+                  "to": {
+                    "table": "category",
+                    "column": "id"
+                  },
+                  "initially_deferred": false,
+                  "on_update": null,
+                  "on_delete": null
+                }
+              }
+            ]
+          },
+          {
+            "name": "is_autopay",
+            "getter_name": "isAutopay",
+            "moor_type": "bool",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "CHECK (\"is_autopay\" IN (0, 1))",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "CHECK (\"is_autopay\" IN (0, 1))"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "notice_period_days",
+            "getter_name": "noticePeriodDays",
+            "moor_type": "int",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "check": {
+                  "dart_expression": {
+                    "elements": [
+                      {
+                        "lexeme": "ComparableExpr",
+                        "import_uri": "package:drift/src/runtime/query_builder/query_builder.dart"
+                      },
+                      "(",
+                      {
+                        "lexeme": "noticePeriodDays",
+                        "tag": "noticePeriodDays"
+                      },
+                      ").isBiggerOrEqualValue(0)"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "commitment_ends_on",
+            "getter_name": "commitmentEndsOn",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "check": {
+                  "dart_expression": {
+                    "elements": [
+                      {
+                        "lexeme": "isDay",
+                        "import_uri": "package:store/src/tables/columns.dart"
+                      },
+                      "(",
+                      {
+                        "lexeme": "commitmentEndsOn",
+                        "tag": "commitmentEndsOn"
+                      },
+                      ")"
+                    ]
+                  }
+                }
+              }
+            ],
+            "type_converter": {
+              "dart_expr": "const DayConverter()",
+              "dart_type_name": "Day"
+            }
+          },
+          {
+            "name": "planned_end_on",
+            "getter_name": "plannedEndOn",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "check": {
+                  "dart_expression": {
+                    "elements": [
+                      {
+                        "lexeme": "isDay",
+                        "import_uri": "package:store/src/tables/columns.dart"
+                      },
+                      "(",
+                      {
+                        "lexeme": "plannedEndOn",
+                        "tag": "plannedEndOn"
+                      },
+                      ")"
+                    ]
+                  }
+                }
+              }
+            ],
+            "type_converter": {
+              "dart_expr": "const DayConverter()",
+              "dart_type_name": "Day"
+            }
+          },
+          {
+            "name": "ended_on",
+            "getter_name": "endedOn",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "check": {
+                  "dart_expression": {
+                    "elements": [
+                      {
+                        "lexeme": "isDay",
+                        "import_uri": "package:store/src/tables/columns.dart"
+                      },
+                      "(",
+                      {
+                        "lexeme": "endedOn",
+                        "tag": "endedOn"
+                      },
+                      ")"
+                    ]
+                  }
+                }
+              }
+            ],
+            "type_converter": {
+              "dart_expr": "const DayConverter()",
+              "dart_type_name": "Day"
+            }
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [],
+        "strict": true,
+        "explicit_pk": [
+          "id"
+        ]
+      }
+    },
+    {
+      "id": 23,
+      "references": [
+        4,
+        0,
+        22
       ],
       "type": "table",
       "data": {
@@ -5758,6 +6083,32 @@
             "default_dart": null,
             "default_client_dart": null,
             "dsl_features": []
+          },
+          {
+            "name": "income_series_id",
+            "getter_name": "incomeSeriesId",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": null,
+            "defaultConstraints": "REFERENCES series (id)",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "REFERENCES series (id)"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "foreign_key": {
+                  "to": {
+                    "table": "series",
+                    "column": "id"
+                  },
+                  "initially_deferred": false,
+                  "on_update": null,
+                  "on_delete": null
+                }
+              }
+            ]
           }
         ],
         "is_virtual": false,
@@ -5770,10 +6121,10 @@
       }
     },
     {
-      "id": 23,
+      "id": 24,
       "references": [
         4,
-        22,
+        23,
         9,
         0
       ],
@@ -6151,9 +6502,10 @@
       }
     },
     {
-      "id": 24,
+      "id": 25,
       "references": [
         4,
+        23,
         22
       ],
       "type": "table",
@@ -6383,6 +6735,32 @@
             "default_dart": null,
             "default_client_dart": null,
             "dsl_features": []
+          },
+          {
+            "name": "income_series_id",
+            "getter_name": "incomeSeriesId",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": null,
+            "defaultConstraints": "REFERENCES series (id)",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "REFERENCES series (id)"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "foreign_key": {
+                  "to": {
+                    "table": "series",
+                    "column": "id"
+                  },
+                  "initially_deferred": false,
+                  "on_update": null,
+                  "on_delete": null
+                }
+              }
+            ]
           }
         ],
         "is_virtual": false,
@@ -6401,334 +6779,10 @@
       }
     },
     {
-      "id": 25,
-      "references": [
-        4,
-        9
-      ],
-      "type": "table",
-      "data": {
-        "name": "series",
-        "was_declared_in_moor": false,
-        "columns": [
-          {
-            "name": "household_id",
-            "getter_name": "householdId",
-            "moor_type": "string",
-            "nullable": false,
-            "customConstraints": null,
-            "defaultConstraints": "REFERENCES household (id)",
-            "dialectAwareDefaultConstraints": {
-              "sqlite": "REFERENCES household (id)"
-            },
-            "default_dart": null,
-            "default_client_dart": null,
-            "dsl_features": [
-              {
-                "foreign_key": {
-                  "to": {
-                    "table": "household",
-                    "column": "id"
-                  },
-                  "initially_deferred": false,
-                  "on_update": null,
-                  "on_delete": null
-                }
-              }
-            ]
-          },
-          {
-            "name": "id",
-            "getter_name": "id",
-            "moor_type": "string",
-            "nullable": false,
-            "customConstraints": null,
-            "default_dart": null,
-            "default_client_dart": null,
-            "dsl_features": [
-              {
-                "check": {
-                  "dart_expression": {
-                    "elements": [
-                      {
-                        "lexeme": "isIdentifier",
-                        "import_uri": "package:store/src/tables/columns.dart"
-                      },
-                      "(",
-                      {
-                        "lexeme": "id",
-                        "tag": "id"
-                      },
-                      ")"
-                    ]
-                  }
-                }
-              }
-            ]
-          },
-          {
-            "name": "created_at",
-            "getter_name": "createdAt",
-            "moor_type": "int",
-            "nullable": false,
-            "customConstraints": null,
-            "default_dart": null,
-            "default_client_dart": null,
-            "dsl_features": [],
-            "type_converter": {
-              "dart_expr": "const InstantConverter()",
-              "dart_type_name": "DateTime"
-            }
-          },
-          {
-            "name": "updated_at",
-            "getter_name": "updatedAt",
-            "moor_type": "int",
-            "nullable": false,
-            "customConstraints": null,
-            "default_dart": null,
-            "default_client_dart": null,
-            "dsl_features": [],
-            "type_converter": {
-              "dart_expr": "const InstantConverter()",
-              "dart_type_name": "DateTime"
-            }
-          },
-          {
-            "name": "deleted_at",
-            "getter_name": "deletedAt",
-            "moor_type": "int",
-            "nullable": true,
-            "customConstraints": null,
-            "default_dart": null,
-            "default_client_dart": null,
-            "dsl_features": [],
-            "type_converter": {
-              "dart_expr": "const InstantConverter()",
-              "dart_type_name": "DateTime"
-            }
-          },
-          {
-            "name": "kind",
-            "getter_name": "kind",
-            "moor_type": "string",
-            "nullable": false,
-            "customConstraints": null,
-            "default_dart": null,
-            "default_client_dart": null,
-            "dsl_features": [
-              {
-                "check": {
-                  "dart_expression": {
-                    "elements": [
-                      {
-                        "lexeme": "kind",
-                        "tag": "kind"
-                      },
-                      ".isIn(const ['bill','subscription','income','transfer'])"
-                    ]
-                  }
-                }
-              }
-            ],
-            "type_converter": {
-              "dart_expr": "const EnumConverter(SeriesKind.values)",
-              "dart_type_name": "SeriesKind"
-            }
-          },
-          {
-            "name": "name",
-            "getter_name": "name",
-            "moor_type": "string",
-            "nullable": true,
-            "customConstraints": null,
-            "default_dart": null,
-            "default_client_dart": null,
-            "dsl_features": []
-          },
-          {
-            "name": "category_id",
-            "getter_name": "categoryId",
-            "moor_type": "string",
-            "nullable": true,
-            "customConstraints": null,
-            "defaultConstraints": "REFERENCES category (id)",
-            "dialectAwareDefaultConstraints": {
-              "sqlite": "REFERENCES category (id)"
-            },
-            "default_dart": null,
-            "default_client_dart": null,
-            "dsl_features": [
-              {
-                "foreign_key": {
-                  "to": {
-                    "table": "category",
-                    "column": "id"
-                  },
-                  "initially_deferred": false,
-                  "on_update": null,
-                  "on_delete": null
-                }
-              }
-            ]
-          },
-          {
-            "name": "is_autopay",
-            "getter_name": "isAutopay",
-            "moor_type": "bool",
-            "nullable": false,
-            "customConstraints": null,
-            "defaultConstraints": "CHECK (\"is_autopay\" IN (0, 1))",
-            "dialectAwareDefaultConstraints": {
-              "sqlite": "CHECK (\"is_autopay\" IN (0, 1))"
-            },
-            "default_dart": null,
-            "default_client_dart": null,
-            "dsl_features": []
-          },
-          {
-            "name": "notice_period_days",
-            "getter_name": "noticePeriodDays",
-            "moor_type": "int",
-            "nullable": true,
-            "customConstraints": null,
-            "default_dart": null,
-            "default_client_dart": null,
-            "dsl_features": [
-              {
-                "check": {
-                  "dart_expression": {
-                    "elements": [
-                      {
-                        "lexeme": "ComparableExpr",
-                        "import_uri": "package:drift/src/runtime/query_builder/query_builder.dart"
-                      },
-                      "(",
-                      {
-                        "lexeme": "noticePeriodDays",
-                        "tag": "noticePeriodDays"
-                      },
-                      ").isBiggerOrEqualValue(0)"
-                    ]
-                  }
-                }
-              }
-            ]
-          },
-          {
-            "name": "commitment_ends_on",
-            "getter_name": "commitmentEndsOn",
-            "moor_type": "string",
-            "nullable": true,
-            "customConstraints": null,
-            "default_dart": null,
-            "default_client_dart": null,
-            "dsl_features": [
-              {
-                "check": {
-                  "dart_expression": {
-                    "elements": [
-                      {
-                        "lexeme": "isDay",
-                        "import_uri": "package:store/src/tables/columns.dart"
-                      },
-                      "(",
-                      {
-                        "lexeme": "commitmentEndsOn",
-                        "tag": "commitmentEndsOn"
-                      },
-                      ")"
-                    ]
-                  }
-                }
-              }
-            ],
-            "type_converter": {
-              "dart_expr": "const DayConverter()",
-              "dart_type_name": "Day"
-            }
-          },
-          {
-            "name": "planned_end_on",
-            "getter_name": "plannedEndOn",
-            "moor_type": "string",
-            "nullable": true,
-            "customConstraints": null,
-            "default_dart": null,
-            "default_client_dart": null,
-            "dsl_features": [
-              {
-                "check": {
-                  "dart_expression": {
-                    "elements": [
-                      {
-                        "lexeme": "isDay",
-                        "import_uri": "package:store/src/tables/columns.dart"
-                      },
-                      "(",
-                      {
-                        "lexeme": "plannedEndOn",
-                        "tag": "plannedEndOn"
-                      },
-                      ")"
-                    ]
-                  }
-                }
-              }
-            ],
-            "type_converter": {
-              "dart_expr": "const DayConverter()",
-              "dart_type_name": "Day"
-            }
-          },
-          {
-            "name": "ended_on",
-            "getter_name": "endedOn",
-            "moor_type": "string",
-            "nullable": true,
-            "customConstraints": null,
-            "default_dart": null,
-            "default_client_dart": null,
-            "dsl_features": [
-              {
-                "check": {
-                  "dart_expression": {
-                    "elements": [
-                      {
-                        "lexeme": "isDay",
-                        "import_uri": "package:store/src/tables/columns.dart"
-                      },
-                      "(",
-                      {
-                        "lexeme": "endedOn",
-                        "tag": "endedOn"
-                      },
-                      ")"
-                    ]
-                  }
-                }
-              }
-            ],
-            "type_converter": {
-              "dart_expr": "const DayConverter()",
-              "dart_type_name": "Day"
-            }
-          }
-        ],
-        "is_virtual": false,
-        "without_rowid": false,
-        "constraints": [],
-        "strict": true,
-        "explicit_pk": [
-          "id"
-        ]
-      }
-    },
-    {
       "id": 26,
       "references": [
         4,
-        25,
+        22,
         8,
         10,
         0
@@ -7209,7 +7263,7 @@
       "id": 27,
       "references": [
         4,
-        25,
+        22,
         12
       ],
       "type": "table",
@@ -7447,7 +7501,7 @@
       "id": 28,
       "references": [
         4,
-        25,
+        22,
         12
       ],
       "type": "table",
@@ -8221,11 +8275,20 @@
       ]
     },
     {
+      "name": "series",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"series\" (\"household_id\" TEXT NOT NULL REFERENCES household (id), \"id\" TEXT NOT NULL CHECK(LENGTH(\"id\") = 36 AND \"id\" = LOWER(\"id\")), \"created_at\" INTEGER NOT NULL, \"updated_at\" INTEGER NOT NULL, \"deleted_at\" INTEGER NULL, \"kind\" TEXT NOT NULL CHECK(\"kind\" IN ('bill', 'subscription', 'income', 'transfer')), \"name\" TEXT NULL, \"category_id\" TEXT NULL REFERENCES category (id), \"is_autopay\" INTEGER NOT NULL CHECK (\"is_autopay\" IN (0, 1)), \"notice_period_days\" INTEGER NULL CHECK(\"notice_period_days\" >= 0), \"commitment_ends_on\" TEXT NULL CHECK(\"commitment_ends_on\" LIKE '____-__-__'), \"planned_end_on\" TEXT NULL CHECK(\"planned_end_on\" LIKE '____-__-__'), \"ended_on\" TEXT NULL CHECK(\"ended_on\" LIKE '____-__-__'), PRIMARY KEY (\"id\")) STRICT;"
+        }
+      ]
+    },
+    {
       "name": "budget",
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TABLE IF NOT EXISTS \"budget\" (\"household_id\" TEXT NOT NULL REFERENCES household (id), \"id\" TEXT NOT NULL CHECK(LENGTH(\"id\") = 36 AND \"id\" = LOWER(\"id\")), \"created_at\" INTEGER NOT NULL, \"updated_at\" INTEGER NOT NULL, \"deleted_at\" INTEGER NULL, \"name\" TEXT NOT NULL, \"mode\" TEXT NOT NULL CHECK(\"mode\" IN ('limits', 'envelope')), \"period\" TEXT NOT NULL CHECK(\"period\" IN ('monthly', 'weekly', 'pay_cycle', 'custom')), \"start_day\" INTEGER NOT NULL CHECK(\"start_day\" BETWEEN 1 AND 28), \"scope_jurisdiction\" TEXT NULL CHECK(LENGTH(\"scope_jurisdiction\") = 2), \"planning_rate\" TEXT NULL, \"planning_rate_base\" TEXT NULL REFERENCES currency (code), \"planning_rate_quote\" TEXT NULL REFERENCES currency (code), \"is_active\" INTEGER NOT NULL CHECK (\"is_active\" IN (0, 1)), PRIMARY KEY (\"id\")) STRICT;"
+          "sql": "CREATE TABLE IF NOT EXISTS \"budget\" (\"household_id\" TEXT NOT NULL REFERENCES household (id), \"id\" TEXT NOT NULL CHECK(LENGTH(\"id\") = 36 AND \"id\" = LOWER(\"id\")), \"created_at\" INTEGER NOT NULL, \"updated_at\" INTEGER NOT NULL, \"deleted_at\" INTEGER NULL, \"name\" TEXT NOT NULL, \"mode\" TEXT NOT NULL CHECK(\"mode\" IN ('limits', 'envelope')), \"period\" TEXT NOT NULL CHECK(\"period\" IN ('monthly', 'weekly', 'pay_cycle', 'custom')), \"start_day\" INTEGER NOT NULL CHECK(\"start_day\" BETWEEN 1 AND 28), \"scope_jurisdiction\" TEXT NULL CHECK(LENGTH(\"scope_jurisdiction\") = 2), \"planning_rate\" TEXT NULL, \"planning_rate_base\" TEXT NULL REFERENCES currency (code), \"planning_rate_quote\" TEXT NULL REFERENCES currency (code), \"is_active\" INTEGER NOT NULL CHECK (\"is_active\" IN (0, 1)), \"income_series_id\" TEXT NULL REFERENCES series (id), PRIMARY KEY (\"id\")) STRICT;"
         }
       ]
     },
@@ -8243,16 +8306,7 @@
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TABLE IF NOT EXISTS \"budget_cycle\" (\"household_id\" TEXT NOT NULL REFERENCES household (id), \"id\" TEXT NOT NULL CHECK(LENGTH(\"id\") = 36 AND \"id\" = LOWER(\"id\")), \"created_at\" INTEGER NOT NULL, \"updated_at\" INTEGER NOT NULL, \"deleted_at\" INTEGER NULL, \"budget_id\" TEXT NOT NULL REFERENCES budget (id), \"effective_from\" TEXT NOT NULL CHECK(\"effective_from\" LIKE '____-__-__'), \"period\" TEXT NOT NULL CHECK(\"period\" IN ('monthly', 'weekly', 'pay_cycle', 'custom')), \"start_day\" INTEGER NOT NULL CHECK(\"start_day\" BETWEEN 1 AND 28), \"limits\" TEXT NOT NULL, PRIMARY KEY (\"id\"), UNIQUE (\"budget_id\", \"effective_from\")) STRICT;"
-        }
-      ]
-    },
-    {
-      "name": "series",
-      "sql": [
-        {
-          "dialect": "sqlite",
-          "sql": "CREATE TABLE IF NOT EXISTS \"series\" (\"household_id\" TEXT NOT NULL REFERENCES household (id), \"id\" TEXT NOT NULL CHECK(LENGTH(\"id\") = 36 AND \"id\" = LOWER(\"id\")), \"created_at\" INTEGER NOT NULL, \"updated_at\" INTEGER NOT NULL, \"deleted_at\" INTEGER NULL, \"kind\" TEXT NOT NULL CHECK(\"kind\" IN ('bill', 'subscription', 'income', 'transfer')), \"name\" TEXT NULL, \"category_id\" TEXT NULL REFERENCES category (id), \"is_autopay\" INTEGER NOT NULL CHECK (\"is_autopay\" IN (0, 1)), \"notice_period_days\" INTEGER NULL CHECK(\"notice_period_days\" >= 0), \"commitment_ends_on\" TEXT NULL CHECK(\"commitment_ends_on\" LIKE '____-__-__'), \"planned_end_on\" TEXT NULL CHECK(\"planned_end_on\" LIKE '____-__-__'), \"ended_on\" TEXT NULL CHECK(\"ended_on\" LIKE '____-__-__'), PRIMARY KEY (\"id\")) STRICT;"
+          "sql": "CREATE TABLE IF NOT EXISTS \"budget_cycle\" (\"household_id\" TEXT NOT NULL REFERENCES household (id), \"id\" TEXT NOT NULL CHECK(LENGTH(\"id\") = 36 AND \"id\" = LOWER(\"id\")), \"created_at\" INTEGER NOT NULL, \"updated_at\" INTEGER NOT NULL, \"deleted_at\" INTEGER NULL, \"budget_id\" TEXT NOT NULL REFERENCES budget (id), \"effective_from\" TEXT NOT NULL CHECK(\"effective_from\" LIKE '____-__-__'), \"period\" TEXT NOT NULL CHECK(\"period\" IN ('monthly', 'weekly', 'pay_cycle', 'custom')), \"start_day\" INTEGER NOT NULL CHECK(\"start_day\" BETWEEN 1 AND 28), \"limits\" TEXT NOT NULL, \"income_series_id\" TEXT NULL REFERENCES series (id), PRIMARY KEY (\"id\"), UNIQUE (\"budget_id\", \"effective_from\")) STRICT;"
         }
       ]
     },

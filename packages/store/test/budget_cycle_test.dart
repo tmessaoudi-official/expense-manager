@@ -526,6 +526,167 @@ void main() {
     },
   );
 
+  group('from payday to payday', () {
+    Agreed pay(String first, {Recurrence? every, int minor = 230000}) => (
+      first: _d(first),
+      recurrence: every ?? Monthly(day: _d(first).day),
+      price: _e(minor),
+      accountId: _bank,
+      toAccountId: null,
+      payee: 'Atelier',
+      isAmountVariable: false,
+      isChargeUnknown: false,
+      trial: null,
+    );
+
+    const facts = (
+      kind: SeriesKind.income,
+      name: null,
+      categoryId: null,
+      isAutopay: true,
+      noticeDays: null,
+      commitmentEndsOn: null,
+      plannedEndOn: null,
+    );
+
+    Future<String> income(String first, {Recurrence? every}) async =>
+        (await _store.series.create(
+          facts,
+          pay(first, every: every),
+          _on(_d(first)),
+        )).id;
+
+    /// The cycle that follows the income as it is now.
+    Future<BudgetCycle> cycle(String id, String on) async {
+      final of = (await _store.series.watch(_d(on)).first).firstWhere(
+        (of) => of.id == id,
+      );
+      return .payday(Paydays(incomeId: id, terms: of.series.terms));
+    }
+
+    Future<List<String>> periods(List<String> days) async => [
+      for (final day in days) '${(await _read(day)).period}',
+    ];
+
+    test('is chosen at once while nothing rests on the periods', () async {
+      final id = await income('2026-11-27');
+      final chosen = await cycle(id, '2026-12-08');
+      await _store.budgets.chooseCycle(chosen, _on(_d('2026-12-08')));
+      expect(await periods(['2026-12-08', '2026-12-27', '2026-11-26']), [
+        '2026-11-27..2026-12-26',
+        '2026-12-27..2027-01-26',
+        '2026-10-27..2026-11-26',
+      ]);
+      expect((await _read('2026-12-08')).cycle, chosen);
+      await _limit(40000, from: '2026-11-27', on: '2026-12-08');
+      await _pay(-1000, '2026-11-27');
+      await _pay(-2000, '2026-11-26');
+      expect((await _read('2026-12-08')).lines.single.state.spent, _e(1000));
+      // Months again, and nothing is left of the income.
+      await _store.budgets.end(
+        _key('transport'),
+        from: _d('2026-11-27'),
+        change: _on(_d('2026-12-08')),
+      );
+      await _store.budgets.chooseCycle(const .monthly(), _on(_d('2026-12-08')));
+      final row = await _db.select(_db.budgetTable).getSingle();
+      expect(row.incomeSeriesId, isNull);
+      expect(await periods(['2026-12-08']), ['2026-12-01..2026-12-31']);
+    });
+
+    test('comes with limits, and is taken back', () async {
+      await _limit(40000, from: '2026-11-01', on: '2026-11-02');
+      final id = await income('2026-11-27');
+      final chosen = await cycle(id, '2026-12-08');
+      await _change(chosen, '2026-12-08');
+      expect(await periods(['2026-11-20', '2026-12-08', '2026-12-28']), [
+        '2026-11-01..2026-11-30',
+        '2026-12-01..2026-12-26',
+        '2026-12-27..2027-01-26',
+      ]);
+      // The same for each month, whatever its first day is.
+      expect(await _limitsNow(), [('2026-11-01', 40000)]);
+      await _change(const .monthly(), '2026-12-09');
+      expect(await periods(['2026-12-28']), ['2026-12-01..2026-12-31']);
+      await _change(chosen, '2026-12-09');
+      expect(await periods(['2026-12-28']), ['2026-12-27..2027-01-26']);
+    });
+
+    test('every two weeks, a limit is what they are of a year', () async {
+      await _limit(40000, from: '2026-11-01', on: '2026-11-02');
+      final id = await income(
+        '2026-12-04',
+        every: Weekly(every: 2, weekdays: const [5]),
+      );
+      await _change(await cycle(id, '2026-12-08'), '2026-12-08');
+      expect(await periods(['2027-01-02', '2027-01-16']), [
+        '2027-01-01..2027-01-14',
+        '2027-01-15..2027-01-28',
+      ]);
+      expect(await _limitsNow(), [
+        ('2026-11-01', 40000),
+        ('2027-01-01', 18400),
+      ]);
+    });
+
+    test('follows another payday, and what is over stays', () async {
+      final id = await income('2026-10-27');
+      await _store.budgets.chooseCycle(
+        await cycle(id, '2026-12-08'),
+        _on(_d('2026-12-08')),
+      );
+      await _limit(40000, from: '2026-11-27', on: '2026-12-08');
+      // One that was paid, and one that nobody wrote down.
+      final paid = _on(_d('2026-10-27'));
+      await _store.entries.save([
+        Payment(
+          accountId: _bank,
+          day: _d('2026-10-27'),
+          amount: _e(230000),
+          splits: [Split(amount: _e(230000))],
+          payee: 'Atelier',
+        ),
+      ], paid);
+      final periodsSeen = _store.budgets
+          .watch(on: _d('2026-12-08'), today: _d('2026-12-08'))
+          .map((budget) => '${budget.period}');
+      final followed = expectLater(
+        periodsSeen,
+        emitsInOrder([
+          '2026-11-27..2026-12-26',
+          emitsThrough('2026-11-27..2026-12-29'),
+        ]),
+      );
+      await _store.series.change(
+        id,
+        facts,
+        _on(_d('2026-12-08')),
+        agreed: pay('2026-12-30'),
+        keepsOpen: false,
+      );
+      await followed;
+      expect(await periods(['2026-11-10', '2026-12-30']), [
+        '2026-10-27..2026-11-26',
+        '2026-12-30..2027-01-29',
+      ]);
+      expect((await _read('2027-01-05')).lines.single.state.limit, _e(40000));
+    });
+
+    test('goes on once the income ended, and once it is gone', () async {
+      final id = await income('2026-10-27');
+      await _store.budgets.chooseCycle(
+        await cycle(id, '2026-12-08'),
+        _on(_d('2026-12-08')),
+      );
+      final change = _on(_d('2026-12-08'));
+      await _store.series.end(id, _d('2026-12-08'), change);
+      expect(await periods(['2027-06-01']), ['2027-05-27..2027-06-26']);
+      await _store.series.delete(id, _on(_d('2026-12-08')));
+      expect(await periods(['2027-06-01']), ['2027-05-27..2027-06-26']);
+      expect((await _read('2026-12-08')).cycle.paydays!.incomeId, id);
+    });
+  });
+
   test('two limits that become one follow a change to come', () async {
     await _limit(40000, from: '2026-12-01', on: '2026-12-01');
     await _limit(
@@ -552,7 +713,9 @@ void main() {
     [9, 10, 11, 12],
   ]) {
     test('day by day, a list made by hand says the same, $group', () async {
-      final met = {'changed': 0, 'replaced': 0, 'back': 0, 'cut': 0};
+      final met = {
+        'changed': 0, 'replaced': 0, 'back': 0, 'cut': 0, 'payday': 0, //
+      };
       for (final seed in group) {
         await _db.close();
         await _begin();
@@ -564,17 +727,55 @@ void main() {
 }
 
 /// Whether periods of a kind begin on [day], by the calendar on the wall.
-bool _isFirst(Day day, ({bool isWeekly, int start}) kind) =>
-    (kind.isWeekly ? day.weekday : day.day) == kind.start;
+bool _isFirst(Day day, _Kind kind) => switch (kind.weeks) {
+  null => day.day == kind.start,
+  1 => day.weekday == kind.start,
+  final weeks => day.daysSince(_d('2026-01-02')) % (7 * weeks) == 0,
+};
+
+/// Its weeks, null for a month, its first day, and the income it follows.
+typedef _Kind = ({int? weeks, int start, String? incomeId});
+
+const _Kind _months = (weeks: null, start: 1, incomeId: null);
+
+Future<String> _income(Day first, Recurrence recurrence) async =>
+    (await _store.series.create(
+      (
+        kind: SeriesKind.income,
+        name: null,
+        categoryId: null,
+        isAutopay: true,
+        noticeDays: null,
+        commitmentEndsOn: null,
+        plannedEndOn: null,
+      ),
+      (
+        first: first,
+        recurrence: recurrence,
+        price: _e(230000),
+        accountId: _bank,
+        toAccountId: null,
+        payee: 'Atelier',
+        isAmountVariable: false,
+        isChargeUnknown: false,
+        trial: null,
+      ),
+      _on(_d('2026-01-01')),
+    )).id;
 
 Future<void> _replay(int seed, Map<String, int> met) async {
   final random = Random(seed);
   const days = 430;
   Day at(int index) => _d('2026-01-01').addDays(index);
-  var kind = (isWeekly: false, start: 1);
+  var kind = _months;
+  final monthly = await _income(_d('2026-01-25'), const Monthly(day: 25));
+  final fortnightly = await _income(
+    _d('2026-01-02'),
+    Weekly(every: 2, weekdays: const [5]),
+  );
   // What was chosen and has not begun.
   int? planned;
-  ({bool isWeekly, int start})? next;
+  _Kind? next;
   final begins = [for (var i = 0; i < days; i++) _isFirst(at(i), kind)];
   final limit = List.filled(days, 40000);
   final spent = List.filled(days, 0);
@@ -605,13 +806,31 @@ Future<void> _replay(int seed, Map<String, int> met) async {
     if (random.nextInt(3) == 0) {
       final wanted = random.nextInt(4) == 0
           ? kind
-          : random.nextBool()
-          ? (isWeekly: true, start: 1 + random.nextInt(7))
-          : (isWeekly: false, start: 1 + random.nextInt(28));
+          : switch (random.nextInt(4)) {
+              0 => (weeks: null, start: 25, incomeId: monthly),
+              1 => (weeks: 2, start: 5, incomeId: fortnightly),
+              2 => (weeks: 1, start: 1 + random.nextInt(7), incomeId: null),
+              _ => (weeks: null, start: 1 + random.nextInt(28), incomeId: null),
+            };
       if (wanted == kind && planned == null) continue;
-      final cycle = wanted.isWeekly
-          ? BudgetCycle.weekly(startDay: wanted.start)
-          : BudgetCycle.monthly(startDay: wanted.start);
+      final cycle = switch (wanted) {
+        (weeks: _, start: _, :final incomeId?) => BudgetCycle.payday(
+          Paydays(
+            incomeId: incomeId,
+            terms: (await _store.series.watch(at(today)).first)
+                .firstWhere((of) => of.id == incomeId)
+                .series
+                .terms,
+          ),
+        ),
+        (weeks: null, :final start, incomeId: _) => BudgetCycle.monthly(
+          startDay: start,
+        ),
+        (weeks: _, :final start, incomeId: _) => BudgetCycle.weekly(
+          startDay: start,
+        ),
+      };
+      met['payday'] = met['payday']! + (wanted.incomeId == null ? 0 : 1);
       final plan = await _plan(cycle, on);
       final given = 100 + random.nextInt(50000);
       log.add('$on $wanted $given');
@@ -639,7 +858,7 @@ Future<void> _replay(int seed, Map<String, int> met) async {
         for (var i = from; i < days; i++) {
           begins[i] = _isFirst(at(i), wanted);
           // The same kind from another day keeps its amount: none is asked.
-          if (wanted.isWeekly != kind.isWeekly) limit[i] = given;
+          if (wanted.weeks != kind.weeks) limit[i] = given;
         }
         expect(
           plan.calendar.nextAfter(at(today))?.from,
@@ -648,7 +867,7 @@ Future<void> _replay(int seed, Map<String, int> met) async {
         );
         expect(
           plan.amounts,
-          hasLength(wanted.isWeekly == kind.isWeekly ? 0 : 1),
+          hasLength(wanted.weeks == kind.weeks ? 0 : 1),
           reason: '$log',
         );
         (planned, next) = (from, wanted);

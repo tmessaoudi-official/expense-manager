@@ -599,12 +599,13 @@ Index: `(receipt_id, sort_order)`.
 | `name` | TEXT | no | e.g. "France", "Tunisia" |
 | `mode` | TEXT | no | `limits`, `envelope`. Only the first in the MVP; the second arrives in v1 on the same tables |
 | `period` | TEXT | no | `monthly`, `weekly`, `pay_cycle`, `custom` |
-| `start_day` | INTEGER | no | Day of month (1 to 28) or of week the period starts |
+| `start_day` | INTEGER | no | Day of month (1 to 28) or of week the period starts. 1 with `pay_cycle` |
 | `scope_jurisdiction` | TEXT(2) | yes | Limits the budget to spending in one country |
 | `planning_rate` | TEXT | yes | The declared rate used only to show a combined view. Null = period-average reference rate |
 | `planning_rate_base` | TEXT(3) | yes | The currency that one unit of is worth `planning_rate`. The three are set together, and the rate holds for these two currencies only. References `Currency.code` |
 | `planning_rate_quote` | TEXT(3) | yes | The currency the planning rate is told in. References `Currency.code` |
 | `is_active` | INTEGER | no | |
+| `income_series_id` | TEXT | yes | With `pay_cycle` only: the income whose days begin each period. References `Series.id` |
 
 ### Entity: BudgetCycle
 
@@ -616,8 +617,9 @@ What `Budget` says holds until the oldest one: a budget that never changed has n
 | `budget_id` | TEXT | no | References `Budget.id` |
 | `effective_from` | TEXT | no | First day of the first period of this kind. The period before ends the day before it |
 | `period` | TEXT | no | `monthly`, `weekly`, `pay_cycle`, `custom` |
-| `start_day` | INTEGER | no | Day of month (1 to 28) or of week the period starts |
+| `start_day` | INTEGER | no | Day of month (1 to 28) or of week the period starts. 1 with `pay_cycle` |
 | `limits` | TEXT | no | JSON: what each limit said before this change and what the change made of it, so that it can be taken back until it begins |
+| `income_series_id` | TEXT | yes | With `pay_cycle` only: the income whose days begin each period. References `Series.id` |
 
 Unique: `(budget_id, effective_from)`.
 

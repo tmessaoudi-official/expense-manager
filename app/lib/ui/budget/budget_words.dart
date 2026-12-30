@@ -85,7 +85,9 @@ extension BudgetWords on BuildContext {
     };
   }
 
-  String cycleName(BudgetCycle cycle) => cycle.isWeekly
+  String cycleName(BudgetCycle cycle) => cycle.paydays != null
+      ? texts.budgetPayday
+      : cycle.isWeekly
       ? texts.budgetWeekly(weekday(cycle.startDay))
       : texts.budgetMonthly(cycle.startDay);
 

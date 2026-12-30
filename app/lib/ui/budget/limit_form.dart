@@ -250,9 +250,11 @@ class _LimitFormState extends ConsumerState<LimitForm> with SavingForm {
                     for (final (span, name) in [
                       (
                         LimitSpan.period,
-                        calendar.on(from).isWeekly
-                            ? texts.everyWeek
-                            : texts.everyMonth,
+                        switch (calendar.on(from)) {
+                          BudgetCycle(paydays: != null) => texts.everyPeriod,
+                          BudgetCycle(isWeekly: true) => texts.everyWeek,
+                          _ => texts.everyMonth,
+                        },
                       ),
                       (LimitSpan.year, texts.wholeYear),
                     ])

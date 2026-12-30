@@ -1970,6 +1970,40 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get budgetPayday => 'De paie en paie';
+
+  @override
+  String get paydayHelp =>
+      'Une période commence chaque jour où ce revenu est attendu.';
+
+  @override
+  String get paydayHelpRare =>
+      'Ce revenu ne revient pas chaque mois : une période commence tous les mois, au même jour que lui.';
+
+  @override
+  String get paydayNone =>
+      'Les périodes suivent les dates d’un revenu régulier, et aucun n’est noté.';
+
+  @override
+  String get paydayAdd => 'Ajouter un revenu';
+
+  @override
+  String get paydayGap => 'Indiquer un revenu';
+
+  @override
+  String get paydayGone => 'Supprimé : ses dates continuent';
+
+  @override
+  String get everyPeriod => 'Chaque période';
+
+  @override
+  String get seriesBudget => 'Les périodes du budget suivent ce revenu.';
+
+  @override
+  String get seriesBudgetLength =>
+      'Les périodes du budget suivent ce revenu et changent de durée. Les limites gardent leurs montants : corrigez-les ensuite si besoin.';
+
+  @override
   String budgetPeriodsNext(String day, String cycle) {
     return 'Dès le $day : $cycle';
   }
@@ -3045,6 +3079,36 @@ class AppLocalizationsFr extends AppLocalizations {
   String insightUsualHere(String amount) {
     return 'D’habitude, vous y payez environ $amount.';
   }
+
+  @override
+  String get firstSteps => 'Pour voir ce qui vient';
+
+  @override
+  String get firstIncome => 'Votre prochain revenu';
+
+  @override
+  String get firstIncomeWhy => 'Son montant et sa date';
+
+  @override
+  String get firstBills => 'Vos premières factures';
+
+  @override
+  String get firstBillsWhy =>
+      'Loyer, téléphone, abonnement : trois suffisent pour commencer';
+
+  @override
+  String firstBillsSome(int count, int most) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notées sur $most',
+      one: '$count notée sur $most',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get firstStepsHide => 'Masquer';
 
   @override
   String get seriesAdd => 'Ajouter une échéance';

@@ -322,7 +322,7 @@ final class SeriesRepository {
           engines.Series(
             id: row.id,
             isIncome: row.kind == SeriesKind.income,
-            terms: its.map(_termsOfRow),
+            terms: its.map(termsOfRow),
             said: said[row.id] ?? const {},
             refused: refused[row.id] ?? const {},
             endedOn: _earliest([row.endedOn, ..._closing(its, closed)]),
@@ -398,25 +398,6 @@ final class SeriesRepository {
     null,
     (least, day) => least == null || day < least ? day : least,
   );
-
-  static Terms _termsOfRow(SeriesTermsRow row) {
-    final currency = Currency.of(row.chargeCurrency);
-    final trial = row.trialAmountMinor;
-    return Terms(
-      from: row.effectiveFrom,
-      anchor: row.anchorDate,
-      recurrence: Recurrence.parse(row.rrule),
-      price: Money(row.amountMinor, currency),
-      accountId: row.accountId,
-      toAccountId: row.toAccountId,
-      payeeId: row.payeeId,
-      isAmountVariable: row.isAmountVariable,
-      isChargeUnknown: row.isChargeCurrencyUnknown,
-      toleranceBp: row.amountToleranceBp,
-      trialEndsOn: row.trialEndsOn,
-      trialPrice: trial == null ? null : Money(trial, currency),
-    );
-  }
 
   /// Every payment that could settle a date, in the order they were made:
   /// those of the payees and of the ways between accounts that a series has,
@@ -1055,4 +1036,32 @@ final class SeriesRepository {
 
   /// How far from its day a payment is offered.
   static const daysAround = 45;
+}
+
+Terms termsOfRow(SeriesTermsRow row) {
+  final currency = Currency.of(row.chargeCurrency);
+  final trial = row.trialAmountMinor;
+  return Terms(
+    from: row.effectiveFrom,
+    anchor: row.anchorDate,
+    recurrence: Recurrence.parse(row.rrule),
+    price: Money(row.amountMinor, currency),
+    accountId: row.accountId,
+    toAccountId: row.toAccountId,
+    payeeId: row.payeeId,
+    isAmountVariable: row.isAmountVariable,
+    isChargeUnknown: row.isChargeCurrencyUnknown,
+    toleranceBp: row.amountToleranceBp,
+    trialEndsOn: row.trialEndsOn,
+    trialPrice: trial == null ? null : Money(trial, currency),
+  );
+}
+
+extension SeriesTermsRead on StoreDatabase {
+  /// All that was agreed of the series [id], whether it is deleted or not.
+  Future<List<Terms>> termsOfSeries(String id) async {
+    final query = select(seriesTermsTable)
+      ..where((row) => row.seriesId.equals(id) & row.deletedAt.isNull());
+    return [...(await query.get()).map(termsOfRow)];
+  }
 }

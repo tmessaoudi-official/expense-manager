@@ -1,4 +1,5 @@
 import 'package:engines/engines.dart';
+import 'package:expense_manager/ledger/budgets.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/series.dart';
 import 'package:expense_manager/start/start.dart';
@@ -24,18 +25,24 @@ Future<void> openSeriesForm(
   Followed? of,
   Entry? from,
   bool resumes = false,
+  SeriesKind kind = .bill,
 }) => openPage(
   context,
-  SeriesForm(of: of, from: from, resumes: resumes),
+  SeriesForm(of: of, from: from, resumes: resumes, kind: kind),
   isForm: true,
 );
 
 class SeriesForm extends ConsumerStatefulWidget {
-  const new({this.of, this.from, this.resumes = false, super.key})
-    : assert(
-        of == null || from == null,
-        'one of them', // not shown: for who writes the code
-      );
+  const new({
+    this.of,
+    this.from,
+    this.resumes = false,
+    this.kind = .bill,
+    super.key,
+  }) : assert(
+         of == null || from == null,
+         'one of them', // not shown: for who writes the code
+       );
 
   /// Null for a new one.
   final Followed? of;
@@ -46,6 +53,9 @@ class SeriesForm extends ConsumerStatefulWidget {
   /// Whether [of] was over, and comes back.
   final bool resumes;
 
+  /// What a new one is taken for, until the user says otherwise.
+  final SeriesKind kind;
+
   /// A new one does not begin longer ago: what was not written down would all
   /// be missed.
   static const daysBack = 14;
@@ -55,7 +65,7 @@ class SeriesForm extends ConsumerStatefulWidget {
 }
 
 class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
-  SeriesKind _kind = SeriesKind.bill;
+  late SeriesKind _kind = widget.kind;
   final _payee = TextEditingController();
   final _payeeFocus = FocusNode();
   final _name = TextEditingController();
@@ -505,6 +515,15 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
                   }),
                 ),
               if (agreed != null) Text(context.scheduleName(agreed.recurrence)),
+              if (_beginsPeriods(today)) ...[
+                const SizedBox(height: 8),
+                Text(
+                  agreed != null &&
+                          _weeks(agreed.recurrence) != _weeks(_was!.recurrence)
+                      ? texts.seriesBudgetLength
+                      : texts.seriesBudget,
+                ),
+              ],
               if (between.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 SwitchListTile(
@@ -599,6 +618,29 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
       ],
     );
   }
+
+  /// Whether the periods of the budget begin on its days, now or later on.
+  bool _beginsPeriods(Day today) {
+    final id = widget.of?.id;
+    if (id == null || !_isIncome) return false;
+    final calendar = ref
+        .watch(
+          budgetProvider((on: today, isWithoutOccasional: false, into: null)),
+        )
+        .value
+        ?.calendar;
+    return calendar != null &&
+        [
+          calendar.on(today),
+          ?calendar.nextAfter(today)?.cycle,
+        ].any((cycle) => cycle.paydays?.incomeId == id);
+  }
+
+  /// How long a period that follows it is. Null for a month.
+  static int? _weeks(Recurrence recurrence) => switch (recurrence) {
+    Weekly(:final every) => every,
+    Monthly() || Yearly() || Once() => null,
+  };
 
   bool _isSameWay(SeriesKind kind) =>
       _isContract &&

@@ -5,8 +5,11 @@ import 'package:engines/src/time/month.dart';
 
 /// The days an income is due, without a beginning or an end: a budget from
 /// payday to payday rests on them (`BUD-002`). What was agreed of it holds from
-/// its day on, so that the days of before stay where they were. An income that
-/// has ended goes on: its budget still needs its periods.
+/// its day on, so that the days of before stay where they were. Until its first
+/// date, those of before go on as long as a whole period of theirs fits: one
+/// payday that moves makes the period longer, and a year without pay has
+/// periods too. An income that has ended goes on: its budget still needs its
+/// periods.
 final class Paydays {
   new({required this.incomeId, required Iterable<Terms> terms})
     : _spells = [
@@ -39,8 +42,8 @@ final class Paydays {
   /// The last one that is not after [day].
   Day until(Day day) {
     for (var at = _spells.length - 1; at > 0; at--) {
-      final (:from, :anchor, every: _) = _spells[at];
-      if (from > day) continue;
+      final anchor = _spells[at].anchor;
+      if (anchor > day) continue;
       final found = _on(at, _earlier(day, _endOf(at)));
       if (found >= anchor) return found;
     }
@@ -64,9 +67,15 @@ final class Paydays {
   static Day _earlier(Day day, Day? end) =>
       end != null && end < day ? end : day;
 
-  /// The day before the next ones hold.
-  Day? _endOf(int at) =>
-      at + 1 < _spells.length ? _spells[at + 1].from.addDays(-1) : null;
+  /// The last day on which a period of the terms [at] can begin. Null for the
+  /// last ones.
+  Day? _endOf(int at) {
+    if (at + 1 == _spells.length) return null;
+    final (:from, :anchor, every: _) = _spells[at + 1];
+    // Its period would be cut.
+    final cut = _on(at, anchor);
+    return (cut > from ? cut : from).addDays(-1);
+  }
 
   /// The last one that the terms [at] give, not after [day], wherever they
   /// begin.

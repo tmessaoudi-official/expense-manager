@@ -1,6 +1,7 @@
 import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/budgets.dart';
 import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/ledger/series.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/budget/budget_words.dart';
 import 'package:expense_manager/ui/entry/keypad.dart';
@@ -8,6 +9,8 @@ import 'package:expense_manager/ui/entry/pickers.dart';
 import 'package:expense_manager/ui/form.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
+import 'package:expense_manager/ui/series/series_form.dart';
+import 'package:expense_manager/ui/series/series_words.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' show toBeginningOfSentenceCase;
 import 'package:material_ui/material_ui.dart';
@@ -16,6 +19,18 @@ import 'package:store/store.dart';
 /// Opens the choice of the periods of a [budget] (`BUD-002`).
 Future<void> openCycleForm(BuildContext context, Budget budget) =>
     openPage(context, CycleForm(budget), isForm: true);
+
+enum _Kind {
+  month,
+  week,
+  payday;
+
+  static _Kind of(BudgetCycle cycle) => cycle.paydays != null
+      ? payday
+      : cycle.isWeekly
+      ? week
+      : month;
+}
 
 class CycleForm extends ConsumerStatefulWidget {
   const new(this.budget, {super.key});
@@ -35,26 +50,65 @@ class _CycleFormState extends ConsumerState<CycleForm> with SavingForm {
     ref.read(todayProvider),
   );
   late final BudgetCycle _before = _planned?.cycle ?? _running;
-  late BudgetCycle _cycle = _before;
+  late _Kind _kind = _Kind.of(_before);
+  late int _startDay = _before.startDay;
+
+  /// The income whose days begin the periods. The first one until the user
+  /// says which.
+  late String? _incomeId = _before.paydays?.incomeId;
 
   /// What was typed in the place of an amount that is proposed.
   final Map<(LineKey, Day), TypedAmount> _typed = {};
 
-  static BudgetCycle _of({required bool isWeekly, int startDay = 1}) => isWeekly
-      ? BudgetCycle.weekly(startDay: startDay)
-      : BudgetCycle.monthly(startDay: startDay);
+  /// The incomes that can begin the periods, the one that does included.
+  List<Followed> _incomes() => [
+    for (final of in ref.watch(seriesProvider).value ?? const <Followed>[])
+      if (of.isIncome)
+        if (of.id == _incomeId || (of.endedOn ?? of.today) >= of.today) of,
+  ];
 
-  String _dayName(BuildContext context, int day) => _cycle.isWeekly
-      ? toBeginningOfSentenceCase(context.weekday(day))
-      : '$day';
+  /// Null as long as no income is there for it.
+  BudgetCycle? _cycleOf(List<Followed> incomes) {
+    switch (_kind) {
+      case .month:
+        return .monthly(startDay: _startDay);
+      case .week:
+        return .weekly(startDay: _startDay);
+      case .payday:
+        final of = _incomeId == null
+            ? incomes.firstOrNull
+            : incomes.where((of) => of.id == _incomeId).firstOrNull;
+        if (of != null) {
+          return .payday(Paydays(incomeId: of.id, terms: of.series.terms));
+        }
+        // A deleted one still says when.
+        for (final cycle in [_before, _running]) {
+          if (cycle.paydays case final days? when days.incomeId == _incomeId) {
+            return cycle;
+          }
+        }
+        return null;
+    }
+  }
 
-  void _choose(BudgetCycle cycle) {
-    if (cycle == _cycle) return;
+  String _dayName(BuildContext context, int day) =>
+      _kind == .week ? toBeginningOfSentenceCase(context.weekday(day)) : '$day';
+
+  void _choose(_Kind kind, {int startDay = 1, String? incomeId}) {
+    if (kind == _kind && startDay == _startDay && incomeId == _incomeId) return;
     touch(() {
-      _cycle = cycle;
+      _kind = kind;
+      _startDay = startDay;
+      _incomeId = incomeId;
       _typed.clear();
     });
   }
+
+  void _keepRunning() => _choose(
+    .of(_running),
+    startDay: _running.startDay,
+    incomeId: _running.paydays?.incomeId,
+  );
 
   Money _amountOf(ProposedLimit one) =>
       _typed[(one.key, one.from)]?.money(one.key.currency) ?? one.amount;
@@ -69,7 +123,7 @@ class _CycleFormState extends ConsumerState<CycleForm> with SavingForm {
     if (typed != null) touch(() => _typed[(one.key, one.from)] = typed);
   }
 
-  Future<void> _save(CyclePlan? plan) async {
+  Future<void> _save(BudgetCycle cycle, CyclePlan? plan) async {
     final (budgets, change) = (
       ref.read(storeProvider).budgets,
       ref.read(changeProvider),
@@ -77,12 +131,12 @@ class _CycleFormState extends ConsumerState<CycleForm> with SavingForm {
     final isDone = await saveAndClose(
       () async => switch (plan) {
         _ when widget.budget.isCycleFree => await budgets.chooseCycle(
-          _cycle,
+          cycle,
           change(),
         ),
         final plan? => await budgets.changeCycle(
           plan,
-          _cycle,
+          cycle,
           change(),
           others: {
             for (final one in plan.amounts) (one.key, one.from): _amountOf(one),
@@ -102,22 +156,42 @@ class _CycleFormState extends ConsumerState<CycleForm> with SavingForm {
       ListView(
         shrinkWrap: true,
         children: [
-          for (var day = 1; day <= (_cycle.isWeekly ? 7 : 28); day++)
+          for (var day = 1; day <= (_kind == .week ? 7 : 28); day++)
             Builder(
               builder: (context) => ListTile(
                 title: Text(_dayName(context, day)),
-                selected: day == _cycle.startDay,
-                trailing: day == _cycle.startDay
-                    ? const Icon(Icons.check)
-                    : null,
+                selected: day == _startDay,
+                trailing: day == _startDay ? const Icon(Icons.check) : null,
                 onTap: () => Navigator.of(context).pop(day),
               ),
             ),
         ],
       ),
     );
-    if (picked == null) return;
-    _choose(_of(isWeekly: _cycle.isWeekly, startDay: picked));
+    if (picked != null) _choose(_kind, startDay: picked);
+  }
+
+  Future<void> _pickIncome(List<Followed> incomes, String? selected) async {
+    final accounts = ref.read(accountsProvider).value ?? const [];
+    final picked = await showSheet<String>(
+      context,
+      ListView(
+        shrinkWrap: true,
+        children: [
+          for (final of in incomes)
+            Builder(
+              builder: (context) => ListTile(
+                title: Text(context.seriesName(of, accounts)),
+                subtitle: Text(context.scheduleName(of.terms.recurrence)),
+                selected: of.id == selected,
+                trailing: of.id == selected ? const Icon(Icons.check) : null,
+                onTap: () => Navigator.of(context).pop(of.id),
+              ),
+            ),
+        ],
+      ),
+    );
+    if (picked != null) _choose(.payday, incomeId: picked);
   }
 
   @override
@@ -125,9 +199,12 @@ class _CycleFormState extends ConsumerState<CycleForm> with SavingForm {
     final texts = context.texts;
     final today = ref.watch(todayProvider);
     final isFree = widget.budget.isCycleFree;
-    final read = isFree || _cycle == _before
+    final incomes = _incomes();
+    final series = ref.watch(seriesProvider);
+    final cycle = _cycleOf(incomes);
+    final read = isFree || cycle == null || cycle == _before
         ? null
-        : ref.watch(cyclePlanProvider(_cycle));
+        : ref.watch(cyclePlanProvider(cycle));
     final plan = read?.value;
     final lacksAmount =
         plan?.amounts.any((one) => _amountOf(one).isZero) ?? false;
@@ -143,33 +220,40 @@ class _CycleFormState extends ConsumerState<CycleForm> with SavingForm {
                   children: [
                     Chips(
                       children: [
-                        for (final (isWeekly, name) in [
-                          (false, texts.everyMonth),
-                          (true, texts.everyWeek),
+                        for (final (kind, name) in [
+                          (_Kind.month, texts.everyMonth),
+                          (_Kind.week, texts.everyWeek),
+                          (_Kind.payday, texts.budgetPayday),
                         ])
                           ChoiceChip(
                             showCheckmark: false,
                             label: ChipText(name),
-                            selected: isWeekly == _cycle.isWeekly,
+                            selected: kind == _kind,
                             // The 25th is not a day of the week.
-                            onSelected: (_) => isWeekly == _cycle.isWeekly
-                                ? null
-                                : _choose(_of(isWeekly: isWeekly)),
+                            onSelected: (_) =>
+                                kind == _kind ? null : _choose(kind),
                           ),
                       ],
                     ),
                     const SizedBox(height: 8),
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(texts.budgetStartDay),
-                      subtitle: Text(_dayName(context, _cycle.startDay)),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: _pickDay,
-                    ),
-                    Text(context.cycleName(_cycle)),
+                    if (_kind == .payday) ...[
+                      if (series.hasError)
+                        Text(texts.notRead)
+                      else if (series.hasValue)
+                        ..._payday(context, cycle, incomes),
+                    ] else ...[
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(texts.budgetStartDay),
+                        subtitle: Text(_dayName(context, _startDay)),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: _pickDay,
+                      ),
+                      Text(context.cycleName(cycle!)),
+                    ],
                     if (_planned case final planned?
-                        when !isFree && _cycle != _running) ...[
-                      if (_cycle == _before)
+                        when !isFree && cycle != _running) ...[
+                      if (cycle == _before)
                         Text(
                           texts.cyclePlanned(
                             context.dayInside(planned.from, today: today),
@@ -178,7 +262,7 @@ class _CycleFormState extends ConsumerState<CycleForm> with SavingForm {
                       Align(
                         alignment: AlignmentDirectional.centerStart,
                         child: TextButton(
-                          onPressed: () => _choose(_running),
+                          onPressed: _keepRunning,
                           child: Text(texts.cycleKeep),
                         ),
                       ),
@@ -191,17 +275,75 @@ class _CycleFormState extends ConsumerState<CycleForm> with SavingForm {
                 ),
               ),
               SaveBar(
-                label: lacksAmount ? texts.limitAmountNone : null,
+                label: lacksAmount
+                    ? texts.limitAmountNone
+                    : cycle == null && series.hasValue
+                    ? texts.paydayGap
+                    : null,
                 onSave:
-                    isSaving || lacksAmount || (read != null && plan == null)
+                    isSaving ||
+                        lacksAmount ||
+                        cycle == null ||
+                        (read != null && plan == null)
                     ? null
-                    : () => _save(plan),
+                    : () => _save(cycle, plan),
               ),
             ],
           ),
         ),
       ),
     );
+  }
+
+  /// Which income begins the periods, or how to say one.
+  List<Widget> _payday(
+    BuildContext context,
+    BudgetCycle? cycle,
+    List<Followed> incomes,
+  ) {
+    final texts = context.texts;
+    if (cycle == null) {
+      return [
+        Text(texts.paydayNone),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            icon: const Icon(Icons.add),
+            label: Text(texts.paydayAdd),
+            onPressed: () => openSeriesForm(context, kind: .income),
+          ),
+        ),
+      ];
+    }
+    final id = cycle.paydays!.incomeId;
+    final of = incomes.where((of) => of.id == id).firstOrNull;
+    return [
+      ListTile(
+        contentPadding: EdgeInsets.zero,
+        title: Text(texts.kindIncome),
+        subtitle: Text(
+          of == null
+              ? texts.paydayGone
+              : [
+                  context.seriesName(
+                    of,
+                    ref.watch(accountsProvider).value ?? const [],
+                  ),
+                  context.scheduleName(of.terms.recurrence),
+                ].join('\n'),
+        ),
+        trailing: incomes.length > 1 || (of == null && incomes.isNotEmpty)
+            ? const Icon(Icons.chevron_right)
+            : null,
+        onTap: incomes.length > 1 || (of == null && incomes.isNotEmpty)
+            ? () => _pickIncome(incomes, id)
+            : null,
+      ),
+      Text(switch (of?.terms.recurrence) {
+        Weekly() || Monthly(every: 1) || null => texts.paydayHelp,
+        _ => texts.paydayHelpRare,
+      }),
+    ];
   }
 
   /// From when, and each amount that this brings.
