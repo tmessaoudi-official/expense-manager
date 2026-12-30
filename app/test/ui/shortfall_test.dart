@@ -1,6 +1,5 @@
 import 'package:engines/engines.dart' hide Series;
 import 'package:expense_manager/ui/foresight/horizon_screen.dart';
-import 'package:expense_manager/ui/foresight/safe_screen.dart';
 import 'package:expense_manager/ui/foresight/shortfall_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Split;
@@ -78,13 +77,14 @@ void main() {
         '19 déc. · attendu, pas encore arrivé',
         'Dinar tunisien',
         // The other 900 stay in Tunisia.
-        '340,000 TND à dépenser, une conversion est nécessaire',
+        'Jusqu’à 340,000 TND à convertir sans manquer dans les 45 jours',
         'Prochain revenu',
         'Employeur',
       ]),
     );
+    // It opens the days that say so.
     await tapAndSettle(tester, find.text('Dinar tunisien'));
-    expect(find.byType(SafeScreen), findsOneWidget);
+    expect(find.byType(HorizonScreen), findsOneWidget);
   });
 
   testWidgets('money of another currency that it needs itself is not offered', (
@@ -113,7 +113,9 @@ void main() {
     // 340,000 + 900,000 - 1 100,000.
     expect(
       linesOf(tester, page),
-      contains('140,000 TND à dépenser, une conversion est nécessaire'),
+      contains(
+        'Jusqu’à 140,000 TND à convertir sans manquer dans les 45 jours',
+      ),
     );
   });
 

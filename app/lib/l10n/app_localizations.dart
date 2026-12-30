@@ -6760,7 +6760,7 @@ abstract class AppLocalizations {
   /// Under the name of another currency that has money.
   ///
   /// In fr, this message translates to:
-  /// **'{amount} à dépenser, une conversion est nécessaire'**
+  /// **'Jusqu’à {amount} à convertir sans manquer dans les 45 jours'**
   String shortfallConvert(String amount);
 
   /// Over the first income after the lowest point.

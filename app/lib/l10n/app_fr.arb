@@ -6129,7 +6129,7 @@
       }
     }
   },
-  "shortfallConvert": "{amount} à dépenser, une conversion est nécessaire",
+  "shortfallConvert": "Jusqu’à {amount} à convertir sans manquer dans les 45 jours",
   "@shortfallConvert": {
     "description": "Under the name of another currency that has money.",
     "placeholders": {

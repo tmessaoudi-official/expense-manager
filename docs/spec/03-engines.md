@@ -472,12 +472,13 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      (`Series.planned_end_on`), 3 days before; a missed occurrence, once; an expected shortfall, when
      `ENG-010` expects a day below zero after today and within 10 days: at the first reminder time after it is seen, once
      for the days around it (`FOR-004`), and taken back without a word when the money is there again. One that waits for
-     its hour of today holds when the day below zero has become today. One whose hour has passed counts as said, whatever
-     the phone tells of it.
+     its hour of today holds when the day below zero has become today, whatever was said before. One whose hour has passed
+     counts as said, whatever the phone tells of it. Of two that were said, the one whose day is still to come stays.
      When the user asked for it (`BUD-003`), a limit whose pace is "runs out": at the first reminder time after it is seen,
      once per limit and period, and not at all when the pace is right again, or the limit is passed, before that time.
   4. Reminders fire at the user's reminder time (default 09:00 local). Quiet hours are 22:00 to 08:00 unless
-     changed. A reminder falling inside them moves to their end.
+     changed. A reminder falling inside them moves to their end. When that time is moved to an hour that is gone, what
+     was still to come today comes at once, or at the end of the quiet hours.
      "Later" puts a date off to a day, once: its reminders before that day are not wanted any more, and one comes on that
      day, at the reminder time.
   5. Compare the wanted set with `ScheduledNotification`: a row still to come that is no longer wanted is deleted and

@@ -4333,7 +4333,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String shortfallConvert(String amount) {
-    return '$amount à dépenser, une conversion est nécessaire';
+    return 'Jusqu’à $amount à convertir sans manquer dans les 45 jours';
   }
 
   @override

@@ -105,13 +105,17 @@ void main() {
   });
 
   test('what is only drawn is still no calculation on an amount', () {
-    expect(
-      checkAppCode(
-        'a.dart',
-        'final x = amount.minor / 100; // only drawn: a height',
-      ),
-      hasLength(1),
-    );
+    for (final line in [
+      'final x = amount.minor / 100;',
+      'final x = amount.minor.toDouble() / 100;',
+      'final x = amount.minor.abs().toDouble() * 0.5;',
+    ]) {
+      expect(
+        checkAppCode('a.dart', '$line // only drawn: a height'),
+        hasLength(1),
+        reason: line,
+      );
+    }
   });
 
   test('refuses a fixed number of decimals', () {
