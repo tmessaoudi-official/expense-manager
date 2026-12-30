@@ -853,6 +853,14 @@ final List<ScreenUnderTest> screens = [
     _profile,
     (named: ['Masquer les montants', 'Hide the amounts']),
   ]),
+  _filled('settings, erase everything', [
+    _profile,
+    (named: ['Tout effacer', 'Erase everything']),
+  ]),
+  _filled('settings, erase everything, Google Drive', [
+    _profile,
+    (named: ['Tout effacer', 'Erase everything']),
+  ], ledger: _loseDrive),
   for (final view in StartView.values)
     if (view != StartView.ready)
       (name: 'start: ${view.name}', view: view, open: _stay, ledger: null),

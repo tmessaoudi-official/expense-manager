@@ -12,7 +12,7 @@ import 'package:expense_manager/ui/app.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_riverpod/misc.dart' show Override, ProviderListenable;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:store/store.dart';
@@ -65,6 +65,7 @@ Future<Store> showApp(
   RecordingNetwork? network,
   DateTime Function()? clock,
   List<Override> overrides = const [],
+  ProviderListenable<StartView>? views,
 }) async {
   tester.view
     ..physicalSize = phone
@@ -103,7 +104,10 @@ Future<Store> showApp(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        startViewProvider.overrideWithValue(view),
+        if (views == null)
+          startViewProvider.overrideWithValue(view)
+        else
+          startViewProvider.overrideWith((ref) => ref.watch(views)),
         storeProvider.overrideWithValue(opened),
         clockProvider.overrideWithValue(clock ?? () => testNow),
         networkProvider.overrideWithValue(network ?? RecordingNetwork()),

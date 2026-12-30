@@ -2,6 +2,7 @@ import 'package:engines/engines.dart';
 import 'package:expense_manager/l10n/app_localizations.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/start/start.dart';
+import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -165,7 +166,7 @@ Future<bool?> ask(
       maxScaleFactor: 1.3,
       child: Text(title),
     ),
-    content: SingleChildScrollView(child: Text(body(context))),
+    content: SingleChildScrollView(child: SaidWithAmounts(body(context))),
     actions: [
       TextButton(
         onPressed: () => Navigator.of(context).pop(false),

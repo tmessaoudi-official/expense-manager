@@ -2,10 +2,12 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:android_file_picker/android_file_picker.dart';
 import 'package:expense_manager/backup/backup_refused.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
 
 /// Where the user keeps the backups: the dialogs of the phone.
 abstract interface class BackupFiles {
@@ -15,6 +17,10 @@ abstract interface class BackupFiles {
   /// A file that the user picks, null when they closed the dialog. Throws
   /// [BackupRefused] for one that cannot be a backup.
   Future<Uint8List?> pick();
+
+  /// Erases what the dialogs left in the app: a copy of what was picked, when
+  /// the app was closed meanwhile, and its name.
+  Future<void> forget();
 }
 
 final backupFilesProvider = Provider<BackupFiles>(
@@ -75,6 +81,22 @@ final class PhoneBackupFiles implements BackupFiles {
     } finally {
       // Android copies what is picked into the folder of the app first.
       await FilePicker.clearTemporaryFiles();
+    }
+  }
+
+  @override
+  Future<void> forget() async {
+    await FilePicker.clearTemporaryFiles();
+    // It empties one folder of several. Nothing here is meant to last.
+    final temporary = await getTemporaryDirectory();
+    if (temporary.existsSync()) {
+      for (final one in temporary.listSync(followLinks: false)) {
+        await one.delete(recursive: true);
+      }
+    }
+    if (FilePickerPlatform.instance case final FilePickerAndroid android) {
+      // Told once, then forgotten.
+      await android.retrieveLostData();
     }
   }
 }

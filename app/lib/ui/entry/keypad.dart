@@ -233,7 +233,17 @@ class _AmountSheetState extends State<_AmountSheet> {
         children: [
           Text(widget.title, style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
-          TypedAmountText(amount: _amount, currency: widget.currency),
+          Row(
+            children: [
+              Expanded(
+                child: TypedAmountText(
+                  amount: _amount,
+                  currency: widget.currency,
+                ),
+              ),
+              if (_amount.isKept) const AmountsEye(),
+            ],
+          ),
           const SizedBox(height: 8),
           Keypad(
             amount: _amount,

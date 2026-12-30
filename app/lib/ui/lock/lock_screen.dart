@@ -5,15 +5,13 @@ import 'package:expense_manager/lock/gate.dart';
 import 'package:expense_manager/lock/lock_keeper.dart';
 import 'package:expense_manager/platform/biometrics.dart';
 import 'package:expense_manager/start/start.dart';
-import 'package:expense_manager/ui/app.dart';
 import 'package:expense_manager/ui/backup/backup_words.dart';
 import 'package:expense_manager/ui/backup/passphrase_field.dart';
+import 'package:expense_manager/ui/erase_everything.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/lock/pin_pad.dart';
 import 'package:expense_manager/ui/lock/who_is_there.dart';
 import 'package:expense_manager/ui/message.dart';
-import 'package:expense_manager/ui/start_over.dart';
-import 'package:expense_manager/ui/tabs.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -115,7 +113,7 @@ class LockScreenState extends ConsumerState<LockScreen> {
                 title: texts.lockChooseOther,
                 onChosen: _keep,
               ),
-              _Page.erase => const _Erase(),
+              _Page.erase => const EraseEverything(),
             },
           ),
         ),
@@ -261,82 +259,6 @@ class _ForgottenState extends ConsumerState<_Forgotten>
         const SizedBox(height: 8),
         OutlinedButton(
           onPressed: widget.onErase,
-          child: Text(texts.lockErase, textAlign: TextAlign.center),
-        ),
-      ],
-    );
-  }
-}
-
-/// Erases all that the phone holds, once a word was typed.
-class _Erase extends ConsumerStatefulWidget {
-  const new();
-
-  @override
-  ConsumerState<_Erase> createState() => _EraseState();
-}
-
-class _EraseState extends ConsumerState<_Erase> {
-  String _typed = '';
-  bool _isErasing = false;
-  bool _hasFailed = false;
-
-  Future<void> _erase() async {
-    setState(() {
-      _isErasing = true;
-      _hasFailed = false;
-    });
-    // The page of the settings was the one of the ledger that goes.
-    ref.read(routerProvider).go(AppTab.home.path);
-    // Read now: this page is gone when it is needed.
-    final app = ProviderScope.containerOf(context, listen: false);
-    try {
-      await ref.read(openingProvider.notifier).erase();
-      app.invalidate(restoreNewsProvider);
-      // Whatever the phone answered, nothing began.
-      // ignore: avoid_catches_without_on_clauses
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-          _isErasing = false;
-          _hasFailed = true;
-        });
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final texts = context.texts;
-    final last = ref.watch(lastBackupProvider);
-    final word = texts.startOverWord;
-    final isSure = _typed.trim().toUpperCase() == word;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-      children: [
-        Semantics(header: true, child: Headline(texts.startOverTitle)),
-        const SizedBox(height: 16),
-        Text(
-          last == null
-              ? texts.lockEraseNone
-              : texts.lockEraseLast(context.instant(last.at)),
-        ),
-        if (last != null) ...[
-          const SizedBox(height: 8),
-          Text(texts.lockEraseKeeps),
-        ],
-        const SizedBox(height: 8),
-        Text(texts.startOverBody(word)),
-        const SizedBox(height: 16),
-        ConfirmationWord(onChanged: (text) => setState(() => _typed = text)),
-        if (_hasFailed) Trouble(texts.lockNotErased),
-        const SizedBox(height: 16),
-        FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: Theme.of(context).colorScheme.error,
-            foregroundColor: Theme.of(context).colorScheme.onError,
-          ),
-          onPressed: isSure && !_isErasing ? () => unawaited(_erase()) : null,
           child: Text(texts.lockErase, textAlign: TextAlign.center),
         ),
       ],

@@ -33,7 +33,7 @@ not that they work together on a phone: that is `VER-001`.
 | Reminders | flutter_local_notifications 23.2.0, timezone 0.11.2 | `ENG-012` | ✓ |
 | Background | workmanager 0.10.10 | One daily task, and one short job on demand (§8) | ✓ |
 | Receipts | image_picker 1.2.4, image 4.13.1 | `CAP-007`; see §6.2 | ✓ |
-| Files | file_picker 13.6.3, share_plus 13.3.1, receive_sharing_intent 1.9.0, path_provider 2.1.7 | Import, export, backup, sharing | ✓ |
+| Files | file_picker 13.6.3, android_file_picker 2.4.1, share_plus 13.3.1, receive_sharing_intent 1.9.0, path_provider 2.1.7 | Import, export, backup, sharing. The second is the part of the first on Android, named because only it forgets the last file that was picked | ✓ |
 | Formats | csv 8.1.0, archive 4.7.1, xml 7.2.0 | CSV and Excel. The Excel packages were last published in 2024 and are not used: an Excel file is a zip of XML | ✓ |
 | Security | flutter_secure_storage 11.2.0, local_auth 3.0.4, local_auth_android 2.4.0, local_auth_darwin 2.2.0, cryptography 2.9.0, crypto 3.0.8 | Key, lock, backup file, checksums. The two of the systems are named for their words, which the first gives in English only | ✓ |
 | Values | decimal 3.2.7, intl 0.20.3, uuid 4.7.0, rrule 0.2.18 | Exact arithmetic, dates and words, identifiers, recurrence | ✓ |
@@ -189,6 +189,12 @@ ledger that a restore replaced (§9). While any file named `ledger.…` is there
 key is made. Another file, `first_run`, stands beside the database until its empty tables are saved. A database without
 tables is a first run to finish when that file is there, and lost content, so the recovery screen, when it is not.
 Openings wait for each other, so that a double tap never makes two keys.
+
+**Erasing everything** (`TRU-006`). A file, `erasing`, is written first, and the ledger never opens again while it is there: an
+app that is closed in the middle goes on at the next start. In this order go the secrets, the temporary files of the app
+with the name of the last file that was picked, the database, all else in its folder whatever its name, and `erasing`
+itself. A backup that is on its way to Google Drive at that moment may still arrive there: it is sealed, as the others.
+`test/erased_places_test.dart` fails when the app keeps something in a place that is not one of these.
 
 **The app's own PIN.** `TRU-001` counts wrong PINs, so the PIN belongs to the app and not to the phone. Only a salted
 Argon2id hash of it is kept, in the ledger itself, beside the number of failures: the ledger is sealed already, a write

@@ -3,6 +3,7 @@ import 'package:expense_manager/ledger/entry_form.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/series.dart';
 import 'package:expense_manager/start/start.dart';
+import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/entry/entry_list.dart';
 import 'package:expense_manager/ui/entry/entry_screen.dart';
 import 'package:expense_manager/ui/entry/pickers.dart';
@@ -225,24 +226,34 @@ Future<Day?> pickDay(
 
 /// What a sheet is about.
 class SheetTitle extends StatelessWidget {
-  const new(this.title, {this.more, super.key});
+  const new(this.title, {this.more, this.hasAmounts = false, super.key});
 
   final String title;
   final String? more;
+
+  /// The sheet shows some: the eye of the page is behind it.
+  final bool hasAmounts;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Semantics(
-            header: true,
-            child: Text(title, style: theme.textTheme.titleMedium),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text(title, style: theme.textTheme.titleMedium),
+                ),
+                if (more case final more?) Text(more),
+              ],
+            ),
           ),
-          if (more case final more?) Text(more),
+          if (hasAmounts) const AmountsEye(),
         ],
       ),
     );
@@ -344,6 +355,7 @@ class _DateSheet extends ConsumerWidget {
             context.money(date.price),
             ?context.stateOf(of, date),
           ].join(' · '),
+          hasAmounts: true,
         ),
         for (final (icon, label, action) in [
           if (date.isOpen) ...[
@@ -405,6 +417,7 @@ class _Candidates extends ConsumerWidget {
           more: entries != null && entries.isEmpty
               ? texts.seriesNoneNear
               : null,
+          hasAmounts: true,
         ),
         for (final entry in entries ?? const <Entry>[])
           EntryTile(

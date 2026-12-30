@@ -2903,6 +2903,17 @@ class AppLocalizationsFr extends AppLocalizations {
       'La seule issue est d’effacer l’application, puis de restaurer une sauvegarde dont vous connaissez la phrase secrète, si vous en avez une.';
 
   @override
+  String get eraseBackupFirst => 'Faire d’abord une sauvegarde';
+
+  @override
+  String get eraseDriveKeeps =>
+      'Les sauvegardes qui sont déjà sur Google Drive y restent.';
+
+  @override
+  String get eraseDriveAccess =>
+      'L’accès donné à Google Drive reste dans votre compte Google. Pour le retirer : les réglages de ce compte, puis les applications connectées.';
+
+  @override
   String get lockErase => 'Tout effacer';
 
   @override

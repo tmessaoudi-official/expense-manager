@@ -768,7 +768,8 @@ void main() {
       await tryPin(tester, '2580', find.byTooltip('Ajouter'));
       await tapAndSettle(tester, find.text('Conseils').last);
       String path() => router.routerDelegate.currentConfiguration.uri.path;
-      expect(path(), isNot(AppTab.home.path));
+      final before = path();
+      expect(before, isNot(AppTab.home.path));
       await lock.leave(tester, const Duration(minutes: 1));
       await tapAndSettle(tester, forgotten);
       await tapAndSettle(tester, find.text('Tout effacer'));
@@ -779,7 +780,7 @@ void main() {
       await tester.pump();
       await tapAndSettle(tester, button);
       expect(opening.erased, 1);
-      expect(path(), AppTab.home.path, reason: 'the first day starts there');
+      expect(path(), before, reason: 'the ledger is still there');
       expect(find.text('Rien n’a pu être effacé. Réessayez.'), findsOneWidget);
       expect(tester.widget<FilledButton>(button).onPressed, isNotNull);
     });

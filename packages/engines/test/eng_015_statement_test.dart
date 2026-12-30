@@ -453,6 +453,18 @@ void main() {
       expect(column('Sens;Signe', [('C', '-'), ('D', '+')]), isNull);
       expect(column('Sens;Signe', [('C', '+'), ('D', '-')]), 3);
       expect(column('Type;Nature', [('C', '+'), ('D', '-')]), 3);
+      for (final name in [
+        'Payment direction',
+        'payment_direction',
+        'PaymentDirection',
+        'sens_paiement',
+      ]) {
+        expect(
+          column('$name;Nature', [('C', 'D'), ('D', 'C')]),
+          3,
+          reason: name,
+        );
+      }
       // Two cards.
       for (final name in [
         'Type de carte',

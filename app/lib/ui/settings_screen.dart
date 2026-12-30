@@ -17,6 +17,7 @@ import 'package:expense_manager/ui/backup/drive_screen.dart';
 import 'package:expense_manager/ui/backup/drive_words.dart';
 import 'package:expense_manager/ui/categories/categories_screen.dart';
 import 'package:expense_manager/ui/categories/payees_screen.dart';
+import 'package:expense_manager/ui/erase_everything.dart';
 import 'package:expense_manager/ui/form.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/health_screen.dart';
@@ -210,6 +211,18 @@ class SettingsScreen extends ConsumerWidget {
                   ),
               ],
             ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: FormTitle(texts.startOver),
+          ),
+          LedgerTile(
+            leading: Icon(
+              Icons.delete_forever_outlined,
+              color: Theme.of(context).colorScheme.error,
+            ),
+            title: texts.lockErase,
+            onTap: () => openPage(context, const EraseScreen()),
           ),
         ],
       ),

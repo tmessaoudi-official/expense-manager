@@ -4594,6 +4594,24 @@ abstract class AppLocalizations {
   /// **'La seule issue est d’effacer l’application, puis de restaurer une sauvegarde dont vous connaissez la phrase secrète, si vous en avez une.'**
   String get lockForgottenOnly;
 
+  /// Button on the page that erases everything. Opens the page of the backups.
+  ///
+  /// In fr, this message translates to:
+  /// **'Faire d’abord une sauvegarde'**
+  String get eraseBackupFirst;
+
+  /// Before everything is erased, when Google Drive is connected and this ledger was never saved
+  ///
+  /// In fr, this message translates to:
+  /// **'Les sauvegardes qui sont déjà sur Google Drive y restent.'**
+  String get eraseDriveKeeps;
+
+  /// On the page that erases everything, when a Google account is connected. The app cannot take that access back by itself.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’accès donné à Google Drive reste dans votre compte Google. Pour le retirer : les réglages de ce compte, puis les applications connectées.'**
+  String get eraseDriveAccess;
+
   /// The button to the page that erases the app
   ///
   /// In fr, this message translates to:

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:engines/engines.dart';
+import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -55,7 +56,10 @@ class LedgerTile extends StatelessWidget {
         : MoneyText(
             money,
             withSign: withSign,
-            style: style?.copyWith(color: moneyColour),
+            // Green says that it came in.
+            style: AmountsScope.hides(context)
+                ? style
+                : style?.copyWith(color: moneyColour),
           );
     // A notch or a bar on a side takes the place of the margin there.
     final sides = MediaQuery.paddingOf(context);

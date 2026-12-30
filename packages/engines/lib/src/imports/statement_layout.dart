@@ -275,15 +275,19 @@ _Ways? _waysOf(List<SourceRow> moves, int column) {
   return null;
 }
 
+/// Also in a name that is written in one word, `payment_direction` say.
+const _direction = '(?<![a-z])sens(?![eio])|direction';
+
 final _saysDirection = RegExp(
   r'^(?:sens|direction|signes?|sign|d[br]? ?\W? ?cr?|cr? ?\W? ?d[br]?)$|'
-  r'^(?:sens|direction)\b|\bdebit\b.*\bcredit\b|\bcredit\b.*\bdebit\b',
+  '$_direction|'
+  r'\bdebit\b.*\bcredit\b|\bcredit\b.*\bdebit\b',
 );
 
 /// A card, an account and a way to pay are of debit or of credit too. A name
 /// may be written in one word.
 final _isOfCard = RegExp(
-  r'^(?!(?:sens|direction)\b).*'
+  '^(?!.*(?:$_direction)).*'
   '(?:carte|card|compte|account|paiement|payment|reglement|'
   '(?<![a-z])cb(?![a-z]))',
 );

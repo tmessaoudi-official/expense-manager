@@ -1,6 +1,7 @@
 import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/entry_form.dart';
 import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/entry/entry_list.dart';
 import 'package:expense_manager/ui/entry/pickers.dart';
 import 'package:expense_manager/ui/form.dart';
@@ -359,8 +360,13 @@ Future<String?> pickRepayment(
         padding: const EdgeInsets.only(bottom: 16),
         children: [
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: FormTitle(context.texts.repaymentPick),
+            padding: const EdgeInsetsDirectional.only(start: 16, end: 8),
+            child: Row(
+              children: [
+                Expanded(child: FormTitle(context.texts.repaymentPick)),
+                const AmountsEye(),
+              ],
+            ),
           ),
           for (final entry in among)
             EntryTile(
