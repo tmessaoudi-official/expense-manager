@@ -327,6 +327,16 @@ void main() {
       expect(await _savings(), ['ended reversed 1349 of 1349']);
     });
 
+    test('one taken again on the day the other ended is one too', () async {
+      final ended = await _subscribe(Day(2026, 8, 5));
+      await _pay(Day(2026, 8, 5), -1349);
+      await _store.series.end(ended, Day(2026, 9, 1), _change());
+      await _subscribe(Day(2026, 9, 1));
+      await _pay(Day(2026, 9, 1), -1349);
+      await _pay(Day(2026, 10, 1), -1349);
+      expect(await _savings(), ['ended reversed 1349 of 1349']);
+    });
+
     test('a lower price is told with what was paid since', () async {
       final id = await _subscribe(Day(2026, 9, 5));
       await _pay(Day(2026, 9, 5), -1349);

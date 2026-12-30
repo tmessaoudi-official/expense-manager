@@ -280,7 +280,7 @@ final class SuggestionRepository {
         final others = {
           for (final other in followed)
             if (other.id != of.id &&
-                other.series.terms.first.from <= of.endedOn!)
+                other.series.terms.first.from < of.endedOn!)
               for (final date in other.dates)
                 if (date.paidBy case final one?) one.id,
         };

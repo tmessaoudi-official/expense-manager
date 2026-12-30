@@ -878,12 +878,13 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   2. `series_ended` stays `pending` until `check_after_on`: the first due date the series would have had after it
      ended, plus 10 days. If no transaction matching the series (payee and amount tests of `ENG-008` rule 4, on
      any account) appeared by then, it becomes `verified`. If one appeared, it becomes `not_confirmed`. A due date of the
-     trial would have cost nothing: it is none of these dates. What settles another series that was there before this one
-     ended is no charge of this one; a series made since with the same payee is.
+     trial, or one the user had skipped, would have cost nothing: it is none of these dates. They follow the terms that
+     were agreed for later, each with its price. What settles another series that began before the day this
+     one ended is no charge of this one; a series made since with the same payee is.
   3. Restart check: a verified entry is checked again at every recompute for 12 months. A matching charge from the
      same payee, including under a new alias of that payee, makes it `reversed` from that charge's date. The user
      is told once, and not when all that was charged was written down late (`GRD-016`): it counts, and it is no news.
-  4. Realised amount of `series_ended` = baseline × the number of due dates of the series' own rule between
+  4. Realised amount of `series_ended` = the prices of the due dates of the series' own rule between
      `started_on` and the earliest of today, `reversed_on` and `started_on` plus 12 months. Counting stops after
      12 months: a saving is not counted for ever.
   5. `price_reduced` is verified by the next paid occurrence at the lower price. Realised = the difference × the
