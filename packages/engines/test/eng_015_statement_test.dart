@@ -398,6 +398,7 @@ void main() {
         ('', 'C'),
         ('Carte', 'Débit'),
         ('Type de carte', 'Crédit'),
+        ('CB', 'Débit'),
         ('Carte de crédit', 'C'),
         ('Type', 'C'),
         ('Type de compte', 'D'),
@@ -453,10 +454,22 @@ void main() {
       expect(column('Sens;Signe', [('C', '+'), ('D', '-')]), 3);
       expect(column('Type;Nature', [('C', '+'), ('D', '-')]), 3);
       // Two cards.
-      expect(
-        column('Type de carte;Lieu', [('Débit', 'a'), ('Crédit', 'b')]),
-        isNull,
-      );
+      for (final name in [
+        'Type de carte',
+        'Type_carte',
+        'CardType',
+        'Type CB',
+        'CB',
+        'Moyen de paiement',
+        'Mode de règlement',
+        'Payment method',
+      ]) {
+        expect(
+          column('$name;Lieu', [('Débit', 'a'), ('Crédit', 'b')]),
+          isNull,
+          reason: name,
+        );
+      }
     });
 
     test('is of no use beside amounts that have their sign', () {

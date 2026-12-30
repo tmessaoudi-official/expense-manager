@@ -1218,7 +1218,7 @@ void main() {
       expect(await _entries(), hasLength(1));
     });
 
-    test('ask only when what goes away is on a statement', () async {
+    test('ask when one of the two is on a statement', () async {
       final typed = await _save(_typed(3, -20000, 'Livret'));
       final batch = await join(came, account: _other);
       Future<void> confirm(String account, int stated) =>
@@ -1240,8 +1240,14 @@ void main() {
 
       final again = await join(came, account: _other);
       await confirm(_bank, 80000);
-      await _store.imports.undo(again, _change());
+      // The one that stays is no transfer any more.
+      await expectLater(
+        _store.imports.undo(again, _change()),
+        throwsA(isA<EntryReconciled>()),
+      );
+      await _store.imports.undo(again, _change(), evenReconciled: true);
       expect((await _read(typed)).status, EntryStatus.reconciled);
+      expect((await _read(typed)).amount, _money(-20000));
     });
 
     test('keep an amount that an earlier file gave one of them', () async {

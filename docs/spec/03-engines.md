@@ -368,8 +368,8 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   5. Undoing a batch soft-deletes exactly the transactions it created and reverts the ones it merged into. What the
      user changed since in one of those stays: the amount, its rate and its splits go back together, each other
      value alone. An estimate that comes back follows its rate again. When a statement confirmed something of the
-     batch meanwhile, the undo asks first, as a deletion does, and what is confirmed keeps its amount; it does not
-     ask about a transaction the user deleted. A transaction that a later import completed too stays as that one
+     batch, or the other side of a transfer it made, the undo asks first, as a deletion does, and what is confirmed
+     keeps its amount; it does not ask about a transaction the user deleted. A transaction that a later import completed too stays as that one
      wrote it, and undoing the later one then gives back what was there before both. A transfer that an import made
      with a row that was there, and that has a row of the batch, becomes two transactions again first: the one that
      the batch did not create stays, with its splits back, at the amount and on the account of its side as they are
