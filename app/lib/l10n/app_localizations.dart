@@ -6355,6 +6355,198 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Quand une limite ne tiendra pas jusqu’à la fin de sa période, une seule fois par période'**
   String get reminderKindPaceNote;
+
+  /// Above what can be spent until the next income, in one currency.
+  ///
+  /// In fr, this message translates to:
+  /// **'{currency} : à dépenser'**
+  String safeTitle(String currency);
+
+  /// Under it: the income that it has to last until.
+  ///
+  /// In fr, this message translates to:
+  /// **'Jusqu’au {day} : {name}'**
+  String safeUntil(String day, String name);
+
+  /// The same, when the income may still come today.
+  ///
+  /// In fr, this message translates to:
+  /// **'{name} : prévu aujourd’hui, pas encore là'**
+  String safeUntilToday(String name);
+
+  /// The same, without an income ahead.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun revenu prévu. Compté sur {days} jours'**
+  String safeNoIncome(int days);
+
+  /// What it comes to for each day.
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} par jour'**
+  String safePerDay(String amount);
+
+  /// The same, once something was spent today.
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} par jour, encore {left} aujourd’hui'**
+  String safePerDayLeft(String amount, String left);
+
+  /// The same, when more was spent today.
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} par jour, dépassé de {over} aujourd’hui'**
+  String safePerDayOver(String amount, String over);
+
+  /// State of a pocket, beside a tick.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce qui est prévu est couvert'**
+  String get safeCovered;
+
+  /// The same, when nothing is planned.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien à payer d’ici là'**
+  String get safeNothing;
+
+  /// The same, when a day has less than half of what it usually takes.
+  ///
+  /// In fr, this message translates to:
+  /// **'Serré par rapport à vos habitudes'**
+  String get safeCareful;
+
+  /// The same, when it does not suffice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Il manque {amount}'**
+  String safeShort(String amount);
+
+  /// What the accounts of the pocket hold, when it is not the same.
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} sur vos comptes'**
+  String safeHeld(String amount);
+
+  /// Something could not be taken off.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{Sans {count} paiement dont le taux manque} other{Sans {count} paiements dont le taux manque}}'**
+  String safeUnknown(int count);
+
+  /// What a touch on the figure does, for a screen reader.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir le calcul'**
+  String get safeSee;
+
+  /// First line of the calculation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sur vos comptes'**
+  String get safeOnAccounts;
+
+  /// Title of the payments that are taken off.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retiré jusqu’au {day}'**
+  String safeTaken(String day);
+
+  /// Of a payment that should have been made before today.
+  ///
+  /// In fr, this message translates to:
+  /// **'en retard'**
+  String get safeLate;
+
+  /// An amount the user never wants counted.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réserve'**
+  String get safeReserve;
+
+  /// Under it.
+  ///
+  /// In fr, this message translates to:
+  /// **'Jamais comptée dans ce qui peut être dépensé'**
+  String get safeReserveHelp;
+
+  /// The same line while there is none.
+  ///
+  /// In fr, this message translates to:
+  /// **'Garder une réserve'**
+  String get safeReserveAdd;
+
+  /// Title of the keypad.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réserve en {currency}'**
+  String safeReserveAsk(String currency);
+
+  /// Message with an undo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réserve enregistrée'**
+  String get safeReserveDone;
+
+  /// Last line of the calculation.
+  ///
+  /// In fr, this message translates to:
+  /// **'À dépenser'**
+  String get safeResult;
+
+  /// Under the amount for each day.
+  ///
+  /// In fr, this message translates to:
+  /// **'{days, plural, =1{Pour aujourd’hui} other{Pour {days} jours, aujourd’hui compris}}'**
+  String safeDays(int days);
+
+  /// Line of the calculation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Par jour'**
+  String get safeEachDay;
+
+  /// Line of the calculation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Encore aujourd’hui'**
+  String get safeToday;
+
+  /// The same, when more was spent.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dépassé aujourd’hui'**
+  String get safeTodayOver;
+
+  /// Title of the payments in another currency that has no rate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Taux manquant, non retiré'**
+  String get safeNoRate;
+
+  /// Title of the incomes that are late.
+  ///
+  /// In fr, this message translates to:
+  /// **'Attendu, pas encore arrivé, non compté'**
+  String get safeLateIncome;
+
+  /// Switch of an income.
+  ///
+  /// In fr, this message translates to:
+  /// **'Je compte dessus'**
+  String get seriesCountedOn;
+
+  /// Under it.
+  ///
+  /// In fr, this message translates to:
+  /// **'À couper pour un revenu incertain. Il n’est alors jamais compté d’avance.'**
+  String get seriesCountedOnHelp;
+
+  /// Under it.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dépensé aujourd’hui sans être prévu : {amount}'**
+  String safeTodaySpent(String amount);
 }
 
 class _AppLocalizationsDelegate

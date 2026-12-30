@@ -392,18 +392,15 @@ Future<void> openDate(
         done: context.texts.seriesUnskipped,
         change: (series, change) => series.unsay(of.id, date.day, change),
       ),
-      onEntry: () => _openPayment(context, ref, date.paidBy!.id),
+      onEntry: () => openPayment(context, ref, date.paidBy!.id),
       onSeries: () => openPage(context, SeriesScreen(of.id)),
     ),
   );
   if (chosen != null && context.mounted) await chosen();
 }
 
-Future<void> _openPayment(
-  BuildContext context,
-  WidgetRef ref,
-  String id,
-) async {
+/// Opens the entry [id], as it is now.
+Future<void> openPayment(BuildContext context, WidgetRef ref, String id) async {
   final messenger = ScaffoldMessenger.of(context);
   final texts = context.texts;
   try {

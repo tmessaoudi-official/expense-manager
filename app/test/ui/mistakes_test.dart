@@ -627,7 +627,7 @@ void main() {
     await showApp(tester, ledger: fillLedger);
     expect(
       find.bySemanticsLabel(
-        RegExp(r'^Dinar tunisien.: sur vos comptes(?![\s\S]*Compte à Tunis)'),
+        RegExp(r'^Dinar tunisien.: à dépenser(?![\s\S]*Compte à Tunis)'),
       ),
       findsOneWidget,
     );

@@ -5608,5 +5608,229 @@
   "reminderKindPaceNote": "Quand une limite ne tiendra pas jusqu’à la fin de sa période, une seule fois par période",
   "@reminderKindPaceNote": {
     "description": "When a limit is announced"
+  },
+  "safeTitle": "{currency}\u00a0: à dépenser",
+  "@safeTitle": {
+    "description": "Above what can be spent until the next income, in one currency.",
+    "placeholders": {
+      "currency": {
+        "type": "String",
+        "example": "Euro"
+      }
+    }
+  },
+  "safeUntil": "Jusqu’au {day}\u00a0: {name}",
+  "@safeUntil": {
+    "description": "Under it: the income that it has to last until.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "10 janv."
+      },
+      "name": {
+        "type": "String",
+        "example": "Salaire"
+      }
+    }
+  },
+  "safeUntilToday": "{name}\u00a0: prévu aujourd’hui, pas encore là",
+  "@safeUntilToday": {
+    "description": "The same, when the income may still come today.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Salaire"
+      }
+    }
+  },
+  "safeNoIncome": "Aucun revenu prévu. Compté sur {days} jours",
+  "@safeNoIncome": {
+    "description": "The same, without an income ahead.",
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "example": "30"
+      }
+    }
+  },
+  "safePerDay": "{amount} par jour",
+  "@safePerDay": {
+    "description": "What it comes to for each day.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "39,16 €"
+      }
+    }
+  },
+  "safePerDayLeft": "{amount} par jour, encore {left} aujourd’hui",
+  "@safePerDayLeft": {
+    "description": "The same, once something was spent today.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "39,16 €"
+      },
+      "left": {
+        "type": "String",
+        "example": "26,66 €"
+      }
+    }
+  },
+  "safePerDayOver": "{amount} par jour, dépassé de {over} aujourd’hui",
+  "@safePerDayOver": {
+    "description": "The same, when more was spent today.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "39,16 €"
+      },
+      "over": {
+        "type": "String",
+        "example": "5,00 €"
+      }
+    }
+  },
+  "safeCovered": "Ce qui est prévu est couvert",
+  "@safeCovered": {
+    "description": "State of a pocket, beside a tick."
+  },
+  "safeNothing": "Rien à payer d’ici là",
+  "@safeNothing": {
+    "description": "The same, when nothing is planned."
+  },
+  "safeCareful": "Serré par rapport à vos habitudes",
+  "@safeCareful": {
+    "description": "The same, when a day has less than half of what it usually takes."
+  },
+  "safeShort": "Il manque {amount}",
+  "@safeShort": {
+    "description": "The same, when it does not suffice.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "39,16 €"
+      }
+    }
+  },
+  "safeHeld": "{amount} sur vos comptes",
+  "@safeHeld": {
+    "description": "What the accounts of the pocket hold, when it is not the same.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "39,16 €"
+      }
+    }
+  },
+  "safeUnknown": "{count, plural, one{Sans {count} paiement dont le taux manque} other{Sans {count} paiements dont le taux manque}}",
+  "@safeUnknown": {
+    "description": "Something could not be taken off.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "1"
+      }
+    }
+  },
+  "safeSee": "Voir le calcul",
+  "@safeSee": {
+    "description": "What a touch on the figure does, for a screen reader."
+  },
+  "safeOnAccounts": "Sur vos comptes",
+  "@safeOnAccounts": {
+    "description": "First line of the calculation."
+  },
+  "safeTaken": "Retiré jusqu’au {day}",
+  "@safeTaken": {
+    "description": "Title of the payments that are taken off.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "9 janv."
+      }
+    }
+  },
+  "safeLate": "en retard",
+  "@safeLate": {
+    "description": "Of a payment that should have been made before today."
+  },
+  "safeReserve": "Réserve",
+  "@safeReserve": {
+    "description": "An amount the user never wants counted."
+  },
+  "safeReserveHelp": "Jamais comptée dans ce qui peut être dépensé",
+  "@safeReserveHelp": {
+    "description": "Under it."
+  },
+  "safeReserveAdd": "Garder une réserve",
+  "@safeReserveAdd": {
+    "description": "The same line while there is none."
+  },
+  "safeReserveAsk": "Réserve en {currency}",
+  "@safeReserveAsk": {
+    "description": "Title of the keypad.",
+    "placeholders": {
+      "currency": {
+        "type": "String",
+        "example": "euro"
+      }
+    }
+  },
+  "safeReserveDone": "Réserve enregistrée",
+  "@safeReserveDone": {
+    "description": "Message with an undo."
+  },
+  "safeResult": "À dépenser",
+  "@safeResult": {
+    "description": "Last line of the calculation."
+  },
+  "safeDays": "{days, plural, =1{Pour aujourd’hui} other{Pour {days} jours, aujourd’hui compris}}",
+  "@safeDays": {
+    "description": "Under the amount for each day.",
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "example": "12"
+      }
+    }
+  },
+  "safeEachDay": "Par jour",
+  "@safeEachDay": {
+    "description": "Line of the calculation."
+  },
+  "safeToday": "Encore aujourd’hui",
+  "@safeToday": {
+    "description": "Line of the calculation."
+  },
+  "safeTodayOver": "Dépassé aujourd’hui",
+  "@safeTodayOver": {
+    "description": "The same, when more was spent."
+  },
+  "safeNoRate": "Taux manquant, non retiré",
+  "@safeNoRate": {
+    "description": "Title of the payments in another currency that has no rate."
+  },
+  "safeLateIncome": "Attendu, pas encore arrivé, non compté",
+  "@safeLateIncome": {
+    "description": "Title of the incomes that are late."
+  },
+  "seriesCountedOn": "Je compte dessus",
+  "@seriesCountedOn": {
+    "description": "Switch of an income."
+  },
+  "seriesCountedOnHelp": "À couper pour un revenu incertain. Il n’est alors jamais compté d’avance.",
+  "@seriesCountedOnHelp": {
+    "description": "Under it."
+  },
+  "safeTodaySpent": "Dépensé aujourd’hui sans être prévu\u00a0: {amount}",
+  "@safeTodaySpent": {
+    "description": "Under it.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "12,50 €"
+      }
+    }
   }
 }

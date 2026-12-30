@@ -1,0 +1,24 @@
+import 'package:engines/engines.dart';
+import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/start/start.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:store/store.dart';
+
+/// What is ahead of each pocket, the one that needs a look first (`FOR-001`,
+/// `FOR-002`).
+final aheadProvider = StreamProvider<List<PocketAhead>>(
+  (ref) => ref.watch(storeProvider).foresight.watch(ref.watch(todayProvider)),
+  retry: (_, _) => null,
+);
+
+/// An entry that is dated in the days to come, as it is now.
+// The type of a family is not exported.
+// ignore: specify_nonobvious_property_types
+final datedProvider = FutureProvider.autoDispose.family<Entry?, String>((
+  ref,
+  id,
+) {
+  // A change of the ledger says that it may be another one.
+  ref.watch(aheadProvider);
+  return ref.watch(storeProvider).entries.read(id);
+}, retry: (_, _) => null);

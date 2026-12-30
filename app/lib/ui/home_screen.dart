@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:engines/engines.dart';
+import 'package:expense_manager/ledger/foresight.dart';
 import 'package:expense_manager/ledger/insights.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/months.dart';
@@ -8,6 +9,7 @@ import 'package:expense_manager/ui/accounts/account_form.dart';
 import 'package:expense_manager/ui/accounts/accounts_screen.dart';
 import 'package:expense_manager/ui/backup/drive_screen.dart';
 import 'package:expense_manager/ui/budget/limits_card.dart';
+import 'package:expense_manager/ui/foresight/safe_figure.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/insights/insights_card.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
@@ -19,9 +21,9 @@ import 'package:expense_manager/ui/series/first_steps_card.dart';
 import 'package:expense_manager/ui/series/series_lists.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:store/store.dart';
 
-/// One card for each pocket (`SCR-002`). What can be spent before the next
-/// income comes with the forecast.
+/// One card for each pocket (`SCR-002`), the one that needs a look first.
 class HomeView extends ConsumerWidget {
   const new({super.key});
 
@@ -33,7 +35,15 @@ class HomeView extends ConsumerWidget {
     if (all.hasError) return Message(sentence: texts.notRead);
     final accounts = all.value;
     if (accounts == null) return const SizedBox.shrink();
-    final pockets = pocketsOf(statesOf(accounts));
+    final reading = ref.watch(aheadProvider);
+    if (reading.isLoading && !reading.hasValue) return const SizedBox.shrink();
+    // What is ahead can be missing: the balances are still told.
+    final ahead = reading.value ?? const <PocketAhead>[];
+    int place(Pocket pocket) => ahead.indexWhere(
+      (one) => one.safe.balance.currency.code == pocket.currency.code,
+    );
+    final pockets = pocketsOf(statesOf(accounts))
+      ..sort((a, b) => place(a).compareTo(place(b)));
     if (pockets.isEmpty) {
       return Message(
         sentence: texts.homeEmpty,
@@ -66,66 +76,39 @@ class HomeView extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-                  child: Semantics(
-                    container: true,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          texts.pocketSpendable(
-                            context.currencyName(pocket.currency),
-                          ),
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        FittedBox(
-                          child: MoneyText(
-                            pocket.spendable,
-                            style: theme.textTheme.displaySmall?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        if (pocket.total != pocket.spendable)
-                          Text(
-                            accounts.any(
-                                  (held) =>
-                                      !held.account.isArchived &&
-                                      held.balance.currency.code ==
-                                          pocket.currency.code &&
-                                      held.account.convertibility ==
-                                          Convertibility.blocked,
-                                )
-                                ? texts.pocketTotalBlocked(
-                                    context.money(pocket.total),
-                                  )
-                                : texts.pocketTotal(
-                                    context.money(pocket.total),
-                                  ),
-                            style: theme.textTheme.bodyMedium,
-                          ),
-                        if (pocket.hasLocalOnly)
-                          Text(
-                            pocket.isLocalOnly
-                                ? texts.pocketAllLocalOnly
-                                : texts.pocketLocalOnly,
-                            style: theme.textTheme.bodyMedium,
-                          ),
-                        for (final doubt in doubtsOf(texts, [
-                          for (final held in accounts)
-                            if (!held.account.isArchived &&
-                                held.balance.currency.code ==
-                                    pocket.currency.code)
-                              held,
-                        ]))
-                          Text(doubt, style: theme.textTheme.bodyMedium),
-                      ],
-                    ),
-                  ),
+                SafeFigure(
+                  ahead: ahead
+                      .where(
+                        (one) =>
+                            one.safe.balance.currency.code ==
+                            pocket.currency.code,
+                      )
+                      .firstOrNull,
+                  pocket: pocket,
+                  notes: [
+                    if (pocket.total != pocket.spendable)
+                      if (accounts.any(
+                        (held) =>
+                            !held.account.isArchived &&
+                            held.balance.currency.code ==
+                                pocket.currency.code &&
+                            held.account.convertibility ==
+                                Convertibility.blocked,
+                      ))
+                        texts.pocketTotalBlocked(context.money(pocket.total))
+                      else
+                        texts.pocketTotal(context.money(pocket.total)),
+                    if (pocket.isLocalOnly)
+                      texts.pocketAllLocalOnly
+                    else if (pocket.hasLocalOnly)
+                      texts.pocketLocalOnly,
+                    ...doubtsOf(texts, [
+                      for (final held in accounts)
+                        if (!held.account.isArchived &&
+                            held.balance.currency.code == pocket.currency.code)
+                          held,
+                    ]),
+                  ],
                 ),
                 if (months?.results[(month, pocket.currency.code)]
                     case final result?)

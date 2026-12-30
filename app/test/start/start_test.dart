@@ -95,7 +95,14 @@ void main() {
 
       final second = phone();
       addTearDown(second.dispose);
-      expect(await viewOf(second), StartView.ready);
+      // The first is still closing: seen to fail once on the build server, and
+      // never again in thousands of tries. This says why, should it come back.
+      final view = await viewOf(second);
+      expect(
+        view,
+        StartView.ready,
+        reason: '${second.read(openingProvider).error}',
+      );
       second.listen(languageProvider, (_, _) {});
       expect(await second.read(languageProvider.future), Language.english);
     },

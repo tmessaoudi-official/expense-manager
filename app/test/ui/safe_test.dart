@@ -1,0 +1,297 @@
+import 'package:engines/engines.dart' hide Series;
+import 'package:expense_manager/ui/foresight/safe_figure.dart';
+import 'package:expense_manager/ui/foresight/safe_screen.dart';
+import 'package:expense_manager/ui/series/upcoming_view.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Split;
+import 'package:store/store.dart';
+
+import '../ledger_fixture.dart';
+import '../phone.dart';
+import 'screens.dart';
+import 'steps.dart';
+
+final Currency _eur = Currency.of('EUR');
+Money _euros(int minor) => Money(minor, _eur);
+
+/// What can be spent until the next income (`FOR-001`). Today is Tuesday 22
+/// December 2026.
+void main() {
+  const tall = Size(412, 1600);
+
+  Future<String> bank(Store store, [int minor = 100000]) async {
+    await fillOwner(store);
+    return await store.accounts.save(
+      Account(
+        name: 'Compte courant',
+        type: AccountType.current,
+        country: 'FR',
+        opening: _euros(minor),
+        openingDay: Day(2026, 1, 1),
+      ),
+      testChange(),
+    );
+  }
+
+  Future<String> plan(
+    Store store,
+    String account,
+    int days,
+    Money price, {
+    String payee = 'Loyer',
+    SeriesKind kind = SeriesKind.bill,
+    bool isCountedOn = true,
+  }) async {
+    final day = testDay.addDays(days);
+    return (await store.series.create(
+      (
+        kind: kind,
+        name: null,
+        categoryId: null,
+        isAutopay: true,
+        noticeDays: null,
+        commitmentEndsOn: null,
+        plannedEndOn: null,
+        isReminderOn: false,
+        leadDays: 3,
+        isCountedOn: isCountedOn,
+      ),
+      (
+        first: day,
+        recurrence: Monthly(day: day.day),
+        price: price,
+        accountId: account,
+        toAccountId: null,
+        payee: payee,
+        isAmountVariable: false,
+        isChargeUnknown: false,
+        trial: null,
+      ),
+      testChange(),
+    )).id;
+  }
+
+  Future<void> pay(
+    Store store,
+    String account,
+    int days,
+    int minor, [
+    String? payee,
+  ]) => store.entries.save([
+    Payment(
+      accountId: account,
+      day: testDay.addDays(days),
+      amount: _euros(minor),
+      splits: [Split(amount: _euros(minor))],
+      payee: payee,
+    ),
+  ], testChange());
+
+  List<String> figure(WidgetTester tester) =>
+      linesOf(tester, find.byType(SafeFigure));
+
+  testWidgets('without anything planned it is what the accounts hold', (
+    tester,
+  ) async {
+    await showApp(tester, phone: tall, ledger: bank);
+    expect(figure(tester), [
+      'Euro : à dépenser',
+      '1 000,00 €',
+      'Rien à payer d’ici là',
+      'Aucun revenu prévu. Compté sur 30 jours',
+      '33,33 € par jour',
+    ]);
+  });
+
+  testWidgets('bills are taken off until the next income', (tester) async {
+    await showApp(
+      tester,
+      phone: tall,
+      ledger: (store) async {
+        final account = await bank(store);
+        await plan(store, account, 4, _euros(60000));
+        await plan(
+          store,
+          account,
+          10,
+          _euros(210000),
+          payee: 'Employeur',
+          kind: SeriesKind.income,
+        );
+        await pay(store, account, 0, -1000, 'Boulangerie');
+      },
+    );
+    expect(figure(tester), [
+      'Euro : à dépenser',
+      '390,00 €',
+      'Ce qui est prévu est couvert',
+      'Jusqu’au 1er janv. 2027 : Employeur',
+      '40,00 € par jour, encore 30,00 € aujourd’hui',
+      '990,00 € sur vos comptes',
+    ]);
+    // Each amount opens what it comes from.
+    await tapAndSettle(tester, find.byType(SafeFigure));
+    final page = find.byType(SafeScreen);
+    final lines = linesOf(tester, page);
+    expect(lines, containsAllInOrder(['Sur vos comptes', '990,00 €']));
+    expect(lines, containsAllInOrder(['Loyer', '26 déc.', '-600,00 €']));
+    expect(
+      lines,
+      containsAllInOrder([
+        'À dépenser',
+        '390,00 €',
+        'Par jour',
+        'Pour 10 jours, aujourd’hui compris',
+        '40,00 €',
+        'Encore aujourd’hui',
+        'Dépensé aujourd’hui sans être prévu : 10,00 €',
+        '30,00 €',
+      ]),
+    );
+    await tapAndSettle(tester, find.text('Loyer'));
+    expect(find.byType(BottomSheet), findsOneWidget);
+  });
+
+  testWidgets('what does not suffice says how much is missing', (tester) async {
+    await showApp(
+      tester,
+      phone: tall,
+      ledger: (store) async {
+        final account = await bank(store, 50000);
+        await plan(store, account, 4, _euros(60000));
+      },
+    );
+    expect(figure(tester), [
+      'Euro : à dépenser',
+      '-100,00 €',
+      'Il manque 100,00 €',
+      'Aucun revenu prévu. Compté sur 30 jours',
+      '500,00 € sur vos comptes',
+    ]);
+    expect(find.byIcon(Icons.error_outline), findsOneWidget);
+  });
+
+  testWidgets('more than the day had is said', (tester) async {
+    await showApp(
+      tester,
+      phone: tall,
+      ledger: (store) async => await pay(store, await bank(store), 0, -10000),
+    );
+    expect(
+      figure(tester),
+      contains(
+        '33,33 € par jour, dépassé de 66,67 € '
+        'aujourd’hui',
+      ),
+    );
+    await tapAndSettle(tester, find.byType(SafeFigure));
+    expect(
+      linesOf(tester, find.byType(SafeScreen)),
+      containsAllInOrder(['Dépassé aujourd’hui', '66,67 €']),
+    );
+  });
+
+  testWidgets('an entry of a day to come opens from there', (tester) async {
+    await showApp(
+      tester,
+      phone: tall,
+      ledger: (store) async =>
+          await pay(store, await bank(store), 5, -30000, 'Voyage'),
+    );
+    expect(figure(tester)[1], '700,00 €');
+    await tapAndSettle(tester, find.byType(SafeFigure));
+    await waitFor(tester, find.text('Voyage'));
+    expect(says('27 déc.'), findsWidgets);
+    await tapAndSettle(tester, find.text('Voyage'));
+    expect(find.byType(SafeScreen), findsNothing);
+  });
+
+  testWidgets('a reserve is kept out, and an undo gives it back', (
+    tester,
+  ) async {
+    await showApp(tester, phone: tall, ledger: bank);
+    await tapAndSettle(tester, find.byType(SafeFigure));
+    await tapAndSettle(tester, find.text('Garder une réserve'));
+    await answer(tester, '300');
+    await waitFor(tester, find.text('Réserve'));
+    expect(
+      linesOf(tester, find.byType(SafeScreen)),
+      containsAllInOrder(['-300,00 €', 'À dépenser', '700,00 €']),
+    );
+    await tester.tap(find.text('Annuler'));
+    await waitFor(tester, find.text('Garder une réserve'));
+  });
+
+  testWidgets('an income is counted on until the user says otherwise', (
+    tester,
+  ) async {
+    final store = await showApp(
+      tester,
+      phone: tall,
+      ledger: (store) async => await plan(
+        store,
+        await bank(store),
+        10,
+        _euros(210000),
+        payee: 'Employeur',
+        kind: SeriesKind.income,
+      ),
+    );
+    expect(figure(tester), contains('Jusqu’au 1er janv. 2027 : Employeur'));
+    await tapAndSettle(tester, find.byIcon(Icons.event_note_outlined));
+    await tapAndSettle(tester, find.widgetWithText(SeriesTile, 'Employeur'));
+    await tapAndSettle(tester, find.byIcon(Icons.edit_outlined));
+    final toggle = find.widgetWithText(SwitchListTile, 'Je compte dessus');
+    await findAndTap(tester, toggle);
+    await save(tester);
+    final all = await readLedger(tester, store.series.watch(testDay).first);
+    expect(all.single.facts.isCountedOn, isFalse);
+  });
+
+  testWidgets('a payment without a rate is told, not forgotten', (
+    tester,
+  ) async {
+    await showApp(
+      tester,
+      phone: tall,
+      ledger: (store) async => await plan(
+        store,
+        await bank(store),
+        3,
+        Money(1000, Currency.of('USD')),
+      ),
+    );
+    expect(figure(tester), contains('Sans 1 paiement dont le taux manque'));
+    await tapAndSettle(tester, find.byType(SafeFigure));
+    expect(
+      linesOf(tester, find.byType(SafeScreen)),
+      containsAllInOrder(['Taux manquant, non retiré', 'Loyer']),
+    );
+  });
+
+  testWidgets('an income that is late is told, and not counted', (
+    tester,
+  ) async {
+    await showApp(
+      tester,
+      phone: tall,
+      ledger: (store) async => await plan(
+        store,
+        await bank(store),
+        -12,
+        _euros(210000),
+        payee: 'Employeur',
+        kind: SeriesKind.income,
+      ),
+    );
+    expect(figure(tester)[1], '1 000,00 €');
+    await tapAndSettle(tester, find.byType(SafeFigure));
+    expect(
+      linesOf(tester, find.byType(SafeScreen)),
+      containsAllInOrder([
+        'Attendu, pas encore arrivé, non compté',
+        'Employeur',
+      ]),
+    );
+  });
+}

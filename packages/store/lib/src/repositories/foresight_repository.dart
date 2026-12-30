@@ -55,7 +55,7 @@ final class ForesightRepository {
       [
         for (final one in all)
           if (!one.isAccountClosed)
-            (dates: one.dates, isSure: one.facts.isCountedOn),
+            (id: one.id, dates: one.dates, isSure: one.facts.isCountedOn),
       ],
       codeOf: (id) => spendable[id]?.balance.currency.code,
       convert: (price, code) =>

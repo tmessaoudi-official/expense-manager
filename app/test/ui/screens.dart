@@ -11,6 +11,7 @@ import 'package:expense_manager/ui/budget/limit_view.dart';
 import 'package:expense_manager/ui/categories/merge_limits.dart';
 import 'package:expense_manager/ui/entry/entry_list.dart';
 import 'package:expense_manager/ui/entry/keypad.dart';
+import 'package:expense_manager/ui/foresight/safe_figure.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/lock/pin_pad.dart';
 import 'package:expense_manager/ui/series/series_screen.dart';
@@ -296,6 +297,7 @@ final List<ScreenUnderTest> _lockScreens = [
 final List<ScreenUnderTest> _currencyScreens = [
   for (final (name, path) in <(String, List<Object>)>[
     ('home, travels', []),
+    ('what can be spent, travels', [SafeFigure]),
     ('transactions, travels', [_transactions]),
     ('a purchase abroad', [_transactions, 'Libreria']),
     ('a purchase without a rate', [_transactions, 'Taxi Yoff']),
@@ -715,6 +717,8 @@ final List<ScreenUnderTest> _ledgerScreens = [
     ('reminders', [_profile, _bell]),
     ('reminders, their hour', [_profile, _bell, Icons.schedule]),
     ('home, bills, due soon', [Icons.event_outlined]),
+    ('what can be spent', [SafeFigure]),
+    ('what can be spent, a reserve', [SafeFigure, Icons.savings_outlined]),
     ('insights, bills', [_advice]),
     (
       'insights, bills, subscriptions',

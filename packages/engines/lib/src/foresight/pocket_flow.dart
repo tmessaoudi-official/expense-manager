@@ -23,6 +23,7 @@ final class PocketFlow {
     required this.day,
     required this.amount,
     this.isEstimate = false,
+    this.seriesId,
     this.date,
     this.entryId,
   });
@@ -39,6 +40,7 @@ final class PocketFlow {
 
   /// Where it comes from: a date of a series, or an entry that is dated in the
   /// days to come. Neither for one that is only tried.
+  final String? seriesId;
   final DueDate? date;
   final String? entryId;
 }
@@ -63,13 +65,13 @@ typedef Dated = ({
 /// price at the reference rate, or null. The dates of a series are all of them,
 /// the oldest first.
 Map<String, List<PocketFlow>> pocketFlows(
-  Iterable<({List<DueDate> dates, bool isSure})> all, {
+  Iterable<({String id, List<DueDate> dates, bool isSure})> all, {
   required String? Function(String accountId) codeOf,
   required Money? Function(Money price, String code) convert,
   Iterable<Dated> ahead = const [],
 }) {
   final flows = <String, List<PocketFlow>>{};
-  for (final (:dates, :isSure) in all) {
+  for (final (:id, :dates, :isSure) in all) {
     for (final date in dates) {
       if (!date.isOpen) continue;
       final terms = date.terms;
@@ -91,6 +93,7 @@ Map<String, List<PocketFlow>> pocketFlows(
                 ? last
                 : convert(date.price, code),
             isEstimate: !isKnown || terms.isAmountVariable,
+            seriesId: id,
             date: date,
           ),
         );
