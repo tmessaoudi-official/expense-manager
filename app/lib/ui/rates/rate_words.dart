@@ -65,15 +65,19 @@ extension RateWords on BuildContext {
   }
 
   /// The cost, then what it was measured against, a line each. When all of it
-  /// comes from what was typed now, it [isTyped] too.
+  /// comes from what was typed now, it [isTyped] too, and so are its fees when
+  /// [areFeesTyped].
   List<String> cost(
     ConversionCost cost, {
     required Currency from,
     required Currency to,
     required Day today,
     bool isTyped = false,
+    bool areFeesTyped = false,
   }) {
     String said(Money money) => this.money(money, isTyped: isTyped);
+    String withFees(Money money) =>
+        this.money(money, isTyped: isTyped && areFeesTyped);
     return [
       ...switch (cost) {
         UnknownCost() => [texts.costUnknown],
@@ -94,9 +98,9 @@ extension RateWords on BuildContext {
             if (total.isZero)
               texts.costWithFeesNone
             else if (total.isNegative)
-              texts.costWithFeesBetter(said(-total))
+              texts.costWithFeesBetter(withFees(-total))
             else
-              texts.costWithFees(said(total)),
+              texts.costWithFees(withFees(total)),
           texts.referenceRate(
             this.rate(from, to, rate),
             source(rate),
@@ -104,7 +108,8 @@ extension RateWords on BuildContext {
           ),
         ],
       },
-      for (final fee in cost.otherFees) texts.feesAre(said(fee)),
+      for (final fee in cost.otherFees)
+        texts.feesAre(money(fee, isTyped: areFeesTyped)),
     ];
   }
 

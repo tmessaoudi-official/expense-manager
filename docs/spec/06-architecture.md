@@ -193,9 +193,10 @@ Openings wait for each other, so that a double tap never makes two keys.
 **Erasing everything** (`TRU-006`). A file, `erasing`, is written first, and the ledger never opens again while it is there: an
 app that is closed in the middle goes on at the next start. In this order go the secrets, the name of the last file that was
 picked and the temporary files of the app, the database, what is not of the ledger in its folder, the other files of the
-ledger, and `erasing` itself. Starting over on the recovery page takes the folder in the same order: a database without its
-log would open as it once was, and one that is gone before the rest makes the next start ask again. When all is gone and
-the new ledger does not open, the page says that the old one was erased. A backup that is on its way to Google Drive at that moment may still arrive there: it is sealed, as the others.
+ledger; `erasing` then becomes `erased`. Starting over on the recovery page takes the folder in the same order: a database without its
+log would open as it once was, and one that is gone before the rest makes the next start ask again. `erased` is written as soon
+as a ledger was deleted, and goes when a new one opens: as long as none does, at the next starts too, the page says that the
+old one was erased, or that a part of it is left. Nothing is ever deleted because of that file. A backup that is on its way to Google Drive at that moment may still arrive there: it is sealed, as the others.
 `test/erased_places_test.dart` fails when the app keeps something in a place that is not one of these, and when it uses a package that is not in its list.
 
 **The app's own PIN.** `TRU-001` counts wrong PINs, so the PIN belongs to the app and not to the phone. Only a salted

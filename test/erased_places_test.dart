@@ -13,6 +13,7 @@ void main() {
     r'getTemporary\w+|getExternal\w+|getLibrary\w+|'
     r'getDownloads\w+|systemTemp|SharedPreferences|PreferenceManager|'
     'DataStore|openFileOutput|cacheDir|filesDir|FilesDir|openOrCreateDatabase|'
+    r'\bstorage\.\w+|support\.path|'
     r'FlutterSecureStorage\(|UserDefaults|FileManager|SecItemAdd',
     caseSensitive: false,
   );
@@ -42,11 +43,14 @@ void main() {
       unorderedEquals([
         // The folder of the ledger.
         'app/lib/start/start.dart: getApplicationSupportDirectory',
+        'app/lib/start/start.dart: support.path',
         // Its key, and the secrets.
         'app/lib/platform/secure_key_vault.dart: FlutterSecureStorage(',
         // Read, written and forgotten.
         for (var use = 0; use < 3; use++)
           'app/lib/platform/secure_key_vault.dart: SecureKeyVault.storage',
+        'app/lib/platform/secure_key_vault.dart: storage.read',
+        'app/lib/platform/secure_key_vault.dart: storage.write',
         // What the dialogs of the phone left.
         '$dialogs: getTemporaryDirectory',
         '$dialogs: package:android_file_picker/android_file_picker',

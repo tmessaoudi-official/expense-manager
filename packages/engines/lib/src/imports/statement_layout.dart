@@ -278,6 +278,8 @@ _Ways? _waysOf(List<SourceRow> moves, int column) {
 /// Also in a name that is written in one word, `payment_direction` say.
 const _direction = '(?<![a-z])sens(?![eio])|direction';
 
+final _isDirection = RegExp(_direction);
+
 final _saysDirection = RegExp(
   r'^(?:sens|direction|signes?|sign|d[br]? ?\W? ?cr?|cr? ?\W? ?d[br]?)$|'
   '$_direction|'
@@ -357,6 +359,8 @@ StatementLayout _named(SourceRow row) {
     for (final MapEntry(key: field, value: words) in _words.entries) {
       final rank = words.indexWhere((word) => word.hasMatch(name));
       if (rank < 0) continue;
+      // The side of the balance is not the balance.
+      if (field == .balance && _isDirection.hasMatch(name)) break;
       if (rank < (ranks[field] ?? words.length)) {
         ranks[field] = rank;
         columns[field] = column;

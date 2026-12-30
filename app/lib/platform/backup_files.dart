@@ -87,8 +87,8 @@ final class PhoneBackupFiles implements BackupFiles {
   @override
   Future<void> forget() async {
     if (FilePickerPlatform.instance case final FilePickerAndroid android) {
-      // Told once, then forgotten. First, because it waits for a copy that is
-      // still being made in the folder below.
+      // Told once, then forgotten. First, because it waits for the copy of a
+      // choice that the phone gives back to an app it had closed.
       await android.retrieveLostData();
     }
     await FilePicker.clearTemporaryFiles();

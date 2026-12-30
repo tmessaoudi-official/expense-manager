@@ -33,7 +33,7 @@ final openingProvider = AsyncNotifierProvider<Opening, StoreOpening>(
 enum StartedOver {
   done,
 
-  /// The phone refused, and the ledger is still there.
+  /// The phone refused, and the ledger is still there, or a part of it.
   notErased,
 
   /// What was to be put in the new ledger is not there.
@@ -63,8 +63,7 @@ base class Opening extends AsyncNotifier<StoreOpening> {
     final folder = await ref.watch(ledgerFolderProvider);
     final opener = ref.watch(openerProvider);
     final vault = ref.watch(keyVaultProvider);
-    final isToErase = opener == .app && isErasing(folder);
-    if (isToErase) {
+    if (opener == .app && isErasing(folder)) {
       // Before the ledger: killed in between, the next start does both again.
       final secrets = ref.read(secretsProvider);
       for (final secret in Secret.values) {
@@ -86,8 +85,12 @@ base class Opening extends AsyncNotifier<StoreOpening> {
       );
     } on Exception {
       if (isErasing(folder)) throw const NotErased();
-      if (isToErase) throw const ErasedAndNotOpen();
+      if (isErased(folder)) throw const ErasedAndNotOpen();
       rethrow;
+    }
+    if (opening case StoreNeedsRecovery(reason: .keyNotKept)
+        when isErased(folder)) {
+      throw const ErasedAndNotOpen();
     }
     if (opening is StoreOpened) ref.onDispose(opening.store.close);
     return opening;
@@ -129,7 +132,13 @@ base class Opening extends AsyncNotifier<StoreOpening> {
     state = const AsyncLoading();
     var end = StartedOver.notErased;
     state = await AsyncValue.guard(() async {
-      await deleteLedger(await ref.read(ledgerFolderProvider));
+      final folder = await ref.read(ledgerFolderProvider);
+      try {
+        await deleteLedger(folder);
+      } on FileSystemException {
+        if (isErased(folder)) throw const NotErased();
+        rethrow;
+      }
       end = fill == null ? StartedOver.done : StartedOver.notFilled;
       final opening = await build();
       if (opening is StoreOpened && fill != null) {

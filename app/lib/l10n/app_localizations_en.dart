@@ -102,7 +102,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recoveryHalfRestored =>
-      'The file of your data is missing, but other files of it are here. Nothing was erased.';
+      'The file of your data is missing, but other files of it are here.';
 
   @override
   String get recoveryKeyNotKept =>
@@ -2912,7 +2912,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get lockEraseNone => 'You have no backup: everything will be lost.';
+  String get lockEraseNone =>
+      'The app knows of no backup of this data. Without one, everything will be lost.';
 
   @override
   String get lockEraseKeeps =>

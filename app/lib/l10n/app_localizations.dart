@@ -266,7 +266,7 @@ abstract class AppLocalizations {
   /// A restore left files behind.
   ///
   /// In fr, this message translates to:
-  /// **'Le fichier de vos données manque, mais d’autres fichiers à elles sont là. Rien n’a été effacé.'**
+  /// **'Le fichier de vos données manque, mais d’autres fichiers à elles sont là.'**
   String get recoveryHalfRestored;
 
   /// First start, and the key storage does not work.
@@ -4624,10 +4624,10 @@ abstract class AppLocalizations {
   /// **'Votre dernière sauvegarde est du {when}. Ce que vous avez écrit depuis sera perdu.'**
   String lockEraseLast(String when);
 
-  /// Before the app is erased, when no backup was ever made
+  /// Before the app is erased, when it knows of no backup. There may be some that it does not know
   ///
   /// In fr, this message translates to:
-  /// **'Vous n’avez aucune sauvegarde : tout sera perdu.'**
+  /// **'L’application ne connaît aucune sauvegarde de ces données. Sans sauvegarde, tout sera perdu.'**
   String get lockEraseNone;
 
   /// Before the app is erased

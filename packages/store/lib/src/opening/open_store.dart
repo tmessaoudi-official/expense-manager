@@ -19,6 +19,11 @@ abstract final class LedgerFiles {
   /// There from the moment the user had everything erased until nothing is
   /// left.
   static const erasing = 'erasing';
+
+  /// There from the moment a ledger was deleted for the user who asked for it
+  /// until a new one opens. It says so at the next start too, and nothing is
+  /// ever deleted because of it.
+  static const erased = 'erased';
 }
 
 /// Who opens. The background task never creates, migrates or repairs: it leaves
@@ -133,7 +138,12 @@ Future<StoreOpening> _openStore(
   }
   final isFirstRun = opener == Opener.app && firstRun.existsSync();
   final opening = await _open(file, key, opener, isFirstRun: isFirstRun);
-  if (isFirstRun && opening is StoreOpened) await firstRun.delete();
+  if (isFirstRun && opening is StoreOpened) {
+    if (isErased(folder)) {
+      await File('${folder.path}/${LedgerFiles.erased}').delete();
+    }
+    await firstRun.delete();
+  }
   if (opener == Opener.app && opening is StoreOpened) {
     await ReplacedLedgers.forgetFormer(folder);
   }
@@ -143,13 +153,19 @@ Future<StoreOpening> _openStore(
 /// From here on the ledger in [folder] is no more: the next opening by the app
 /// deletes it before anything else, however often it is killed, and starts as
 /// on the first day. For the user who asked for it, and closes it first.
-/// When it throws, nothing began.
+/// When it throws, nothing began: a mark that can neither be kept safely nor
+/// be taken back is a beginning.
 Future<void> beginErasing(Directory folder) async {
   final mark = File('${folder.path}/${LedgerFiles.erasing}');
   try {
     await mark.writeAsString('', flush: true);
   } on FileSystemException {
-    if (mark.existsSync()) await mark.delete();
+    if (!mark.existsSync()) rethrow;
+    try {
+      await mark.delete();
+    } on FileSystemException {
+      return;
+    }
     rethrow;
   }
 }
@@ -157,9 +173,15 @@ Future<void> beginErasing(Directory folder) async {
 bool isErasing(Directory folder) =>
     File('${folder.path}/${LedgerFiles.erasing}').existsSync();
 
+/// Whether a ledger was deleted here, all of it or a part, and no other one
+/// opened since.
+bool isErased(Directory folder) =>
+    File('${folder.path}/${LedgerFiles.erased}').existsSync();
+
 Future<void> _erase(Directory folder) async {
   await deleteLedger(folder);
-  await File('${folder.path}/${LedgerFiles.erasing}').delete();
+  await File('${folder.path}/${LedgerFiles.erasing}')
+      .rename('${folder.path}/${LedgerFiles.erased}');
 }
 
 /// Deletes the ledger, for the user who confirmed "start over". The next
@@ -173,8 +195,18 @@ Future<void> deleteLedger(Directory folder) async {
       ? 2
       : 1;
   final all = _allOf(folder)..sort((a, b) => turnOf(a).compareTo(turnOf(b)));
-  for (final one in all) {
-    await one.delete(recursive: true);
+  for (final (place, one) in all.indexed) {
+    try {
+      await one.delete(recursive: true);
+    } on PathNotFoundException {
+      // A ledger that is still closing takes its log away itself.
+    }
+    if (place > 0) continue;
+    try {
+      await File('${folder.path}/${LedgerFiles.erased}').create();
+    } on FileSystemException {
+      // Only a page would say less: a full phone still gets its room back.
+    }
   }
 }
 
@@ -182,7 +214,11 @@ Future<void> deleteLedger(Directory folder) async {
 List<FileSystemEntity> _allOf(Directory folder) => folder.existsSync()
     ? [
         for (final one in folder.listSync(followLinks: false))
-          if (!one.path.endsWith('/${LedgerFiles.erasing}')) one,
+          if (!const {
+            LedgerFiles.erasing,
+            LedgerFiles.erased,
+          }.contains(one.uri.pathSegments.last))
+            one,
       ]
     : [];
 

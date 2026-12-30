@@ -759,6 +759,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
           RepaysTile(
             key: _offerKey,
             repays: repays,
+            isTyped: !current.chargedFrom(account.currency).isKept,
             onChanged: (id) => _change(_form!.copyWith(link: () => (id: id))),
           ),
         if (repayment case final RepaidBy repaid)
@@ -1064,11 +1065,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
       day: day,
     );
     final fee = form.fee.money(from.currency);
-    final kept = {
-      form.amount.isKept,
-      form.other.isKept,
-      if (!fee.isZero) form.fee.isKept,
-    };
+    final isOneKept = form.amount.isKept != form.other.isKept;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1081,7 +1078,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
           lines:
               sent.isZero ||
                   arrived.isZero ||
-                  AmountsScope.hides(context) && kept.length > 1
+                  AmountsScope.hides(context) && isOneKept
               ? const []
               : [
                   texts.rateObtained(
@@ -1103,7 +1100,8 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
                     from: from.currency,
                     to: to.currency,
                     today: ref.watch(todayProvider),
-                    isTyped: !kept.contains(true),
+                    isTyped: !form.amount.isKept && !form.other.isKept,
+                    areFeesTyped: !form.fee.isKept,
                   ),
                 ],
           onTap: () => _typeOther(

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/drift.dart' hide isNull;
@@ -6,6 +7,7 @@ import 'package:sqlite3/sqlite3.dart';
 import 'package:store/src/database.dart';
 import 'package:store/src/opening/cipher.dart';
 import 'package:store/store.dart';
+import 'package:test/fake.dart';
 import 'package:test/test.dart';
 
 import 'ledger.dart';
@@ -22,6 +24,9 @@ void main() {
 
   File file(String name) => File('${folder.path}/$name');
   const database = LedgerFiles.database;
+  List<String> names() => [
+    for (final one in folder.listSync()) one.uri.pathSegments.last,
+  ];
 
   Future<void> firstRun() async {
     final opened = await open(folder, vault) as StoreOpened;
@@ -210,10 +215,12 @@ void main() {
       file('ledger.replaced.1.db').writeAsStringSync('x');
       vault.reading = const KeyUnreadable();
       await deleteLedger(folder);
-      expect(folder.listSync(), isEmpty);
+      expect(names(), [LedgerFiles.erased]);
+      expect(isErased(folder), isTrue);
       final opening = await open(folder, vault, newKeySeed: 2) as StoreOpened;
       expect(opening.isFirstRun, isTrue);
       expect(vault.written.last, keyOf(2));
+      expect(isErased(folder), isFalse);
     });
   });
 
@@ -237,6 +244,7 @@ void main() {
       expect(await opening.store.identity.watchOwner().first, isNull);
       expect(vault.written.last, keyOf(2));
       expect(isErasing(folder), isFalse);
+      expect(isErased(folder), isFalse);
       for (final name in ['ledger.replaced.1.db', 'photos', 'photos/1']) {
         expect(
           FileSystemEntity.typeSync('${folder.path}/$name'),
@@ -249,7 +257,7 @@ void main() {
     test('starting over takes all of it too', () async {
       await filled();
       final seen = await _deleted(folder, () => deleteLedger(folder));
-      expect(folder.listSync(), isEmpty);
+      expect(names(), [LedgerFiles.erased]);
       // A database without its log would open, as it once was. What is left of
       // the ledger goes last: until then the next start still asks.
       expect(seen.first, database);
@@ -292,13 +300,46 @@ void main() {
       }
     });
 
+    test(
+      'says so until a new ledger opens, however often it is tried',
+      () async {
+        await filled();
+        await beginErasing(folder);
+        vault.forgets = true;
+        for (final _ in [1, 2]) {
+          final opening =
+              await open(folder, vault, newKeySeed: 2) as StoreNeedsRecovery;
+          expect(opening.reason, RecoveryReason.keyNotKept);
+          expect(names(), [LedgerFiles.erased]);
+        }
+        vault.forgets = false;
+        await (await open(folder, vault) as StoreOpened).store.close();
+        expect(isErased(folder), isFalse);
+      },
+    );
+
+    test(
+      'has begun when its mark can neither be kept nor taken back',
+      () async {
+        await filled();
+        for (final (canGo, end) in [
+          (true, throwsA(isA<FileSystemException>())),
+          (false, completes),
+        ]) {
+          await IOOverrides.runZoned(
+            () => expectLater(beginErasing(folder), end),
+            createFile: (path) => _BrokenMark(path, canGo: canGo),
+          );
+        }
+      },
+    );
+
     test('takes the database before its log', () async {
       await filled();
       await beginErasing(folder);
       final seen = await _deleted(folder, () => open(folder, vault));
       expect(seen.first, database);
       // After all five of the ledger.
-      expect(seen.indexOf(LedgerFiles.erasing), 5);
       expect(seen.take(5), contains('photos'));
     });
 
@@ -616,4 +657,28 @@ Future<List<String>> _deleted(
   await Future<void>.delayed(const Duration(milliseconds: 50));
   await watch.cancel();
   return seen;
+}
+
+/// It is there, and the phone could not say that it is written.
+final class _BrokenMark extends Fake implements File {
+  new(this.path, {required this.canGo});
+
+  @override
+  final String path;
+  final bool canGo;
+
+  @override
+  Future<File> writeAsString(
+    String contents, {
+    FileMode mode = FileMode.write,
+    Encoding encoding = utf8,
+    bool flush = false,
+  }) => throw const FileSystemException('flush');
+
+  @override
+  bool existsSync() => true;
+
+  @override
+  Future<FileSystemEntity> delete({bool recursive = false}) async =>
+      canGo ? this : throw const FileSystemException('read only');
 }

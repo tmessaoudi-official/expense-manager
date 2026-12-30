@@ -103,7 +103,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get recoveryHalfRestored =>
-      'Le fichier de vos données manque, mais d’autres fichiers à elles sont là. Rien n’a été effacé.';
+      'Le fichier de vos données manque, mais d’autres fichiers à elles sont là.';
 
   @override
   String get recoveryKeyNotKept =>
@@ -2923,7 +2923,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get lockEraseNone =>
-      'Vous n’avez aucune sauvegarde : tout sera perdu.';
+      'L’application ne connaît aucune sauvegarde de ces données. Sans sauvegarde, tout sera perdu.';
 
   @override
   String get lockEraseKeeps =>
