@@ -31,6 +31,8 @@ void main() {
       // What the user said by hand of a date.
       'occurrence.matched_transaction_id',
       'series_refusal.transaction_id',
+      'declined_transfer.outgoing_id',
+      'declined_transfer.incoming_id',
     };
     final followed = <String, List<Object?>>{};
     for (final table in db.allTables) {

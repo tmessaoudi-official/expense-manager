@@ -166,6 +166,60 @@ List<LineVerdict> guardLines(
   return guard.judge(lines);
 }
 
+/// Two entries that may be one transfer.
+typedef TransferPair = ({KnownEntry outgoing, KnownEntry incoming});
+
+/// How far, in days, the two sides of a transfer may be from each other.
+const transferReach = 3;
+
+/// Rule 8, for what is in the ledger already: which of [known] may be the two
+/// sides of one transfer, the newest first. An entry is in one pair at most,
+/// with the nearest that fits. [declined] holds the identifiers of the pairs,
+/// what left and what arrived, that the user said are none.
+List<TransferPair> proposeTransfers(
+  List<KnownEntry> known, {
+  Set<(String, String)> declined = const {},
+}) {
+  final came = <Money, List<KnownEntry>>{};
+  final left = <KnownEntry>[];
+  for (final entry in known) {
+    if (!entry.isAlone || entry.isDeleted) continue;
+    if (entry.amount.isNegative) {
+      left.add(entry);
+    } else {
+      (came[entry.amount] ??= []).add(entry);
+    }
+  }
+  int gap(TransferPair pair) =>
+      pair.incoming.day.daysSince(pair.outgoing.day).abs();
+  int inTime(TransferPair a, TransferPair b) =>
+      switch (b.outgoing.day.daysSince(a.outgoing.day)) {
+        0 => switch (b.outgoing.id.compareTo(a.outgoing.id)) {
+          0 => b.incoming.id.compareTo(a.incoming.id),
+          final other => other,
+        },
+        final days => days,
+      };
+  final fits = <TransferPair>[
+    for (final outgoing in left)
+      for (final incoming in came[-outgoing.amount] ?? const <KnownEntry>[])
+        if ((outgoing: outgoing, incoming: incoming) case final pair
+            when incoming.accountId != outgoing.accountId &&
+                gap(pair) <= transferReach &&
+                !declined.contains((outgoing.id, incoming.id)))
+          pair,
+  ]..sort((a, b) => gap(a) == gap(b) ? inTime(a, b) : gap(a) - gap(b));
+  final taken = <String>{};
+  return [
+    for (final pair in fits)
+      if (!taken.contains(pair.outgoing.id) &&
+          !taken.contains(pair.incoming.id) &&
+          taken.add(pair.outgoing.id) &&
+          taken.add(pair.incoming.id))
+        pair,
+  ]..sort(inTime);
+}
+
 /// How far, in days, a reference of the bank still names the same payment. A
 /// standing order has one reference for all its months.
 const _referenceReach = 10;
@@ -390,7 +444,7 @@ final class _Guard {
   /// Rule 8.
   String? _peerOf(StatementLine line) {
     KnownEntry? best;
-    for (var gap = -3; gap <= 3; gap++) {
+    for (var gap = -transferReach; gap <= transferReach; gap++) {
       for (final entry
           in _elsewhere[(line.day.addDays(gap), -line.amount)] ??
               const <KnownEntry>[]) {

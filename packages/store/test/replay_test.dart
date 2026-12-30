@@ -18,16 +18,19 @@ import 'ledger.dart';
 const _operations = 300;
 
 /// How many kinds of things a history can meet: what is done, what becomes of
-/// it, what is said of repayments, and what becomes of a limit.
-const int _kinds = 16 + 29 + 8 + 10;
+/// it, what is said of repayments, what becomes of a limit, and what the user
+/// makes of two entries that may be one transfer.
+const int _kinds = 16 + 29 + 8 + 10 + 7 + 1;
 
-/// The last meets the undo of the first of two imports on one entry, and the
-/// first a table corrected after it was carried to another day. A new kind of
-/// operation gives every seed another history: look for those again, by taking
+/// The first meets the undo of the first of two imports on one entry, and a
+/// table corrected after it was carried to another day. A new kind of operation
+/// gives every seed another history: look for those again, by taking
 /// `_handOver` out of the imports, and `_correct` out of the rate repository.
+/// Try a hundred others then, too: these three had passed while a quarter of
+/// the others found something, in the naive ledger or in the real one.
 /// An exchange that is two payments again was met by none of a hundred: a test
 /// of `health_test.dart` holds the end of its conversion.
-const _seeds = [4, 42, 73];
+const _seeds = [9, 14, 32];
 
 /// Money that comes or goes on a day.
 class Move {
@@ -87,7 +90,7 @@ class Model {
   bool isOccasional = false;
   // what a count of the cash found missing, or too much
   bool isFromCount = false;
-  // two payments that an import made one transfer of
+  // two payments that an import, or the user, made one transfer of
   Twin? twin;
 
   /// The category that the app gave it when a file brought it.
@@ -117,9 +120,11 @@ class Model {
 
 /// A payment that is one side of a transfer since a file showed the other side.
 class Twin {
-  new(this.row, this.other, this.file, this.line, this.splits);
+  new(this.row, this.other, this.file, this.line, this.splits, {this.words});
 
-  /// The row of the payment, and the one that the file brought.
+  /// The row of the payment, and the one that the file brought, or the other
+  /// one that the user meant. Then there is no file, and [words] has the notes
+  /// and the tags: of the two, and what became of them.
   final String row;
   final Model other;
   final String file;
@@ -127,14 +132,22 @@ class Twin {
   /// What each carries of a file, while it stays on its account.
   StatementLine? line;
   List<(String?, int)> splits;
+  final ({Words own, Words other, Words both})? words;
 }
+
+typedef Words = ({String? note, Set<String> tags});
+
+bool _same(Set<String> a, Set<String> b) =>
+    a.length == b.length && a.containsAll(b);
 
 /// What a line of a file did to a row, and the row as it was.
 class Shown {
   new(this.line, this.m, {this.fee, this.isCreated = false})
     : row = fee ?? m.twin?.row ?? m.id;
   final StatementLine line;
-  final Model m;
+
+  /// Of the transfer, while its row is one side of one.
+  Model m;
 
   /// Null when it is the entry itself.
   final String? fee;
@@ -313,6 +326,7 @@ Future<Map<String, int>> replay(int seed) async {
   final y = Random(6000 + seed);
   final z = Random(7000 + seed);
   final q = Random(8000 + seed);
+  final p = Random(9000 + seed);
   final met = {
     'new': 0,
     'merge': 0,
@@ -347,6 +361,16 @@ Future<Map<String, int>> replay(int seed) async {
     // what the form said of a limit
     'said': 0,
     'crossed': 0,
+    // what the user said of two entries that may be one transfer
+    'one transfer': 0,
+    'one, and undone': 0,
+    'two again': 0,
+    'two again, and undone': 0,
+    'not one': 0,
+    'not one, and undone': 0,
+    'one, with two notes': 0,
+    // what a search said came back
+    'told back': 0,
   };
   var db = StoreDatabase(memory());
   addTearDown(() => db.close());
@@ -813,7 +837,9 @@ Future<Map<String, int>> replay(int seed) async {
     final isAlone =
         fees.isEmpty &&
         (before == null ||
-            before.fees.isEmpty && !all.any((one) => one.repays == before));
+            before.fees.isEmpty &&
+                before.repays == null &&
+                !all.any((one) => one.repays == before));
     final told = !isAlone
         ? const <SaidLimit>[]
         : (await store.budgets.watchRunning(today: d(22)).first).after(entry);
@@ -1709,7 +1735,12 @@ Future<Map<String, int>> replay(int seed) async {
       for (final MapEntry(:key, value: line) in plan.entries)
         if (line[key.span == .year ? 0 : weekOf(on)].minor != null) key,
     }, reason: why);
-    expect(budget.isCycleFree, plan.isEmpty, reason: why);
+    // A limit of the year rests on no period.
+    expect(
+      budget.isCycleFree,
+      plan.keys.every((key) => key.span == LimitSpan.year),
+      reason: why,
+    );
     for (final MapEntry(:key, value: state) in read.entries) {
       final line = plan[key]!;
       final isYear = key.span == LimitSpan.year;
@@ -2079,11 +2110,11 @@ Future<Map<String, int>> replay(int seed) async {
   }
 
   /// What could be the other side of a line of [a], and nothing else.
-  bool isAlone(Model m, String a) =>
+  bool isAlone(Model m, String a, [String? like]) =>
       !m.deleted &&
       m.kind == 'pay' &&
       m.account != a &&
-      codes[m.account] == codes[a] &&
+      codes[m.account] == codes[like ?? a] &&
       m.fees.isEmpty &&
       m.originalCode == null &&
       !m.isExpected &&
@@ -2132,9 +2163,19 @@ Future<Map<String, int>> replay(int seed) async {
     final (to, arrival) = (m.to!, m.arrivalDay ?? m.day);
     final (received, heldIn, fees) = (m.received!, m.heldIn, m.fees);
     other
+      ..kind = 'pay'
       ..note = m.note
       ..tags = m.tags
       ..deleted = m.deleted;
+    if (twin.words case (:final own, other: final theirs, :final both)
+        when m.note == both.note && _same(m.tags, both.tags)) {
+      m
+        ..note = own.note
+        ..tags = own.tags;
+      other
+        ..note = theirs.note
+        ..tags = theirs.tags;
+    }
     m
       ..id = twin.row
       ..kind = 'pay'
@@ -2157,8 +2198,13 @@ Future<Map<String, int>> replay(int seed) async {
       ..minor = received
       ..heldOut = heldIn
       ..fees = {};
-    other.splits = [(other.guess, other.minor)];
+    if (twin.words == null) other.splits = [(other.guess, other.minor)];
     all.add(other);
+    for (final file in files) {
+      for (final one in file.shown) {
+        if (one.row == other.id) one.m = other;
+      }
+    }
     met['part'] = met['part']! + 1;
     if (m.deleted) met['gone'] = met['gone']! + 1;
     if (held || heldIn) met['confirmed'] = met['confirmed']! + 1;
@@ -2190,6 +2236,219 @@ Future<Map<String, int>> replay(int seed) async {
     expect(now.fold(0, (sum, part) => sum + part.$2), m.minor);
     if (whole == m.minor) expect(now, m.splits, reason: log.last);
     m.splits = now;
+  }
+
+  /// One transfer of two payments that are there.
+  void tie(Model m, Twin twin, Words words) {
+    final other = twin.other;
+    final (out, into) = m.minor < 0 ? (m, other) : (other, m);
+    final (id, from, day, sent) = (out.id, out.account, out.day, -out.minor);
+    final (to, arrival, received) = (into.account, into.day, into.minor);
+    final (heldOut, heldIn, fees) = (out.heldOut, into.heldOut, out.fees);
+    m
+      ..twin = twin
+      ..id = id
+      ..kind = 'move'
+      // It has a line of its own: a file completes its sides, not it.
+      ..line = StatementLine(
+        line: 0,
+        day: d(1),
+        amount: money(1, codes[from]!),
+        label: '',
+      )
+      ..splits = []
+      ..account = from
+      ..to = to
+      ..day = day
+      ..arrivalDay = arrival == day ? null : arrival
+      ..minor = sent
+      ..received = received
+      ..heldOut = heldOut
+      ..heldIn = heldIn
+      ..fees = fees
+      ..note = words.note
+      ..tags = words.tags;
+    other.kind = 'move';
+    all.remove(other);
+    for (final file in files) {
+      for (final one in file.shown) {
+        if (one.m == other) one.m = m;
+      }
+    }
+    sayable = null;
+  }
+
+  // The outgoing and the incoming row of what the user said is not one.
+  final notOne = <(String, String)>{};
+
+  /// What may be one transfer: every pair that is proposed fits, no entry is in
+  /// two, and what fits and is not proposed has an entry in one as near.
+  Future<List<ProposedTransfer>> pairsHold() async {
+    final late = {
+      for (final row
+          in await db
+              .customSelect('SELECT id FROM "transaction" WHERE is_history = 1')
+              .get())
+        row.read<String>('id'),
+    };
+    final near = <(String, String), int>{};
+    final (outs, ins) = (<Model>[], <Model>[]);
+    for (final m in all) {
+      if (m.minor == 0 || late.contains(m.id) || !isAlone(m, '', m.account)) {
+        continue;
+      }
+      (m.minor < 0 ? outs : ins).add(m);
+    }
+    for (final out in outs) {
+      for (final into in ins) {
+        final days = (out.day - into.day).abs();
+        if (out.minor != -into.minor || days > 3) continue;
+        if (out.account == into.account) continue;
+        if (codes[out.account] != codes[into.account]) continue;
+        if (notOne.contains((out.id, into.id))) continue;
+        near[(out.id, into.id)] = days;
+      }
+    }
+    final told = await store.transfers.watchProposed().first;
+    final why = 'seed $seed ${log.last}';
+    final days = <String, int>{};
+    for (final (:outgoing, :incoming) in told) {
+      final key = (outgoing.id!, incoming.id!);
+      expect(near.keys, contains(key), reason: why);
+      for (final id in [key.$1, key.$2]) {
+        expect(days, isNot(contains(id)), reason: why);
+        days[id] = near[key]!;
+      }
+    }
+    for (final MapEntry(key: (out, into), value: far) in near.entries) {
+      expect(
+        min(days[out] ?? 99, days[into] ?? 99),
+        lessThanOrEqualTo(far),
+        reason: why,
+      );
+    }
+    return told;
+  }
+
+  /// The user writes down the other side of what is there, says what two
+  /// entries are, or that a transfer is two payments, and may think again.
+  Future<void> pair() async {
+    final alone = [
+      for (final m in all)
+        if (isAlone(m, '', m.account)) m,
+    ];
+    if (alone.isNotEmpty && p.nextInt(3) == 0) {
+      final m = alone[p.nextInt(alone.length)];
+      final a = accounts.firstWhere(
+        (a) => a != m.account && codes[a] == codes[m.account],
+        orElse: () => '',
+      );
+      if (a == '') return;
+      final day = max(1, min(22, m.day + p.nextInt(7) - 3));
+      final note = notes[p.nextInt(notes.length)];
+      final tags = {for (var i = p.nextInt(3); i > 0; i--) 't${p.nextInt(4)}'};
+      log.add('other side of ${m.id} on $a d$day');
+      final entry = Payment(
+        accountId: a,
+        day: d(day),
+        amount: money(-m.minor, codes[a]!),
+        splits: [Split(amount: money(-m.minor, codes[a]!))],
+        note: note,
+        tags: tags,
+      );
+      final asked = await store.counts.explainedBy(entry);
+      final id = (await store.entries.save([entry], changeAt(minute++))).single;
+      final other = Model(id, 'pay')
+        ..account = a
+        ..day = day
+        ..minor = -m.minor
+        ..splits = [(null, -m.minor)]
+        ..note = note
+        ..tags = tags
+        ..edits = 1;
+      all.add(other);
+      await hold(other, asked, isNew: true);
+    }
+    final told = await pairsHold();
+    final isUndone = p.nextInt(3) == 0;
+    Model modelOf(Payment one) => all.singleWhere((m) => m.id == one.id);
+    if (told.isNotEmpty && p.nextInt(2) == 0) {
+      final two = told[p.nextInt(told.length)];
+      final (m, other) = (modelOf(two.outgoing), modelOf(two.incoming));
+      if (p.nextInt(4) == 0) {
+        log.add('not one ${m.id} ${other.id}, $isUndone');
+        met['not one'] = met['not one']! + 1;
+        await store.transfers.decline(two, changeAt(minute++));
+        if (isUndone) {
+          met['not one, and undone'] = met['not one, and undone']! + 1;
+          await store.transfers.forget(two, changeAt(minute++));
+        } else {
+          notOne.add((m.id, other.id));
+        }
+        return;
+      }
+      log.add('one ${m.id} ${other.id}, $isUndone');
+      met['one transfer'] = met['one transfer']! + 1;
+      expect(await store.transfers.join(two, changeAt(minute++)), isTrue);
+      final said = {?m.note, ?other.note};
+      if (said.length > 1) {
+        met['one, with two notes'] = met['one, with two notes']! + 1;
+      }
+      final both = (
+        note: said.isEmpty ? null : said.join('\n'),
+        tags: {...m.tags, ...other.tags},
+      );
+      tie(
+        m,
+        Twin(
+          m.id,
+          other,
+          '',
+          m.line,
+          m.splits,
+          words: (
+            own: (note: m.note, tags: m.tags),
+            other: (note: other.note, tags: other.tags),
+            both: both,
+          ),
+        ),
+        both,
+      );
+      if (!isUndone) return;
+      met['one, and undone'] = met['one, and undone']! + 1;
+      await store.transfers.part(m.id, changeAt(minute++), isUndo: true);
+      part(m);
+      await readParts(m);
+      await readParts(other);
+      return;
+    }
+    final joined = [
+      for (final m in all)
+        if (!m.deleted && m.twin != null) m,
+    ];
+    if (joined.isEmpty || p.nextInt(4) > 0) return;
+    final m = joined[p.nextInt(joined.length)];
+    final twin = m.twin!;
+    log.add('two again ${m.id}, $isUndone');
+    met['two again'] = met['two again']! + 1;
+    final words = (note: m.note, tags: m.tags);
+    final done = await store.transfers.part(m.id, changeAt(minute++));
+    part(m);
+    await readParts(m);
+    await readParts(twin.other);
+    if (isUndone) {
+      met['two again, and undone'] = met['two again, and undone']! + 1;
+      expect(
+        await store.transfers.joinAgain(done!, changeAt(minute++)),
+        isTrue,
+      );
+      twin
+        ..splits = m.splits
+        ..line = m.line;
+      tie(m, twin, words);
+      return;
+    }
+    notOne.add(m.minor < 0 ? (m.id, twin.other.id) : (twin.other.id, m.id));
   }
 
   /// A file of a bank: lines of what is there, of what is not, and some that an
@@ -2364,8 +2623,21 @@ Future<Map<String, int>> replay(int seed) async {
           if (one == null) {
             // A new line of a shop where a purchase still waits for its rate.
             for (final entry in entries) {
+              // Or the other side of a payment that the user wrote down, of a
+              // line that is back since its file was taken back.
+              if (entry.amount == seen.line.amount) continue;
               final m = all.singleWhere((m) => m.id == entry.id);
-              expect(m.minor, 0, reason: why);
+              // Or it has one, and the bank may have taken a little more.
+              if (m.minor != 0 && !m.realised) {
+                final minor = seen.line.amount.minor;
+                expect(
+                  (m.minor - minor).abs() * 10,
+                  lessThanOrEqualTo(minor.abs()),
+                  reason: why,
+                );
+              } else {
+                expect(m.minor, 0, reason: why);
+              }
               expect(m.originalCode, isNotNull, reason: why);
               final label = seen.line.label;
               expect(
@@ -2521,26 +2793,30 @@ Future<Map<String, int>> replay(int seed) async {
     // One in three takes a file that joined two rows, when there is one.
     final joined = [
       for (final m in all)
-        if (m.twin case final twin?) twin.file,
+        if (m.twin case final twin? when twin.file != '') twin.file,
     ];
     final chance = t.nextInt(files.length);
     final wanted = joined.isEmpty ? null : joined[u.nextInt(joined.length)];
     final place = joined.isEmpty || u.nextInt(3) > 0
         ? chance
         : files.indexWhere((file) => file.id == wanted);
-    final file = files.removeAt(place);
-    final since = [for (final later in files.skip(place)) ...later.shown];
+    final file = files[place];
+    final since = [for (final later in files.skip(place + 1)) ...later.shown];
     log.add('undo import ${file.id}');
     // What the other file brought stays: the two are payments again first.
     final parted = [
       for (final m in all)
         if (m.twin case final twin?)
           if (twin.file == file.id ||
-              file.shown.any((one) => one.isCreated && one.m == m))
+              file.shown.any((one) => one.isCreated && one.m == m) ||
+              file.shown.any(
+                (one) => one.isCreated && one.row == twin.other.id,
+              ))
             m,
     ];
     final others = [for (final m in parted) m.twin!.other];
     parted.forEach(part);
+    files.removeAt(place);
     Shown? nextOf(Shown one) => since
         .where((next) => next.row == one.row && !next.isCreated)
         .firstOrNull;
@@ -2589,6 +2865,10 @@ Future<Map<String, int>> replay(int seed) async {
       if (m.twin case final twin? when twin.row == one.row) {
         // One side of a transfer keeps its amount.
         if (twin.line == one.line) twin.line = one.earlier;
+        continue;
+      }
+      if (m.twin?.other case final other? when other.id == one.row) {
+        if (other.line == one.line) other.line = one.earlier;
         continue;
       }
       completed.remove(one.row);
@@ -2856,7 +3136,9 @@ Future<Map<String, int>> replay(int seed) async {
               // Joined to another row, a payment keeps its payee for itself.
               text: [
                 m.note ?? '',
-                if (m.twin == null || (i == 0) == (m.id == m.twin!.row))
+                if (m.twin case final twin? when (i == 0) != (m.id == twin.row))
+                  twin.other.payee ?? ''
+                else
                   m.payee ?? '',
               ].join(' ').toLowerCase(),
               tags: m.tags,
@@ -2978,6 +3260,33 @@ Future<Map<String, int>> replay(int seed) async {
       totals,
       reason: why,
     );
+    // What came back for them, in the shares of what was asked for: each part
+    // is within one unit of its own.
+    final backs = <String, (double, int)>{};
+    for (final m in all) {
+      if (!m.isOutgoing || !ids.contains(m.id) || waits(m)) continue;
+      final paid = min(backFor(m).$1, -m.minor);
+      if (paid == 0) continue;
+      final asked = [
+        for (final (id, minor) in m.splits)
+          if (category == null || isIn(id)) minor,
+      ].fold(0, (a, b) => a + b);
+      final (sum, parts) = backs[codes[m.account]!] ?? (0, 0);
+      backs[codes[m.account]!] = (
+        sum + paid * asked / m.minor,
+        parts + (category == null ? 0 : m.splits.length),
+      );
+    }
+    for (final one in found.totals) {
+      final (sum, parts) = backs[one.total.currency.code] ?? (0, 0);
+      expect(
+        one.paidBack.minor,
+        // What dividing loses is far less than a unit.
+        closeTo(sum, parts + 0.01),
+        reason: 'back, $why',
+      );
+      if (sum > 0) met['told back'] = met['told back']! + 1;
+    }
     looks[ids.isEmpty] = looks[ids.isEmpty]! + 1;
   }
 
@@ -3086,7 +3395,9 @@ Future<Map<String, int>> replay(int seed) async {
         'SELECT id FROM transaction_split WHERE '
         "(category_id IS NULL) <> (category_source = 'none') OR "
         "category_source NOT IN ('learned', 'words', 'starter') AND "
-        'coalesce(confidence_bp, evidence, confirmed_at) IS NOT NULL OR '
+        'coalesce(confidence_bp, evidence) IS NOT NULL OR '
+        "category_source IN ('none', 'payee_default') AND "
+        'confirmed_at IS NOT NULL OR '
         "category_source IN ('learned', 'words', 'starter') AND "
         'proposed_category_id IS NOT category_id',
       ),
@@ -3280,6 +3591,7 @@ Future<Map<String, int>> replay(int seed) async {
     }
     if (v.nextInt(2) == 0) await answer();
     if (y.nextInt(4) == 0) await letGo();
+    if (p.nextInt(4) == 0) await pair();
     if (s.nextInt(3) == 0) await repay();
     await repaymentsHold();
     await monthHolds();

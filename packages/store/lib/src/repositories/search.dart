@@ -92,7 +92,8 @@ FROM hit GROUP BY currency ORDER BY currency""",
     if (sums.isEmpty) return const {};
     final rows = await customSelect(
       'SELECT s.transaction_id AS id, s.amount_minor AS amount, '
-      '${parts?.sql ?? '1'} AS is_asked FROM transaction_split s '
+      // Of a part without a category, SQL says neither yes nor no.
+      'IFNULL(${parts?.sql ?? '1'}, 0) AS is_asked FROM transaction_split s '
       'WHERE s.deleted_at IS NULL '
       'AND s.transaction_id IN (SELECT value FROM json_each(?)) '
       'ORDER BY s.transaction_id, s.sort_order',

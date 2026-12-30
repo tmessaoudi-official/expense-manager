@@ -16186,9 +16186,9 @@ class $ImportMergeTableTable extends ImportMergeTable
   late final GeneratedColumn<String> batchId = GeneratedColumn<String>(
     'batch_id',
     aliasedName,
-    false,
+    true,
     type: DriftSqlType.string,
-    requiredDuringInsert: true,
+    requiredDuringInsert: false,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
       'REFERENCES import_batch (id)',
     ),
@@ -16287,8 +16287,6 @@ class $ImportMergeTableTable extends ImportMergeTable
         _batchIdMeta,
         batchId.isAcceptableOrUnknown(data['batch_id']!, _batchIdMeta),
       );
-    } else if (isInserting) {
-      context.missing(_batchIdMeta);
     }
     if (data.containsKey('transaction_id')) {
       context.handle(
@@ -16361,7 +16359,7 @@ class $ImportMergeTableTable extends ImportMergeTable
       batchId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}batch_id'],
-      )!,
+      ),
       transactionId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}transaction_id'],
@@ -16404,7 +16402,9 @@ class ImportMergeRow extends DataClass implements Insertable<ImportMergeRow> {
   final DateTime createdAt;
   final DateTime updatedAt;
   final DateTime? deletedAt;
-  final String batchId;
+
+  /// Null when the user made the transfer, of two that were there.
+  final String? batchId;
   final String transactionId;
 
   /// The merge that had completed the same transaction before this one.
@@ -16417,7 +16417,7 @@ class ImportMergeRow extends DataClass implements Insertable<ImportMergeRow> {
     required this.createdAt,
     required this.updatedAt,
     this.deletedAt,
-    required this.batchId,
+    this.batchId,
     required this.transactionId,
     this.previousId,
     required this.former,
@@ -16443,7 +16443,9 @@ class ImportMergeRow extends DataClass implements Insertable<ImportMergeRow> {
         $ImportMergeTableTable.$converterdeletedAtn.toSql(deletedAt),
       );
     }
-    map['batch_id'] = Variable<String>(batchId);
+    if (!nullToAbsent || batchId != null) {
+      map['batch_id'] = Variable<String>(batchId);
+    }
     map['transaction_id'] = Variable<String>(transactionId);
     if (!nullToAbsent || previousId != null) {
       map['previous_id'] = Variable<String>(previousId);
@@ -16462,7 +16464,9 @@ class ImportMergeRow extends DataClass implements Insertable<ImportMergeRow> {
       deletedAt: deletedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(deletedAt),
-      batchId: Value(batchId),
+      batchId: batchId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(batchId),
       transactionId: Value(transactionId),
       previousId: previousId == null && nullToAbsent
           ? const Value.absent()
@@ -16483,7 +16487,7 @@ class ImportMergeRow extends DataClass implements Insertable<ImportMergeRow> {
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
-      batchId: serializer.fromJson<String>(json['batchId']),
+      batchId: serializer.fromJson<String?>(json['batchId']),
       transactionId: serializer.fromJson<String>(json['transactionId']),
       previousId: serializer.fromJson<String?>(json['previousId']),
       former: serializer.fromJson<String>(json['former']),
@@ -16499,7 +16503,7 @@ class ImportMergeRow extends DataClass implements Insertable<ImportMergeRow> {
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
-      'batchId': serializer.toJson<String>(batchId),
+      'batchId': serializer.toJson<String?>(batchId),
       'transactionId': serializer.toJson<String>(transactionId),
       'previousId': serializer.toJson<String?>(previousId),
       'former': serializer.toJson<String>(former),
@@ -16513,7 +16517,7 @@ class ImportMergeRow extends DataClass implements Insertable<ImportMergeRow> {
     DateTime? createdAt,
     DateTime? updatedAt,
     Value<DateTime?> deletedAt = const Value.absent(),
-    String? batchId,
+    Value<String?> batchId = const Value.absent(),
     String? transactionId,
     Value<String?> previousId = const Value.absent(),
     String? former,
@@ -16524,7 +16528,7 @@ class ImportMergeRow extends DataClass implements Insertable<ImportMergeRow> {
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
-    batchId: batchId ?? this.batchId,
+    batchId: batchId.present ? batchId.value : this.batchId,
     transactionId: transactionId ?? this.transactionId,
     previousId: previousId.present ? previousId.value : this.previousId,
     former: former ?? this.former,
@@ -16603,7 +16607,7 @@ class ImportMergeTableCompanion extends UpdateCompanion<ImportMergeRow> {
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<DateTime?> deletedAt;
-  final Value<String> batchId;
+  final Value<String?> batchId;
   final Value<String> transactionId;
   final Value<String?> previousId;
   final Value<String> former;
@@ -16628,7 +16632,7 @@ class ImportMergeTableCompanion extends UpdateCompanion<ImportMergeRow> {
     required DateTime createdAt,
     required DateTime updatedAt,
     this.deletedAt = const Value.absent(),
-    required String batchId,
+    this.batchId = const Value.absent(),
     required String transactionId,
     this.previousId = const Value.absent(),
     required String former,
@@ -16638,7 +16642,6 @@ class ImportMergeTableCompanion extends UpdateCompanion<ImportMergeRow> {
        id = Value(id),
        createdAt = Value(createdAt),
        updatedAt = Value(updatedAt),
-       batchId = Value(batchId),
        transactionId = Value(transactionId),
        former = Value(former),
        written = Value(written);
@@ -16676,7 +16679,7 @@ class ImportMergeTableCompanion extends UpdateCompanion<ImportMergeRow> {
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<DateTime?>? deletedAt,
-    Value<String>? batchId,
+    Value<String?>? batchId,
     Value<String>? transactionId,
     Value<String?>? previousId,
     Value<String>? former,
@@ -22292,6 +22295,507 @@ class SeriesRefusalTableCompanion extends UpdateCompanion<SeriesRefusalRow> {
   }
 }
 
+class $DeclinedTransferTableTable extends DeclinedTransferTable
+    with TableInfo<$DeclinedTransferTableTable, DeclinedTransferRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DeclinedTransferTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _householdIdMeta = const VerificationMeta(
+    'householdId',
+  );
+  @override
+  late final GeneratedColumn<String> householdId = GeneratedColumn<String>(
+    'household_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES household (id)',
+    ),
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    check: () => isIdentifier(id),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> createdAt =
+      GeneratedColumn<int>(
+        'created_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>(
+        $DeclinedTransferTableTable.$convertercreatedAt,
+      );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> updatedAt =
+      GeneratedColumn<int>(
+        'updated_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>(
+        $DeclinedTransferTableTable.$converterupdatedAt,
+      );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime?, int> deletedAt =
+      GeneratedColumn<int>(
+        'deleted_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>(
+        $DeclinedTransferTableTable.$converterdeletedAtn,
+      );
+  static const VerificationMeta _outgoingIdMeta = const VerificationMeta(
+    'outgoingId',
+  );
+  @override
+  late final GeneratedColumn<String> outgoingId = GeneratedColumn<String>(
+    'outgoing_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES "transaction" (id)',
+    ),
+  );
+  static const VerificationMeta _incomingIdMeta = const VerificationMeta(
+    'incomingId',
+  );
+  @override
+  late final GeneratedColumn<String> incomingId = GeneratedColumn<String>(
+    'incoming_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES "transaction" (id)',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    outgoingId,
+    incomingId,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'declined_transfer';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DeclinedTransferRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('household_id')) {
+      context.handle(
+        _householdIdMeta,
+        householdId.isAcceptableOrUnknown(
+          data['household_id']!,
+          _householdIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_householdIdMeta);
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('outgoing_id')) {
+      context.handle(
+        _outgoingIdMeta,
+        outgoingId.isAcceptableOrUnknown(data['outgoing_id']!, _outgoingIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_outgoingIdMeta);
+    }
+    if (data.containsKey('incoming_id')) {
+      context.handle(
+        _incomingIdMeta,
+        incomingId.isAcceptableOrUnknown(data['incoming_id']!, _incomingIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_incomingIdMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {outgoingId, incomingId},
+  ];
+  @override
+  DeclinedTransferRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DeclinedTransferRow(
+      householdId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}household_id'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: $DeclinedTransferTableTable.$convertercreatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}created_at'],
+        )!,
+      ),
+      updatedAt: $DeclinedTransferTableTable.$converterupdatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}updated_at'],
+        )!,
+      ),
+      deletedAt: $DeclinedTransferTableTable.$converterdeletedAtn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}deleted_at'],
+        ),
+      ),
+      outgoingId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}outgoing_id'],
+      )!,
+      incomingId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}incoming_id'],
+      )!,
+    );
+  }
+
+  @override
+  $DeclinedTransferTableTable createAlias(String alias) {
+    return $DeclinedTransferTableTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $convertercreatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterupdatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterdeletedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime?, int?> $converterdeletedAtn =
+      NullAwareTypeConverter.wrap($converterdeletedAt);
+  @override
+  bool get isStrict => true;
+}
+
+class DeclinedTransferRow extends DataClass
+    implements Insertable<DeclinedTransferRow> {
+  final String householdId;
+  final String id;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String outgoingId;
+  final String incomingId;
+  const DeclinedTransferRow({
+    required this.householdId,
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.outgoingId,
+    required this.incomingId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['household_id'] = Variable<String>(householdId);
+    map['id'] = Variable<String>(id);
+    {
+      map['created_at'] = Variable<int>(
+        $DeclinedTransferTableTable.$convertercreatedAt.toSql(createdAt),
+      );
+    }
+    {
+      map['updated_at'] = Variable<int>(
+        $DeclinedTransferTableTable.$converterupdatedAt.toSql(updatedAt),
+      );
+    }
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<int>(
+        $DeclinedTransferTableTable.$converterdeletedAtn.toSql(deletedAt),
+      );
+    }
+    map['outgoing_id'] = Variable<String>(outgoingId);
+    map['incoming_id'] = Variable<String>(incomingId);
+    return map;
+  }
+
+  DeclinedTransferTableCompanion toCompanion(bool nullToAbsent) {
+    return DeclinedTransferTableCompanion(
+      householdId: Value(householdId),
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      outgoingId: Value(outgoingId),
+      incomingId: Value(incomingId),
+    );
+  }
+
+  factory DeclinedTransferRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DeclinedTransferRow(
+      householdId: serializer.fromJson<String>(json['householdId']),
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      outgoingId: serializer.fromJson<String>(json['outgoingId']),
+      incomingId: serializer.fromJson<String>(json['incomingId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'householdId': serializer.toJson<String>(householdId),
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'outgoingId': serializer.toJson<String>(outgoingId),
+      'incomingId': serializer.toJson<String>(incomingId),
+    };
+  }
+
+  DeclinedTransferRow copyWith({
+    String? householdId,
+    String? id,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? outgoingId,
+    String? incomingId,
+  }) => DeclinedTransferRow(
+    householdId: householdId ?? this.householdId,
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    outgoingId: outgoingId ?? this.outgoingId,
+    incomingId: incomingId ?? this.incomingId,
+  );
+  DeclinedTransferRow copyWithCompanion(DeclinedTransferTableCompanion data) {
+    return DeclinedTransferRow(
+      householdId: data.householdId.present
+          ? data.householdId.value
+          : this.householdId,
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      outgoingId: data.outgoingId.present
+          ? data.outgoingId.value
+          : this.outgoingId,
+      incomingId: data.incomingId.present
+          ? data.incomingId.value
+          : this.incomingId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DeclinedTransferRow(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('outgoingId: $outgoingId, ')
+          ..write('incomingId: $incomingId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    outgoingId,
+    incomingId,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DeclinedTransferRow &&
+          other.householdId == this.householdId &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.outgoingId == this.outgoingId &&
+          other.incomingId == this.incomingId);
+}
+
+class DeclinedTransferTableCompanion
+    extends UpdateCompanion<DeclinedTransferRow> {
+  final Value<String> householdId;
+  final Value<String> id;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> outgoingId;
+  final Value<String> incomingId;
+  final Value<int> rowid;
+  const DeclinedTransferTableCompanion({
+    this.householdId = const Value.absent(),
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.outgoingId = const Value.absent(),
+    this.incomingId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  DeclinedTransferTableCompanion.insert({
+    required String householdId,
+    required String id,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String outgoingId,
+    required String incomingId,
+    this.rowid = const Value.absent(),
+  }) : householdId = Value(householdId),
+       id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       outgoingId = Value(outgoingId),
+       incomingId = Value(incomingId);
+  static Insertable<DeclinedTransferRow> custom({
+    Expression<String>? householdId,
+    Expression<String>? id,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? deletedAt,
+    Expression<String>? outgoingId,
+    Expression<String>? incomingId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (householdId != null) 'household_id': householdId,
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (outgoingId != null) 'outgoing_id': outgoingId,
+      if (incomingId != null) 'incoming_id': incomingId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  DeclinedTransferTableCompanion copyWith({
+    Value<String>? householdId,
+    Value<String>? id,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? outgoingId,
+    Value<String>? incomingId,
+    Value<int>? rowid,
+  }) {
+    return DeclinedTransferTableCompanion(
+      householdId: householdId ?? this.householdId,
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      outgoingId: outgoingId ?? this.outgoingId,
+      incomingId: incomingId ?? this.incomingId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (householdId.present) {
+      map['household_id'] = Variable<String>(householdId.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(
+        $DeclinedTransferTableTable.$convertercreatedAt.toSql(createdAt.value),
+      );
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(
+        $DeclinedTransferTableTable.$converterupdatedAt.toSql(updatedAt.value),
+      );
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(
+        $DeclinedTransferTableTable.$converterdeletedAtn.toSql(deletedAt.value),
+      );
+    }
+    if (outgoingId.present) {
+      map['outgoing_id'] = Variable<String>(outgoingId.value);
+    }
+    if (incomingId.present) {
+      map['incoming_id'] = Variable<String>(incomingId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DeclinedTransferTableCompanion(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('outgoingId: $outgoingId, ')
+          ..write('incomingId: $incomingId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$StoreDatabase extends GeneratedDatabase {
   _$StoreDatabase(QueryExecutor e) : super(e);
   late final $CurrencyTableTable currencyTable = $CurrencyTableTable(this);
@@ -22348,6 +22852,8 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
   );
   late final $SeriesRefusalTableTable seriesRefusalTable =
       $SeriesRefusalTableTable(this);
+  late final $DeclinedTransferTableTable declinedTransferTable =
+      $DeclinedTransferTableTable(this);
   late final Index accountOrder = Index(
     'account_order',
     'CREATE INDEX account_order ON account (household_id, archived_at, sort_order)',
@@ -22462,6 +22968,7 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
     seriesTermsTable,
     occurrenceTable,
     seriesRefusalTable,
+    declinedTransferTable,
     accountOrder,
     payeeAliasPattern,
     transactionAccountDate,

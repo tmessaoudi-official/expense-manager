@@ -93,8 +93,27 @@ List<KnownEntry> _imported(List<StatementLine> lines) => [
     ),
 ];
 
+/// The pairs that may be one transfer. "out" is not one with any of [no].
+List<String> _propose(List<KnownEntry> known, [List<String> no = const []]) => [
+  for (final (:outgoing, :incoming) in proposeTransfers(
+    known,
+    declined: {for (final id in no) ('out', id)},
+  ))
+    '${outgoing.id} ${incoming.id}',
+];
+
 void main() {
   group('ENG-006 vectors', () {
+    test('eng_006_v_7', () {
+      final out = _entry('out', '03-03', -20000);
+      final came = _entry('in', '03-04', 20000, account: 'savings');
+      expect(_propose([out, came]), ['out in']);
+      expect(_propose([out, came], ['in']), isEmpty);
+      // A third row that fits one of them is.
+      final third = _entry('third', '03-06', 20000, account: 'cash');
+      expect(_propose([out, came, third], ['in']), ['out third']);
+    });
+
     test('1: a typed purchase is completed by its line', () {
       expect(
         _judge(
@@ -687,6 +706,83 @@ void main() {
       expect(_judge([_line('03-10', 5000, label)], []), ['new']);
     }
     expect(_judge([_line('03-10', -5000, 'CB DABOUL')], []), ['new']);
+  });
+
+  group('of two entries that are there, one transfer', () {
+    KnownEntry out(String day, {String id = 'out', int minor = -20000}) =>
+        _entry(id, day, minor);
+    KnownEntry came(String day, {String id = 'in', int minor = 20000}) =>
+        _entry(id, day, minor, account: 'savings');
+
+    test('is of two accounts and of the same money, 3 days apart', () {
+      expect(_propose([out('03-04'), came('03-01')]), ['out in']);
+      expect(_propose([came('03-07'), out('03-04')]), ['out in']);
+      expect(_propose([out('03-04'), came('03-08')]), isEmpty);
+      expect(_propose([out('03-05'), came('03-01')]), isEmpty);
+      expect(_propose([out('03-04'), came('03-04', minor: 20001)]), isEmpty);
+      expect(_propose([out('03-04'), came('03-04', minor: -20000)]), isEmpty);
+      expect(_propose([out('03-04'), _entry('in', '03-04', 20000)]), isEmpty);
+      expect(
+        _propose([
+          out('03-04'),
+          KnownEntry(
+            id: 'in',
+            accountId: 'savings',
+            day: Day.parse('2026-03-04'),
+            amount: Money(20000, _tnd),
+          ),
+        ]),
+        isEmpty,
+      );
+    });
+
+    test('is of two that lose nothing by it, and are there', () {
+      for (final entry in [
+        _entry('in', '03-04', 20000, account: 'savings', isAlone: false),
+        _entry('in', '03-04', 20000, account: 'savings', isDeleted: true),
+      ]) {
+        expect(_propose([out('03-04'), entry]), isEmpty);
+      }
+      expect(
+        _propose([
+          _entry('out', '03-04', -20000, isAlone: false),
+          came('03-04'),
+        ]),
+        isEmpty,
+      );
+    });
+
+    test('takes the nearest, and each entry once', () {
+      expect(
+        _propose([
+          out('03-04'),
+          came('03-01', id: 'far'),
+          came('03-05', id: 'near'),
+        ]),
+        ['out near'],
+      );
+      expect(
+        _propose([
+          out('03-01', id: 'first'),
+          out('03-02', id: 'second'),
+          came('03-02', id: 'a'),
+          came('03-04', id: 'b'),
+        ]),
+        // The newest first.
+        ['second a', 'first b'],
+      );
+    });
+
+    test('says the same whatever the order they come in', () {
+      final known = [
+        out('03-04', id: 'o1'),
+        out('03-04', id: 'o2'),
+        came('03-04', id: 'i1'),
+        came('03-04', id: 'i2'),
+      ];
+      expect(_propose(known), _propose(known.reversed.toList()));
+      expect(_propose(known), hasLength(2));
+    });
   });
 
   test('ENG-005 rule 1: the text of a bank without what changes', () {

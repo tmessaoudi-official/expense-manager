@@ -1,0 +1,237 @@
+import 'dart:convert';
+
+import 'package:drift/drift.dart';
+import 'package:engines/engines.dart';
+import 'package:store/src/change.dart';
+import 'package:store/src/database.dart';
+import 'package:store/src/repositories/entry_repository.dart';
+import 'package:store/src/repositories/search.dart';
+import 'package:store/src/repositories/settling.dart';
+import 'package:store/src/whole_json.dart';
+
+/// Whether the row `t` has something that a transfer can not hold: a fee, a
+/// repayment, a count of the cash that wrote it, a date of a series that the
+/// user gave it (`ENG-006` rule 8).
+const holdsMore =
+    '(t.id IN (SELECT fee_of_id FROM "transaction" '
+    'WHERE fee_of_id IS NOT NULL AND deleted_at IS NULL) OR '
+    'EXISTS (SELECT 1 FROM "transaction" o '
+    'WHERE o.id = t.repays_transaction_id AND o.deleted_at IS NULL) OR '
+    't.id IN (SELECT repays_transaction_id FROM "transaction" '
+    'WHERE repays_transaction_id IS NOT NULL AND deleted_at IS NULL) OR '
+    't.id IN (SELECT adjustment_transaction_id FROM cash_count '
+    'WHERE adjustment_transaction_id IS NOT NULL) OR '
+    't.id IN (SELECT m.matched_transaction_id FROM occurrence m '
+    'JOIN series s ON s.id = m.series_id AND s.deleted_at IS NULL '
+    'WHERE m.matched_transaction_id IS NOT NULL AND m.deleted_at IS NULL))';
+
+const _peer = 'transfer_peer_id';
+
+/// The words of each of two entries, when joining them made both have those of
+/// both.
+const keptNote = 'note';
+const keptTags = 'tags';
+
+/// The row that [merge] made the other side of its row. Null when it completed
+/// the row, and joined nothing.
+String? peerJoinedBy(ImportMergeRow merge) =>
+    readWholeJson(merge.written)[_peer] as String?;
+
+/// Two rows of the ledger made one transfer, and two again. Each keeps its row
+/// and what its bank said of it. A transfer has no parts: they are hidden, and
+/// remembered.
+extension JoinedRows on StoreDatabase {
+  Future<void> insertMerge(
+    String id, {
+    required Map<String, Object?> former,
+    required Map<String, Object?> written,
+    required Change change,
+    String? batch,
+    String? previousId,
+  }) async {
+    await into(importMergeTable).insert(
+      ImportMergeRow(
+        id: change.newId(),
+        householdId: await household(),
+        createdAt: change.at,
+        updatedAt: change.at,
+        batchId: batch,
+        transactionId: id,
+        previousId: previousId,
+        former: jsonEncode(former),
+        written: jsonEncode(written),
+      ),
+    );
+  }
+
+  /// What was changed in the row [id], by imports and by joining it.
+  Future<List<ImportMergeRow>> mergesOf(String id) =>
+      (select(importMergeTable)..where(
+            (row) => row.transactionId.equals(id) & row.deletedAt.isNull(),
+          ))
+          .get();
+
+  /// The parts of the row [id].
+  Future<List<Map<String, Object?>>> partsOf(String id) async {
+    final parts = await customSelect(
+      'SELECT id, amount_minor AS amount, original_amount_minor AS original '
+      'FROM transaction_split WHERE transaction_id = ? '
+      'AND deleted_at IS NULL ORDER BY id',
+      variables: [Variable(id)],
+    ).get();
+    return [for (final part in parts) part.data];
+  }
+
+  /// [former] and [written] are what else was changed in the two, by row.
+  Future<void> joinRows(
+    String id,
+    String peerId, {
+    required Change change,
+    String? batch,
+    Map<String, Map<String, Object?>> former = const {},
+    Map<String, Object?> written = const {},
+  }) async {
+    for (final (row, other) in [(id, peerId), (peerId, id)]) {
+      await insertMerge(
+        row,
+        batch: batch,
+        former: {_peer: null, 'splits': await partsOf(row), ...?former[row]},
+        written: {_peer: other, 'splits': const <Object?>[], ...written},
+        change: change,
+      );
+      await putPartsAside(row, change);
+      await setPeer(row, other, change);
+    }
+  }
+
+  Future<void> putPartsAside(String id, Change change) =>
+      (update(transactionSplitTable)..where(
+            (part) => part.transactionId.equals(id) & part.deletedAt.isNull(),
+          ))
+          .write(
+            TransactionSplitTableCompanion(
+              deletedAt: Value(change.at),
+              updatedAt: Value(change.at),
+            ),
+          );
+
+  Future<void> setPeer(String id, String? peer, Change change) =>
+      (update(transactionTable)..where((row) => row.id.equals(id))).write(
+        TransactionTableCompanion(
+          transferPeerId: Value(peer),
+          updatedAt: Value(change.at),
+        ),
+      );
+
+  /// Each of [sides], both rows of each transfer, is a payment again.
+  Future<void> partRows(Set<String> sides, Change change) async {
+    for (final side in sides) {
+      final merge = (await mergesOf(side))
+          .singleWhere((merge) => peerJoinedBy(merge) != null);
+      for (final part
+          in readWholeJson(merge.former)['splits']! as List<Object?>) {
+        final {'id': id!} = part! as Map<String, Object?>;
+        await (update(
+          transactionSplitTable,
+        )..where((row) => row.id.equals(id as String))).write(
+          TransactionSplitTableCompanion(
+            deletedAt: const Value(null),
+            updatedAt: Value(change.at),
+          ),
+        );
+      }
+      final row = await (select(
+        transactionTable,
+      )..where((row) => row.id.equals(side))).getSingle();
+      // The user may have corrected the transfer since.
+      await rescaleSplits(
+        side,
+        Money(row.amountMinor, Currency.of(row.currency)),
+        change: change,
+        original: null,
+      );
+      await setPeer(side, null, change);
+      await _giveBackWords(merge, change);
+      // Those deleted with the row too: they must not come back with it.
+      await (update(
+        conversionTable,
+      )..where((row) => row.legOutId.equals(side))).write(
+        ConversionTableCompanion(
+          deletedAt: Value(change.at),
+          updatedAt: Value(change.at),
+        ),
+      );
+      await (update(
+        importMergeTable,
+      )..where((row) => row.id.equals(merge.id))).write(
+        ImportMergeTableCompanion(
+          deletedAt: Value(change.at),
+          updatedAt: Value(change.at),
+        ),
+      );
+    }
+  }
+
+  /// Its own note and tags, unless the user changed those of the transfer.
+  Future<void> _giveBackWords(ImportMergeRow merge, Change change) async {
+    final (former, written) = (
+      readWholeJson(merge.former),
+      readWholeJson(merge.written),
+    );
+    if (!former.containsKey(keptNote)) return;
+    final now = await wordsOf(merge.transactionId);
+    final isAsJoined =
+        now.note == written[keptNote] &&
+        jsonEncode([...now.tags]..sort()) ==
+            jsonEncode(_texts(written[keptTags])..sort());
+    if (!isAsJoined) return;
+    await writeWords(
+      merge.transactionId,
+      former[keptNote] as String?,
+      _texts(former[keptTags]).toSet(),
+      change,
+    );
+  }
+
+  static List<String> _texts(Object? list) => [
+    for (final text in list! as List<Object?>) text! as String,
+  ];
+
+  /// The note and the tags of the row [id], deleted or not.
+  Future<({String? note, Set<String> tags})> wordsOf(String id) async {
+    final row = await (select(
+      transactionTable,
+    )..where((row) => row.id.equals(id))).getSingle();
+    final tags = await customSelect(
+      'SELECT g.name FROM transaction_tag l JOIN tag g ON g.id = l.tag_id '
+      'WHERE l.transaction_id = ? AND l.deleted_at IS NULL',
+      variables: [Variable(id)],
+    ).get();
+    return (
+      note: row.note,
+      tags: {for (final tag in tags) tag.read<String>('name')},
+    );
+  }
+
+  /// Gives the row [id] this note and these tags, and nothing else.
+  Future<void> writeWords(
+    String id,
+    String? note,
+    Set<String> tags,
+    Change change,
+  ) async {
+    final row = await (select(
+      transactionTable,
+    )..where((row) => row.id.equals(id))).getSingle();
+    await (update(transactionTable)..where((row) => row.id.equals(id))).write(
+      TransactionTableCompanion(
+        note: Value(note),
+        searchText: Value(
+          searchTextOf(note: note, rawText: row.descriptionRaw),
+        ),
+        updatedAt: Value(change.at),
+      ),
+    );
+    await EntryRepository(this).writeTags(id, tags, change);
+  }
+}

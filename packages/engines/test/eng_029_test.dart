@@ -529,6 +529,24 @@ void main() {
     expect(kept.figure, figure());
   });
 
+  test('a part that is worth nothing goes the way of its entry', () {
+    // A few coins of another currency are less than a cent.
+    for (final (minor, side) in [
+      (-665, MonthSide.moneyOut),
+      (665, MonthSide.moneyIn),
+    ]) {
+      final result = _of([
+        _entry(minor, id: 'one', parts: [(minor, null), (0, null)]),
+        _entry(-100, id: 'out', kind: CategoryKind.expense),
+        _entry(100, id: 'in', kind: CategoryKind.income),
+      ]);
+      expect(_ids(result, side), contains('one'));
+      for (final other in [MonthSide.moneyOut, MonthSide.moneyIn]) {
+        if (other != side) expect(_ids(result, other), isNot(contains('one')));
+      }
+    }
+  });
+
   test('a bar is a share of the longest, and never lost', () {
     expect(barOf(_e(50), _e(100), steps: 200), 100);
     expect(barOf(_e(100), _e(100), steps: 200), 200);

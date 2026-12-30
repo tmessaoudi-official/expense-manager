@@ -304,7 +304,7 @@ has exactly one. Budgets and reports read splits, never transactions.*
 | `memo` | TEXT | yes | |
 | `category_source` | TEXT | no | `user`, `rule`, `payee_default`, `learned`, `words`, `starter`, `imported`, `none`. `words` and `starter` come from `ENG-026`; `imported` is a category the user had already chosen in the app they came from |
 | `confidence_bp` | INTEGER | yes | 0 to 10000 when the category was set automatically |
-| `confirmed_at` | INTEGER | yes | When the user chose the category, or confirmed the one the app found. Set at import for `imported`, which counts as confirmed. A row of before 2026-12-30 may lack it for a choice: its `created_at` stands in |
+| `confirmed_at` | INTEGER | yes | When the user chose the category of this split, or confirmed the one the app found. Empty for `payee_default` and `rule`, which were chosen for all. Set at import for `imported`, which counts as confirmed. A row of before 2026-12-30 may lack it for a choice: its `created_at` stands in |
 | `sort_order` | INTEGER | no | |
 | `proposed_category_id` | TEXT | yes | References `Category.id`. What the app applied by itself, kept when the user corrects it, to know how often it was right (`RUL-004`) |
 | `evidence` | TEXT | yes | JSON list of the words that pointed to the category, for "why this category?". Not worked out again: the words may point elsewhere since |
@@ -489,15 +489,15 @@ accounts and categories it created when nothing else uses them.*
 
 ### Entity: ImportMerge
 
-*Phase: MVP-1 · Synced: yes · What an import changed in a transaction that was there, so that undoing the import can
-put it back (`ENG-015` rule 5).*
+*Phase: MVP-1 · Synced: yes · What an import, or the user who made two entries one transfer, changed in a transaction
+that was there, so that it can be put back (`ENG-015` rule 5, `ENG-006` rule 8).*
 
 | Column | Type | Null | Notes |
 |---|---|---|---|
-| `batch_id` | TEXT | no | References `ImportBatch.id` |
+| `batch_id` | TEXT | yes | References `ImportBatch.id`. Null for two entries that the user made one transfer (`ENG-006` rule 8) |
 | `transaction_id` | TEXT | no | References `Transaction.id` |
 | `previous_id` | TEXT | yes | References `ImportMerge.id`: the import that completed the same transaction before this one |
-| `former` | TEXT | no | JSON: before the import, each column of `Transaction` that a merge may change (`ENG-006` rules 5 and 6), and the amounts of its splits. Or, for each of two rows made one transfer (`ENG-006` rule 8), `transfer_peer_id` and the splits put aside |
+| `former` | TEXT | no | JSON: before the import, each column of `Transaction` that a merge may change (`ENG-006` rules 5 and 6), and the amounts of its splits. Or, for each of two rows made one transfer (`ENG-006` rule 8), `transfer_peer_id`, the splits put aside, and, when the user joined them, the note and the tags |
 | `written` | TEXT | no | JSON: the same, as the import left them |
 
 Indexes: `(batch_id)`, `(transaction_id)`, `(previous_id)`.

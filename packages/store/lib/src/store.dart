@@ -19,6 +19,7 @@ import 'package:store/src/repositories/repayment_repository.dart';
 import 'package:store/src/repositories/series_repository.dart';
 import 'package:store/src/repositories/setting_repository.dart';
 import 'package:store/src/repositories/tag_repository.dart';
+import 'package:store/src/repositories/transfer_repository.dart';
 
 /// The open ledger. Everything the app reads or writes goes through one of
 /// these; nothing else of the database leaves this package.
@@ -37,6 +38,7 @@ final class Store {
   late final TagRepository tags = TagRepository(_db);
   late final EntryRepository entries = EntryRepository(_db);
   late final RepaymentRepository repayments = RepaymentRepository(_db);
+  late final TransferRepository transfers = TransferRepository(_db);
   late final MonthRepository months = MonthRepository(_db);
   late final BudgetRepository budgets = BudgetRepository(_db);
   late final ImportRepository imports = ImportRepository(_db);

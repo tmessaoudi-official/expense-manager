@@ -44,17 +44,18 @@ part 'database.g.dart';
     SeriesTermsTable,
     OccurrenceTable,
     SeriesRefusalTable,
+    DeclinedTransferTable,
   ],
 )
 class StoreDatabase extends _$StoreDatabase {
   new(super.e);
 
   /// The same number, for whoever needs it before a database is open.
-  static const newestVersion = 9;
+  static const newestVersion = 10;
 
   /// Raised with every change of a table; `tool/check_store.dart` holds that.
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   /// What brings version `n` to version `n + 1`, by `n`.
   ///
@@ -335,6 +336,50 @@ class StoreDatabase extends _$StoreDatabase {
         await customStatement(
           'ALTER TABLE "$table" ADD COLUMN "income_series_id" TEXT NULL '
           'REFERENCES series (id)',
+        );
+      }
+    },
+    9: (_) async {
+      await customStatement(
+        'CREATE TABLE "declined_transfer" ("household_id" TEXT NOT NULL '
+        'REFERENCES household (id), "id" TEXT NOT NULL '
+        'CHECK(LENGTH("id") = 36 AND "id" = LOWER("id")), "created_at" '
+        'INTEGER NOT NULL, "updated_at" INTEGER NOT NULL, "deleted_at" '
+        'INTEGER NULL, "outgoing_id" TEXT NOT NULL REFERENCES "transaction" '
+        '(id), "incoming_id" TEXT NOT NULL REFERENCES "transaction" (id), '
+        'PRIMARY KEY ("id"), UNIQUE ("outgoing_id", "incoming_id")) STRICT',
+      );
+      // The user can make a transfer of two entries: no import did.
+      await customStatement(
+        'CREATE TABLE "import_merge_of_ten" ("household_id" TEXT NOT NULL '
+        'REFERENCES household (id), "id" TEXT NOT NULL '
+        'CHECK(LENGTH("id") = 36 AND "id" = LOWER("id")), "created_at" '
+        'INTEGER NOT NULL, "updated_at" INTEGER NOT NULL, "deleted_at" '
+        'INTEGER NULL, "batch_id" TEXT NULL REFERENCES '
+        'import_batch (id), "transaction_id" TEXT NOT NULL REFERENCES '
+        '"transaction" (id), "previous_id" TEXT NULL REFERENCES '
+        'import_merge (id), "former" TEXT NOT NULL, "written" TEXT NOT '
+        'NULL, PRIMARY KEY ("id")) STRICT',
+      );
+      await customStatement(
+        'INSERT INTO "import_merge_of_ten" SELECT * FROM "import_merge" '
+        'ORDER BY rowid',
+      );
+      await customStatement('DROP TABLE "import_merge"');
+      await customStatement(
+        'ALTER TABLE "import_merge_of_ten" RENAME TO "import_merge"',
+      );
+      for (final (name, column, only) in const [
+        ('import_merge_batch', 'batch_id', ''),
+        ('import_merge_transaction', 'transaction_id', ''),
+        (
+          'import_merge_previous',
+          'previous_id',
+          ' WHERE previous_id IS NOT NULL',
+        ),
+      ]) {
+        await customStatement(
+          'CREATE INDEX $name ON import_merge ($column)$only',
         );
       }
     },

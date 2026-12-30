@@ -658,6 +658,29 @@ void main() {
       expect(await _hits('ZORGLUB'), {'groceries': 1});
     });
 
+    test('the usual category of a payee teaches nothing', () async {
+      Future<String> usual({String? id}) => _typed(
+        'Zorglub',
+        null,
+        id: id,
+        splits: [
+          Split(
+            amount: _money(-1000),
+            categoryId: _id('groceries'),
+            source: CategorySource.payeeDefault,
+          ),
+        ],
+      );
+      final id = await usual();
+      expect(await _hits('ZORGLUB'), isEmpty);
+      await usual(id: id);
+      expect(await _hits('ZORGLUB'), isEmpty);
+      await _typed('Zorglub', 'groceries', id: id);
+      expect(await _hits('ZORGLUB'), {'groceries': 1});
+      await usual(id: id);
+      expect(await _hits('ZORGLUB'), isEmpty);
+    });
+
     test('what is said again of an old one teaches', () async {
       final typed = await _typed('Monoprix', 'groceries');
       final same = await _typed('Picard', 'groceries');
