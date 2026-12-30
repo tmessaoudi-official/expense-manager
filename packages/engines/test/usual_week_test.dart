@@ -236,6 +236,20 @@ void main() {
           parts: [part(0, 'food')],
           isKnown: false,
         ),
+        // Bought before these days: only what came back of it is known here.
+        MonthEntry(
+          id: 'before',
+          day: today.addDays(-90),
+          currency: eur,
+          parts: const [],
+          repaid: (
+            sum: CameBack.of(euros(5000), [
+              (value: Converted(euros(2000), null), isEstimated: false),
+            ]),
+            last: (day: today, id: 'back'),
+            withoutRate: const [],
+          ),
+        ),
       ];
       List<(String, int)> free(Set<String?> without) => [
         for (final one in variableOf(

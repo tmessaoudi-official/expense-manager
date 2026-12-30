@@ -32,5 +32,6 @@ export 'src/repositories/series_repository.dart';
 export 'src/repositories/setting_repository.dart';
 export 'src/repositories/tag_repository.dart';
 export 'src/repositories/transfer_repository.dart';
+export 'src/repositories/year_repository.dart';
 export 'src/store.dart' show Store;
 export 'src/whole_json.dart' show readWholeJson;

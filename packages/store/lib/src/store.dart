@@ -22,6 +22,7 @@ import 'package:store/src/repositories/series_repository.dart';
 import 'package:store/src/repositories/setting_repository.dart';
 import 'package:store/src/repositories/tag_repository.dart';
 import 'package:store/src/repositories/transfer_repository.dart';
+import 'package:store/src/repositories/year_repository.dart';
 
 /// The open ledger. Everything the app reads or writes goes through one of
 /// these; nothing else of the database leaves this package.
@@ -50,6 +51,7 @@ final class Store {
   late final SeriesRepository series = SeriesRepository(_db);
   late final ReminderRepository reminders = ReminderRepository(_db);
   late final ForesightRepository foresight = ForesightRepository(_db);
+  late final YearRepository year = YearRepository(_db);
   late final HealthRepository health = HealthRepository(_db);
   late final BackupRepository backup = BackupRepository(_db);
 
