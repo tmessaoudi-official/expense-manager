@@ -4975,7 +4975,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get gapRest => 'Choose the account for the rest';
 
   @override
-  String get accountOnlyAt => 'This money can only be used at';
+  String get accountOnlyAt => 'Only at';
 
   @override
   String get accountOnlyAtHint => 'For instance, Amazon';

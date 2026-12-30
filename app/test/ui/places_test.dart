@@ -46,7 +46,7 @@ void main() {
     expect(find.text('Dernier jour pour utiliser ce solde'), findsNothing);
     await tapAndSettle(tester, tile('Ce compte a des limites'));
     await tester.enterText(
-      find.widgetWithText(TextField, 'Cet argent ne s’utilise que chez'),
+      find.widgetWithText(TextField, 'Seulement chez'),
       ' Amazon ',
     );
     await tester.pumpAndSettle();
