@@ -271,7 +271,7 @@ Each guardrail has a test that runs in the build. The tests live in the work pac
 - **Basis:** pocket
 - **Data:** `Occurrence`
 - **Trigger:** At least one occurrence due in the next 7 days, today included. What comes in, or moves between two
-  accounts, is left out. An amount charged in another currency stands beside the others, never added.
+  accounts, is left out, and so is an amount that is to be checked: it has its own card. An amount charged in another currency stands beside the others, never added.
 - **Text:** "{count} payments this week, {total} in all. Next: {next_name} on {next_date}." One line per pocket.
 - **Min data:** One upcoming occurrence.
 - **Cold start:** "Nothing due this week."

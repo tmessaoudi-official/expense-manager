@@ -6,6 +6,7 @@ import 'package:expense_manager/ledger/series.dart';
 import 'package:expense_manager/ledger/to_check.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/amounts_scope.dart';
+import 'package:expense_manager/ui/entry/counted.dart';
 import 'package:expense_manager/ui/entry/entry_list.dart';
 import 'package:expense_manager/ui/entry/entry_screen.dart';
 import 'package:expense_manager/ui/entry/pickers.dart';
@@ -77,17 +78,45 @@ Future<void> keepUsual(BuildContext context, WidgetRef ref, Followed of) =>
 /// The usual amount of a date that is asked about is the real one, on its own
 /// day (`ENG-035` rule 5).
 Future<void> sayRight(BuildContext context, WidgetRef ref, Coming coming) =>
-    changeSeries(
+    _pay(context, ref, coming, on: coming.date.day);
+
+/// Writes what was paid [on] a day. When a count of the cash may hold it
+/// already, that is asked first: a question that is closed writes nothing.
+Future<void> _pay(
+  BuildContext context,
+  WidgetRef ref,
+  Coming coming, {
+  required Day on,
+}) async {
+  final (id, day) = (coming.of.id, coming.date.day);
+  final (store, newChange) = (
+    ref.read(storeProvider),
+    ref.read(changeProvider),
+  );
+  final today = ref.read(todayProvider);
+  List<ExplainedCount>? explained;
+  final isAsked = await tryToSave(context, () async {
+    final held = await store.series.explainedBy(
+      id,
+      day,
+      on: on,
+      change: newChange(),
+    );
+    if (context.mounted) {
+      explained = await askWhichCounted(context, held, today: today);
+    }
+  });
+  if (!isAsked || !context.mounted) return;
+  if (explained case final counts?) {
+    await changeSeries(
       context,
       ref,
       done: context.settleName(coming.of),
-      change: (series, change) => series.pay(
-        coming.of.id,
-        coming.date.day,
-        on: coming.date.day,
-        change: change,
-      ),
+      change: (series, change) =>
+          series.pay(id, day, on: on, change: change, explained: counts),
     );
+  }
+}
 
 /// Nothing came, or nothing was paid: it is asked again tomorrow.
 Future<void> askTomorrow(BuildContext context, WidgetRef ref, Coming coming) =>
@@ -125,7 +154,6 @@ Future<void> payDate(BuildContext context, WidgetRef ref, Coming coming) async {
       isForm: true,
     );
   }
-  final done = context.settleName(of);
   final Day? on;
   if (date.day >= today) {
     on = today;
@@ -140,13 +168,7 @@ Future<void> payDate(BuildContext context, WidgetRef ref, Coming coming) async {
     );
   }
   if (on == null || !context.mounted) return;
-  await changeSeries(
-    context,
-    ref,
-    done: done,
-    change: (series, change) =>
-        series.pay(of.id, date.day, on: on!, change: change),
-  );
+  await _pay(context, ref, coming, on: on);
 }
 
 EntryForm _formOf(

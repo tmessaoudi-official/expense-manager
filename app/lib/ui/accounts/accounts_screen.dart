@@ -147,7 +147,14 @@ class _List extends ConsumerWidget {
                     ],
                   ),
                   if (pocket.apart case final apart?)
-                    Text(texts.pocketApart(context.money(apart))),
+                    Text(
+                      [
+                        texts.pocketApart(context.money(apart)),
+                        if (asked.apart(pocket.currency, open) case final some
+                            when some.isNotEmpty)
+                          texts.toCheckCount(some.length),
+                      ].join(' · '),
+                    ),
                 ],
               ),
             ),
@@ -259,7 +266,14 @@ class _Combined extends StatelessWidget {
                 ),
               ),
             if (used.isNotEmpty && apart.leftOut < others.length)
-              Text(texts.pocketApart(context.money(apart.total))),
+              Text(
+                [
+                  texts.pocketApart(context.money(apart.total)),
+                  if (others.expand((one) => asked.on(one.account.id))
+                      case final some when some.isNotEmpty)
+                    texts.toCheckCount(some.length),
+                ].join(' · '),
+              ),
             if (leftOut > 0) Text(texts.combinedLeftOut(leftOut)),
             if (counted.expand((one) => asked.on(one.account.id))
                 case final some when some.isNotEmpty)

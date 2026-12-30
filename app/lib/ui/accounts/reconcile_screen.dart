@@ -1,6 +1,7 @@
 import 'package:engines/engines.dart';
 import 'package:expense_manager/l10n/app_localizations.dart';
 import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/ledger/to_check.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/entry/entry_list.dart';
@@ -111,6 +112,7 @@ class _ReconcileScreenState extends ConsumerState<ReconcileScreen>
         body: open?.hasError ?? false ? Message(sentence: texts.notRead) : null,
       );
     }
+    final toCheck = ref.watch(askedProvider).on(widget.accountId).length;
     bool isOn(Open one) => !one.isWaiting && !_without.contains(one.line.id);
     final on = [
       for (final one in lines.lines)
@@ -203,6 +205,11 @@ class _ReconcileScreenState extends ConsumerState<ReconcileScreen>
                                 style: Theme.of(context).textTheme.titleMedium,
                               ),
                             ),
+                          ),
+                        if (toCheck > 0 && !(gap?.isZero ?? false))
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                            child: Text(texts.toCheckWithout(toCheck)),
                           ),
                         if (gap != null &&
                             !gap.isZero &&

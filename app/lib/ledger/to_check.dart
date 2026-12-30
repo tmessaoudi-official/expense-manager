@@ -1,4 +1,5 @@
 import 'package:engines/engines.dart';
+import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/series.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:store/store.dart';
@@ -31,6 +32,15 @@ extension AskedAmounts on List<Asked> {
     for (final held in accounts)
       if (held.balance.currency.code == pocket.code) ...on(held.account.id),
   ];
+
+  /// Those of the accounts of which the money is told apart (`ENG-001`).
+  List<Asked> apart(Currency pocket, Iterable<AccountBalance> accounts) {
+    final total = {for (final held in inTotal(accounts)) held.account.id};
+    return of(
+      pocket,
+      accounts.where((held) => !total.contains(held.account.id)),
+    );
+  }
 
   /// The usual amounts that count in the balance of that account until the
   /// user answers. They are no entries.

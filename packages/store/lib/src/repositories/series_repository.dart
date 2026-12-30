@@ -6,6 +6,7 @@ import 'package:engines/engines.dart'
 import 'package:store/src/change.dart';
 import 'package:store/src/database.dart';
 import 'package:store/src/repositories/budget_repository.dart';
+import 'package:store/src/repositories/count_repository.dart';
 import 'package:store/src/repositories/entry_repository.dart';
 import 'package:store/src/repositories/moved.dart';
 import 'package:store/src/tables/series.dart';
@@ -278,7 +279,13 @@ typedef _Rows = Map<String, _Kept<Table, DataClass>>;
 
 /// What a change replaced: [SeriesRepository.undo] puts it back.
 final class SeriesUndo {
-  const new _(this._before, this._after, {required this.at, this.entryId});
+  const new _(
+    this._before,
+    this._after, {
+    required this.at,
+    this.entryId,
+    this._explained = const [],
+  });
 
   final _Rows _before;
   final _Rows _after;
@@ -286,6 +293,9 @@ final class SeriesUndo {
 
   /// The entry that the change wrote.
   final String? entryId;
+
+  /// The counts that held that entry already.
+  final List<ExplainedCount> _explained;
 }
 
 /// What comes back (`OBL-001`): bills, subscriptions, income and transfers.
@@ -425,6 +435,7 @@ final class SeriesRepository {
                     isSure: row.isIncomeGuaranteed,
                     free: free,
                     provenOn: (id) => proven[id],
+                    categoryId: row.categoryId,
                   ),
             // What was typed wrong a moment ago is put right everywhere.
             keepsPast:
@@ -540,12 +551,17 @@ final class SeriesRepository {
   /// Every payment that could settle a date, in the order they were made:
   /// those of the payees and of the ways between accounts that a series has,
   /// and those that the user named. The incomes that an income to check may be
-  /// are among them, whoever paid.
+  /// are among them, whoever paid, and the ones of the category of a bill to
+  /// check, whoever was paid.
   Future<List<Settlement>> payments() async {
     // Money that comes back for a purchase.
     final paysBack =
         'EXISTS (SELECT 1 FROM "transaction" o '
         'WHERE o.id = b.repays_transaction_id AND ${isOutgoing('o')})';
+    // What a count of the cash could not explain is no entry of anybody.
+    const isGap =
+        'EXISTS (SELECT 1 FROM cash_count k '
+        'WHERE k.adjustment_transaction_id = b.id AND k.deleted_at IS NULL)';
     final rows = await _db
         .customSelect(
           'WITH agreed AS (SELECT t.payee_id, t.account_id, t.to_account_id '
@@ -557,7 +573,10 @@ final class SeriesRepository {
           't.original_currency, t.is_history, '
           "t.fx_status = 'unconverted' AS is_waiting, t.payee_id, "
           'p.account_id AS to_id, p.amount_minor AS arrived, '
-          'p.currency AS arrived_currency '
+          'p.currency AS arrived_currency, '
+          '(SELECT CASE count(*) WHEN 1 THEN max(c.category_id) END '
+          'FROM transaction_split c WHERE c.transaction_id = t.id '
+          'AND c.deleted_at IS NULL) AS category '
           'FROM "transaction" t '
           'LEFT JOIN "transaction" p ON p.id = t.transfer_peer_id '
           'WHERE t.deleted_at IS NULL AND t.id IN ( '
@@ -577,7 +596,16 @@ final class SeriesRepository {
           'JOIN "transaction" b ON b.account_id = a.account_id '
           "WHERE s.deleted_at IS NULL AND s.kind = 'income' "
           'AND b.date >= date(s.asked_from, ?1) AND ${isIncoming('b')} '
-          'AND NOT $paysBack '
+          'AND NOT $paysBack AND NOT $isGap '
+          'UNION ALL SELECT b.id FROM series s '
+          'JOIN series_terms a ON a.series_id = s.id '
+          'AND a.deleted_at IS NULL AND a.is_amount_variable '
+          'JOIN "transaction" b ON b.account_id = a.account_id '
+          'JOIN transaction_split c ON c.transaction_id = b.id '
+          'AND c.category_id = s.category_id AND c.deleted_at IS NULL '
+          "WHERE s.deleted_at IS NULL AND s.kind IN ('bill', 'subscription') "
+          'AND b.date >= date(s.asked_from, ?1) AND ${isOutgoing('b')} '
+          'AND NOT $isGap '
           'UNION ALL SELECT b.id FROM occurrence c '
           'JOIN "transaction" b ON b.id = c.matched_transaction_id '
           'WHERE c.deleted_at IS NULL '
@@ -602,6 +630,7 @@ final class SeriesRepository {
                 accountId: row.read<String>('account_id'),
                 toAccountId: to,
                 payeeId: row.read<String?>('payee_id'),
+                categoryId: row.read<String?>('category'),
                 isIncome: to == null && !(original ?? own).isNegative,
                 isHistory: row.read<bool>('is_history'),
                 // One that waits for its rate cost nobody knows what.
@@ -808,43 +837,69 @@ final class SeriesRepository {
 
   /// Writes the payment of [day], dated [on], at the price of that day, and
   /// says that it settled it. Only when the account is in the currency of the
-  /// price: nobody knows what it cost otherwise.
+  /// price: nobody knows what it cost otherwise. The user said that the counts
+  /// [explained] held it already.
   Future<SeriesUndo> pay(
     String id,
     Day day, {
     required Day on,
     required Change change,
-  }) => _write(change, () async {
+    List<ExplainedCount> explained = const [],
+  }) => _write(change, explained: explained, () async {
+    final entry = await _entryOf(id, day, on: on, change: change);
+    final [paymentId] = await EntryRepository(_db).save([entry], change);
+    for (final count in explained) {
+      await CountRepository(_db).explain(count, change);
+    }
+    await _link(id, day, paymentId, change);
+    return paymentId;
+  });
+
+  /// The counts of the cash that may hold what [pay] would write: a question
+  /// for the user, before it (`LED-010` acceptance 5).
+  Future<List<ExplainedCount>> explainedBy(
+    String id,
+    Day day, {
+    required Day on,
+    required Change change,
+  }) => _db.transaction(
+    () async =>
+        await CountRepository(_db)
+            .explainedBy(await _entryOf(id, day, on: on, change: change)),
+  );
+
+  /// What the payment of [day] is, when it is made [on] a day.
+  Future<Entry> _entryOf(
+    String id,
+    Day day, {
+    required Day on,
+    required Change change,
+  }) async {
     final now = await _one(id, change);
     final date = now.dates.firstWhere((one) => one.day == day);
     if (!date.isOpen) throw const SeriesRefused(SeriesProblem.alreadySaid);
     final terms = date.terms;
-    final Entry entry;
     if (terms.toAccountId case final to?) {
-      entry = Transfer(
+      return Transfer(
         fromId: terms.accountId,
         toId: to,
         day: on,
         sent: date.price,
         received: date.price,
       );
-    } else {
-      final amount = now.isIncome ? date.price : -date.price;
-      final payee = await (_db.select(
-        _db.payeeTable,
-      )..where((row) => row.id.equals(terms.payeeId!))).getSingle();
-      entry = Payment(
-        accountId: terms.accountId,
-        day: on,
-        amount: amount,
-        splits: [Split(categoryId: now.facts.categoryId, amount: amount)],
-        payee: payee.displayName,
-      );
     }
-    final [paymentId] = await EntryRepository(_db).save([entry], change);
-    await _link(id, day, paymentId, change);
-    return paymentId;
-  });
+    final amount = now.isIncome ? date.price : -date.price;
+    final payee = await (_db.select(
+      _db.payeeTable,
+    )..where((row) => row.id.equals(terms.payeeId!))).getSingle();
+    return Payment(
+      accountId: terms.accountId,
+      day: on,
+      amount: amount,
+      splits: [Split(categoryId: now.facts.categoryId, amount: amount)],
+      payee: payee.displayName,
+    );
+  }
 
   /// Nothing is expected after [day]. Null when it goes on.
   Future<SeriesUndo> end(String id, Day? day, Change change) =>
@@ -902,6 +957,9 @@ final class SeriesRepository {
       if (undo.entryId case final id?) {
         await EntryRepository(_db).delete(id, change);
       }
+      for (final count in undo._explained) {
+        await CountRepository(_db).unexplain(count, change);
+      }
     },
   );
 
@@ -911,6 +969,7 @@ final class SeriesRepository {
     Change change,
     Future<String?> Function() write, {
     bool mayBeSame = false,
+    List<ExplainedCount> explained = const [],
   }) => _db.transaction(() async {
     final before = await _kept();
     final entryId = await write();
@@ -921,7 +980,13 @@ final class SeriesRepository {
     if (isSame && !mayBeSame) {
       throw const SeriesRefused(SeriesProblem.alreadySaid);
     }
-    return SeriesUndo._(before, after, at: change.at, entryId: entryId);
+    return SeriesUndo._(
+      before,
+      after,
+      at: change.at,
+      entryId: entryId,
+      explained: explained,
+    );
   });
 
   Future<_Rows> _kept() async => {

@@ -248,7 +248,7 @@ List<Reminder> wantedReminders(
   final last = today.addDays(daysReminded);
   final found = <Reminder>[
     for (final one in all)
-      for (final (:kind, :about, :step, :at) in _of(one, rules.minute))
+      for (final (:kind, :about, :step, :at) in _of(one, rules))
         if (!rules.off.contains(kind))
           Reminder(
             kind: kind,
@@ -275,7 +275,8 @@ const _later = 'later ';
 
 typedef _Slot = ({ReminderKind kind, Day about, String step, Moment at});
 
-Iterable<_Slot> _of(Reminded one, int minute) sync* {
+Iterable<_Slot> _of(Reminded one, ReminderRules rules) sync* {
+  final minute = rules.minute;
   Iterable<_Slot> before(ReminderKind kind, Day about, Set<int> days) => [
     for (final ahead in days)
       (
@@ -288,7 +289,9 @@ Iterable<_Slot> _of(Reminded one, int minute) sync* {
 
   for (final day in one.open) {
     final later = one.snoozed[day];
-    final isAsked = one.asked.contains(day);
+    // Who wants no question is told of the day as of any other.
+    final isAsked =
+        one.asked.contains(day) && !rules.off.contains(ReminderKind.check);
     if (isAsked) {
       final isLater = later != null && later > day;
       yield (

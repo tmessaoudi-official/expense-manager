@@ -13,8 +13,19 @@ Future<List<ExplainedCount>?> askIfCounted(
   Entry entry, {
   required Day today,
 }) async {
+  final all = await counts.explainedBy(entry);
+  if (!context.mounted) return null;
+  return await askWhichCounted(context, all, today: today);
+}
+
+/// The same, once it is known which counts can hold the entry.
+Future<List<ExplainedCount>?> askWhichCounted(
+  BuildContext context,
+  List<ExplainedCount> all, {
+  required Day today,
+}) async {
   final held = <ExplainedCount>[];
-  for (final count in await counts.explainedBy(entry)) {
+  for (final count in all) {
     if (!context.mounted) return null;
     final texts = context.texts;
     final answer = await ask(

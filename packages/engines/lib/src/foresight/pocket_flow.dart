@@ -107,8 +107,8 @@ Map<String, List<PocketFlow>> pocketFlows(
             : last?.currency.code == code
             ? last
             : convert(date.price, code);
-        final most = terms.carefulOn(date.day);
-        final careful = amount == null
+        final most = terms.isTrialOn(date.day) ? null : terms.careful;
+        final careful = amount == null || most == null
             ? null
             : isKnown
             ? most

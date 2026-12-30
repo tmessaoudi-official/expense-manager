@@ -73,6 +73,7 @@ List<ToCheck> _asked(
   List<Settlement> free = const [],
   Set<String> refused = const {},
   Day? provenOn,
+  String? categoryId,
 }) {
   final first = Day(2026, 1, 28);
   final dates = follow(
@@ -111,6 +112,7 @@ List<ToCheck> _asked(
     isSure: isSure,
     free: free,
     provenOn: (_) => provenOn,
+    categoryId: categoryId,
   );
 }
 
@@ -121,12 +123,14 @@ Settlement _payment(
   String? payee = 'payee',
   bool isIncome = false,
   String account = 'bank',
+  String? category,
 }) => Settlement(
   id: id,
   day: day,
   amount: _eur(minor),
   accountId: account,
   payeeId: payee,
+  categoryId: category,
   isIncome: isIncome,
 );
 
@@ -273,6 +277,25 @@ void main() {
         free: [_payment(8000, day, payee: 'bakery')],
       ).single;
       expect((bill.maybe, bill.estimate!.usual), (null, _eur(-8000)));
+    });
+
+    test('eng_035_v_10', () {
+      // A bill of its category, whoever was paid.
+      ToCheck asked(int minor, {String? of = 'energy'}) => _asked(
+        day,
+        price: 8000,
+        isIncome: false,
+        categoryId: 'energy',
+        free: [_payment(minor, day, payee: null, category: of)],
+      ).single;
+      expect((asked(9640).maybe?.id, asked(9640).estimate), ('payment', null));
+      for (final one in [
+        asked(1200),
+        asked(9640, of: 'food'),
+        asked(9640, of: null),
+      ]) {
+        expect((one.maybe, one.estimate!.usual), (null, _eur(-8000)));
+      }
     });
 
     test('is what the user has not answered', () {

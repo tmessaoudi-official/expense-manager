@@ -207,6 +207,120 @@ void main() {
     });
   });
 
+  group('cash that was counted since', () {
+    /// 600 are written down, and [found] are counted: the rest is in "Untracked
+    /// cash". Then the user says that the usual amount of [name] is right.
+    Future<Store> right(WidgetTester tester, String name, int found) async {
+      final store = await open(
+        tester,
+        ledger: (store) async {
+          await fillToCheck(store, type: AccountType.cash);
+          await store.counts.save(
+            (await store.accounts.watch().first).single.id!,
+            counted: _euros(found),
+            expected: _euros(60000),
+            change: testChange(),
+          );
+        },
+      );
+      await tapAndSettle(tester, card(name));
+      await tapAndSettle(tester, says('C’est bien'));
+      return store;
+    }
+
+    Future<Money> held(WidgetTester tester, Store store) async =>
+        (await readLedger(
+          tester,
+          store.accounts.watchBalances(testDay).first,
+        )).single.balance;
+
+    testWidgets('may hold it already: that is asked first', (tester) async {
+      final store = await right(tester, 'Énergie', 40000);
+      expect(says('en tenait-il déjà compte'), findsOneWidget);
+      await tapAndSettle(tester, find.text('Oui, déjà compté'));
+      expect(card('Énergie'), findsNothing);
+      expect(await held(tester, store), _euros(40000));
+      await undo(tester);
+      expect(card('Énergie'), findsOneWidget);
+      expect(await held(tester, store), _euros(40000));
+    });
+
+    testWidgets('did not hold it', (tester) async {
+      final store = await right(tester, 'Employeur', 300000);
+      await tapAndSettle(tester, find.text('Non'));
+      expect(await held(tester, store), _euros(540000));
+    });
+
+    testWidgets('a question that is closed writes nothing', (tester) async {
+      final store = await right(tester, 'Énergie', 40000);
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(card('Énergie'), findsOneWidget);
+      expect(await held(tester, store), _euros(40000));
+    });
+  });
+
+  testWidgets('a statement is compared without them, and says so', (
+    tester,
+  ) async {
+    await open(tester);
+    await account(tester);
+    await tapAndSettle(tester, find.byType(AccountTile));
+    await tapAndSettle(tester, find.text('Rapprocher d’un relevé'));
+    expect(says('Sans 3 montants à vérifier'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Solde écrit sur le relevé'));
+    await answer(tester, '700');
+    expect(says('Sans 3 montants à vérifier'), findsOneWidget);
+  });
+
+  testWidgets('money that is apart says that some of it is to be checked', (
+    tester,
+  ) async {
+    await showApp(
+      tester,
+      phone: _tall,
+      ledger: (store) async {
+        await fillGiftCard(store);
+        await store.series.create(
+          (
+            kind: SeriesKind.income,
+            name: null,
+            categoryId: null,
+            isAutopay: false,
+            noticeDays: null,
+            commitmentEndsOn: null,
+            plannedEndOn: null,
+            isReminderOn: true,
+            leadDays: 3,
+            isCountedOn: true,
+            isEstimateCounted: true,
+          ),
+          (
+            first: testDay,
+            recurrence: const Once(),
+            price: _euros(1000),
+            accountId: (await store.accounts.watch().first)
+                .firstWhere((one) => one.name == 'Amazon')
+                .id!,
+            toAccountId: null,
+            payee: 'Club Employeur',
+            isAmountVariable: true,
+            careful: null,
+            isChargeUnknown: false,
+            trial: null,
+          ),
+          testChange(),
+        );
+      },
+    );
+    final apart = says(
+      'À part : 62,00 € utilisables à certains endroits · 1 montant à vérifier',
+    );
+    expect(apart, findsOneWidget);
+    await openSetting(tester, Icons.account_balance_outlined);
+    expect(apart, findsOneWidget);
+  });
+
   testWidgets('what can be spent says what was added', (tester) async {
     await open(tester);
     await tapAndSettle(tester, find.byType(SafeFigure));

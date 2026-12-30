@@ -477,7 +477,7 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   3. Wanted set for the next 60 days: a bill the user must pay, `reminder_lead_days` before
      and on the due date; an automatic charge, the day before; both only when `Series.is_reminder_on` is set; an amount that is asked about (`ENG-035`), of an income
      too and whatever that switch says, on the day it is asked for: it takes the place of the one of the due date and of the one
-     that says it is absent; nothing else of an income whose amount is fixed, but that it is absent; a
+     that says it is absent, unless its kind is switched off; nothing else of an income whose amount is fixed, but that it is absent; a
      trial ending, 3 days and 1 day before; a cancel-by date, 7 days and 1 day before; a planned cancellation
      (`Series.planned_end_on`), 3 days before; a missed occurrence, once; an expected shortfall, when
      `ENG-010` expects a day below zero after today and within 10 days: at the first reminder time after it is seen, once
@@ -1564,7 +1564,8 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
      next date on; a careful amount that it passes is dropped.
   7. An entry may be the one of a date when it settles nothing, the user did not say that it is something else, it moves the
      account of the date the same way, and its day is from 5 days before the date to 30 days after: one of the same payee,
-     whatever its amount, or, for an income, one of anybody whose amount rule 4 of `ENG-008` takes. The app asks about the nearest
+     whatever its amount; or one of anybody whose amount rule 4 of `ENG-008` takes, for an income, and for a bill when all of it
+     is of the category of the series. What a count of the cash could not explain never is. The app asks about the nearest
      one first: "Is this it?". A yes settles the date with it. After a no it is not asked about again. Until
      then such an income is not added to what can be spent, and such a bill is still taken off.
 - **Test vectors:**
@@ -1585,4 +1586,6 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
   8. The salary of vector 1; 1 100,00 comes from its payer on the 30th, or 2 315,00 from another name → asked about with that entry,
      not counted. 45,00 from another name → counted.
   9. Cash wages of usually 300,00 on the 28th; the cash is counted on the 28th or later → asked about, not counted.
+  10. The bill of vector 5, of the category "Energy"; 96,40 is spent in that category with nobody named → asked about with that
+     entry, not counted. In another category or in none, or 12,00 → counted.
 - **Source:** DCN-037

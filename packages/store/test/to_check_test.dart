@@ -40,10 +40,11 @@ void main() {
     SeriesKind kind = .income,
     bool isCountedOn = true,
     bool isEstimateCounted = true,
+    String? categoryId,
   }) => (
     kind: kind,
     name: null,
-    categoryId: null,
+    categoryId: categoryId,
     isAutopay: true,
     noticeDays: null,
     commitmentEndsOn: null,
@@ -278,6 +279,98 @@ void main() {
     );
     expect((await asked(salary.id)).estimate, isNull);
     expect((await pocket()).safe.safe, euros(150000));
+  });
+
+  test('a bill of its category may be it, whoever was paid', () async {
+    final energy = (await store.categories.all())
+        .firstWhere((one) => one.kind == .expense && one.parentId != null)
+        .id!;
+    final (:id, undo: _) = await store.series.create(
+      facts(kind: .bill, categoryId: energy),
+      agreed(today, price: 8000, payee: 'EDF'),
+      change(),
+    );
+    Future<String> spend(
+      int minor, {
+      String? category,
+      String? payee,
+      String? id,
+    }) async => (await store.entries.save([
+      Payment(
+        id: id,
+        accountId: bank,
+        day: today,
+        amount: euros(-minor),
+        splits: [Split(amount: euros(-minor), categoryId: category)],
+        payee: payee,
+      ),
+    ], change())).single;
+    await spend(9640, payee: 'Garage');
+    await spend(1200, category: energy);
+    expect((await asked(id)).maybe, isNull);
+    final paid = await spend(9640, category: energy);
+    expect((await asked(id)).maybe?.id, paid);
+    // It was put in the wrong category, then back.
+    await spend(9640, id: paid);
+    expect((await asked(id)).maybe, isNull);
+    await spend(9640, category: energy, id: paid);
+    expect((await asked(id)).maybe?.id, paid);
+    expect((await asked(id)).estimate, isNull);
+    await store.series.refuse(id, paid, change());
+    expect((await asked(id)).estimate!.usual, euros(-8000));
+  });
+
+  test('what a count could not explain is not the salary', () async {
+    final cash = await account('Espèces', type: .cash);
+    final (:id, undo: _) = await store.series.create(
+      facts(),
+      agreed(today, price: 30000, from: cash),
+      change(),
+    );
+    await store.counts.save(
+      cash,
+      counted: euros(90000),
+      expected: euros(60000),
+      change: change(),
+    );
+    expect((await asked(id)).maybe, isNull);
+  });
+
+  test('cash that a count held already is taken off the gap', () async {
+    final cash = await account('Espèces', type: .cash);
+    final (:id, undo: _) = await store.series.create(
+      facts(kind: .bill),
+      agreed(today, price: 3000, payee: 'Ménage', from: cash),
+      change(),
+    );
+    await store.counts.save(
+      cash,
+      counted: euros(55000),
+      expected: euros(60000),
+      change: change(),
+    );
+    Future<Money> held() async =>
+        (await store.accounts.watchBalances(today).first)
+            .singleWhere((one) => one.account.id == cash)
+            .balance;
+    final [count] = await store.series.explainedBy(
+      id,
+      today,
+      on: today,
+      change: change(),
+    );
+    expect((count.gap, count.left), (euros(-5000), euros(-2000)));
+    final undo = await store.series.pay(
+      id,
+      today,
+      on: today,
+      change: change(),
+      explained: [count],
+    );
+    expect(await held(), euros(55000));
+    await store.series.undo(undo, change());
+    expect(await held(), euros(55000));
+    expect((await asked(id)).date.isOpen, isTrue);
   });
 
   test('only asked for, when the user wants real amounts only', () async {

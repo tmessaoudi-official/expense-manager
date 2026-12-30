@@ -107,7 +107,8 @@ List<Money> _byCurrency(Iterable<Money> amounts) {
 const soonDays = 7;
 
 /// What is to be paid soon from one of the accounts [from] (`INS-010`), the
-/// next one first. What comes in, or only moves, is not.
+/// next one first. What comes in, or only moves, is not, nor an amount that is
+/// to be checked: it has its own list.
 List<Coming> dueSoon(
   List<Followed> all, {
   required Day today,
@@ -119,7 +120,8 @@ List<Coming> dueSoon(
           when of.isContract &&
               from.contains(date.terms.accountId) &&
               date.day >= today &&
-              date.day < today.addDays(soonDays))
+              date.day < today.addDays(soonDays) &&
+              !of.toCheck.any((one) => one.date.day == date.day))
         coming,
 ];
 

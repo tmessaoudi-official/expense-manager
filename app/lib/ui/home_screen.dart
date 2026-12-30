@@ -106,7 +106,12 @@ class HomeView extends ConsumerWidget {
                       else
                         texts.pocketTotal(context.money(pocket.total)),
                     if (pocket.apart case final apart?)
-                      texts.pocketApart(context.money(apart)),
+                      [
+                        texts.pocketApart(context.money(apart)),
+                        if (asked.apart(pocket.currency, accounts)
+                            case final some when some.isNotEmpty)
+                          texts.toCheckCount(some.length),
+                      ].join(' · '),
                     if (pocket.isLocalOnly)
                       texts.pocketAllLocalOnly
                     else if (pocket.hasLocalOnly)

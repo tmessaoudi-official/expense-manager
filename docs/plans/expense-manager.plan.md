@@ -404,6 +404,10 @@
 - [2026-12-30 23:17] ASSUMED (review): The exact amount is the first answer, before 'it is right'; the first key typed replaces the usual amount that is filled in; an amount put off to tomorrow leaves the first page until then
 - [2026-12-30 23:17] ASSUMED (review): A better usual amount is proposed from 3 answers on, when it is 3 percent away, with a switch of its own among the insights
 - [2026-12-30 23:17] ASSUMED (review): The ledger is told since when amounts are asked for by the start of the app, not by the change of the tables: a change of the tables knows no day
+- [2026-12-30 23:41] ASSUMED (review): a bill to check may also be an entry of its own category whatever the payee, when the amount is in the usual range - because a bill typed by hand with no payee was counted twice (6C round 1). Alternatives: only the same payee; any outgoing entry of the account
+- [2026-12-30 23:41] ASSUMED (review): a bill that is asked about today is left out of 'to pay in the next 7 days' - because the same bill stood twice on the first page. Alternatives: keep it in both
+- [2026-12-30 23:41] ASSUMED (review): when the kind of reminder 'to check' is switched off, the day is announced as for any other date - because switching a question off must not silence the bill. Alternatives: silence
+- [2026-12-30 23:41] ASSUMED (review): 'It is right' and 'paid' on a cash account first ask whether a count held it already, as a typed entry does (LED-010) - because the money was written twice. Alternatives: never ask
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.

@@ -30,7 +30,7 @@ const daysMaybe = 30;
 /// [provenOn] gives the last day that the account was counted, or its statement
 /// confirmed, or before which its opening balance holds everything. [codeOf]
 /// gives the currency of an account. An income that the user is not [isSure] of
-/// is asked for, and not counted.
+/// is asked for, and not counted. The bill is of the category [categoryId].
 List<ToCheck> toCheck(
   Iterable<DueDate> dates, {
   required Day today,
@@ -40,6 +40,7 @@ List<ToCheck> toCheck(
   required bool isSure,
   Iterable<Settlement> free = const [],
   Day? Function(String accountId)? provenOn,
+  String? categoryId,
 }) {
   ToCheck? one(DueDate date) {
     if (!date.isOpen || !date.series.isAsked(date.day)) return null;
@@ -48,7 +49,7 @@ List<ToCheck> toCheck(
     final askedOn = isLater ? later : date.day;
     if (askedOn > today) return null;
     final isIncome = date.series.isIncome;
-    final maybe = _maybe(date, free);
+    final maybe = _maybe(date, free, categoryId);
     final proven = provenOn?.call(date.terms.accountId);
     final counts =
         isCounted &&
@@ -74,7 +75,11 @@ List<ToCheck> toCheck(
 }
 
 /// The nearest of the [free] ones that the user may have meant.
-Settlement? _maybe(DueDate date, Iterable<Settlement> free) {
+Settlement? _maybe(
+  DueDate date,
+  Iterable<Settlement> free,
+  String? categoryId,
+) {
   int away(Settlement one) => one.day.daysSince(date.day).abs();
   final terms = date.terms;
   Settlement? nearest;
@@ -89,7 +94,9 @@ Settlement? _maybe(DueDate date, Iterable<Settlement> free) {
       continue;
     }
     if (one.payeeId != terms.payeeId &&
-        !(one.isIncome && date.series.expectedOn(date.day).takes(one))) {
+        !((one.isIncome ||
+                categoryId != null && one.categoryId == categoryId) &&
+            date.series.expectedOn(date.day).takes(one))) {
       continue;
     }
     if (nearest == null || away(one) < away(nearest)) nearest = one;
