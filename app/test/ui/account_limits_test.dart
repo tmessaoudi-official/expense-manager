@@ -41,7 +41,10 @@ void main() {
     await tapAndSettle(tester, tile('Ce compte a des limites'));
     // Money that is limited is counted apart, and nothing limits it yet.
     expect(isOn(tester, 'Compter dans ce que je peux dépenser'), isFalse);
-    expect(find.text('Indiquez un maximum, un jour ou un endroit'), findsOneWidget);
+    expect(
+      find.text('Indiquez un maximum, un jour ou un endroit'),
+      findsOneWidget,
+    );
     await tapAndSettle(tester, find.text('Remplir pour un titre-restaurant'));
     expect(amount('25,00 €'), findsOneWidget);
     await tapAndSettle(
