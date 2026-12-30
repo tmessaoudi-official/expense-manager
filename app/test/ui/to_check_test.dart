@@ -1,14 +1,17 @@
 import 'package:engines/engines.dart';
+import 'package:expense_manager/ledger/to_check.dart';
 import 'package:expense_manager/ui/accounts/accounts_screen.dart';
 import 'package:expense_manager/ui/accounts/count_screen.dart';
 import 'package:expense_manager/ui/entry/entry_screen.dart';
 import 'package:expense_manager/ui/foresight/safe_figure.dart';
 import 'package:expense_manager/ui/insights/suggestion_card.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
+import 'package:expense_manager/ui/series/date_actions.dart';
 import 'package:expense_manager/ui/series/series_form.dart';
 import 'package:expense_manager/ui/series/series_screen.dart';
 import 'package:expense_manager/ui/series/to_check_card.dart';
 import 'package:expense_manager/ui/series/upcoming_view.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Split;
 import 'package:store/store.dart';
@@ -258,6 +261,26 @@ void main() {
       expect(card('Énergie'), findsOneWidget);
       expect(await held(tester, store), _euros(40000));
     });
+  });
+
+  testWidgets('a second touch, before the first is seen, keeps the undo', (
+    tester,
+  ) async {
+    final store = await open(tester);
+    final page = tester.element(find.byType(ToCheckCard));
+    final ref = page as WidgetRef;
+    final Asked(:of, :check) = ref
+        .read(askedProvider)
+        .firstWhere((one) => one.of.payee == 'Énergie');
+    final coming = (of: of, date: check.date);
+    await tester.runAsync(() => sayRight(page, ref, coming));
+    await tester.runAsync(() => sayRight(page, ref, coming));
+    await letLedgerWork(tester);
+    expect(says('Rien n’a été enregistré'), findsNothing);
+    expect(card('Énergie'), findsNothing);
+    await undo(tester);
+    expect(card('Énergie'), findsOneWidget);
+    expect((await one(tester, store, 'Énergie')).toCheck, hasLength(1));
   });
 
   testWidgets('a statement is compared without them, and says so', (

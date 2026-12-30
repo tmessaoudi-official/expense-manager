@@ -320,6 +320,46 @@ void main() {
     expect((await asked(id)).estimate!.usual, euros(-8000));
   });
 
+  test('a fee is no bill, and an entry stands for one of two', () async {
+    final all = await store.categories.all();
+    Future<String> bill(String payee, int price, String categoryId) async =>
+        (await store.series.create(
+          facts(kind: .bill, categoryId: categoryId),
+          agreed(today, price: price, payee: payee),
+          change(),
+        )).id;
+    Future<void> spend(int minor, String? category, {int fee = 0}) =>
+        store.entries.save([
+          Payment(
+            accountId: bank,
+            day: today,
+            amount: euros(-minor),
+            splits: [Split(amount: euros(-minor), categoryId: category)],
+            fees: [if (fee > 0) Fee(accountId: bank, amount: euros(fee))],
+          ),
+        ], change());
+    final fees = await bill(
+      'Banque',
+      500,
+      all.singleWhere((one) => one.system == .fxAndFees).id!,
+    );
+    await spend(10000, null, fee: 450);
+    expect((await asked(fees)).maybe, isNull);
+    expect((await asked(fees)).estimate!.usual, euros(-500));
+
+    final energy = all
+        .firstWhere((one) => one.kind == .expense && one.parentId != null)
+        .id!;
+    final both = [
+      await bill('Gaz', 7000, energy),
+      await bill('EDF', 8000, energy),
+    ];
+    await spend(7500, energy);
+    final waiting = [for (final id in both) await asked(id)];
+    expect([for (final one in waiting) ?one.maybe], hasLength(2));
+    expect([for (final one in waiting) ?one.estimate], hasLength(1));
+  });
+
   test('what a count could not explain is not the salary', () async {
     final cash = await account('Espèces', type: .cash);
     final (:id, undo: _) = await store.series.create(

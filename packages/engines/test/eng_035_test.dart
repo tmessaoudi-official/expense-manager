@@ -72,6 +72,7 @@ List<ToCheck> _asked(
   List<Settlement> payments = const [],
   List<Settlement> free = const [],
   Set<String> refused = const {},
+  Set<String>? taken,
   Day? provenOn,
   String? categoryId,
 }) {
@@ -111,6 +112,7 @@ List<ToCheck> _asked(
     isCounted: isCounted,
     isSure: isSure,
     free: free,
+    taken: taken,
     provenOn: (_) => provenOn,
     categoryId: categoryId,
   );
@@ -296,6 +298,21 @@ void main() {
       ]) {
         expect((one.maybe, one.estimate!.usual), (null, _eur(-8000)));
       }
+    });
+
+    test('an entry stands for one of two dates', () {
+      final taken = <String>{};
+      ToCheck asked(int price) => _asked(
+        day,
+        price: price,
+        isIncome: false,
+        categoryId: 'energy',
+        free: [_payment(7500, day, payee: null, category: 'energy')],
+        taken: taken,
+      ).single;
+      final (gas, power) = (asked(7000), asked(8000));
+      expect((gas.maybe?.id, power.maybe?.id), ('payment', 'payment'));
+      expect((gas.estimate, power.estimate!.usual), (null, _eur(-8000)));
     });
 
     test('is what the user has not answered', () {
