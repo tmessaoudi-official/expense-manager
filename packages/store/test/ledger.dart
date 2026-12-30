@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:drift/drift.dart' show QueryExecutor;
+import 'package:drift/drift.dart' show QueryExecutor, QueryInterceptor;
 import 'package:drift/native.dart';
 import 'package:engines/engines.dart';
 import 'package:sqlite3/sqlite3.dart';
@@ -28,6 +28,21 @@ Change changeAt(int minute) => Change(
 
 /// A ledger in memory, with what the real one has beside its tables.
 QueryExecutor memory() => NativeDatabase.memory(setup: installFunctions);
+
+/// Keeps the questions put to the database.
+final class Recorder extends QueryInterceptor {
+  final List<(String, List<Object?>)> selects = [];
+
+  @override
+  Future<List<Map<String, Object?>>> runSelect(
+    QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) {
+    selects.add((statement, args));
+    return super.runSelect(executor, statement, args);
+  }
+}
 
 /// Stands in for the phone's key storage. What a real Keystore or Keychain does
 /// is VER-001 and VER-014, not this.
