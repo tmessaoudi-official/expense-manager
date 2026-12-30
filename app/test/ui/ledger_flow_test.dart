@@ -235,7 +235,13 @@ void main() {
     await tester.scrollUntilVisible(
       archive,
       200,
-      scrollable: find.byType(Scrollable).hitTestable().last,
+      // The page, not the inside of a field.
+      scrollable: find
+          .descendant(
+            of: find.byType(ListView).hitTestable(),
+            matching: find.byType(Scrollable),
+          )
+          .first,
     );
     await tapAndSettle(tester, archive);
     await tapAndSettle(tester, find.byType(BackButton));
