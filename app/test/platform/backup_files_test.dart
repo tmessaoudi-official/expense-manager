@@ -25,6 +25,10 @@ void main() {
       ..setMockMethodCallHandler(paths, (_) async => temporary.path)
       ..setMockMethodCallHandler(picker.methodChannel, (call) async {
         asked.add(call.method);
+        // It answers once a copy that was still going on is whole.
+        if (call.method == 'retrieveLostData' && temporary.existsSync()) {
+          File('${temporary.path}/late').writeAsStringSync('x');
+        }
         return null;
       });
   });

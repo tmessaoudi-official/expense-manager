@@ -79,6 +79,7 @@ class StartScreen extends ConsumerWidget {
             sinceRestore ?? texts.recoveryKeyNotKept,
           ),
           StartView.notErased => problem(texts.recoveryNotErased),
+          StartView.startedOver => problem(texts.recoveryStartedOver),
           StartView.failed => problem(sinceRestore ?? texts.recoveryFailed),
         },
       ),

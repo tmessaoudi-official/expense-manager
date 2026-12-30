@@ -829,9 +829,11 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
           texts.gapCredited,
         FormGap.other => texts.gapCharged,
         FormGap.parts when left.isNegative => texts.tooMuch(
-          context.money(-left),
+          context.money(-left, isTyped: !current.isLeftKept),
         ),
-        FormGap.parts => texts.gapParts(context.money(left)),
+        FormGap.parts => texts.gapParts(
+          context.money(left, isTyped: !current.isLeftKept),
+        ),
       },
     );
     return guarded(
@@ -1027,7 +1029,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
       money: status == null || status == FxStatus.unconverted
           ? null
           : settled!.amount.abs(),
-      isTyped: !(form.other.isEmpty ? form.amount : form.other).isKept,
+      isTyped: !form.chargedFrom(account.currency).isKept,
       lines: switch (settled) {
         null => const [],
         (:final rate?, amount: _, foreign: _) => [
@@ -1062,6 +1064,11 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
       day: day,
     );
     final fee = form.fee.money(from.currency);
+    final kept = {
+      form.amount.isKept,
+      form.other.isKept,
+      if (!fee.isZero) form.fee.isKept,
+    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1070,7 +1077,11 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
           money: arrived.isZero ? null : arrived,
           isTyped: !form.other.isKept,
           placeholder: texts.toFillIn,
-          lines: sent.isZero || arrived.isZero
+          // A rate and an amount that is read would tell the hidden one.
+          lines:
+              sent.isZero ||
+                  arrived.isZero ||
+                  AmountsScope.hides(context) && kept.length > 1
               ? const []
               : [
                   texts.rateObtained(
@@ -1092,6 +1103,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
                     from: from.currency,
                     to: to.currency,
                     today: ref.watch(todayProvider),
+                    isTyped: !kept.contains(true),
                   ),
                 ],
           onTap: () => _typeOther(

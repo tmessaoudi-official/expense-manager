@@ -1084,6 +1084,30 @@ void main() {
     expect(says('En proportion'), findsNothing);
   });
 
+  testWidgets('the share of a hidden amount is read once it is typed', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      ledger: (store) async {
+        await fillBudget(store);
+        await store.settings.write(.amountsHidden, 'yes', now: testNow);
+      },
+    );
+    await choose(tester, 'Chaque semaine');
+    await save(tester);
+    await tapAndSettle(tester, limit('Courses'));
+    await tapAndSettle(tester, find.byIcon(Icons.edit_outlined));
+    await tapAndSettle(tester, find.text('Montant'));
+    await tapAndSettle(tester, find.text('OK'));
+    expect(says('En proportion dès le 28 déc. : •••'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Montant'));
+    await erase(tester, 3);
+    await type(tester, '400');
+    await tapAndSettle(tester, find.text('OK'));
+    expect(says('En proportion dès le 28 déc. : 92,00 €'), findsOneWidget);
+  });
+
   testWidgets('nothing is said of the pace on the first days', (tester) async {
     await open(tester, clock: () => DateTime(2027, 1, 3, 9));
     final transport = said(tester, limit('Transports'));

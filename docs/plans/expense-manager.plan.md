@@ -692,6 +692,10 @@ dialog itself was never seen, and some makes of phone leave it out: the user's p
 the new one opens: no test sees it. Killed in the second between the erasing and the filling, on the recovery page only, the app
 starts empty without a word; the user's file is unchanged. Known message in the tests: "This database has already been closed", harmless.
 
+**Not proven about erasing.** The background task checks that the ledger is there, then opens it: erased between the two, it leaves an empty
+file, and the next start says "damaged" where it should start anew; nothing of the user is in it. On an iPhone the temporary folder is
+`Library/Caches`: whether the phone lets the app empty all of it is to be tried on a real one, or erasing would never end.
+
 **State of 2026-12-27, day.** The user tested the APK of `77df8cf` ("fluid, but very basic") and answered every open
 question: the 24 AGREED entries of 2026-12-27 in the Decisions Log. A long run started at 10:26 and the user ended it about 13:00:
 "wrap up and stop". Step 1 is done; of step 2, several repayments are done on `master`.
@@ -717,8 +721,8 @@ In order:
    saving confirms a suggestion; the look at Save; "forget" learns from today; the category offered to a refund; what was paid back in the
    search total; a column D or C, in the engine and the kept profile: its page comes with the import screens. The deliberate breaks of the
    new store code of the pairs were not run (the session was refused it): run them on the PC before the milestone.
-3. The rest of `WPK-018`: hidden amounts and delete everything DONE 2026-12-30 (one review each, 6 and 13 findings, all fixed but one: an upload to
-   Google Drive that has begun is not cut by erasing, written in 06 §5.2); then export. After them, as ruled on 2026-12-30: reminders and
+3. The rest of `WPK-018`: hidden amounts and delete everything DONE 2026-12-30 (reviewed in three and two rounds, all fixed but two: an upload to
+   Google Drive that has begun is not cut by erasing, written in 06 §5.2, and the first point of "Not proven about erasing" below); then export. After them, as ruled on 2026-12-30: reminders and
    alerts (`WPK-022`); the import screens (`WPK-014` slice 4) once the user has a file from a bank; then the history of Money Manager; receipts
    once there are some. Then the rest of the notebook without the user's files, milestones B and C, Hijri dates and zakat.
 

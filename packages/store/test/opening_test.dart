@@ -248,8 +248,29 @@ void main() {
 
     test('starting over takes all of it too', () async {
       await filled();
-      await deleteLedger(folder);
+      final seen = await _deleted(folder, () => deleteLedger(folder));
       expect(folder.listSync(), isEmpty);
+      // A database without its log would open, as it once was. What is left of
+      // the ledger goes last: until then the next start still asks.
+      expect(seen.first, database);
+      expect(seen[1], 'photos');
+      expect(seen, hasLength(5));
+    });
+
+    test('starting over asks again after a kill, wherever it was', () async {
+      final order = [
+        database, '$database-wal', '$database-shm', //
+        'ledger.replaced.1.db',
+      ];
+      for (var gone = 1; gone < order.length; gone++) {
+        await filled();
+        for (final name in order.take(gone)) {
+          file(name).deleteSync();
+        }
+        final opening = await open(folder, vault) as StoreNeedsRecovery;
+        expect(opening.reason, RecoveryReason.halfRestored);
+        await deleteLedger(folder);
+      }
     });
 
     test('goes on after a kill, wherever it was', () async {
@@ -274,13 +295,7 @@ void main() {
     test('takes the database before its log', () async {
       await filled();
       await beginErasing(folder);
-      final seen = <String>[];
-      final watch = folder.watch(events: FileSystemEvent.delete).listen((one) {
-        seen.add(Uri.file(one.path).pathSegments.last);
-      });
-      await open(folder, vault);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
-      await watch.cancel();
+      final seen = await _deleted(folder, () => open(folder, vault));
       expect(seen.first, database);
       // After all five of the ledger.
       expect(seen.indexOf(LedgerFiles.erasing), 5);
@@ -586,4 +601,19 @@ void main() {
       },
     );
   });
+}
+
+/// The names of what [act] deletes in [folder], in the order it does.
+Future<List<String>> _deleted(
+  Directory folder,
+  Future<void> Function() act,
+) async {
+  final seen = <String>[];
+  final watch = folder.watch(events: FileSystemEvent.delete).listen((one) {
+    seen.add(Uri.file(one.path).pathSegments.last);
+  });
+  await act();
+  await Future<void>.delayed(const Duration(milliseconds: 50));
+  await watch.cancel();
+  return seen;
 }

@@ -435,6 +435,15 @@ final class EntryForm {
     (left, part) => left - part.amount.money(currency),
   );
 
+  /// Whether what is left tells of an amount that was there before.
+  bool get isLeftKept =>
+      amount.isKept || parts.any((part) => part.amount.isKept);
+
+  /// Where the amount taken in the [currency] of the account comes from: what
+  /// the bank said, or else an estimate of what was paid. As [settledOn] does.
+  TypedAmount chargedFrom(Currency currency) =>
+      other.money(currency).isZero ? amount : other;
+
   /// [accounts] are those that can be picked, by identifier, and [rates] those
   /// of the day.
   FormGap? gap(

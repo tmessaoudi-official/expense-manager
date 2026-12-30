@@ -4038,7 +4038,7 @@
   "@eraseBackupFirst": {
     "description": "Button on the page that erases everything. Opens the page of the backups."
   },
-  "eraseDriveKeeps": "Les sauvegardes qui sont déjà sur Google Drive y restent.",
+  "eraseDriveKeeps": "L’application ne connaît aucune sauvegarde de ces données. S’il y en a déjà sur Google Drive, elles y restent. Chacune ne s’ouvre qu’avec sa phrase secrète.",
   "@eraseDriveKeeps": {
     "description": "Before everything is erased, when Google Drive is connected and this ledger was never saved"
   },
@@ -5157,5 +5157,65 @@
   "seriesRepeat": "Se répète",
   "@seriesRepeat": {
     "description": "Button of an entry: makes a bill of it."
+  },
+  "exportTitle": "Exporter",
+  "@exportTitle": {
+    "description": "Name of the page that writes the entries in a file other programs read, and of the way to it"
+  },
+  "exportHint": "Un fichier Excel, CSV ou JSON, à lire ailleurs",
+  "@exportHint": {
+    "description": "What the way to the export gives"
+  },
+  "exportNotSealed": "Le fichier n’est pas protégé\u00a0: qui l’ouvre peut tout y lire. L’application n’en garde pas de copie.",
+  "@exportNotSealed": {
+    "description": "Always said on the export page"
+  },
+  "exportFormat": "Format",
+  "@exportFormat": {
+    "description": "Title above the formats of a file"
+  },
+  "exportExcel": "Excel",
+  "@exportExcel": {
+    "description": "A format of file"
+  },
+  "exportCsv": "CSV",
+  "@exportCsv": {
+    "description": "A format of file"
+  },
+  "exportJson": "JSON",
+  "@exportJson": {
+    "description": "A format of file"
+  },
+  "exportRowsNote": "Une ligne par opération, ou par partie d’une opération divisée. Pour changer de téléphone, faites plutôt une sauvegarde.",
+  "@exportRowsNote": {
+    "description": "Under the formats Excel and CSV"
+  },
+  "exportJsonNote": "Toutes les données de l’application, pour un autre programme. Pour changer de téléphone, faites plutôt une sauvegarde.",
+  "@exportJsonNote": {
+    "description": "Under the format JSON"
+  },
+  "exportEverything": "Sans choix ci-dessous, tout est dans le fichier.",
+  "@exportEverything": {
+    "description": "Above the days, accounts and categories to export"
+  },
+  "exportNoTransfers": "Les virements n’ont pas de catégorie\u00a0: ils ne seront pas dans le fichier.",
+  "@exportNoTransfers": {
+    "description": "Shown once a category is chosen"
+  },
+  "exportWorking": "Préparation du fichier…",
+  "@exportWorking": {
+    "description": "On the button, while the file is made"
+  },
+  "exportNothing": "Aucune opération ne correspond à ces choix.",
+  "@exportNothing": {
+    "description": "Nothing to export"
+  },
+  "exportFailed": "Le fichier n’a pas pu être enregistré. Réessayez, ou choisissez un autre endroit.",
+  "@exportFailed": {
+    "description": "The export did not succeed"
+  },
+  "exportDone": "Fichier enregistré",
+  "@exportDone": {
+    "description": "Said once an exported file was saved"
   }
 }

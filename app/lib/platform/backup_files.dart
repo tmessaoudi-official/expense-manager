@@ -86,6 +86,11 @@ final class PhoneBackupFiles implements BackupFiles {
 
   @override
   Future<void> forget() async {
+    if (FilePickerPlatform.instance case final FilePickerAndroid android) {
+      // Told once, then forgotten. First, because it waits for a copy that is
+      // still being made in the folder below.
+      await android.retrieveLostData();
+    }
     await FilePicker.clearTemporaryFiles();
     // It empties one folder of several. Nothing here is meant to last.
     final temporary = await getTemporaryDirectory();
@@ -93,10 +98,6 @@ final class PhoneBackupFiles implements BackupFiles {
       for (final one in temporary.listSync(followLinks: false)) {
         await one.delete(recursive: true);
       }
-    }
-    if (FilePickerPlatform.instance case final FilePickerAndroid android) {
-      // Told once, then forgotten.
-      await android.retrieveLostData();
     }
   }
 }

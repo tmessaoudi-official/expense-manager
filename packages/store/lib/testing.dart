@@ -25,6 +25,18 @@ Store memoryStore() {
   return store;
 }
 
+/// A ledger that answers with an error when it is closed.
+Store storeThatStaysOpen() =>
+    Store(StoreDatabase(NativeDatabase.memory().interceptWith(_StaysOpen())));
+
+final class _StaysOpen extends QueryInterceptor {
+  @override
+  Future<void> close(QueryExecutor inner) async {
+    await inner.close();
+    throw StateError('busy');
+  }
+}
+
 /// Writes in the rows of a [memoryStore], past everything that keeps a ledger
 /// whole.
 Future<void> breakLedger(Store store, String sql) async {
