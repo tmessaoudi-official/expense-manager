@@ -241,6 +241,23 @@ void main() {
     expect((usual.count, usual.median.minor), (50, 3029));
   });
 
+  test('what came back in part counts, and still only fifty do', () async {
+    for (var i = 0; i < 50; i++) {
+      await _pay(100 - i, 3000);
+    }
+    final lent = await _pay(10, 5000);
+    final back = (await _store.entries.save([
+      Payment(
+        accountId: _bank,
+        day: today,
+        amount: Money(1000, _eur),
+        splits: [Split(amount: Money(1000, _eur))],
+      ),
+    ], _change())).single;
+    await _store.repayments.link(lent, back, _change());
+    expect((await _usual()).count, 50);
+  });
+
   test('a habit is known from occasional payments too', () async {
     await _pay(33, 4000, isOccasional: true);
     await _pay(31, 4000, isOccasional: true);

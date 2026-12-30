@@ -108,6 +108,8 @@ void main() {
 
     test('eng_008_v_6', () {
       expect(settles(_paid(9640), _bill(isAmountVariable: true)), isTrue);
+      expect(settles(_paid(30000), _bill(isAmountVariable: true)), isTrue);
+      expect(settles(_paid(30000), _bill()), isFalse);
     });
   });
 
@@ -339,6 +341,14 @@ void main() {
         'september': 'one',
       }, reason: 'the first that was recorded');
       expect(settled([september], []), isEmpty);
+      // The order holds among many too, where a sort may move equal ones.
+      expect(
+        settled(
+          [september],
+          [for (var i = 0; i < 99; i++) _paid(8000, id: '$i')],
+        ),
+        {'september': '0'},
+      );
     });
   });
 
@@ -382,6 +392,14 @@ void main() {
           (charged: _euros(1000), paid: _euros(1000)),
           (charged: _euros(900), paid: _euros(900)),
         ),
+        none,
+      );
+      expect(
+        fxEffectBp(before, (charged: Money(1000, _tnd), paid: _euros(320))),
+        none,
+      );
+      expect(
+        fxEffectBp(before, (charged: _dollars(1000), paid: Money(3000, _tnd))),
         none,
       );
       expect(
