@@ -6787,11 +6787,11 @@
   "@suggestWhyPutOff": {
     "description": "Why a suggestion is made."
   },
-  "suggestWhyDoubled": "Le même montant est parti au même endroit, à deux jours d’écart au plus. Dire que c’est une erreur note que vous attendez cet argent\u00a0: personne n’est contacté.",
+  "suggestWhyDoubled": "Le même montant est parti au même endroit, à deux jours d’écart au plus. Dire que c’est une erreur note que cet argent doit revenir\u00a0: personne n’est contacté.",
   "@suggestWhyDoubled": {
     "description": "Why a suggestion is made."
   },
-  "suggestWhyAwaited": "Vous avez noté que vous attendez cet argent, et rien n’est revenu depuis {days} jours.",
+  "suggestWhyAwaited": "Vous avez noté que cet argent doit revenir, et rien n’est revenu depuis {days} jours.",
   "@suggestWhyAwaited": {
     "description": "Why a suggestion is made.",
     "placeholders": {
@@ -6899,11 +6899,11 @@
   "@savingsTitle": {
     "description": "The page of what the user did to pay less, and what the payments say of it."
   },
-  "savingsHelp": "Ce que vous avez terminé ou payé moins cher, vérifié dans vos opérations.",
+  "savingsHelp": "Ce que vous avez terminé ou fait baisser, vérifié dans vos opérations.",
   "@savingsHelp": {
     "description": "Under savingsTitle, in a list."
   },
-  "savingsEmpty": "Quand vous terminez un abonnement, payez moins cher ou suivez une suggestion, le résultat est vérifié ici d’après vos propres paiements.",
+  "savingsEmpty": "Quand vous terminez un abonnement, faites baisser un prix ou suivez une suggestion, le résultat est vérifié ici d’après vos propres paiements.",
   "@savingsEmpty": {
     "description": "The page of the results, when there is none."
   },

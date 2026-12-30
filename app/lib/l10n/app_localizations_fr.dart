@@ -4742,11 +4742,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get suggestWhyDoubled =>
-      'Le même montant est parti au même endroit, à deux jours d’écart au plus. Dire que c’est une erreur note que vous attendez cet argent : personne n’est contacté.';
+      'Le même montant est parti au même endroit, à deux jours d’écart au plus. Dire que c’est une erreur note que cet argent doit revenir : personne n’est contacté.';
 
   @override
   String suggestWhyAwaited(int days) {
-    return 'Vous avez noté que vous attendez cet argent, et rien n’est revenu depuis $days jours.';
+    return 'Vous avez noté que cet argent doit revenir, et rien n’est revenu depuis $days jours.';
   }
 
   @override
@@ -4822,11 +4822,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get savingsHelp =>
-      'Ce que vous avez terminé ou payé moins cher, vérifié dans vos opérations.';
+      'Ce que vous avez terminé ou fait baisser, vérifié dans vos opérations.';
 
   @override
   String get savingsEmpty =>
-      'Quand vous terminez un abonnement, payez moins cher ou suivez une suggestion, le résultat est vérifié ici d’après vos propres paiements.';
+      'Quand vous terminez un abonnement, faites baisser un prix ou suivez une suggestion, le résultat est vérifié ici d’après vos propres paiements.';
 
   @override
   String get savingsTotal => 'Économisé, vérifié';
