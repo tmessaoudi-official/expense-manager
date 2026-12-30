@@ -481,6 +481,12 @@ void main() {
           isSemantics(isLiveRegion: true),
           reason: 'heard by itself',
         );
+        // The dear one of three days ago is not before one of two weeks ago.
+        expect(
+          says(why == 'dear' ? 'environ 30,20 €' : 'environ 29,98 €'),
+          findsOneWidget,
+          reason: why,
+        );
       }
       Navigator.of(context).pop();
       await tester.pumpAndSettle();
