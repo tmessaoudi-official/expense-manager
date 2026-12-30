@@ -1,6 +1,7 @@
 import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/platform/phone_reminders.dart';
+import 'package:expense_manager/ui/accounts/accounts_screen.dart';
 import 'package:expense_manager/ui/budget/budget_screen.dart';
 import 'package:expense_manager/ui/series/series_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -69,6 +70,13 @@ void main() {
     expect(find.byType(SeriesScreen), findsOneWidget);
     expect(find.text('Me le rappeler plus tard'), findsOneWidget);
     expect(find.text('Payé'), findsOneWidget);
+  });
+
+  testWidgets('a touch on money to use shows its account', (tester) async {
+    await open(tester, bills: (store, _) => giftCard(store, Day(2027, 1, 20)));
+    await touch(tester, 'Dernier jour pour utiliser');
+    expect(find.byType(AccountScreen), findsOneWidget);
+    expect(says('40,00 € à utiliser jusqu’au 20 janv. 2027'), findsOneWidget);
   });
 
   testWidgets('"paid" writes it, and that is taken back', (tester) async {

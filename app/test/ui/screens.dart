@@ -715,6 +715,28 @@ final List<ScreenUnderTest> _ledgerScreens = [
     'Chez Zoubida',
   ], ledger: fillCovered),
   _filled('an account that paid a part', ['Carte resto'], ledger: fillCovered),
+  _filled('accounts, one for one shop', [
+    _profile,
+    Icons.account_balance_outlined,
+  ], ledger: fillGiftCard),
+  _filled('an account for one shop', ['Amazon'], ledger: fillGiftCard),
+  _filled('an account for one shop, its form', [
+    'Amazon',
+    Icons.edit_outlined,
+    (top: LimitsFields),
+  ], ledger: fillGiftCard),
+  _filled('money that nobody used in time', [
+    'Amazon',
+    Icons.remove_circle_outline,
+  ], ledger: fillGiftCard),
+  _filled('a gift card to buy', [
+    Icons.add,
+    (named: ['Virement', 'Transfer']),
+    (named: ['Vers quel compte\u202f?', 'To which account?']),
+    (inSheet: ['Amazon']),
+    (key: '3'),
+    (key: '8'),
+  ], ledger: fillGiftCard),
   _filled('categories', [_profile, Icons.category_outlined]),
   _filled('a group', [_profile, Icons.category_outlined, Icons.restaurant]),
   _filled('a category', [

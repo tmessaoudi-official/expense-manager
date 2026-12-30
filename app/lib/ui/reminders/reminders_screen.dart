@@ -153,6 +153,11 @@ class RemindersScreen extends ConsumerWidget {
             texts.reminderKindShortfallNote,
           ),
           (
+            ReminderKind.expires,
+            texts.reminderKindExpires,
+            texts.reminderKindExpiresNote,
+          ),
+          (
             ReminderKind.pace,
             texts.reminderKindPace,
             texts.reminderKindPaceNote,

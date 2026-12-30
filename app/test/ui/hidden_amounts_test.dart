@@ -77,6 +77,8 @@ const _typed = {
   'a purchase beyond a limit': '32 €',
   'a purchase beyond a limit, asked': '32 €',
   'new entry': '0 €',
+  // Its amount, and what arrives, which is the same until it is corrected.
+  'a gift card to buy': '38 € | 38,00 €',
   'new entry, more': '0 €',
   'a category for a new name': '9 €',
   'categories that are not sure': '9 €',
@@ -166,7 +168,7 @@ void main() {
             for (final figure in _figures(tester))
               figure.replaceAll(RegExp(r'[\s\u00a0\u202f]'), ' '),
           },
-          {?_typed[screen.name]},
+          {...?_typed[screen.name]?.split(' | ')},
         );
         if (!_isHidden(tester)) return;
         // The one of the page is behind a sheet or a dialog.

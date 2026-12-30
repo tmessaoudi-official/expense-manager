@@ -1,7 +1,9 @@
 import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/reminders/reminder_words.dart';
+import 'package:expense_manager/ui/accounts/accounts_screen.dart';
 import 'package:expense_manager/ui/budget/budget_screen.dart';
+import 'package:expense_manager/ui/entry/pickers.dart';
 import 'package:expense_manager/ui/foresight/shortfall_screen.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
@@ -29,6 +31,16 @@ class ReminderTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => switch (of) {
     AboutSeries(:final of) => _ofSeries(context, ref, of),
+    AboutLastDay(of: LimitedToday(:final account)) => LedgerTile(
+      leading: LookBadge(
+        icon: accountIcon(account.type),
+        colour: LookColour.blue,
+      ),
+      title: account.title,
+      subtitle: ReminderWords.onScreen(context.texts).bodyOf(kind, about, of),
+      money: (of as AboutLastDay).leftUntil(about),
+      onTap: () => openPage(context, AccountScreen(account.id!)),
+    ),
     AboutLimit(:final category) => LedgerTile(
       leading: LookBadge(
         icon: LookIcon.of(category.icon),
@@ -50,7 +62,7 @@ class ReminderTile extends ConsumerWidget {
     final texts = context.texts;
     final date = switch (kind) {
       .due || .missed => of.dates.where((one) => one.day == about).firstOrNull,
-      .trialEnds || .lastDay || .plannedEnd || .pace || .shortfall => null,
+      _ => null,
     };
     return LedgerTile(
       leading: pictureOfSeries(

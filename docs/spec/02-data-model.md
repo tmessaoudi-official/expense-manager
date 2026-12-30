@@ -202,8 +202,10 @@ newer version of the app; the user can add their own.* Source: research 07 §6.
 | `day_most_minor` | INTEGER | yes | The most its purchases take in one day, above zero. Null without that limit (`LED-014`) |
 | `closed_weekdays` | INTEGER | no | One bit for each day of the week it does not work: Monday 1, Tuesday 2, up to Sunday 64. 0 = none |
 | `holidays_of` | TEXT(2) | yes | The country whose public holidays it does not work on. `FR` is the only one so far |
-| `beyond` | TEXT | yes | `stop`, `rest`. Set exactly when the account has a limit |
+| `beyond` | TEXT | yes | `stop`, `rest`. Set exactly when the account has a limit, `only_at` included |
 | `rest_account_id` | TEXT | yes | References `Account.id`. The one that pays the rest. Set exactly when `beyond` is `rest` |
+| `only_at` | TEXT | yes | The only places where its money works, as the user writes them (`LED-015`). A label: no purchase is judged by it |
+| `opening_expires_on` | TEXT | yes | The last day of use of what the account started with (`LED-015`) |
 | `archived_at` | INTEGER | yes | |
 
 Index: `(household_id, archived_at, sort_order)`.
@@ -289,6 +291,7 @@ Index: `(household_id, pattern)`.
 | `is_reimbursable` | INTEGER | no | The user expects this money back. Only on money that left, and never on a fee |
 | `repays_transaction_id` | TEXT | yes | References `Transaction.id`. On money that came in: the purchase it repays, in whole or in part. It counts only while both are there, this one is money that came in and that one money that left. Several rows may name one purchase |
 | `is_occasional` | INTEGER | no | 1 = the user calls this expense occasional (`LED-013`). Only on money that left, and never on a leg of a transfer |
+| `expires_on` | TEXT | yes | On money that arrived: its last day of use (`LED-015`). On money that left: the last day of what it takes off, that has passed (`ENG-034`) |
 
 Constraints: `fx_status = 'none'` exactly when `original_currency` is null; a row never has both `transfer_peer_id`
 and `fee_of_id`; one with `rest_of_id` has `transfer_peer_id`.
@@ -746,7 +749,7 @@ It is both the schedule and the audit log behind "was any reminder missed?".* So
 | `id` | TEXT | no | Primary key |
 | `platform_id` | INTEGER | no | The integer the operating system knows the notification by |
 | `notification_kind` | TEXT | no | The notification item's identifier in [05-ux.md](05-ux.md) |
-| `target_type` | TEXT | no | `series`, `budget_line`, `pocket` |
+| `target_type` | TEXT | no | `series`, `budget_line`, `pocket`, `account` |
 | `target_id` | TEXT | no | For a pocket, the code of its currency |
 | `about_on` | TEXT | no | The date it speaks of |
 | `step` | TEXT | no | Which one of those about that date: how many days before, or `later` and the day it was put off to |

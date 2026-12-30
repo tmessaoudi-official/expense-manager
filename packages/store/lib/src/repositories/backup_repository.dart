@@ -523,10 +523,21 @@ final class BackupRepository {
     // A new table.
     14: _asItWas,
     15: _fromFifteen,
+    16: _fromSixteen,
   };
 
   static _Step _asItWas(LedgerRows _) =>
       (row: (_, row) => row, isWhole: () => true);
+
+  /// Money worked everywhere, and for ever.
+  static _Step _fromSixteen(LedgerRows _) => (
+    row: (table, row) => switch (table) {
+      'account' => {...row, 'only_at': null, 'opening_expires_on': null},
+      'transaction' => {...row, 'expires_on': null},
+      _ => row,
+    },
+    isWhole: () => true,
+  );
 
   /// No account had limits.
   static _Step _fromFifteen(LedgerRows _) => (

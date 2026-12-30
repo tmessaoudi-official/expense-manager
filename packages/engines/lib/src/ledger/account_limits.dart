@@ -12,8 +12,8 @@ enum LimitReason { weekday, holiday, dayMost, balance }
 /// What an account pays of an amount, and what is left for another one.
 typedef LimitShare = ({Money share, Money rest, LimitReason? reason});
 
-/// How much an account pays in a day, and on which days it pays nothing
-/// (`LED-014`).
+/// How much an account pays in a day, on which days it pays nothing
+/// (`LED-014`), and where its money works (`LED-015`).
 final class AccountLimits {
   const new({
     required this.beyond,
@@ -21,6 +21,7 @@ final class AccountLimits {
     this.closedWeekdays = const {},
     this.holidaysOf,
     this.restAccountId,
+    this.onlyAt,
   });
 
   /// In minor units of the currency of the account, above zero. Null without a
@@ -36,6 +37,10 @@ final class AccountLimits {
 
   /// Set exactly when [beyond] is [BeyondLimit.rest].
   final String? restAccountId;
+
+  /// The only places where its money works, as the user writes them: a label,
+  /// that judges no shop. Null when it works everywhere.
+  final String? onlyAt;
 
   /// Why nothing is paid on [day] at all.
   LimitReason? closedOn(Day day) {
@@ -58,7 +63,7 @@ final class AccountLimits {
 
   /// What the account pays of [amount], above zero (`ENG-033`). [balance] is
   /// what it holds on that day, when that is known: it counts only when another
-  /// account pays the rest.
+  /// account pays the rest, or where nobody lends.
   LimitShare shareOf(
     Money amount, {
     required Day day,
@@ -73,7 +78,7 @@ final class AccountLimits {
       share = left;
       reason = closedOn(day) ?? .dayMost;
     }
-    if (beyond == .rest && balance != null) {
+    if ((beyond == .rest || onlyAt != null) && balance != null) {
       final held = balance < nothing ? nothing : balance;
       if (held < share) (share, reason) = (held, .balance);
     }

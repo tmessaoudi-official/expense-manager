@@ -1,5 +1,6 @@
 import 'package:engines/engines.dart';
 import 'package:expense_manager/l10n/app_localizations_fr.dart';
+import 'package:expense_manager/ui/accounts/accounts_screen.dart';
 import 'package:expense_manager/ui/budget/budget_screen.dart';
 import 'package:expense_manager/ui/home_screen.dart';
 import 'package:expense_manager/ui/reminders/reminder_tile.dart';
@@ -129,6 +130,25 @@ void main() {
         )).containsKey(SettingKey.remindersOff),
         isFalse,
       );
+    });
+
+    testWidgets('says which money is to use before a day', (tester) async {
+      await open(
+        tester,
+        bills: (store, _) => giftCard(store, Day(2027, 1, 20)),
+      );
+      final line = find.widgetWithText(
+        SwitchListTile,
+        texts.reminderKindExpires,
+      );
+      expect(tester.widget<SwitchListTile>(line).value, isTrue);
+      expect(linesOf(tester, find.byType(ReminderTile)), [
+        'Amazon',
+        'Dernier jour pour utiliser cet argent : mercredi 20 janvier.',
+        '40,00 €',
+      ]);
+      await tapAndSettle(tester, find.byType(ReminderTile));
+      expect(find.byType(AccountScreen), findsOneWidget);
     });
 
     testWidgets('says that there is none', (tester) async {

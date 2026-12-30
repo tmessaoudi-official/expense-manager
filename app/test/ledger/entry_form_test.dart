@@ -104,6 +104,91 @@ void main() {
     );
   });
 
+  group('money of one place (LED-015)', () {
+    final june = Day(2026, 6, 30);
+    final all = {
+      ...accounts,
+      'amazon': Account(
+        id: 'amazon',
+        name: 'Amazon',
+        type: AccountType.wallet,
+        country: 'FR',
+        opening: Money(0, eur),
+        openingDay: today,
+        limits: const AccountLimits(beyond: BeyondLimit.stop, onlyAt: 'Amazon'),
+      ),
+    };
+    Entry write(EntryForm form) => form.toEntry(all, now: now, today: today);
+    final card = EntryForm(
+      kind: EntryKind.transfer,
+      amount: typed(3800),
+      accountId: 'courant',
+      toAccountId: 'amazon',
+      expiresOn: june,
+    );
+    Payment? gain(EntryForm form) =>
+        form.gainEntry(all, today: today, note: 'Remise', categoryId: 'other');
+
+    test('what arrives has a last day, where it is limited', () {
+      expect(write(card).expiresOn, june);
+      expect(EntryForm.of(write(card)).expiresOn, june);
+      expect(write(card.copyWith(toAccountId: 'livret')).expiresOn, isNull);
+      final given = EntryForm(
+        kind: EntryKind.income,
+        amount: typed(4000),
+        accountId: 'amazon',
+        expiresOn: june,
+      );
+      expect(write(given).expiresOn, june);
+      expect(given.duplicate().expiresOn, isNull);
+      final draft = given.toDraft(today: today);
+      expect(EntryForm.read(draft, today: today)!.expiresOn, june);
+      // An account whose limits were turned off keeps what was saved.
+      final plain = Payment(
+        id: 'x',
+        accountId: 'courant',
+        day: today,
+        amount: Money(4000, eur),
+        splits: [Split(amount: Money(4000, eur))],
+        expiresOn: june,
+      );
+      expect(write(EntryForm.of(plain)).expiresOn, june);
+    });
+
+    test('an expense names one of its own account only', () {
+      final off = EntryForm(
+        kind: EntryKind.expense,
+        amount: typed(1200),
+        accountId: 'amazon',
+        expiresOn: june,
+      );
+      expect(write(off).expiresOn, june);
+      expect(off.copyWith(note: 'Perdu').expiresOn, june);
+      expect(off.copyWith(accountId: 'courant').expiresOn, isNull);
+      expect(off.copyWith(kind: EntryKind.income).expiresOn, isNull);
+    });
+
+    test('a card bought for less than it holds gives the difference', () {
+      expect(card.gainOn(all['courant']!, all['amazon']), Money(0, eur));
+      expect(gain(card), isNull);
+      final better = card.copyWith(other: typed(4000));
+      expect(better.gap(all), isNull);
+      final moved = write(better) as Transfer;
+      expect((moved.sent.minor, moved.received.minor), (3800, 3800));
+      final gained = gain(better)!;
+      expect(
+        (gained.accountId, gained.amount.minor, gained.expiresOn, gained.note),
+        ('amazon', 200, june, 'Remise'),
+      );
+      expect(gained.splits.single.categoryId, 'other');
+      expect(gained.problems, isEmpty);
+      expect(card.copyWith(other: typed(3600)).gap(all), FormGap.less);
+      // Nothing of it once the money goes elsewhere, or once it is saved.
+      expect(gain(better.copyWith(toAccountId: 'livret')), isNull);
+      expect(gain(EntryForm.of(moved)), isNull);
+    });
+  });
+
   test('a changed entry keeps what the form does not show', () {
     final before = Payment(
       id: 'x',

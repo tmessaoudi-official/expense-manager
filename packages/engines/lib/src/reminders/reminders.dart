@@ -43,6 +43,9 @@ enum ReminderKind {
 
   /// A pocket is expected to run short (`NTF-005`).
   shortfall,
+
+  /// The last day of use of money is near (`NTF-009`).
+  expires,
 }
 
 /// How long before it a pocket that runs short is said (rule 3).
@@ -96,7 +99,7 @@ final class QuietHours {
 }
 
 /// What can remind of itself: a bill, a subscription, a transfer or an income
-/// that comes back.
+/// that comes back, or an account whose money has a last day.
 final class Reminded {
   const new({
     required this.id,
@@ -109,6 +112,7 @@ final class Reminded {
     this.trialEndsOn,
     this.cancelBefore,
     this.plannedEndOn,
+    this.lastDays = const [],
   });
 
   final String id;
@@ -133,6 +137,9 @@ final class Reminded {
 
   /// The day the user means to cancel by.
   final Day? plannedEndOn;
+
+  /// The last days of use of what is left on an account (`ENG-034`).
+  final List<Day> lastDays;
 }
 
 /// Whether what a reminder of that [kind] said [about] a date still waits for
@@ -147,6 +154,7 @@ bool isStillOpen(
   .trialEnds => one.trialEndsOn == about && about >= today,
   .lastDay => one.cancelBefore == about && about >= today,
   .plannedEnd => one.plannedEndOn == about,
+  .expires => one.lastDays.contains(about) && about >= today,
   // Of a limit or of a pocket, and of nothing that comes back.
   .pace || .shortfall => false,
 };
@@ -164,7 +172,8 @@ final class Reminder implements Comparable<Reminder> {
 
   final ReminderKind kind;
 
-  /// Of what comes back, or of the limit. For a pocket, its currency.
+  /// Of what comes back, of the limit or of the account. For a pocket, its
+  /// currency.
   final String id;
 
   /// The date it speaks of. For a limit, the first day of its period.
@@ -299,4 +308,7 @@ Iterable<_Slot> _of(Reminded one, int minute) sync* {
   if (one.trialEndsOn case final end?) yield* before(.trialEnds, end, {3, 1});
   if (one.cancelBefore case final end?) yield* before(.lastDay, end, {7, 1});
   if (one.plannedEndOn case final end?) yield* before(.plannedEnd, end, {3});
+  for (final last in one.lastDays) {
+    yield* before(.expires, last, {30, 7});
+  }
 }

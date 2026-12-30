@@ -11,6 +11,7 @@ import 'package:expense_manager/ledger/shares.dart';
 import 'package:expense_manager/rates/rates.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/accounts/account_form.dart';
+import 'package:expense_manager/ui/accounts/last_day.dart';
 import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/budget/budget_words.dart';
 import 'package:expense_manager/ui/budget/limit_said.dart';
@@ -36,6 +37,9 @@ import 'package:expense_manager/ui/series/series_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:store/store.dart';
+
+/// Where what a discount gave goes.
+const _otherIncome = 'income.other_income'; // not shown: a key
 
 /// Opens the form on a new entry, with the keypad up (`SCR-003`, `SCR-004`).
 /// On a [day], when it is for another one than today.
@@ -441,9 +445,11 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     );
     final today = ref.read(todayProvider);
     late final Entry entry;
+    Payment? gain;
     SaidLimit? said;
     String Function(BuildContext)? over;
     late final String id;
+    String? gainId;
     final (isNew, hasDraft, after) = (_isNew, _hasDraft, widget.after);
     var evenReconciled = false;
     var explained = <ExplainedCount>[];
@@ -472,6 +478,15 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
           today: today,
           rates: rates,
           shares: shares,
+        );
+        gain = form.gainEntry(
+          accounts,
+          today: today,
+          note: texts.discountGained,
+          categoryId: (ref.read(categoriesProvider).value ?? const <Category>[])
+              .where((one) => one.nameKey == _otherIncome)
+              .firstOrNull
+              ?.id,
         );
         // Before the save: after it, the limits hold the entry already.
         said = _saidOf(
@@ -502,11 +517,13 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
       // Together: an app stopped between the two would offer the entry again
       // as a draft, and it would be saved twice.
       () => store.together(() async {
-        [id] = await store.entries.save(
-          [entry],
+        final ids = await store.entries.save(
+          [entry, ?gain],
           change(),
           evenReconciled: evenReconciled,
         );
+        id = ids.first;
+        gainId = ids.elementAtOrNull(1);
         await _link(store, id, form, repayment, change());
         for (final count in explained) {
           await store.counts.explain(count, change());
@@ -540,6 +557,9 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
                   [texts.entrySaved, ?over?.call(context)].join(' · '),
               undo: () => store.together(() async {
                 await store.entries.delete(id, change());
+                if (gainId case final id?) {
+                  await store.entries.delete(id, change());
+                }
                 for (final count in explained) {
                   await store.counts.unexplain(count, change());
                 }
@@ -816,6 +836,8 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
           _charged(context, current, account, rates, day),
         if (isExchange)
           _arrived(context, current, account, to, rates ?? const [], day),
+        if (current.gainOn(account, to) case final gain?)
+          _gained(context, current, to!, gain),
         if (shares != null)
           SharesView(
             amountsKey: _sharesKey,
@@ -907,6 +929,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
         FormGap.other when current.kind == EntryKind.income =>
           texts.gapCredited,
         FormGap.other => texts.gapCharged,
+        FormGap.less => texts.gapLess,
         FormGap.parts when left.isNegative => texts.tooMuch(
           context.money(-left, isTyped: !current.isLeftKept),
         ),
@@ -1237,6 +1260,28 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     );
   }
 
+  /// What arrived on a gift card, which may be more than what was paid for it.
+  Widget _gained(BuildContext context, EntryForm form, Account to, Money gain) {
+    final texts = context.texts;
+    final typed = form.other.isEmpty ? form.amount : form.other;
+    final money = typed.money(to.currency);
+    final isTyped = !form.amount.isKept && !form.other.isKept;
+    return _SecondAmount(
+      title: texts.arrivedOn(to.title),
+      money: money.isZero ? null : money,
+      isTyped: isTyped,
+      placeholder: texts.toFillIn,
+      lines: [
+        if (gain.isNegative)
+          texts.arrivalLess
+        else if (!gain.isZero)
+          texts.arrivalGain(context.money(gain, isTyped: isTyped)),
+      ],
+      onTap: () =>
+          _typeOther(title: texts.arrivedOn(to.title), currency: to.currency),
+    );
+  }
+
   Future<void> _typeOther({
     required String title,
     required Currency currency,
@@ -1353,6 +1398,13 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
             _askRates();
           },
         ),
+        if (form.hasLastDayOn(form.kind == EntryKind.transfer ? to : from))
+          LastDayChip(
+            day: form.expiresOn,
+            first: form.day ?? today,
+            isFixed: form.kind == EntryKind.expense,
+            onChanged: (day) => _change(_form!.copyWith(expiresOn: () => day)),
+          ),
       ],
     );
   }

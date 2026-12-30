@@ -5,6 +5,7 @@ import 'package:expense_manager/l10n/app_localizations.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/places.dart';
 import 'package:expense_manager/start/start.dart';
+import 'package:expense_manager/ui/accounts/last_day.dart';
 import 'package:expense_manager/ui/accounts/limits_fields.dart';
 import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/entry/keypad.dart';
@@ -54,6 +55,9 @@ class _AccountFormState extends ConsumerState<AccountForm> with SavingForm {
     null => const LimitsTyped(),
   };
 
+  late final _onlyAt = TextEditingController(text: _limits.onlyAt);
+  late Day? _openingUntil = widget.account?.openingExpiresOn;
+
   /// Whether it counted in what can be spent before it had limits.
   bool _wasOnBudget = true;
 
@@ -81,6 +85,7 @@ class _AccountFormState extends ConsumerState<AccountForm> with SavingForm {
   void dispose() {
     _name.dispose();
     _owner.dispose();
+    _onlyAt.dispose();
     super.dispose();
   }
 
@@ -164,8 +169,18 @@ class _AccountFormState extends ConsumerState<AccountForm> with SavingForm {
       institution: before?.institution,
       owner: _ownerName,
       limits: _type == AccountType.loan ? null : _limits.toLimits(_money),
+      openingExpiresOn: _hasOpeningUntil ? _openingUntil : null,
     );
   }
+
+  /// Only money that is there can have a last day of use, on an account that
+  /// has limits (`LED-015`).
+  bool get _hasOpeningUntil =>
+      _limits.isOn &&
+      _type != AccountType.loan &&
+      _isOpeningKnown &&
+      !_isDebt &&
+      !_opening.money(_money).isZero;
 
   Future<String> _write() =>
       saveAccount(ref, _typed, locale: context.moneyLocale);
@@ -358,7 +373,15 @@ class _AccountFormState extends ConsumerState<AccountForm> with SavingForm {
                               )
                               .firstOrNull
                               ?.account,
+                          place: _onlyAt,
                           onChanged: _limit,
+                        ),
+                      if (_hasOpeningUntil)
+                        LastDayTile(
+                          title: texts.accountBalanceUntil,
+                          day: _openingUntil,
+                          first: typed.openingDay,
+                          onChanged: (day) => touch(() => _openingUntil = day),
                         ),
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,

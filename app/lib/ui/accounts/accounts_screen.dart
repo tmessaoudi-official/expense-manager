@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:engines/engines.dart';
+import 'package:expense_manager/ledger/entry_form.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/rates/rates.dart';
 import 'package:expense_manager/start/start.dart';
@@ -9,6 +10,7 @@ import 'package:expense_manager/ui/accounts/count_screen.dart';
 import 'package:expense_manager/ui/accounts/reconcile_screen.dart';
 import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/entry/entry_list.dart';
+import 'package:expense_manager/ui/entry/entry_screen.dart';
 import 'package:expense_manager/ui/entry/pickers.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
@@ -16,6 +18,7 @@ import 'package:expense_manager/ui/look.dart';
 import 'package:expense_manager/ui/message.dart';
 import 'package:expense_manager/ui/rates/rate_words.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart' show toBeginningOfSentenceCase;
 import 'package:material_ui/material_ui.dart';
 import 'package:store/store.dart';
 
@@ -269,6 +272,10 @@ class AccountTile extends ConsumerWidget {
           accountTypeName(texts, account.type),
         if (limited != null) ...[
           if (!account.isOnBudget) texts.countedApart,
+          // Its own name says it already, most of the time.
+          if (account.limits?.onlyAt case final place?
+              when foldName(place) != foldName(account.name))
+            texts.onlyAtPlace(place),
           ...switch (limited) {
             LimitedToday(closed: .holiday) => [texts.limitedHoliday],
             LimitedToday(closed: _?) => [texts.limitedWeekday],
@@ -277,6 +284,20 @@ class AccountTile extends ConsumerWidget {
             ],
             _ => const <String>[],
           },
+          if (limited.days.open.firstOrNull case (:final on, :final left))
+            texts.leftUntil(
+              context.money(left),
+              context.dayInside(on, today: today),
+            ),
+          if (limited.days.passed case [_, ...] && final passed)
+            texts.leftPassed(
+              context.money(
+                passed.fold(
+                  Money.zero(account.currency),
+                  (sum, one) => sum + one.left,
+                ),
+              ),
+            ),
         ],
         if (account.convertibility == Convertibility.localOnly) texts.localOnly,
         ...switch (worth) {
@@ -344,6 +365,7 @@ class AccountScreen extends ConsumerWidget {
                 ),
               ),
               for (final doubt in doubtsOf(texts, [held])) Text(doubt),
+              if (held.account.limits != null) _LimitsLines(held.account),
               if (!held.account.isOpeningKnown)
                 TextButton(
                   onPressed: () => openAccountForm(context, held.account),
@@ -381,6 +403,60 @@ class AccountScreen extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Where the money of an account works, and until when (`LED-015`).
+class _LimitsLines extends ConsumerWidget {
+  const new(this.account);
+
+  final Account account;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final texts = context.texts;
+    final today = ref.watch(todayProvider);
+    final days = ref.watch(limitedProvider).value?[account.id]?.days;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (account.limits?.onlyAt case final place?)
+          Text(toBeginningOfSentenceCase(texts.onlyAtPlace(place))),
+        for (final (:on, :left) in days?.open ?? const <LeftUntil>[])
+          Text(
+            texts.leftUntil(
+              context.money(left),
+              context.dayInside(on, today: today),
+            ),
+          ),
+        for (final (:on, :left) in days?.passed ?? const <LeftUntil>[]) ...[
+          Text(
+            texts.leftPassedOn(
+              context.money(left),
+              context.dayInside(on, today: today),
+            ),
+          ),
+          TextButton.icon(
+            icon: const Icon(Icons.remove_circle_outline),
+            label: Text(texts.takeOff(context.money(left))),
+            // The app never takes money away by itself: shops extend dates.
+            onPressed: () => openPage(
+              context,
+              EntryScreen(
+                form: EntryForm(
+                  kind: EntryKind.expense,
+                  amount: TypedAmount.of(left),
+                  accountId: account.id,
+                  note: texts.notUsedInTime,
+                  expiresOn: on,
+                ),
+              ),
+              isForm: true,
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

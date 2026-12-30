@@ -312,6 +312,29 @@ later are at feature level: a title, a phase and a short description.
      shows, on a line of its own, what the account holds and what it still pays today.
 - **Source:** DCN-035
 
+### LED-015 — Money that works in some places, or until a date
+- **Phase:** MVP-1
+- **Depends:** LED-014
+- **Data:** `Account.only_at`, `Account.opening_expires_on`, `Transaction.expires_on`
+- **Android:** Among the limits of an account, "This money can only be used at" takes one short text: "Amazon", "the offers of
+  the works council". An amount that arrives on an account with limits can have a last day of use.
+- **iOS:** Same
+- **Acceptance:**
+  1. The place is one more limit of `LED-014`, on any account, and enough by itself: the money is left out of what can be
+     spent, has its own line with where it works, and what it cannot pay is stopped or taken from another account, by its
+     balance alone. It is a label: no purchase is ever refused for the name of its shop.
+  2. Its purchases count in the budgets and in the month. Money that moves from one such account to another, such as a
+     works council that becomes a gift card, is a transfer.
+  3. A gift card bought for less than it holds: the transfer form of an account with a place asks what arrived when it is
+     more, and what was gained is saved beside the transfer as an income of that account.
+  4. The last day of use is optional, for each amount received: an income, the arrival of a transfer, and the balance the
+     account started with. What was received first is used first (`ENG-034`).
+  5. The account says the nearest date and what is left to use by then; its page lists every date that is left. The user is
+     told a month and a week before (`NTF-009`), and nothing is said once that money is used.
+  6. After its date, what is left is said apart, and stays in the balance until the user takes it off with one entry that
+     the app has filled in: shops do extend dates, and the app never removes money by itself.
+- **Source:** DCN-036
+
 ### LED-012 — Attachments
 - **Phase:** v1
 - Any photo or file attached to any transaction, kept in the app's private storage. Step 1 already keeps the photo of a receipt (`CAP-007`); this adds every other kind of document.

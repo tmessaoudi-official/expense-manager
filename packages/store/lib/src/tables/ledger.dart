@@ -81,6 +81,14 @@ class AccountTable extends SyncedTable {
       .nullable()();
   TextColumn get restAccountId =>
       text().nullable().references(AccountTable, #id)();
+
+  /// The only places where its money works, a limit too, and the last day of
+  /// use of what it started with (`LED-015`).
+  TextColumn get onlyAt => text().nullable()();
+  TextColumn get openingExpiresOn => text()
+      .check(isDay(openingExpiresOn))
+      .map(const DayConverter())
+      .nullable()();
   TextColumn get captureSenderKey => text().nullable()();
   TextColumn get icon => text().nullable()();
   TextColumn get colour => text().nullable()();
@@ -262,6 +270,11 @@ class TransactionTable extends SyncedTable {
 
   /// The user calls this expense occasional (`LED-013`).
   BoolColumn get isOccasional => boolean().withDefault(const Constant(false))();
+
+  /// The last day on which what arrived can be used, or, on money that left, of
+  /// what it takes off (`LED-015`).
+  TextColumn get expiresOn =>
+      text().check(isDay(expiresOn)).map(const DayConverter()).nullable()();
 
   /// On money that came in: the purchase it repays (`LED-011`).
   TextColumn get repaysTransactionId =>

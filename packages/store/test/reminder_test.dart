@@ -184,7 +184,7 @@ void main() {
     await settle();
     Future<List<String?>> missed() async => [
       for (final one in await reminders.watchMissed(Day(2026, 3, 7)).first)
-        one.of.payee,
+        (one.of as AboutSeries).of.payee,
     ];
     expect(await missed(), ['Énergie', 'Eau']);
     await store.series.pay(
@@ -208,6 +208,7 @@ void main() {
     expect(await reminders.open(first.id, now: now), (
       kind: ReminderKind.due,
       seriesId: id,
+      accountId: null,
       currency: null,
       about: Day(2026, 3, 10),
     ));
@@ -310,6 +311,50 @@ void main() {
       showsAmounts: false,
     ), now: now);
     expect(await db.select(db.settingTable).get(), isEmpty);
+  });
+
+  test('money to use before a date', () async {
+    final shop = await store.accounts.save(
+      Account(
+        name: 'Amazon',
+        type: AccountType.current,
+        country: 'FR',
+        opening: Money(1000, Currency.of('EUR')),
+        openingDay: Day(2026, 2, 1),
+        limits: const AccountLimits(onlyAt: 'Amazon', beyond: .stop),
+        openingExpiresOn: Day(2026, 3, 20),
+      ),
+      change(),
+    );
+    final [one] = await settle();
+    expect((sayLine(one), one.about), ('expires 13 9h', Day(2026, 3, 20)));
+    final of = one.of as AboutLastDay;
+    expect(of.of.account.name, 'Amazon');
+    expect(of.leftUntil(one.about)?.minor, 1000);
+    expect(await reminders.open(one.id, now: now), (
+      kind: ReminderKind.expires,
+      seriesId: null,
+      accountId: shop,
+      currency: null,
+      about: Day(2026, 3, 20),
+    ));
+    // Not seen, it is among those that may have been missed, until it is used.
+    await db.delete(db.scheduledNotificationTable).go();
+    await settle();
+    goTo(14, 12);
+    await settle();
+    Stream<List<MissedReminder>> missed() =>
+        reminders.watchMissed(Day(2026, 3, 14));
+    expect((await missed().first).single.of, isA<AboutLastDay>());
+    await store.entries.save([
+      Payment(
+        accountId: shop,
+        day: Day(2026, 3, 14),
+        amount: Money(-1000, Currency.of('EUR')),
+        splits: [Split(amount: Money(-1000, Currency.of('EUR')))],
+      ),
+    ], change());
+    expect(await missed().first, isEmpty);
   });
 
   test('put off, and taken back', () async {

@@ -5,6 +5,7 @@ import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/lock/gate.dart';
 import 'package:expense_manager/reminders/reminders.dart';
 import 'package:expense_manager/start/start.dart';
+import 'package:expense_manager/ui/accounts/accounts_screen.dart';
 import 'package:expense_manager/ui/budget/budget_screen.dart';
 import 'package:expense_manager/ui/foresight/shortfall_screen.dart';
 import 'package:expense_manager/ui/formats.dart';
@@ -67,9 +68,13 @@ class _ArrivalDeskState extends ConsumerState<ArrivalDesk> {
       return;
     }
     if (touched == null || !mounted) return;
-    final (:kind, :seriesId, :currency, :about) = touched;
+    final (:kind, :seriesId, :accountId, :currency, :about) = touched;
     if (currency != null) {
       unawaited(openPage(context, ShortfallScreen(Currency.of(currency))));
+      return;
+    }
+    if (accountId != null) {
+      unawaited(openPage(context, AccountScreen(accountId)));
       return;
     }
     if (kind == .pace) {
@@ -91,7 +96,7 @@ class _ArrivalDeskState extends ConsumerState<ArrivalDesk> {
 
     final date = switch (kind) {
       .due || .missed => of.dates.where((one) => one.day == about).firstOrNull,
-      .trialEnds || .lastDay || .plannedEnd || .pace || .shortfall => null,
+      _ => null,
     };
     if (date == null) {
       unawaited(openPage(context, SeriesScreen(of.id)));

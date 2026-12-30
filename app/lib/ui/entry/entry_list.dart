@@ -351,11 +351,20 @@ class EntryTile extends ConsumerWidget {
       ),
     };
     final note = entry.note;
+    final until = entry.expiresOn;
     return LedgerTile(
       leading: box ?? LookBadge(icon: icon, colour: colour),
       leadingWidth: box == null ? 40 : 48,
       title: title,
-      subtitle: [...first, ...details, ?note].join(' · '),
+      subtitle: [
+        ...first,
+        ...details,
+        if (until != null)
+          texts.validUntil(
+            context.dayInside(until, today: ref.watch(todayProvider)),
+          ),
+        ?note,
+      ].join(' · '),
       money: money,
       withSign: isIn,
       moneyColour: isIn ? LookColour.green.on(theme.brightness) : null,

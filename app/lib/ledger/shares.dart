@@ -55,6 +55,8 @@ bool isLimited(EntryForm form, Account account, {required bool isOfSeries}) {
   if (form.kind != EntryKind.expense || account.limits == null || isOfSeries) {
     return false;
   }
+  // Money whose last day has passed is taken off, not spent.
+  if (form.expiresOn != null) return false;
   return switch (form.saved) {
     null => true,
     Payment(

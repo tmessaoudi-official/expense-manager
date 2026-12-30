@@ -56,11 +56,11 @@ class StoreDatabase extends _$StoreDatabase {
   new(super.e);
 
   /// The same number, for whoever needs it before a database is open.
-  static const newestVersion = 16;
+  static const newestVersion = 17;
 
   /// Raised with every change of a table; `tool/check_store.dart` holds that.
   @override
-  int get schemaVersion => 16;
+  int get schemaVersion => 17;
 
   /// What brings version `n` to version `n + 1`, by `n`.
   ///
@@ -505,6 +505,46 @@ CHECK("closed_weekdays" BETWEEN 0 AND 127)''',
       await customStatement(
         'CREATE INDEX transaction_rest_of ON "transaction" (rest_of_id) '
         'WHERE rest_of_id IS NOT NULL',
+      );
+    },
+    16: (_) async {
+      for (final (table, column) in const [
+        ('account', '"only_at" TEXT NULL'),
+        (
+          'account',
+          '"opening_expires_on" TEXT NULL '
+              'CHECK("opening_expires_on" LIKE \'____-__-__\')',
+        ),
+        (
+          'transaction',
+          '"expires_on" TEXT NULL CHECK("expires_on" LIKE \'____-__-__\')',
+        ),
+      ]) {
+        await customStatement('ALTER TABLE "$table" ADD COLUMN $column');
+      }
+      // A reminder can be of an account too: the table is made again.
+      await customStatement(
+        'CREATE TABLE "scheduled_notification_of_17" ("id" TEXT NOT NULL '
+        'CHECK(LENGTH("id") = 36 AND "id" = LOWER("id")), "platform_id" '
+        'INTEGER NOT NULL UNIQUE, "notification_kind" TEXT NOT NULL, '
+        '"target_type" TEXT NOT NULL CHECK("target_type" IN (\'series\', '
+        "'budget_line', 'pocket', 'account')), "
+        '"target_id" TEXT NOT NULL, '
+        '"about_on" TEXT NOT NULL CHECK("about_on" LIKE \'____-__-__\'), '
+        '"step" TEXT NOT NULL, "fire_at" INTEGER NOT NULL, "state" TEXT NOT '
+        "NULL CHECK(\"state\" IN ('scheduled', 'delivered', 'opened', "
+        '\'missed\')), "checked_at" INTEGER NULL, "acknowledged_at" INTEGER '
+        'NULL, PRIMARY KEY ("id"), UNIQUE ("notification_kind", '
+        '"target_type", "target_id", "about_on", "step")) STRICT',
+      );
+      await customStatement(
+        'INSERT INTO "scheduled_notification_of_17" '
+        'SELECT * FROM "scheduled_notification" ORDER BY rowid',
+      );
+      await customStatement('DROP TABLE "scheduled_notification"');
+      await customStatement(
+        'ALTER TABLE "scheduled_notification_of_17" '
+        'RENAME TO "scheduled_notification"',
       );
     },
   };

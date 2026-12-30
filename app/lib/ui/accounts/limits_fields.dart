@@ -5,6 +5,7 @@ import 'package:expense_manager/ui/entry/keypad.dart';
 import 'package:expense_manager/ui/entry/pickers.dart';
 import 'package:expense_manager/ui/form.dart';
 import 'package:expense_manager/ui/formats.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:material_ui/material_ui.dart' hide Split;
 import 'package:store/store.dart';
@@ -19,6 +20,7 @@ final class LimitsTyped {
     this.holidaysOf,
     this.beyond = BeyondLimit.stop,
     this.restId,
+    this.onlyAt = '',
   });
 
   factory of(AccountLimits? limits, Currency currency) => switch (limits) {
@@ -33,6 +35,7 @@ final class LimitsTyped {
       holidaysOf: limits.holidaysOf,
       beyond: limits.beyond,
       restId: limits.restAccountId,
+      onlyAt: limits.onlyAt ?? '',
     ),
   };
 
@@ -43,9 +46,15 @@ final class LimitsTyped {
   final BeyondLimit beyond;
   final String? restId;
 
+  /// The one place where its money works (`LED-015`), as it is typed.
+  final String onlyAt;
+
   /// Whether nothing limits the account yet.
   bool isEmptyIn(Currency currency) =>
-      dayMost.money(currency).isZero && closed.isEmpty && holidaysOf == null;
+      dayMost.money(currency).isZero &&
+      closed.isEmpty &&
+      holidaysOf == null &&
+      onlyAt.trim().isEmpty;
 
   /// Null when the account has none.
   AccountLimits? toLimits(Currency currency) {
@@ -57,6 +66,7 @@ final class LimitsTyped {
       closedWeekdays: closed,
       holidaysOf: holidaysOf,
       restAccountId: beyond == .rest ? restId : null,
+      onlyAt: onlyAt.trim().isEmpty ? null : onlyAt.trim(),
     );
   }
 
@@ -78,6 +88,7 @@ final class LimitsTyped {
     String? Function()? holidaysOf,
     BeyondLimit? beyond,
     String? Function()? restId,
+    String? onlyAt,
   }) => LimitsTyped(
     isOn: isOn ?? this.isOn,
     dayMost: dayMost ?? this.dayMost,
@@ -85,17 +96,19 @@ final class LimitsTyped {
     holidaysOf: holidaysOf == null ? this.holidaysOf : holidaysOf(),
     beyond: beyond ?? this.beyond,
     restId: restId == null ? this.restId : restId(),
+    onlyAt: onlyAt ?? this.onlyAt,
   );
 }
 
 /// What limits an account, in its form: a most per day, the days it does not
-/// work, and what happens beyond.
+/// work, the place where its money works, and what happens beyond.
 class LimitsFields extends StatelessWidget {
   const new({
     required this.limits,
     required this.currency,
     required this.others,
     required this.rest,
+    required this.place,
     required this.onChanged,
     super.key,
   });
@@ -108,6 +121,9 @@ class LimitsFields extends StatelessWidget {
 
   /// The one that was chosen, also when it cannot any more.
   final Account? rest;
+
+  /// Of the field for the only place where its money works.
+  final TextEditingController place;
   final ValueChanged<LimitsTyped> onChanged;
 
   @override
@@ -181,6 +197,17 @@ class LimitsFields extends StatelessWidget {
                   ),
                 ),
             ],
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: place,
+            textCapitalization: TextCapitalization.sentences,
+            inputFormatters: [LengthLimitingTextInputFormatter(100)],
+            decoration: InputDecoration(
+              labelText: texts.accountOnlyAt,
+              hintText: texts.accountOnlyAtHint,
+            ),
+            onChanged: (text) => onChanged(limits.copyWith(onlyAt: text)),
           ),
           FormTitle(texts.accountBeyond),
           RadioGroup<BeyondLimit>(

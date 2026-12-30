@@ -139,7 +139,7 @@ typedef FormCover = ({String accountId, TypedAmount amount});
 typedef Why = ({CategorySource source, Set<String> words});
 
 /// What the form still needs before it can save, the most useful first.
-enum FormGap { amount, account, destination, other, parts }
+enum FormGap { amount, account, destination, other, less, parts }
 
 /// All that is typed in the form of an entry. It never changes: each key gives
 /// a new one, which is kept as a draft at once.
@@ -168,6 +168,7 @@ final class EntryForm {
     this.link,
     this.repaid = const {},
     this.cover,
+    this.expiresOn,
     this.saved,
   });
 
@@ -191,6 +192,7 @@ final class EntryForm {
       day: entry.day,
       note: entry.note ?? '',
       tags: entry.tags,
+      expiresOn: entry.expiresOn,
       saved: entry,
     ),
   };
@@ -221,6 +223,7 @@ final class EntryForm {
     tags: entry.tags,
     isExpectedBack: entry.isExpectedBack,
     isOccasional: entry.isOccasional,
+    expiresOn: entry.expiresOn,
     saved: entry,
   );
 
@@ -271,6 +274,10 @@ final class EntryForm {
             accountId: id,
             amount: TypedAmount.read(amount),
           ),
+          _ => null,
+        },
+        expiresOn: switch (json['until']) {
+          final String until => Day.parse(until),
           _ => null,
         },
       );
@@ -353,6 +360,10 @@ final class EntryForm {
   /// account is another purchase to share: it is forgotten then.
   final FormCover? cover;
 
+  /// The last day on which what arrives can be used (`LED-015`). Of an expense,
+  /// the one of the amount whose rest it takes off once it has passed.
+  final Day? expiresOn;
+
   /// The entry being changed, null for a new one.
   final Entry? saved;
 
@@ -370,6 +381,7 @@ final class EntryForm {
       !isExpectedBack &&
       !isOccasional &&
       link == null &&
+      expiresOn == null &&
       tags.isEmpty;
 
   /// What [read] gives back. [today] is the day it is typed on.
@@ -407,6 +419,7 @@ final class EntryForm {
       (:final accountId, :final amount) => [accountId, amount.saved],
       null => null,
     },
+    'until': expiresOn?.toString(),
   });
 
   /// The currency [amount] is typed in.
@@ -465,6 +478,58 @@ final class EntryForm {
   TypedAmount chargedFrom(Currency currency) =>
       other.money(currency).isZero ? amount : other;
 
+  /// What arrives above what leaves, below zero when it is less. Null where it
+  /// is not asked: a gift card is bought for less than it holds, a bank account
+  /// is not (`LED-015`). Once saved, it is an entry of its own.
+  Money? gainOn(Account from, Account? to) =>
+      kind != EntryKind.transfer ||
+          saved != null ||
+          to?.limits?.onlyAt == null ||
+          to!.currency.code != from.currency.code
+      ? null
+      : other.money(to.currency).isZero
+      ? Money.zero(to.currency)
+      : other.money(to.currency) - amount.money(from.currency);
+
+  /// The income that is saved beside the transfer for what was gained. Null
+  /// when nothing was.
+  Payment? gainEntry(
+    Map<String, Account> accounts, {
+    required Day today,
+    required String note,
+    required String? categoryId,
+  }) {
+    final to = accounts[toAccountId];
+    final gain = gainOn(accounts[accountId]!, to);
+    if (gain == null || gain.isZero || gain.isNegative) return null;
+    return Payment(
+      accountId: to!.id!,
+      day: day ?? today,
+      amount: gain,
+      splits: [
+        Split(
+          amount: gain,
+          categoryId: categoryId,
+          source: categoryId == null
+              ? CategorySource.none
+              : CategorySource.payeeDefault,
+        ),
+      ],
+      note: note,
+      expiresOn: expiresOn,
+    );
+  }
+
+  /// Whether what arrives on [into] can have a last day: money that is limited
+  /// can, and what was saved with one keeps it. An expense only names the one
+  /// of the money it takes off.
+  bool hasLastDayOn(Account? into) => kind == EntryKind.expense
+      ? expiresOn != null
+      : into?.limits != null ||
+            expiresOn != null && saved?.expiresOn == expiresOn;
+
+  Day? _lastDayOn(Account into) => hasLastDayOn(into) ? expiresOn : null;
+
   /// [accounts] are those that can be picked, by identifier, and [rates] those
   /// of the day.
   FormGap? gap(
@@ -479,6 +544,7 @@ final class EntryForm {
     if (kind == EntryKind.transfer) {
       final to = accounts[toAccountId];
       if (to == null || to.id == account.id) return FormGap.destination;
+      if (gainOn(account, to)?.isNegative ?? false) return FormGap.less;
       return to.currency.code != account.currency.code &&
               other.money(to.currency).isZero
           ? FormGap.other
@@ -529,6 +595,7 @@ final class EntryForm {
         note: note,
         tags: tags,
         source: before?.source ?? EntrySource.manual,
+        expiresOn: _lastDayOn(accounts[toAccountId]!),
       );
     }
     final before = saved is Payment ? saved! as Payment : null;
@@ -588,6 +655,7 @@ final class EntryForm {
           : (day == before.day ? before.occurredAt : null),
       status: before?.status ?? EntryStatus.pending,
       source: before?.source ?? EntrySource.manual,
+      expiresOn: _lastDayOn(account),
     );
   }
 
@@ -820,6 +888,7 @@ final class EntryForm {
     RepaymentLink? Function()? link,
     Map<String, bool>? repaid,
     FormCover? Function()? cover,
+    Day? Function()? expiresOn,
   }) => EntryForm(
     kind: kind ?? this.kind,
     amount: amount ?? this.amount,
@@ -851,6 +920,13 @@ final class EntryForm {
               day == null
         ? this.cover
         : null,
+    expiresOn: expiresOn != null
+        ? expiresOn()
+        // It named an amount of the account that was left.
+        : kind != null && kind != this.kind ||
+              accountId != null && this.kind == EntryKind.expense
+        ? null
+        : this.expiresOn,
     saved: saved,
   );
 

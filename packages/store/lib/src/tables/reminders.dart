@@ -41,7 +41,7 @@ class ScheduledNotificationTable extends StrictTable {
   IntColumn get platformId => integer().unique()();
   TextColumn get notificationKind => text()();
   TextColumn get targetType => text().check(
-    targetType.isIn(const ['series', 'budget_line', 'pocket']),
+    targetType.isIn(const ['series', 'budget_line', 'pocket', 'account']),
   )();
   TextColumn get targetId => text()();
   TextColumn get aboutOn =>

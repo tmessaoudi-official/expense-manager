@@ -627,6 +627,7 @@ final class EntryRepository {
       country: row.jurisdictionOverride,
       isExpectedBack: row.isReimbursable,
       isOccasional: row.isOccasional,
+      expiresOn: row.expiresOn,
       foreign: typed == null
           ? null
           : ForeignAmount(
@@ -663,6 +664,7 @@ final class EntryRepository {
       source: left.source,
       fees: fees[left.id] ?? const [],
       method: conversion?.methodLabel,
+      expiresOn: arrived.expiresOn,
       reference: rates[conversion?.referenceRateId],
     );
   }
@@ -797,6 +799,7 @@ final class _Writer {
       referenceRateId: Value(yardstick),
       isReimbursable: Value(entry.isExpectedBack && isPurchase),
       isOccasional: Value(entry.isOccasional && isPurchase),
+      expiresOn: Value(entry.expiresOn),
     );
     final id = entry.id ?? _change.newId();
     if (entry.id == null) {
@@ -902,6 +905,7 @@ final class _Writer {
         amountMinor: Value(amount.minor),
         currency: Value(amount.currency.code),
         transferPeerId: Value(peer),
+        expiresOn: Value(id == arrived ? entry.expiresOn : null),
       );
       if (before == null) {
         _insert(

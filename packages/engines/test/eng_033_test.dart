@@ -94,6 +94,13 @@ void main() {
         rest: 0,
         why: null,
       ));
+      const shop = AccountLimits(onlyAt: 'Amazon', beyond: BeyondLimit.stop);
+      expect(_said(_share(2000, balance: 1200, limits: shop)), (
+        share: 1200,
+        rest: 800,
+        why: LimitReason.balance,
+      ));
+      expect(shop.leftOn(_tuesday, spent: _eur(400)), isNull);
     });
 
     test('says nothing within the limits, and nothing without one', () {
