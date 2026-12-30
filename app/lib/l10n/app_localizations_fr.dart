@@ -949,7 +949,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String foundPaidBack(String amount) {
-    return 'Remboursé sur ces dépenses : $amount';
+    return 'Remboursé sur ces dépenses : $amount';
   }
 
   @override
@@ -1489,6 +1489,55 @@ class AppLocalizationsFr extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String pairsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count virements possibles à confirmer',
+      one: 'Un virement possible à confirmer',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get pairsTitle => 'Un seul virement ?';
+
+  @override
+  String get pairsHint =>
+      'Le même montant est parti d’un compte et arrivé sur un autre. Un virement ne compte ni dans les dépenses, ni dans les revenus.';
+
+  @override
+  String get pairJoin => 'C’est un virement';
+
+  @override
+  String pairJoinOf(String amount, String from, String to) {
+    return 'C’est un virement : $amount, de $from vers $to';
+  }
+
+  @override
+  String get pairDecline => 'Deux opérations';
+
+  @override
+  String pairDeclineOf(String amount, String from, String to) {
+    return 'Deux opérations séparées : $amount, $from et $to';
+  }
+
+  @override
+  String get pairJoined => 'Un seul virement maintenant';
+
+  @override
+  String get pairDeclined => 'Deux opérations séparées, comme avant';
+
+  @override
+  String get guessesTitle => 'Catégories';
+
+  @override
+  String get transferPart => 'Ce sont deux opérations séparées';
+
+  @override
+  String get transferParted => 'Deux opérations séparées maintenant';
 
   @override
   String get allConfirmed => 'Tout est confirmé.';

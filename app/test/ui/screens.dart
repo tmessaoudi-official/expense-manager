@@ -359,6 +359,23 @@ final List<ScreenUnderTest> _ledgerScreens = [
   ])
     _filled(name, [_transactions, ...path], ledger: fillGuesses),
   for (final (name, path) in <(String, List<Object>)>[
+    ('transactions, one transfer?', []),
+    ('to confirm, one transfer?', [Icons.auto_awesome_outlined]),
+    (
+      'to confirm, under the pairs',
+      // It is only looked for: nothing opens.
+      [
+        Icons.auto_awesome_outlined,
+        (named: ['Chez Nadia']),
+      ],
+    ),
+    (
+      'a transfer of two entries',
+      [Icons.auto_awesome_outlined, FilledButton, BackButton, Icons.swap_horiz],
+    ),
+  ])
+    _filled(name, [_transactions, ...path], ledger: fillAllToConfirm),
+  for (final (name, path) in <(String, List<Object>)>[
     ('the month that runs', []),
     ('a month of saving', [Icons.chevron_left]),
     ('a month with a repair', [Icons.chevron_left, Icons.chevron_left]),

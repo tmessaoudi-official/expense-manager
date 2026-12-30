@@ -2,6 +2,7 @@ import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/entry/always.dart';
+import 'package:expense_manager/ui/entry/entry_list.dart';
 import 'package:expense_manager/ui/entry/pickers.dart';
 import 'package:expense_manager/ui/entry/why.dart';
 import 'package:expense_manager/ui/form.dart';
@@ -13,15 +14,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:store/store.dart';
 
-/// The categories that the app found by itself, one block for each payee or
-/// text of the bank (`SCR-008`).
+/// What waits for a word of the user (`SCR-008`): the entries that may be one
+/// transfer, then the categories that the app found by itself, one block for
+/// each payee or text of the bank.
 class ToConfirmScreen extends ConsumerWidget {
   const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final texts = context.texts;
-    final (guesses, categories) = (
+    final (pairs, guesses, categories) = (
+      ref.watch(pairsProvider),
       ref.watch(guessesProvider),
       ref.watch(categoriesProvider),
     );
@@ -32,24 +35,149 @@ class ToConfirmScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: PageTitle(texts.toConfirm)),
       body: SafeArea(
-        child: switch (guesses.value) {
-          _ when guesses.hasError || categories.hasError => Message(
-            sentence: texts.notRead,
-          ),
-          null => const SizedBox.shrink(),
-          [] => Message(sentence: texts.allConfirmed),
-          final list => ListView.builder(
-            // The undo does not cover the last buttons.
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-            itemCount: list.length,
-            itemBuilder: (context, index) =>
-                switch (byId[list[index].categoryId]) {
-                  final category? => _GuessCard(list[index], category),
-                  null => const SizedBox.shrink(),
-                },
-          ),
+        child: switch ((pairs.value, guesses.value)) {
+          _ when pairs.hasError || guesses.hasError || categories.hasError =>
+            Message(sentence: texts.notRead),
+          (null, _) || (_, null) => const SizedBox.shrink(),
+          ([], []) => Message(sentence: texts.allConfirmed),
+          (final pairs?, final guesses?) => () {
+            final rows = [
+              if (pairs.isNotEmpty) ...[
+                FormTitle(texts.pairsTitle),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Text(texts.pairsHint),
+                ),
+                for (final pair in pairs) _PairCard(pair),
+                if (guesses.isNotEmpty) FormTitle(texts.guessesTitle),
+              ],
+              for (final guess in guesses)
+                if (byId[guess.categoryId] case final category?)
+                  _GuessCard(guess, category),
+            ];
+            return ListView.builder(
+              // The undo does not cover the last buttons.
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+              itemCount: rows.length,
+              itemBuilder: (context, index) => rows[index],
+            );
+          }(),
         },
       ),
+    );
+  }
+}
+
+/// Two entries, and whether they are one transfer (`ENG-006` rule 8).
+class _PairCard extends ConsumerWidget {
+  const new(this.pair);
+
+  final ProposedTransfer pair;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final texts = context.texts;
+    final today = ref.watch(todayProvider);
+    final names = {
+      for (final held
+          in ref.watch(accountsProvider).value ?? const <AccountBalance>[])
+        held.account.id: held.account.name,
+    };
+    final (:outgoing, :incoming) = pair;
+    final (amount, from, to) = (
+      context.money(incoming.amount),
+      names[outgoing.accountId] ?? '',
+      names[incoming.accountId] ?? '',
+    );
+    return Card.outlined(
+      margin: const EdgeInsets.only(bottom: 12),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final side in [outgoing, incoming])
+            EntryTile(
+              side,
+              first: [
+                context.shortDay(side.day, today: today),
+                // Without a name, the text of the bank is what tells it.
+                if (side.payee == null) ?side.rawText,
+              ],
+            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: Wrap(
+              spacing: 8,
+              children: [
+                FilledButton.tonal(
+                  onPressed: () => _join(context, ref),
+                  child: Text(
+                    texts.pairJoin,
+                    semanticsLabel: texts.pairJoinOf(amount, from, to),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => _decline(context, ref),
+                  child: Text(
+                    texts.pairDecline,
+                    semanticsLabel: texts.pairDeclineOf(amount, from, to),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _join(BuildContext context, WidgetRef ref) async {
+    // Read now: this block is gone once it is answered.
+    final messenger = undoMessenger(context);
+    final texts = context.texts;
+    final (transfers, change) = (
+      ref.read(storeProvider).transfers,
+      ref.read(changeProvider),
+    );
+    var isJoined = false;
+    await tryToSave(
+      context,
+      () async => isJoined = await transfers.join(pair, change()),
+    );
+    // A second tap finds nothing left to say, and leaves the undo of the first.
+    if (!isJoined) return;
+    offerUndo(
+      messenger,
+      texts,
+      done: texts.pairJoined,
+      onUndo: () async {
+        final parted = await transfers.part(
+          pair.outgoing.id!,
+          change(),
+          isUndo: true,
+        );
+        if (parted == null) throw const UndoTooLate();
+      },
+    );
+  }
+
+  Future<void> _decline(BuildContext context, WidgetRef ref) async {
+    final messenger = undoMessenger(context);
+    final texts = context.texts;
+    final (transfers, change) = (
+      ref.read(storeProvider).transfers,
+      ref.read(changeProvider),
+    );
+    final isSaid = await tryToSave(
+      context,
+      () => transfers.decline(pair, change()),
+    );
+    if (!isSaid) return;
+    offerUndo(
+      messenger,
+      texts,
+      done: texts.pairDeclined,
+      onUndo: () => transfers.forget(pair, change()),
     );
   }
 }

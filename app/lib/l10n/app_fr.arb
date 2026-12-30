@@ -1340,7 +1340,7 @@
       }
     }
   },
-  "foundPaidBack": "Remboursé sur ces dépenses : {amount}",
+  "foundPaidBack": "Remboursé sur ces dépenses : {amount}",
   "@foundPaidBack": {
     "description": "Under the total of a search: what came back for the purchases that were found.",
     "placeholders": {
@@ -2119,6 +2119,81 @@
         "type": "int"
       }
     }
+  },
+  "pairsCount": "{count, plural, one{Un virement possible à confirmer} other{{count} virements possibles à confirmer}}",
+  "@pairsCount": {
+    "description": "Above the transactions: two entries that may be one transfer wait for the user.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pairsTitle": "Un seul virement ?",
+  "@pairsTitle": {
+    "description": "Title of the list of pairs of transactions that may be one transfer."
+  },
+  "pairsHint": "Le même montant est parti d’un compte et arrivé sur un autre. Un virement ne compte ni dans les dépenses, ni dans les revenus.",
+  "@pairsHint": {
+    "description": "Under that title: what a yes changes."
+  },
+  "pairJoin": "C’est un virement",
+  "@pairJoin": {
+    "description": "Button: these two transactions are one transfer."
+  },
+  "pairJoinOf": "C’est un virement : {amount}, de {from} vers {to}",
+  "@pairJoinOf": {
+    "description": "The same for a screen reader, with the pair it is about.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "pairDecline": "Deux opérations",
+  "@pairDecline": {
+    "description": "Button: these two transactions have nothing to do with each other."
+  },
+  "pairDeclineOf": "Deux opérations séparées : {amount}, {from} et {to}",
+  "@pairDeclineOf": {
+    "description": "The same for a screen reader, with the pair it is about.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "pairJoined": "Un seul virement maintenant",
+  "@pairJoined": {
+    "description": "Said after the first button, beside undo."
+  },
+  "pairDeclined": "Deux opérations séparées, comme avant",
+  "@pairDeclined": {
+    "description": "Said after the second button, beside undo."
+  },
+  "guessesTitle": "Catégories",
+  "@guessesTitle": {
+    "description": "Title of the list of the categories the app found, when there are pairs above it."
+  },
+  "transferPart": "Ce sont deux opérations séparées",
+  "@transferPart": {
+    "description": "Button of a transfer that was made of two transactions: they are two after all."
+  },
+  "transferParted": "Deux opérations séparées maintenant",
+  "@transferParted": {
+    "description": "Said once it is done, beside undo."
   },
   "allConfirmed": "Tout est confirmé.",
   "@allConfirmed": {

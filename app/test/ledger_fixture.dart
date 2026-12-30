@@ -820,3 +820,50 @@ Future<void> fillPaydays(Store store) async {
     testChange(),
   );
 }
+
+/// All that a user may have to confirm.
+Future<void> fillAllToConfirm(Store store) =>
+    fillPairs(store, withGuesses: true);
+
+/// Two pairs of entries that may each be one transfer, among categories that
+/// wait too when [withGuesses].
+Future<void> fillPairs(Store store, {bool withGuesses = false}) async {
+  await (withGuesses ? fillGuesses : fillLedger)(store);
+  final eur = Currency.of('EUR');
+  final accounts = {
+    for (final account in await store.accounts.watch().first)
+      account.name: account.id!,
+  };
+  final food = (await store.categories.watch().first)
+      .singleWhere((category) => category.nameKey == 'food.groceries')
+      .id;
+  Payment one(
+    String account,
+    int day,
+    int minor, {
+    String? payee,
+    String? note,
+    String? category,
+  }) => Payment(
+    accountId: accounts[account]!,
+    day: Day(2026, 12, day),
+    amount: Money(minor, eur),
+    splits: [Split(amount: Money(minor, eur), categoryId: category)],
+    payee: payee,
+    note: note,
+  );
+
+  await store.entries.save([
+    one(
+      'Compte courant',
+      20,
+      -25000,
+      payee: 'Épargne du mois',
+      note: 'Comme prévu',
+      category: food,
+    ),
+    one('Livret', 21, 25000, payee: 'Versement'),
+    one('Livret', 13, -4000),
+    one('Espèces', 13, 4000, payee: 'Retrait'),
+  ], testChange());
+}

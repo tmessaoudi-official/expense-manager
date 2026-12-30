@@ -202,6 +202,11 @@ Future<bool> tryToSave(
   }
 }
 
+/// Thrown by an undo that finds something else than what it would take back.
+final class UndoTooLate implements Exception {
+  const new();
+}
+
 /// Offers to undo what was just done, for ten seconds (docs/spec/05-ux.md §1).
 /// With a screen reader it stays until something takes its place: hearing it,
 /// then finding it, takes longer.
@@ -232,7 +237,7 @@ void offerUndo(
       messenger.showSnackBar(
         SnackBar(
           content: Text(switch (error) {
-            SeriesRefused() => texts.undoTooLate,
+            SeriesRefused() || UndoTooLate() => texts.undoTooLate,
             _ => texts.notSaved,
           }),
         ),
