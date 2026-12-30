@@ -12,7 +12,7 @@ void main() {
     ];
     final text = utf8.decode(
       exportedJson((
-        version: 10,
+        version: 11,
         tables: {
           'transaction': utf8.encode(
             [for (final row in rows) '${jsonEncode(row)}\n'].join(),
@@ -25,7 +25,7 @@ void main() {
     expect(jsonDecode(text), {
       'app': 'expense_manager',
       'app_version': appVersion,
-      'schema_version': 10,
+      'schema_version': 11,
       'tables': {
         'transaction': rows,
         'tag': <Object?>[],

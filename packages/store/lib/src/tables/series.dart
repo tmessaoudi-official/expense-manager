@@ -39,6 +39,13 @@ class SeriesTable extends SyncedTable {
       text().check(isDay(plannedEndOn)).map(const DayConverter()).nullable()();
   TextColumn get endedOn =>
       text().check(isDay(endedOn)).map(const DayConverter()).nullable()();
+
+  /// Whether its dates are announced, and how long before when the user pays by
+  /// hand. The defaults are for the ledgers that had neither.
+  BoolColumn get isReminderOn => boolean().withDefault(const Constant(true))();
+  IntColumn get reminderLeadDays => integer()
+      .check(reminderLeadDays.isBiggerOrEqualValue(0))
+      .withDefault(const Constant(3))();
 }
 
 /// The terms of a series from a day on, until a newer row.

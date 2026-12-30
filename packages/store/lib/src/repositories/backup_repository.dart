@@ -84,7 +84,7 @@ final class BackupRepository {
     'transaction_tag', 'conversion', 'cash_count', 'fx_rate',
     'import_profile', 'import_batch', 'import_merge', 'budget',
     'budget_line', 'budget_cycle', 'series', 'series_terms', 'occurrence',
-    'series_refusal', 'declined_transfer', //
+    'series_refusal', 'declined_transfer', 'snooze', //
   };
 
   /// The version that brought a table, when backups are older than it is.
@@ -92,6 +92,7 @@ final class BackupRepository {
     'budget': 7, 'budget_line': 7, 'budget_cycle': 8, //
     'series': 9, 'series_terms': 9, 'occurrence': 9, 'series_refusal': 9,
     'declined_transfer': 10,
+    'snooze': 11,
   };
 
   /// The tables that a backup of a [version] has.
@@ -104,6 +105,10 @@ final class BackupRepository {
   static const Set<String> leftOut = {
     'currency', 'currency_format', 'parameter_value', 'rule_pack', //
   };
+
+  /// What only this phone knows. A restore empties them: what the phone was
+  /// given to show was about another ledger.
+  static const Set<String> ofPhone = {'scheduled_notification'};
 
   /// The first version that could write a backup.
   static const oldestVersion = 5;
@@ -505,10 +510,24 @@ final class BackupRepository {
     8: _fromEight,
     // A new table, and an import that may be missing from a row.
     9: _asItWas,
+    10: _fromTen,
   };
 
   static _Step _asItWas(LedgerRows _) =>
       (row: (_, row) => row, isWhole: () => true);
+
+  /// Nothing was announced. What the user pays by hand is from now on.
+  static _Step _fromTen(LedgerRows _) => (
+    row: (table, row) => switch (table) {
+      'series' => {
+        ...row,
+        'is_reminder_on': row['is_autopay'] == 1 ? 0 : 1,
+        'reminder_lead_days': 3,
+      },
+      _ => row,
+    },
+    isWhole: () => true,
+  );
 
   /// No budget went from payday to payday.
   static _Step _fromEight(LedgerRows _) => (

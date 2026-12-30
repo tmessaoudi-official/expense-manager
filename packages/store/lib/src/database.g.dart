@@ -16912,6 +16912,34 @@ class $SeriesTableTable extends SeriesTable
         type: DriftSqlType.string,
         requiredDuringInsert: false,
       ).withConverter<Day?>($SeriesTableTable.$converterendedOnn);
+  static const VerificationMeta _isReminderOnMeta = const VerificationMeta(
+    'isReminderOn',
+  );
+  @override
+  late final GeneratedColumn<bool> isReminderOn = GeneratedColumn<bool>(
+    'is_reminder_on',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_reminder_on" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _reminderLeadDaysMeta = const VerificationMeta(
+    'reminderLeadDays',
+  );
+  @override
+  late final GeneratedColumn<int> reminderLeadDays = GeneratedColumn<int>(
+    'reminder_lead_days',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(reminderLeadDays).isBiggerOrEqualValue(0),
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(3),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     householdId,
@@ -16927,6 +16955,8 @@ class $SeriesTableTable extends SeriesTable
     commitmentEndsOn,
     plannedEndOn,
     endedOn,
+    isReminderOn,
+    reminderLeadDays,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -16982,6 +17012,24 @@ class $SeriesTableTable extends SeriesTable
         noticePeriodDays.isAcceptableOrUnknown(
           data['notice_period_days']!,
           _noticePeriodDaysMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_reminder_on')) {
+      context.handle(
+        _isReminderOnMeta,
+        isReminderOn.isAcceptableOrUnknown(
+          data['is_reminder_on']!,
+          _isReminderOnMeta,
+        ),
+      );
+    }
+    if (data.containsKey('reminder_lead_days')) {
+      context.handle(
+        _reminderLeadDaysMeta,
+        reminderLeadDays.isAcceptableOrUnknown(
+          data['reminder_lead_days']!,
+          _reminderLeadDaysMeta,
         ),
       );
     }
@@ -17060,6 +17108,14 @@ class $SeriesTableTable extends SeriesTable
           data['${effectivePrefix}ended_on'],
         ),
       ),
+      isReminderOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_reminder_on'],
+      )!,
+      reminderLeadDays: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}reminder_lead_days'],
+      )!,
     );
   }
 
@@ -17110,6 +17166,11 @@ class SeriesRow extends DataClass implements Insertable<SeriesRow> {
   final Day? commitmentEndsOn;
   final Day? plannedEndOn;
   final Day? endedOn;
+
+  /// Whether its dates are announced, and how long before when the user pays by
+  /// hand. The defaults are for the ledgers that had neither.
+  final bool isReminderOn;
+  final int reminderLeadDays;
   const SeriesRow({
     required this.householdId,
     required this.id,
@@ -17124,6 +17185,8 @@ class SeriesRow extends DataClass implements Insertable<SeriesRow> {
     this.commitmentEndsOn,
     this.plannedEndOn,
     this.endedOn,
+    required this.isReminderOn,
+    required this.reminderLeadDays,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -17175,6 +17238,8 @@ class SeriesRow extends DataClass implements Insertable<SeriesRow> {
         $SeriesTableTable.$converterendedOnn.toSql(endedOn),
       );
     }
+    map['is_reminder_on'] = Variable<bool>(isReminderOn);
+    map['reminder_lead_days'] = Variable<int>(reminderLeadDays);
     return map;
   }
 
@@ -17205,6 +17270,8 @@ class SeriesRow extends DataClass implements Insertable<SeriesRow> {
       endedOn: endedOn == null && nullToAbsent
           ? const Value.absent()
           : Value(endedOn),
+      isReminderOn: Value(isReminderOn),
+      reminderLeadDays: Value(reminderLeadDays),
     );
   }
 
@@ -17227,6 +17294,8 @@ class SeriesRow extends DataClass implements Insertable<SeriesRow> {
       commitmentEndsOn: serializer.fromJson<Day?>(json['commitmentEndsOn']),
       plannedEndOn: serializer.fromJson<Day?>(json['plannedEndOn']),
       endedOn: serializer.fromJson<Day?>(json['endedOn']),
+      isReminderOn: serializer.fromJson<bool>(json['isReminderOn']),
+      reminderLeadDays: serializer.fromJson<int>(json['reminderLeadDays']),
     );
   }
   @override
@@ -17246,6 +17315,8 @@ class SeriesRow extends DataClass implements Insertable<SeriesRow> {
       'commitmentEndsOn': serializer.toJson<Day?>(commitmentEndsOn),
       'plannedEndOn': serializer.toJson<Day?>(plannedEndOn),
       'endedOn': serializer.toJson<Day?>(endedOn),
+      'isReminderOn': serializer.toJson<bool>(isReminderOn),
+      'reminderLeadDays': serializer.toJson<int>(reminderLeadDays),
     };
   }
 
@@ -17263,6 +17334,8 @@ class SeriesRow extends DataClass implements Insertable<SeriesRow> {
     Value<Day?> commitmentEndsOn = const Value.absent(),
     Value<Day?> plannedEndOn = const Value.absent(),
     Value<Day?> endedOn = const Value.absent(),
+    bool? isReminderOn,
+    int? reminderLeadDays,
   }) => SeriesRow(
     householdId: householdId ?? this.householdId,
     id: id ?? this.id,
@@ -17281,6 +17354,8 @@ class SeriesRow extends DataClass implements Insertable<SeriesRow> {
         : this.commitmentEndsOn,
     plannedEndOn: plannedEndOn.present ? plannedEndOn.value : this.plannedEndOn,
     endedOn: endedOn.present ? endedOn.value : this.endedOn,
+    isReminderOn: isReminderOn ?? this.isReminderOn,
+    reminderLeadDays: reminderLeadDays ?? this.reminderLeadDays,
   );
   SeriesRow copyWithCompanion(SeriesTableCompanion data) {
     return SeriesRow(
@@ -17307,6 +17382,12 @@ class SeriesRow extends DataClass implements Insertable<SeriesRow> {
           ? data.plannedEndOn.value
           : this.plannedEndOn,
       endedOn: data.endedOn.present ? data.endedOn.value : this.endedOn,
+      isReminderOn: data.isReminderOn.present
+          ? data.isReminderOn.value
+          : this.isReminderOn,
+      reminderLeadDays: data.reminderLeadDays.present
+          ? data.reminderLeadDays.value
+          : this.reminderLeadDays,
     );
   }
 
@@ -17325,7 +17406,9 @@ class SeriesRow extends DataClass implements Insertable<SeriesRow> {
           ..write('noticePeriodDays: $noticePeriodDays, ')
           ..write('commitmentEndsOn: $commitmentEndsOn, ')
           ..write('plannedEndOn: $plannedEndOn, ')
-          ..write('endedOn: $endedOn')
+          ..write('endedOn: $endedOn, ')
+          ..write('isReminderOn: $isReminderOn, ')
+          ..write('reminderLeadDays: $reminderLeadDays')
           ..write(')'))
         .toString();
   }
@@ -17345,6 +17428,8 @@ class SeriesRow extends DataClass implements Insertable<SeriesRow> {
     commitmentEndsOn,
     plannedEndOn,
     endedOn,
+    isReminderOn,
+    reminderLeadDays,
   );
   @override
   bool operator ==(Object other) =>
@@ -17362,7 +17447,9 @@ class SeriesRow extends DataClass implements Insertable<SeriesRow> {
           other.noticePeriodDays == this.noticePeriodDays &&
           other.commitmentEndsOn == this.commitmentEndsOn &&
           other.plannedEndOn == this.plannedEndOn &&
-          other.endedOn == this.endedOn);
+          other.endedOn == this.endedOn &&
+          other.isReminderOn == this.isReminderOn &&
+          other.reminderLeadDays == this.reminderLeadDays);
 }
 
 class SeriesTableCompanion extends UpdateCompanion<SeriesRow> {
@@ -17379,6 +17466,8 @@ class SeriesTableCompanion extends UpdateCompanion<SeriesRow> {
   final Value<Day?> commitmentEndsOn;
   final Value<Day?> plannedEndOn;
   final Value<Day?> endedOn;
+  final Value<bool> isReminderOn;
+  final Value<int> reminderLeadDays;
   final Value<int> rowid;
   const SeriesTableCompanion({
     this.householdId = const Value.absent(),
@@ -17394,6 +17483,8 @@ class SeriesTableCompanion extends UpdateCompanion<SeriesRow> {
     this.commitmentEndsOn = const Value.absent(),
     this.plannedEndOn = const Value.absent(),
     this.endedOn = const Value.absent(),
+    this.isReminderOn = const Value.absent(),
+    this.reminderLeadDays = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   SeriesTableCompanion.insert({
@@ -17410,6 +17501,8 @@ class SeriesTableCompanion extends UpdateCompanion<SeriesRow> {
     this.commitmentEndsOn = const Value.absent(),
     this.plannedEndOn = const Value.absent(),
     this.endedOn = const Value.absent(),
+    this.isReminderOn = const Value.absent(),
+    this.reminderLeadDays = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : householdId = Value(householdId),
        id = Value(id),
@@ -17431,6 +17524,8 @@ class SeriesTableCompanion extends UpdateCompanion<SeriesRow> {
     Expression<String>? commitmentEndsOn,
     Expression<String>? plannedEndOn,
     Expression<String>? endedOn,
+    Expression<bool>? isReminderOn,
+    Expression<int>? reminderLeadDays,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -17447,6 +17542,8 @@ class SeriesTableCompanion extends UpdateCompanion<SeriesRow> {
       if (commitmentEndsOn != null) 'commitment_ends_on': commitmentEndsOn,
       if (plannedEndOn != null) 'planned_end_on': plannedEndOn,
       if (endedOn != null) 'ended_on': endedOn,
+      if (isReminderOn != null) 'is_reminder_on': isReminderOn,
+      if (reminderLeadDays != null) 'reminder_lead_days': reminderLeadDays,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -17465,6 +17562,8 @@ class SeriesTableCompanion extends UpdateCompanion<SeriesRow> {
     Value<Day?>? commitmentEndsOn,
     Value<Day?>? plannedEndOn,
     Value<Day?>? endedOn,
+    Value<bool>? isReminderOn,
+    Value<int>? reminderLeadDays,
     Value<int>? rowid,
   }) {
     return SeriesTableCompanion(
@@ -17481,6 +17580,8 @@ class SeriesTableCompanion extends UpdateCompanion<SeriesRow> {
       commitmentEndsOn: commitmentEndsOn ?? this.commitmentEndsOn,
       plannedEndOn: plannedEndOn ?? this.plannedEndOn,
       endedOn: endedOn ?? this.endedOn,
+      isReminderOn: isReminderOn ?? this.isReminderOn,
+      reminderLeadDays: reminderLeadDays ?? this.reminderLeadDays,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -17543,6 +17644,12 @@ class SeriesTableCompanion extends UpdateCompanion<SeriesRow> {
         $SeriesTableTable.$converterendedOnn.toSql(endedOn.value),
       );
     }
+    if (isReminderOn.present) {
+      map['is_reminder_on'] = Variable<bool>(isReminderOn.value);
+    }
+    if (reminderLeadDays.present) {
+      map['reminder_lead_days'] = Variable<int>(reminderLeadDays.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -17565,6 +17672,8 @@ class SeriesTableCompanion extends UpdateCompanion<SeriesRow> {
           ..write('commitmentEndsOn: $commitmentEndsOn, ')
           ..write('plannedEndOn: $plannedEndOn, ')
           ..write('endedOn: $endedOn, ')
+          ..write('isReminderOn: $isReminderOn, ')
+          ..write('reminderLeadDays: $reminderLeadDays, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -22796,6 +22905,1257 @@ class DeclinedTransferTableCompanion
   }
 }
 
+class $SnoozeTableTable extends SnoozeTable
+    with TableInfo<$SnoozeTableTable, SnoozeRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SnoozeTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _householdIdMeta = const VerificationMeta(
+    'householdId',
+  );
+  @override
+  late final GeneratedColumn<String> householdId = GeneratedColumn<String>(
+    'household_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES household (id)',
+    ),
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    check: () => isIdentifier(id),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> createdAt =
+      GeneratedColumn<int>(
+        'created_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($SnoozeTableTable.$convertercreatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> updatedAt =
+      GeneratedColumn<int>(
+        'updated_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($SnoozeTableTable.$converterupdatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime?, int> deletedAt =
+      GeneratedColumn<int>(
+        'deleted_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>($SnoozeTableTable.$converterdeletedAtn);
+  static const VerificationMeta _targetTypeMeta = const VerificationMeta(
+    'targetType',
+  );
+  @override
+  late final GeneratedColumn<String> targetType = GeneratedColumn<String>(
+    'target_type',
+    aliasedName,
+    false,
+    check: () => targetType.isIn(const [
+      'occurrence',
+      'series',
+      'suggestion',
+      'rating',
+      'cash_count',
+    ]),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _targetIdMeta = const VerificationMeta(
+    'targetId',
+  );
+  @override
+  late final GeneratedColumn<String> targetId = GeneratedColumn<String>(
+    'target_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<Day, String> untilOn =
+      GeneratedColumn<String>(
+        'until_on',
+        aliasedName,
+        false,
+        check: () => isDay(untilOn),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<Day>($SnoozeTableTable.$converteruntilOn);
+  @override
+  List<GeneratedColumn> get $columns => [
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    targetType,
+    targetId,
+    untilOn,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'snooze';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SnoozeRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('household_id')) {
+      context.handle(
+        _householdIdMeta,
+        householdId.isAcceptableOrUnknown(
+          data['household_id']!,
+          _householdIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_householdIdMeta);
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('target_type')) {
+      context.handle(
+        _targetTypeMeta,
+        targetType.isAcceptableOrUnknown(data['target_type']!, _targetTypeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_targetTypeMeta);
+    }
+    if (data.containsKey('target_id')) {
+      context.handle(
+        _targetIdMeta,
+        targetId.isAcceptableOrUnknown(data['target_id']!, _targetIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_targetIdMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {targetType, targetId},
+  ];
+  @override
+  SnoozeRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SnoozeRow(
+      householdId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}household_id'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: $SnoozeTableTable.$convertercreatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}created_at'],
+        )!,
+      ),
+      updatedAt: $SnoozeTableTable.$converterupdatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}updated_at'],
+        )!,
+      ),
+      deletedAt: $SnoozeTableTable.$converterdeletedAtn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}deleted_at'],
+        ),
+      ),
+      targetType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}target_type'],
+      )!,
+      targetId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}target_id'],
+      )!,
+      untilOn: $SnoozeTableTable.$converteruntilOn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}until_on'],
+        )!,
+      ),
+    );
+  }
+
+  @override
+  $SnoozeTableTable createAlias(String alias) {
+    return $SnoozeTableTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $convertercreatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterupdatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterdeletedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime?, int?> $converterdeletedAtn =
+      NullAwareTypeConverter.wrap($converterdeletedAt);
+  static TypeConverter<Day, String> $converteruntilOn = const DayConverter();
+  @override
+  bool get isStrict => true;
+}
+
+class SnoozeRow extends DataClass implements Insertable<SnoozeRow> {
+  final String householdId;
+  final String id;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String targetType;
+
+  /// A date of a series is named by both: `<series>/2026-03-10`.
+  final String targetId;
+  final Day untilOn;
+  const SnoozeRow({
+    required this.householdId,
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.targetType,
+    required this.targetId,
+    required this.untilOn,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['household_id'] = Variable<String>(householdId);
+    map['id'] = Variable<String>(id);
+    {
+      map['created_at'] = Variable<int>(
+        $SnoozeTableTable.$convertercreatedAt.toSql(createdAt),
+      );
+    }
+    {
+      map['updated_at'] = Variable<int>(
+        $SnoozeTableTable.$converterupdatedAt.toSql(updatedAt),
+      );
+    }
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<int>(
+        $SnoozeTableTable.$converterdeletedAtn.toSql(deletedAt),
+      );
+    }
+    map['target_type'] = Variable<String>(targetType);
+    map['target_id'] = Variable<String>(targetId);
+    {
+      map['until_on'] = Variable<String>(
+        $SnoozeTableTable.$converteruntilOn.toSql(untilOn),
+      );
+    }
+    return map;
+  }
+
+  SnoozeTableCompanion toCompanion(bool nullToAbsent) {
+    return SnoozeTableCompanion(
+      householdId: Value(householdId),
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      targetType: Value(targetType),
+      targetId: Value(targetId),
+      untilOn: Value(untilOn),
+    );
+  }
+
+  factory SnoozeRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SnoozeRow(
+      householdId: serializer.fromJson<String>(json['householdId']),
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      targetType: serializer.fromJson<String>(json['targetType']),
+      targetId: serializer.fromJson<String>(json['targetId']),
+      untilOn: serializer.fromJson<Day>(json['untilOn']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'householdId': serializer.toJson<String>(householdId),
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'targetType': serializer.toJson<String>(targetType),
+      'targetId': serializer.toJson<String>(targetId),
+      'untilOn': serializer.toJson<Day>(untilOn),
+    };
+  }
+
+  SnoozeRow copyWith({
+    String? householdId,
+    String? id,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? targetType,
+    String? targetId,
+    Day? untilOn,
+  }) => SnoozeRow(
+    householdId: householdId ?? this.householdId,
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    targetType: targetType ?? this.targetType,
+    targetId: targetId ?? this.targetId,
+    untilOn: untilOn ?? this.untilOn,
+  );
+  SnoozeRow copyWithCompanion(SnoozeTableCompanion data) {
+    return SnoozeRow(
+      householdId: data.householdId.present
+          ? data.householdId.value
+          : this.householdId,
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      targetType: data.targetType.present
+          ? data.targetType.value
+          : this.targetType,
+      targetId: data.targetId.present ? data.targetId.value : this.targetId,
+      untilOn: data.untilOn.present ? data.untilOn.value : this.untilOn,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SnoozeRow(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('targetType: $targetType, ')
+          ..write('targetId: $targetId, ')
+          ..write('untilOn: $untilOn')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    targetType,
+    targetId,
+    untilOn,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SnoozeRow &&
+          other.householdId == this.householdId &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.targetType == this.targetType &&
+          other.targetId == this.targetId &&
+          other.untilOn == this.untilOn);
+}
+
+class SnoozeTableCompanion extends UpdateCompanion<SnoozeRow> {
+  final Value<String> householdId;
+  final Value<String> id;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> targetType;
+  final Value<String> targetId;
+  final Value<Day> untilOn;
+  final Value<int> rowid;
+  const SnoozeTableCompanion({
+    this.householdId = const Value.absent(),
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.targetType = const Value.absent(),
+    this.targetId = const Value.absent(),
+    this.untilOn = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SnoozeTableCompanion.insert({
+    required String householdId,
+    required String id,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String targetType,
+    required String targetId,
+    required Day untilOn,
+    this.rowid = const Value.absent(),
+  }) : householdId = Value(householdId),
+       id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       targetType = Value(targetType),
+       targetId = Value(targetId),
+       untilOn = Value(untilOn);
+  static Insertable<SnoozeRow> custom({
+    Expression<String>? householdId,
+    Expression<String>? id,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? deletedAt,
+    Expression<String>? targetType,
+    Expression<String>? targetId,
+    Expression<String>? untilOn,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (householdId != null) 'household_id': householdId,
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (targetType != null) 'target_type': targetType,
+      if (targetId != null) 'target_id': targetId,
+      if (untilOn != null) 'until_on': untilOn,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SnoozeTableCompanion copyWith({
+    Value<String>? householdId,
+    Value<String>? id,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? targetType,
+    Value<String>? targetId,
+    Value<Day>? untilOn,
+    Value<int>? rowid,
+  }) {
+    return SnoozeTableCompanion(
+      householdId: householdId ?? this.householdId,
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      targetType: targetType ?? this.targetType,
+      targetId: targetId ?? this.targetId,
+      untilOn: untilOn ?? this.untilOn,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (householdId.present) {
+      map['household_id'] = Variable<String>(householdId.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(
+        $SnoozeTableTable.$convertercreatedAt.toSql(createdAt.value),
+      );
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(
+        $SnoozeTableTable.$converterupdatedAt.toSql(updatedAt.value),
+      );
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(
+        $SnoozeTableTable.$converterdeletedAtn.toSql(deletedAt.value),
+      );
+    }
+    if (targetType.present) {
+      map['target_type'] = Variable<String>(targetType.value);
+    }
+    if (targetId.present) {
+      map['target_id'] = Variable<String>(targetId.value);
+    }
+    if (untilOn.present) {
+      map['until_on'] = Variable<String>(
+        $SnoozeTableTable.$converteruntilOn.toSql(untilOn.value),
+      );
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SnoozeTableCompanion(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('targetType: $targetType, ')
+          ..write('targetId: $targetId, ')
+          ..write('untilOn: $untilOn, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ScheduledNotificationTableTable extends ScheduledNotificationTable
+    with TableInfo<$ScheduledNotificationTableTable, ScheduledNotificationRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ScheduledNotificationTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    check: () => isIdentifier(id),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _platformIdMeta = const VerificationMeta(
+    'platformId',
+  );
+  @override
+  late final GeneratedColumn<int> platformId = GeneratedColumn<int>(
+    'platform_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _notificationKindMeta = const VerificationMeta(
+    'notificationKind',
+  );
+  @override
+  late final GeneratedColumn<String> notificationKind = GeneratedColumn<String>(
+    'notification_kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _targetTypeMeta = const VerificationMeta(
+    'targetType',
+  );
+  @override
+  late final GeneratedColumn<String> targetType = GeneratedColumn<String>(
+    'target_type',
+    aliasedName,
+    false,
+    check: () => targetType.isIn(const ['series', 'budget_line']),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _targetIdMeta = const VerificationMeta(
+    'targetId',
+  );
+  @override
+  late final GeneratedColumn<String> targetId = GeneratedColumn<String>(
+    'target_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<Day, String> aboutOn =
+      GeneratedColumn<String>(
+        'about_on',
+        aliasedName,
+        false,
+        check: () => isDay(aboutOn),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<Day>($ScheduledNotificationTableTable.$converteraboutOn);
+  static const VerificationMeta _stepMeta = const VerificationMeta('step');
+  @override
+  late final GeneratedColumn<String> step = GeneratedColumn<String>(
+    'step',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> fireAt =
+      GeneratedColumn<int>(
+        'fire_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>(
+        $ScheduledNotificationTableTable.$converterfireAt,
+      );
+  @override
+  late final GeneratedColumnWithTypeConverter<PlannedState, String> state =
+      GeneratedColumn<String>(
+        'state',
+        aliasedName,
+        false,
+        check: () =>
+            state.isIn(const ['scheduled', 'delivered', 'opened', 'missed']),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<PlannedState>(
+        $ScheduledNotificationTableTable.$converterstate,
+      );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime?, int> checkedAt =
+      GeneratedColumn<int>(
+        'checked_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>(
+        $ScheduledNotificationTableTable.$convertercheckedAtn,
+      );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime?, int> acknowledgedAt =
+      GeneratedColumn<int>(
+        'acknowledged_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>(
+        $ScheduledNotificationTableTable.$converteracknowledgedAtn,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    platformId,
+    notificationKind,
+    targetType,
+    targetId,
+    aboutOn,
+    step,
+    fireAt,
+    state,
+    checkedAt,
+    acknowledgedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'scheduled_notification';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ScheduledNotificationRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('platform_id')) {
+      context.handle(
+        _platformIdMeta,
+        platformId.isAcceptableOrUnknown(data['platform_id']!, _platformIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_platformIdMeta);
+    }
+    if (data.containsKey('notification_kind')) {
+      context.handle(
+        _notificationKindMeta,
+        notificationKind.isAcceptableOrUnknown(
+          data['notification_kind']!,
+          _notificationKindMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_notificationKindMeta);
+    }
+    if (data.containsKey('target_type')) {
+      context.handle(
+        _targetTypeMeta,
+        targetType.isAcceptableOrUnknown(data['target_type']!, _targetTypeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_targetTypeMeta);
+    }
+    if (data.containsKey('target_id')) {
+      context.handle(
+        _targetIdMeta,
+        targetId.isAcceptableOrUnknown(data['target_id']!, _targetIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_targetIdMeta);
+    }
+    if (data.containsKey('step')) {
+      context.handle(
+        _stepMeta,
+        step.isAcceptableOrUnknown(data['step']!, _stepMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_stepMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {notificationKind, targetType, targetId, aboutOn, step},
+  ];
+  @override
+  ScheduledNotificationRow map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ScheduledNotificationRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      platformId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}platform_id'],
+      )!,
+      notificationKind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notification_kind'],
+      )!,
+      targetType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}target_type'],
+      )!,
+      targetId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}target_id'],
+      )!,
+      aboutOn: $ScheduledNotificationTableTable.$converteraboutOn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}about_on'],
+        )!,
+      ),
+      step: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}step'],
+      )!,
+      fireAt: $ScheduledNotificationTableTable.$converterfireAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}fire_at'],
+        )!,
+      ),
+      state: $ScheduledNotificationTableTable.$converterstate.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}state'],
+        )!,
+      ),
+      checkedAt: $ScheduledNotificationTableTable.$convertercheckedAtn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}checked_at'],
+        ),
+      ),
+      acknowledgedAt: $ScheduledNotificationTableTable.$converteracknowledgedAtn
+          .fromSql(
+            attachedDatabase.typeMapping.read(
+              DriftSqlType.int,
+              data['${effectivePrefix}acknowledged_at'],
+            ),
+          ),
+    );
+  }
+
+  @override
+  $ScheduledNotificationTableTable createAlias(String alias) {
+    return $ScheduledNotificationTableTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<Day, String> $converteraboutOn = const DayConverter();
+  static TypeConverter<DateTime, int> $converterfireAt =
+      const InstantConverter();
+  static TypeConverter<PlannedState, String> $converterstate =
+      const EnumConverter(PlannedState.values);
+  static TypeConverter<DateTime, int> $convertercheckedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime?, int?> $convertercheckedAtn =
+      NullAwareTypeConverter.wrap($convertercheckedAt);
+  static TypeConverter<DateTime, int> $converteracknowledgedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime?, int?> $converteracknowledgedAtn =
+      NullAwareTypeConverter.wrap($converteracknowledgedAt);
+  @override
+  bool get isStrict => true;
+}
+
+class ScheduledNotificationRow extends DataClass
+    implements Insertable<ScheduledNotificationRow> {
+  final String id;
+
+  /// The number the phone knows it by.
+  final int platformId;
+  final String notificationKind;
+  final String targetType;
+  final String targetId;
+  final Day aboutOn;
+  final String step;
+  final DateTime fireAt;
+  final PlannedState state;
+  final DateTime? checkedAt;
+  final DateTime? acknowledgedAt;
+  const ScheduledNotificationRow({
+    required this.id,
+    required this.platformId,
+    required this.notificationKind,
+    required this.targetType,
+    required this.targetId,
+    required this.aboutOn,
+    required this.step,
+    required this.fireAt,
+    required this.state,
+    this.checkedAt,
+    this.acknowledgedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['platform_id'] = Variable<int>(platformId);
+    map['notification_kind'] = Variable<String>(notificationKind);
+    map['target_type'] = Variable<String>(targetType);
+    map['target_id'] = Variable<String>(targetId);
+    {
+      map['about_on'] = Variable<String>(
+        $ScheduledNotificationTableTable.$converteraboutOn.toSql(aboutOn),
+      );
+    }
+    map['step'] = Variable<String>(step);
+    {
+      map['fire_at'] = Variable<int>(
+        $ScheduledNotificationTableTable.$converterfireAt.toSql(fireAt),
+      );
+    }
+    {
+      map['state'] = Variable<String>(
+        $ScheduledNotificationTableTable.$converterstate.toSql(state),
+      );
+    }
+    if (!nullToAbsent || checkedAt != null) {
+      map['checked_at'] = Variable<int>(
+        $ScheduledNotificationTableTable.$convertercheckedAtn.toSql(checkedAt),
+      );
+    }
+    if (!nullToAbsent || acknowledgedAt != null) {
+      map['acknowledged_at'] = Variable<int>(
+        $ScheduledNotificationTableTable.$converteracknowledgedAtn.toSql(
+          acknowledgedAt,
+        ),
+      );
+    }
+    return map;
+  }
+
+  ScheduledNotificationTableCompanion toCompanion(bool nullToAbsent) {
+    return ScheduledNotificationTableCompanion(
+      id: Value(id),
+      platformId: Value(platformId),
+      notificationKind: Value(notificationKind),
+      targetType: Value(targetType),
+      targetId: Value(targetId),
+      aboutOn: Value(aboutOn),
+      step: Value(step),
+      fireAt: Value(fireAt),
+      state: Value(state),
+      checkedAt: checkedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(checkedAt),
+      acknowledgedAt: acknowledgedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(acknowledgedAt),
+    );
+  }
+
+  factory ScheduledNotificationRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ScheduledNotificationRow(
+      id: serializer.fromJson<String>(json['id']),
+      platformId: serializer.fromJson<int>(json['platformId']),
+      notificationKind: serializer.fromJson<String>(json['notificationKind']),
+      targetType: serializer.fromJson<String>(json['targetType']),
+      targetId: serializer.fromJson<String>(json['targetId']),
+      aboutOn: serializer.fromJson<Day>(json['aboutOn']),
+      step: serializer.fromJson<String>(json['step']),
+      fireAt: serializer.fromJson<DateTime>(json['fireAt']),
+      state: serializer.fromJson<PlannedState>(json['state']),
+      checkedAt: serializer.fromJson<DateTime?>(json['checkedAt']),
+      acknowledgedAt: serializer.fromJson<DateTime?>(json['acknowledgedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'platformId': serializer.toJson<int>(platformId),
+      'notificationKind': serializer.toJson<String>(notificationKind),
+      'targetType': serializer.toJson<String>(targetType),
+      'targetId': serializer.toJson<String>(targetId),
+      'aboutOn': serializer.toJson<Day>(aboutOn),
+      'step': serializer.toJson<String>(step),
+      'fireAt': serializer.toJson<DateTime>(fireAt),
+      'state': serializer.toJson<PlannedState>(state),
+      'checkedAt': serializer.toJson<DateTime?>(checkedAt),
+      'acknowledgedAt': serializer.toJson<DateTime?>(acknowledgedAt),
+    };
+  }
+
+  ScheduledNotificationRow copyWith({
+    String? id,
+    int? platformId,
+    String? notificationKind,
+    String? targetType,
+    String? targetId,
+    Day? aboutOn,
+    String? step,
+    DateTime? fireAt,
+    PlannedState? state,
+    Value<DateTime?> checkedAt = const Value.absent(),
+    Value<DateTime?> acknowledgedAt = const Value.absent(),
+  }) => ScheduledNotificationRow(
+    id: id ?? this.id,
+    platformId: platformId ?? this.platformId,
+    notificationKind: notificationKind ?? this.notificationKind,
+    targetType: targetType ?? this.targetType,
+    targetId: targetId ?? this.targetId,
+    aboutOn: aboutOn ?? this.aboutOn,
+    step: step ?? this.step,
+    fireAt: fireAt ?? this.fireAt,
+    state: state ?? this.state,
+    checkedAt: checkedAt.present ? checkedAt.value : this.checkedAt,
+    acknowledgedAt: acknowledgedAt.present
+        ? acknowledgedAt.value
+        : this.acknowledgedAt,
+  );
+  ScheduledNotificationRow copyWithCompanion(
+    ScheduledNotificationTableCompanion data,
+  ) {
+    return ScheduledNotificationRow(
+      id: data.id.present ? data.id.value : this.id,
+      platformId: data.platformId.present
+          ? data.platformId.value
+          : this.platformId,
+      notificationKind: data.notificationKind.present
+          ? data.notificationKind.value
+          : this.notificationKind,
+      targetType: data.targetType.present
+          ? data.targetType.value
+          : this.targetType,
+      targetId: data.targetId.present ? data.targetId.value : this.targetId,
+      aboutOn: data.aboutOn.present ? data.aboutOn.value : this.aboutOn,
+      step: data.step.present ? data.step.value : this.step,
+      fireAt: data.fireAt.present ? data.fireAt.value : this.fireAt,
+      state: data.state.present ? data.state.value : this.state,
+      checkedAt: data.checkedAt.present ? data.checkedAt.value : this.checkedAt,
+      acknowledgedAt: data.acknowledgedAt.present
+          ? data.acknowledgedAt.value
+          : this.acknowledgedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ScheduledNotificationRow(')
+          ..write('id: $id, ')
+          ..write('platformId: $platformId, ')
+          ..write('notificationKind: $notificationKind, ')
+          ..write('targetType: $targetType, ')
+          ..write('targetId: $targetId, ')
+          ..write('aboutOn: $aboutOn, ')
+          ..write('step: $step, ')
+          ..write('fireAt: $fireAt, ')
+          ..write('state: $state, ')
+          ..write('checkedAt: $checkedAt, ')
+          ..write('acknowledgedAt: $acknowledgedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    platformId,
+    notificationKind,
+    targetType,
+    targetId,
+    aboutOn,
+    step,
+    fireAt,
+    state,
+    checkedAt,
+    acknowledgedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ScheduledNotificationRow &&
+          other.id == this.id &&
+          other.platformId == this.platformId &&
+          other.notificationKind == this.notificationKind &&
+          other.targetType == this.targetType &&
+          other.targetId == this.targetId &&
+          other.aboutOn == this.aboutOn &&
+          other.step == this.step &&
+          other.fireAt == this.fireAt &&
+          other.state == this.state &&
+          other.checkedAt == this.checkedAt &&
+          other.acknowledgedAt == this.acknowledgedAt);
+}
+
+class ScheduledNotificationTableCompanion
+    extends UpdateCompanion<ScheduledNotificationRow> {
+  final Value<String> id;
+  final Value<int> platformId;
+  final Value<String> notificationKind;
+  final Value<String> targetType;
+  final Value<String> targetId;
+  final Value<Day> aboutOn;
+  final Value<String> step;
+  final Value<DateTime> fireAt;
+  final Value<PlannedState> state;
+  final Value<DateTime?> checkedAt;
+  final Value<DateTime?> acknowledgedAt;
+  final Value<int> rowid;
+  const ScheduledNotificationTableCompanion({
+    this.id = const Value.absent(),
+    this.platformId = const Value.absent(),
+    this.notificationKind = const Value.absent(),
+    this.targetType = const Value.absent(),
+    this.targetId = const Value.absent(),
+    this.aboutOn = const Value.absent(),
+    this.step = const Value.absent(),
+    this.fireAt = const Value.absent(),
+    this.state = const Value.absent(),
+    this.checkedAt = const Value.absent(),
+    this.acknowledgedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ScheduledNotificationTableCompanion.insert({
+    required String id,
+    required int platformId,
+    required String notificationKind,
+    required String targetType,
+    required String targetId,
+    required Day aboutOn,
+    required String step,
+    required DateTime fireAt,
+    required PlannedState state,
+    this.checkedAt = const Value.absent(),
+    this.acknowledgedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       platformId = Value(platformId),
+       notificationKind = Value(notificationKind),
+       targetType = Value(targetType),
+       targetId = Value(targetId),
+       aboutOn = Value(aboutOn),
+       step = Value(step),
+       fireAt = Value(fireAt),
+       state = Value(state);
+  static Insertable<ScheduledNotificationRow> custom({
+    Expression<String>? id,
+    Expression<int>? platformId,
+    Expression<String>? notificationKind,
+    Expression<String>? targetType,
+    Expression<String>? targetId,
+    Expression<String>? aboutOn,
+    Expression<String>? step,
+    Expression<int>? fireAt,
+    Expression<String>? state,
+    Expression<int>? checkedAt,
+    Expression<int>? acknowledgedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (platformId != null) 'platform_id': platformId,
+      if (notificationKind != null) 'notification_kind': notificationKind,
+      if (targetType != null) 'target_type': targetType,
+      if (targetId != null) 'target_id': targetId,
+      if (aboutOn != null) 'about_on': aboutOn,
+      if (step != null) 'step': step,
+      if (fireAt != null) 'fire_at': fireAt,
+      if (state != null) 'state': state,
+      if (checkedAt != null) 'checked_at': checkedAt,
+      if (acknowledgedAt != null) 'acknowledged_at': acknowledgedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ScheduledNotificationTableCompanion copyWith({
+    Value<String>? id,
+    Value<int>? platformId,
+    Value<String>? notificationKind,
+    Value<String>? targetType,
+    Value<String>? targetId,
+    Value<Day>? aboutOn,
+    Value<String>? step,
+    Value<DateTime>? fireAt,
+    Value<PlannedState>? state,
+    Value<DateTime?>? checkedAt,
+    Value<DateTime?>? acknowledgedAt,
+    Value<int>? rowid,
+  }) {
+    return ScheduledNotificationTableCompanion(
+      id: id ?? this.id,
+      platformId: platformId ?? this.platformId,
+      notificationKind: notificationKind ?? this.notificationKind,
+      targetType: targetType ?? this.targetType,
+      targetId: targetId ?? this.targetId,
+      aboutOn: aboutOn ?? this.aboutOn,
+      step: step ?? this.step,
+      fireAt: fireAt ?? this.fireAt,
+      state: state ?? this.state,
+      checkedAt: checkedAt ?? this.checkedAt,
+      acknowledgedAt: acknowledgedAt ?? this.acknowledgedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (platformId.present) {
+      map['platform_id'] = Variable<int>(platformId.value);
+    }
+    if (notificationKind.present) {
+      map['notification_kind'] = Variable<String>(notificationKind.value);
+    }
+    if (targetType.present) {
+      map['target_type'] = Variable<String>(targetType.value);
+    }
+    if (targetId.present) {
+      map['target_id'] = Variable<String>(targetId.value);
+    }
+    if (aboutOn.present) {
+      map['about_on'] = Variable<String>(
+        $ScheduledNotificationTableTable.$converteraboutOn.toSql(aboutOn.value),
+      );
+    }
+    if (step.present) {
+      map['step'] = Variable<String>(step.value);
+    }
+    if (fireAt.present) {
+      map['fire_at'] = Variable<int>(
+        $ScheduledNotificationTableTable.$converterfireAt.toSql(fireAt.value),
+      );
+    }
+    if (state.present) {
+      map['state'] = Variable<String>(
+        $ScheduledNotificationTableTable.$converterstate.toSql(state.value),
+      );
+    }
+    if (checkedAt.present) {
+      map['checked_at'] = Variable<int>(
+        $ScheduledNotificationTableTable.$convertercheckedAtn.toSql(
+          checkedAt.value,
+        ),
+      );
+    }
+    if (acknowledgedAt.present) {
+      map['acknowledged_at'] = Variable<int>(
+        $ScheduledNotificationTableTable.$converteracknowledgedAtn.toSql(
+          acknowledgedAt.value,
+        ),
+      );
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ScheduledNotificationTableCompanion(')
+          ..write('id: $id, ')
+          ..write('platformId: $platformId, ')
+          ..write('notificationKind: $notificationKind, ')
+          ..write('targetType: $targetType, ')
+          ..write('targetId: $targetId, ')
+          ..write('aboutOn: $aboutOn, ')
+          ..write('step: $step, ')
+          ..write('fireAt: $fireAt, ')
+          ..write('state: $state, ')
+          ..write('checkedAt: $checkedAt, ')
+          ..write('acknowledgedAt: $acknowledgedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$StoreDatabase extends GeneratedDatabase {
   _$StoreDatabase(QueryExecutor e) : super(e);
   late final $CurrencyTableTable currencyTable = $CurrencyTableTable(this);
@@ -22854,6 +24214,9 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
       $SeriesRefusalTableTable(this);
   late final $DeclinedTransferTableTable declinedTransferTable =
       $DeclinedTransferTableTable(this);
+  late final $SnoozeTableTable snoozeTable = $SnoozeTableTable(this);
+  late final $ScheduledNotificationTableTable scheduledNotificationTable =
+      $ScheduledNotificationTableTable(this);
   late final Index accountOrder = Index(
     'account_order',
     'CREATE INDEX account_order ON account (household_id, archived_at, sort_order)',
@@ -22969,6 +24332,8 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
     occurrenceTable,
     seriesRefusalTable,
     declinedTransferTable,
+    snoozeTable,
+    scheduledNotificationTable,
     accountOrder,
     payeeAliasPattern,
     transactionAccountDate,

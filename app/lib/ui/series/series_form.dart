@@ -236,6 +236,8 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
     noticeDays: _isContract ? int.tryParse(_notice.text) : null,
     commitmentEndsOn: _isContract ? _commitmentEnd : null,
     plannedEndOn: widget.of?.facts.plannedEndOn,
+    isReminderOn: widget.of?.facts.isReminderOn ?? !_isAutopay,
+    leadDays: widget.of?.facts.leadDays ?? 3,
   );
 
   Agreed _agreed(Day first, Recurrence recurrence, Currency currency) => (

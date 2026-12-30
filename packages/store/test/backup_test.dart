@@ -93,9 +93,14 @@ void main() {
   test('each table is in a backup, or left out of it on purpose', () {
     const carried = BackupRepository.carried;
     const leftOut = BackupRepository.leftOut;
-    expect(carried.intersection(leftOut), isEmpty);
+    const ofPhone = BackupRepository.ofPhone;
+    expect([
+      ...carried,
+      ...leftOut,
+      ...ofPhone,
+    ], hasLength(db.allTables.length));
     expect(
-      {...carried, ...leftOut},
+      {...carried, ...leftOut, ...ofPhone},
       {for (final table in db.allTables) table.actualTableName},
     );
   });
@@ -111,6 +116,7 @@ void main() {
   // Each row takes the same way in a file as it does on a phone.
   for (final (version, spaced) in [
     (5, false), (5, true), (6, false), (7, false), (8, false), //
+    (9, false), (10, false),
   ]) {
     test(
       'what version $version wrote ${spaced ? 'with spaces ' : ''}comes back '
@@ -263,6 +269,10 @@ void main() {
       SettingKey.insightsPutAway,
       SettingKey.insightsOff,
       SettingKey.firstStepsPutAway,
+      SettingKey.reminderMinute,
+      SettingKey.reminderQuiet,
+      SettingKey.remindersOff,
+      SettingKey.reminderAmounts,
       SettingKey.backupReminder,
     });
     // Nor when a file has it: that look was at another ledger.

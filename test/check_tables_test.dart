@@ -101,7 +101,7 @@ void main() {
   });
 
   test('refuses another key, a lost link and a table that is not strict', () {
-    expect(withChange(') STRICT', ')'), hasLength(30));
+    expect(withChange(') STRICT', ')'), hasLength(32));
     expect(
       withChange(
         r'PRIMARY KEY (\"key\", \"valid_from\")',
@@ -112,7 +112,7 @@ void main() {
     expect(
       withChange('REFERENCES household (id)', ''),
       allOf(
-        hasLength(23),
+        hasLength(24),
         contains('member.household_id points to null, not household.id'),
       ),
     );
@@ -191,7 +191,7 @@ void main() {
         described[table]![column]!.values;
     expect(values('receipt', 'reader'), {'tesseract', 'system', 'none'});
     expect(values('rating', 'use_level'), {'often', 'sometimes', 'never'});
-    expect(values('scheduled_notification', 'state'), hasLength(5));
+    expect(values('scheduled_notification', 'state'), hasLength(4));
     expect(values('suggestion', 'action_kind'), hasLength(10));
   });
 
