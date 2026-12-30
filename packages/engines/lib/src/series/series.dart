@@ -133,6 +133,23 @@ final class Series {
     }
     return [...all]..sort();
   }
+
+  /// The first date after [day] that something is expected of and that the user
+  /// said nothing of, however far it is. Null when nothing comes any more.
+  Day? after(Day day) {
+    for (final (at, one) in terms.indexed) {
+      final last = [
+        ?endedOn,
+        if (at + 1 < terms.length) terms[at + 1].from.addDays(-1),
+      ].fold<Day?>(null, (a, b) => a == null || b < a ? b : a);
+      var next = one.recurrence.after(day, anchor: one.anchor);
+      while (next != null && (last == null || next <= last)) {
+        if (!one.priceOn(next).isZero && said[next] == null) return next;
+        next = one.recurrence.after(next, anchor: one.anchor);
+      }
+    }
+    return null;
+  }
 }
 
 /// One date of a series, and where it is today.
@@ -173,8 +190,8 @@ final class DueDate {
   ].where((one) => one.currency.code == price.currency.code).firstOrNull;
 }
 
-/// Every date of [all] until [daysAhead] days after [today], by the identifier
-/// of its series. What the user said comes first, then what was settled before
+/// Every date of [all] until [daysAhead] days after [today], and the one after
+/// that, by the identifier of its series. What the user said comes first, then what was settled before
 /// a change; the [payments] that are left settle what is open. Each one settles
 /// a single date (rules 4 and 5).
 Map<String, List<DueDate>> follow(
@@ -186,7 +203,12 @@ Map<String, List<DueDate>> follow(
   final until = today.addDays(daysAhead);
   final dates = [
     for (final series in all)
-      for (final day in series.days(until: until)) (series: series, day: day),
+      for (final day in <Day>{
+        ...series.days(until: until),
+        ...series.said.keys,
+        ?series.after(until),
+      }.toList()..sort())
+        (series: series, day: day),
   ];
   String named(Series series, Day day) => '${series.id} $day';
   Expected expected(Series series, Day day) {

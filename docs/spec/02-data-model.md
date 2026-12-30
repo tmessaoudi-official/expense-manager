@@ -645,59 +645,74 @@ Unique: `(budget_id, category_id, currency, span, effective_from)`. A `year` row
 
 ### Entity: Series
 
-*Phase: MVP-1 · Synced: yes · One table for bills, subscriptions, recurring income, recurring transfers and savings
-contributions.* Source: research 04 §6, 07 §3.b.
+*Phase: MVP-1 · Synced: yes · One table for bills, subscriptions, recurring income and recurring transfers. When and how much is
+in `SeriesTerms`.* Source: research 04 §6, 07 §3.b.
 
 | Column | Type | Null | Notes |
 |---|---|---|---|
-| `kind` | TEXT | no | `bill`, `subscription`, `income`, `transfer`, `saving` |
-| `name` | TEXT | no | |
-| `payee_id` | TEXT | yes | |
-| `account_id` | TEXT | no | The account it is paid from or into |
-| `to_account_id` | TEXT | yes | For `transfer` and `saving` |
-| `category_id` | TEXT | yes | |
-| `charge_currency` | TEXT(3) | no | The currency the merchant bills in. May differ from the account's |
-| `is_charge_currency_unknown` | INTEGER | no | 1 = only the account amount is known; price-change detection is switched off, with a visible reason |
-| `expected_amount_minor` | INTEGER | no | In `charge_currency`. Unsigned |
-| `baseline_amount_minor` | INTEGER | no | The price the user last accepted, in `charge_currency` |
-| `is_amount_variable` | INTEGER | no | 1 for bills that differ each time (energy, water) |
-| `amount_tolerance_bp` | INTEGER | no | How far an occurrence may differ and still match. 3000 (30 %) by default, wide enough for a price rise to match its own bill |
-| `rrule` | TEXT | no | Recurrence rule in RFC 5545 form, e.g. `FREQ=MONTHLY;BYMONTHDAY=5` |
-| `anchor_date` | TEXT | no | First known occurrence |
-| `status` | TEXT | no | `active`, `trial`, `paused`, `ended` |
-| `trial_ends_on` | TEXT | yes | |
-| `price_after_trial_minor` | INTEGER | yes | |
+| `kind` | TEXT | no | `bill`, `subscription`, `income`, `transfer` |
+| `name` | TEXT | yes | Null: the name of the payee, or of the account a transfer goes to |
+| `category_id` | TEXT | yes | References `category.id` |
+| `is_autopay` | INTEGER | no | 1 = charged automatically; 0 = the user must pay it |
 | `notice_period_days` | INTEGER | yes | |
 | `commitment_ends_on` | TEXT | yes | |
-| `is_autopay` | INTEGER | no | 1 = charged automatically; 0 = the user must pay it |
-| `is_income_guaranteed` | INTEGER | no | Only guaranteed income counts in safe-to-spend |
-| `is_reminder_on` | INTEGER | no | 1 by default when the user pays by hand, 0 when `is_autopay` = 1 |
-| `reminder_lead_days` | INTEGER | no | 3 by default. Used for bills paid by hand; an automatic charge is announced the day before |
-| `origin` | TEXT | no | `user` or `detected` |
-| `detection_confidence_bp` | INTEGER | yes | |
-| `ended_on` | TEXT | yes | |
 | `planned_end_on` | TEXT | yes | The user intends to cancel by this date. Drives a reminder; changes no forecast until the series is ended |
+| `ended_on` | TEXT | yes | Nothing is expected after it |
+| `is_income_guaranteed` | INTEGER | no | Only guaranteed income counts in safe-to-spend. Comes with `WPK-023` |
+| `is_reminder_on` | INTEGER | no | 1 by default when the user pays by hand, 0 when `is_autopay` = 1. Comes with `WPK-022` |
+| `reminder_lead_days` | INTEGER | no | 3 by default. Used for bills paid by hand; an automatic charge is announced the day before. Comes with `WPK-022` |
+| `origin` | TEXT | no | `user` or `detected`. Comes with `WPK-050` |
+| `detection_confidence_bp` | INTEGER | yes | Comes with `WPK-050` |
+
+A savings contribution is a transfer to a savings account.
+
+### Entity: SeriesTerms
+
+*Phase: MVP-1 · Synced: yes · What is agreed for a series from a day on, until the next row. A change leaves the past as it was.*
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `series_id` | TEXT | no | References `series.id` |
+| `effective_from` | TEXT | no | The first day these terms hold for |
+| `anchor_date` | TEXT | no | The first date they give, on `effective_from` or after it |
+| `rrule` | TEXT | no | Recurrence rule in RFC 5545 form, e.g. `FREQ=MONTHLY;BYMONTHDAY=5` |
+| `account_id` | TEXT | no | References `account.id`. The account it is paid from or into |
+| `to_account_id` | TEXT | yes | References `account.id`. For a `transfer`, and for nothing else |
+| `payee_id` | TEXT | yes | References `payee.id`. For everything but a `transfer` |
+| `charge_currency` | TEXT(3) | no | References `currency.code`. The currency the merchant bills in. May differ from the account's |
+| `is_charge_currency_unknown` | INTEGER | no | 1 = only the account amount is known; price-change detection is switched off, with a visible reason |
+| `amount_minor` | INTEGER | no | In `charge_currency`, above zero. The price the user accepted: the one that lasts, after any trial |
+| `is_amount_variable` | INTEGER | no | 1 for bills that differ each time (energy, water) |
+| `amount_tolerance_bp` | INTEGER | no | How far a payment may differ and still match. 3000 (30 %) by default, wide enough for a price rise to match its own bill |
+| `trial_ends_on` | TEXT | yes | Its last day |
+| `trial_amount_minor` | INTEGER | yes | The price until then, zero when it is free. Null exactly when `trial_ends_on` is |
+
+Unique: `(series_id, effective_from)`.
 
 ### Entity: Occurrence
 
-*Phase: MVP-1 · Synced: yes · One expected instance of a series. Materialised for the past and for the next 90 days.*
+*Phase: MVP-1 · Synced: yes · What the user said of one date of a series. The dates themselves have no row, nor their state: they are
+worked out from the terms at each read (`ENG-008`).*
 
 | Column | Type | Null | Notes |
 |---|---|---|---|
-| `series_id` | TEXT | no | |
-| `due_on` | TEXT | no | Unique with `series_id` |
-| `expected_minor` | INTEGER | no | In the series' charge currency |
-| `charged_amount_minor` | INTEGER | yes | What the merchant charged, in `charged_currency` |
-| `charged_currency` | TEXT(3) | yes | |
-| `account_amount_minor` | INTEGER | yes | What moved on the account, in `account_currency` |
-| `account_currency` | TEXT(3) | yes | |
-| `matched_transaction_id` | TEXT | yes | |
-| `state` | TEXT | no | `upcoming`, `due`, `paid`, `missed`, `skipped` |
-| `paid_on` | TEXT | yes | |
-| `price_change_bp` | INTEGER | yes | Against the baseline, **in the charge currency only** |
-| `fx_effect_bp` | INTEGER | yes | Change of the account amount caused by the exchange rate alone. Never shown as a price rise |
+| `series_id` | TEXT | no | References `series.id` |
+| `due_on` | TEXT | no | |
+| `decision` | TEXT | no | `skipped`, `matched` (the user said which payment it was) or `settled` (what had settled it by itself when the terms changed) |
+| `matched_transaction_id` | TEXT | yes | References `transaction.id`. Null exactly when `skipped` |
 
-Index: `(due_on, state)`.
+Unique: `(series_id, due_on)`.
+
+### Entity: SeriesRefusal
+
+*Phase: MVP-1 · Synced: yes · A payment that never settles a date of this series by itself: the user said so.*
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `series_id` | TEXT | no | References `series.id` |
+| `transaction_id` | TEXT | no | References `transaction.id` |
+
+Unique: `(series_id, transaction_id)`.
 
 ### Entity: Snooze
 
@@ -706,7 +721,7 @@ Index: `(due_on, state)`.
 | Column | Type | Null | Notes |
 |---|---|---|---|
 | `target_type` | TEXT | no | `occurrence`, `series`, `suggestion`, `rating`, `cash_count` |
-| `target_id` | TEXT | no | |
+| `target_id` | TEXT | no | An occurrence is named by its series and its day |
 | `until_at` | INTEGER | no | |
 
 ### Entity: ScheduledNotification
@@ -820,7 +835,7 @@ Index: `(prompt_on, rated_at)`.
 | `target_minor` | INTEGER | no | |
 | `target_date` | TEXT | yes | |
 | `starting_minor` | INTEGER | no | What was already saved when the goal was created |
-| `series_id` | TEXT | yes | The `saving` series that feeds it |
+| `series_id` | TEXT | yes | The transfer that feeds it |
 | `account_id` | TEXT | yes | Where the money is kept |
 | `status` | TEXT | no | `active`, `reached`, `paused`, `archived` |
 | `icon` | TEXT | yes | |
@@ -916,8 +931,8 @@ A cache: dropped and rebuilt at will.*
 | Converted amount for display | Stored amount, `FxRate`, the two currencies' exponents | `ENG-002` |
 | Conversion cost | `Conversion` legs against the reference rate, plus linked fee rows | `ENG-003` |
 | Budget line spent, remaining, pace | Splits in the line's category and currency within the period | `ENG-011` |
-| Occurrence state and next due date | `Series.rrule`, matched transactions, today | `ENG-008` |
-| Safe-to-spend per pocket | Balances, upcoming occurrences, saving series, buffer | `ENG-009` |
+| Dates of a series, their state, what settled them | `SeriesTerms`, `Occurrence`, transactions, today | `ENG-008` |
+| Safe-to-spend per pocket | Balances, upcoming occurrences, transfers to savings, buffer | `ENG-009` |
 | Horizon and low point | The same plus the variable-spending model | `ENG-010` |
 | Feed coverage per account | Share of a statement's total that the user had typed or captured | `ENG-007` |
 | Result of a month | Splits by direction, less what was paid back | `ENG-029` |

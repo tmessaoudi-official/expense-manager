@@ -811,21 +811,21 @@ later are at feature level: a title, a phase and a short description.
 ### OBL-004 — Price changes, without false alarms from exchange rates
 - **Phase:** MVP-1
 - **Depends:** OBL-002
-- **Data:** `Occurrence.price_change_bp`, `Occurrence.fx_effect_bp`, `Series.baseline_amount_minor`
+- **Data:** `SeriesTerms`, `Occurrence`, `Transaction`
 - **Android:** When a recurring charge costs more than the accepted price, the app says so, in the currency the
   merchant bills in.
 - **iOS:** Same
 - **Acceptance:**
   1. A foreign subscription whose price is unchanged never raises a price alert, whatever the rate did.
   2. The exchange-rate effect is shown under its own name.
-  3. "Keep" accepts the new price as the baseline.
+  3. "Keep" accepts the new price from the next date on.
   4. A series whose charge currency is unknown shows why detection is off and how to turn it on.
 - **Source:** research 07 §3.b
 
 ### OBL-005 — Trials, notice periods and cancel-by dates
 - **Phase:** MVP-1
 - **Depends:** OBL-001
-- **Data:** `Series.trial_ends_on`, `Series.notice_period_days`, `Series.commitment_ends_on`, `Series.planned_end_on`, `Payee.cancel_url`
+- **Data:** `SeriesTerms.trial_ends_on`, `Series.notice_period_days`, `Series.commitment_ends_on`, `Series.planned_end_on`, `Payee.cancel_url`
 - **Android:** A subscription can have a trial end, a notice period and a commitment end. The app computes the
   last day to cancel and keeps the user's own cancel link and notes.
 - **iOS:** Same
@@ -1118,7 +1118,7 @@ later are at feature level: a title, a phase and a short description.
 ### WTH-004 — Own price index
 - **Phase:** MVP-2
 - **Depends:** OBL-004
-- **Data:** `Occurrence.charged_amount_minor`
+- **Data:** `SeriesTerms`, `Transaction`
 - **Android:** What the user's own recurring charges did over 12 months, per currency.
 - **iOS:** Same
 - **Acceptance:**

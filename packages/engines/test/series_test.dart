@@ -333,6 +333,16 @@ void main() {
       );
     });
 
+    test('is told of what comes once a year', () {
+      final series = _series([
+        _terms(Day(2025, 11, 5), recurrence: const Yearly(month: 11, day: 5)),
+      ]);
+      final paid = [_paid('a', Day(2025, 11, 5)), _paid('b', nov, minor: 9000)];
+      final dates = follow([series], paid, today: today)['series']!;
+      expect(newPrice(dates)!.now, _euros(9000));
+      expect(firstOpen(dates, today: today)!.day, Day(2027, 11, 5));
+    });
+
     test('is not looked for at the end of a trial that cost more', () {
       final terms = [_terms(sep, price: 999, trial: (oct, 500))];
       final trial = [_paid('a', sep, minor: 500), _paid('b', oct, minor: 600)];
@@ -836,6 +846,46 @@ void main() {
         }
       });
     }
+  });
+
+  test('the next date is known, however far it is', () {
+    List<String> told(Series series) => [
+      for (final date in follow([series], const [], today: today)[series.id]!)
+        '${date.day} ${date.state.name}',
+    ];
+    const yearly = Yearly(month: 11, day: 5);
+    final far = Day(2027, 11, 5);
+    expect(told(_series([_terms(nov, recurrence: yearly)])), [
+      '2026-11-05 due',
+      '2027-11-05 upcoming',
+    ]);
+    // One that was skipped long before stays in sight.
+    expect(
+      told(
+        _series(
+          [_terms(nov, recurrence: yearly)],
+          said: {far: const Skipped()},
+        ),
+      ),
+      ['2026-11-05 due', '2027-11-05 skipped', '2028-11-05 upcoming'],
+    );
+    // Nothing after its end, and nothing after one that comes once.
+    expect(told(_series([_terms(nov, recurrence: yearly)], endedOn: today)), [
+      '2026-11-05 due',
+    ]);
+    expect(told(_series([_terms(nov, recurrence: const Once())])), [
+      '2026-11-05 due',
+    ]);
+    // It is the one of the terms that hold by then.
+    expect(
+      told(
+        _series([
+          _terms(nov, recurrence: yearly),
+          _terms(Day(2027, 6, 1), day: 10, trial: (Day(2027, 7, 9), 0)),
+        ]),
+      ),
+      ['2026-11-05 due', '2027-07-10 upcoming'],
+    );
   });
 
   test('terms that make no sense are refused', () {
