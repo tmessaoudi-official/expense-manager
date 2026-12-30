@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:drift/drift.dart' hide isNull;
 import 'package:drift/native.dart';
 import 'package:engines/engines.dart';
@@ -814,36 +816,84 @@ void main() {
       );
     });
 
-    test('that is late stays at the end of the quiet hours', () async {
-      await rent(8);
-      await reminders.choose((
-        rules: const ReminderRules(minute: 21 * 60 + 30),
-        showsAmounts: false,
-      ), now: now);
-      goTo(2, 21, 10);
-      await warnings();
-      await reminders.choose((
-        rules: const ReminderRules(
-          minute: 20 * 60,
-          quiet: QuietHours(from: 21 * 60),
-        ),
-        showsAmounts: false,
-      ), now: now);
-      for (final (day, hour) in [(2, 21), (2, 21), (2, 23), (3, 1)]) {
-        goTo(day, hour, 20);
-        expect(
-          [for (final one in await warnings()) sayLine(one)],
-          ['shortfall 3 8h'],
+    test(
+      'that nothing is left of today for keeps to the hour chosen',
+      () async {
+        Future<void> at(int hour, {int from = 22}) => reminders.choose((
+          rules: ReminderRules(
+            minute: hour * 60,
+            quiet: QuietHours(from: from * 60),
+          ),
+          showsAmounts: false,
+        ), now: now);
+        Future<void> holds(String said) async {
+          for (var looks = 0; looks < 2; looks++) {
+            expect([for (final one in await warnings()) sayLine(one)], [said]);
+          }
+          expect(
+            [
+              for (final (:reminder, of: _)
+                  in await reminders.watchComing(() => now).first)
+                if (reminder.kind == .shortfall)
+                  '${reminder.at.day.day} ${reminder.at.minute ~/ 60}h',
+            ],
+            [said.substring('shortfall '.length)],
+          );
+        }
+
+        await rent(8);
+        await at(21);
+        goTo(2, 20, 50);
+        await warnings();
+        await at(20, from: 20);
+        await holds('shortfall 3 8h');
+        await at(19, from: 20);
+        await holds('shortfall 3 19h');
+        // Planned for the end of the quiet hours, as its hour was: it follows.
+        await at(8);
+        await holds('shortfall 3 8h');
+        goTo(2, 22, 35);
+        await at(12);
+        await holds('shortfall 3 12h');
+        goTo(3, 1);
+        await holds('shortfall 3 12h');
+      },
+    );
+
+    test('is never in the quiet hours, and holds at each look', () async {
+      final random = Random(11);
+      await rent(9);
+      var changes = 0;
+      for (var round = 0; round < 250; round++) {
+        goTo(1 + random.nextInt(8), random.nextInt(24), random.nextInt(60));
+        final quiet = QuietHours(
+          from: random.nextInt(1440),
+          to: random.nextInt(1440),
         );
-        expect(
-          [
-            for (final (:reminder, of: _)
-                in await reminders.watchComing(() => now).first)
-              if (reminder.kind == .shortfall) reminder.at,
-          ],
-          [(day: Day(2026, 3, 3), minute: 8 * 60)],
-        );
+        if (random.nextBool()) {
+          changes++;
+          await reminders.choose((
+            rules: ReminderRules(minute: random.nextInt(1440), quiet: quiet),
+            showsAmounts: false,
+          ), now: now);
+        }
+        final first = await look();
+        final (:rules, showsAmounts: _) = await reminders.choices();
+        for (final one in first.waiting) {
+          final at = wall.of(one.at);
+          expect(rules.quiet.after(at), at, reason: 'round $round');
+          expect(one.at.isAfter(now), isTrue, reason: 'round $round');
+        }
+        List<(ReminderKind, DateTime)> plan(HandedOver all) => [
+          for (final one in all.waiting) (one.kind, one.at),
+        ];
+        expect(plan(await look()), plan(first), reason: 'round $round');
+        now = now.add(const Duration(seconds: 20));
+        if (first.waiting.every((one) => one.at.isAfter(now))) {
+          expect(plan(await look()), plan(first), reason: 'then $round');
+        }
       }
+      expect(changes, greaterThan(50));
     });
 
     test(
