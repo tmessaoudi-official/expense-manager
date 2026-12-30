@@ -18,6 +18,10 @@ abstract interface class BackupFiles {
   /// [BackupRefused] for one that cannot be a backup.
   Future<Uint8List?> pick();
 
+  /// Erases what is left of the files that were saved or picked before the app
+  /// was closed: some phones are given a copy first.
+  Future<void> tidy();
+
   /// Erases what the dialogs left in the app: a copy of what was picked, when
   /// the app was closed meanwhile, and its name.
   Future<void> forget();
@@ -40,20 +44,34 @@ final class PhoneBackupFiles implements BackupFiles {
   Future<bool> save(String name, Uint8List bytes) async {
     // A file that is replaced stays as it is until all of the new one is there.
     // Not every phone can: then it is given whole.
-    final saved = FilePicker.supportsSaveFileFromStream
-        ? await FilePicker.saveFileFromStream(
-            fileName: name,
-            data: Stream.fromIterable([
-              for (var from = 0; from < bytes.length; from += _piece)
-                Uint8List.sublistView(
-                  bytes,
-                  from,
-                  min(from + _piece, bytes.length),
-                ),
-            ]),
-          )
-        : await FilePicker.saveFile(fileName: name, bytes: bytes);
-    return saved != null;
+    try {
+      final saved = FilePicker.supportsSaveFileFromStream
+          ? await FilePicker.saveFileFromStream(
+              fileName: name,
+              data: Stream.fromIterable([
+                for (var from = 0; from < bytes.length; from += _piece)
+                  Uint8List.sublistView(
+                    bytes,
+                    from,
+                    min(from + _piece, bytes.length),
+                  ),
+              ]),
+            )
+          : await FilePicker.saveFile(fileName: name, bytes: bytes);
+      return saved != null;
+    } finally {
+      await tidy();
+    }
+  }
+
+  @override
+  Future<void> tidy() async {
+    try {
+      await _empty();
+      // The file is saved, or not: that is what the user hears. The next start
+      // of the app tries again.
+      // ignore: avoid_catches_without_on_clauses
+    } catch (_) {}
   }
 
   @override
@@ -92,7 +110,11 @@ final class PhoneBackupFiles implements BackupFiles {
       await android.retrieveLostData();
     }
     await FilePicker.clearTemporaryFiles();
-    // It empties one folder of several. Nothing here is meant to last.
+    await _empty();
+  }
+
+  /// The package empties one folder of several. Nothing here is meant to last.
+  Future<void> _empty() async {
     final temporary = await getTemporaryDirectory();
     if (temporary.existsSync()) {
       for (final one in temporary.listSync(followLinks: false)) {

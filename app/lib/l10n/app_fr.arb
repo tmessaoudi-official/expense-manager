@@ -5186,9 +5186,13 @@
   "@exportJson": {
     "description": "A format of file"
   },
-  "exportRowsNote": "Une ligne par opération, ou par partie d’une opération divisée. Pour changer de téléphone, faites plutôt une sauvegarde.",
-  "@exportRowsNote": {
-    "description": "Under the formats Excel and CSV"
+  "exportExcelNote": "À ouvrir dans un tableur. Une ligne par opération, ou par partie d’une opération divisée. Pour changer de téléphone, faites plutôt une sauvegarde.",
+  "@exportExcelNote": {
+    "description": "Under the format Excel"
+  },
+  "exportCsvNote": "Pour un autre programme. Une ligne par opération, ou par partie d’une opération divisée. Pour changer de téléphone, faites plutôt une sauvegarde.",
+  "@exportCsvNote": {
+    "description": "Under the format CSV"
   },
   "exportJsonNote": "Toutes les données de l’application, pour un autre programme. Pour changer de téléphone, faites plutôt une sauvegarde.",
   "@exportJsonNote": {
@@ -5202,17 +5206,25 @@
   "@exportNoTransfers": {
     "description": "Shown once a category is chosen"
   },
+  "exportNoOpenings": "Les soldes de départ ne seront pas dans le fichier.",
+  "@exportNoOpenings": {
+    "description": "Shown once days or a category are chosen: the opening balances are left out"
+  },
   "exportWorking": "Préparation du fichier…",
   "@exportWorking": {
-    "description": "On the button, while the file is made"
+    "description": "In place of the button, while the file is made"
   },
   "exportNothing": "Aucune opération ne correspond à ces choix.",
   "@exportNothing": {
     "description": "Nothing to export"
   },
+  "exportNotMade": "Le fichier n’a pas pu être préparé. Réessayez.",
+  "@exportNotMade": {
+    "description": "The export did not succeed, before the user was asked for a place"
+  },
   "exportFailed": "Le fichier n’a pas pu être enregistré. Réessayez, ou choisissez un autre endroit.",
   "@exportFailed": {
-    "description": "The export did not succeed"
+    "description": "The file was ready and could not be written where the user said"
   },
   "exportDone": "Fichier enregistré",
   "@exportDone": {

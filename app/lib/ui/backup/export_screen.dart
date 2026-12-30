@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:engines/engines.dart';
 import 'package:expense_manager/export/exports.dart';
 import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/lock/gate.dart';
 import 'package:expense_manager/ui/backup/passphrase_field.dart';
 import 'package:expense_manager/ui/entry/period_chips.dart';
 import 'package:expense_manager/ui/entry/pickers.dart';
@@ -34,6 +35,13 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
   ExportScope _scope() {
     var (from, to) = (_from, _to);
     if (from != null && to != null && from > to) (from, to) = (to, from);
+    final all = ref.read(categoriesProvider).value ?? <Category>[];
+    final chosen = {
+      for (final one in all)
+        // A group stands for what is in it too.
+        if (_categories.contains(one.id) || _categories.contains(one.parentId))
+          one,
+    };
     return ExportScope(
       from: from,
       to: to,
@@ -41,11 +49,9 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
       categoryIds: _categories.isEmpty
           ? null
           : {
-              ..._categories,
-              // A group stands for what is in it too.
-              for (final one
-                  in ref.read(categoriesProvider).value ?? <Category>[])
-                if (_categories.contains(one.parentId)) one.id!,
+              for (final one in chosen) one.id,
+              // As in a search: it is where the parts without one are.
+              if (chosen.any((one) => one.system == .uncategorised)) null,
             },
     );
   }
@@ -63,15 +69,20 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
     final navigator = Navigator.of(context);
     final exports = ref.read(exportsProvider);
     String? problem;
+    var isMade = false;
     try {
       final file = await exports.make(
         _format,
         language: context.language,
         scope: _scope(),
       );
+      isMade = true;
       if (file == null) {
         problem = texts.exportNothing;
-      } else if (await exports.keep(file)) {
+        // The app may have locked meanwhile: no dialog over the PIN.
+      } else if (mounted &&
+          ref.read(gateProvider) == .open &&
+          await exports.keep(file)) {
         messenger
           ..clearSnackBars()
           ..showSnackBar(SnackBar(content: Text(texts.exportDone)));
@@ -81,7 +92,7 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
       // Whatever failed, no file can be trusted.
       // ignore: avoid_catches_without_on_clauses
     } catch (_) {
-      problem = texts.exportFailed;
+      problem = isMade ? texts.exportFailed : texts.exportNotMade;
     }
     if (mounted) {
       setState(() {
@@ -106,38 +117,64 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
           automaticallyImplyLeading: !_isWorking,
           title: PageTitle(texts.exportTitle),
         ),
-        body: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-          children: [
-            Text(texts.exportNotSealed),
-            FormTitle(texts.exportFormat),
-            Chips(
-              children: [
-                for (final (one, name) in [
-                  (ExportFormat.excel, texts.exportExcel),
-                  (ExportFormat.csv, texts.exportCsv),
-                  (ExportFormat.json, texts.exportJson),
-                ])
-                  ChoiceChip(
-                    showCheckmark: false,
-                    label: ChipText(name),
-                    selected: one == _format,
-                    onSelected: (_) => _change(() => _format = one),
+        body: SafeArea(
+          child: Column(
+            children: [
+              Expanded(
+                // All of it is built, so that the page can move to its end.
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                  child: Column(
+                    crossAxisAlignment: .stretch,
+                    children: [
+                      Text(texts.exportNotSealed),
+                      // What was chosen stays as it is while the file is made.
+                      IgnorePointer(
+                        ignoring: _isWorking,
+                        child: Column(
+                          crossAxisAlignment: .stretch,
+                          children: [
+                            FormTitle(texts.exportFormat),
+                            Chips(
+                              children: [
+                                for (final (one, name) in [
+                                  (ExportFormat.excel, texts.exportExcel),
+                                  (ExportFormat.csv, texts.exportCsv),
+                                  (ExportFormat.json, texts.exportJson),
+                                ])
+                                  ChoiceChip(
+                                    showCheckmark: false,
+                                    label: ChipText(name),
+                                    selected: one == _format,
+                                    onSelected: (_) =>
+                                        _change(() => _format = one),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            Text(switch (_format) {
+                              .excel => texts.exportExcelNote,
+                              .csv => texts.exportCsvNote,
+                              .json => texts.exportJsonNote,
+                            }),
+                            if (_format != .json) ..._filters(),
+                          ],
+                        ),
+                      ),
+                      if (_problem case final problem?)
+                        Trouble(problem, comesIntoView: true),
+                    ],
                   ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Text(
-              _format == .json ? texts.exportJsonNote : texts.exportRowsNote,
-            ),
-            if (_format != .json) ..._filters(),
-            if (_problem case final problem?) Trouble(problem),
-          ],
-        ),
-        bottomNavigationBar: SafeArea(
-          child: SaveBar(
-            label: _isWorking ? texts.exportWorking : texts.backupWhere,
-            onSave: _isWorking ? null : () => unawaited(_export()),
+                ),
+              ),
+              if (_isWorking)
+                WorkProgress(sentence: texts.exportWorking)
+              else
+                SaveBar(
+                  label: texts.backupWhere,
+                  onSave: () => unawaited(_export()),
+                ),
+            ],
           ),
         ),
       ),
@@ -199,6 +236,10 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
       if (_categories.isNotEmpty) ...[
         const SizedBox(height: 4),
         Text(texts.exportNoTransfers),
+      ],
+      if (_categories.isNotEmpty || _from != null || _to != null) ...[
+        const SizedBox(height: 4),
+        Text(texts.exportNoOpenings),
       ],
     ];
   }

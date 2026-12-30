@@ -567,6 +567,28 @@ void main() {
     expect(await read(from: march(4), to: march(9)), isEmpty);
   });
 
+  test('a transfer is read on the day it arrived too, and once', () async {
+    final id = await account('Courant');
+    final other = await account('Livret');
+    final [moved] = await store.entries.save([
+      Transfer(
+        fromId: id,
+        toId: other,
+        day: march(3),
+        arrivalDay: march(5),
+        sent: Money(100, Currency.of('EUR')),
+        received: Money(100, Currency.of('EUR')),
+      ),
+    ], changeAt(2));
+    Future<List<String?>> read({Day? from, Day? to}) async => [
+      for (final entry in await store.entries.readAll(from: from, to: to))
+        entry.id,
+    ];
+    expect(await read(), [moved]);
+    expect(await read(from: march(5), to: march(5)), [moved]);
+    expect(await read(from: march(4), to: march(4)), isEmpty);
+  });
+
   test('a list is told of a change of what it shows', () async {
     final id = await account('Courant');
     final seen = <String?>[];

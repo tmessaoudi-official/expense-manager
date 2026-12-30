@@ -967,12 +967,15 @@
   "exportExcel": "Excel",
   "exportCsv": "CSV",
   "exportJson": "JSON",
-  "exportRowsNote": "One line for each transaction, or for each part of one that is split. To change phones, make a backup instead.",
+  "exportExcelNote": "To open in a spreadsheet. One line for each transaction, or for each part of one that is split. To change phones, make a backup instead.",
+  "exportCsvNote": "For another program. One line for each transaction, or for each part of one that is split. To change phones, make a backup instead.",
   "exportJsonNote": "All the data of the app, for another program. To change phones, make a backup instead.",
   "exportEverything": "Choose nothing below, and everything is in the file.",
   "exportNoTransfers": "Transfers have no category: they will not be in the file.",
+  "exportNoOpenings": "The opening balances will not be in the file.",
   "exportWorking": "Preparing the file…",
   "exportNothing": "No transaction matches these choices.",
+  "exportNotMade": "The file could not be prepared. Try again.",
   "exportFailed": "The file could not be saved. Try again, or choose another place.",
   "exportDone": "File saved"
 }

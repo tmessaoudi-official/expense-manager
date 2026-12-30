@@ -1,10 +1,13 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:engines/engines.dart';
 import 'package:expense_manager/ui/backup/passphrase_field.dart';
+import 'package:expense_manager/ui/entry/period_chips.dart';
 import 'package:expense_manager/ui/lock/pin_pad.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart' hide Split;
 import 'package:store/store.dart';
 
 import '../backup/fake_files.dart';
@@ -27,11 +30,14 @@ void main() {
   Future<void> open(
     WidgetTester tester, {
     Future<void> Function(Store) ledger = fillLedger,
+    Size phone = const Size(412, 1400),
+    double textScale = 1,
   }) async {
     await showApp(
       tester,
       ledger: ledger,
-      phone: const Size(412, 1400),
+      phone: phone,
+      textScale: textScale,
       overrides: [...lock.overrides, ...withFiles(files)],
     );
     if (find.byType(PinPad).evaluate().isNotEmpty) {
@@ -39,7 +45,8 @@ void main() {
       await waitFor(tester, find.byIcon(Icons.account_circle_outlined));
       await tester.pumpAndSettle();
     }
-    await openSetting(tester, Icons.save_outlined);
+    await tapAndSettle(tester, find.byIcon(Icons.account_circle_outlined));
+    await findAndTap(tester, find.byIcon(Icons.save_outlined));
     await findAndTap(tester, find.text('Exporter'));
   }
 
@@ -105,6 +112,113 @@ void main() {
     for (final line in lines) {
       expect(line, contains(',Alimentation,'));
     }
+  });
+
+  testWidgets('what has no category is there when that is chosen', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      ledger: (store) async {
+        await fillLedger(store);
+        final account = (await store.accounts.watch().first).first;
+        await store.entries.save([
+          Payment(
+            accountId: account.id!,
+            day: Day(2026, 12, 20),
+            amount: Money(-777, account.currency),
+            splits: [Split(amount: Money(-777, account.currency))],
+          ),
+        ], testChange());
+      },
+    );
+    await tapAndSettle(tester, find.text('CSV'));
+    await tapAndSettle(tester, find.text('Choisir une catégorie'));
+    await tester.enterText(find.byType(TextField), 'sans');
+    await tester.pumpAndSettle();
+    await tapAndSettle(tester, find.text('Sans catégorie'));
+    await export(tester, done);
+    final [_, ...lines] = csv(files.saved.values.single);
+    expect(lines, isNotEmpty);
+    expect(lines.where((line) => line.contains(',7.77,')), hasLength(1));
+  });
+
+  testWidgets('nothing can be changed while the file is made', (tester) async {
+    final dialog = Completer<void>();
+    files.meanwhile = () => dialog.future;
+    await open(tester);
+    await tester.tap(save);
+    await tester.pump();
+    expect(find.byType(WorkProgress), findsOneWidget);
+    expect(find.byType(BackButton), findsNothing);
+    for (final one in ['CSV', 'Ce mois-ci', 'Choisir une catégorie']) {
+      expect(find.text(one), findsOneWidget);
+      expect(find.text(one).hitTestable(), findsNothing);
+    }
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    expect(find.byType(WorkProgress), findsOneWidget);
+    dialog.complete();
+    await waitFor(tester, done, isOnce: false);
+    await tester.pumpAndSettle();
+    expect(find.byType(WorkProgress), findsNothing);
+    expect(files.saved.keys.single, endsWith('.xlsx'));
+  });
+
+  testWidgets('the first and the last day in either order', (tester) async {
+    await open(tester);
+    await tapAndSettle(tester, find.text('CSV'));
+    expect(says('Les soldes de départ ne seront pas'), findsNothing);
+    tester
+        .widget<PeriodChips>(find.byType(PeriodChips))
+        .onChanged(Day(2026, 12, 31), Day(2026, 12, 1));
+    await tester.pumpAndSettle();
+    expect(says('Les soldes de départ ne seront pas'), findsOneWidget);
+    await export(tester, done);
+    final [_, ...lines] = csv(files.saved.values.single);
+    expect(lines, isNotEmpty);
+    expect(lines, everyElement(startsWith('2026-12-')));
+  });
+
+  testWidgets('an archived account is there, and no opening nobody gave', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      ledger: (store) async {
+        await fillLedger(store);
+        final ids = [
+          for (final (name, opening) in [('Ancien', 100), ('Inconnu', null)])
+            await store.accounts.save(
+              Account(
+                name: name,
+                type: .current,
+                country: 'FR',
+                opening: Money(opening ?? 0, Currency.of('EUR')),
+                openingDay: Day(2026, 1, 1),
+                isOpeningKnown: opening != null,
+              ),
+              testChange(),
+            ),
+        ];
+        await store.accounts.archive(ids.first, testChange());
+      },
+    );
+    await tapAndSettle(tester, find.text('CSV'));
+    await export(tester, done);
+    final [_, ...lines] = csv(files.saved.values.single);
+    expect(
+      lines.where((line) => line.contains('Ancien,EUR,opening,1.00')),
+      hasLength(1),
+    );
+    expect(lines.where((line) => line.contains('Inconnu')), isEmpty);
+  });
+
+  testWidgets('what went wrong is in sight on a small phone', (tester) async {
+    files.refuses = const FormatException('no room');
+    await open(tester, phone: smallPhone, textScale: 2);
+    await export(tester, find.byType(Trouble));
+    expect(find.byType(Trouble).hitTestable(), findsOneWidget);
   });
 
   testWidgets('all the data as JSON, whatever was chosen before', (

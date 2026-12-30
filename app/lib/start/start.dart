@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
@@ -93,6 +94,7 @@ base class Opening extends AsyncNotifier<StoreOpening> {
       throw const ErasedAndNotOpen();
     }
     if (opening is StoreOpened) ref.onDispose(opening.store.close);
+    if (opener == .app) unawaited(ref.read(backupFilesProvider).tidy());
     return opening;
   }
 
