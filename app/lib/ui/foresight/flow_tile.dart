@@ -70,21 +70,28 @@ class FlowTile extends ConsumerWidget {
     final day = context.dayInside(flow.day, today: today);
     if (flow.entryId case final id?) {
       final entry = ref.watch(datedProvider(id)).value;
-      return entry == null
-          ? const SizedBox.shrink()
-          : EntryTile(
-              entry,
-              first: [if (!isUnderItsDay) day],
-              // A transfer is seen from the pocket, and a purchase that two
-              // accounts pay from the one that pays this.
-              accountId: switch (entry) {
-                Payment(cover: (:final accountId, amount: _)) =>
-                  entry.id == id ? entry.accountId : accountId,
-                Transfer(:final fromId) when flow.kind == .out => fromId,
-                Transfer(:final toId) => toId,
-                _ => null,
-              },
-            );
+      if (entry == null) return const SizedBox.shrink();
+      // Of a purchase that two accounts pay, the one that pays this.
+      final payer = switch (entry) {
+        Payment(cover: (:final accountId, amount: _)) =>
+          entry.id == id ? entry.accountId : accountId,
+        _ => null,
+      };
+      return EntryTile(
+        entry,
+        first: [
+          if (!isUnderItsDay) day,
+          for (final AccountBalance(:account)
+              in ref.watch(accountsProvider).value ?? const [])
+            if (account.id == payer) account.title,
+        ],
+        accountId: switch (entry) {
+          // A transfer is seen from the pocket.
+          Transfer(:final fromId) when flow.kind == .out => fromId,
+          Transfer(:final toId) => toId,
+          _ => payer,
+        },
+      );
     }
     final all = ref.watch(seriesProvider).value ?? const <Followed>[];
     final coming = comingOf(flow, all);

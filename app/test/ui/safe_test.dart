@@ -145,6 +145,10 @@ void main() {
     await tapAndSettle(tester, find.byType(SafeFigure).first);
     final lines = linesOf(tester, find.byType(SafeScreen)).join(' ');
     expect(lines, allOf(contains('-10,00 €'), contains('-22,00 €')));
+    expect(
+      lines,
+      allOf(contains('déc. · Carte'), contains('déc. · Compte courant')),
+    );
     expect(lines, isNot(contains('-32,00 €')));
   });
 
