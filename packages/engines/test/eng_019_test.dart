@@ -206,6 +206,20 @@ void main() {
       }
     });
 
+    test('a price agreed for later may be taken before its day', () {
+      for (final from19 in [Day(2026, 5, 5), Day(2026, 12, 5)]) {
+        final proof = _ended(
+          _series([
+            _terms(from, 1349),
+            _terms(from19, 1999),
+          ], endedOn: Day(2026, 3, 10)),
+          [...before, _paid(Day(2026, 4, 18), 1999)],
+          Day(2026, 7, 20),
+        )!;
+        expect(proof.state, ProofState.reversed);
+      }
+    });
+
     test('another purchase there is not one more, whatever comes later', () {
       Terms later(Day from, Money price, {bool isVariable = false}) => Terms(
         from: from,

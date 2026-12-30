@@ -880,7 +880,8 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      any account) appeared by then, it becomes `verified`. If one appeared, it becomes `not_confirmed`. A due date of the
      trial, or one the user had skipped, would have cost nothing: it is none of these dates. They follow the terms that
      were agreed for later, each with its price; one in another currency than the first is left out of the sum. A charge at
-     the price of before, or at one agreed for later, is one more. What settles another series that began before the day this
+     the price of before, or at one agreed for later, is one more. One that no fixed price explains is one more only when
+     the date nearest to it had a price that varies or an unknown one. What settles another series that began before the day this
      one ended is no charge of this one; a series made since with the same payee is.
   3. Restart check: a verified entry is checked again at every recompute for 12 months. A matching charge from the
      same payee, including under a new alias of that payee, makes it `reversed` from that charge's date. The user
