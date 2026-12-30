@@ -282,6 +282,34 @@ void main() {
       expect(card(_parking), findsOneWidget);
     });
 
+    testWidgets('a mark that was there stays when the answer is taken back', (
+      tester,
+    ) async {
+      final store = await open(tester);
+      Future<List<Payment>> twice() => readLedger(
+        tester,
+        store.entries
+            .watchLatest(limit: 99)
+            .first
+            .then(
+              (all) => [
+                for (final one in all)
+                  if (one case Payment(payee: _parking)) one,
+              ],
+            ),
+      );
+      for (final one in await twice()) {
+        await readLedger(
+          tester,
+          store.repayments.expect(one.id!, testChange(), isExpected: true),
+        );
+      }
+      await tester.pumpAndSettle();
+      await touch(tester, _parking, 'C’est une erreur');
+      await undo(tester);
+      expect((await twice()).every((one) => one.isExpectedBack), isTrue);
+    });
+
     testWidgets('a payment that is right is not asked about again', (
       tester,
     ) async {

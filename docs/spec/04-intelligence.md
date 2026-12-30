@@ -417,7 +417,7 @@ exists, and a statement of how it is proved afterwards.
 - **Basis:** pocket
 - **Data:** `Occurrence`, `Series`
 - **Trigger:** `INS-002` with `shortfall expected`, and an unpaid occurrence of a savings series is due before
-  the low point in the same pocket.
+  the low point in the same pocket. A savings series is a transfer to an account of the type savings, no other.
 - **Text:** "Your {currency} pocket is expected to be {shortfall_amount} short on {low_date}. A {saving_amount}
   transfer to {saving_name} is due on {saving_date}."
 - **Action:** "Skip this one" (`skip_occurrence`). The series itself is unchanged.

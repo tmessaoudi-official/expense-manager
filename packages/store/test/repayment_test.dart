@@ -444,8 +444,15 @@ void main() {
       'changes', () async {
     final lunch = await _save(_payment(-4500));
     final before = await _read(lunch);
-    await _store.repayments.expect(lunch, _change(), isExpected: true);
+    expect(
+      await _store.repayments.expect(lunch, _change(), isExpected: true),
+      isFalse,
+    );
     expect(await _awaited(), [lunch]);
+    expect(
+      await _store.repayments.expect(lunch, _change(), isExpected: true),
+      isTrue,
+    );
     final after = await _read(lunch);
     expect(
       (after.amount, after.day, after.splits.single.amount),
@@ -455,7 +462,18 @@ void main() {
     expect(await _awaited(), isEmpty);
     // What is no purchase is waited for by nobody.
     final income = await _save(_payment(4500));
-    for (final id in [income, 'nobody']) {
+    final gone = await _save(_payment(-700));
+    await _store.entries.delete(gone, _change());
+    final moved = await _save(
+      Transfer(
+        fromId: _bank,
+        toId: await _account(_eur),
+        day: today,
+        sent: Money(500, _eur),
+        received: Money(500, _eur),
+      ),
+    );
+    for (final id in [income, gone, moved, 'nobody']) {
       await expectLater(
         _store.repayments.expect(id, _change(), isExpected: true),
         throwsArgumentError,

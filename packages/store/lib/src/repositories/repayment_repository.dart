@@ -298,8 +298,9 @@ final class RepaymentRepository {
   ];
 
   /// Whether the user waits for the money of [purchaseId]. Nothing else of it
-  /// changes. Only money that left can be expected back.
-  Future<void> expect(
+  /// changes. Only money that left can be expected back. Gives whether they
+  /// waited for it until now.
+  Future<bool> expect(
     String purchaseId,
     Change change, {
     required bool isExpected,
@@ -307,6 +308,7 @@ final class RepaymentRepository {
     final row = await _row(purchaseId);
     if (row == null ||
         row.feeOfId != null ||
+        await purchase(purchaseId) == null ||
         (row.originalAmountMinor ?? row.amountMinor) >= 0) {
       throw ArgumentError.value(purchaseId, 'purchaseId', 'no purchase');
     }
@@ -318,6 +320,7 @@ final class RepaymentRepository {
         updatedAt: Value(change.at),
       ),
     );
+    return row.isReimbursable;
   });
 
   /// The user says that [repaymentId] is the money of [purchaseId]. It is not

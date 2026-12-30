@@ -152,10 +152,16 @@ void main() {
       expect(told.impact, isNull);
     });
 
-    test('what pays a loan can not', () async {
-      await moves(await account('Prêt', AccountType.loan));
-      expect(await kinds(), isNot(contains(SuggestionKind.putOff)));
-    });
+    for (final type in AccountType.values) {
+      if (type == .savings) continue;
+      test(
+        'what goes to an account of the type ${type.name} can not',
+        () async {
+          await moves(await account('Autre', type));
+          expect(await kinds(), isNot(contains(SuggestionKind.putOff)));
+        },
+      );
+    }
   });
 
   group('the charge of a year', () {

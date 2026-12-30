@@ -303,6 +303,30 @@ void main() {
       expect(await _savings(), ['ended reversed 2698 of 1349 about 16188']);
     });
 
+    test('what pays another contract with the same company is no charge of '
+        'the one that ended', () async {
+      final ended = await _subscribe(Day(2026, 8, 5));
+      await _pay(Day(2026, 8, 5), -1349);
+      await _pay(Day(2026, 9, 5), -1349);
+      await _subscribe(Day(2026, 8, 20), price: 1399);
+      for (final month in [8, 9, 10, 11]) {
+        await _pay(Day(2026, month, 20), -1399);
+      }
+      await _store.series.end(ended, Day(2026, 9, 10), _change());
+      expect(await _savings(), ['ended verified 4047 of 1349']);
+    });
+
+    test('a contract taken again with the same company is a charge of the one '
+        'that ended', () async {
+      final ended = await _subscribe(Day(2026, 8, 5));
+      await _pay(Day(2026, 8, 5), -1349);
+      await _pay(Day(2026, 9, 5), -1349);
+      await _store.series.end(ended, Day(2026, 9, 10), _change());
+      await _subscribe(Day(2026, 11, 8));
+      await _pay(Day(2026, 11, 8), -1349);
+      expect(await _savings(), ['ended reversed 1349 of 1349']);
+    });
+
     test('a lower price is told with what was paid since', () async {
       final id = await _subscribe(Day(2026, 9, 5));
       await _pay(Day(2026, 9, 5), -1349);

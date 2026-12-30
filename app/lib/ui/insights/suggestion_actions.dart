@@ -116,8 +116,8 @@ List<({String label, Future<bool> Function() act})> actionsOf(
             done: texts.suggestExpected,
             change: (store, change) async {
               final all = store.repayments;
-              await all.expect(target, change(), isExpected: true);
-              return () => all.expect(target, change(), isExpected: false);
+              final was = await all.expect(target, change(), isExpected: true);
+              return () => all.expect(target, change(), isExpected: was);
             },
           ),
         ),

@@ -138,6 +138,42 @@ void main() {
       expect(proof.times, 3);
     });
 
+    test('spares nothing on a day that was free', () {
+      final trial = _series([
+        _terms(from, 1349, trialEndsOn: Day(2026, 4, 5)),
+      ], endedOn: Day(2026, 2, 3));
+      // The first charge would have come on 5 May.
+      expect(
+        _ended(trial, const [], Day(2026, 5, 15))!.state,
+        ProofState.pending,
+      );
+      final proof = _ended(trial, const [], Day(2026, 5, 16))!;
+      expect((proof.state, proof.times), (ProofState.verified, 1));
+      expect(proof.realised, _euros(1349));
+    });
+
+    test('says when all that came again was written down late', () {
+      Settlement late(Day day) => Settlement(
+        id: '$day',
+        day: day,
+        amount: _euros(1349),
+        accountId: 'bank',
+        payeeId: 'film',
+        isHistory: true,
+      );
+      final today = Day(2026, 6, 20);
+      final old = late(Day(2026, 5, 5));
+      Proof proof(List<Settlement> more) =>
+          _ended(ended, [...before, ...more], today)!;
+      expect(proof([old]).state, ProofState.reversed);
+      expect(proof([old]).isBackKnownLate, isTrue);
+      expect(
+        proof([old, _paid(Day(2026, 6, 5), 1349)]).isBackKnownLate,
+        isFalse,
+      );
+      expect(proof(const []).isBackKnownLate, isFalse);
+    });
+
     test('is about, when each amount was another one', () {
       final series = _series([
         _terms(from, 5000, isVariable: true),

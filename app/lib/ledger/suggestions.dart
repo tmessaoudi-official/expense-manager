@@ -244,9 +244,9 @@ PutOffProposal? _putOff(
     final of = series.where((one) => one.id == flow.seriesId).firstOrNull;
     final date = flow.date;
     if (of == null || date == null || flow.kind != .out) continue;
-    // What pays a loan is no saving.
+    // What pays a loan, or feeds an account that is lived on, is no saving.
     final to = _accountOf(accounts, date.terms.toAccountId);
-    if (to == null || to.type == AccountType.loan) continue;
+    if (to?.type != AccountType.savings) continue;
     return PutOffProposal(
       (of: of, date: date),
       missing: -horizon.lowPoint.expected,
