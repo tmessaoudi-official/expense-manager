@@ -227,6 +227,15 @@ final class CategoryRepository {
         ),
       );
     }
+    final series = _db.seriesTable;
+    await (_db.update(
+      series,
+    )..where((row) => row.categoryId.equals(from))).write(
+      SeriesTableCompanion(
+        categoryId: Value(into),
+        updatedAt: Value(change.at),
+      ),
+    );
     final splits = _db.transactionSplitTable;
     // A proposal that was kept is still kept. One that was corrected stays so,
     // even when the two categories become one.

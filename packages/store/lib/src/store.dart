@@ -16,6 +16,7 @@ import 'package:store/src/repositories/month_repository.dart';
 import 'package:store/src/repositories/payee_repository.dart';
 import 'package:store/src/repositories/rate_repository.dart';
 import 'package:store/src/repositories/repayment_repository.dart';
+import 'package:store/src/repositories/series_repository.dart';
 import 'package:store/src/repositories/setting_repository.dart';
 import 'package:store/src/repositories/tag_repository.dart';
 
@@ -42,6 +43,7 @@ final class Store {
   late final ImportProfileRepository profiles = ImportProfileRepository(_db);
   late final RateRepository rates = RateRepository(_db);
   late final InsightRepository insights = InsightRepository(_db);
+  late final SeriesRepository series = SeriesRepository(_db);
   late final HealthRepository health = HealthRepository(_db);
   late final BackupRepository backup = BackupRepository(_db);
 

@@ -26,7 +26,12 @@ void main() {
     // index it reads them all: a restore would take minutes.
     const growing = {'transaction', 'import_merge'};
     // A few counts of cash, however long the ledger.
-    const few = {'cash_count.adjustment_transaction_id'};
+    const few = {
+      'cash_count.adjustment_transaction_id',
+      // What the user said by hand of a date.
+      'occurrence.matched_transaction_id',
+      'series_refusal.transaction_id',
+    };
     final followed = <String, List<Object?>>{};
     for (final table in db.allTables) {
       final name = table.actualTableName;
