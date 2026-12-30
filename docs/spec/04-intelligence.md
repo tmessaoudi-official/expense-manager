@@ -179,7 +179,8 @@ Each guardrail has a test that runs in the build. The tests live in the work pac
 - **Basis:** line currency
 - **Data:** `BudgetLine`, `TransactionSplit`
 - **Trigger:** A budget line is `runs out` or `over` (`ENG-011`).
-- **Text:** "{category}: {spent} of {limit}. At this pace it runs out on {run_out_date}."
+- **Text:** Over: "{category}: over the limit by {excess}." Runs out: "{category}: at this month's pace, runs out on
+  {run_out_date}." A limit of the year names its year. What was spent and the limit stand on the page it opens.
 - **Min data:** A quarter of the period elapsed.
 - **Cold start:** The line shows spent and remaining only.
 - **Drill-down:** The splits counted in the line this period.
@@ -228,11 +229,14 @@ Each guardrail has a test that runs in the build. The tests live in the work pac
 - **Trigger:** A payment of the last 30 days is "unusual" for its payee (`ENG-016` rule 2), and more than usual by
   at least a quarter. Less than usual is said to nobody. What came back of a payment is taken off first. A payment
   is judged by those before it, never by a later one. An occasional expense is neither judged nor counted.
+  While one is typed, nothing is said of a day more than 14 days ago (`GRD-016`), nor of an entry a part of which came
+  back.
 - **Text:** "{payee}: {amount} on {day}, while you usually pay about {typical_amount} there, based on {count}
   payments." While one is typed, before it is saved: "You usually pay about {typical_amount} there."
 - **Min data:** Six earlier payments to that payee in the same currency.
 - **Cold start:** Absent.
-- **Drill-down:** The earlier payments to that payee.
+- **Drill-down:** The payment and the earlier ones its typical value rests on. They follow the ledger: once a
+  correction makes the payment ordinary, the page says that these payments changed.
 - **Guardrails:** GRD-001, GRD-005, GRD-006, GRD-013
 
 ### INS-008 — Possible double charge

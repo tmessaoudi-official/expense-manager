@@ -671,7 +671,10 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
         if (isExchange)
           _arrived(context, current, account, to, rates ?? const [], day),
         LimitSaidView(said),
-        UsualSaidView(written),
+        UsualSaidView(switch (repayment) {
+          RepaidBy(linked: [_, ...]) => null,
+          _ => written,
+        }),
         if (repayment case final Repays repays)
           RepaysTile(
             key: _offerKey,

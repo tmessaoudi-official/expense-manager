@@ -18,13 +18,13 @@ final class EntryFilter {
     this.most,
     this.accountId,
     this.categoryId,
-    this.payeeId,
     this.tag,
     this.status,
     this.currency,
     this.isAwaited = false,
     this.figure,
     this.line,
+    this.ids,
   });
 
   /// Each word is looked for on its own, in the payee, the note or what the
@@ -42,8 +42,6 @@ final class EntryFilter {
   /// The categories inside it are looked at too.
   final String? categoryId;
 
-  /// That payee, whatever else is written like it.
-  final String? payeeId;
   final String? tag;
   final EntryStatus? status;
 
@@ -59,6 +57,9 @@ final class EntryFilter {
   /// Only the entries that a line of the budget counts (`BUD-001`).
   final LineFigure? line;
 
+  /// Only these entries.
+  final List<String>? ids;
+
   /// What [text] looks for, written as [foldName] writes it.
   List<String> get words => {
     for (final word in foldName(text).split(' '))
@@ -73,13 +74,13 @@ final class EntryFilter {
     Decimal? Function()? most,
     String? Function()? accountId,
     String? Function()? categoryId,
-    String? Function()? payeeId,
     String? Function()? tag,
     EntryStatus? Function()? status,
     Currency? Function()? currency,
     bool? isAwaited,
     MonthFigure? Function()? figure,
     LineFigure? Function()? line,
+    List<String>? Function()? ids,
   }) => EntryFilter(
     text: text ?? this.text,
     from: from == null ? this.from : from(),
@@ -88,20 +89,20 @@ final class EntryFilter {
     most: most == null ? this.most : most(),
     accountId: accountId == null ? this.accountId : accountId(),
     categoryId: categoryId == null ? this.categoryId : categoryId(),
-    payeeId: payeeId == null ? this.payeeId : payeeId(),
     tag: tag == null ? this.tag : tag(),
     status: status == null ? this.status : status(),
     currency: currency == null ? this.currency : currency(),
     isAwaited: isAwaited ?? this.isAwaited,
     figure: figure == null ? this.figure : figure(),
     line: line == null ? this.line : line(),
+    ids: ids == null ? this.ids : ids(),
   );
 
   bool get isEmpty => words.isEmpty && _others == const EntryFilter()._others;
 
   Object get _others => (
-    from, to, least, most, accountId, categoryId, payeeId, tag, //
-    status, currency?.code, isAwaited, figure, line,
+    from, to, least, most, accountId, categoryId, tag, //
+    status, currency?.code, isAwaited, figure, line, ids?.join(' '),
   );
 
   @override

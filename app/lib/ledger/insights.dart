@@ -45,7 +45,7 @@ final class LimitInsight extends Insight {
     final BudgetLine(key: of, :state) = line;
     return [
       'b', of.categoryId, of.currency.code, of.span.name, //
-      state.period.first, state.pace.state?.name,
+      state.period.first, state.limit.minor, state.pace.state?.name,
     ].join('|');
   }
 }
@@ -62,12 +62,26 @@ final class OddInsight extends Insight {
     SameAgain() => .again,
   };
 
+  /// What it says when the ledger was changed since, or null when it no longer
+  /// holds. [all] is what holds now.
+  OddInsight? among(Iterable<Insight> all) {
+    final ids = {for (final charge in odd.charges) charge.id};
+    return all
+        .whereType<OddInsight>()
+        .where(
+          (one) =>
+              one.kind == kind &&
+              one.odd.charges.any((charge) => ids.contains(charge.id)),
+        )
+        .firstOrNull;
+  }
+
   /// A payment that was corrected since is another one.
   @override
   String get key => [
     kind.name,
     for (final charge in odd.charges) charge.id,
-    odd.last.cost.minor,
+    odd.last.payeeId, odd.last.day, odd.last.cost.minor, //
   ].join('|');
 }
 
@@ -112,13 +126,13 @@ List<String> _readPutAway(String? kept) {
   }
 }
 
-/// What is worth a look now: the limits first, those that matter most before
-/// the others, then the payments, the newest first. An error when a part of it
-/// could not be read: "nothing to point out" would not be true.
-final Provider<AsyncValue<List<Insight>>> insightsProvider =
+/// Everything that holds now, of the kinds the user wants: the limits first,
+/// those that matter most before the others, then the payments, the newest
+/// first. An error when a part of it could not be read: "nothing to point out"
+/// would not be true.
+final Provider<AsyncValue<List<Insight>>> everyInsightProvider =
     Provider.autoDispose<AsyncValue<List<Insight>>>((ref) {
       final quiet = ref.watch(quietKindsProvider);
-      final putAway = ref.watch(putAwayProvider).toSet();
       final settings = ref.watch(settingsProvider);
       final budget = ref.watch(
         budgetProvider((
@@ -139,10 +153,33 @@ final Provider<AsyncValue<List<Insight>>> insightsProvider =
           for (final line in shortOf(budget.requireValue)) LimitInsight(line),
           for (final one in odd.requireValue) OddInsight(one),
         ])
-          if (!quiet.contains(insight.kind) && !putAway.contains(insight.key))
-            insight,
+          if (!quiet.contains(insight.kind)) insight,
       ]);
     });
+
+/// What is worth a look: those the user has not put away.
+final Provider<AsyncValue<List<Insight>>> insightsProvider = _those(
+  (isPutAway) => !isPutAway,
+);
+
+/// Those that would be said again if the user asked for them.
+final Provider<AsyncValue<List<Insight>>> hiddenInsightsProvider = _those(
+  (isPutAway) => isPutAway,
+);
+
+Provider<AsyncValue<List<Insight>>> _those(
+  bool Function(bool isPutAway) isAmong,
+) => Provider.autoDispose<AsyncValue<List<Insight>>>((ref) {
+  final putAway = ref.watch(putAwayProvider).toSet();
+  return ref
+      .watch(everyInsightProvider)
+      .whenData(
+        (all) => [
+          for (final insight in all)
+            if (isAmong(putAway.contains(insight.key))) insight,
+        ],
+      );
+});
 
 /// What the user answers to insights.
 final insightMemoryProvider = Provider<InsightMemory>(

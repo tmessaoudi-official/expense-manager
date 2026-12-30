@@ -4067,7 +4067,7 @@
   },
   "insightGone": "Ces paiements ont changé depuis.",
   "@insightGone": {
-    "description": "On the page behind an insight, once nothing is left to show."
+    "description": "On the page behind an insight, in place of what it said, once that no longer holds."
   },
   "insightsChoose": "Ce qui est signalé",
   "@insightsChoose": {

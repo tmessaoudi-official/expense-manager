@@ -4630,7 +4630,7 @@ abstract class AppLocalizations {
   /// **'Ce ne sera plus signalé.'**
   String get insightHidden;
 
-  /// On the page behind an insight, once nothing is left to show.
+  /// On the page behind an insight, in place of what it said, once that no longer holds.
   ///
   /// In fr, this message translates to:
   /// **'Ces paiements ont changé depuis.'**

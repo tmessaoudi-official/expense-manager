@@ -736,6 +736,7 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   7. Weeks follow the user's `week_start`. The current, incomplete week is never used.
   8. An occasional expense is in none of these values while the switch "out of usual spending" is on (`LED-013`). What
      was paid back is taken off the purchase it repays.
+  9. For a payee, at most the last 50 earlier payments count: what was usual years ago says little of a price today.
 - **Test vectors:**
   1. Weekly totals 180, 195, 200, 205, 210, 215, 240, 620 → typical 207,50; low 195; high 240. The 620 week does
      not move the typical value.

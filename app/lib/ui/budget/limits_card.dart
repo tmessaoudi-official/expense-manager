@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/budgets.dart';
+import 'package:expense_manager/ledger/insights.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ui/budget/budget_screen.dart';
 import 'package:expense_manager/ui/budget/budget_words.dart';
@@ -13,7 +14,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:store/store.dart';
 
 /// At the top of the first page: the limits that are over, or that will run out
-/// early (`BUD-010`). Nothing when all goes well.
+/// early (`BUD-010`). Nothing when all goes well, or when the user switched
+/// that kind of advice off.
 class LimitsCard extends ConsumerWidget {
   const new({super.key});
 
@@ -35,7 +37,8 @@ class LimitsCard extends ConsumerWidget {
         )
         .value;
     final short = shortOf(budget);
-    if (short.isEmpty) return const SizedBox.shrink();
+    final isQuiet = ref.watch(quietKindsProvider).contains(InsightKind.limits);
+    if (short.isEmpty || isQuiet) return const SizedBox.shrink();
     final others = short.length - _most;
     return Card.filled(
       margin: const EdgeInsets.only(bottom: 16),
