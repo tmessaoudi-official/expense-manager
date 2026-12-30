@@ -4366,4 +4366,122 @@ class AppLocalizationsEn extends AppLocalizations {
   String shortfallConvertReserve(String amount) {
     return 'Without the reserve of $amount';
   }
+
+  @override
+  String monthEndOnAccounts(String month) {
+    return 'In your accounts at the end of $month';
+  }
+
+  @override
+  String estimateBetween(String low, String high) {
+    return 'Estimate, between $low and $high';
+  }
+
+  @override
+  String get estimatePlanned => 'Estimate, with only what is planned';
+
+  @override
+  String yearAtPace(String year) {
+    return 'Result of $year at the usual pace';
+  }
+
+  @override
+  String yearIfKept(String year) {
+    return 'Result of $year if the limits are kept';
+  }
+
+  @override
+  String yearResult(String year) {
+    return 'Result of $year';
+  }
+
+  @override
+  String yearWaits(int count, int needed) {
+    return 'Estimated after $needed full months: $count of $needed months';
+  }
+
+  @override
+  String yearLearning(
+    int weeks,
+    int weeksNeeded,
+    int purchases,
+    int purchasesNeeded,
+  ) {
+    return 'The app is learning your usual spending: $weeks of $weeksNeeded weeks, $purchases of $purchasesNeeded purchases';
+  }
+
+  @override
+  String yearSoFar(String day) {
+    return 'Result since $day';
+  }
+
+  @override
+  String yearOccasional(String amount) {
+    return 'Of which occasional expenses: $amount. The estimate foresees no other.';
+  }
+
+  @override
+  String get yearRecorded => 'Already written down for the days to come';
+
+  @override
+  String get yearIncome => 'Income to come';
+
+  @override
+  String get yearNoIncome => 'No income expected until the end of the year';
+
+  @override
+  String get yearBills => 'Bills and subscriptions to come';
+
+  @override
+  String get yearLimits => 'Limits, spent in full';
+
+  @override
+  String get yearUsualOthers => 'Usual spending of the other categories';
+
+  @override
+  String yearUsualDays(int days, String low, String high) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '$days day',
+    );
+    return '$_temp0, a usual week between $low and $high';
+  }
+
+  @override
+  String yearEnd(String day) {
+    return 'Result on $day';
+  }
+
+  @override
+  String yearDates(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dates',
+      one: '$count date',
+    );
+    return '$_temp0 until the end of the year';
+  }
+
+  @override
+  String get yearNoRate => 'No rate, not counted';
+
+  @override
+  String get yearAbout =>
+      'The estimate changes with each transaction and each bill.';
+
+  @override
+  String get yearGone =>
+      'The app no longer knows enough to estimate this result';
+
+  @override
+  String get estimateOnly => 'Estimate';
+
+  @override
+  String get yearAtPaceHere => 'At the usual pace';
+
+  @override
+  String get yearIfKeptHere => 'If the limits are kept';
 }

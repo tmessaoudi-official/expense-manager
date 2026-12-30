@@ -12,6 +12,12 @@ final aheadProvider = StreamProvider<List<PocketAhead>>(
   retry: (_, _) => null,
 );
 
+/// What the year may end with in each currency (`FOR-007`).
+final yearProvider = StreamProvider<List<YearAhead>>(
+  (ref) => ref.watch(storeProvider).year.watch(ref.watch(todayProvider)),
+  retry: (_, _) => null,
+);
+
 /// Whether occasional expenses are out of what is usual. On until it is
 /// switched off (`LED-013`).
 final usualLeavesOccasionalOutProvider = Provider<bool>(

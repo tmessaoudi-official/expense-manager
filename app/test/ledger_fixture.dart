@@ -938,6 +938,149 @@ Future<void> fillAhead(Store store, {int bank = 190000}) async {
   await store.foresight.keepAside(Money(10000, eur), testChange());
 }
 
+/// A ledger that began on 1 August, long enough for the end of the year to be
+/// estimated: weeks of 60,00, 70,00, 80,00 and 90,00 €, a third of it coffee,
+/// the rest groceries with a limit when it [isLimited]; pay and rent each
+/// month, with one more of each to come this year; an occasional repair; two
+/// lessons that may be paid, and a bill in francs that has no rate.
+Future<void> fillYear(Store store, {bool isLimited = true}) async {
+  await fillOwner(store);
+  final (eur, chf) = (Currency.of('EUR'), Currency.of('CHF'));
+  final categories = {
+    for (final category in await store.categories.watch().first)
+      ?category.nameKey: category.id!,
+  };
+  final account = await store.accounts.save(
+    Account(
+      name: 'Compte courant',
+      type: AccountType.current,
+      country: 'FR',
+      opening: Money(120000, eur),
+      openingDay: Day(2026, 8, 1),
+    ),
+    testChange(),
+  );
+  Payment one(
+    Day day,
+    String payee,
+    int minor, {
+    String? category,
+    bool isOccasional = false,
+  }) => Payment(
+    accountId: account,
+    day: day,
+    amount: Money(minor, eur),
+    splits: [
+      Split(amount: Money(minor, eur), categoryId: categories[category]),
+    ],
+    payee: payee,
+    isOccasional: isOccasional,
+  );
+  await store.entries.save([
+    one(Day(2026, 8, 1), 'Boulangerie', -1000, category: 'food.groceries'),
+    // Monday 3 August is the first of twenty whole weeks.
+    for (var week = 0; week < 20; week++) ...[
+      for (final day in [1, 4])
+        one(
+          Day(2026, 8, 3).addDays(7 * week + day),
+          'Marché Vauban',
+          -(2000 + 1000 * (week % 4) ~/ 3),
+          category: 'food.groceries',
+        ),
+      one(
+        Day(2026, 8, 3).addDays(7 * week + 5),
+        'Café du port',
+        -(6000 + 1000 * (week % 4)) + 2 * (2000 + 1000 * (week % 4) ~/ 3),
+        category: 'food.coffee',
+      ),
+    ],
+    for (var month = 8; month < 12; month++) ...[
+      one(Day(2026, month, 28), 'Loyer', -65000),
+      one(Day(2026, month, 29), 'Employeur', 120000),
+    ],
+    one(
+      Day(2026, 10, 12),
+      'Garage Lopez',
+      -14800,
+      category: 'housing.repairs',
+      isOccasional: true,
+    ),
+  ], testChange());
+  for (final (payee, kind, day, price, recurrence, isCountedOn)
+      in <(String, SeriesKind, Day, Money, Recurrence, bool)>[
+        (
+          'Loyer',
+          .bill,
+          Day(2026, 8, 28),
+          Money(65000, eur),
+          const Monthly(day: 28),
+          true,
+        ),
+        (
+          'Employeur',
+          .income,
+          Day(2026, 8, 29),
+          Money(120000, eur),
+          const Monthly(day: 29),
+          true,
+        ),
+        (
+          'Cours particuliers',
+          .income,
+          Day(2026, 12, 24),
+          Money(2500, eur),
+          Weekly(weekdays: const [4]),
+          false,
+        ),
+        (
+          'Chalet Morel',
+          .bill,
+          Day(2026, 12, 30),
+          Money(4000, chf),
+          const Monthly(day: 30),
+          true,
+        ),
+      ]) {
+    await store.series.create(
+      (
+        kind: kind,
+        name: null,
+        categoryId: null,
+        isAutopay: true,
+        noticeDays: null,
+        commitmentEndsOn: null,
+        plannedEndOn: null,
+        isReminderOn: false,
+        leadDays: 3,
+        isCountedOn: isCountedOn,
+      ),
+      (
+        first: day,
+        recurrence: recurrence,
+        price: price,
+        accountId: account,
+        toAccountId: null,
+        payee: payee,
+        isAmountVariable: false,
+        isChargeUnknown: false,
+        trial: null,
+      ),
+      testChange(),
+    );
+  }
+  if (!isLimited) return;
+  await store.budgets.save(
+    (
+      categoryId: categories['food.groceries']!,
+      currency: eur,
+      span: LimitSpan.period,
+    ),
+    amount: Money(26000, eur),
+    from: Day(2026, 12, 1),
+    change: testChange(),
+  );
+}
+
 /// The same with less: from 29 December on, money is missing. A transfer to the
 /// savings, an income that is late and dinars, some of which stay in Tunisia,
 /// can help. 130,60 € are there.

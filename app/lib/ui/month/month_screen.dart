@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:engines/engines.dart';
+import 'package:expense_manager/ledger/foresight.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/months.dart';
 import 'package:expense_manager/ui/amounts_scope.dart';
@@ -11,6 +12,7 @@ import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/message.dart';
 import 'package:expense_manager/ui/month/month_bars.dart';
 import 'package:expense_manager/ui/month/month_entries_screen.dart';
+import 'package:expense_manager/ui/month/year_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:store/store.dart';
@@ -140,9 +142,48 @@ class _MonthScreenState extends ConsumerState<MonthScreen> {
                   ],
                 ),
         ),
-      for (final result in results)
+      for (final result in results) ...[
         _Result(result, isOver: isOver, isWithoutOccasional: isWithout),
+        if (!isOver) ?_estimate(result.currency),
+      ],
+      // Nothing yet this month, but it ends as well.
+      if (!isOver)
+        for (final currency in _currenciesAhead())
+          if (!results.any((one) => one.currency.code == currency.code)) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: FormTitle(context.currencyName(currency)),
+            ),
+            ?_estimate(currency),
+          ],
     ];
+  }
+
+  /// What the end of the month and of the year may bring in [currency].
+  Widget? _estimate(Currency currency) {
+    final ahead = ref
+        .watch(aheadProvider)
+        .value
+        ?.where((one) => one.safe.balance.currency.code == currency.code)
+        .firstOrNull;
+    final year = ref
+        .watch(yearProvider)
+        .value
+        ?.where((one) => one.currency.code == currency.code)
+        .firstOrNull;
+    return ahead == null && year == null
+        ? null
+        : EstimateTiles(ahead: ahead, year: year);
+  }
+
+  List<Currency> _currenciesAhead() {
+    final all = {
+      for (final one in ref.watch(aheadProvider).value ?? const <PocketAhead>[])
+        one.safe.balance.currency.code: one.safe.balance.currency,
+      for (final one in ref.watch(yearProvider).value ?? const <YearAhead>[])
+        one.currency.code: one.currency,
+    };
+    return [for (final code in all.keys.toList()..sort()) all[code]!];
   }
 
   List<Widget> _year(

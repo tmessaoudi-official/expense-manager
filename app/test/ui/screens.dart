@@ -736,6 +736,33 @@ final List<ScreenUnderTest> _ledgerScreens = [
   ])
     _filled(name, path, ledger: fillAhead),
   for (final (name, path) in <(String, List<Object>)>[
+    ('a month and a year to come', []),
+    (
+      'the year at the usual pace',
+      [
+        (
+          named: [
+            'Résultat de 2026 au rythme habituel',
+            'Result of 2026 at the usual pace',
+          ],
+        ),
+      ],
+    ),
+    (
+      'the year if the limits are kept',
+      [
+        (
+          named: [
+            'Résultat de 2026 si les limites sont tenues',
+            'Result of 2026 if the limits are kept',
+          ],
+        ),
+      ],
+    ),
+  ])
+    _filled(name, [Icons.bar_chart, ...path], ledger: fillYear),
+  _filled('a year that is not estimated', [Icons.bar_chart], ledger: fillAhead),
+  for (final (name, path) in <(String, List<Object>)>[
     ('home, money will be missing', []),
     (
       'money will be missing',

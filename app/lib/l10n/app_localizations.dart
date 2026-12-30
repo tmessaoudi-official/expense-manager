@@ -6839,6 +6839,161 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Sans la réserve de {amount}'**
   String shortfallConvertReserve(String amount);
+
+  /// On the page of the month that runs: the money that may be in the accounts on its last day.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sur vos comptes fin {month}'**
+  String monthEndOnAccounts(String month);
+
+  /// Under an amount that is expected: its usual range.
+  ///
+  /// In fr, this message translates to:
+  /// **'Estimation, entre {low} et {high}'**
+  String estimateBetween(String low, String high);
+
+  /// Under an amount that is expected, while usual spending is not known yet.
+  ///
+  /// In fr, this message translates to:
+  /// **'Estimation, avec seulement ce qui est prévu'**
+  String get estimatePlanned;
+
+  /// What money in less money out may be for the whole year, if spending goes on as usual. Title of its page too.
+  ///
+  /// In fr, this message translates to:
+  /// **'Résultat de {year} au rythme habituel'**
+  String yearAtPace(String year);
+
+  /// The same, if each limit is spent in full and not passed. Title of its page too.
+  ///
+  /// In fr, this message translates to:
+  /// **'Résultat de {year} si les limites sont tenues'**
+  String yearIfKept(String year);
+
+  /// Where the result of the year will be, while too little is known to estimate it.
+  ///
+  /// In fr, this message translates to:
+  /// **'Résultat de {year}'**
+  String yearResult(String year);
+
+  /// Instead of an amount. A full month is one that is over and that was written down from its first day.
+  ///
+  /// In fr, this message translates to:
+  /// **'Estimé après {needed} mois complets : {count} mois sur {needed}'**
+  String yearWaits(int count, int needed);
+
+  /// Why the result of the year is not estimated yet.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’application apprend vos dépenses habituelles : {weeks, plural, one{{weeks} semaine} other{{weeks} semaines}} sur {weeksNeeded}, {purchases, plural, one{{purchases} achat} other{{purchases} achats}} sur {purchasesNeeded}'**
+  String yearLearning(
+    int weeks,
+    int weeksNeeded,
+    int purchases,
+    int purchasesNeeded,
+  );
+
+  /// First line of how the result of the year is worked out: 1 January, or the first day of the ledger when it is later.
+  ///
+  /// In fr, this message translates to:
+  /// **'Résultat depuis le {day}'**
+  String yearSoFar(String day);
+
+  /// Under the result so far, when some expenses of the year were marked as occasional.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dont dépenses occasionnelles : {amount}. Aucune autre n’est prévue dans l’estimation.'**
+  String yearOccasional(String amount);
+
+  /// Entries with a date after today, in and out together.
+  ///
+  /// In fr, this message translates to:
+  /// **'Déjà noté pour les jours à venir'**
+  String get yearRecorded;
+
+  /// Income that comes back, that the user counts on, until 31 December.
+  ///
+  /// In fr, this message translates to:
+  /// **'Revenus à venir'**
+  String get yearIncome;
+
+  /// Under an amount of zero: no income that comes back is counted on, so the result is low.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun revenu attendu d’ici la fin de l’année'**
+  String get yearNoIncome;
+
+  /// Until 31 December, those that are late included.
+  ///
+  /// In fr, this message translates to:
+  /// **'Factures et abonnements à venir'**
+  String get yearBills;
+
+  /// What the limits still allow until 31 December.
+  ///
+  /// In fr, this message translates to:
+  /// **'Limites, dépensées en entier'**
+  String get yearLimits;
+
+  /// Categories without a limit.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dépenses habituelles des autres catégories'**
+  String get yearUsualOthers;
+
+  /// Under the usual spending until the end of the year.
+  ///
+  /// In fr, this message translates to:
+  /// **'{days, plural, one{{days} jour} other{{days} jours}}, une semaine habituelle entre {low} et {high}'**
+  String yearUsualDays(int days, String low, String high);
+
+  /// Last line: what the result of the year may be.
+  ///
+  /// In fr, this message translates to:
+  /// **'Résultat au {day}'**
+  String yearEnd(String day);
+
+  /// Under an income or a bill that is not in the estimate: how many times it comes back.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{{count} date} other{{count} dates}} d’ici la fin de l’année'**
+  String yearDates(int count);
+
+  /// Over the bills and the income whose amount is not known in this currency.
+  ///
+  /// In fr, this message translates to:
+  /// **'Taux manquant, non compté'**
+  String get yearNoRate;
+
+  /// At the end of the page.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’estimation change à chaque opération et à chaque facture.'**
+  String get yearAbout;
+
+  /// Instead of the page, when what the estimate rested on was deleted.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’application n’en sait plus assez pour estimer ce résultat'**
+  String get yearGone;
+
+  /// Under an amount that is expected and that has no range: the year ends today.
+  ///
+  /// In fr, this message translates to:
+  /// **'Estimation'**
+  String get estimateOnly;
+
+  /// Under the currency, on the page of the result of the year: which of the two results it is.
+  ///
+  /// In fr, this message translates to:
+  /// **'Au rythme habituel'**
+  String get yearAtPaceHere;
+
+  /// The same for the other one.
+  ///
+  /// In fr, this message translates to:
+  /// **'Si les limites sont tenues'**
+  String get yearIfKeptHere;
 }
 
 class _AppLocalizationsDelegate
