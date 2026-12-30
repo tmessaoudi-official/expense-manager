@@ -646,6 +646,16 @@ final List<ScreenUnderTest> _ledgerScreens = [
     keys: '300',
   ),
   for (final (name, path) in <(String, List<Object>)>[
+    ('home, with bills', []),
+    ('home, bills, due soon', [Icons.event_outlined]),
+    ('insights, bills', [_advice]),
+    (
+      'insights, bills, subscriptions',
+      [_advice, Icons.event_repeat_outlined, (last: TextButton)],
+    ),
+  ])
+    _filled(name, path, ledger: fillSeries),
+  for (final (name, path) in <(String, List<Object>)>[
     ('what is upcoming', []),
     ('what comes back', [(series: 'Salle Vauban'), BackButton]),
     ('a date that is open', ['Mobile Nord']),

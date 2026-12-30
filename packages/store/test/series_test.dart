@@ -398,17 +398,31 @@ void main() {
     });
 
     test('takes a word back after the payment went elsewhere', () async {
+      for (final (first, second) in [(_nov, _dec), (_dec, _nov)]) {
+        final id = await _create(_agreed(_nov));
+        final paid = await _pay(Day(2026, 11, 28), 3000, payee: 'Autre');
+        await _store.series.link(id, first, paid, _change());
+        final undo = await _store.series.unsay(id, first, _change());
+        await _store.series.link(id, second, paid, _change());
+        // What was said last holds.
+        await _store.series.undo(undo, _change());
+        expect(
+          [
+            for (final date in (await _one(id)).dates)
+              if (date.paidBy != null) date.day,
+          ],
+          [first],
+        );
+      }
+    });
+
+    test('takes a word back, and the skips stay', () async {
       final id = await _create(_agreed(_nov));
-      final paid = await _pay(Day(2026, 11, 28), 3000, payee: 'Autre');
-      await _store.series.link(id, _nov, paid, _change());
-      final undo = await _store.series.unsay(id, _nov, _change());
-      await _store.series.link(id, _dec, paid, _change());
-      // What was said last holds.
+      await _store.series.skip(id, _nov, _change());
+      await _store.series.skip(id, _dec, _change());
+      final undo = await _store.series.skip(id, _jan, _change());
       await _store.series.undo(undo, _change());
-      expect(await _told(id), [
-        '2026-11-05 paid 3000 on 2026-11-28 by hand',
-        '2026-12-05 missed',
-      ]);
+      expect(await _told(id), ['2026-11-05 skipped', '2026-12-05 skipped']);
     });
 
     test('begins with a payment that would not have matched', () async {
@@ -556,6 +570,13 @@ void main() {
         '2026-11-05 paid 4000 on 2026-11-12',
         '2026-11-16 upcoming',
       ]);
+      // The user can still say that it was for the other date.
+      expect(
+        await _store.series
+            .watchCandidates(id, Day(2026, 11, 16), today: day)
+            .first,
+        hasLength(1),
+      );
       await _store.series.undo(undo, _change());
       expect((await _one(id)).series.terms, hasLength(1));
       // Something new of the same payee does not either.

@@ -1,4 +1,5 @@
 import 'package:engines/engines.dart';
+import 'package:expense_manager/ledger/series.dart';
 import 'package:expense_manager/ui/budget/budget_words.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/look.dart';
@@ -75,6 +76,16 @@ extension SeriesWords on BuildContext {
       money(year.abs()),
     );
   }
+
+  /// Amounts of several currencies, side by side.
+  String allOf(List<Money> totals) => totals.map(money).join(' + ');
+
+  /// "3 abonnements : 45,20 € par mois, 542,40 € par an" (`INS-009`), a line
+  /// for each currency.
+  String subscriptionsSaid(List<SubscriptionTotal> totals) => [
+    for (final (:count, :month, :year) in totals)
+      texts.insightSubscriptions(count, money(month), money(year)),
+  ].join('\n');
 
   /// What the user is asked to do so that a date is settled.
   String settleName(Followed of) => switch (of.facts.kind) {

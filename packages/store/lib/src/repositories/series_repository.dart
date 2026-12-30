@@ -701,7 +701,6 @@ final class SeriesRepository {
       _db.transaction(() async {
         final before = await _kept();
         final entryId = await write();
-        await _oneDateEach(change);
         return SeriesUndo._(before, await _kept(), entryId: entryId);
       });
 
@@ -958,7 +957,8 @@ final class SeriesRepository {
         );
   }
 
-  /// A payment settles one date: the one that was said last.
+  /// A payment settles one date: the one that was said last. What is written
+  /// anew sees to it by itself; what comes back knows nothing of the rest.
   Future<void> _oneDateEach(Change change) => _db.customUpdate(
     'UPDATE occurrence SET deleted_at = ?, updated_at = ? WHERE id IN ( '
     'SELECT id FROM (SELECT o.id, row_number() OVER ( '

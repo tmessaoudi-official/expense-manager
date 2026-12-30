@@ -305,6 +305,12 @@
 - [2026-12-30 01:53] ASSUMED (review): A payee's typical value uses at most its last 50 earlier payments - because in a ledger of 50,000 entries reading a payee's whole life on each save took too long, and old prices say little of today's. Alternatives: no limit; the last 12 months.
 - [2026-12-30 01:53] ASSUMED (review): The switch of the limits in the insights also hides their card on the first page - because one switch named after them must act on all that is said. Alternatives: a switch of its own for the card.
 - [2026-12-30 02:18] ASSUMED (review): Bills (WPK-021): only what the user said is stored (series, series_terms by date, occurrence decisions, series_refusal); matches, states, price change and rate effect are worked out at each read - because a stored state goes stale at midnight, on an edit, a deletion, an import and an undo; a fresh reviewer agreed with the choice. Alternatives: rows written 90 days ahead as the spec says, with hooks in each writer; the same with copies of the terms. Leaves out for later: paused, saving as a kind, reminders and snooze (WPK-022), guaranteed income (WPK-023), detection (WPK-050).
+- [2026-12-30 03:39] ASSUMED (review): Plan tab lists what is upcoming inline, below the budgets and the monthly result - because the tab is called Plan and a list one touch away hides what is late. Alternatives: a line that opens a page
+- [2026-12-30 03:39] ASSUMED (review): Bills: saying Paid writes the entry today when the date is today or ahead, on the due day when it pays itself, and asks for the day when it is late and paid by hand; a varying amount or another currency opens the form - because only then is every figure known. Alternatives: always the form, always today
+- [2026-12-30 03:39] ASSUMED (review): Bills: after a change, the open dates before the new next date are dropped when the schedule changed and kept when only the price, the account or the payee did; a switch shows them - because a new schedule replaces the old one. Alternatives: always keep, always ask
+- [2026-12-30 03:39] ASSUMED (review): Bills: the cancel link is copied, not opened - because opening one needs one more package that reaches other apps. Alternatives: url_launcher
+- [2026-12-30 03:39] ASSUMED (review): INS-010 is one line in the card of each pocket and opens the dates behind it; its window is today and the six days after, not the calendar week - because the spec says the next 7 days. Transfers and income are left out. Alternatives: a card of its own, the calendar week of the Plan tab
+- [2026-12-30 03:39] ASSUMED (review): INS-009 counts a week 52 times in a year and gives the month as a twelfth of the year; subscriptions are ordered within a currency only (GRD-005). Alternatives: 365.25/7 weeks
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -645,8 +651,10 @@ keep the data. The user tested the budgets and said: "it works now, but it lacks
    `SCR-024`, slice 4 of `WPK-018`. To say in its design: a PIN that is forgotten (06 has the start of an answer), and that
    Android can keep the data at an uninstall, so a new install must ask for the lock too. The fingerprint needs a real phone: the cloud has a stand-in only.
 5. **The insights** (`WPK-030`): **BUILT 2026-12-30 in the cloud session**: over budget, an unusual amount, a possible double charge. APK sent. Never seen on a real phone.
-   **The bills** (`WPK-021`) are being built: the calculation is there (`packages/engines/lib/src/series/`), the tables too (version 9 of the ledger); then the repository,
-   the screens, and the insights that rest on them (`INS-004`, `INS-009`, `INS-010`). Where to save (`WPK-031`) comes after.
+   **The bills** (`WPK-021`): BUILT 2026-12-30 in the cloud session: the dates of each bill, subscription, income and transfer, the Plan tab by
+   week, the form, and `INS-004`, `INS-009`, `INS-010`. Never seen on a real phone. Still to do in this package, the rows of 07 that it
+   closes: a budget from payday to payday (`BUD-002`), the first-run steps for the next income and up to three bills (`SET-001`), the
+   words of the import report (`ENG-027` rule 15), and a test for `LED-002` acceptance 4. Where to save (`WPK-031`) comes after.
 6. Then the list of 2026-12-27 below, from its step 2, and what waits in "Needs input".
 
 **What only the PC can do.** An APK that opens over the one the user has: the cloud's build is signed otherwise and installs beside it, so

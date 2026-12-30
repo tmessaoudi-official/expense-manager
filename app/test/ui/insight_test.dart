@@ -13,6 +13,8 @@ import 'package:expense_manager/ui/insights/insight_open.dart';
 import 'package:expense_manager/ui/insights/insights_card.dart';
 import 'package:expense_manager/ui/insights/usual_said.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
+import 'package:expense_manager/ui/series/series_screen.dart';
+import 'package:expense_manager/ui/series/upcoming_view.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Split;
 import 'package:store/store.dart';
@@ -304,6 +306,171 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Limites à surveiller'), findsNothing);
     expect(find.text('À vérifier'), findsOneWidget);
+  });
+
+  group('what comes back', () {
+    Future<void> tapInCard(WidgetTester tester, String name, String button) =>
+        findAndTap(tester, inCard(name, button));
+
+    testWidgets('a price that changed is told, and is kept at a touch', (
+      tester,
+    ) async {
+      await open(tester, ledger: fillSeries);
+      expect(
+        said(tester, 'Ciné+'),
+        contains(
+          '15,99 € avant, 17,99 € maintenant (+12,5 %). '
+          'Sur un an, 24,00 € de plus.',
+        ),
+      );
+      await tapInCard(tester, 'Ciné+', 'Voir les dates');
+      expect(find.byType(SeriesScreen), findsOneWidget);
+      await tapAndSettle(tester, find.byType(BackButton));
+      await tapInCard(tester, 'Ciné+', 'Garder ce prix');
+      expect(find.text('Ciné+'), findsNothing);
+      // What it costs is the new price.
+      expect(said(tester, 'Abonnements'), contains('20,98 € par mois'));
+      await tapAndSettle(tester, find.text('Annuler'));
+      expect(find.text('Ciné+'), findsOneWidget);
+      await tapInCard(tester, 'Ciné+', 'Masquer');
+      expect(find.text('Ciné+'), findsNothing);
+    });
+
+    testWidgets('the subscriptions are added up, by currency', (tester) async {
+      final store = await open(tester, ledger: fillSeries);
+      expect(
+        said(tester, 'Abonnements'),
+        contains(
+          '2 abonnements : 18,98 € par mois, 227,76 € par an.\n'
+          r'1 abonnement : 12,00 $US par mois, 144,00 $US par an.',
+        ),
+      );
+      await tapInCard(tester, 'Abonnements', 'Voir les abonnements');
+      expect(
+        [
+          for (final tile in tester.widgetList<LedgerTile>(
+            find.byType(LedgerTile),
+          ))
+            (tile.title, tile.subtitle?.replaceAll('\u00a0', ' ')),
+        ],
+        [
+          ('Ciné+', 'Chaque mois, le 10 · 191,88 € par an'),
+          ('Nuage', 'Chaque mois, le 7 · 35,88 € par an'),
+          ('Dessins en ligne', r'Chaque mois, le 29 · 144,00 $US par an'),
+        ],
+      );
+      await tapAndSettle(tester, find.byType(BackButton));
+      // One alone needs no sum.
+      final all = (await tester.runAsync(
+        () => store.series.watch(testDay).first,
+      ))!;
+      for (final name in ['Ciné+', 'Nuage']) {
+        await tester.runAsync(
+          () => store.series.delete(
+            all.firstWhere((of) => of.payee == name).id,
+            testChange(),
+          ),
+        );
+      }
+      await letLedgerWork(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('Abonnements'), findsNothing);
+    });
+
+    testWidgets('each has its switch', (tester) async {
+      await open(tester, ledger: fillSeries);
+      for (final (title, gone) in [
+        ('Prix qui changent', 'Ciné+'),
+        ('Total des abonnements', 'Abonnements'),
+      ]) {
+        expect(find.text(gone), findsOneWidget);
+        await findAndTap(tester, find.text('Ce qui est signalé'));
+        await tapAndSettle(tester, find.text(title));
+        await letLedgerWork(tester);
+        await tapAndSettle(tester, find.byType(BackButton));
+        expect(find.text(gone), findsNothing);
+      }
+    });
+
+    testWidgets('each pocket says what it pays soon', (tester) async {
+      await open(tester, ledger: fillSeries, isTab: false);
+      List<(String?, Money?)> told() => [
+        for (final tile in tester.widgetList<LedgerTile>(
+          find.widgetWithText(LedgerTile, 'À payer dans les 7 jours'),
+        ))
+          (tile.subtitle?.replaceAll('\u00a0', ' '), tile.money),
+      ];
+      expect(told(), [
+        ('Énergie du Port, 23 déc.', Money(8500, Currency.of('EUR'))),
+        ('Réseau Carthage, 26 déc.', Money(45000, Currency.of('TND'))),
+      ]);
+      await findAndTap(tester, find.text('À payer dans les 7 jours').first);
+      expect(says('À payer : 85,00 €'), findsOneWidget);
+      expect(find.byType(ComingTile), findsOneWidget);
+      // Once it is settled, the page has nothing more to show.
+      await tapAndSettle(tester, find.text('Énergie du Port'));
+      await tapAndSettle(tester, find.text('Sauter cette fois'));
+      expect(says('Rien à payer ces jours-ci'), findsOneWidget);
+      await tapAndSettle(tester, find.byType(BackButton));
+      expect(told().first, ('Rien à payer ces jours-ci.', null));
+    });
+
+    testWidgets('unless the user does not want it', (tester) async {
+      final store = await open(tester, ledger: fillSeries, isTab: false);
+      expect(find.text('À payer dans les 7 jours'), findsWidgets);
+      await tester.runAsync(
+        () => InsightMemory(
+          store.settings,
+          testNow.toUtc,
+        ).pointOut(.week, isOn: false),
+      );
+      await letLedgerWork(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('À payer dans les 7 jours'), findsNothing);
+    });
+
+    testWidgets('a pocket without a bill says nothing of it', (tester) async {
+      await open(tester, isTab: false);
+      expect(find.text('À payer dans les 7 jours'), findsNothing);
+    });
+
+    testWidgets('several are counted, and several currencies told apart', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        isTab: false,
+        ledger: (store) async {
+          await fillSeries(store);
+          final of = (await store.series.watch(testDay).first).firstWhere(
+            (of) => of.payee == 'Dessins en ligne',
+          );
+          await store.series.change(
+            of.id,
+            of.facts,
+            testChange(),
+            agreed: (
+              first: Day(2026, 12, 27),
+              recurrence: const Monthly(day: 27),
+              price: of.terms.price,
+              accountId: of.terms.accountId,
+              toAccountId: null,
+              payee: of.payee,
+              isAmountVariable: false,
+              isChargeUnknown: false,
+              trial: null,
+            ),
+          );
+        },
+      );
+      expect(
+        says(
+          '85,00 € + 12,00 \$US\n'
+          '2 paiements. Prochain : Énergie du Port, 23 déc.',
+        ),
+        findsOneWidget,
+      );
+    });
   });
 
   testWidgets('the first page keeps to three', (tester) async {

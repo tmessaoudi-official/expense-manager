@@ -44,6 +44,9 @@ extension FollowedToday on Followed {
     ];
   }
 
+  /// What it costs in a year, once the trial is over.
+  Money get yearly => overYear(terms.price, terms.recurrence);
+
   /// Something that can be cancelled.
   bool get isContract => switch (facts.kind) {
     .bill || .subscription => true,
@@ -71,20 +74,87 @@ final class ComingWeek {
   /// What comes in.
   List<Money> get toGet => _totals(isIncome: true);
 
-  List<Money> _totals({required bool isIncome}) {
-    final totals = <String, Money>{};
-    for (final (:of, :date) in rows) {
-      if (of.isIncome != isIncome || date.terms.toAccountId != null) continue;
-      final price = date.price;
-      totals.update(
-        price.currency.code,
-        (total) => total + price,
-        ifAbsent: () => price,
-      );
-    }
-    return [...totals.values];
-  }
+  List<Money> _totals({required bool isIncome}) => _byCurrency([
+    for (final (:of, :date) in rows)
+      if (of.isIncome == isIncome && date.terms.toAccountId == null) date.price,
+  ]);
 }
+
+/// One total for each currency, in the order they come.
+List<Money> _byCurrency(Iterable<Money> amounts) {
+  final totals = <String, Money>{};
+  for (final amount in amounts) {
+    totals.update(
+      amount.currency.code,
+      (total) => total + amount,
+      ifAbsent: () => amount,
+    );
+  }
+  return [...totals.values];
+}
+
+/// How many days [dueSoon] looks at, today being the first.
+const soonDays = 7;
+
+/// What is to be paid soon from one of the accounts [from] (`INS-010`), the
+/// next one first. What comes in, or only moves, is not.
+List<Coming> dueSoon(
+  List<Followed> all, {
+  required Day today,
+  required Set<String> from,
+}) => [
+  for (final week in weeksOf(all, today: today, weeks: 1))
+    for (final coming in week.rows)
+      if (coming case (:final of, :final date)
+          when of.isContract &&
+              from.contains(date.terms.accountId) &&
+              date.day >= today &&
+              date.day < today.addDays(soonDays))
+        coming,
+];
+
+/// What [rows] come to, one total for each currency.
+List<Money> totalsOf(List<Coming> rows) =>
+    _byCurrency(rows.map((row) => row.date.price));
+
+/// What the subscriptions charged in one currency cost.
+typedef SubscriptionTotal = ({int count, Money month, Money year});
+
+/// Those that go on (`INS-009`): by currency, and the largest over a year
+/// first among those of one currency.
+List<Followed> subscriptionsOf(List<Followed> all) {
+  final held = <String, List<(int, Followed)>>{};
+  for (final (index, of) in all.indexed) {
+    if (of.facts.kind != SeriesKind.subscription || of.next == null) continue;
+    if (of.terms.recurrence is Once) continue;
+    (held[of.terms.price.currency.code] ??= []).add((index, of));
+  }
+  return [
+    for (final rows in [
+      for (final code in held.keys.toList()..sort()) held[code]!,
+    ])
+      for (final (_, of)
+          in rows..sort((a, b) {
+            final bySize = b.$2.yearly.minor.compareTo(a.$2.yearly.minor);
+            return bySize != 0 ? bySize : a.$1.compareTo(b.$1);
+          }))
+        of,
+  ];
+}
+
+/// What [subscriptions] add up to in a month and in a year, one for each
+/// currency they are charged in.
+List<SubscriptionTotal> costOf(List<Followed> subscriptions) => [
+  for (final year in _byCurrency(subscriptions.map((of) => of.yearly)))
+    (
+      count: subscriptions
+          .where((of) => of.yearly.currency.code == year.currency.code)
+          .length,
+      // Of the whole, so that both figures say the same thing.
+      month: overMonth(year, const Yearly(month: 1, day: 1)),
+      year: year,
+    ),
+];
 
 /// What is still to be paid until [weeks] weeks after this one, by week
 /// (`OBL-006`). What waits since before [today] comes first.

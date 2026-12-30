@@ -3,6 +3,7 @@ import 'package:expense_manager/ledger/insights.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ui/budget/budget_words.dart';
 import 'package:expense_manager/ui/formats.dart';
+import 'package:expense_manager/ui/series/series_words.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -28,6 +29,17 @@ Said wordsOf(BuildContext context, WidgetRef ref, Insight insight) {
               ?.name ??
           '',
       sentence: _odd(context, odd, today),
+    ),
+    PriceInsight(:final of, :final price) => (
+      title: context.seriesName(
+        of,
+        ref.watch(accountsProvider).value ?? const [],
+      ),
+      sentence: context.newPriceSaid(of, price),
+    ),
+    SubscriptionsInsight(:final totals) => (
+      title: context.texts.seriesSubscriptions,
+      sentence: context.subscriptionsSaid(totals),
     ),
   };
 }

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:expense_manager/ledger/insights.dart';
+import 'package:expense_manager/ledger/series.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -28,11 +29,17 @@ class InsightSettings extends ConsumerWidget {
                   InsightKind.limits => texts.insightsLimits,
                   InsightKind.unusual => texts.insightsUnusual,
                   InsightKind.again => texts.insightsAgain,
+                  InsightKind.prices => texts.insightsPrices,
+                  InsightKind.subscriptions => texts.insightsSubscriptions,
+                  InsightKind.week => texts.insightsWeek,
                 }),
                 subtitle: Text(switch (kind) {
                   InsightKind.limits => texts.insightsLimitsHelp,
                   InsightKind.unusual => texts.insightsUnusualHelp,
                   InsightKind.again => texts.insightsAgainHelp,
+                  InsightKind.prices => texts.insightsPricesHelp,
+                  InsightKind.subscriptions => texts.insightsSubscriptionsHelp,
+                  InsightKind.week => texts.insightsWeekHelp(soonDays),
                 }),
                 value: !quiet.contains(kind),
                 onChanged: (isOn) => unawaited(

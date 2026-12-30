@@ -8,6 +8,7 @@ import 'package:expense_manager/ui/insights/insight_settings.dart';
 import 'package:expense_manager/ui/insights/insight_words.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/message.dart';
+import 'package:expense_manager/ui/series/date_actions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -82,7 +83,6 @@ class _InsightCard extends ConsumerWidget {
     final texts = context.texts;
     final theme = Theme.of(context);
     final said = wordsOf(context, ref, insight);
-    final isLimit = insight is LimitInsight;
     return Card.filled(
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       color: theme.colorScheme.surfaceContainerLow,
@@ -122,15 +122,26 @@ class _InsightCard extends ConsumerWidget {
                 children: [
                   TextButton(
                     onPressed: () => unawaited(_putAway(context, ref)),
-                    child: Text(
-                      isLimit ? texts.insightPutAway : texts.insightNormal,
-                    ),
+                    child: Text(switch (insight) {
+                      OddInsight() => texts.insightNormal,
+                      LimitInsight() ||
+                      PriceInsight() ||
+                      SubscriptionsInsight() => texts.insightPutAway,
+                    }),
                   ),
+                  if (insight case PriceInsight(:final of))
+                    TextButton(
+                      onPressed: () => keepPrice(context, ref, of),
+                      child: Text(texts.seriesKeepPrice),
+                    ),
                   TextButton(
                     onPressed: () => openInsight(context, ref, insight),
-                    child: Text(
-                      isLimit ? texts.insightSeeLimit : texts.insightSee,
-                    ),
+                    child: Text(switch (insight) {
+                      LimitInsight() => texts.insightSeeLimit,
+                      OddInsight() => texts.insightSee,
+                      PriceInsight() => texts.insightSeeDates,
+                      SubscriptionsInsight() => texts.insightSeeSubscriptions,
+                    }),
                   ),
                 ],
               ),

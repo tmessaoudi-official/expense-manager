@@ -44,6 +44,15 @@ Future<bool> changeSeries(
   return true;
 }
 
+/// The price that was charged is the agreed one from now on (`INS-004`).
+Future<void> keepPrice(BuildContext context, WidgetRef ref, Followed of) =>
+    changeSeries(
+      context,
+      ref,
+      done: context.texts.seriesPriceKept,
+      change: (series, change) => series.keepPrice(of.id, change),
+    );
+
 /// Says that a date was paid (`OBL-006`). What was paid is written when
 /// everything of it is known, and typed otherwise.
 Future<void> payDate(BuildContext context, WidgetRef ref, Coming coming) async {
