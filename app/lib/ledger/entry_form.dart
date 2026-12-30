@@ -521,14 +521,12 @@ final class EntryForm {
   }
 
   /// Whether what arrives on [into] can have a last day: money that is limited
-  /// can, and what was saved with one keeps it. An expense only names the one
-  /// of the money it takes off.
+  /// can, and what was saved with one keeps it or changes it. An expense only
+  /// names the one of the money it takes off.
   bool hasLastDayOn(Account? into) => kind == EntryKind.expense
       ? expiresOn != null
       : into?.limits != null ||
-            expiresOn != null &&
-                saved?.expiresOn == expiresOn &&
-                into?.id == _savedInto;
+            saved?.expiresOn != null && into?.id == _savedInto;
 
   /// Where what is saved arrived.
   String? get _savedInto => switch (saved) {

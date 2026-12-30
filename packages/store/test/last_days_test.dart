@@ -93,7 +93,15 @@ void main() {
     await account('Club', id: id, opening: 4000, until: june);
     final plain = (await store.accounts.read(id))!;
     expect((plain.limits, plain.openingExpiresOn), (null, null));
-    for (final wrong in ['', '  ', 'a' * 101]) {
+    // The form counts what one sees: a picture is one, whatever it takes.
+    final long = '${'a' * 99}👨‍👩‍👧';
+    await account(
+      'Club',
+      id: id,
+      limits: AccountLimits(onlyAt: long, beyond: .stop),
+    );
+    expect((await store.accounts.read(id))!.limits!.onlyAt, long);
+    for (final wrong in ['', '  ']) {
       await expectLater(
         account(
           'Club',
