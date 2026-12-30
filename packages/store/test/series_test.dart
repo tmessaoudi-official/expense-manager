@@ -207,6 +207,21 @@ void main() {
       (_agreed(_dec, to: _savings), _bill, SeriesProblem.nobody),
       (_agreed(_dec), _of(SeriesKind.transfer), SeriesProblem.nobody),
       (
+        (
+          first: _dec,
+          recurrence: const Monthly(day: 5),
+          price: _euros(8000),
+          accountId: _bank,
+          toAccountId: _savings,
+          payee: 'Énergie',
+          isAmountVariable: false,
+          isChargeUnknown: false,
+          trial: null,
+        ),
+        _bill,
+        SeriesProblem.nobody,
+      ),
+      (
         _agreed(_dec, to: _bank),
         _of(SeriesKind.transfer),
         SeriesProblem.nobody,
@@ -246,6 +261,13 @@ void main() {
         ),
       ], _change());
       expect(await _told(id), ['2026-12-05 missed']);
+      final fee = await (_db.select(
+        _db.transactionTable,
+      )..where((row) => row.feeOfId.isNotNull())).getSingle();
+      await expectLater(
+        _store.series.link(id, _dec, fee.id, _change()),
+        _refused(SeriesProblem.noPayment),
+      );
 
       // Money that comes back for a purchase is no income.
       final bought = await _pay(_nov, 5000, payee: 'Magasin');
@@ -257,6 +279,9 @@ void main() {
       expect(await _told(salary), ['2026-12-05 paid 5000 on 2026-12-05']);
       await _store.repayments.link(bought, back, _change());
       expect(await _told(salary), ['2026-12-05 missed']);
+      // There is nothing left that it pays back.
+      await _store.entries.delete(bought, _change());
+      expect(await _told(salary), ['2026-12-05 paid 5000 on 2026-12-05']);
     });
 
     test('is a transfer that goes the same way', () async {
@@ -351,6 +376,45 @@ void main() {
       await _store.series.link(id, _dec, paid, _change());
       await _store.series.refuse(id, paid, _change());
       expect(await _told(id), ['2026-12-05 missed']);
+      // It is free for another one.
+      final other = await _create(_agreed(_dec, payee: 'Eau'));
+      expect(
+        await _store.series.watchCandidates(other, _dec, today: today).first,
+        hasLength(1),
+      );
+    });
+
+    test('names one date after the other in one go', () async {
+      final id = await _create(_agreed(_nov));
+      final paid = await _pay(Day(2026, 11, 28), 3000, payee: 'Autre');
+      final at = _change();
+      for (final day in [_nov, _dec, _nov]) {
+        await _store.series.link(id, day, paid, at);
+      }
+      expect(await _told(id), [
+        '2026-11-05 paid 3000 on 2026-11-28 by hand',
+        '2026-12-05 missed',
+      ]);
+    });
+
+    test('takes a word back after the payment went elsewhere', () async {
+      final id = await _create(_agreed(_nov));
+      final paid = await _pay(Day(2026, 11, 28), 3000, payee: 'Autre');
+      await _store.series.link(id, _nov, paid, _change());
+      final undo = await _store.series.unsay(id, _nov, _change());
+      await _store.series.link(id, _dec, paid, _change());
+      // What was said last holds.
+      await _store.series.undo(undo, _change());
+      expect(await _told(id), [
+        '2026-11-05 paid 3000 on 2026-11-28 by hand',
+        '2026-12-05 missed',
+      ]);
+    });
+
+    test('begins with a payment that would not have matched', () async {
+      final far = await _pay(Day(2026, 11, 28), 3000, payee: 'Autre');
+      final id = await _create(_agreed(_dec), paidBy: far);
+      expect(await _told(id), ['2026-12-05 paid 3000 on 2026-11-28 by hand']);
     });
 
     test('skips a date, and takes it back', () async {
@@ -584,6 +648,45 @@ void main() {
     expect(one.dates.map((date) => date.day), [_dec]);
     await _store.accounts.bringBack(_savings, _change());
     expect((await _one(id)).dates.length, greaterThan(1));
+
+    // The first of the days that end it.
+    await _store.series.end(id, _dec, _change());
+    await _store.accounts.archive(_savings, _change(_jan));
+    expect((await _one(id)).dates.map((date) => date.day), [_dec]);
+    await _store.series.end(id, Day(2027, 3, 1), _change());
+    expect(
+      (await _one(id)).dates.map((date) => date.day).last,
+      lessThanOrEqualTo(_jan),
+    );
+  });
+
+  test('an account that it left can be closed', () async {
+    final id = await _create(_agreed(_nov));
+    await _pay(_nov, 8000);
+    await _store.series.change(
+      id,
+      _bill,
+      _change(),
+      agreed: _agreed(_dec, account: _savings),
+    );
+    await _store.accounts.archive(_bank, _change());
+    final one = await _one(id);
+    expect(one.isAccountClosed, isFalse);
+    expect(one.dates.length, greaterThan(2));
+  });
+
+  test('one that is over begins again today, or after what was paid', () async {
+    final id = await _create(_agreed(_nov));
+    await _pay(_nov, 8000);
+    await _store.series.end(id, _nov, _change());
+    expect((await _one(id)).next, isNull);
+    expect((await _one(id)).agreed.first, today);
+    final once = await _create(
+      _agreed(_jan, payee: 'Eau', recurrence: const Once()),
+    );
+    await _store.series.pay(once, _jan, on: today, change: _change());
+    expect((await _one(once)).next, isNull);
+    expect((await _one(once)).agreed.first, _jan.addDays(1));
   });
 
   test('the last day to cancel comes from its notice', () async {

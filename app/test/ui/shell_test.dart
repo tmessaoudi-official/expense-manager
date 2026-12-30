@@ -17,8 +17,8 @@ void main() {
       'Accueil': 'Ajoutez un compte pour voir ce que vous pouvez dépenser.',
       'Opérations': 'Rien d’enregistré pour l’instant.',
       'Prévoir':
-          'Votre loyer, vos abonnements et votre salaire apparaîtront ici '
-          'avant leur date.',
+          'Ajoutez votre loyer, un abonnement ou votre salaire pour voir ce '
+          'qui arrive.',
       'Conseils':
           'Rien à signaler pour l’instant. Les conseils arrivent quand '
           'l’application connaît votre mois habituel.',
@@ -26,11 +26,7 @@ void main() {
     for (final MapEntry(key: tab, value: sentence) in sentences.entries) {
       await tapAndSettle(tester, find.text(tab).last);
       expect(find.text(sentence), findsOneWidget);
-      // The plan has none until there are bills.
-      expect(
-        find.byType(FilledButton),
-        tab == 'Prévoir' ? findsNothing : findsOneWidget,
-      );
+      expect(find.byType(FilledButton), findsOneWidget);
     }
   });
 

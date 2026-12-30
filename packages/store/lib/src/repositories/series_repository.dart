@@ -160,17 +160,10 @@ final class Followed {
     },
   );
 
-  /// What the dates become with [next] in the place of [agreed].
-  TermsChange change(Agreed next, {required bool keepsOpen}) => _change(
-    next,
-    keepsOpen: keepsOpen,
-    // Whoever it is, it is not the same one.
-    payeeId: next.toAccountId != null
-        ? null
-        : next.payee == payee
-        ? terms.payeeId
-        : 'another',
-  );
+  /// What the dates become with [next] in the place of [agreed]. None depends
+  /// on who is paid.
+  TermsChange change(Agreed next, {required bool keepsOpen}) =>
+      _change(next, keepsOpen: keepsOpen, payeeId: terms.payeeId);
 
   TermsChange _change(
     Agreed next, {
@@ -421,8 +414,7 @@ final class SeriesRepository {
     final rows = await _db
         .customSelect(
           'WITH agreed AS (SELECT t.payee_id, t.account_id, t.to_account_id '
-          'FROM series_terms t JOIN series s ON s.id = t.series_id '
-          'WHERE t.deleted_at IS NULL AND s.deleted_at IS NULL), '
+          'FROM series_terms t WHERE t.deleted_at IS NULL), '
           'since AS (SELECT date(min(anchor_date), ?) AS day '
           'FROM series_terms WHERE deleted_at IS NULL) '
           'SELECT t.id, t.date, t.account_id, t.amount_minor AS amount, '
@@ -433,11 +425,10 @@ final class SeriesRepository {
           'p.currency AS arrived_currency '
           'FROM "transaction" t '
           'LEFT JOIN "transaction" p ON p.id = t.transfer_peer_id '
-          'WHERE t.deleted_at IS NULL AND t.fee_of_id IS NULL AND t.id IN ( '
+          'WHERE t.deleted_at IS NULL AND t.id IN ( '
           'SELECT b.id FROM "transaction" b '
           'WHERE b.payee_id IN (SELECT payee_id FROM agreed) '
           'AND b.date >= (SELECT day FROM since) '
-          'AND b.transfer_peer_id IS NULL '
           'AND NOT EXISTS (SELECT 1 FROM "transaction" o '
           'WHERE o.id = b.repays_transaction_id AND ${isOutgoing('o')}) '
           'UNION ALL SELECT b.id FROM "transaction" b '
@@ -967,16 +958,14 @@ final class SeriesRepository {
         );
   }
 
-  /// A payment settles one date of the series that are there: the one the user
-  /// named last.
+  /// A payment settles one date: the one that was said last.
   Future<void> _oneDateEach(Change change) => _db.customUpdate(
     'UPDATE occurrence SET deleted_at = ?, updated_at = ? WHERE id IN ( '
     'SELECT id FROM (SELECT o.id, row_number() OVER ( '
     'PARTITION BY o.matched_transaction_id '
     'ORDER BY o.updated_at DESC, o.id DESC) AS place '
-    'FROM occurrence o JOIN series s ON s.id = o.series_id '
-    "WHERE o.deleted_at IS NULL AND o.decision = 'matched' "
-    'AND s.deleted_at IS NULL) WHERE place > 1)',
+    'FROM occurrence o WHERE o.deleted_at IS NULL '
+    'AND o.matched_transaction_id IS NOT NULL) WHERE place > 1)',
     variables: [
       Variable(change.at.millisecondsSinceEpoch),
       Variable(change.at.millisecondsSinceEpoch),

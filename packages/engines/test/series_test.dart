@@ -932,4 +932,23 @@ void main() {
       throwsArgumentError,
     );
   });
+
+  group('over a year', () {
+    final eur = Currency.of('EUR');
+    for (final (recurrence, year, month) in <(Recurrence, int, int)>[
+      (const Once(), 0, 0),
+      (Weekly(weekdays: const [1]), 51948, 4329),
+      (Weekly(weekdays: const [1, 4], every: 2), 51948, 4329),
+      (const Monthly(day: 5), 11988, 999),
+      (const Monthly(day: 5, every: 3), 3996, 333),
+      (const Yearly(month: 3, day: 5), 999, 83),
+      (const Yearly(month: 3, day: 5, every: 2), 500, 42),
+    ]) {
+      test('$recurrence', () {
+        final price = Money(999, eur);
+        expect(overYear(price, recurrence), Money(year, eur));
+        expect(overMonth(price, recurrence), Money(month, eur));
+      });
+    }
+  });
 }

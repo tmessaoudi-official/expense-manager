@@ -3,6 +3,7 @@
 /// (`ENG-008`). What the user said is kept; the rest is worked out here.
 library;
 
+import 'package:engines/src/money/exact.dart';
 import 'package:engines/src/money/money.dart';
 import 'package:engines/src/series/expected.dart';
 import 'package:engines/src/series/recurrence.dart';
@@ -333,6 +334,32 @@ int? rateEffectBp(DueDate date, Iterable<DueDate> dates) {
       .nonNulls
       .lastOrNull;
   return now == null || before == null ? null : fxEffectBp(now, before);
+}
+
+/// What [price] adds up to in a year. A week counts 52 times.
+Money overYear(Money price, Recurrence recurrence) =>
+    _overYear(price, recurrence, parts: 1);
+
+/// The twelfth of a year, to the nearest cent.
+Money overMonth(Money price, Recurrence recurrence) =>
+    _overYear(price, recurrence, parts: 12);
+
+Money _overYear(Money price, Recurrence recurrence, {required int parts}) {
+  final (times, every) = switch (recurrence) {
+    Once() => (0, 1),
+    Weekly(:final weekdays, :final every) => (52 * weekdays.length, every),
+    Monthly(:final every) => (12, every),
+    Yearly(:final every) => (1, every),
+  };
+  return Money(
+    checkedInt(
+      divideHalfToEven(
+        BigInt.from(price.minor) * BigInt.from(times),
+        BigInt.from(every * parts),
+      ),
+    ),
+    price.currency,
+  );
 }
 
 /// A match that a change must not take away.

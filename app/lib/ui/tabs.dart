@@ -9,8 +9,8 @@ import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/home_screen.dart';
 import 'package:expense_manager/ui/insights/insights_view.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
-import 'package:expense_manager/ui/message.dart';
 import 'package:expense_manager/ui/month/month_screen.dart';
+import 'package:expense_manager/ui/series/upcoming_view.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -68,15 +68,14 @@ class TabScreen extends StatelessWidget {
           ],
         ),
         AppTab.transactions => const TransactionsView(),
-        AppTab.plan => Column(
-          children: [
+        AppTab.plan => UpcomingView(
+          above: [
             const _Budgets(),
             LedgerTile(
               leading: const Icon(Icons.bar_chart),
               title: texts.monthEach,
               onTap: () => openPage(context, const MonthScreen()),
             ),
-            Expanded(child: Message(sentence: texts.planEmpty)),
           ],
         ),
         AppTab.insights => const InsightsView(),
