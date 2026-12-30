@@ -108,4 +108,17 @@ void main() {
       expect(low <= expected && expected <= high, isTrue, reason: '$day');
     }
   });
+
+  test('the first day below zero, and what usual spending took by then', () {
+    final horizon = _horizon([...planned, out(2, 60000)], week: usual(21000));
+    // 124 000 - 60 000 - 65 000 is -1 000 on the fourth day, before the week.
+    expect(horizon.firstShort, ahead(4));
+    expect(horizon.usualUntilLow, euros(33000));
+    expect(horizon.leadsToLow, [
+      for (final one in horizon.flows)
+        if (one.day <= ahead(11)) one,
+    ]);
+    final calm = _horizon(planned);
+    expect((calm.firstShort, calm.usualUntilLow), (null, euros(0)));
+  });
 }

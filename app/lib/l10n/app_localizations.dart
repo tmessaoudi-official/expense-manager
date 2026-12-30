@@ -6701,6 +6701,120 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'voir les 45 prochains jours'**
   String get horizonSee;
+
+  /// The title of a page: a pocket is expected to go below zero.
+  ///
+  /// In fr, this message translates to:
+  /// **'{currency} : argent insuffisant'**
+  String shortfallTitle(String currency);
+
+  /// The most that will be missing. The day is 'on 4 Jan' or 'today'.
+  ///
+  /// In fr, this message translates to:
+  /// **'Il manquerait {amount} {day}'**
+  String shortfallMissing(String amount, String day);
+
+  /// The first day below zero, when it is before the worst one. The day is 'on 4 Jan' or 'today'.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sous zéro {day}, si rien ne change'**
+  String shortfallSince(String day);
+
+  /// Over the money on the accounts and the payments until the lowest point.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce qui y mène'**
+  String get shortfallWhy;
+
+  /// Under the title of the list.
+  ///
+  /// In fr, this message translates to:
+  /// **'Touchez un paiement s’il est déjà fait, ou pour le sauter ou le reporter'**
+  String get shortfallTouch;
+
+  /// A line of the calculation: what is spent as usual until the lowest point.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dépenses habituelles'**
+  String get shortfallUsual;
+
+  /// Under usual spending: for how many days it is counted.
+  ///
+  /// In fr, this message translates to:
+  /// **'{days, plural, one{Pendant {days} jour} other{Pendant {days} jours}}'**
+  String shortfallUsualDays(int days);
+
+  /// The last line of the calculation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Au plus bas'**
+  String get shortfallLowest;
+
+  /// Over what the user can do.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce qui peut aider'**
+  String get shortfallHelp;
+
+  /// Under a transfer that can wait.
+  ///
+  /// In fr, this message translates to:
+  /// **'{day} · à sauter ou à réduire'**
+  String shortfallTransfer(String day);
+
+  /// Under an income that the user does not count on.
+  ///
+  /// In fr, this message translates to:
+  /// **'{day} · revenu possible, non compté'**
+  String shortfallMaybe(String day);
+
+  /// Under an income whose day has passed.
+  ///
+  /// In fr, this message translates to:
+  /// **'{day} · attendu, pas encore arrivé'**
+  String shortfallLate(String day);
+
+  /// Under the name of another currency that has money.
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} à dépenser, une conversion est nécessaire'**
+  String shortfallConvert(String amount);
+
+  /// Over the first income after the lowest point.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prochain revenu'**
+  String get shortfallThen;
+
+  /// The page of a warning that is no longer true.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun manque prévu dans les 45 prochains jours'**
+  String get shortfallClear;
+
+  /// The button of the warning.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir quoi faire'**
+  String get shortfallSee;
+
+  /// A reminder, under the name of a currency.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos comptes devraient passer sous zéro le {day}.'**
+  String reminderShortfall(String day);
+
+  /// A kind of reminder.
+  ///
+  /// In fr, this message translates to:
+  /// **'Argent insuffisant'**
+  String get reminderKindShortfall;
+
+  /// Under that kind of reminder.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quand vos comptes devraient passer sous zéro dans les 10 jours, une seule fois'**
+  String get reminderKindShortfallNote;
 }
 
 class _AppLocalizationsDelegate

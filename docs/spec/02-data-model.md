@@ -738,8 +738,8 @@ It is both the schedule and the audit log behind "was any reminder missed?".* So
 | `id` | TEXT | no | Primary key |
 | `platform_id` | INTEGER | no | The integer the operating system knows the notification by |
 | `notification_kind` | TEXT | no | The notification item's identifier in [05-ux.md](05-ux.md) |
-| `target_type` | TEXT | no | `series`, `budget_line` |
-| `target_id` | TEXT | no | |
+| `target_type` | TEXT | no | `series`, `budget_line`, `pocket` |
+| `target_id` | TEXT | no | For a pocket, the code of its currency |
 | `about_on` | TEXT | no | The date it speaks of |
 | `step` | TEXT | no | Which one of those about that date: how many days before, or `later` and the day it was put off to |
 | `fire_at` | INTEGER | no | |

@@ -937,3 +937,63 @@ Future<void> fillAhead(Store store, {int bank = 190000}) async {
   }
   await store.foresight.keepAside(Money(10000, eur), testChange());
 }
+
+/// The same with less: from 29 December on, money is missing. A transfer to the
+/// savings, an income that is late and dinars, some of which stay in Tunisia,
+/// can help. 130,60 € are there.
+Future<void> fillShort(Store store) async {
+  await fillAhead(store, bank: 100000);
+  final (eur, tnd) = (Currency.of('EUR'), Currency.of('TND'));
+  final account = (await store.accounts.watch().first).single.id!;
+  Future<String> open(
+    String name,
+    Money opening, {
+    AccountType type = .current,
+    Convertibility convertibility = .unknown,
+  }) => store.accounts.save(
+    Account(
+      name: name,
+      type: type,
+      country: opening.currency == eur ? 'FR' : 'TN',
+      convertibility: convertibility,
+      isOnBudget: type == .current,
+      opening: opening,
+      openingDay: Day(2026, 10, 19),
+    ),
+    testChange(),
+  );
+  final savings = await open('Livret A', Money(210000, eur), type: .savings);
+  await open('Compte Tunis', Money(340000, tnd), convertibility: .convertible);
+  await open('Dinars', Money(900000, tnd), convertibility: .localOnly);
+  for (final (payee, kind, day, minor) in [
+    (null, SeriesKind.transfer, Day(2026, 12, 29), 5000),
+    ('Mutuelle', SeriesKind.income, Day(2026, 12, 19), 4100),
+  ]) {
+    await store.series.create(
+      (
+        kind: kind,
+        name: null,
+        categoryId: null,
+        isAutopay: true,
+        noticeDays: null,
+        commitmentEndsOn: null,
+        plannedEndOn: null,
+        isReminderOn: false,
+        leadDays: 3,
+        isCountedOn: true,
+      ),
+      (
+        first: day,
+        recurrence: Monthly(day: day.day),
+        price: Money(minor, eur),
+        accountId: account,
+        toAccountId: kind == .transfer ? savings : null,
+        payee: payee,
+        isAmountVariable: false,
+        isChargeUnknown: false,
+        trial: null,
+      ),
+      testChange(),
+    );
+  }
+}

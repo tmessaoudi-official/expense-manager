@@ -77,7 +77,10 @@ void main() {
       account(Money(700, eur), convertibility: Convertibility.blocked),
       account(Money(900, eur), isArchived: true),
     ]).single;
-    expect(pocket.spendable, Money(100, eur));
+    expect(
+      (pocket.spendable, pocket.movable),
+      (Money(100, eur), Money(100, eur)),
+    );
     expect(pocket.total, Money(-89200, eur));
     expect(pocketsOf([account(Money(900, eur), isArchived: true)]), isEmpty);
   });
@@ -88,6 +91,7 @@ void main() {
       account(Money(100, eur)),
     ]);
     expect(pockets.map((pocket) => pocket.spendable.minor), [5000, 100]);
+    expect(pockets.map((pocket) => pocket.movable.minor), [0, 100]);
     expect(pockets.map((pocket) => pocket.hasLocalOnly), [true, false]);
     expect(pockets.map((pocket) => pocket.isLocalOnly), [true, false]);
     final mixed = pocketsOf([
@@ -95,6 +99,7 @@ void main() {
       account(Money(100, tnd)),
     ]).single;
     expect((mixed.hasLocalOnly, mixed.isLocalOnly), (true, false));
+    expect((mixed.spendable.minor, mixed.movable.minor), (5100, 100));
   });
 
   test('a movement in another currency is refused, never added', () {

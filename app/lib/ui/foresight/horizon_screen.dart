@@ -6,6 +6,7 @@ import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/foresight/flow_tile.dart';
 import 'package:expense_manager/ui/foresight/horizon_chart.dart';
 import 'package:expense_manager/ui/foresight/horizon_words.dart';
+import 'package:expense_manager/ui/foresight/shortfall_screen.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/message.dart';
@@ -180,37 +181,34 @@ class _State extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final texts = context.texts;
-    final colors = Theme.of(context).colorScheme;
     final horizon = ahead.horizon;
     final lowest = horizon.lowPoint.expected;
     final buffer = ahead.safe.buffer;
-    final (icon, colour, text) = switch (horizon.state) {
-      .shortfall => (
-        Icons.error_outline,
-        colors.error,
-        texts.horizonShort(context.money(-lowest)),
-      ),
+    if (horizon.state == .shortfall) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ShortfallWarning(texts.horizonShort(context.money(-lowest))),
+          const SizedBox(height: 8),
+          ShortfallButton(lowest.currency),
+        ],
+      );
+    }
+    final (icon, text) = switch (horizon.state) {
       .atRisk => (
         Icons.warning_amber,
-        colors.onSurface,
         lowest < buffer
             ? texts.horizonUnderReserve(context.money(buffer))
             : texts.horizonDearWeek,
       ),
-      .clear => (Icons.check, colors.onSurface, texts.horizonClear),
+      .clear || .shortfall => (Icons.check, texts.horizonClear),
     };
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(
-          icon,
-          size: MediaQuery.textScalerOf(context).scale(20),
-          color: colour,
-        ),
+        Icon(icon, size: MediaQuery.textScalerOf(context).scale(20)),
         const SizedBox(width: 8),
-        Expanded(
-          child: Text(text, style: TextStyle(color: colour)),
-        ),
+        Expanded(child: Text(text)),
       ],
     );
   }
@@ -223,32 +221,44 @@ class HorizonGlance extends ConsumerWidget {
   final Horizon horizon;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Semantics(
-    container: true,
-    button: true,
-    onTapHint: context.texts.horizonSee,
-    child: InkWell(
-      onTap: () =>
-          openPage(context, HorizonScreen(horizon.lowPoint.expected.currency)),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            HorizonChart(horizon),
-            const SizedBox(height: 8),
-            Text(
-              context.horizonLow(
-                horizon,
-                ref.watch(seriesProvider).value ?? const [],
-                ref.watch(accountsProvider).value ?? const [],
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isShort = horizon.state == .shortfall;
+    final currency = horizon.lowPoint.expected.currency;
+    final lowest = context.horizonLow(
+      horizon,
+      ref.watch(seriesProvider).value ?? const [],
+      ref.watch(accountsProvider).value ?? const [],
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          container: true,
+          button: true,
+          onTapHint: context.texts.horizonSee,
+          child: InkWell(
+            onTap: () => openPage(context, HorizonScreen(currency)),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  HorizonChart(horizon),
+                  const SizedBox(height: 8),
+                  if (isShort) ShortfallWarning(lowest) else Text(lowest),
+                ],
               ),
             ),
-          ],
+          ),
         ),
-      ),
-    ),
-  );
+        if (isShort)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: ShortfallButton(currency),
+          ),
+      ],
+    );
+  }
 }
 
 class _Padded extends StatelessWidget {

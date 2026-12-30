@@ -40,6 +40,34 @@ enum ReminderKind {
 
   /// A limit will not last until its period ends (`NTF-007`).
   pace,
+
+  /// A pocket is expected to run short (`NTF-005`).
+  shortfall,
+}
+
+/// How long before it a pocket that runs short is said (rule 3).
+const daysWarned = 10;
+
+/// The day of the one warning that a pocket gets, when it is expected to end
+/// its first day [below] zero then. That day moves with each purchase: a
+/// warning that was [told] of a day covers the ten days around it, until that
+/// day has passed and the money is to be missing on another one. Null when
+/// there is nothing to say.
+Day? warnedAbout(
+  Day? below, {
+  required Day today,
+  required Iterable<Day> told,
+}) {
+  if (below == null) return null;
+  final ahead = below.daysSince(today);
+  int apart(Day one) => one.daysSince(below).abs();
+  final near = [
+    for (final one in told)
+      if (apart(one) <= daysWarned && (ahead <= 0 || one >= today)) one,
+  ]..sort((a, b) => apart(a).compareTo(apart(b)));
+  if (near.isNotEmpty) return near.first;
+  // Below zero since today, nobody needs to be told.
+  return ahead > 0 && ahead <= daysWarned ? below : null;
 }
 
 /// The hours when nothing rings, from a minute of the day to another, which can
@@ -113,8 +141,8 @@ bool isStillOpen(
   .trialEnds => one.trialEndsOn == about && about >= today,
   .lastDay => one.cancelBefore == about && about >= today,
   .plannedEnd => one.plannedEndOn == about,
-  // Of a limit, and of nothing that comes back.
-  .pace => false,
+  // Of a limit or of a pocket, and of nothing that comes back.
+  .pace || .shortfall => false,
 };
 
 /// One reminder. Two that are [same] are one, whatever their hour became. The
@@ -130,7 +158,7 @@ final class Reminder implements Comparable<Reminder> {
 
   final ReminderKind kind;
 
-  /// Of what comes back, or of the limit.
+  /// Of what comes back, or of the limit. For a pocket, its currency.
   final String id;
 
   /// The date it speaks of. For a limit, the first day of its period.

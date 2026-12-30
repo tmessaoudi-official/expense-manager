@@ -17,6 +17,7 @@ final class Horizon {
     required this.lowPoint,
     required this.state,
     required this.week,
+    required this.usualUntilLow,
   });
 
   /// [flows] are those that are planned. With some that are only tried, it
@@ -68,6 +69,9 @@ final class Horizon {
       flows: shown,
       lowPoint: lowPoint,
       week: week,
+      usualUntilLow: week is UsualWeek
+          ? _of(week.typical, lowPoint.day.daysSince(today))
+          : Money.zero(balance.currency),
       state: lowPoint.expected.isNegative
           ? .shortfall
           : lowPoint.expected < buffer || days.any((one) => one.low.isNegative)
@@ -102,6 +106,21 @@ final class Horizon {
 
   /// What the range rests on.
   final Week week;
+
+  /// What is spent as usual until the low point.
+  final Money usualUntilLow;
+
+  /// The first day that is expected to end below zero. Null when none is.
+  Day? get firstShort =>
+      days.where((one) => one.expected.isNegative).firstOrNull?.day;
+
+  /// What is planned until the low point. With what is there today and
+  /// [usualUntilLow], it makes that point, but for the income that nobody
+  /// counts on and what has no rate.
+  List<PocketFlow> get leadsToLow => [
+    for (final one in flows)
+      if (one.day <= lowPoint.day) one,
+  ];
 
   /// The largest payment until the low point. Null when none comes before it.
   PocketFlow? get mainOut {

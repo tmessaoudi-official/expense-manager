@@ -23,12 +23,16 @@ final class ForesightRepository {
 
   /// One for each pocket that has money to spend, the one that needs a look
   /// first, now and after each change.
-  Stream<List<PocketAhead>> watch(Day today) => _db.watching({
+  Stream<List<PocketAhead>> watch(Day today) =>
+      _db.watching(readTables, () => on(today));
+
+  /// What it is worked out from.
+  Set<TableInfo<Table, Object?>> get readTables => {
     ..._series.readTables,
     _db.pocketSettingTable,
     _db.memberTable,
     _db.fxRateTable,
-  }, () => on(today));
+  };
 
   /// The same, once.
   Future<List<PocketAhead>> on(Day today) async {

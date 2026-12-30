@@ -6060,5 +6060,139 @@
   "horizonSee": "voir les 45 prochains jours",
   "@horizonSee": {
     "description": "What a touch does, for a screen reader."
+  },
+  "shortfallTitle": "{currency}\u00a0: argent insuffisant",
+  "@shortfallTitle": {
+    "description": "The title of a page: a pocket is expected to go below zero.",
+    "placeholders": {
+      "currency": {
+        "type": "String",
+        "example": "Euro"
+      }
+    }
+  },
+  "shortfallMissing": "Il manquerait {amount} {day}",
+  "@shortfallMissing": {
+    "description": "The most that will be missing. The day is 'on 4 Jan' or 'today'.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "120,00 €"
+      },
+      "day": {
+        "type": "String",
+        "example": "le 4 janv."
+      }
+    }
+  },
+  "shortfallSince": "Sous zéro {day}, si rien ne change",
+  "@shortfallSince": {
+    "description": "The first day below zero, when it is before the worst one. The day is 'on 4 Jan' or 'today'.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "le 2 janv."
+      }
+    }
+  },
+  "shortfallWhy": "Ce qui y mène",
+  "@shortfallWhy": {
+    "description": "Over the money on the accounts and the payments until the lowest point."
+  },
+  "shortfallTouch": "Touchez un paiement s’il est déjà fait, ou pour le sauter ou le reporter",
+  "@shortfallTouch": {
+    "description": "Under the title of the list."
+  },
+  "shortfallUsual": "Dépenses habituelles",
+  "@shortfallUsual": {
+    "description": "A line of the calculation: what is spent as usual until the lowest point."
+  },
+  "shortfallUsualDays": "{days, plural, one{Pendant {days} jour} other{Pendant {days} jours}}",
+  "@shortfallUsualDays": {
+    "description": "Under usual spending: for how many days it is counted.",
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "example": "12"
+      }
+    }
+  },
+  "shortfallLowest": "Au plus bas",
+  "@shortfallLowest": {
+    "description": "The last line of the calculation."
+  },
+  "shortfallHelp": "Ce qui peut aider",
+  "@shortfallHelp": {
+    "description": "Over what the user can do."
+  },
+  "shortfallTransfer": "{day} · à sauter ou à réduire",
+  "@shortfallTransfer": {
+    "description": "Under a transfer that can wait.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "5 janv. 2027"
+      }
+    }
+  },
+  "shortfallMaybe": "{day} · revenu possible, non compté",
+  "@shortfallMaybe": {
+    "description": "Under an income that the user does not count on.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "5 janv. 2027"
+      }
+    }
+  },
+  "shortfallLate": "{day} · attendu, pas encore arrivé",
+  "@shortfallLate": {
+    "description": "Under an income whose day has passed.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "20 déc. 2026"
+      }
+    }
+  },
+  "shortfallConvert": "{amount} à dépenser, une conversion est nécessaire",
+  "@shortfallConvert": {
+    "description": "Under the name of another currency that has money.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "1 200,000 DT"
+      }
+    }
+  },
+  "shortfallThen": "Prochain revenu",
+  "@shortfallThen": {
+    "description": "Over the first income after the lowest point."
+  },
+  "shortfallClear": "Aucun manque prévu dans les 45 prochains jours",
+  "@shortfallClear": {
+    "description": "The page of a warning that is no longer true."
+  },
+  "shortfallSee": "Voir quoi faire",
+  "@shortfallSee": {
+    "description": "The button of the warning."
+  },
+  "reminderShortfall": "Vos comptes devraient passer sous zéro le {day}.",
+  "@reminderShortfall": {
+    "description": "A reminder, under the name of a currency.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "dimanche 27 décembre"
+      }
+    }
+  },
+  "reminderKindShortfall": "Argent insuffisant",
+  "@reminderKindShortfall": {
+    "description": "A kind of reminder."
+  },
+  "reminderKindShortfallNote": "Quand vos comptes devraient passer sous zéro dans les 10 jours, une seule fois",
+  "@reminderKindShortfallNote": {
+    "description": "Under that kind of reminder."
   }
 }

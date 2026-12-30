@@ -206,6 +206,7 @@ void main() {
     expect(await reminders.open(first.id, now: now), (
       kind: ReminderKind.due,
       seriesId: id,
+      currency: null,
       about: Day(2026, 3, 10),
     ));
     await settle();
@@ -594,6 +595,121 @@ void main() {
         change: change(),
       );
       await changed.timeout(const Duration(seconds: 2));
+    });
+  });
+
+  group('a pocket that will run short', () {
+    // 1 000,00 are there.
+    Future<void> rent(int day, [int minor = 120000]) => store.series.create(
+      (
+        kind: .bill,
+        name: null,
+        categoryId: null,
+        isAutopay: true,
+        noticeDays: null,
+        commitmentEndsOn: null,
+        plannedEndOn: null,
+        isReminderOn: false,
+        leadDays: 3,
+        isCountedOn: true,
+      ),
+      (
+        first: Day(2026, 3, day),
+        recurrence: Yearly(month: 3, day: day),
+        price: Money(minor, Currency.of('EUR')),
+        accountId: bank,
+        toAccountId: null,
+        payee: 'Loyer',
+        isAmountVariable: false,
+        isChargeUnknown: false,
+        trial: null,
+      ),
+      change(),
+    );
+
+    Future<void> earn(int minor) => store.entries.save([
+      Payment(
+        accountId: bank,
+        day: wall.of(now).day,
+        amount: Money(minor, Currency.of('EUR')),
+        splits: [Split(amount: Money(minor, Currency.of('EUR')))],
+      ),
+    ], change());
+
+    Future<List<HandedReminder>> warnings({
+      Set<String> shown = const {},
+    }) async => [
+      for (final one in (await look(shown: shown)).waiting)
+        if (one.kind == .shortfall) one,
+    ];
+
+    test('is said at the next hour, once', () async {
+      await rent(8);
+      final [one] = await warnings();
+      expect(sayLine(one), 'shortfall 2 9h');
+      expect(one.about, Day(2026, 3, 8));
+      expect((one.of as AboutShortfall).currency.code, 'EUR');
+      goTo(2, 10);
+      expect(await warnings(shown: {one.id}), isEmpty);
+      // Another day of the same want of money is no other warning.
+      await earn(5000);
+      await rent(5, 90000);
+      await rent(6, 90000);
+      goTo(3, 10);
+      expect(await warnings(shown: {one.id}), isEmpty);
+      goTo(4, 10);
+      final after = await look(shown: {one.id});
+      expect(after.over, isEmpty);
+      expect((await reminders.open(one.id, now: now))?.currency, 'EUR');
+    });
+
+    test('is not said of a day that is further, or not wanted', () async {
+      await rent(12);
+      expect(await warnings(), isEmpty);
+      goTo(2, 12);
+      expect(await warnings(), hasLength(1));
+      await reminders.choose((
+        rules: const ReminderRules(off: {.shortfall, .pace}),
+        showsAmounts: false,
+      ), now: now);
+      expect(await warnings(), isEmpty);
+    });
+
+    test('goes away without a word when there is enough again', () async {
+      await rent(8);
+      final [one] = await warnings();
+      await earn(50000);
+      // Before its hour: it is never shown.
+      expect(await warnings(), isEmpty);
+      expect([
+        for (final row in await rows())
+          if (row.notificationKind == 'NTF-005') row,
+      ], isEmpty);
+      await rent(9, 60000);
+      final [other] = await warnings();
+      goTo(2, 10);
+      await look(shown: {other.id});
+      await earn(90000);
+      // In sight: taken back.
+      expect((await look(shown: {other.id})).over, {other.id});
+      expect(one.id, isNot(other.id));
+    });
+
+    test('is among what is to come, and not among the missed', () async {
+      await rent(8);
+      Future<List<ReminderKind>> coming() async => [
+        for (final one in await reminders.watchComing(() => now).first)
+          if (one.reminder.kind == .shortfall) one.reminder.kind,
+      ];
+      expect(await coming(), hasLength(1));
+      await look();
+      goTo(3, 10);
+      await look();
+      expect(await coming(), isEmpty);
+      expect([
+        for (final one in await reminders.watchMissed(Day(2026, 3, 3)).first)
+          one.kind,
+      ], isNot(contains(ReminderKind.shortfall)));
     });
   });
 }

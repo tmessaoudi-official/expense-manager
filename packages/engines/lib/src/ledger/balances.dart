@@ -61,6 +61,7 @@ final class Pocket {
   const new _({
     required this.total,
     required this.spendable,
+    required this.movable,
     required this.hasLocalOnly,
     required this.isLocalOnly,
   });
@@ -68,6 +69,10 @@ final class Pocket {
   /// Every account that is not archived, savings and loans included.
   final Money total;
   final Money spendable;
+
+  /// What of [spendable] may be converted: money that stays in its country
+  /// never feeds another pocket.
+  final Money movable;
 
   /// Part of it stays in the country: the screen says "local only".
   final bool hasLocalOnly;
@@ -93,6 +98,10 @@ List<Pocket> pocketsOf(Iterable<AccountState> accounts) {
         total: _sum(held),
         spendable: _sum(
           held.where((account) => account.isSpendable),
+          held.first.balance.currency,
+        ),
+        movable: _sum(
+          held.where((account) => account.isSpendable && !_staysThere(account)),
           held.first.balance.currency,
         ),
         hasLocalOnly: held.any(_staysThere),

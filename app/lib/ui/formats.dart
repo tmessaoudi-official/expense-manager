@@ -127,8 +127,12 @@ extension Formats on BuildContext {
 
   /// Its name in the middle of a sentence.
   String currencyInside(Currency currency) =>
-      language == 'fr' ? currency.nameFr : currency.nameEn; // not shown: a code
+      currencyNameIn(language, currency);
 }
+
+/// The name of a currency in the middle of a sentence.
+String currencyNameIn(String language, Currency currency) =>
+    language == 'fr' ? currency.nameFr : currency.nameEn; // not shown: a code
 
 /// [style] as the phone draws it: the user can ask for every letter in bold,
 /// and what is measured must be what `Text` will draw.

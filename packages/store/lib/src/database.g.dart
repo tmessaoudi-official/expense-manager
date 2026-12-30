@@ -23551,7 +23551,7 @@ class $ScheduledNotificationTableTable extends ScheduledNotificationTable
     'target_type',
     aliasedName,
     false,
-    check: () => targetType.isIn(const ['series', 'budget_line']),
+    check: () => targetType.isIn(const ['series', 'budget_line', 'pocket']),
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );

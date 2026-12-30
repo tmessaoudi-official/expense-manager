@@ -14,11 +14,8 @@ extension HorizonWords on BuildContext {
     List<AccountBalance> accounts,
   ) {
     final low = horizon.lowPoint;
-    final today = horizon.days.first.day;
     final amount = money(low.expected);
-    final day = low.day == today
-        ? texts.horizonToday
-        : texts.horizonOn(dayInside(low.day, today: today));
+    final day = horizonDay(horizon, low.day);
     String? nameOf(PocketFlow? flow) => switch (flow) {
       final flow? => switch (comingOf(flow, all)) {
         final coming? => seriesName(coming.of, accounts),
@@ -37,6 +34,14 @@ extension HorizonWords on BuildContext {
       (null, final income?) => texts.horizonLowBefore(amount, day, income),
       (null, null) => texts.horizonLow(amount, day),
     };
+  }
+
+  /// "on 4 Jan", or "today".
+  String horizonDay(Horizon horizon, Day day) {
+    final today = horizon.days.first.day;
+    return day == today
+        ? texts.horizonToday
+        : texts.horizonOn(dayInside(day, today: today));
   }
 
   /// What the range rests on, or how far the app is from having one.
