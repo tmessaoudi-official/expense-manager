@@ -17,7 +17,7 @@ the user remarks comes first. What needs a file of the user is skipped until it 
 |---|---|---|---|---|
 | Ground | An empty app installed on an Android phone, a passing iPhone build, and a proven stack | WPK-001 to WPK-006 | 112 / 184 / 306 | A written "go"; `VER-001`, `VER-007`, `VER-010` and `VER-011` closed |
 | A, the notebook that knows you | Every expense in, by hand, by photo, by file, with years of history from the old app already sorted | WPK-010 to WPK-019 | 244 / 398 / 646 | The user's own export is in, the balances matched the old app four weeks in a row, and the app was then used for 14 days with the old one closed |
-| B, the look ahead | Bills, budgets, a first screen that shows the next 45 days, and the result of each month and of the year | WPK-020 to WPK-025 | 150 / 248 / 416 | One full month in which no bill came as a surprise and no wanted reminder was lost |
+| B, the look ahead | Bills, budgets, a first screen that shows the next 45 days, and the result of each month and of the year | WPK-020 to WPK-026 | 160 / 266 / 446 | One full month in which no bill came as a surprise and no wanted reminder was lost |
 | C, the coach | Facts worth knowing, at most three suggestions a week, and proof when one worked | WPK-030 to WPK-034 | 88 / 146 / 240 | Thirty days of daily use, the `NFR` targets measured, no open bug on money |
 | D, the lunar year | Hijri dates, and zakat on money | WPK-035, WPK-036 | 16 / 28 / 48 | The user's own figures, typed in, give the amount they worked out by hand |
 | Across all four | The non-functional tests and the reserve | WPK-040, WPK-041 | 86 / 181 / 362 | Spent in each milestone, closed with D |
@@ -54,10 +54,10 @@ because nothing existed yet has proved nothing.
 
 | Phase | Ruled | Planned | Decision |
 |---|---|---|---|
-| **Foundations + MVP-1** | 562 / 958 / 1641 | 696 / 1185 / 2018 | `DCN-015`: committed to all of step 1 on 2026-12-27, six additions included; `DCN-033` added 14 likely hours |
+| **Foundations + MVP-1** | 562 / 958 / 1641 | 706 / 1203 / 2048 | `DCN-015`: committed to all of step 1 on 2026-12-27, six additions included; `DCN-033` added 14 likely hours, `DCN-035` 18 |
 | **MVP-2** | 94 / 170 / 285 | 87 / 151 / 260 | Within `DCN-005` |
 
-Of the planned total, Foundations is 112 / 184 / 306 and step 1 is 584 / 1001 / 1712.
+Of the planned total, Foundations is 112 / 184 / 306 and step 1 is 594 / 1019 / 1742.
 
 | Pace | Checkpoint A1 | End of step 1 | End of step 2 |
 |---|---|---|---|
@@ -87,6 +87,7 @@ answer. The checker refuses an empty cell, and a package of step 1 that no row n
 | What is ahead: WPK-023, WPK-033 | Before it is made: what a purchase would change | What can be spent, and a warning when money will be missing | The 45 days ahead, day by day | Later: WPK-031 | None: it is worked out again from the ledger |
 | Capture: WPK-024 | Later: it writes the entry itself, WPK-024 | Later: what waits to be confirmed, WPK-024 | None: once confirmed it is an entry | None: it only records | Later: its settings in the backup, WPK-024 |
 | The month and the year: WPK-025 | The month on the first page follows the save | The difference of the month so far | Month by month, and what the month and the year may end with | One sentence on each month that is over | None: it is worked out again from the ledger |
+| Limits of an account: WPK-026 | What each account pays, or why it stops | What the account still pays today | None: a limit is of one day | None: it says what the account pays, and nothing else | In the backup |
 | Keeping and leaving: WPK-018, WPK-019 | None: writing changes nothing here | A line on the settings when a backup is due, or when Google Drive needs the user | The date of the last backup, and the list on Google Drive | It says when a backup is due | The backup itself, and the page that brings it back |
 | Facts and suggestions: WPK-030, WPK-031, WPK-032, WPK-034 | While it is typed: what the user usually pays there | What is odd among the last payments, the newest three | What became of each choice, checked in the payments | The insights, and what one can do about them | What was put away, answered or switched off, in the backup |
 | Hijri dates and zakat: WPK-035, WPK-036 | None: an entry keeps its own date | Later: the day the year is complete, WPK-036 | Later: one sum for each year, WPK-036 | None: the app calculates and gives no ruling (`DCN-031`) | Later: in the backup, WPK-036 |
@@ -342,6 +343,18 @@ Builds: the result of each month, what may be left at the end of the month and o
 for occasional expenses and its three switches.
 
 Done when: every vector of `ENG-029` and `ENG-030` passes, and the result of a month equals the one of a naive list.
+
+### WPK-026 — The limits of an account
+- **Phase:** MVP-1
+- **Milestone:** B
+- **Hours:** 10 / 18 / 30
+- **Requirements:** LED-014, ENG-033
+
+Builds: the most per day, the days without and the public holidays of an account, the stop with its way through, and the
+purchase that two accounts pay.
+
+Done when: every vector of `ENG-033` passes, and a naive ledger that plays purchases paid by two accounts agrees with the
+app on each balance, each day.
 
 ### Milestone C
 
@@ -791,6 +804,7 @@ spec. Arithmetic, legal facts and limits of the phones are not listed.
 | Yearly limit (added 2026-12-27) | Calendar year; nothing carried; silent before 1 April; "runs out" from 30 days before the end | BUD-008, ENG-011 | Fixed |
 | Result of a month (ruled 2026-12-27) | "About even" within 2 % of money in | ENG-029 | Fixed |
 | Occasional expenses (ruled 2026-12-27) | Out of usual spending; in reports and budgets | LED-013 | Setting, three switches |
+| Limits of an account (ruled 2026-12-30) | None; the button for a meal card fills in 25,00 EUR a day, no Sundays, no public holidays of France | LED-014, ENG-033 | On each account |
 | End of the year (added 2026-12-27) | After 3 full months; guaranteed income only | ENG-030 | Fixed |
 | What came back (added 2026-12-27) | Lowers the spending of the day of the purchase; beyond it, money in | LED-011, DCN-032 | Fixed |
 | Empty budget screen | Offers the three categories that cost the most | SCR-013 | Fixed |

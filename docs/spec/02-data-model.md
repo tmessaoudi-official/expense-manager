@@ -198,6 +198,11 @@ newer version of the app; the user can add their own.* Source: research 07 §6.
 | `last_reconciled_on` | TEXT | yes | |
 | `last_reconciled_balance_minor` | INTEGER | yes | |
 | `is_zakat_counted` | INTEGER | no | 1 = the user counts it for zakat (`ENG-032`). 0 at first |
+| `day_most_minor` | INTEGER | yes | The most its purchases take in one day, above zero. Null without that limit (`LED-014`) |
+| `closed_weekdays` | INTEGER | no | One bit for each day of the week it does not work: Monday 1, Tuesday 2, up to Sunday 64. 0 = none |
+| `holidays_of` | TEXT(2) | yes | The country whose public holidays it does not work on. `FR` is the only one so far |
+| `beyond` | TEXT | yes | `stop`, `rest`. Set exactly when the account has a limit |
+| `rest_account_id` | TEXT | yes | References `Account.id`. The one that pays the rest. Set exactly when `beyond` is `rest` |
 | `archived_at` | INTEGER | yes | |
 
 Index: `(household_id, archived_at, sort_order)`.
@@ -266,6 +271,7 @@ Index: `(household_id, pattern)`.
 | `fx_rate_date` | TEXT | yes | The date of the rate used; can differ from `date` |
 | `reference_rate_id` | TEXT | yes | The yardstick `FxRate` row the realised rate is compared against |
 | `fee_of_id` | TEXT | yes | References `Transaction.id`. When set, this transaction is a fee belonging to that transaction. Fees are their own rows so balances and the "FX and fees" category stay exact |
+| `rest_of_id` | TEXT | yes | References `Transaction.id`. When set, this row is what a second account paid of that purchase (`LED-014`). It carries its day, payee, note and marks, and its own share of the parts |
 | `payee_id` | TEXT | yes | References `Payee.id` |
 | `description_raw` | TEXT | yes | Text exactly as received from an import or a notification |
 | `note` | TEXT | yes | |
@@ -283,13 +289,13 @@ Index: `(household_id, pattern)`.
 | `repays_transaction_id` | TEXT | yes | References `Transaction.id`. On money that came in: the purchase it repays, in whole or in part. It counts only while both are there, this one is money that came in and that one money that left. Several rows may name one purchase |
 | `is_occasional` | INTEGER | no | 1 = the user calls this expense occasional (`LED-013`). Only on money that left, and never on a leg of a transfer |
 
-Constraints: `fx_status = 'none'` exactly when `original_currency` is null; a row has `transfer_peer_id` or
-`fee_of_id` or neither, never both.
+Constraints: `fx_status = 'none'` exactly when `original_currency` is null; a row has one of `transfer_peer_id`,
+`fee_of_id` and `rest_of_id`, or none, never two.
 Indexes: `(account_id, date)`, `(household_id, date)`, `(payee_id, date)`, `(import_hash)`,
 `(account_id, external_ref)`, `(transfer_peer_id)`, `(status)`, `(is_history, date)`, `(fee_of_id)`,
-`(repays_transaction_id)`.
+`(repays_transaction_id)`, `(rest_of_id)`.
 
-The indexes on `external_ref`, `fee_of_id` and `repays_transaction_id` hold only the rows that have one.
+The indexes on `external_ref`, `fee_of_id`, `repays_transaction_id` and `rest_of_id` hold only the rows that have one.
 
 ### Entity: TransactionSplit
 

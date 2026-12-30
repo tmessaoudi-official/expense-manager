@@ -357,3 +357,13 @@ it) or **Open** (needs a ruling; the spec says what it assumes meanwhile).
   (`DCN-021`). The connection to the account is made by Google's own services on the phone, which `DCN-024` kept out of
   the reading of receipts: they learn that this app was connected, and nothing of the ledger. An iPhone has no such
   service, and does not show the feature yet.
+
+### DCN-035 — An account can have limits of its own
+- **Status:** Ruled
+- **Ruling:** 2026-12-30. Any account can say how much it pays in a day and on which days it pays nothing: a meal card pays
+  25,00 EUR a day, and neither on Sundays nor on public holidays. Each limit is optional and is the user's to change: the
+  law on meal cards changes, so nothing of it is fixed in the app. Beyond a limit the account either stops the entry or
+  lets another account pay the rest, which makes one purchase paid by two accounts. A stop is the one refusal to save
+  there is beside `DCN-033`, and "it was really paid" passes it: the ledger tells what happened, it does not command the
+  card. The money of such an account is left out of what can be spent, because it cannot pay everything, and is shown on
+  a line of its own. The public holidays are worked out on the phone (`DCN-024`).

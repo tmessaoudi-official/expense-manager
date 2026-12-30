@@ -279,6 +279,33 @@ later are at feature level: a title, a phase and a short description.
      was taken for.
 - **Source:** DCN-030
 
+### LED-014 — The limits of an account
+- **Phase:** MVP-1
+- **Data:** `Account`, `Transaction.rest_of_id`
+- **Android:** In the form of an account, "This account has limits" opens: a most per day; the days of the week when it does
+  not work; the public holidays of a country, France at first; and what happens beyond, "Stop me" or "Take the rest from"
+  an account the user picks. A button fills in what French meal cards have today, and every value can be changed.
+- **iOS:** Same
+- **Acceptance:**
+  1. The limits hold for a purchase the user types or changes, and are worked out by `ENG-033`. A change that touches
+     neither the amount, nor the day, nor the account is never judged. Income, transfers, fees, entries of a file and
+     those of a series are not judged either: they happened, or they are planned.
+  2. "Take the rest from": while the amount is typed, the form shows what each account pays. The user can change the share
+     or give all of it back to the first account. Saved, it is one purchase: one line in the lists, with its whole
+     amount, one in the budget and in the month, one count. Each account loses its own part and shows that part in its own
+     list, and in the balance a statement is compared to. Editing, deleting and undoing act on both parts at once.
+  3. "Stop me": the entry is not saved, the reason is said with what is left of the day, and "It was really paid" saves it
+     whole on this account.
+  4. The parts of a divided purchase keep their categories: the first account pays them in their order, and the second one
+     what is left. The sums by category are those the user typed, to the last cent.
+  5. The other account has the same currency, is neither a loan nor put away. When it is put away, the limits stop instead
+     and the form of the account says so.
+  6. A purchase that two accounts pay is in the currency of both, is not expected back, and is never taken for one side of
+     a transfer. A purchase in another currency beyond a limit is stopped, whatever was chosen.
+  7. Turning the limits on takes the account out of what can be spent, except a current account. The switch stays in the
+     form. The first page then shows, on a line of its own, what the account holds and what it still pays today.
+- **Source:** DCN-035
+
 ### LED-012 — Attachments
 - **Phase:** v1
 - Any photo or file attached to any transaction, kept in the app's private storage. Step 1 already keeps the photo of a receipt (`CAP-007`); this adds every other kind of document.
