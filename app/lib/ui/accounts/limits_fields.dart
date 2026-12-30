@@ -206,6 +206,7 @@ class LimitsFields extends StatelessWidget {
             decoration: InputDecoration(
               labelText: texts.accountOnlyAt,
               hintText: texts.accountOnlyAtHint,
+              hintMaxLines: 3,
             ),
             onChanged: (text) => onChanged(limits.copyWith(onlyAt: text)),
           ),
