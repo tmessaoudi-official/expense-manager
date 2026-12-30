@@ -325,10 +325,10 @@ final class ReminderRepository {
 
   static String _typeOf(ReminderKind kind) => kind == .pace ? _line : _series;
 
-  /// The user came by the one with that [id]. Null when it is not known here:
-  /// it was of another ledger. Null too when they did before: Android tells an
-  /// app that it brings back what had started it days ago, and what a button
-  /// asked for was done then.
+  /// The user came by the one with that [id], and it is answered now. Null when
+  /// it is not known here: it was of another ledger. Null too when it was
+  /// answered before: Android tells an app that it brings back what had started
+  /// it days ago, and what a button asked for was done then.
   Future<RemindedOf?> open(String id, {required DateTime now}) =>
       _db.transaction(() async {
         final row = await (_db.select(

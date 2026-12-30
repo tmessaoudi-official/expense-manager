@@ -71,9 +71,11 @@ void main() {
     for (final state in PlannedState.values) {
       if (state == .scheduled) continue;
       final plan = {1: (-60, state)};
-      expect(_plan(wanted: {1: 60}, plan: plan)[_key(1)]!.state, state);
+      final phone = OnPhone(shown: {_key(1)});
+      final next = _plan(wanted: {1: 60}, plan: plan, phone: phone);
+      expect(next[_key(1)]!.state, state);
       // It stays in the history once it is settled.
-      expect(_plan(plan: plan)[_key(1)]!.state, state);
+      expect(_plan(plan: plan, phone: phone)[_key(1)]!.state, state);
     }
   });
 
@@ -94,6 +96,13 @@ void main() {
       expect(after(0, phone), PlannedState.scheduled);
       expect(after(119, phone), PlannedState.scheduled);
       expect(after(120, phone), PlannedState.missed);
+    });
+
+    test('that was in sight and is not any more may have been missed', () {
+      PlannedState then(PlannedState state) =>
+          _plan(plan: {1: (-60, state)})[_key(1)]!.state;
+      expect(then(.delivered), PlannedState.missed);
+      expect(then(.opened), PlannedState.opened);
     });
 
     test('without a trace, may have been missed (eng_012_v_5)', () {

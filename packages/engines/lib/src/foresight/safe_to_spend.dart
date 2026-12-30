@@ -132,7 +132,7 @@ final class SafeToSpend {
 
 /// Those that do not last, whatever the others hold (rule 7): the money of one
 /// is not that of another before it is converted.
-List<SafeToSpend> shortOf(Iterable<SafeToSpend> pockets) => [
+List<SafeToSpend> shortPockets(Iterable<SafeToSpend> pockets) => [
   for (final one in pockets)
     if (one.state == .short) one,
 ];

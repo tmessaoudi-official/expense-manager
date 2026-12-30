@@ -166,6 +166,54 @@ void main() {
     expect((await date(tester, store)).isOpen, isFalse);
   });
 
+  testWidgets('each one touched before the lock opens is answered', (
+    tester,
+  ) async {
+    final lock = TestLock();
+    final store = await open(
+      tester,
+      lock: lock,
+      bills: (store, bank) async {
+        await remindedBill(store, bank, due);
+        await remindedBill(store, bank, due, payee: 'Eau');
+      },
+    );
+    for (final payee in ['Énergie', 'Eau']) {
+      final one = phone.held.values.firstWhere((one) => one.title == payee);
+      phone.tap!((mark: one.mark, button: .paid));
+    }
+    await letLedgerWork(tester);
+    await tester.pumpAndSettle();
+    expect(await entries(tester, store), isEmpty);
+    await tapPin(tester, 'Ouvrir');
+    await waitFor(tester, find.text('Annuler'));
+    await letLedgerWork(tester);
+    expect(await entries(tester, store), hasLength(2));
+  });
+
+  testWidgets('what Android brings back was answered', (tester) async {
+    // It gives the app again what had started it, days later.
+    late String mark;
+    final store = await open(
+      tester,
+      bills: (store, bank) async {
+        await remindedBill(store, bank, due);
+        final given = await store.reminders.settle((
+          waiting: const {},
+          shown: const {},
+        ), testChange());
+        final one = given.waiting.first;
+        await store.reminders.open(one.id, now: now);
+        mark = '${one.id}|0|exact';
+        phone.launchedBy = (mark: mark, button: .paid);
+      },
+    );
+    await letLedgerWork(tester);
+    await tester.pumpAndSettle();
+    expect(await entries(tester, store), isEmpty);
+    expect(find.byType(SeriesScreen), findsNothing);
+  });
+
   testWidgets('"later" is asked from the page of a date', (tester) async {
     await open(tester);
     await touch(tester, 'À payer');

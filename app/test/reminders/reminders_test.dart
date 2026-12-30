@@ -114,6 +114,10 @@ void main() {
     expect(phone.tray, isEmpty);
     expect(phone.held.keys, isNot(contains(second.number)));
     expect(phone.held, isNotEmpty);
+    // The user may have seen neither.
+    await settle(container);
+    final missed = await store.reminders.watchMissed(dayOf(now)).first;
+    expect(missed.map((one) => one.about), [due, Day(2027, 1, 6)]);
   });
 
   test('what is there without an amount stays', () async {
@@ -311,10 +315,9 @@ void main() {
       final container = app();
       await settle(container);
       phone.tap!((mark: phone.held.values.single.mark, button: null));
-      await settle(container);
-      final arrival = container.read(arrivalProvider.notifier).take();
-      expect(arrival?.of.kind, ReminderKind.pace);
-      expect(arrival?.of.seriesId, isNull);
+      final [arrival] = container.read(arrivalsProvider);
+      final of = await store.reminders.open(arrival.id, now: now);
+      expect((of?.kind, of?.seriesId), (ReminderKind.pace, null));
     });
   });
 
@@ -349,13 +352,12 @@ void main() {
     await settle(container);
     final one = phone.held.values.first;
     phone.tap!((mark: one.mark, button: .paid));
-    await settle(container);
-    final arrivals = container.read(arrivalProvider.notifier);
-    final arrival = arrivals.take();
-    expect(arrival?.of.seriesId, id);
-    expect(arrival?.of.about, due);
-    expect(arrival?.button, ReminderButton.paid);
-    expect(arrivals.take(), isNull);
+    final arrivals = container.read(arrivalsProvider.notifier);
+    final [arrival] = arrivals.take();
+    expect(arrival.button, ReminderButton.paid);
+    expect(arrivals.take(), isEmpty);
+    final of = await store.reminders.open(arrival.id, now: now);
+    expect((of?.seriesId, of?.about), (id, due));
   });
 
   test('the app that was started by one says so once', () async {
@@ -367,18 +369,27 @@ void main() {
       ..refused.addAll(phone.held.keys);
     final container = app();
     await settle(container);
-    final arrivals = container.read(arrivalProvider.notifier);
-    expect(arrivals.take()?.of.about, due);
+    final arrivals = container.read(arrivalsProvider.notifier);
+    expect(arrivals.take(), hasLength(1));
     // The look did not go to its end, and the next one begins anew.
     phone.refused.clear();
     await settle(container);
-    expect(arrivals.take(), isNull);
-
-    // Android ends the app, and brings it back days later by the same thing.
-    final back = app();
-    await settle(back);
-    expect(back.read(arrivalProvider.notifier).take(), isNull);
+    expect(arrivals.take(), isEmpty);
   });
+
+  test(
+    'one whose amount is hidden goes before the phone has another',
+    () async {
+      await bill(due);
+      final container = app();
+      await store.settings.write(.reminderAmounts, 'yes', now: now);
+      await settle(container);
+      phone.refused.addAll(phone.held.keys);
+      await store.settings.write(.amountsHidden, 'yes', now: now);
+      await settle(container);
+      expect(phone.held.values.where((one) => one.body.contains('€')), isEmpty);
+    },
+  );
 
   test('what left no trace may have been missed', () async {
     await bill(due);

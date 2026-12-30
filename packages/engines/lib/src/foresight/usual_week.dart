@@ -9,19 +9,19 @@ import 'package:engines/src/money/money.dart';
 import 'package:engines/src/time/day.dart';
 
 /// A purchase that no bill explains, above zero. What was paid back is off.
-typedef Variable = ({String id, Day day, Money amount});
+typedef FreeSpend = ({String id, Day day, Money amount});
 
 /// What the [entries] of one [currency] hold of spending that is not planned.
 /// Those in [leftOut] are not: they settled a date of a series, or are of an
 /// account whose money is not to be spent. An occasional one is out as well
 /// when [isWithoutOccasional].
-List<Variable> variableOf(
+List<FreeSpend> variableOf(
   Iterable<MonthEntry> entries, {
   required Currency currency,
   required Set<String> leftOut,
   bool isWithoutOccasional = true,
 }) {
-  final all = <Variable>[];
+  final all = <FreeSpend>[];
   for (final one in entries) {
     if (one.currency.code != currency.code ||
         !one.isKnown ||
@@ -48,7 +48,7 @@ sealed class Week {
   /// entry of the ledger, on the day [since]. A week begins on [weekStart], 1
   /// for Monday to 7 for Sunday.
   static Week of(
-    Iterable<Variable> variable, {
+    Iterable<FreeSpend> variable, {
     required Currency currency,
     required Day? since,
     required Day today,
