@@ -988,7 +988,6 @@ Future<void> _missReminders(Store store) async {
     await store.reminders.settle((
       waiting: const {},
       shown: const {},
-      wasAllowed: false,
     ), Change(at: at, today: dayOf(at), newId: testChange().newId));
   }
 }

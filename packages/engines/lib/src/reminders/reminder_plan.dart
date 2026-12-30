@@ -12,7 +12,7 @@ enum PlannedState {
   /// The phone has it, or should.
   scheduled,
 
-  /// It was shown, as far as the phone tells.
+  /// It was seen in sight.
   delivered,
 
   /// The user came by it.
@@ -32,20 +32,13 @@ const reminderPatience = Duration(hours: 2);
 
 /// What the phone tells of the reminders it has.
 final class OnPhone {
-  const new({
-    this.waiting = const {},
-    this.shown = const {},
-    this.wasAllowed = true,
-  });
+  const new({this.waiting = const {}, this.shown = const {}});
 
   /// Those whose hour it still waits for.
   final Set<ReminderKey> waiting;
 
   /// Those that are in sight.
   final Set<ReminderKey> shown;
-
-  /// Whether the user let the app show any since the last look.
-  final bool wasAllowed;
 }
 
 /// What the plan becomes at [now]. One that is no longer wanted and was never
@@ -93,5 +86,5 @@ PlannedState _past(ReminderKey key, DateTime at, OnPhone phone, DateTime now) {
   if (phone.waiting.contains(key)) {
     return now.difference(at) < reminderPatience ? .scheduled : .missed;
   }
-  return phone.wasAllowed ? .delivered : .missed;
+  return .missed;
 }

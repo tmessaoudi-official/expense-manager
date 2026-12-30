@@ -288,10 +288,6 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
       Navigator.of(context),
       ProviderScope.containerOf(context, listen: false),
     );
-    final remindsOfIt =
-        (facts.isReminderOn && facts.kind != .income) ||
-        agreed.trial != null ||
-        facts.noticeDays != null;
     final isDone = await saveAndClose(
       () => store.together(() async {
         undos.clear();
@@ -319,7 +315,8 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
       }),
     );
     if (!isDone) return;
-    if (remindsOfIt) await askForReminders(navigator, container);
+    // That nothing came is announced of each of them.
+    await askForReminders(navigator, container);
     offerUndo(
       messenger,
       texts,

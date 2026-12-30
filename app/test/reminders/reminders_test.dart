@@ -94,6 +94,50 @@ void main() {
     expect(bodies().where((body) => body.contains('84')), isEmpty);
   });
 
+  test('what is there with an amount goes when amounts are hidden', () async {
+    await bill(due);
+    await bill(Day(2027, 1, 6), payee: 'Eau');
+    final container = app();
+    await store.settings.write(.reminderAmounts, 'yes', now: now);
+    await settle(container);
+    final [first, second, ...] = phone.held.values.toList()
+      ..sort((a, b) => a.at.compareTo(b.at));
+    // The hour of both came. The phone is late with one of them.
+    now = second.at.toLocal().add(const Duration(minutes: 5));
+    phone.show(first.number);
+    await settle(container);
+    expect(phone.tray.keys, [first.number]);
+    expect(phone.held.keys, contains(second.number));
+
+    await store.settings.write(.amountsHidden, 'yes', now: now);
+    await settle(container);
+    expect(phone.tray, isEmpty);
+    expect(phone.held.keys, isNot(contains(second.number)));
+    expect(phone.held, isNotEmpty);
+  });
+
+  test('what is there without an amount stays', () async {
+    await bill(due);
+    final container = app();
+    await settle(container);
+    final [first, ...] = phone.held.values.toList()
+      ..sort((a, b) => a.at.compareTo(b.at));
+    now = first.at.toLocal().add(const Duration(minutes: 5));
+    phone.show(first.number);
+    await store.settings.write(.amountsHidden, 'yes', now: now);
+    await settle(container);
+    expect(phone.tray.keys, [first.number]);
+  });
+
+  test('money that did not come was not to be paid', () async {
+    await remindedBill(store, bank, due, kind: .income);
+    await settle(app());
+    final one = phone.held.values.single;
+    expect(one.body, startsWith('Prévu le'));
+    expect(one.buttons, ReminderButtons.missedIncome);
+    expect(phone.names?.buttons[ReminderButton.received], 'Reçu');
+  });
+
   test('what is right already is left alone', () async {
     await bill(due);
     final container = app();
@@ -277,8 +321,26 @@ void main() {
   test('no ledger, no reminder', () async {
     await bill(due);
     view = .locked;
-    await settle(app());
+    final container = app();
+    await settle(container);
     expect(phone.told, isEmpty);
+    // It opens, and the keeper has not stopped for good.
+    view = .ready;
+    container.invalidate(startViewProvider);
+    await settle(container);
+    expect(phone.held, isNotEmpty);
+  });
+
+  test('one whose hour comes meanwhile keeps no other from it', () async {
+    await bill(due);
+    await bill(Day(2027, 1, 6), payee: 'Eau');
+    final container = app();
+    await settle(container);
+    final all = phone.held.length;
+    phone.tooLate.add(phone.held.keys.first);
+    phone.held.clear();
+    await settle(container);
+    expect(phone.held, hasLength(all - 1));
   });
 
   test('a touched one is known once, with its button', () async {
@@ -311,19 +373,21 @@ void main() {
     phone.refused.clear();
     await settle(container);
     expect(arrivals.take(), isNull);
+
+    // Android ends the app, and brings it back days later by the same thing.
+    final back = app();
+    await settle(back);
+    expect(back.read(arrivalProvider.notifier).take(), isNull);
   });
 
-  test('what was to be shown while the phone refused is missed', () async {
+  test('what left no trace may have been missed', () async {
     await bill(due);
     final container = app();
-    phone.allowance = (toShow: false, isExact: true);
     await settle(container);
     final [first, ...] = phone.held.values.toList()
       ..sort((a, b) => a.at.compareTo(b.at));
     now = first.at.toLocal().add(const Duration(hours: 3));
-    phone
-      ..held.remove(first.number)
-      ..allowance = (toShow: true, isExact: true);
+    phone.held.remove(first.number);
     await settle(container);
     final missed = await store.reminders.watchMissed(dayOf(now)).first;
     expect(missed.map((one) => one.about), [due]);

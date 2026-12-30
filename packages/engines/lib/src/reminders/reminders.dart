@@ -185,12 +185,14 @@ final class ReminderRules {
   }
 }
 
-/// The reminders of [all] from [today] on, the nearest first. Those of
-/// that day whose hour has passed are there too: whoever compares them with the
-/// phone needs to know that they were wanted.
+/// The reminders of [all] from [today] on, the nearest first. Those of that day
+/// whose hour has passed are there too: whoever compares them with the phone
+/// needs to know that they were wanted, back to the day [since]: who flies east
+/// is there tomorrow at once.
 List<Reminder> wantedReminders(
   Iterable<Reminded> all, {
   required Day today,
+  Day? since,
   ReminderRules rules = const ReminderRules(),
 }) {
   final last = today.addDays(daysReminded);
@@ -205,7 +207,7 @@ List<Reminder> wantedReminders(
             step: step,
             at: rules.quiet.after(at),
           ),
-  ]..removeWhere((one) => one.at.day < today || one.at.day > last);
+  ]..removeWhere((one) => one.at.day < (since ?? today) || one.at.day > last);
   return found..sort();
 }
 

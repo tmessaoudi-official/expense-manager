@@ -92,11 +92,7 @@ typedef HandedOver = ({
 });
 
 /// What the phone tells, by the rows it was given: see [OnPhone].
-typedef PhoneTells = ({
-  Set<String> waiting,
-  Set<String> shown,
-  bool wasAllowed,
-});
+typedef PhoneTells = ({Set<String> waiting, Set<String> shown});
 
 /// The reminders of bills, trials, dates to cancel by and limits (`ENG-012`).
 /// They are worked out from the ledger each time; what this phone was given is
@@ -203,6 +199,7 @@ final class ReminderRepository {
           for (final one in wantedReminders(
             [for (final (one, _) in all.values) one],
             today: today,
+            since: today.addDays(-1),
             rules: rules,
           ))
             one.same: _clock.at(one.at),
@@ -216,11 +213,11 @@ final class ReminderRepository {
         phone: OnPhone(
           waiting: _those(rows, phone.waiting),
           shown: _those(rows, phone.shown),
-          wasAllowed: phone.wasAllowed,
         ),
         now: now,
         soonest: _clock.at(
-          rules.quiet.after(_clock.of(now.add(const Duration(minutes: 1)))),
+          // A minute is cut, and handing over takes a moment.
+          rules.quiet.after(_clock.of(now.add(const Duration(minutes: 2)))),
         ),
       );
       final least = now.subtract(kept);
@@ -329,13 +326,15 @@ final class ReminderRepository {
   static String _typeOf(ReminderKind kind) => kind == .pace ? _line : _series;
 
   /// The user came by the one with that [id]. Null when it is not known here:
-  /// it was of another ledger.
+  /// it was of another ledger. Null too when they did before: Android tells an
+  /// app that it brings back what had started it days ago, and what a button
+  /// asked for was done then.
   Future<RemindedOf?> open(String id, {required DateTime now}) =>
       _db.transaction(() async {
         final row = await (_db.select(
           _given,
         )..where((row) => row.id.equals(id))).getSingleOrNull();
-        if (row == null) return null;
+        if (row == null || row.state == .opened) return null;
         await (_db.update(_given)..where((it) => it.id.equals(id))).write(
           ScheduledNotificationTableCompanion(
             state: const Value(PlannedState.opened),

@@ -72,6 +72,8 @@ base class ReminderKeeper extends Notifier<bool> {
   }
 
   Future<void> _untilQuiet() async {
+    // Never at its end before `settle` has noted that it runs.
+    await null;
     // A background task can do the same at the same time: the last look must
     // find nothing to do. Each one that does something makes less to do.
     for (var looks = 0; _isAsked && looks < 5; looks++) {
@@ -123,29 +125,21 @@ base class ReminderKeeper extends Notifier<bool> {
     }
     await _answer(store);
 
+    // In that order: one that comes meanwhile is in sight before it stops
+    // waiting.
     final (waiting, shown, allowed) = await (
       phone.waiting(),
       phone.shown(),
       phone.allowed(),
     ).wait;
-    final wasRefused = settings.containsKey(SettingKey.remindersRefused);
     final change = ref.read(changeProvider)();
     final next = await store.reminders.settle((
       waiting: _idsOf(waiting),
       shown: _idsOf(shown),
-      wasAllowed: allowed.toShow && !wasRefused,
     ), change);
-    if (wasRefused == allowed.toShow) {
-      await store.settings.change(
-        .remindersRefused,
-        (_) => allowed.toShow ? null : 'yes',
-        now: change.at,
-      );
-    }
 
     final held = {for (final one in waiting) one.number: one};
-    final over = {for (final one in waiting) one.number}
-        .difference({for (final one in next.waiting) one.number});
+    final wanted = {for (final one in next.waiting) one.number};
     final isFirst = _isFirst;
     var didSomething = false;
     var isWhole = true;
@@ -155,27 +149,39 @@ base class ReminderKeeper extends Notifier<bool> {
       didSomething = true;
       try {
         await act();
-        // One that does not go through keeps none of the others from it.
-      } on Exception {
+        // One that does not go through keeps none of the others from it: the
+        // phone refused it, or its hour came meanwhile, which is an error for
+        // the package.
+        // ignore: avoid_catches_without_on_clauses
+      } catch (_) {
         isWhole = false;
       }
     }
 
-    for (final number in over) {
-      await each(() => phone.drop(number));
+    for (final one in waiting) {
+      if (!wanted.contains(one.number)) await each(() => phone.drop(one));
     }
+    // Amounts are hidden since. One whose hour has come cannot be written
+    // again.
+    bool saysTooMuch(HeldReminder one) =>
+        !words.showsAmounts && (one.mark?.endsWith(_amount) ?? false);
     for (final one in shown) {
       final id = _idOf(one.mark);
-      if (id == null || next.over.contains(id)) {
-        await each(() => phone.drop(one.number));
+      if (id == null || next.over.contains(id) || saysTooMuch(one)) {
+        await each(() => phone.drop(one));
       }
     }
     for (final one in next.waiting) {
       // Its hour is past, and the phone may still be about to show it.
-      if (!one.at.isAfter(change.at)) continue;
-      final wanted = _phoneOf(one, words, isExact: allowed.isExact);
-      if (isFirst || !_isSame(held[one.number], wanted)) {
-        await each(() => phone.hold(wanted));
+      if (!one.at.isAfter(change.at)) {
+        if (held[one.number] case final late? when saysTooMuch(late)) {
+          await each(() => phone.drop(late));
+        }
+        continue;
+      }
+      final given = _phoneOf(one, words, isExact: allowed.isExact);
+      if (isFirst || !_isSame(held[one.number], given)) {
+        await each(() => phone.hold(given));
       }
     }
     if (isWhole) _isFirst = false;
@@ -213,12 +219,16 @@ base class ReminderKeeper extends Notifier<bool> {
         if (isExact) 'exact' else 'about',
         words.texts.localeName,
         buttons.name,
+        if (words.saysAmount(one.kind)) _amount,
       ].join('|'),
       at: one.at,
       buttons: buttons,
       isExact: isExact,
     );
   }
+
+  /// The end of the mark of one that says how much.
+  static const _amount = 'amount';
 
   static bool _isSame(HeldReminder? held, PhoneReminder wanted) =>
       held != null &&

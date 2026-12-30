@@ -91,6 +91,17 @@ void main() {
       expect(find.text('Rappel le jour même'), findsOneWidget);
     });
 
+    testWidgets('charged by itself, its absence is announced all the same', (
+      tester,
+    ) async {
+      phone.allowance = (toShow: false, isExact: true);
+      await open(tester);
+      await fill(tester);
+      await tapAndSettle(tester, find.text(texts.seriesAutopay));
+      await save(tester);
+      await waitFor(tester, find.text(texts.remindersAsk));
+    });
+
     testWidgets('charged by itself is announced when asked only', (
       tester,
     ) async {
@@ -173,13 +184,34 @@ void main() {
       expect(find.text(texts.remindersAsk), findsNothing);
     });
 
-    testWidgets('is not asked for what announces nothing', (tester) async {
+    testWidgets('is asked for a bill whose absence alone is announced', (
+      tester,
+    ) async {
       await open(tester);
       await fill(tester);
       await tapAndSettle(tester, find.text(texts.seriesRemind));
       await save(tester);
+      expect(find.text(texts.remindersAsk), findsOneWidget);
+    });
+
+    testWidgets('is asked once a day to leave is kept', (tester) async {
+      await open(
+        tester,
+        bills: (store, bank) => remindedBill(
+          store,
+          bank,
+          due,
+          noticeDays: 10,
+          commitmentEndsOn: Day(2027, 3, 1),
+        ),
+      );
+      await tapAndSettle(tester, find.text('Énergie').last);
+      await tester.scrollUntilVisible(find.text(texts.seriesPlanToLeave), 200);
+      await tapAndSettle(tester, find.text(texts.seriesPlanToLeave));
       expect(find.text(texts.remindersAsk), findsNothing);
-      expect(find.text(texts.seriesAdded), findsOneWidget);
+      await tapAndSettle(tester, find.text('OK'));
+      expect(find.text(texts.seriesPlanKept), findsOneWidget);
+      expect(find.text(texts.remindersAsk), findsOneWidget);
     });
   });
 }

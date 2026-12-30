@@ -85,7 +85,7 @@ void main() {
     )[_key(1)]!.state;
 
     test('was shown when it is in sight', () {
-      final phone = OnPhone(shown: {_key(1)}, wasAllowed: false);
+      final phone = OnPhone(shown: {_key(1)});
       expect(after(5, phone), PlannedState.delivered);
     });
 
@@ -96,9 +96,8 @@ void main() {
       expect(after(120, phone), PlannedState.missed);
     });
 
-    test('was shown when the phone waits no more, if it could', () {
-      expect(after(5, const OnPhone()), PlannedState.delivered);
-      expect(after(5, const OnPhone(wasAllowed: false)), PlannedState.missed);
+    test('without a trace, may have been missed (eng_012_v_5)', () {
+      expect(after(5, const OnPhone()), PlannedState.missed);
     });
   });
 
@@ -142,7 +141,6 @@ void main() {
       final phone = OnPhone(
         waiting: {for (final one in numbers.take(5)) _key(one)},
         shown: {for (final one in numbers.skip(5).take(2)) _key(one)},
-        wasAllowed: random.nextBool(),
       );
       int minutes() => random.nextInt(600) - 300;
       final wanted = {

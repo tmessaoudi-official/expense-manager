@@ -25,6 +25,9 @@ final class FakeReminders implements PhoneReminders {
 
   /// The numbers that this phone refuses.
   final Set<int> refused = {};
+
+  /// Those whose hour comes while they are handed over.
+  final Set<int> tooLate = {};
   ReminderNames? names;
   ReminderTap? launchedBy;
   void Function(ReminderTap)? tap;
@@ -55,9 +58,11 @@ final class FakeReminders implements PhoneReminders {
   @override
   Future<List<HeldReminder>> shown() async => [...tray.values.map(_heldOf)];
 
+  /// Like the package, it takes none whose hour has come.
   @override
   Future<void> hold(PhoneReminder one) async {
     await beforeHold?.call();
+    if (tooLate.contains(one.number)) throw ArgumentError.value(one.at);
     if (refused.contains(one.number)) {
       throw PlatformException(code: 'refused');
     }
@@ -66,10 +71,11 @@ final class FakeReminders implements PhoneReminders {
   }
 
   @override
-  Future<void> drop(int number) async {
+  Future<void> drop(HeldReminder one) async {
+    final (:number, title: _, body: _, :mark) = one;
     told.add('drop $number');
     held.remove(number);
-    tray.remove(number);
+    if (tray[number]?.mark == mark) tray.remove(number);
   }
 
   @override

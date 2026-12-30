@@ -84,7 +84,7 @@ class _ArrivalDeskState extends ConsumerState<ArrivalDesk> {
     // Whatever was done of it since the reminder was shown, the page says it.
     final button = date.isOpen ? arrival.button : null;
     switch (button) {
-      case .paid:
+      case .paid || .received || .moved:
         await payDate(context, ref, coming);
       case .skip:
         await skipDate(context, ref, coming);

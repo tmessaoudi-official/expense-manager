@@ -467,7 +467,7 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      closed app of neither (not tested; observed after step 1, `DCN-029`), so there the correction comes at the next
      opening or refresh.
   3. Wanted set for the next 60 days: a bill the user must pay, `reminder_lead_days` before
-     and on the due date; an automatic charge, the day before; both only when `Series.is_reminder_on` is set; a
+     and on the due date; an automatic charge, the day before; income never; both only when `Series.is_reminder_on` is set; a
      trial ending, 3 days and 1 day before; a cancel-by date, 7 days and 1 day before; a planned cancellation
      (`Series.planned_end_on`), 3 days before; a missed occurrence, once; an expected shortfall, once per pocket and
      low point, when `ENG-010` reports `shortfall expected` with the low point within 10 days.
@@ -489,7 +489,8 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      says by itself which ones will not last), until it is settled or the user closes
      the card (`acknowledged_at`). A payment is one line there, however many of its reminders passed: "absent" once it was said.
      A reminder that the phone still holds as waiting is given two hours after its time before it counts as passed.
-  8. Amounts are left out of the notification text unless the user turned them on.
+  8. Amounts are left out of the notification text unless the user turned them on. When amounts are hidden in the app,
+     a reminder that says one is taken back from the phone, also one that is already shown.
   9. On Android the scheduler uses exact alarms where the system allows them and tells the user when it does not
      [VERIFY: VER-006].
 - **Test vectors:**
