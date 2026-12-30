@@ -112,7 +112,8 @@ Shares? sharesOf(
     );
   }
 
-  if (form.cover case (:final accountId, amount: final typed)) {
+  if (form.cover case (:final accountId, amount: final typed)
+      when _isStillGiven(form, account, accounts[accountId], limits)) {
     return shared(accountId, typed.money(account.currency));
   }
   if (limits != null) {
@@ -130,6 +131,22 @@ Shares? sharesOf(
     return shared(accountId, rest);
   }
   return null;
+}
+
+/// Whether the share that was typed in [form] still holds: a draft can come
+/// back after the account began to stop, or the [other] one was put away.
+bool _isStillGiven(
+  EntryForm form,
+  Account account,
+  Account? other,
+  LimitsOnDay? limits,
+) {
+  if (other == null || limits?.limits.beyond == BeyondLimit.stop) return false;
+  return other.covers(account) ||
+      switch (form.saved) {
+        Payment(cover: (:final accountId, amount: _)) => accountId == other.id,
+        _ => false,
+      };
 }
 
 /// The estimate of a purchase in another currency moves with its rate: it is

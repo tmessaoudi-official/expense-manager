@@ -629,6 +629,15 @@ void main() {
         expect(await _store.health.check(), isEmpty);
       });
 
+      test('once deleted, is not brought back by a later file', () async {
+        await _import([_line(4, -2500, 'CB BISTROT', reference: 'R1')]);
+        await _store.entries.delete(id, _change());
+        expect(
+          await _said([_line(4, -2500, 'CB BISTROT PARIS', reference: 'R1')]),
+          ['known'],
+        );
+      });
+
       test('keeps the amount of the bank when it covers more', () async {
         await _import(
           [_line(4, -500, 'CB BISTROT', reference: 'R1')],

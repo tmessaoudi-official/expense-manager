@@ -1412,7 +1412,7 @@ Future<void> fillMealCardStopped(Store store) =>
 
 /// A purchase of 32,00 € with that card, of which the current account paid
 /// 22,00 €.
-Future<void> fillCovered(Store store) async {
+Future<void> fillCovered(Store store, {Day? day}) async {
   await fillMealCard(store);
   final eur = Currency.of('EUR');
   final ids = {
@@ -1421,7 +1421,7 @@ Future<void> fillCovered(Store store) async {
   await store.entries.save([
     Payment(
       accountId: ids['Carte resto']!,
-      day: testDay,
+      day: day ?? testDay,
       amount: Money(-3200, eur),
       splits: [Split(amount: Money(-3200, eur))],
       payee: 'Chez Zoubida',

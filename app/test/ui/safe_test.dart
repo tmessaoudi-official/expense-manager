@@ -103,6 +103,20 @@ void main() {
     ]);
   });
 
+  testWidgets('of a purchase to come, the part of the account is said', (
+    tester,
+  ) async {
+    await showApp(
+      tester,
+      phone: tall,
+      ledger: (store) => fillCovered(store, day: testDay.addDays(1)),
+    );
+    await tapAndSettle(tester, find.byType(SafeFigure).first);
+    final lines = linesOf(tester, find.byType(SafeScreen));
+    expect(lines.join(' '), contains('-22,00 €'));
+    expect(lines.join(' '), isNot(contains('-32,00 €')));
+  });
+
   testWidgets('bills are taken off until the next income', (tester) async {
     await showApp(
       tester,

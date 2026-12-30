@@ -77,8 +77,9 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
   final _methodFocus = FocusNode();
   final GlobalKey _amountKey = GlobalKey();
   final GlobalKey _offerKey = GlobalKey();
+  final GlobalKey _sharesKey = GlobalKey();
   final GlobalKey _payeeKey = GlobalKey();
-  bool _isOffering = false;
+  GlobalKey? _followed;
 
   /// Long enough not to ask at each letter of a name.
   static const _pause = Duration(milliseconds: 250);
@@ -408,7 +409,9 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     }
   }
 
+  /// [seen] is the form of the frame that the user saw, with its [shares].
   Future<void> _save(
+    EntryForm seen,
     Map<String, Account> accounts,
     List<FxRate> rates,
     Repayment? repayment,
@@ -417,6 +420,12 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     // A second tap that came before a frame: the first one is at work.
     if (isSaving) return;
     var form = _form!;
+    // A key that came before a frame: who pays was not seen yet. The next frame
+    // says it.
+    if (!identical(form, seen) &&
+        (shares != null || accounts[form.accountId]?.limits != null)) {
+      return;
+    }
     final awaited = _awaited(form);
     if (awaited == null) form = form.agreed();
     final messenger = undoMessenger(context);
@@ -713,15 +722,17 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     final typedIn = current.currencyOn(account);
     final total = _total(current, account, rates, day);
     final repayment = repaymentIn(ref, current, total: total, day: day);
-    _follow(
-      // A tick changes nothing of what is in view.
-      isOffering: repayment is Repays && !repayment.isEmpty,
-    );
+    // Nobody can tell yet whether it is of a series: it waits with its limits.
+    final isOfNobody =
+        current.saved?.id != null &&
+        account.limits != null &&
+        isSeriesUnread(ref);
     final isJudged = isLimited(
       current,
       account,
       isOfSeries:
           widget.after != null ||
+          isOfNobody ||
           switch (current.saved?.id) {
             final id? => seriesPaidBy(ref, id) != null,
             null => false,
@@ -738,13 +749,23 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
         : null;
     // A purchase is not saved before its limits are known. Those that cannot
     // be read stop nothing: the save itself says that the ledger is ill.
-    final areLimitsRead = onDay == null || onDay.hasValue || onDay.hasError;
+    final areLimitsRead =
+        (onDay == null || onDay.hasValue || onDay.hasError) &&
+        !(isOfNobody && ref.watch(seriesProvider).isLoading);
     final shares = sharesOf(
       current,
       accounts: known,
       limits: onDay?.value,
       day: day,
       rates: rates ?? const [],
+    );
+    // A tick, or another amount, changes nothing of what is in view.
+    _follow(
+      repayment is Repays && !repayment.isEmpty
+          ? _offerKey
+          : shares == null
+          ? null
+          : _sharesKey,
     );
     final written = gap == null && rates != null
         ? current.toEntry(
@@ -794,6 +815,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
           _arrived(context, current, account, to, rates ?? const [], day),
         if (shares != null)
           SharesView(
+            amountsKey: _sharesKey,
             shares: shares,
             day: day,
             others: [
@@ -871,7 +893,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     final left = current.leftToAssign(typedIn);
     final saving = SaveBar(
       onSave: gap == null && rates != null && areLimitsRead && !isSaving
-          ? () => _save(accounts, rates, repayment, shares)
+          ? () => _save(current, accounts, rates, repayment, shares)
           : null,
       label: switch (gap) {
         null => null,
@@ -947,15 +969,15 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
 
   /// With large text, what is offered while the amount is typed would stay out
   /// of view. Once it is gone, the amount comes back.
-  void _follow({required bool isOffering}) {
-    if (isOffering == _isOffering) return;
-    _isOffering = isOffering;
+  void _follow(GlobalKey? offer) {
+    if (offer == _followed) return;
+    _followed = offer;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final shown = (isOffering ? _offerKey : _amountKey).currentContext;
+      final shown = (offer ?? _amountKey).currentContext;
       if (shown == null) return;
       Scrollable.ensureVisible(
         shown,
-        alignmentPolicy: isOffering
+        alignmentPolicy: offer != null
             ? ScrollPositionAlignmentPolicy.keepVisibleAtEnd
             : ScrollPositionAlignmentPolicy.keepVisibleAtStart,
       ).ignore();

@@ -399,6 +399,19 @@ void main() {
       expect(await _spentToday(), _euros(500));
     });
 
+    test('one to come that money came back for takes its part', () async {
+      final id = await _save(_meal());
+      final back = await _save(
+        _meal(amount: 700, covered: null, account: _bank, payee: null),
+      );
+      await _store.repayments.link(id, back, _change());
+      await _save(_meal(id: id, day: today.addDays(3)));
+      final pocket = (await _store.foresight.on(today)).single;
+      expect(pocket.safe.balance, _euros(10700));
+      expect(pocket.spentToday, _euros(0));
+      expect(pocket.horizon.lowPoint.expected, _euros(10000));
+    });
+
     test('between two accounts to spend from, all of it was', () async {
       final other = await _account('Other');
       await _save(_meal(account: other));
