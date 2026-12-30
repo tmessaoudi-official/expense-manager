@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:engines/src/imports/source_cell.dart';
 import 'package:engines/src/ledger/names.dart';
 import 'package:engines/src/money/amount_parser.dart';
@@ -11,6 +13,9 @@ enum StatementField {
   amount('amount'),
   debit('debit'),
   credit('credit'),
+
+  /// Which way the money went, of amounts that have no sign.
+  direction('direction'),
   label('label'),
   reference('ref'),
   balance('balance');
@@ -20,6 +25,9 @@ enum StatementField {
   final String key;
 }
 
+/// The two texts of a column of direction: money that left, money that came in.
+typedef Directions = ({String debit, String credit});
+
 /// How the rows of a file are to be read.
 final class StatementLayout {
   const new({
@@ -28,6 +36,7 @@ final class StatementLayout {
     this.dayOrder,
     this.decimalMark,
     this.isInverted = false,
+    this.directions,
   });
 
   /// The place of each field, from 0.
@@ -46,12 +55,16 @@ final class StatementLayout {
   /// The file counts what was spent as above zero.
   final bool isInverted;
 
+  /// What the cells of [StatementField.direction] say.
+  final Directions? directions;
+
   /// It has a day and an amount, in one column or in two.
   bool get isComplete =>
       columns.containsKey(StatementField.day) &&
       (columns.containsKey(StatementField.amount) ||
           columns.containsKey(StatementField.debit) ||
-          columns.containsKey(StatementField.credit));
+          columns.containsKey(StatementField.credit)) &&
+      (directions != null || !columns.containsKey(StatementField.direction));
 
   StatementLayout copyWith({
     Map<StatementField, int>? columns,
@@ -59,12 +72,14 @@ final class StatementLayout {
     DayOrder? dayOrder,
     String? decimalMark,
     bool? isInverted,
+    Directions? directions,
   }) => StatementLayout(
     columns: columns ?? this.columns,
     firstRow: firstRow ?? this.firstRow,
     dayOrder: dayOrder ?? this.dayOrder,
     decimalMark: decimalMark ?? this.decimalMark,
     isInverted: isInverted ?? this.isInverted,
+    directions: directions ?? this.directions,
   );
 }
 
@@ -129,11 +144,25 @@ LayoutGuess guessLayout(
   final columns = header >= 0
       ? _named(rows[header]).columns
       : _shaped(lines, isAmount);
+  final hasNoSign = switch (columns[StatementField.amount]) {
+    final column? => !lines.any((row) => _isBelowZero(cellOf(row, column))),
+    null => false,
+  };
+  final directions = hasNoSign ? _directionOf(lines, columns, isAmount) : null;
+  if (directions case (:final column, texts: _)) {
+    columns
+      ..removeWhere((_, other) => other == column)
+      ..[StatementField.direction] = column;
+  }
   if (!columns.containsKey(StatementField.label)) {
     final label = _wordiest(lines, columns.values.toSet());
     if (label != null) columns[StatementField.label] = label;
   }
-  final layout = StatementLayout(columns: columns, firstRow: first);
+  final layout = StatementLayout(
+    columns: columns,
+    firstRow: first,
+    directions: directions?.texts,
+  );
 
   final days = _orderOf([
     for (final row in lines)
@@ -152,12 +181,58 @@ LayoutGuess guessLayout(
       if (!layout.isComplete) OpenQuestion.columns,
       if (!days.isSure) OpenQuestion.dayOrder,
       if (!marks.isSure) OpenQuestion.decimalMark,
-      if (columns[StatementField.amount] case final column?
-          when !lines.any((row) => _isBelowZero(cellOf(row, column))))
-        OpenQuestion.sign,
+      if (hasNoSign && directions == null) OpenQuestion.sign,
     },
     isOfSeveral: header >= 0 && _namesSeveral(rows[header], lines),
   );
+}
+
+/// The texts that banks write in a column of direction. Which one is money that
+/// left can not be told from others.
+const List<Directions> _pairs = [
+  (debit: 'D', credit: 'C'),
+  (debit: 'Débit', credit: 'Crédit'),
+  (debit: 'DB', credit: 'CR'),
+  (debit: 'DR', credit: 'CR'),
+  (debit: '-', credit: '+'),
+];
+
+/// A text of a column of direction, whatever its case, accents and dash.
+String foldDirection(String text) =>
+    foldName(text).replaceFirst(RegExp('^[$_dashes]\$'), '-');
+
+/// The column where each movement has one of two texts, and what they are. One
+/// of the two may be missing: all the money may have gone one way.
+({int column, Directions texts})? _directionOf(
+  List<SourceRow> rows,
+  Map<StatementField, int> columns,
+  bool Function(SourceCell) isAmount,
+) {
+  final moves = [
+    for (final row in rows)
+      if (_isDay(cellOf(row, columns[StatementField.day])) &&
+          isAmount(cellOf(row, columns[StatementField.amount])))
+        row,
+  ];
+  if (moves.isEmpty) return null;
+  final width = moves.map((row) => row.cells.length).reduce(math.min);
+  for (var column = 0; column < width; column++) {
+    final seen = <String, String>{};
+    for (final row in moves) {
+      final text = row.cells[column].text.trim();
+      seen.putIfAbsent(foldDirection(text), () => text);
+    }
+    for (final (:debit, :credit) in _pairs) {
+      final (out, into) = (foldDirection(debit), foldDirection(credit));
+      if (seen.keys.every((text) => text == out || text == into)) {
+        return (
+          column: column,
+          texts: (debit: seen[out] ?? debit, credit: seen[into] ?? credit),
+        );
+      }
+    }
+  }
+  return null;
 }
 
 /// With any sign that is one: a minus before or after, or brackets.

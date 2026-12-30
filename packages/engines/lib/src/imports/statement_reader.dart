@@ -49,6 +49,9 @@ enum UnreadableReason {
   /// A debit written the other way round from the others: given back, or a
   /// slip.
   sign,
+
+  /// The column that says which way the money went says something else.
+  direction,
 }
 
 typedef UnreadableLine = ({int line, UnreadableReason reason});
@@ -127,7 +130,10 @@ final class _Reader {
     } on _Unreadable {
       // It is a remark of the bank, and the line stands without it.
     }
-    final signed = _layout.isInverted ? -amount : amount;
+    final signed = switch (_layout.columns[StatementField.direction]) {
+      _? => _directed(row, amount),
+      null => _layout.isInverted ? -amount : amount,
+    };
     final label = _cell(row, StatementField.label).text.trim();
     final charged = originalIn(label, account: _currency, country: _country);
     return StatementLine(
@@ -144,6 +150,18 @@ final class _Reader {
   Day _day(SourceCell cell) =>
       (cell is DayCell ? cell.day : _layout.dayOrder?.read(cell.text)) ??
       (throw const _Unreadable(UnreadableReason.day));
+
+  /// [amount] on the side that the column of direction says.
+  Money _directed(SourceRow row, Money amount) {
+    final said = foldDirection(_cell(row, StatementField.direction).text);
+    final texts = _layout.directions;
+    final isOut = texts != null && said == foldDirection(texts.debit);
+    if (!isOut && (texts == null || said != foldDirection(texts.credit))) {
+      throw const _Unreadable(UnreadableReason.direction);
+    }
+    if (amount.isNegative) throw const _Unreadable(UnreadableReason.sign);
+    return isOut ? -amount : amount;
+  }
 
   Money _amount(SourceRow row, {required bool isDebitBelowZero}) {
     final signed = _money(_cell(row, StatementField.amount));

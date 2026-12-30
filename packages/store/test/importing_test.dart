@@ -1357,6 +1357,7 @@ void main() {
       found?.name, found?.format, found?.encoding, found?.delimiter, //
       found?.layout.columns, found?.layout.firstRow, found?.layout.dayOrder,
       found?.layout.decimalMark, found?.layout.isInverted,
+      found?.layout.directions,
     ];
 
     test('is remembered whole, for one account and one format', () async {
@@ -1374,6 +1375,15 @@ void main() {
           dayOrder: DayOrder.monthFirst,
           decimalMark: ',',
         ),
+        const StatementLayout(
+          columns: {
+            StatementField.day: 0,
+            StatementField.amount: 1,
+            StatementField.direction: 2,
+          },
+          directions: (debit: 'Débit', credit: 'Crédit'),
+        ),
+        // The texts of the one before are gone.
         const StatementLayout(
           columns: {StatementField.day: 2, StatementField.amount: 1},
           isInverted: true,
@@ -1410,6 +1420,19 @@ void main() {
       expect(
         await of(const StatementLayout(columns: amount, isInverted: true)),
         'inverted',
+      );
+      expect(
+        await of(
+          const StatementLayout(
+            columns: {...amount, StatementField.direction: 2},
+            directions: (debit: 'D', credit: 'C'),
+          ),
+        ),
+        'direction_column',
+      );
+      expect(
+        (await _rows('SELECT type_values t FROM import_profile')).single['t'],
+        '{"debit":["D"],"credit":["C"]}',
       );
       await expectLater(
         _store.profiles.save(
