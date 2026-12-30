@@ -450,13 +450,59 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    testWidgets('a ledger that does not answer leaves the way to try again', (
+      tester,
+    ) async {
+      final store = await show(
+        tester,
+        ledger: lock.on(passphrase: backupWords),
+      );
+      await tapAndSettle(tester, forgotten);
+      await tester.enterText(find.byType(TextField), backupWords);
+      await tester.pump();
+      await tester.runAsync(store.close);
+      final choose = find.text('Choisir un autre code');
+      await tester.tap(choose);
+      await waitFor(tester, says('La vérification n’a pas pu se faire'));
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.ancestor(of: choose, matching: find.byType(FilledButton)),
+            )
+            .onPressed,
+        isNotNull,
+      );
+      await tapAndSettle(tester, find.byType(BackButton));
+      await tryPin(tester, '2580', says('La vérification n’a pas pu se faire'));
+      expect(tester.widget<PinPad>(find.byType(PinPad)).onDone, isNotNull);
+    });
+
     testWidgets('a right PIN while nobody looks opens nothing', (tester) async {
       await show(tester, ledger: lock.on(ledger: fillLedger));
       await typePin(tester, '2580');
       await tester.tap(find.text('Ouvrir'));
+      // As on a phone: the button was drawn at work before the app was left.
+      await tester.pump();
       await hidden(tester);
       expect(title, findsOneWidget);
       expect(tabs, findsNothing);
+    });
+
+    testWidgets('a finger that was still to be asked for is asked once', (
+      tester,
+    ) async {
+      lock.biometrics
+        ..isKnown = true
+        ..isSlowToStop = true;
+      // Something of the phone stands over the app while it opens.
+      lock.go(tester, const [.inactive]);
+      await show(tester, ledger: lock.on(usesFinger: true));
+      expect(lock.biometrics.asked, 0);
+      await hidden(tester);
+      expect(lock.biometrics.asked, 1);
+      expect(lock.biometrics.isUp, isTrue);
+      lock.biometrics.answer(isRight: true);
+      await waitFor(tester, find.byTooltip('Ajouter'));
     });
 
     testWidgets('nor does a finger', (tester) async {
@@ -480,6 +526,7 @@ void main() {
       }
 
       await tryWords();
+      await tester.pump();
       await hidden(tester);
       expect(find.byType(NewPin), findsNothing);
       expect(title, findsOneWidget);
@@ -1085,6 +1132,15 @@ void main() {
         findsOneWidget,
       );
       expect(says('empreinte ou votre visage, ou'), findsNothing);
+      // The mark of a backup whose day nobody knows is not looked at.
+      final day = await setting(tester, store, .backupAt);
+      await tester.runAsync(() => store.settings.forget(.backupAt));
+      await letLedgerWork(tester);
+      await tester.pumpAndSettle();
+      expect(says('pour l’instant, la seule issue'), findsOneWidget);
+      await tester.runAsync(
+        () => store.settings.write(.backupAt, day!, now: testNow.toUtc()),
+      );
       await tester.runAsync(
         () => store.settings.write(.lockBiometrics, '1', now: testNow.toUtc()),
       );

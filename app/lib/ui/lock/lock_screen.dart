@@ -4,7 +4,6 @@ import 'package:expense_manager/backup/backups.dart';
 import 'package:expense_manager/lock/gate.dart';
 import 'package:expense_manager/lock/lock_keeper.dart';
 import 'package:expense_manager/platform/biometrics.dart';
-import 'package:expense_manager/rates/rates.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/app.dart';
 import 'package:expense_manager/ui/backup/backup_words.dart';
@@ -17,7 +16,6 @@ import 'package:expense_manager/ui/start_over.dart';
 import 'package:expense_manager/ui/tabs.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:store/store.dart';
 
 enum _Page { pin, forgotten, newPin, erase }
 
@@ -200,7 +198,9 @@ class _ForgottenState extends ConsumerState<_Forgotten>
           problem = texts.lockPassphraseWrong;
         case LockTry.waiting || LockTry.busy:
       }
-    } on StoreFailure {
+      // Whatever failed, the button must not stay without an answer.
+      // ignore: avoid_catches_without_on_clauses
+    } catch (_) {
       problem = texts.lockNotTried;
     }
     await lookAtWait();
@@ -215,9 +215,7 @@ class _ForgottenState extends ConsumerState<_Forgotten>
   Widget build(BuildContext context) {
     final texts = context.texts;
     final last = ref.watch(lastBackupProvider);
-    final settings = ref.watch(settingsProvider).value ?? const {};
-    final hasPassphrase =
-        last != null && settings.containsKey(SettingKey.lockPassphrase);
+    final hasPassphrase = ref.watch(passphraseHelpsProvider);
     final wait = waiting;
     return ListView(
       padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
@@ -234,7 +232,7 @@ class _ForgottenState extends ConsumerState<_Forgotten>
           if (_isBlocked) Trouble(texts.lockFingerNotAsked),
           const SizedBox(height: 24),
         ],
-        if (hasPassphrase) ...[
+        if (hasPassphrase && last != null) ...[
           Text(texts.lockForgottenPassphrase(context.instant(last.at))),
           const SizedBox(height: 12),
           PassphraseField(

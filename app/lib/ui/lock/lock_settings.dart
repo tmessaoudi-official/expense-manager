@@ -189,7 +189,7 @@ class _LockSettingsState extends ConsumerState<LockSettings> {
     bool usesFinger = false,
   }) {
     final texts = context.texts;
-    final hasPassphrase = settings.containsKey(SettingKey.lockPassphrase);
+    final hasPassphrase = ref.watch(passphraseHelpsProvider);
     return [
       Text(switch ((usesFinger, hasPassphrase)) {
         (true, true) => texts.lockForgottenSayFinger,
