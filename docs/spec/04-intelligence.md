@@ -202,7 +202,7 @@ Each guardrail has a test that runs in the build. The tests live in the work pac
 - **Basis:** account currency
 - **Data:** `SeriesTerms`, `Transaction`
 - **Trigger:** A foreign-currency series whose price is unchanged cost at least 3 % more or less on the account
-  than last time.
+  than last time. The payment is of the last 30 days, and is not history.
 - **Text:** "{series} is still {charge_price}. It cost {account_amount} this time instead of {previous_account_amount}
   because of the exchange rate."
 - **Min data:** Two paid occurrences with both the charged and the account amount.
@@ -214,12 +214,17 @@ Each guardrail has a test that runs in the build. The tests live in the work pac
 - **Phase:** MVP-1
 - **Basis:** account currency
 - **Data:** `Conversion`, `FxRate`, `Transaction.fee_of_id`
-- **Trigger:** A cross-currency transfer or a realised foreign purchase is saved with a reference rate.
-- **Text:** "Against the reference rate of {rate_date} ({rate_source}), this cost {cost_amount} ({cost_percent}), plus
-  {fee_amount} in fees."
+- **Trigger:** On the entry: a cross-currency transfer or a realised foreign purchase is saved with a reference rate.
+  On a card: those of the last 30 days cost something together, once for each month that has one. History and estimates
+  are left out.
+- **Text:** On the entry: "Against the reference rate of {rate_date} ({rate_source}), this cost {cost_amount}
+  ({cost_percent}), plus {fee_amount} in fees." On the card: "{count} conversions in {days} days, fees included:
+  {cost_amount} more than at the reference rate", with one sum for each currency, and "Cost not known yet for {unknown}
+  others" for those without a rate, or with a fee that waits for one: they are in no sum.
 - **Min data:** A reference rate on or before the date.
 - **Cold start:** "Cost unknown: no reference rate for that date."
-- **Drill-down:** The two legs, the fee rows and the rate used.
+- **Drill-down:** The two legs, the fee rows and the rate used. Of the card: the conversions of the same 30 days, under
+  the same sums.
 - **Guardrails:** GRD-001, GRD-002, GRD-003, GRD-005
 
 ### INS-007 — Unusual amount at a familiar payee
@@ -283,7 +288,9 @@ Each guardrail has a test that runs in the build. The tests live in the work pac
 - **Basis:** none
 - **Data:** `ImportBatch`, `TransactionSplit.category_id`, `CashCount`
 - **Trigger:** An account's coverage is under 80 %, or more than 10 transactions are uncategorised, or a cash
-  account has not been counted for 30 days.
+  account has not been counted for 30 days, or since it was opened. A transaction is uncategorised when a part of it
+  has no category; history, transfers, fees, repayments and the entries of a closed account are left out. Put away, that
+  one comes back once there are 10 more.
 - **Text:** "{account}: the app knew {coverage_percent} of your last statement." "{count} transactions have no
   category." "{account} was last counted {days} days ago."
 - **Min data:** One import, or one uncategorised transaction, or one cash account.
@@ -405,7 +412,7 @@ exists, and a statement of how it is proved afterwards.
 - **Data:** `Rating.use_level`, `Series`
 - **Trigger:** The user answered "never", or no use at all, to the usage check two months in a row for the same
   subscription (`ENG-036` rule 7), and did not say that they plan to cancel it. Not while `SUG-002` is said of it, nor
-  for 90 days after it was answered; it is, when that kind is switched off or paused.
+  for 90 days after it was answered. It is, when that kind is switched off or paused, unless it was answered.
 - **Text:** "You said you did not use {series} in {month_one} or {month_two}. It costs {price} a {period}."
 - **Action:** "I plan to cancel" (`plan_cancel`), or "I cancelled it" (`end_series`).
 - **Impact:** The price for a year, labelled as an estimate.

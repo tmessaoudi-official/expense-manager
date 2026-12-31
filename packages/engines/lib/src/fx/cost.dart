@@ -1,6 +1,8 @@
 import 'package:decimal/decimal.dart';
 
 import 'package:engines/src/fx/conversion.dart';
+import 'package:engines/src/ledger/entry.dart';
+import 'package:engines/src/ledger/kinds.dart';
 import 'package:engines/src/money/currency.dart';
 import 'package:engines/src/money/exact.dart';
 import 'package:engines/src/money/money.dart';
@@ -44,6 +46,36 @@ final class KnownCost extends ConversionCost {
 /// There is no reference rate. The cost is not zero: nobody knows it.
 final class UnknownCost extends ConversionCost {
   const new({required super.otherFees});
+}
+
+/// The cost of [of], with its fees that have a rate. Null when it is no
+/// conversion, or has no cost yet: an estimate is made with the reference.
+ConversionCost? costOfEntry(Entry of) {
+  final fees = [
+    for (final fee in of.fees)
+      if (!fee.isWaiting) fee.amount,
+  ];
+  return switch (of) {
+    Transfer(:final sent, :final received)
+        when sent.currency != received.currency =>
+      costOfTransfer(
+        sent: sent,
+        received: received,
+        reference: of.reference,
+        day: of.day,
+        fees: fees,
+      ),
+    Payment(:final amount, :final foreign?)
+        when foreign.status == FxStatus.realised =>
+      costOfPayment(
+        amount: amount,
+        original: foreign.original,
+        reference: foreign.reference,
+        day: of.day,
+        fees: fees,
+      ),
+    _ => null,
+  };
 }
 
 /// What several conversions cost, fees included (`INS-006`). One currency is

@@ -173,7 +173,11 @@ class _InsightCard extends ConsumerWidget {
             LimitInsight() ||
             PriceInsight() ||
             BackInsight() ||
-            SubscriptionsInsight() => texts.insightPutAway,
+            SubscriptionsInsight() ||
+            RateInsight() ||
+            ConversionsInsight() ||
+            UncategorisedInsight() ||
+            UncountedInsight() => texts.insightPutAway,
           }),
         ),
         if (insight case PriceInsight(:final of))
@@ -186,8 +190,13 @@ class _InsightCard extends ConsumerWidget {
           child: Text(switch (insight) {
             LimitInsight() => texts.insightSeeLimit,
             OddInsight() => texts.insightSee,
-            PriceInsight() || BackInsight() => texts.insightSeeDates,
+            PriceInsight() ||
+            BackInsight() ||
+            RateInsight() => texts.insightSeeDates,
             SubscriptionsInsight() => texts.insightSeeSubscriptions,
+            ConversionsInsight() => texts.insightSeeConversions,
+            UncategorisedInsight() => texts.insightSeeEntries,
+            UncountedInsight() => texts.countAction,
           }),
         ),
       ],

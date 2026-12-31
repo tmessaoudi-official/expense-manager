@@ -113,34 +113,42 @@ Day usableFrom({
   return before == null || before > recordedOn ? first : recordedOn;
 }
 
-/// The first day of the run that [month] is in. One that was over and began
-/// again has more than one: the gap before its new first date is longer than
-/// its period, and nothing was used in it. A date that only moved leaves none.
-Day usableSince(
-  List<Terms> terms, {
-  required Month month,
-  required Day recordedOn,
-}) {
-  final last = month.last;
-  for (final one in terms.skip(1).toList().reversed) {
-    if (one.from > last || one.anchor <= one.from) continue;
-    final before = one.recurrence.periodBefore(one.anchor);
-    if (before == null || before > one.from) return one.anchor;
-  }
-  final first = terms.first;
-  return usableFrom(
-    first: first.anchor,
-    recurrence: first.recurrence,
-    recordedOn: recordedOn,
-    isTrial: first.trialEndsOn != null,
-  );
-}
-
 /// Whether the use of a subscription in [month] can be asked about (rule 5): it
 /// ran from the 15th at the latest to the end of the month.
 bool wasUsable(Month month, {required Day startedOn, Day? endedOn}) =>
     startedOn <= Day(month.year, month.month, 15) &&
     (endedOn == null || endedOn >= month.last);
+
+/// The same of one that changed: [terms] are those it had, one after the other.
+/// What was over and began again leaves a gap before its new first date, and
+/// so does a date that moved far. A month with 15 days of it is not asked
+/// about, as one that began on the 16th is not.
+bool didRun(
+  Month month, {
+  required List<Terms> terms,
+  required Day recordedOn,
+  Day? endedOn,
+}) {
+  final first = terms.first;
+  final startedOn = usableFrom(
+    first: first.anchor,
+    recurrence: first.recurrence,
+    recordedOn: recordedOn,
+    isTrial: first.trialEndsOn != null,
+  );
+  var without = 0;
+  for (final (at, one) in terms.indexed.skip(1)) {
+    final from = one.from < month.first ? month.first : one.from;
+    var until = month.last.addDays(1);
+    if (one.anchor < until) until = one.anchor;
+    if (at + 1 < terms.length && terms[at + 1].from < until) {
+      until = terms[at + 1].from;
+    }
+    if (from < until) without += until.daysSince(from);
+  }
+  return wasUsable(month, startedOn: startedOn, endedOn: endedOn) &&
+      without < 15;
+}
 
 /// The two months in a row of which the user said that they never used it, the
 /// last ones they answered for (rule 7). Null when there are none, or when more

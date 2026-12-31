@@ -5618,4 +5618,90 @@ class AppLocalizationsFr extends AppLocalizations {
   String insightsUnusedPausedUntil(String day) {
     return 'Abonnements non utilisés : en pause jusqu’au $day';
   }
+
+  @override
+  String insightRate(String price, String day, String now, String before) {
+    return 'Le prix n’a pas bougé : $price. Le $day, il a coûté $now au lieu de $before, à cause du taux de change.';
+  }
+
+  @override
+  String insightConversionsMore(String amount) {
+    return '$amount de plus qu’au taux de référence';
+  }
+
+  @override
+  String insightConversionsLess(String amount) {
+    return '$amount de moins qu’au taux de référence';
+  }
+
+  @override
+  String get insightConversionsGone =>
+      'Il n’y a plus rien à dire de vos conversions des derniers jours.';
+
+  @override
+  String insightNotCounted(String day) {
+    return 'Aucun comptage depuis le $day : ce qui reste est calculé, pas vérifié.';
+  }
+
+  @override
+  String get insightSeeConversions => 'Voir les conversions';
+
+  @override
+  String get insightSeeEntries => 'Voir les opérations';
+
+  @override
+  String get insightsCurrencies => 'Taux et conversions';
+
+  @override
+  String get insightsCurrenciesHelp =>
+      'Un prix qui n’a pas bougé et qui coûte plus ou moins à cause du taux, et ce que coûtent vos conversions.';
+
+  @override
+  String get insightsMissing => 'Ce qui manque';
+
+  @override
+  String get insightsMissingHelp =>
+      'Les opérations sans catégorie, et les espèces qui n’ont pas été comptées depuis longtemps.';
+
+  @override
+  String insightConversions(int count, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count conversions en $days jours, frais compris :',
+      one: '$count conversion en $days jours, frais compris :',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String insightConversionsUnknown(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Coût pas encore connu pour $count autres',
+      one: 'Coût pas encore connu pour $count autre',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String insightNoCategorySaid(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count opérations n’ont pas de catégorie : les limites par catégorie ne les comptent pas.',
+      one:
+          '$count opération n’a pas de catégorie : les limites par catégorie ne la comptent pas.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get insightNoCategoryNone =>
+      'Toutes vos opérations ont une catégorie.';
+
+  @override
+  String get reviewCostUnknown => 'coût pas encore connu, faute de taux';
 }

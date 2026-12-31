@@ -33,7 +33,13 @@ enum InsightKind {
   usual('usual'),
 
   /// Never pushed: it waits in its page.
-  review('review');
+  review('review'),
+
+  /// What a rate changed, and what conversions cost.
+  currencies('currencies'),
+
+  /// What the figures do without.
+  missing('missing');
 
   new(this.key);
 
@@ -50,6 +56,9 @@ sealed class Insight {
 
   /// The same as long as it says the same thing.
   String get key;
+
+  /// Whether the user has seen it: [seen] holds the keys they put away.
+  bool isAmong(Set<String> seen) => seen.contains(key);
 }
 
 /// A limit that is over, or that runs out before its period ends (`INS-003`).
@@ -146,6 +155,101 @@ final class SubscriptionsInsight extends Insight {
   ].join('|');
 }
 
+/// The price did not move, and the last payment cost more or less on the
+/// account (`INS-005`).
+final class RateInsight extends Insight {
+  const new(this.of, this.effect);
+
+  final Followed of;
+  final RateEffect effect;
+
+  @override
+  InsightKind get kind => .currencies;
+
+  @override
+  String get key => [
+    'rate', of.id, effect.on.paidBy!.id, effect.now.minor, //
+  ].join('|');
+}
+
+/// What the conversions of the last days cost together (`INS-006`).
+final class ConversionsInsight extends Insight {
+  const new(this.cost, {required this.newest});
+
+  /// How many days are looked at.
+  static const int days = daysTold;
+
+  final CostTogether cost;
+
+  /// The day of the last one.
+  final Day newest;
+
+  @override
+  InsightKind get kind => .currencies;
+
+  /// Said again with the first conversion of another month.
+  @override
+  String get key => ['conversions', newest.year, newest.month].join('|');
+}
+
+/// Entries without a category (`INS-011`): no limit and no month knows what
+/// they are.
+final class UncategorisedInsight extends Insight {
+  const new(this.count);
+
+  /// The fewest that are worth a word.
+  static const fewest = 11;
+
+  /// How many more make it worth another one.
+  static const more = 10;
+  static const _name = 'uncategorised';
+
+  final int count;
+
+  @override
+  InsightKind get kind => .missing;
+
+  @override
+  String get key => '$_name|$count';
+
+  @override
+  bool isAmong(Set<String> seen) => seen.any(
+    (one) => switch (one.split('|')) {
+      [_name, final before] => count < (int.tryParse(before) ?? 0) + more,
+      _ => false,
+    },
+  );
+}
+
+/// Cash that nobody has counted for long (`INS-011`).
+final class UncountedInsight extends Insight {
+  const new(this.account, {required this.since});
+
+  static const days = 30;
+
+  /// Null when [of] has no cash, or was counted not long before [today].
+  static UncountedInsight? among(AccountBalance of, {required Day today}) {
+    final AccountBalance(:account, :count) = of;
+    final since = count?.day ?? account.openingDay;
+    return account.type != AccountType.cash ||
+            account.isArchived ||
+            today.daysSince(since) < days
+        ? null
+        : UncountedInsight(account, since: since);
+  }
+
+  final Account account;
+
+  /// The day of the last count, or the first day of the account.
+  final Day since;
+
+  @override
+  InsightKind get kind => .missing;
+
+  @override
+  String get key => ['count', account.id, since].join('|');
+}
+
 /// Something the user ended is charged again (`ENG-019` rule 3).
 final class BackInsight extends Insight {
   const new(this.of, this.endedOn);
@@ -179,6 +283,53 @@ final savingsProvider = StreamProvider.autoDispose<List<Saving>>(
       .watchSavings(ref.watch(todayProvider)),
   retry: (_, _) => null,
 );
+
+/// How many entries wait for a category.
+// The type of a provider is not exported.
+// ignore: specify_nonobvious_property_types
+final uncategorisedProvider = StreamProvider.autoDispose<int>(
+  (ref) => ref.watch(storeProvider).insights.watchUncategorised(),
+  retry: (_, _) => null,
+);
+
+/// The conversions that [ConversionsInsight] is about, the latest first.
+// The type of a provider is not exported.
+// ignore: specify_nonobvious_property_types
+final lastConversionsProvider = StreamProvider.autoDispose<List<Entry>>(
+  (ref) => ref
+      .watch(storeProvider)
+      .entries
+      .watchConversions(
+        limit: _manyConversions,
+        last: (today: ref.watch(todayProvider), days: ConversionsInsight.days),
+      )
+      .map(
+        (all) => [
+          for (final one in all)
+            if (costOfEntry(one) != null) one,
+        ],
+      ),
+  retry: (_, _) => null,
+);
+
+/// More than anybody makes in a month.
+const _manyConversions = 1000;
+
+/// Null when there is nothing to say of them.
+ConversionsInsight? conversionsOf(List<Entry> all) {
+  if (all.isEmpty) return null;
+  final cost = costTogether([
+    for (final one in all)
+      // A fee that waits for its rate is a cost that nobody knows yet.
+      if (one.fees.any((fee) => fee.isWaiting))
+        const UnknownCost(otherFees: [])
+      else
+        ?costOfEntry(one),
+  ]);
+  return cost.costs.any((one) => !one.isNegative)
+      ? ConversionsInsight(cost, newest: all.first.day)
+      : null;
+}
 
 /// The kinds the user does not want.
 final quietKindsProvider = Provider<Set<InsightKind>>(
@@ -231,16 +382,18 @@ final Provider<AsyncValue<List<Insight>>> everyInsightProvider =
       final odd = ref.watch(oddProvider);
       final series = ref.watch(seriesProvider);
       final savings = ref.watch(savingsProvider);
-      for (final part in [settings, budget, odd, series, savings]) {
+      final conversions = ref.watch(lastConversionsProvider);
+      final uncategorised = ref.watch(uncategorisedProvider);
+      final accounts = ref.watch(accountsProvider);
+      final parts = [
+        settings, budget, odd, series, savings, //
+        conversions, uncategorised, accounts,
+      ];
+      for (final part in parts) {
         if (part.hasError) return AsyncError(part.error!, part.stackTrace!);
       }
-      if (!settings.hasValue ||
-          !budget.hasValue ||
-          !odd.hasValue ||
-          !savings.hasValue ||
-          !series.hasValue) {
-        return const AsyncLoading();
-      }
+      if (parts.any((part) => !part.hasValue)) return const AsyncLoading();
+      final today = ref.watch(todayProvider);
       final subscriptions = subscriptionsOf(series.requireValue);
       return AsyncData([
         for (final insight in [
@@ -261,6 +414,17 @@ final Provider<AsyncValue<List<Insight>>> everyInsightProvider =
               BackInsight(of!, proof.startedOn),
           if (subscriptions.length >= SubscriptionsInsight.fewest)
             SubscriptionsInsight(costOf(subscriptions)),
+          for (final of in series.requireValue)
+            if (of.rateEffect case final effect?
+                when !effect.on.paidBy!.isHistory &&
+                    effect.on.paidBy!.day > today.addDays(-daysTold))
+              RateInsight(of, effect),
+          ?conversionsOf(conversions.requireValue),
+          if (uncategorised.requireValue case final count
+              when count >= UncategorisedInsight.fewest)
+            UncategorisedInsight(count),
+          for (final of in accounts.requireValue)
+            ?UncountedInsight.among(of, today: today),
         ])
           if (!quiet.contains(insight.kind)) insight,
       ]);
@@ -285,7 +449,7 @@ Provider<AsyncValue<List<Insight>>> _those(
       .whenData(
         (all) => [
           for (final insight in all)
-            if (isAmong(putAway.contains(insight.key))) insight,
+            if (isAmong(insight.isAmong(putAway))) insight,
         ],
       );
 });

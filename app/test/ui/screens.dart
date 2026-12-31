@@ -840,6 +840,24 @@ final List<ScreenUnderTest> _ledgerScreens = [
     _filled(name, path, ledger: fillInsights),
   _filled('insights, none', [_advice]),
   for (final (name, path) in <(String, List<Object>)>[
+    ('insights, what is missing', [_advice]),
+    (
+      'insights, conversions',
+      [
+        _advice,
+        (named: ['Voir les conversions', 'See the conversions']),
+      ],
+    ),
+    (
+      'insights, without a category',
+      [
+        _advice,
+        (named: ['Voir les opérations', 'See the entries']),
+      ],
+    ),
+  ])
+    _filled(name, path, ledger: fillMissing),
+  for (final (name, path) in <(String, List<Object>)>[
     ('home, with suggestions', [(top: InsightsCard)]),
     ('suggestions', [_advice]),
     ('a suggestion, its menu', [_advice, Icons.more_vert]),

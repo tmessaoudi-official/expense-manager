@@ -1,4 +1,5 @@
 import 'package:engines/engines.dart';
+import 'package:expense_manager/ledger/insights.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/rates/rates.dart';
 import 'package:expense_manager/ui/amounts_scope.dart';
@@ -14,11 +15,15 @@ import 'package:material_ui/material_ui.dart';
 /// with its cost, the latest first (`CUR-005`). It compares each with a rate of
 /// its own day, never with one another.
 class ConversionsScreen extends ConsumerStatefulWidget {
-  const new({this.opensEntries = true, super.key});
+  const new({this.opensEntries = true, this.header, super.key});
 
   /// Not from a form: it would open an entry over itself, and the older one
   /// would then write over what the newer one saved.
   final bool opensEntries;
+
+  /// Only those of the last days that an insight adds up, under what it says
+  /// of them. It is told null once there is nothing to say.
+  final String Function(ConversionsInsight? now)? header;
 
   @override
   ConsumerState<ConversionsScreen> createState() => _ConversionsScreenState();
@@ -35,7 +40,10 @@ class _ConversionsScreenState extends ConsumerState<ConversionsScreen> {
   @override
   Widget build(BuildContext context) {
     final texts = context.texts;
-    final read = ref.watch(conversionsProvider(_limit));
+    final header = widget.header;
+    final read = header == null
+        ? ref.watch(conversionsProvider(_limit))
+        : ref.watch(lastConversionsProvider);
     final all = read.isLoading ? _last ?? read : read;
     _last = all;
     return Scaffold(
@@ -45,7 +53,7 @@ class _ConversionsScreenState extends ConsumerState<ConversionsScreen> {
       ),
       body: switch (all) {
         AsyncValue(:final value?) when value.isEmpty => Message(
-          sentence: texts.conversionsEmpty,
+          sentence: header?.call(null) ?? texts.conversionsEmpty,
         ),
         AsyncValue(:final value?) => ListView.builder(
           padding: const EdgeInsets.only(bottom: 24),
@@ -61,7 +69,12 @@ class _ConversionsScreenState extends ConsumerState<ConversionsScreen> {
             return index == 0
                 ? Padding(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                    child: Text(texts.conversionsHelp),
+                    child: header == null
+                        ? Text(texts.conversionsHelp)
+                        : Text(
+                            header(conversionsOf(value)),
+                            style: Theme.of(context).textTheme.bodyLarge,
+                          ),
                   )
                 : _ConversionTile(value[index - 1], opens: widget.opensEntries);
           },
@@ -102,18 +115,13 @@ class _ConversionTile extends ConsumerWidget {
               opposite: realisedRate(from: received, to: sent),
             ),
           ),
-          ...context.cost(
-            costOfTransfer(
-              sent: sent,
-              received: received,
-              reference: entry.reference,
-              day: entry.day,
-              fees: fees,
+          if (costOfEntry(entry) case final cost?)
+            ...context.cost(
+              cost,
+              from: sent.currency,
+              to: received.currency,
+              today: today,
             ),
-            from: sent.currency,
-            to: received.currency,
-            today: today,
-          ),
         ],
       ),
       Payment(:final amount, :final foreign?) => (
@@ -124,18 +132,13 @@ class _ConversionTile extends ConsumerWidget {
               context.money(foreign.original.abs()),
               context.money(amount.abs()),
             ),
-            ...context.cost(
-              costOfPayment(
-                amount: amount,
-                original: foreign.original,
-                reference: foreign.reference,
-                day: entry.day,
-                fees: fees,
+            if (costOfEntry(entry) case final cost?)
+              ...context.cost(
+                cost,
+                from: foreign.original.currency,
+                to: amount.currency,
+                today: today,
               ),
-              from: foreign.original.currency,
-              to: amount.currency,
-              today: today,
-            ),
           ],
           // An estimate is made with the reference: it has no cost yet.
           FxStatus.estimated => [

@@ -8608,6 +8608,102 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Abonnements non utilisés : en pause jusqu’au {day}'**
   String insightsUnusedPausedUntil(String day);
+
+  /// The price of something that comes back is in another currency.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le prix n’a pas bougé : {price}. Le {day}, il a coûté {now} au lieu de {before}, à cause du taux de change.'**
+  String insightRate(String price, String day, String now, String before);
+
+  /// What conversions cost together, in one currency.
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} de plus qu’au taux de référence'**
+  String insightConversionsMore(String amount);
+
+  /// What conversions gave more than the reference, in one currency.
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} de moins qu’au taux de référence'**
+  String insightConversionsLess(String amount);
+
+  /// The user opened this from a card, and then changed an entry.
+  ///
+  /// In fr, this message translates to:
+  /// **'Il n’y a plus rien à dire de vos conversions des derniers jours.'**
+  String get insightConversionsGone;
+
+  /// Under the name of a cash account.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun comptage depuis le {day} : ce qui reste est calculé, pas vérifié.'**
+  String insightNotCounted(String day);
+
+  /// Button of a card.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir les conversions'**
+  String get insightSeeConversions;
+
+  /// Button of a card.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir les opérations'**
+  String get insightSeeEntries;
+
+  /// A switch.
+  ///
+  /// In fr, this message translates to:
+  /// **'Taux et conversions'**
+  String get insightsCurrencies;
+
+  /// Under a switch.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un prix qui n’a pas bougé et qui coûte plus ou moins à cause du taux, et ce que coûtent vos conversions.'**
+  String get insightsCurrenciesHelp;
+
+  /// A switch: what the figures of the app do without.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce qui manque'**
+  String get insightsMissing;
+
+  /// Under a switch.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les opérations sans catégorie, et les espèces qui n’ont pas été comptées depuis longtemps.'**
+  String get insightsMissingHelp;
+
+  /// Before one line for each currency.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{{count} conversion en {days} jours, frais compris :} other{{count} conversions en {days} jours, frais compris :}}'**
+  String insightConversions(int count, int days);
+
+  /// Some have no reference rate, or a fee without one.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{Coût pas encore connu pour {count} autre} other{Coût pas encore connu pour {count} autres}}'**
+  String insightConversionsUnknown(int count);
+
+  /// How many entries wait for a category.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{{count} opération n’a pas de catégorie : les limites par catégorie ne la comptent pas.} other{{count} opérations n’ont pas de catégorie : les limites par catégorie ne les comptent pas.}}'**
+  String insightNoCategorySaid(int count);
+
+  /// The user opened the list from a card, and gave a category to each.
+  ///
+  /// In fr, this message translates to:
+  /// **'Toutes vos opérations ont une catégorie.'**
+  String get insightNoCategoryNone;
+
+  /// After the day of a purchase, in place of its amount.
+  ///
+  /// In fr, this message translates to:
+  /// **'coût pas encore connu, faute de taux'**
+  String get reviewCostUnknown;
 }
 
 class _AppLocalizationsDelegate

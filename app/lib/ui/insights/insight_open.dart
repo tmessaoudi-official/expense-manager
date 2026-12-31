@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/budgets.dart';
 import 'package:expense_manager/ledger/insights.dart';
+import 'package:expense_manager/ui/accounts/count_screen.dart';
 import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/budget/budget_screen.dart';
 import 'package:expense_manager/ui/budget/limit_view.dart';
@@ -10,6 +11,7 @@ import 'package:expense_manager/ui/entry/entry_list.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/insights/insight_words.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
+import 'package:expense_manager/ui/rates/conversions_screen.dart';
 import 'package:expense_manager/ui/series/series_lists.dart';
 import 'package:expense_manager/ui/series/series_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -43,6 +45,21 @@ Widget pictureOf(BuildContext context, Insight insight) {
         Icons.event_repeat_outlined,
         color: Theme.of(context).colorScheme.primary,
       );
+    case RateInsight() || ConversionsInsight():
+      return Icon(
+        Icons.currency_exchange,
+        color: Theme.of(context).colorScheme.primary,
+      );
+    case UncategorisedInsight():
+      return Icon(
+        Icons.label_off_outlined,
+        color: Theme.of(context).colorScheme.primary,
+      );
+    case UncountedInsight():
+      return Icon(
+        Icons.payments_outlined,
+        color: Theme.of(context).colorScheme.primary,
+      );
   }
 }
 
@@ -57,10 +74,53 @@ void openInsight(BuildContext context, WidgetRef ref, Insight insight) =>
         ),
         OddInsight() => InsightEntriesScreen(insight),
         PriceInsight(:final of) ||
-        BackInsight(:final of) => SeriesScreen(of.id),
+        BackInsight(:final of) ||
+        RateInsight(:final of) => SeriesScreen(of.id),
         SubscriptionsInsight() => const SubscriptionsScreen(),
-      }),
+        ConversionsInsight() => ConversionsScreen(
+          header: (now) => now == null
+              ? context.texts.insightConversionsGone
+              : context.conversionsSaid(now.cost),
+        ),
+        UncategorisedInsight() => const UncategorisedScreen(),
+        UncountedInsight(:final account) => CountScreen(account.id!),
+      }, isForm: insight is UncountedInsight),
     );
+
+/// The entries that wait for a category, as many as are counted now.
+class UncategorisedScreen extends ConsumerWidget {
+  const new({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final texts = context.texts;
+    final count = ref.watch(uncategorisedProvider).value;
+    return Scaffold(
+      appBar: AppBar(
+        title: PageTitle(texts.noCategory),
+        actions: const [AmountsEye()],
+      ),
+      body: SafeArea(
+        child: EntryListView(
+          filter: const EntryFilter(isUncategorised: true),
+          showsTotals: false,
+          header: count == null
+              ? null
+              : Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                  child: Text(
+                    count == 0
+                        ? texts.insightNoCategoryNone
+                        : texts.insightNoCategorySaid(count),
+                    style: Theme.of(context).textTheme.bodyLarge,
+                  ),
+                ),
+          whenNoneFound: const SizedBox.shrink(),
+        ),
+      ),
+    );
+  }
+}
 
 /// The payments that [insight] rests on, under what it says.
 class InsightEntriesScreen extends ConsumerWidget {

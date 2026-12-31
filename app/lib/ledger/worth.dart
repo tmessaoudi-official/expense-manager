@@ -100,7 +100,7 @@ final Provider<AsyncValue<WeekReview?>> reviewProvider =
                 (
                   id: id,
                   day: one.payment.day,
-                  cost: one.cost,
+                  cost: one.cost ?? Money.zero(one.payment.amount.currency),
                   isAnswered: one.judged != null,
                 ),
             ], weekStart: weekStart))
@@ -125,13 +125,10 @@ bool isUseAsked(
 }) =>
     _isStillAsked(of, categories) &&
     !of.isAccountClosed &&
-    wasUsable(
+    didRun(
       month,
-      startedOn: usableSince(
-        of.series.terms,
-        month: month,
-        recordedOn: of.recordedOn,
-      ),
+      terms: of.series.terms,
+      recordedOn: of.recordedOn,
       endedOn: of.series.endedOn,
     );
 

@@ -125,6 +125,37 @@ void main() {
     expect(await readLedger(tester, store.ratings.watchJudged(id).first), (
       judgement: Judgement.worthIt,
     ));
+    // What it cost is not known any more: no amount is said of it.
+    expect(tells(_headset, 'taux'), findsNothing);
+    final kept = (await entries(
+      tester,
+      store,
+    )).whereType<Payment>().singleWhere((one) => one.payee == _headset);
+    await tester.runAsync(
+      () => store.entries.save([
+        Payment(
+          id: id,
+          accountId: kept.accountId,
+          day: kept.day,
+          amount: Money.zero(kept.amount.currency),
+          splits: [
+            Split(
+              amount: Money.zero(kept.amount.currency),
+              categoryId: kept.splits.single.categoryId,
+            ),
+          ],
+          payee: _headset,
+          foreign: ForeignAmount(
+            original: Money(-9000, Currency.of('CHF')),
+            status: FxStatus.unconverted,
+          ),
+        ),
+      ], testChange()),
+    );
+    await letLedgerWork(tester);
+    await tester.pumpAndSettle();
+    expect(tells(_headset, 'coût pas encore connu'), findsOneWidget);
+    expect(tells(_headset, '€'), findsNothing);
     // The purchase itself is one touch away.
     await tapAndSettle(tester, find.text(_headset));
     expect(find.byType(EntryScreen), findsOneWidget);

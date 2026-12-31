@@ -5547,7 +5547,7 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count times',
-      one: 'Once',
+      one: 'Just once',
       zero: 'Not once',
     );
     return '$_temp0';
@@ -5569,4 +5569,89 @@ class AppLocalizationsEn extends AppLocalizations {
   String insightsUnusedPausedUntil(String day) {
     return 'Subscriptions you do not use: quiet until $day';
   }
+
+  @override
+  String insightRate(String price, String day, String now, String before) {
+    return 'The price did not move: $price. On $day it cost $now instead of $before, because of the exchange rate.';
+  }
+
+  @override
+  String insightConversionsMore(String amount) {
+    return '$amount more than at the reference rate';
+  }
+
+  @override
+  String insightConversionsLess(String amount) {
+    return '$amount less than at the reference rate';
+  }
+
+  @override
+  String get insightConversionsGone =>
+      'There is nothing left to say of your conversions of the last days.';
+
+  @override
+  String insightNotCounted(String day) {
+    return 'Not counted since $day: what is left is worked out, not checked.';
+  }
+
+  @override
+  String get insightSeeConversions => 'See the conversions';
+
+  @override
+  String get insightSeeEntries => 'See the entries';
+
+  @override
+  String get insightsCurrencies => 'Rates and conversions';
+
+  @override
+  String get insightsCurrenciesHelp =>
+      'A price that did not move and costs more or less because of the rate, and what your conversions cost.';
+
+  @override
+  String get insightsMissing => 'What is missing';
+
+  @override
+  String get insightsMissingHelp =>
+      'Entries without a category, and cash that was not counted for long.';
+
+  @override
+  String insightConversions(int count, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count conversions in $days days, fees included:',
+      one: '$count conversion in $days days, fees included:',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String insightConversionsUnknown(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Cost not known yet for $count others',
+      one: 'Cost not known yet for $count other',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String insightNoCategorySaid(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count entries have no category: the limits of a category do not count them.',
+      one:
+          '$count entry has no category: the limits of a category do not count it.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get insightNoCategoryNone => 'All your entries have a category.';
+
+  @override
+  String get reviewCostUnknown => 'cost not known yet, for want of a rate';
 }

@@ -5,6 +5,7 @@ import 'package:expense_manager/l10n/app_localizations_fr.dart';
 import 'package:expense_manager/ledger/budgets.dart';
 import 'package:expense_manager/ledger/entry_form.dart';
 import 'package:expense_manager/ledger/insights.dart';
+import 'package:expense_manager/ui/accounts/count_screen.dart';
 import 'package:expense_manager/ui/budget/budget_screen.dart';
 import 'package:expense_manager/ui/entry/entry_list.dart';
 import 'package:expense_manager/ui/entry/entry_screen.dart';
@@ -820,6 +821,100 @@ void main() {
       memory.pointOut(.again, isOn: false),
     ]);
     expect(await store.settings.read(.insightsOff), 'limits,again');
+  });
+
+  group('what is missing', () {
+    /// The cards, from the first to the last.
+    Future<Store> missing(WidgetTester tester) =>
+        open(tester, ledger: fillMissing);
+
+    testWidgets('a rate is told when the price did not move, with its '
+        'dates', (tester) async {
+      await missing(tester);
+      expect(
+        said(tester, 'Serveur'),
+        contains(
+          r'Le prix n’a pas bougé : 10,00 $US. Le 5 déc., il a coûté 9,90 € '
+          'au lieu de 9,20 €, à cause du taux de change.',
+        ),
+      );
+      await tapAndSettle(tester, inCard('Serveur', 'Voir les dates'));
+      expect(find.text('Serveur'), findsWidgets);
+    });
+
+    testWidgets('conversions are added in each currency, those of the days '
+        'they are said of', (tester) async {
+      final store = await missing(tester);
+      const title = 'Coût des conversions';
+      expect(
+        said(tester, title),
+        allOf(
+          contains('2 conversions en 30 jours, frais compris'),
+          contains('3,52 € de plus qu’au taux de référence'),
+          contains('12,060 TND de plus qu’au taux de référence'),
+          contains('Coût pas encore connu pour 1 autre'),
+        ),
+      );
+      await tapAndSettle(tester, inCard(title, 'Voir les conversions'));
+      expect(says('3,52 € de plus'), findsOneWidget);
+      expect(find.textContaining('Dar Zarrouk'), findsOneWidget);
+      final taken = await newestAt(tester, store, 'Dar Zarrouk');
+      await tester.runAsync(
+        () => store.entries.delete(taken.id!, testChange()),
+      );
+      await letLedgerWork(tester);
+      expect(find.textContaining('Dar Zarrouk'), findsNothing);
+      expect(says('1 conversion en 30 jours'), findsOneWidget);
+      expect(says('3,00 € de plus'), findsOneWidget);
+    });
+
+    testWidgets('entries without a category are said again only once ten more '
+        'came', (tester) async {
+      final store = await missing(tester);
+      const title = 'Sans catégorie';
+      Future<void> more(int count) async {
+        await tester.runAsync(
+          () async => await store.entries.save([
+            for (var at = 0; at < count; at++)
+              Payment(
+                accountId: (await store.accounts.watch().first).first.id!,
+                day: testDay,
+                amount: Money(-700, Currency.of('EUR')),
+                splits: [Split(amount: Money(-700, Currency.of('EUR')))],
+              ),
+          ], testChange()),
+        );
+        await letLedgerWork(tester);
+      }
+
+      expect(said(tester, title), contains('n’ont pas de catégorie'));
+      await tapAndSettle(tester, inCard(title, 'Masquer'));
+      expect(find.text(title), findsNothing);
+      await more(9);
+      expect(find.text(title), findsNothing);
+      await more(1);
+      expect(find.text(title), findsOneWidget);
+      await tapAndSettle(tester, inCard(title, 'Voir les opérations'));
+      expect(says('n’ont pas de catégorie'), findsOneWidget);
+    });
+
+    testWidgets('cash that nobody counted for long leads to its count, and is '
+        'not said once that is done', (tester) async {
+      final store = await missing(tester);
+      expect(
+        said(tester, 'Tirelire'),
+        contains('Aucun comptage depuis le 3 oct.'),
+      );
+      expect(find.text('Espèces'), findsNothing);
+      await tapAndSettle(tester, inCard('Tirelire', 'Compter'));
+      expect(find.byType(CountScreen), findsOneWidget);
+      final purse = await tester.runAsync(
+        () async => (await store.accounts.watch().first).firstWhere(
+          (one) => one.name == 'Tirelire',
+        ),
+      );
+      expect(purse!.openingDay, Day(2026, 10, 3));
+    });
   });
 }
 
