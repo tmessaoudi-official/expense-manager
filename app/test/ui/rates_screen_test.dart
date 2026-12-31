@@ -230,7 +230,9 @@ void main() {
     );
     // The daily task asks too, see start/daily.dart.
     expect(
-      says('une fois par jour, même quand l’application est fermée'),
+      says(
+        'parfois plusieurs fois par jour, même quand l’application est fermée',
+      ),
       findsOneWidget,
     );
     expect(
