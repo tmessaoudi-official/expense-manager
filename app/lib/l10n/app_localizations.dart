@@ -1904,7 +1904,7 @@ abstract class AppLocalizations {
   /// Under it.
   ///
   /// In fr, this message translates to:
-  /// **'Quand : si vous utilisez au moins deux devises, parfois plusieurs fois par jour, même quand l’application est fermée, et quand une opération a besoin d’une devise ou d’un jour que le téléphone n’a pas.'**
+  /// **'Quand : si vous utilisez au moins deux devises, parfois plusieurs fois par jour, même quand l’application est fermée, et quand une opération, ou un achat que vous essayez, a besoin d’une devise ou d’un jour que le téléphone n’a pas.'**
   String get contactsWhen;
 
   /// Under it.
@@ -9575,16 +9575,34 @@ abstract class AppLocalizations {
   /// **'Rien à signaler pour l’instant.'**
   String get insightsQuiet;
 
-  /// Insights while the app is learning: what is missing, and how far it is.
+  /// Insights while the app is learning, after 'nothing to point out for now': what is missing, and how far it is.
   ///
   /// In fr, this message translates to:
-  /// **'Rien à signaler pour l’instant. L’application apprend vos dépenses habituelles : {weeks, plural, one{{weeks} semaine} other{{weeks} semaines}} sur {weeksNeeded}, {purchases, plural, one{{purchases} achat} other{{purchases} achats}} sur {purchasesNeeded}.'**
+  /// **'L’application apprend vos dépenses habituelles : {weeks, plural, one{{weeks} semaine} other{{weeks} semaines}} sur {weeksNeeded}, {purchases, plural, one{{purchases} achat} other{{purchases} achats}} sur {purchasesNeeded}.'**
   String insightsLearning(
     int weeks,
     int weeksNeeded,
     int purchases,
     int purchasesNeeded,
   );
+
+  /// The same with several currencies: the one that is known best.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’application apprend vos dépenses habituelles en {currency} : {weeks, plural, one{{weeks} semaine} other{{weeks} semaines}} sur {weeksNeeded}, {purchases, plural, one{{purchases} achat} other{{purchases} achats}} sur {purchasesNeeded}.'**
+  String insightsLearningIn(
+    String currency,
+    int weeks,
+    int weeksNeeded,
+    int purchases,
+    int purchasesNeeded,
+  );
+
+  /// Above the calendar.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir un jour'**
+  String get calendarTitle;
 }
 
 class _AppLocalizationsDelegate

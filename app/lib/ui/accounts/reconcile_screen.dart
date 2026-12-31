@@ -4,6 +4,7 @@ import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/to_check.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/amounts_scope.dart';
+import 'package:expense_manager/ui/calendar.dart';
 import 'package:expense_manager/ui/entry/entry_list.dart';
 import 'package:expense_manager/ui/entry/keypad.dart';
 import 'package:expense_manager/ui/form.dart';
@@ -50,16 +51,15 @@ class _ReconcileScreenState extends ConsumerState<ReconcileScreen>
   }
 
   Future<void> _pickDay(Day day, Day? last, Day today) async {
-    DateTime dateOf(Day day) => DateTime(day.year, day.month, day.day);
     // The clock may have been ahead when the last one was written.
     final first = last == null || last <= day ? last : day;
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: dateOf(day),
-      firstDate: first == null ? DateTime(1990) : dateOf(first),
-      lastDate: dateOf(today),
+    final picked = await pickDay(
+      context,
+      start: day,
+      first: first,
+      last: today,
     );
-    if (picked != null && mounted) touch(() => _day = dayOf(picked));
+    if (picked != null && mounted) touch(() => _day = picked);
   }
 
   /// Nobody knows it of an account whose first balance was never given.

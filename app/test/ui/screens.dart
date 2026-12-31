@@ -481,6 +481,7 @@ final List<ScreenUnderTest> _ledgerScreens = [
       await tester.pumpAndSettle();
     },
   ),
+  _filled('a day of the calendar', [Icons.add, Icons.event_outlined]),
   _filled('first day of the week', [
     _profile,
     Icons.calendar_view_week_outlined,

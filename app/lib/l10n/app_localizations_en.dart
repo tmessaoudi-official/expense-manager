@@ -1071,7 +1071,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get contactsWhen =>
-      'When: if you use two currencies or more, sometimes several times a day, even while the app is closed, and when a transaction needs a currency or a day the phone does not have.';
+      'When: if you use two currencies or more, sometimes several times a day, even while the app is closed, and when a transaction, or a purchase you try, needs a currency or a day the phone does not have.';
 
   @override
   String get contactsWho =>
@@ -6249,6 +6249,20 @@ class AppLocalizationsEn extends AppLocalizations {
     int purchases,
     int purchasesNeeded,
   ) {
-    return 'Nothing to point out yet. The app is learning your usual spending: $weeks of $weeksNeeded weeks, $purchases of $purchasesNeeded purchases.';
+    return 'The app is learning your usual spending: $weeks of $weeksNeeded weeks, $purchases of $purchasesNeeded purchases.';
   }
+
+  @override
+  String insightsLearningIn(
+    String currency,
+    int weeks,
+    int weeksNeeded,
+    int purchases,
+    int purchasesNeeded,
+  ) {
+    return 'The app is learning your usual spending in $currency: $weeks of $weeksNeeded weeks, $purchases of $purchasesNeeded purchases.';
+  }
+
+  @override
+  String get calendarTitle => 'Pick a day';
 }

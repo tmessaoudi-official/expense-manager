@@ -1,5 +1,6 @@
 import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/ui/calendar.dart';
 import 'package:expense_manager/ui/form.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,14 +25,12 @@ class PeriodChips extends ConsumerWidget {
     Day? now,
     ValueChanged<Day> onPicked,
   ) async {
-    final day = now ?? today;
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: DateTime(day.year, day.month, day.day),
-      firstDate: DateTime(1990),
-      lastDate: DateTime(today.year + 5, 12, 31),
+    final picked = await pickDay(
+      context,
+      start: now ?? today,
+      last: Day(today.year + 5, 12, 31),
     );
-    if (picked != null && context.mounted) onPicked(dayOf(picked));
+    if (picked != null && context.mounted) onPicked(picked);
   }
 
   @override

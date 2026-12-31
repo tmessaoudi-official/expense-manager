@@ -1489,7 +1489,7 @@
   "@contactsSends": {
     "description": "Under an address."
   },
-  "contactsWhen": "Quand : si vous utilisez au moins deux devises, parfois plusieurs fois par jour, même quand l’application est fermée, et quand une opération a besoin d’une devise ou d’un jour que le téléphone n’a pas.",
+  "contactsWhen": "Quand : si vous utilisez au moins deux devises, parfois plusieurs fois par jour, même quand l’application est fermée, et quand une opération, ou un achat que vous essayez, a besoin d’une devise ou d’un jour que le téléphone n’a pas.",
   "@contactsWhen": {
     "description": "Under it."
   },
@@ -9258,9 +9258,9 @@
   "@insightsQuiet": {
     "description": "Insights, when there is enough to know what is usual and nothing is odd."
   },
-  "insightsLearning": "Rien à signaler pour l’instant. L’application apprend vos dépenses habituelles\u00a0: {weeks, plural, one{{weeks} semaine} other{{weeks} semaines}} sur {weeksNeeded}, {purchases, plural, one{{purchases} achat} other{{purchases} achats}} sur {purchasesNeeded}.",
+  "insightsLearning": "L’application apprend vos dépenses habituelles\u00a0: {weeks, plural, one{{weeks} semaine} other{{weeks} semaines}} sur {weeksNeeded}, {purchases, plural, one{{purchases} achat} other{{purchases} achats}} sur {purchasesNeeded}.",
   "@insightsLearning": {
-    "description": "Insights while the app is learning: what is missing, and how far it is.",
+    "description": "Insights while the app is learning, after 'nothing to point out for now': what is missing, and how far it is.",
     "placeholders": {
       "weeks": {
         "type": "int",
@@ -9279,5 +9279,35 @@
         "example": "20"
       }
     }
+  },
+  "insightsLearningIn": "L’application apprend vos dépenses habituelles en {currency}\u00a0: {weeks, plural, one{{weeks} semaine} other{{weeks} semaines}} sur {weeksNeeded}, {purchases, plural, one{{purchases} achat} other{{purchases} achats}} sur {purchasesNeeded}.",
+  "@insightsLearningIn": {
+    "description": "The same with several currencies: the one that is known best.",
+    "placeholders": {
+      "currency": {
+        "type": "String",
+        "example": "EUR"
+      },
+      "weeks": {
+        "type": "int",
+        "example": "1"
+      },
+      "weeksNeeded": {
+        "type": "int",
+        "example": "4"
+      },
+      "purchases": {
+        "type": "int",
+        "example": "7"
+      },
+      "purchasesNeeded": {
+        "type": "int",
+        "example": "20"
+      }
+    }
+  },
+  "calendarTitle": "Choisir un jour",
+  "@calendarTitle": {
+    "description": "Above the calendar."
   }
 }

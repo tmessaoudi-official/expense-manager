@@ -6,6 +6,7 @@ import 'package:expense_manager/ledger/series.dart';
 import 'package:expense_manager/ledger/to_check.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/amounts_scope.dart';
+import 'package:expense_manager/ui/calendar.dart';
 import 'package:expense_manager/ui/entry/counted.dart';
 import 'package:expense_manager/ui/entry/entry_list.dart';
 import 'package:expense_manager/ui/entry/entry_screen.dart';
@@ -382,29 +383,6 @@ Future<Day?> askDay(
     ),
   );
   return picked;
-}
-
-/// A day of the calendar, or null.
-Future<Day?> pickDay(
-  BuildContext context, {
-  required Day start,
-  required Day first,
-  required Day last,
-}) async {
-  DateTime date(Day day) => DateTime(day.year, day.month, day.day);
-  final picked = await showDatePicker(
-    context: context,
-    initialDate: date(
-      start < first
-          ? first
-          : start > last
-          ? last
-          : start,
-    ),
-    firstDate: date(first),
-    lastDate: date(last),
-  );
-  return picked == null ? null : dayOf(picked);
 }
 
 /// What a sheet is about.

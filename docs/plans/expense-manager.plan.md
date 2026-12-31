@@ -467,6 +467,8 @@
 - [2026-12-31 09:19] ASSUMED (review): First day of the week: one setting, kept with the owner; it moves the weeks of the days ahead, of the usual week and of the suggestions. A weekly budget keeps its own day and only a new one starts on it — because moving the periods of a budget would rewrite its past ones. Alternatives: move the budgets too; no setting.
 - [2026-12-31 09:19] ASSUMED (review): Settings are grouped under nine titles in the order of 05-ux SCR-022 — because the page had grown to one list of fourteen lines. Alternatives: leave the list; pages in pages.
 - [2026-12-31 09:19] ASSUMED (review): Insights with nothing to show says how far the learning is (weeks of 4, purchases of 20), for the currency known best — because SET-003 asks a learning state to say what is missing. Alternatives: one line for each currency.
+- [2026-12-31 09:21] ASSUMED (review): Step 2 (month in review, goals) is not started ahead of the user — because DCN-005 rules that it comes after about a month of real data and the order agreed on 2026-12-30 08:49 puts the import screens, then the detection of recurring charges, first; a fresh reviewer said ASK. Alternatives: month in review now, as a page of its own or as a part of the month page.
+- [2026-12-31 09:43] ASSUMED (review): The text of a calendar stops growing at 1.3 — because its seven columns have no room for more: at 2.0 each day showed its first figure only, and a wrong day could be picked. The pencil on it types the date instead. Alternatives: open on the typed date with large text; a list of days.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.

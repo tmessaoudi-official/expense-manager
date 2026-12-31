@@ -116,6 +116,13 @@ class _CycleFormState extends ConsumerState<CycleForm> with SavingForm {
     });
   }
 
+  /// Going back to the kind that is saved finds its day again.
+  int _firstDayOf(_Kind kind) => kind == .of(_before)
+      ? _before.startDay
+      : kind == .week
+      ? ref.read(firstWeekdayProvider)
+      : 1;
+
   void _keepRunning() => _choose(
     .of(_running),
     startDay: _running.startDay,
@@ -262,12 +269,7 @@ class _CycleFormState extends ConsumerState<CycleForm> with SavingForm {
                             // The 25th is not a day of the week.
                             onSelected: (_) => kind == _kind
                                 ? null
-                                : _choose(
-                                    kind,
-                                    startDay: kind == .week
-                                        ? ref.read(firstWeekdayProvider)
-                                        : 1,
-                                  ),
+                                : _choose(kind, startDay: _firstDayOf(kind)),
                           ),
                       ],
                     ),
