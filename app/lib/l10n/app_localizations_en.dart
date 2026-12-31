@@ -6593,4 +6593,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get receiptAttachedBoth =>
       'Receipt attached. Both payments stay as they are.';
+
+  @override
+  String get receiptPhotoLost =>
+      'The photo of a receipt did not come back from the camera. If you had taken one, take it again.';
 }

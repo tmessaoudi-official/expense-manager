@@ -135,8 +135,9 @@ final class ReceiptReview {
   };
 
   /// Whether a printed name says which of [ways] it is. When both print the
-  /// same, it is of no use the next time.
-  static bool areNamed((PaidWay, PaidWay) ways) =>
+  /// same, or nobody knows, it is of no use the next time.
+  bool areNamed((PaidWay, PaidWay) ways) =>
+      !hand.areWaysUnsure &&
       paymentNameKey(ways.$1.way.label) != paymentNameKey(ways.$2.way.label);
 
   /// Whether lines can go to another category: those of an expense, in the

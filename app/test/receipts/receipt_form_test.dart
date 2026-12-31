@@ -257,7 +257,53 @@ void main() {
       final ways = review.waysOf(hand.form, _all())!;
       expect(ways.$1.account!.id, 'bank');
       expect(ways.$2.account!.id, 'meal');
-      expect(ReceiptReview.areNamed(ways), isFalse);
+      expect(review.areNamed(ways), isFalse);
+    });
+
+    group('of one amount', () {
+      final draft = _read([
+        ..._lines.take(6), 'CB 9,00', 'TITRES RESTAURANT 9,00', //
+      ]);
+      ReceiptAtHand paidBy(String account, Map<int, String> known) =>
+          _hand(draft, accounts: known).paidBy(
+            Payment(
+              id: 'there',
+              accountId: account,
+              day: Day(2026, 12, 21),
+              amount: _euros(-900),
+              splits: [Split(amount: _euros(-900))],
+            ),
+            _euros(900),
+          );
+      Map<String, String> names(ReceiptAtHand hand) {
+        final review = ReceiptReview.of(hand)
+            .copyWith(accounts: {0: 'bank', 1: 'meal', ...hand.accounts});
+        final ways = review.waysOf(hand.form, _all())!;
+        return review.namesFor(hand.pays!, ways);
+      }
+
+      test('keep the account that each name is known for', () {
+        final hand = paidBy('meal', const {0: 'bank', 1: 'meal'});
+        expect(hand.accounts, {0: 'bank', 1: 'meal'});
+        expect(names(hand), {'CB': 'bank', 'TITRES RESTAURANT': 'meal'});
+      });
+
+      test('are told apart by the one that is another account', () {
+        expect(paidBy('meal', const {0: 'bank'}).accounts, {
+          0: 'bank',
+          1: 'meal',
+        });
+        expect(paidBy('bank', const {1: 'meal'}).accounts, {
+          0: 'bank',
+          1: 'meal',
+        });
+      });
+
+      test('teach nothing when nobody can tell which is which', () {
+        final hand = paidBy('bank', const {});
+        expect(hand.accounts, {0: 'bank'});
+        expect(names(hand), isEmpty);
+      });
     });
 
     test('add what was missing to the payment that is there', () {

@@ -99,6 +99,7 @@ class ReceiptWays extends StatelessWidget {
     required this.ways,
     required this.accounts,
     required this.isFixed,
+    required this.areKept,
     required this.onChanged,
     required this.onOne,
     super.key,
@@ -109,6 +110,9 @@ class ReceiptWays extends StatelessWidget {
 
   /// The first one is that of an entry that is there already.
   final bool isFixed;
+
+  /// Their names are known the next time.
+  final bool areKept;
 
   /// By the order of the way to pay.
   final void Function(int order, String accountId) onChanged;
@@ -130,13 +134,12 @@ class ReceiptWays extends StatelessWidget {
             ReceiptNote(texts.receiptTwoWays),
             _way(context, first, second, isFixed: isFixed),
             _way(context, second, first),
-            if (ReceiptReview.areNamed(ways))
+            if (areKept)
               Text(
                 texts.receiptWaysKept,
                 style: Theme.of(context).textTheme.bodySmall,
               ),
-            if (!isFixed)
-              TextButton(onPressed: onOne, child: Text(texts.receiptOneWay)),
+            TextButton(onPressed: onOne, child: Text(texts.receiptOneWay)),
           ],
         ),
       ),

@@ -75,6 +75,12 @@ final class FakeReceipts
   /// The one that was taken before the app was closed.
   Uint8List? before;
 
+  /// It does not come back.
+  bool isLost = false;
+
+  /// Reading ends in an error.
+  bool isIll = false;
+
   bool hasCamera = true;
 
   /// The picture is on a server that cannot be reached.
@@ -98,31 +104,37 @@ final class FakeReceipts
     receiptPicturesProvider.overrideWithValue(this),
     receiptImagesProvider.overrideWithValue(this),
     receiptReaderProvider.overrideWithValue(this),
-    ledgerFolderProvider.overrideWithValue(Future.syncValue(folder)),
-    keyVaultProvider.overrideWithValue(_vault),
+    // Not the folder of the ledger: it would be opened for true, and the turn
+    // that openings take outlives the time of a test.
+    receiptPhotosProvider.overrideWith(
+      (ref) async => _photosOf(ref.watch(storeProvider)),
+    ),
   ];
 
-  /// A ledger that holds the purchase of [someReceipt], and its receipt.
-  Future<void> fillKept(Store store) async {
+  /// A ledger that holds the purchase of [someReceipt], and its receipt: the
+  /// photo alone when it could not be read.
+  Future<void> fillKept(Store store, {bool isRead = true}) async {
     await fillReceiptPaid(store);
     final paid = (await store.entries.watchLatest(limit: 99).first)
         .whereType<Payment>()
         .firstWhere((one) => one.payee == 'Chez Lea');
     final id = await _photosOf(store).begin(somePhoto);
-    await store.receipts.keepRead(
-      id,
-      lines: someReceipt,
-      draft: readReceipt(
-        someReceipt,
-        accountCurrency: Currency.of('EUR'),
-        country: 'FR',
-        payees: await store.payees.finder(),
-        today: testDay,
-      ),
-      source: .tesseract,
-      languages: 'fra',
-      change: testChange(),
-    );
+    if (isRead) {
+      await store.receipts.keepRead(
+        id,
+        lines: someReceipt,
+        draft: readReceipt(
+          someReceipt,
+          accountCurrency: Currency.of('EUR'),
+          country: 'FR',
+          payees: await store.payees.finder(),
+          today: testDay,
+        ),
+        source: .tesseract,
+        languages: 'fra',
+        change: testChange(),
+      );
+    }
     await store.receipts.attach(id, paid.id!, testChange(), keepsPhoto: true);
   }
 
@@ -149,7 +161,8 @@ final class FakeReceipts
       isAway ? throw const PhotoNotRead() : photo;
 
   @override
-  Future<Uint8List?> lost() async => before;
+  Future<Uint8List?> lost() async =>
+      isLost ? throw const PhotoNotRead() : before;
 
   @override
   Future<OpenedPhoto?> open(Uint8List photo) async => isPicture
@@ -185,6 +198,7 @@ final class FakeReceipts
   }) async {
     timesRead++;
     await holds?.future;
+    if (isIll) throw Exception('ill');
     return lines;
   }
 }

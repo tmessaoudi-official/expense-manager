@@ -18,7 +18,8 @@ abstract interface class ReceiptPictures {
 
   /// The one that was taken while the phone closed the app to make room for the
   /// camera. Asked for once, when the app starts. Throws [PhotoNotRead] when
-  /// one was asked for and none came: the phone may still be writing it.
+  /// one was asked for and none came: the phone may still be writing it. Throws
+  /// [PhotoGone] when it will not come.
   Future<Uint8List?> lost();
 }
 
@@ -31,6 +32,18 @@ final receiptPicturesProvider = Provider<ReceiptPictures>(
 final photoWaitingProvider = NotifierProvider<PhotoWaiting, Uint8List?>(
   PhotoWaiting.new,
 );
+
+/// Whether a photo that was asked for never came back, until it is told.
+final photoLostProvider = NotifierProvider<PhotoLost, bool>(PhotoLost.new);
+
+final class PhotoLost extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void say() => state = true;
+
+  void forget() => state = false;
+}
 
 base class PhotoWaiting extends Notifier<Uint8List?> {
   @override
@@ -47,18 +60,26 @@ base class PhotoWaiting extends Notifier<Uint8List?> {
       final photo = await ref.read(receiptPicturesProvider).lost();
       if (ref.mounted && round == _round && photo != null) state = photo;
     } on PhotoNotRead {
+      _sayLost(round);
       return false;
       // It could not be read: the user takes another one.
     } on Exception {
-      return true;
+      _sayLost(round);
     }
     return true;
+  }
+
+  void _sayLost(int round) {
+    if (ref.mounted && round == _round) {
+      ref.read(photoLostProvider.notifier).say();
+    }
   }
 
   /// All that the phone holds of the user goes, this too.
   void forget() {
     _round++;
     state = null;
+    ref.read(photoLostProvider.notifier).forget();
   }
 
   Uint8List? take() {
@@ -83,6 +104,14 @@ final class PhotoNotRead implements Exception {
 
   @override
   String toString() => 'PhotoNotRead';
+}
+
+/// The phone has no more of the photo that was asked for.
+final class PhotoGone implements Exception {
+  const new();
+
+  @override
+  String toString() => 'PhotoGone';
 }
 
 final class PhonePictures implements ReceiptPictures {
@@ -119,22 +148,27 @@ final class PhonePictures implements ReceiptPictures {
   Future<Uint8List?> lost() async {
     // An iPhone does not close the app for its camera.
     if (defaultTargetPlatform != TargetPlatform.android) return null;
-    final asked = await _asked();
-    final wasAsked = asked.existsSync();
+    // Those that are there now: the camera may be opened while this waits.
+    final asked = await _allAsked();
     try {
       for (var time = 0; ; time++) {
         final found = await _picker.retrieveLostData();
         if (found.file case final file?) return await _read(file);
-        if (found.exception != null || !wasAsked) return null;
+        if (asked.isEmpty) return null;
+        if (found.exception != null) throw const PhotoGone();
         // The phone writes it while the app starts.
         if (time == _times) throw const PhotoNotRead();
         await Future<void>.delayed(pause);
       }
-      // It could not be given back: the user takes another one.
     } on PlatformException {
-      return null;
+      if (asked.isEmpty) return null;
+      throw const PhotoGone();
+    } on FileSystemException {
+      throw const PhotoGone();
     } finally {
-      if (wasAsked) await _delete(asked);
+      for (final one in asked) {
+        await _delete(one);
+      }
     }
   }
 
@@ -155,10 +189,30 @@ final class PhonePictures implements ReceiptPictures {
     }
   }
 
-  /// An empty file, there while the user is at the camera or at their pictures.
-  /// It goes with the folder.
-  static Future<File> _asked() async =>
-      File('${(await getTemporaryDirectory()).path}/photo-asked');
+  static int _asks = 0;
+
+  /// How the path of each begins.
+  static Future<String> _mark() async =>
+      '${(await getTemporaryDirectory()).path}/photo-asked';
+
+  /// An empty file, there while the user is at the camera or at their pictures:
+  /// one for each time. It goes with the folder.
+  static Future<File> _asked() async => File(
+    '${await _mark()}-${DateTime.now().microsecondsSinceEpoch}-${_asks++}',
+  );
+
+  static Future<List<File>> _allAsked() async {
+    final mark = await _mark();
+    try {
+      return [
+        await for (final one in File(mark).parent.list())
+          if (one is File && one.path.startsWith(mark)) one,
+      ];
+      // No folder: nothing was asked for.
+    } on FileSystemException {
+      return const [];
+    }
+  }
 
   static Future<void> _delete(File file) async {
     try {

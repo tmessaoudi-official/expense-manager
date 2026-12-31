@@ -2,6 +2,7 @@ import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/receipts/receipt_desk.dart';
 import 'package:expense_manager/receipts/receipt_photos.dart';
+import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/form.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
@@ -98,6 +99,7 @@ class KeptReceiptScreen extends ConsumerWidget {
       appBar: AppBar(
         title: PageTitle(texts.receiptOne),
         actions: [
+          if (lines != null && lines.isNotEmpty) const AmountsEye(),
           if (kept != null)
             IconButton(
               tooltip: texts.receiptDetach,

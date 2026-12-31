@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:expense_manager/platform/receipt_pictures.dart';
@@ -109,6 +110,46 @@ void main() {
       giveFrom(3);
       expect(await pictures.lost(), isNull);
       expect(times, 1);
+    });
+
+    test('leaves alone what a camera that is open now asked for', () async {
+      await closeAtCamera();
+      times = 0;
+      final open = Completer<void>();
+      Future<Uint8List?>? taken;
+      phone.setMockMethodCallHandler(camera, (call) async {
+        if (call.method == 'retrieve') {
+          // The user is at the camera again while the first one is looked for.
+          if (++times == 3) taken = pictures.take();
+          return null;
+        }
+        await open.future;
+        return null;
+      });
+      await expectLater(pictures.lost(), throwsA(isA<PhotoNotRead>()));
+      expect([
+        for (final one in folder.listSync())
+          if (one.path != photo.path) one,
+      ], hasLength(1));
+      open.complete();
+      await taken;
+      expect(folder.listSync().map((one) => one.path), [photo.path]);
+    });
+
+    test('that cannot be read is said', () async {
+      await closeAtCamera();
+      giveFrom(1);
+      photo.deleteSync();
+      await expectLater(pictures.lost(), throwsA(isA<PhotoGone>()));
+    });
+
+    test('that the camera could not give is said', () async {
+      Object? ill() => {'type': 'image', 'errorCode': 'no_camera'};
+      phone.setMockMethodCallHandler(camera, (_) async => ill());
+      expect(await pictures.lost(), isNull);
+      await closeAtCamera();
+      phone.setMockMethodCallHandler(camera, (_) async => ill());
+      await expectLater(pictures.lost(), throwsA(isA<PhotoGone>()));
     });
 
     test('may never come: that is said once', () async {

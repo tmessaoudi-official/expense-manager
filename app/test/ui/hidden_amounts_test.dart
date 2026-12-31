@@ -110,6 +110,20 @@ const _typed = {
   'new entry, within a limit': '1 €',
   'new entry, over a limit': '10 €',
   'new entry, much more than usual': '300 €',
+  // What was read is compared to the paper that the user holds.
+  'receipt: where from': '0 €',
+  'receipt: read': '18 € | 5,00 € | 15,00 € | -2,00 €',
+  'receipt: read, some lines ticked': '18 € | 5,00 € | 15,00 € | -2,00 €',
+  'receipt: two ways to pay':
+      '18 € | « TITRES RESTAURANT » : 8,00 € | « CB » : 10,00 € '
+      '| Quel compte pour « TITRES RESTAURANT » (8,00 €) ?',
+  'receipt: two cards of one name, and no day':
+      '18 € | « CB » : 8,00 € | « CB » : 10,00 € '
+      '| Quel compte pour « CB » (8,00 €) ?',
+  'receipt: not read': '0 €',
+  'receipt: there already':
+      'Ce ticket de 18,00 € ressemble à un paiement déjà noté. Touchez-le pour '
+      'lui joindre le ticket.',
 };
 
 final class _Screen implements ScreenPrivacy {

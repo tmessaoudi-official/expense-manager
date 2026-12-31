@@ -490,6 +490,8 @@
 - [2026-12-31 17:12] ASSUMED (review): A receipt whose date was not found proposes today and says so until the user picks a day — because CAP-007 acceptance 2 asks for two taps and acceptance 3 forbids a silent guess. Alternatives: an empty day that must be filled
 - [2026-12-31 17:12] ASSUMED (review): When both card payments of one receipt are in the ledger, the user is asked and both stay as they are — because completing one would count the purchase twice (CAP-007 acceptance 6). Alternatives: joining the two in one split purchase
 - [2026-12-31 17:12] ASSUMED (review): A receipt photo that was kept with an entry stays when the receipt is moved to another entry, whatever the setting — because the user had kept it and nothing asked to delete it. Alternatives: follow the setting of that moment
+- [2026-12-31 18:09] AGREED: For whom an expense was paid: one optional name per expense, that only says who it was for (what a person owes stays with Lent and borrowed, with the same names). Stored on each part. Expenses only. Built right after the receipts APK, before the calendar. Alternatives: a switch 'they pay me back' now; tags; several names in equal shares; income too.
+- [2026-12-31 18:10] AGREED: One 'Répartir' for categories and people: each part has its amount, its category and an optional name, so two parts may have the same category; from the first version. Without a division, one name for the whole expense. Alternatives: two separate divisions; one name first, dividing later.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.

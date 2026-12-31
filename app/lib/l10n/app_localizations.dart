@@ -10125,6 +10125,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Ticket joint. Les deux paiements restent tels quels.'**
   String get receiptAttachedBoth;
+
+  /// Said once, when the app starts again after the phone closed it while the user was at the camera, and no photo came back. The user may have left the camera without one.
+  ///
+  /// In fr, this message translates to:
+  /// **'La photo d’un ticket n’est pas revenue de l’appareil photo. Si vous en aviez pris une, reprenez-la.'**
+  String get receiptPhotoLost;
 }
 
 class _AppLocalizationsDelegate
