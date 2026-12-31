@@ -19,10 +19,12 @@ class ContactsScreen extends StatelessWidget {
           Text(texts.contactsIntro),
           for (final host in AppHost.values) ...[
             const SizedBox(height: 24),
-            Text(
-              host.address,
+            Directionality(
               textDirection: TextDirection.ltr,
-              style: Theme.of(context).textTheme.titleMedium,
+              child: WholeWords(
+                host.address,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
             ),
             for (final line in switch (host) {
               AppHost.rates => [
