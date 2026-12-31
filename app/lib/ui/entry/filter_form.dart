@@ -61,7 +61,7 @@ List<({String words, EntryFilter without})> filterWords(
       (
         words: [
           for (final held in accounts)
-            if (held.account.id == id) held.account.name,
+            if (held.account.id == id) held.account.title,
         ].join(),
         without: filter.copyWith(accountId: () => null),
       ),
@@ -185,7 +185,7 @@ class _FilterFormState extends ConsumerState<FilterForm> {
           _amountField(texts.amountMost, _most),
           FormTitle(texts.filterAccount),
           _choices(
-            {for (final held in accounts) held.account.id!: held.account.name},
+            {for (final held in accounts) held.account.id!: held.account.title},
             _filter.accountId,
             (id) => _filter.copyWith(accountId: () => id),
           ),

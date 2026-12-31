@@ -60,7 +60,7 @@ final class Exports {
     final named = {
       for (final one in accounts)
         one.id!: (
-          name: one.name,
+          name: one.title,
           currency: one.currency,
           opening: one.isOpeningKnown ? one.opening : null,
           openingDay: one.openingDay,

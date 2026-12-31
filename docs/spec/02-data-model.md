@@ -190,6 +190,7 @@ newer version of the app; the user can add their own.* Source: research 07 §6.
 | `opening_date` | TEXT | no | |
 | `is_on_budget` | INTEGER | no | 1 = counts in its pocket's safe-to-spend |
 | `institution_name` | TEXT | yes | |
+| `owner_name` | TEXT | yes | Whom it belongs to, as the user names them. Null for their own. A label: no figure changes with it |
 | `capture_sender_key` | TEXT | yes | Links the account to `CaptureTemplate.sender_key` |
 | `icon` | TEXT | yes | The name of a picture of the app |
 | `colour` | TEXT | yes | The name of a colour of the app, e.g. `teal`, drawn for the light and the dark theme |

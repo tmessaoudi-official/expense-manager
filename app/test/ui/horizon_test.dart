@@ -173,6 +173,24 @@ void main() {
     expect(find.byType(BottomSheet), findsOneWidget);
   });
 
+  testWidgets('a day that the clock left outside is let go', (tester) async {
+    var now = testNow;
+    await showApp(tester, phone: tall, ledger: fillAhead, clock: () => now);
+    await tapAndSettle(tester, glance);
+    final line = tester.getRect(chart);
+    await tester.tapAt(Offset(line.right - 1, line.center.dy));
+    await tester.pumpAndSettle();
+    expect(find.text('Voir tous les jours'), findsOneWidget);
+    expect(find.text('5 févr. 2027'), findsWidgets);
+    now = now.subtract(const Duration(days: 1));
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await letLedgerWork(tester);
+    expect(tester.takeException(), isNull);
+    expect(find.text('Voir tous les jours'), findsNothing);
+  });
+
   testWidgets('a finger that scrolls past the chart chooses no day', (
     tester,
   ) async {

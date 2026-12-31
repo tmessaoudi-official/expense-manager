@@ -120,7 +120,7 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
               for (final line in [
                 [
                   context.kindName(of.facts.kind),
-                  ?account?.name,
+                  ?account?.title,
                   if (of.facts.isAutopay) texts.seriesAutopayShort,
                 ].join(' · '),
                 if (of.isReminded && next != null)

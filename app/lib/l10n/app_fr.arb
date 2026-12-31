@@ -6540,5 +6540,13 @@
   "affordLater": "Jour suivant",
   "@affordLater": {
     "description": "Button that reads the day after on the chart of a purchase that is tried."
+  },
+  "accountOwner": "Titulaire",
+  "@accountOwner": {
+    "description": "Label of the field for whom an account belongs to."
+  },
+  "accountOwnerMe": "Moi",
+  "@accountOwnerMe": {
+    "description": "Shown in the empty field, and on the button that empties it: the account is the user's own."
   }
 }

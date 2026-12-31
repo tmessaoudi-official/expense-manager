@@ -171,7 +171,7 @@ final class CountRepository {
       if (isRight) continue;
       return ExplainedCount._(
         accountId: accountId,
-        accountName: account!.name,
+        accountName: account!.title,
         day: count.countedOn,
         gap: booked.amount,
         left: rest,

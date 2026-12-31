@@ -1164,5 +1164,7 @@
   "affordPlanHelp": "It will be counted in the days ahead",
   "yearLateDates": "{count, plural, one{{count} date that has passed} other{{count} dates that have passed}}",
   "affordEarlier": "Day before",
-  "affordLater": "Day after"
+  "affordLater": "Day after",
+  "accountOwner": "Belongs to",
+  "accountOwnerMe": "Me"
 }

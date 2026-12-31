@@ -164,6 +164,22 @@ Future<void> fillUnnamed(Store store) async {
   ], testChange());
 }
 
+/// The same life, with the account that someone else has at the same bank.
+Future<void> fillOwned(Store store) async {
+  await fillLedger(store);
+  await store.accounts.save(
+    Account(
+      name: 'Compte courant',
+      owner: 'Femme',
+      type: AccountType.current,
+      country: 'FR',
+      opening: Money(90000, Currency.of('EUR')),
+      openingDay: Day(2026, 12, 1),
+    ),
+    testChange(),
+  );
+}
+
 /// The same life with a purse nobody opened: 10,00 € were paid from it, and
 /// something in francs that has no rate.
 Future<void> fillPurse(Store store) async {

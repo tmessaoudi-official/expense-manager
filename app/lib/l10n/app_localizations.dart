@@ -7114,6 +7114,18 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Jour suivant'**
   String get affordLater;
+
+  /// Label of the field for whom an account belongs to.
+  ///
+  /// In fr, this message translates to:
+  /// **'Titulaire'**
+  String get accountOwner;
+
+  /// Shown in the empty field, and on the button that empties it: the account is the user's own.
+  ///
+  /// In fr, this message translates to:
+  /// **'Moi'**
+  String get accountOwnerMe;
 }
 
 class _AppLocalizationsDelegate

@@ -110,7 +110,8 @@ later are at feature level: a title, a phase and a short description.
 - **Phase:** MVP-1
 - **Data:** `Account`, `PocketSetting`
 - **Android:** Create, edit, reorder and archive accounts of type cash, current, savings, card, wallet or loan,
-  each with one currency, a country, an opening balance and an on-budget switch.
+  each with one currency, a country, an opening balance and an on-budget switch. An account can say whom it belongs
+  to.
 - **iOS:** Same
 - **Acceptance:**
   1. The currency of an account cannot be changed once it has a transaction, the balance of a statement or a count
@@ -118,7 +119,10 @@ later are at feature level: a title, a phase and a short description.
   2. Creating the first account in a new currency creates that currency's pocket.
   3. An archived account disappears from pickers and pockets and keeps its history.
   4. Balances follow `ENG-001`, checked with its test vectors.
-- **Source:** research 04 §2.1, 07 §3
+  5. The owner is a name the user types; without one the account is their own. It is shown beside the name wherever the
+     account is named, exports included, so that one bank can hold an account of each of the family. The names already
+     given are offered. No total, budget or figure depends on it.
+- **Source:** research 04 §2.1, 07 §3; ruling of 2026-12-30
 
 ### LED-002 — Transactions
 - **Phase:** MVP-1

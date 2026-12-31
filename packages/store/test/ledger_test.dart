@@ -847,6 +847,29 @@ void main() {
     expect(await store.tags.watchNames().first, ['Été']);
   });
 
+  test('whose account it is changes its title and no figure', () async {
+    final id = await account('Banque', opening: 500);
+    await save(spend(id, -120));
+    final [before] = await store.accounts.balancesOn(march(9));
+    expect((before.account.owner, before.account.title), (null, 'Banque'));
+    Account of(String? owner) => Account(
+      id: id,
+      name: 'Banque',
+      owner: owner,
+      type: AccountType.current,
+      country: 'FR',
+      opening: Money(500, eur),
+      openingDay: march(1),
+    );
+    await store.accounts.save(of('Prudence'), changeAt(2));
+    final [after] = await store.accounts.balancesOn(march(9));
+    expect(after.account.title, 'Banque · Prudence');
+    expect(after.balance, before.balance);
+    expect(after.account.isOnBudget, isTrue);
+    await store.accounts.save(of(null), changeAt(3));
+    expect((await store.accounts.read(id))!.owner, isNull);
+  });
+
   test('nothing is saved before the first run', () async {
     final empty = StoreDatabase(NativeDatabase.memory());
     addTearDown(empty.close);

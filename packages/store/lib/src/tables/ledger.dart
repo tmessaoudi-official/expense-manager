@@ -59,6 +59,9 @@ class AccountTable extends SyncedTable {
   BoolColumn get isZakatCounted =>
       boolean().withDefault(const Constant(false))();
   TextColumn get institutionName => text().nullable()();
+
+  /// Whom it belongs to, as the user names them. Null for their own.
+  TextColumn get ownerName => text().nullable()();
   TextColumn get captureSenderKey => text().nullable()();
   TextColumn get icon => text().nullable()();
   TextColumn get colour => text().nullable()();

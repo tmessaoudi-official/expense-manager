@@ -29,6 +29,7 @@ class AccountForm extends ConsumerStatefulWidget {
 
 class _AccountFormState extends ConsumerState<AccountForm> with SavingForm {
   late final _name = TextEditingController(text: widget.account?.name);
+  late final _owner = TextEditingController(text: widget.account?.owner);
   late AccountType _type = widget.account?.type ?? AccountType.current;
   Currency? _currency;
   late Place? _place = switch (widget.account) {
@@ -67,6 +68,7 @@ class _AccountFormState extends ConsumerState<AccountForm> with SavingForm {
   @override
   void dispose() {
     _name.dispose();
+    _owner.dispose();
     super.dispose();
   }
 
@@ -115,6 +117,15 @@ class _AccountFormState extends ConsumerState<AccountForm> with SavingForm {
   /// Only an account in Tunisia is asked about, and only there it matters.
   bool get _isAsked => _where == Place.tunisia;
 
+  /// Null when it is the user's own, also when they wrote that in words.
+  String? get _ownerName {
+    final typed = _owner.text.trim();
+    return typed.isEmpty ||
+            foldName(typed) == foldName(context.texts.accountOwnerMe)
+        ? null
+        : typed;
+  }
+
   Future<String> _write() {
     final before = widget.account;
     final opening = _opening.money(_money);
@@ -131,6 +142,7 @@ class _AccountFormState extends ConsumerState<AccountForm> with SavingForm {
         convertibility: _isAsked ? _convertibility : Convertibility.unknown,
         isOnBudget: _isOnBudget,
         institution: before?.institution,
+        owner: _ownerName,
       ),
       locale: context.moneyLocale,
     );
@@ -165,6 +177,11 @@ class _AccountFormState extends ConsumerState<AccountForm> with SavingForm {
     final theme = Theme.of(context);
     final account = widget.account;
     final opening = _opening.money(_money);
+    final owners = <String>{
+      for (final held
+          in ref.watch(accountsProvider).value ?? <AccountBalance>[])
+        ?held.account.owner,
+    };
     return guarded(
       Scaffold(
         appBar: AppBar(
@@ -190,6 +207,32 @@ class _AccountFormState extends ConsumerState<AccountForm> with SavingForm {
                       ),
                       onChanged: (_) => touch(() {}),
                     ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: _owner,
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: InputDecoration(
+                        labelText: texts.accountOwner,
+                        hintText: texts.accountOwnerMe,
+                        floatingLabelBehavior: FloatingLabelBehavior.always,
+                      ),
+                      onChanged: (_) => touch(() {}),
+                    ),
+                    if (owners.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Chips(
+                        children: [
+                          for (final owner in [null, ...owners])
+                            ChoiceChip(
+                              showCheckmark: false,
+                              label: ChipText(owner ?? texts.accountOwnerMe),
+                              selected: owner == _ownerName,
+                              onSelected: (_) =>
+                                  touch(() => _owner.text = owner ?? ''),
+                            ),
+                        ],
+                      ),
+                    ],
                     FormTitle(texts.accountType),
                     Wrap(
                       spacing: 8,

@@ -258,7 +258,7 @@ class AccountTile extends ConsumerWidget {
         icon: accountIcon(account.type),
         colour: LookColour.blue,
       ),
-      title: account.name,
+      title: account.title,
       subtitle: [
         if (!account.isOpeningKnown)
           texts.accountOpeningNotSet
@@ -305,7 +305,7 @@ class AccountScreen extends ConsumerWidget {
     if (held == null) return Scaffold(appBar: AppBar());
     return Scaffold(
       appBar: AppBar(
-        title: PageTitle(held.account.name),
+        title: PageTitle(held.account.title),
         actions: [
           const AmountsEye(),
           IconButton(

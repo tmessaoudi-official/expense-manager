@@ -12,7 +12,7 @@ extension SeriesWords on BuildContext {
       of.facts.name ??
       of.payee ??
       switch (accountOf(accounts, of.terms.toAccountId)) {
-        final to? => texts.toAccount(to.name),
+        final to? => texts.toAccount(to.title),
         null => kindName(of.facts.kind),
       };
 
