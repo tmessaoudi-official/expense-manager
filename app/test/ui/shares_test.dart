@@ -330,6 +330,45 @@ void main() {
       });
     }
 
+    testWidgets('waits to be seen too on a card without limits any more', (
+      tester,
+    ) async {
+      final store = await showApp(
+        tester,
+        phone: _tall,
+        ledger: (store) async {
+          await fillCovered(store);
+          final card = (await store.accounts.watch().first).firstWhere(
+            (one) => one.name == 'Carte resto',
+          );
+          await store.accounts.save(
+            Account(
+              id: card.id,
+              name: card.name,
+              type: card.type,
+              country: card.country,
+              opening: card.opening,
+              openingDay: card.openingDay,
+            ),
+            testChange(),
+          );
+        },
+      );
+      await tapAndSettle(tester, find.byIcon(Icons.receipt_long_outlined));
+      await tapAndSettle(tester, find.text('Chez Zoubida'));
+      await tapAndSettle(tester, find.byIcon(Icons.backspace_outlined));
+      // 3,00 €: less than what the other account paid.
+      expect(find.byType(SharesView), findsNothing);
+      await tester.tap(
+        find.descendant(of: find.byType(Keypad), matching: find.text('9')),
+      );
+      // Before any frame.
+      await save(tester);
+      expect(shares(tester), contains('Compte courant : 22,00 €'));
+      final paid = await zoubida(tester, store);
+      expect((paid.amount.minor, paid.cover?.amount.minor), (-3200, 2200));
+    });
+
     testWidgets('is shared again when its amount changes', (tester) async {
       final store = await showApp(tester, ledger: fillCovered, phone: _tall);
       await tapAndSettle(tester, find.byIcon(Icons.receipt_long_outlined));

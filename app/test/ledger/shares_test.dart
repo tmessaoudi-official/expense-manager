@@ -134,6 +134,22 @@ void main() {
     );
   });
 
+  test('what was shared by hand goes with the limits, unless it is saved', () {
+    final plain = {...accounts, 'card': account('card')};
+    Shares? of(EntryForm form) =>
+        sharesOf(form, accounts: plain, limits: null, day: day);
+    final form = EntryForm(
+      kind: EntryKind.expense,
+      amount: typed(3200),
+      accountId: 'card',
+    ).copyWith(cover: () => (accountId: 'bank', amount: typed(1200)));
+    expect(of(form), isNull);
+    final saved = EntryForm.of(
+      paid(cover: (accountId: 'bank', amount: Money(700, eur))),
+    ).copyWith(cover: () => (accountId: 'bank', amount: typed(1200)));
+    expect(of(saved)?.rest.minor, 1200);
+  });
+
   test('what was shared by hand is kept in a draft, not on another day', () {
     final form = EntryForm(
       kind: EntryKind.expense,

@@ -96,6 +96,17 @@ void main() {
     expect((await saved(tester, store, 'Carte resto')).isOnBudget, isTrue);
   });
 
+  testWidgets('new, turned off and on, one the user counts still does', (
+    tester,
+  ) async {
+    await openForm(tester, 'Compte courant');
+    await tapAndSettle(tester, tile('Ce compte a des limites'));
+    await tapAndSettle(tester, tile('Compter dans ce que je peux dépenser'));
+    await tapAndSettle(tester, tile('Ce compte a des limites'));
+    await tapAndSettle(tester, tile('Ce compte a des limites'));
+    expect(isOn(tester, 'Compter dans ce que je peux dépenser'), isTrue);
+  });
+
   testWidgets('another change keeps them, and each one can be changed', (
     tester,
   ) async {

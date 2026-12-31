@@ -56,6 +56,9 @@ class _AccountFormState extends ConsumerState<AccountForm> with SavingForm {
 
   /// Whether it counted in what can be spent before it had limits.
   bool _wasOnBudget = true;
+
+  /// The user said themselves whether it counts.
+  bool _isCountChosen = false;
   late Convertibility _convertibility =
       widget.account?.convertibility ?? Convertibility.unknown;
   late bool _showsMore = widget.account != null;
@@ -179,7 +182,7 @@ class _AccountFormState extends ConsumerState<AccountForm> with SavingForm {
   /// until the user says otherwise.
   void _limit(LimitsTyped limits) => touch(() {
     // One that has some already was put apart, or not, by the user.
-    if (widget.account?.limits == null) {
+    if (widget.account?.limits == null && !_isCountChosen) {
       if (limits.isOn && !_limits.isOn) {
         _wasOnBudget = _isOnBudget;
         _isOnBudget = false;
@@ -362,7 +365,10 @@ class _AccountFormState extends ConsumerState<AccountForm> with SavingForm {
                         title: Text(texts.accountOnBudget),
                         subtitle: Text(texts.accountOnBudgetHelp),
                         value: _isOnBudget,
-                        onChanged: (value) => touch(() => _isOnBudget = value),
+                        onChanged: (value) => touch(() {
+                          _isOnBudget = value;
+                          _isCountChosen = true;
+                        }),
                       ),
                       FormTitle(texts.accountCountry),
                       Wrap(
