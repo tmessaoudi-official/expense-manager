@@ -22,6 +22,7 @@ import 'package:expense_manager/ui/erase_everything.dart';
 import 'package:expense_manager/ui/form.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/health_screen.dart';
+import 'package:expense_manager/ui/hijri_screen.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/lock/lock_settings.dart';
 import 'package:expense_manager/ui/rates/contacts_screen.dart';
@@ -138,6 +139,7 @@ class SettingsScreen extends ConsumerWidget {
               texts.remindersTitle,
               const RemindersScreen(),
             ),
+            (Icons.dark_mode_outlined, texts.hijriTitle, const HijriScreen()),
             (Icons.public, texts.contactsTitle, const ContactsScreen()),
             (
               Icons.fact_check_outlined,

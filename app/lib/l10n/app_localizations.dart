@@ -8704,6 +8704,168 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'{count, plural, =0{Aucune fois} one{{count} fois} other{{count} fois}}'**
   String useTimes(int count);
+
+  /// The title of a page, and its line in the settings.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dates hégiriennes'**
+  String get hijriTitle;
+
+  /// A switch.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les montrer à côté des dates'**
+  String get hijriShow;
+
+  /// Under the switch.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les dates hégiriennes sont calculées. La lune ou une autorité peuvent dire un autre jour : vous pouvez alors déplacer le début d’un mois.'**
+  String get hijriNote;
+
+  /// The title of the list of months.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le premier jour de chaque mois'**
+  String get hijriMonths;
+
+  /// Beside the month that runs.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mois en cours'**
+  String get hijriNow;
+
+  /// A date: 12 rajab 1448.
+  ///
+  /// In fr, this message translates to:
+  /// **'{day} {month} {year}'**
+  String hijriDate(String day, String month, String year);
+
+  /// A month of a year.
+  ///
+  /// In fr, this message translates to:
+  /// **'{month} {year}'**
+  String hijriMonthOf(String month, String year);
+
+  /// A button above the list.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mois plus anciens'**
+  String get hijriEarlier;
+
+  /// A button under the list.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mois suivants'**
+  String get hijriLater;
+
+  /// How far a month is from its calculated start.
+  ///
+  /// In fr, this message translates to:
+  /// **'{days, plural, one{{days} jour plus tôt} other{{days} jours plus tôt}}'**
+  String hijriSooner(int days);
+
+  /// The same.
+  ///
+  /// In fr, this message translates to:
+  /// **'{days, plural, one{{days} jour plus tard} other{{days} jours plus tard}}'**
+  String hijriAfter(int days);
+
+  /// Under a month.
+  ///
+  /// In fr, this message translates to:
+  /// **'{shift}, déplacé par vous'**
+  String hijriMoved(String shift);
+
+  /// Under a month.
+  ///
+  /// In fr, this message translates to:
+  /// **'{shift}, à cause d’un mois voisin que vous avez déplacé'**
+  String hijriFollows(String shift);
+
+  /// A choice in the list of starts.
+  ///
+  /// In fr, this message translates to:
+  /// **'Laissé au calcul'**
+  String get hijriLeft;
+
+  /// Under a choice that cannot be taken.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible : avec les mois que vous avez déplacés, l’un d’eux n’aurait pas 29 ou 30 jours'**
+  String get hijriNoRoom;
+
+  /// A month.
+  ///
+  /// In fr, this message translates to:
+  /// **'mouharram'**
+  String get hijri1;
+
+  /// A month.
+  ///
+  /// In fr, this message translates to:
+  /// **'safar'**
+  String get hijri2;
+
+  /// A month.
+  ///
+  /// In fr, this message translates to:
+  /// **'rabia al awal'**
+  String get hijri3;
+
+  /// A month.
+  ///
+  /// In fr, this message translates to:
+  /// **'rabia ath-thani'**
+  String get hijri4;
+
+  /// A month.
+  ///
+  /// In fr, this message translates to:
+  /// **'joumada al oula'**
+  String get hijri5;
+
+  /// A month.
+  ///
+  /// In fr, this message translates to:
+  /// **'joumada ath-thania'**
+  String get hijri6;
+
+  /// A month.
+  ///
+  /// In fr, this message translates to:
+  /// **'rajab'**
+  String get hijri7;
+
+  /// A month.
+  ///
+  /// In fr, this message translates to:
+  /// **'chaabane'**
+  String get hijri8;
+
+  /// A month.
+  ///
+  /// In fr, this message translates to:
+  /// **'ramadan'**
+  String get hijri9;
+
+  /// A month.
+  ///
+  /// In fr, this message translates to:
+  /// **'chawwal'**
+  String get hijri10;
+
+  /// A month.
+  ///
+  /// In fr, this message translates to:
+  /// **'dhou al qi’da'**
+  String get hijri11;
+
+  /// A month.
+  ///
+  /// In fr, this message translates to:
+  /// **'dhou al-hijja'**
+  String get hijri12;
 }
 
 class _AppLocalizationsDelegate

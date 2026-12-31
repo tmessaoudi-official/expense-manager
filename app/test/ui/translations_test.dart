@@ -56,6 +56,8 @@ void main() {
       'exportExcel',
       'exportCsv',
       'exportJson',
+      'hijriDate',
+      'hijriMonthOf',
     };
     expect({
       for (final key in french.keys)

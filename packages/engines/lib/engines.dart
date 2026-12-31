@@ -78,5 +78,6 @@ export 'src/series/recurrence.dart';
 export 'src/series/series.dart';
 export 'src/series/to_check.dart';
 export 'src/time/day.dart';
+export 'src/time/hijri.dart';
 export 'src/time/holidays.dart';
 export 'src/time/month.dart';

@@ -433,6 +433,8 @@
 - [2026-12-31 02:36] ASSUMED (review): The texts that said 'better than the reference' and 'overspent' now say a difference and a limit, and days and counts are filled in by the engines - because the guards of GRD-001, GRD-003 and GRD-013 refuse the old ones. Alternatives: exempt them.
 - [2026-12-31 02:36] ASSUMED (review): WPK-034 and the three new insight cards are sent in one APK - because one review and one check read them together. Alternatives: two APKs.
 - [2026-12-31 02:36] ASSUMED (review): After 'entries without a category' is put away, it comes back at ten more than were counted then, even if all were sorted in between - because this is what INS-011 says; the reviewer proposes to forget it once the count falls under 11, told to the user. Alternatives: that proposal.
+- [2026-12-31 02:55] ASSUMED (review): WPK-035: one page in the settings lists the months from the one before to twelve after, and any other on demand; a month moved to where the calculation puts it is no longer moved; a start that would make a month shorter than 29 days or longer than 30 is shown and cannot be taken - because ENG-031 rule 2 allows no other. Alternatives: a date picker, which lets an impossible day be chosen.
+- [2026-12-31 02:55] ASSUMED (review): WPK-035: no month name is a judgement: the French and English names are those of the public locale data, and the date is worked out from the civil day, not from sunset - because ENG-031 rule 4 says so and the page says that an authority may say another day. Alternatives: names as said in Tunisia (one line each in the texts).
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -551,6 +553,7 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 | 52 | WPK-028 Amounts that are to be checked | L | done | 1d04efe | packages/store/**, app/lib/ui/series/** |
 | 53 | WPK-027 The rule of last days | L | done | d9ec496 | packages/engines/lib/src/ledger/expiry_rule.dart, packages/store/lib/src/repositories/expiry_repository.dart, app/lib/ui/accounts/** |
 | 54 | WPK-034 Worth-it | L | doing | - | packages/engines/lib/src/coach/worth.dart, packages/store/lib/src/repositories/rating_repository.dart, app/lib/ledger/worth.dart, app/lib/ui/insights/review_screen.dart |
+| 55 | WPK-035 Hijri dates | M | doing | - | packages/engines/lib/src/time/hijri.dart, app/lib/ledger/hijri.dart, app/lib/ui/hijri.dart, app/lib/ui/hijri_screen.dart |
 <!-- /progress-block -->
 
 Rows 15 to 21 are built and their acceptance tests pass on the build server. Rows 22 to 28 are built in part: what

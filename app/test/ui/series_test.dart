@@ -74,7 +74,10 @@ void main() {
       expect(says('À payer : 85,00 € + 45,000 TND'), findsOneWidget);
       expect(says('À recevoir : 2 314,00 €'), findsOneWidget);
       expect(says('Non payé · Samedi 12 décembre'), findsOneWidget);
-      expect(says('Mercredi 23 décembre · montant variable'), findsOneWidget);
+      expect(
+        says('Mercredi 23 décembre · 13 rajab 1448 · montant variable'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('goes to three months when the user asks', (tester) async {

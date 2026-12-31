@@ -1201,6 +1201,18 @@ final List<ScreenUnderTest> screens = [
         await store.settings.write(.amountsHidden, 'yes', now: testNow);
       },
     ),
+  _filled('hijri dates', [_profile, Icons.dark_mode_outlined]),
+  _filled('hijri dates, a month moved', [
+    _profile,
+    Icons.dark_mode_outlined,
+    (named: ['Ramadan 1448', 'Ramadan 1448']),
+    (named: ['Dimanche 7 février 2027', 'Sunday, February 7, 2027']),
+  ]),
+  _filled('hijri dates, the start of a month', [
+    _profile,
+    Icons.dark_mode_outlined,
+    (named: ['Ramadan 1448', 'Ramadan 1448']),
+  ]),
   _filled('settings, amounts to hide', [
     _profile,
     (named: ['Masquer les montants', 'Hide the amounts']),
