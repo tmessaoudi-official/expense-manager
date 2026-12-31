@@ -4981,13 +4981,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accountOnlyAtHint => 'For instance, Amazon';
 
   @override
-  String get accountLimitsHelp =>
-      'A maximum per day, days it does not work, or the only place to use it.';
-
-  @override
-  String get gapLimits => 'Give a maximum, a day or a place';
-
-  @override
   String get accountBalanceUntil => 'Last day to use this balance';
 
   @override
@@ -5012,16 +5005,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String leftPassedOn(String amount, String day) {
-    return '$amount past its date ($day)';
-  }
-
-  @override
-  String takeOff(String amount) {
-    return 'Take $amount off the account';
-  }
-
-  @override
   String get notUsedInTime => 'Money not used in time';
 
   @override
@@ -5043,21 +5026,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reminderKindExpires => 'Money to use before a date';
 
   @override
-  String get reminderKindExpiresNote => 'A month before, then a week before';
-
-  @override
   String onlyAtPlace(String place) {
     return 'usable only at: $place';
-  }
-
-  @override
-  String reminderExpires(String day) {
-    return 'Last day to use this money: $day.';
-  }
-
-  @override
-  String reminderExpiresAmount(String amount, String day) {
-    return 'Last day to use $amount: $day.';
   }
 
   @override
@@ -5206,5 +5176,248 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String pocketApart(String amount) {
     return 'Apart: $amount that only works in some places';
+  }
+
+  @override
+  String get accountExpiry => 'Last day for what arrives';
+
+  @override
+  String get accountExpiryHelp =>
+      'It applies to all that arrives on this account. The day of a single amount can still be changed.';
+
+  @override
+  String expiryEachYear(int years, String day) {
+    String _temp0 = intl.Intl.pluralLogic(
+      years,
+      locale: localeName,
+      other: '$day, $years years after',
+      one: '$day, the next year',
+      zero: '$day, the same year',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String expiryEndOf(String month) {
+    return 'end of $month';
+  }
+
+  @override
+  String expiryAfterDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days after it arrives',
+      one: '1 day after it arrives',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String expiryAfterMonths(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count months after it arrives',
+      one: '1 month after it arrives',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String expiryAfterYears(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count years after it arrives',
+      one: '1 year after it arrives',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get expiryYearly => 'A day of the year';
+
+  @override
+  String get expiryAfter => 'Some time after it arrives';
+
+  @override
+  String get expiryDay => 'Which day';
+
+  @override
+  String get expirySameYear => 'The same year';
+
+  @override
+  String get expiryNextYear => 'The next year';
+
+  @override
+  String get expiryCount => 'How many';
+
+  @override
+  String get expiryDays => 'days';
+
+  @override
+  String get expiryMonths => 'months';
+
+  @override
+  String get expiryYears => 'years';
+
+  @override
+  String get expiryChoose => 'Choose';
+
+  @override
+  String expiryUndated(String amount) {
+    return '$amount without a last day';
+  }
+
+  @override
+  String get expiryDate => 'Give it a day';
+
+  @override
+  String get expiryDateAsk => 'Date what is already there?';
+
+  @override
+  String expiryDateUndated(String amount) {
+    return '$amount has no last day.';
+  }
+
+  @override
+  String expiryDateRedated(String amount) {
+    return '$amount has a day of the old rule.';
+  }
+
+  @override
+  String expiryDatePassed(String amount) {
+    return 'With the new rule, the day of $amount would have passed: the app will ask what became of it.';
+  }
+
+  @override
+  String get expiryDateNo => 'Leave it';
+
+  @override
+  String get expiryDated => 'Days added';
+
+  @override
+  String passedOn(String day) {
+    return 'Expired on $day, to be confirmed';
+  }
+
+  @override
+  String get passedAsk => 'What became of this money?';
+
+  @override
+  String passedKeptBefore(String amount) {
+    return '$amount of it was already kept once. Check the real balance first.';
+  }
+
+  @override
+  String passedKeptUntil(String day) {
+    return 'Kept, until $day';
+  }
+
+  @override
+  String get passedKeptOther => 'Kept, with another day';
+
+  @override
+  String get passedPart => 'Only a part was kept';
+
+  @override
+  String get passedPartAsk => 'Amount that was kept';
+
+  @override
+  String passedPartMost(String amount) {
+    return 'Only $amount is left.';
+  }
+
+  @override
+  String get passedUntilAsk => 'Until when?';
+
+  @override
+  String get passedRemoved => 'Lost: take it off the account';
+
+  @override
+  String get passedWeek => 'Ask again in a week';
+
+  @override
+  String get passedEntry => 'This entry took it off';
+
+  @override
+  String passedDoneKept(String amount, String day) {
+    return '$amount kept until $day';
+  }
+
+  @override
+  String passedDoneRemoved(String amount) {
+    return '$amount taken off the account';
+  }
+
+  @override
+  String passedDoneLater(String day) {
+    return 'The question comes back on $day';
+  }
+
+  @override
+  String get passedDoneEntry => 'Entry recognised';
+
+  @override
+  String get keptChange => 'Change the day';
+
+  @override
+  String get keptChanged => 'Day changed';
+
+  @override
+  String get keptForget => 'It was not kept after all';
+
+  @override
+  String get keptForgotten => 'The app will ask again';
+
+  @override
+  String tooMuchOff(String amount) {
+    return '$amount too much was taken off: an earlier expense was added since';
+  }
+
+  @override
+  String get tooMuchFix => 'Correct it';
+
+  @override
+  String get tooMuchFixed => 'Amount corrected';
+
+  @override
+  String reminderExpires(String day) {
+    return 'Last day to use this money: $day. Use it, or check whether it can be kept after.';
+  }
+
+  @override
+  String reminderExpiresAmount(String amount, String day) {
+    return 'Last day to use $amount: $day. Use it, or check whether it can be kept after.';
+  }
+
+  @override
+  String reminderPassed(String day) {
+    return 'This money could be used until $day. What became of it?';
+  }
+
+  @override
+  String reminderPassedAmount(String amount, String day) {
+    return '$amount could be used until $day. What became of it?';
+  }
+
+  @override
+  String get reminderKindExpiresNote =>
+      'A month before, a week before, then the day after';
+
+  @override
+  String get accountLimitsHelp =>
+      'A most per day, days it does not work, one place where it works, or a last day.';
+
+  @override
+  String get gapLimits => 'Set at least one limit';
+
+  @override
+  String get passedSee => 'See the account';
+
+  @override
+  String expiryExample(String day) {
+    return 'Received today: can be used until $day';
   }
 }

@@ -51,6 +51,7 @@ Payment _entry(
   bool isExpectedBack = false,
   bool isOccasional = false,
   List<Fee> fees = const [],
+  Day? expiresOn,
 }) => Payment(
   id: id,
   accountId: account ?? (minor < 0 ? _bank : _other),
@@ -63,6 +64,7 @@ Payment _entry(
   isExpectedBack: isExpectedBack,
   isOccasional: isOccasional,
   fees: fees,
+  expiresOn: expiresOn,
 );
 
 Future<String> _save(Entry entry, {bool evenReconciled = false}) async =>
@@ -401,6 +403,20 @@ void main() {
           .watchFound(const EntryFilter(text: 'aout'), limit: 9)
           .first;
       expect(found.count, 1);
+    });
+
+    test('keeps the last day of what arrived', () async {
+      final until = Day(2027, 2, 28);
+      final left = await _save(_entry(20, -7000));
+      final arrived = await _save(_entry(21, 7000, expiresOn: until));
+      expect(
+        await _store.transfers.join((await _proposed()).single, _change()),
+        isTrue,
+      );
+      expect((await _store.entries.read(left))!.expiresOn, until);
+      await _store.transfers.part(left, _change(), isUndo: true);
+      expect((await _store.entries.read(arrived))!.expiresOn, until);
+      expect((await _store.entries.read(left))!.expiresOn, isNull);
     });
 
     test('is undone to what was there, and proposed again', () async {

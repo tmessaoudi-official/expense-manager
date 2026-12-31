@@ -361,8 +361,9 @@ void main() {
       ),
       change(),
     );
-    final [one] = await settle();
+    final [one, after] = await settle();
     expect((sayLine(one), one.about), ('expires 13 9h', Day(2026, 3, 20)));
+    expect((sayLine(after), after.about), ('expired 21 9h', one.about));
     final of = one.of as AboutLastDay;
     expect(of.of.account.name, 'Amazon');
     expect(of.leftUntil(one.about)?.minor, 1000);
@@ -390,6 +391,57 @@ void main() {
       ),
     ], change());
     expect(await missed().first, isEmpty);
+  });
+
+  test('money that has passed is asked about until it is answered', () async {
+    final shop = await store.accounts.save(
+      Account(
+        name: 'Card',
+        type: AccountType.current,
+        country: 'FR',
+        opening: Money(1000, Currency.of('EUR')),
+        openingDay: Day(2026, 2, 1),
+        limits: const AccountLimits(
+          expiry: ExpiresEachYear(month: 2, day: 31, yearsAfter: 1),
+          beyond: .stop,
+        ),
+        openingExpiresOn: Day(2026, 3, 3),
+      ),
+      change(),
+    );
+    goTo(4, 12);
+    await settle();
+    // Asked on the first page from then on: put off, it comes back that day.
+    await reminders.putOffPassed(
+      shop,
+      Day(2026, 3, 3),
+      until: Day(2026, 3, 10),
+      change: change(),
+    );
+    final [later] = await settle();
+    expect((sayLine(later), later.about), ('expired 10 9h', Day(2026, 3, 3)));
+    expect((later.of as AboutLastDay).leftUntil(later.about)?.minor, 1000);
+    expect(
+      (await reminders.open(later.id, now: now))?.kind,
+      ReminderKind.expired,
+    );
+    // Not seen, it may have been missed, until the user says what happened.
+    await db.delete(db.scheduledNotificationTable).go();
+    await settle();
+    goTo(11, 12);
+    await settle();
+    Stream<List<MissedReminder>> missed() =>
+        reminders.watchMissed(Day(2026, 3, 11));
+    expect((await missed().first).single.kind, ReminderKind.expired);
+    await store.expiries.answer(
+      shop,
+      Day(2026, 3, 3),
+      until: Day(2027, 2, 28),
+      note: 'x',
+      change: Change(at: now, today: Day(2026, 3, 11), newId: change().newId),
+    );
+    expect(await missed().first, isEmpty);
+    expect(said(await settle()), isEmpty);
   });
 
   test('put off, and taken back', () async {

@@ -4603,6 +4603,42 @@ class $AccountTableTable extends AccountTable
         type: DriftSqlType.string,
         requiredDuringInsert: false,
       ).withConverter<Day?>($AccountTableTable.$converteropeningExpiresOnn);
+  static const VerificationMeta _expiryUnitMeta = const VerificationMeta(
+    'expiryUnit',
+  );
+  @override
+  late final GeneratedColumn<String> expiryUnit = GeneratedColumn<String>(
+    'expiry_unit',
+    aliasedName,
+    true,
+    check: () => expiryUnit.isIn(const ['date', 'day', 'month', 'year']),
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _expiryCountMeta = const VerificationMeta(
+    'expiryCount',
+  );
+  @override
+  late final GeneratedColumn<int> expiryCount = GeneratedColumn<int>(
+    'expiry_count',
+    aliasedName,
+    true,
+    check: () => ComparableExpr(expiryCount).isBiggerOrEqualValue(0),
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _expiryOnMeta = const VerificationMeta(
+    'expiryOn',
+  );
+  @override
+  late final GeneratedColumn<String> expiryOn = GeneratedColumn<String>(
+    'expiry_on',
+    aliasedName,
+    true,
+    check: () => StringExpressionOperators(expiryOn).like('__-__'),
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _captureSenderKeyMeta = const VerificationMeta(
     'captureSenderKey',
   );
@@ -4699,6 +4735,9 @@ class $AccountTableTable extends AccountTable
     restAccountId,
     onlyAt,
     openingExpiresOn,
+    expiryUnit,
+    expiryCount,
+    expiryOn,
     captureSenderKey,
     icon,
     colour,
@@ -4856,6 +4895,27 @@ class $AccountTableTable extends AccountTable
       context.handle(
         _onlyAtMeta,
         onlyAt.isAcceptableOrUnknown(data['only_at']!, _onlyAtMeta),
+      );
+    }
+    if (data.containsKey('expiry_unit')) {
+      context.handle(
+        _expiryUnitMeta,
+        expiryUnit.isAcceptableOrUnknown(data['expiry_unit']!, _expiryUnitMeta),
+      );
+    }
+    if (data.containsKey('expiry_count')) {
+      context.handle(
+        _expiryCountMeta,
+        expiryCount.isAcceptableOrUnknown(
+          data['expiry_count']!,
+          _expiryCountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('expiry_on')) {
+      context.handle(
+        _expiryOnMeta,
+        expiryOn.isAcceptableOrUnknown(data['expiry_on']!, _expiryOnMeta),
       );
     }
     if (data.containsKey('capture_sender_key')) {
@@ -5017,6 +5077,18 @@ class $AccountTableTable extends AccountTable
           data['${effectivePrefix}opening_expires_on'],
         ),
       ),
+      expiryUnit: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}expiry_unit'],
+      ),
+      expiryCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}expiry_count'],
+      ),
+      expiryOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}expiry_on'],
+      ),
       captureSenderKey: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}capture_sender_key'],
@@ -5129,6 +5201,12 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
   /// use of what it started with (`LED-015`).
   final String? onlyAt;
   final Day? openingExpiresOn;
+
+  /// The rule for the last day of what arrives (`ENG-034` rule 7): `date` is a
+  /// day of the year, [expiryOn], so many years after that of the arrival.
+  final String? expiryUnit;
+  final int? expiryCount;
+  final String? expiryOn;
   final String? captureSenderKey;
   final String? icon;
   final String? colour;
@@ -5161,6 +5239,9 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
     this.restAccountId,
     this.onlyAt,
     this.openingExpiresOn,
+    this.expiryUnit,
+    this.expiryCount,
+    this.expiryOn,
     this.captureSenderKey,
     this.icon,
     this.colour,
@@ -5240,6 +5321,15 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
         $AccountTableTable.$converteropeningExpiresOnn.toSql(openingExpiresOn),
       );
     }
+    if (!nullToAbsent || expiryUnit != null) {
+      map['expiry_unit'] = Variable<String>(expiryUnit);
+    }
+    if (!nullToAbsent || expiryCount != null) {
+      map['expiry_count'] = Variable<int>(expiryCount);
+    }
+    if (!nullToAbsent || expiryOn != null) {
+      map['expiry_on'] = Variable<String>(expiryOn);
+    }
     if (!nullToAbsent || captureSenderKey != null) {
       map['capture_sender_key'] = Variable<String>(captureSenderKey);
     }
@@ -5312,6 +5402,15 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       openingExpiresOn: openingExpiresOn == null && nullToAbsent
           ? const Value.absent()
           : Value(openingExpiresOn),
+      expiryUnit: expiryUnit == null && nullToAbsent
+          ? const Value.absent()
+          : Value(expiryUnit),
+      expiryCount: expiryCount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(expiryCount),
+      expiryOn: expiryOn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(expiryOn),
       captureSenderKey: captureSenderKey == null && nullToAbsent
           ? const Value.absent()
           : Value(captureSenderKey),
@@ -5367,6 +5466,9 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       restAccountId: serializer.fromJson<String?>(json['restAccountId']),
       onlyAt: serializer.fromJson<String?>(json['onlyAt']),
       openingExpiresOn: serializer.fromJson<Day?>(json['openingExpiresOn']),
+      expiryUnit: serializer.fromJson<String?>(json['expiryUnit']),
+      expiryCount: serializer.fromJson<int?>(json['expiryCount']),
+      expiryOn: serializer.fromJson<String?>(json['expiryOn']),
       captureSenderKey: serializer.fromJson<String?>(json['captureSenderKey']),
       icon: serializer.fromJson<String?>(json['icon']),
       colour: serializer.fromJson<String?>(json['colour']),
@@ -5406,6 +5508,9 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       'restAccountId': serializer.toJson<String?>(restAccountId),
       'onlyAt': serializer.toJson<String?>(onlyAt),
       'openingExpiresOn': serializer.toJson<Day?>(openingExpiresOn),
+      'expiryUnit': serializer.toJson<String?>(expiryUnit),
+      'expiryCount': serializer.toJson<int?>(expiryCount),
+      'expiryOn': serializer.toJson<String?>(expiryOn),
       'captureSenderKey': serializer.toJson<String?>(captureSenderKey),
       'icon': serializer.toJson<String?>(icon),
       'colour': serializer.toJson<String?>(colour),
@@ -5443,6 +5548,9 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
     Value<String?> restAccountId = const Value.absent(),
     Value<String?> onlyAt = const Value.absent(),
     Value<Day?> openingExpiresOn = const Value.absent(),
+    Value<String?> expiryUnit = const Value.absent(),
+    Value<int?> expiryCount = const Value.absent(),
+    Value<String?> expiryOn = const Value.absent(),
     Value<String?> captureSenderKey = const Value.absent(),
     Value<String?> icon = const Value.absent(),
     Value<String?> colour = const Value.absent(),
@@ -5481,6 +5589,9 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
     openingExpiresOn: openingExpiresOn.present
         ? openingExpiresOn.value
         : this.openingExpiresOn,
+    expiryUnit: expiryUnit.present ? expiryUnit.value : this.expiryUnit,
+    expiryCount: expiryCount.present ? expiryCount.value : this.expiryCount,
+    expiryOn: expiryOn.present ? expiryOn.value : this.expiryOn,
     captureSenderKey: captureSenderKey.present
         ? captureSenderKey.value
         : this.captureSenderKey,
@@ -5549,6 +5660,13 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       openingExpiresOn: data.openingExpiresOn.present
           ? data.openingExpiresOn.value
           : this.openingExpiresOn,
+      expiryUnit: data.expiryUnit.present
+          ? data.expiryUnit.value
+          : this.expiryUnit,
+      expiryCount: data.expiryCount.present
+          ? data.expiryCount.value
+          : this.expiryCount,
+      expiryOn: data.expiryOn.present ? data.expiryOn.value : this.expiryOn,
       captureSenderKey: data.captureSenderKey.present
           ? data.captureSenderKey.value
           : this.captureSenderKey,
@@ -5594,6 +5712,9 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
           ..write('restAccountId: $restAccountId, ')
           ..write('onlyAt: $onlyAt, ')
           ..write('openingExpiresOn: $openingExpiresOn, ')
+          ..write('expiryUnit: $expiryUnit, ')
+          ..write('expiryCount: $expiryCount, ')
+          ..write('expiryOn: $expiryOn, ')
           ..write('captureSenderKey: $captureSenderKey, ')
           ..write('icon: $icon, ')
           ..write('colour: $colour, ')
@@ -5631,6 +5752,9 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
     restAccountId,
     onlyAt,
     openingExpiresOn,
+    expiryUnit,
+    expiryCount,
+    expiryOn,
     captureSenderKey,
     icon,
     colour,
@@ -5667,6 +5791,9 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
           other.restAccountId == this.restAccountId &&
           other.onlyAt == this.onlyAt &&
           other.openingExpiresOn == this.openingExpiresOn &&
+          other.expiryUnit == this.expiryUnit &&
+          other.expiryCount == this.expiryCount &&
+          other.expiryOn == this.expiryOn &&
           other.captureSenderKey == this.captureSenderKey &&
           other.icon == this.icon &&
           other.colour == this.colour &&
@@ -5701,6 +5828,9 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
   final Value<String?> restAccountId;
   final Value<String?> onlyAt;
   final Value<Day?> openingExpiresOn;
+  final Value<String?> expiryUnit;
+  final Value<int?> expiryCount;
+  final Value<String?> expiryOn;
   final Value<String?> captureSenderKey;
   final Value<String?> icon;
   final Value<String?> colour;
@@ -5734,6 +5864,9 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
     this.restAccountId = const Value.absent(),
     this.onlyAt = const Value.absent(),
     this.openingExpiresOn = const Value.absent(),
+    this.expiryUnit = const Value.absent(),
+    this.expiryCount = const Value.absent(),
+    this.expiryOn = const Value.absent(),
     this.captureSenderKey = const Value.absent(),
     this.icon = const Value.absent(),
     this.colour = const Value.absent(),
@@ -5768,6 +5901,9 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
     this.restAccountId = const Value.absent(),
     this.onlyAt = const Value.absent(),
     this.openingExpiresOn = const Value.absent(),
+    this.expiryUnit = const Value.absent(),
+    this.expiryCount = const Value.absent(),
+    this.expiryOn = const Value.absent(),
     this.captureSenderKey = const Value.absent(),
     this.icon = const Value.absent(),
     this.colour = const Value.absent(),
@@ -5815,6 +5951,9 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
     Expression<String>? restAccountId,
     Expression<String>? onlyAt,
     Expression<String>? openingExpiresOn,
+    Expression<String>? expiryUnit,
+    Expression<int>? expiryCount,
+    Expression<String>? expiryOn,
     Expression<String>? captureSenderKey,
     Expression<String>? icon,
     Expression<String>? colour,
@@ -5850,6 +5989,9 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
       if (restAccountId != null) 'rest_account_id': restAccountId,
       if (onlyAt != null) 'only_at': onlyAt,
       if (openingExpiresOn != null) 'opening_expires_on': openingExpiresOn,
+      if (expiryUnit != null) 'expiry_unit': expiryUnit,
+      if (expiryCount != null) 'expiry_count': expiryCount,
+      if (expiryOn != null) 'expiry_on': expiryOn,
       if (captureSenderKey != null) 'capture_sender_key': captureSenderKey,
       if (icon != null) 'icon': icon,
       if (colour != null) 'colour': colour,
@@ -5887,6 +6029,9 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
     Value<String?>? restAccountId,
     Value<String?>? onlyAt,
     Value<Day?>? openingExpiresOn,
+    Value<String?>? expiryUnit,
+    Value<int?>? expiryCount,
+    Value<String?>? expiryOn,
     Value<String?>? captureSenderKey,
     Value<String?>? icon,
     Value<String?>? colour,
@@ -5921,6 +6066,9 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
       restAccountId: restAccountId ?? this.restAccountId,
       onlyAt: onlyAt ?? this.onlyAt,
       openingExpiresOn: openingExpiresOn ?? this.openingExpiresOn,
+      expiryUnit: expiryUnit ?? this.expiryUnit,
+      expiryCount: expiryCount ?? this.expiryCount,
+      expiryOn: expiryOn ?? this.expiryOn,
       captureSenderKey: captureSenderKey ?? this.captureSenderKey,
       icon: icon ?? this.icon,
       colour: colour ?? this.colour,
@@ -6026,6 +6174,15 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
         ),
       );
     }
+    if (expiryUnit.present) {
+      map['expiry_unit'] = Variable<String>(expiryUnit.value);
+    }
+    if (expiryCount.present) {
+      map['expiry_count'] = Variable<int>(expiryCount.value);
+    }
+    if (expiryOn.present) {
+      map['expiry_on'] = Variable<String>(expiryOn.value);
+    }
     if (captureSenderKey.present) {
       map['capture_sender_key'] = Variable<String>(captureSenderKey.value);
     }
@@ -6088,6 +6245,9 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
           ..write('restAccountId: $restAccountId, ')
           ..write('onlyAt: $onlyAt, ')
           ..write('openingExpiresOn: $openingExpiresOn, ')
+          ..write('expiryUnit: $expiryUnit, ')
+          ..write('expiryCount: $expiryCount, ')
+          ..write('expiryOn: $expiryOn, ')
           ..write('captureSenderKey: $captureSenderKey, ')
           ..write('icon: $icon, ')
           ..write('colour: $colour, ')
@@ -23675,6 +23835,638 @@ class DeclinedTransferTableCompanion
   }
 }
 
+class $KeptAmountTableTable extends KeptAmountTable
+    with TableInfo<$KeptAmountTableTable, KeptAmountRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $KeptAmountTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _householdIdMeta = const VerificationMeta(
+    'householdId',
+  );
+  @override
+  late final GeneratedColumn<String> householdId = GeneratedColumn<String>(
+    'household_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES household (id)',
+    ),
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    check: () => isIdentifier(id),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> createdAt =
+      GeneratedColumn<int>(
+        'created_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($KeptAmountTableTable.$convertercreatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> updatedAt =
+      GeneratedColumn<int>(
+        'updated_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($KeptAmountTableTable.$converterupdatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime?, int> deletedAt =
+      GeneratedColumn<int>(
+        'deleted_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>($KeptAmountTableTable.$converterdeletedAtn);
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+    'account_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES account (id)',
+    ),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<Day, String> expiredOn =
+      GeneratedColumn<String>(
+        'expired_on',
+        aliasedName,
+        false,
+        check: () => isDay(expiredOn),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<Day>($KeptAmountTableTable.$converterexpiredOn);
+  @override
+  late final GeneratedColumnWithTypeConverter<Day, String> keptOn =
+      GeneratedColumn<String>(
+        'kept_on',
+        aliasedName,
+        false,
+        check: () => isDay(keptOn),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<Day>($KeptAmountTableTable.$converterkeptOn);
+  static const VerificationMeta _amountMinorMeta = const VerificationMeta(
+    'amountMinor',
+  );
+  @override
+  late final GeneratedColumn<int> amountMinor = GeneratedColumn<int>(
+    'amount_minor',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(amountMinor).isBiggerThanValue(0),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<Day, String> untilOn =
+      GeneratedColumn<String>(
+        'until_on',
+        aliasedName,
+        false,
+        check: () => isDay(untilOn),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<Day>($KeptAmountTableTable.$converteruntilOn);
+  @override
+  List<GeneratedColumn> get $columns => [
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    accountId,
+    expiredOn,
+    keptOn,
+    amountMinor,
+    untilOn,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'kept_amount';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<KeptAmountRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('household_id')) {
+      context.handle(
+        _householdIdMeta,
+        householdId.isAcceptableOrUnknown(
+          data['household_id']!,
+          _householdIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_householdIdMeta);
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_accountIdMeta);
+    }
+    if (data.containsKey('amount_minor')) {
+      context.handle(
+        _amountMinorMeta,
+        amountMinor.isAcceptableOrUnknown(
+          data['amount_minor']!,
+          _amountMinorMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_amountMinorMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  KeptAmountRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return KeptAmountRow(
+      householdId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}household_id'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: $KeptAmountTableTable.$convertercreatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}created_at'],
+        )!,
+      ),
+      updatedAt: $KeptAmountTableTable.$converterupdatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}updated_at'],
+        )!,
+      ),
+      deletedAt: $KeptAmountTableTable.$converterdeletedAtn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}deleted_at'],
+        ),
+      ),
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      )!,
+      expiredOn: $KeptAmountTableTable.$converterexpiredOn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}expired_on'],
+        )!,
+      ),
+      keptOn: $KeptAmountTableTable.$converterkeptOn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}kept_on'],
+        )!,
+      ),
+      amountMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount_minor'],
+      )!,
+      untilOn: $KeptAmountTableTable.$converteruntilOn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}until_on'],
+        )!,
+      ),
+    );
+  }
+
+  @override
+  $KeptAmountTableTable createAlias(String alias) {
+    return $KeptAmountTableTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $convertercreatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterupdatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterdeletedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime?, int?> $converterdeletedAtn =
+      NullAwareTypeConverter.wrap($converterdeletedAt);
+  static TypeConverter<Day, String> $converterexpiredOn = const DayConverter();
+  static TypeConverter<Day, String> $converterkeptOn = const DayConverter();
+  static TypeConverter<Day, String> $converteruntilOn = const DayConverter();
+  @override
+  bool get isStrict => true;
+}
+
+class KeptAmountRow extends DataClass implements Insertable<KeptAmountRow> {
+  final String householdId;
+  final String id;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String accountId;
+  final Day expiredOn;
+  final Day keptOn;
+  final int amountMinor;
+  final Day untilOn;
+  const KeptAmountRow({
+    required this.householdId,
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.accountId,
+    required this.expiredOn,
+    required this.keptOn,
+    required this.amountMinor,
+    required this.untilOn,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['household_id'] = Variable<String>(householdId);
+    map['id'] = Variable<String>(id);
+    {
+      map['created_at'] = Variable<int>(
+        $KeptAmountTableTable.$convertercreatedAt.toSql(createdAt),
+      );
+    }
+    {
+      map['updated_at'] = Variable<int>(
+        $KeptAmountTableTable.$converterupdatedAt.toSql(updatedAt),
+      );
+    }
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<int>(
+        $KeptAmountTableTable.$converterdeletedAtn.toSql(deletedAt),
+      );
+    }
+    map['account_id'] = Variable<String>(accountId);
+    {
+      map['expired_on'] = Variable<String>(
+        $KeptAmountTableTable.$converterexpiredOn.toSql(expiredOn),
+      );
+    }
+    {
+      map['kept_on'] = Variable<String>(
+        $KeptAmountTableTable.$converterkeptOn.toSql(keptOn),
+      );
+    }
+    map['amount_minor'] = Variable<int>(amountMinor);
+    {
+      map['until_on'] = Variable<String>(
+        $KeptAmountTableTable.$converteruntilOn.toSql(untilOn),
+      );
+    }
+    return map;
+  }
+
+  KeptAmountTableCompanion toCompanion(bool nullToAbsent) {
+    return KeptAmountTableCompanion(
+      householdId: Value(householdId),
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      accountId: Value(accountId),
+      expiredOn: Value(expiredOn),
+      keptOn: Value(keptOn),
+      amountMinor: Value(amountMinor),
+      untilOn: Value(untilOn),
+    );
+  }
+
+  factory KeptAmountRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return KeptAmountRow(
+      householdId: serializer.fromJson<String>(json['householdId']),
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      accountId: serializer.fromJson<String>(json['accountId']),
+      expiredOn: serializer.fromJson<Day>(json['expiredOn']),
+      keptOn: serializer.fromJson<Day>(json['keptOn']),
+      amountMinor: serializer.fromJson<int>(json['amountMinor']),
+      untilOn: serializer.fromJson<Day>(json['untilOn']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'householdId': serializer.toJson<String>(householdId),
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'accountId': serializer.toJson<String>(accountId),
+      'expiredOn': serializer.toJson<Day>(expiredOn),
+      'keptOn': serializer.toJson<Day>(keptOn),
+      'amountMinor': serializer.toJson<int>(amountMinor),
+      'untilOn': serializer.toJson<Day>(untilOn),
+    };
+  }
+
+  KeptAmountRow copyWith({
+    String? householdId,
+    String? id,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? accountId,
+    Day? expiredOn,
+    Day? keptOn,
+    int? amountMinor,
+    Day? untilOn,
+  }) => KeptAmountRow(
+    householdId: householdId ?? this.householdId,
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    accountId: accountId ?? this.accountId,
+    expiredOn: expiredOn ?? this.expiredOn,
+    keptOn: keptOn ?? this.keptOn,
+    amountMinor: amountMinor ?? this.amountMinor,
+    untilOn: untilOn ?? this.untilOn,
+  );
+  KeptAmountRow copyWithCompanion(KeptAmountTableCompanion data) {
+    return KeptAmountRow(
+      householdId: data.householdId.present
+          ? data.householdId.value
+          : this.householdId,
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      expiredOn: data.expiredOn.present ? data.expiredOn.value : this.expiredOn,
+      keptOn: data.keptOn.present ? data.keptOn.value : this.keptOn,
+      amountMinor: data.amountMinor.present
+          ? data.amountMinor.value
+          : this.amountMinor,
+      untilOn: data.untilOn.present ? data.untilOn.value : this.untilOn,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('KeptAmountRow(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('accountId: $accountId, ')
+          ..write('expiredOn: $expiredOn, ')
+          ..write('keptOn: $keptOn, ')
+          ..write('amountMinor: $amountMinor, ')
+          ..write('untilOn: $untilOn')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    accountId,
+    expiredOn,
+    keptOn,
+    amountMinor,
+    untilOn,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is KeptAmountRow &&
+          other.householdId == this.householdId &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.accountId == this.accountId &&
+          other.expiredOn == this.expiredOn &&
+          other.keptOn == this.keptOn &&
+          other.amountMinor == this.amountMinor &&
+          other.untilOn == this.untilOn);
+}
+
+class KeptAmountTableCompanion extends UpdateCompanion<KeptAmountRow> {
+  final Value<String> householdId;
+  final Value<String> id;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> accountId;
+  final Value<Day> expiredOn;
+  final Value<Day> keptOn;
+  final Value<int> amountMinor;
+  final Value<Day> untilOn;
+  final Value<int> rowid;
+  const KeptAmountTableCompanion({
+    this.householdId = const Value.absent(),
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.expiredOn = const Value.absent(),
+    this.keptOn = const Value.absent(),
+    this.amountMinor = const Value.absent(),
+    this.untilOn = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  KeptAmountTableCompanion.insert({
+    required String householdId,
+    required String id,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String accountId,
+    required Day expiredOn,
+    required Day keptOn,
+    required int amountMinor,
+    required Day untilOn,
+    this.rowid = const Value.absent(),
+  }) : householdId = Value(householdId),
+       id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       accountId = Value(accountId),
+       expiredOn = Value(expiredOn),
+       keptOn = Value(keptOn),
+       amountMinor = Value(amountMinor),
+       untilOn = Value(untilOn);
+  static Insertable<KeptAmountRow> custom({
+    Expression<String>? householdId,
+    Expression<String>? id,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? deletedAt,
+    Expression<String>? accountId,
+    Expression<String>? expiredOn,
+    Expression<String>? keptOn,
+    Expression<int>? amountMinor,
+    Expression<String>? untilOn,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (householdId != null) 'household_id': householdId,
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (accountId != null) 'account_id': accountId,
+      if (expiredOn != null) 'expired_on': expiredOn,
+      if (keptOn != null) 'kept_on': keptOn,
+      if (amountMinor != null) 'amount_minor': amountMinor,
+      if (untilOn != null) 'until_on': untilOn,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  KeptAmountTableCompanion copyWith({
+    Value<String>? householdId,
+    Value<String>? id,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? accountId,
+    Value<Day>? expiredOn,
+    Value<Day>? keptOn,
+    Value<int>? amountMinor,
+    Value<Day>? untilOn,
+    Value<int>? rowid,
+  }) {
+    return KeptAmountTableCompanion(
+      householdId: householdId ?? this.householdId,
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      accountId: accountId ?? this.accountId,
+      expiredOn: expiredOn ?? this.expiredOn,
+      keptOn: keptOn ?? this.keptOn,
+      amountMinor: amountMinor ?? this.amountMinor,
+      untilOn: untilOn ?? this.untilOn,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (householdId.present) {
+      map['household_id'] = Variable<String>(householdId.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(
+        $KeptAmountTableTable.$convertercreatedAt.toSql(createdAt.value),
+      );
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(
+        $KeptAmountTableTable.$converterupdatedAt.toSql(updatedAt.value),
+      );
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(
+        $KeptAmountTableTable.$converterdeletedAtn.toSql(deletedAt.value),
+      );
+    }
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (expiredOn.present) {
+      map['expired_on'] = Variable<String>(
+        $KeptAmountTableTable.$converterexpiredOn.toSql(expiredOn.value),
+      );
+    }
+    if (keptOn.present) {
+      map['kept_on'] = Variable<String>(
+        $KeptAmountTableTable.$converterkeptOn.toSql(keptOn.value),
+      );
+    }
+    if (amountMinor.present) {
+      map['amount_minor'] = Variable<int>(amountMinor.value);
+    }
+    if (untilOn.present) {
+      map['until_on'] = Variable<String>(
+        $KeptAmountTableTable.$converteruntilOn.toSql(untilOn.value),
+      );
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('KeptAmountTableCompanion(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('accountId: $accountId, ')
+          ..write('expiredOn: $expiredOn, ')
+          ..write('keptOn: $keptOn, ')
+          ..write('amountMinor: $amountMinor, ')
+          ..write('untilOn: $untilOn, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $SnoozeTableTable extends SnoozeTable
     with TableInfo<$SnoozeTableTable, SnoozeRow> {
   @override
@@ -23746,6 +24538,7 @@ class $SnoozeTableTable extends SnoozeTable
       'suggestion',
       'rating',
       'cash_count',
+      'last_day',
     ]),
     type: DriftSqlType.string,
     requiredDuringInsert: true,
@@ -23908,7 +24701,8 @@ class SnoozeRow extends DataClass implements Insertable<SnoozeRow> {
   final DateTime? deletedAt;
   final String targetType;
 
-  /// A date of a series is named by both: `<series>/2026-03-10`.
+  /// A date of a series is named by both: `<series>/2026-03-10`. So is the
+  /// last day of money of an account.
   final String targetId;
   final Day untilOn;
   const SnoozeRow({
@@ -25951,6 +26745,9 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
       $SeriesRefusalTableTable(this);
   late final $DeclinedTransferTableTable declinedTransferTable =
       $DeclinedTransferTableTable(this);
+  late final $KeptAmountTableTable keptAmountTable = $KeptAmountTableTable(
+    this,
+  );
   late final $SnoozeTableTable snoozeTable = $SnoozeTableTable(this);
   late final $ScheduledNotificationTableTable scheduledNotificationTable =
       $ScheduledNotificationTableTable(this);
@@ -26041,6 +26838,10 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
     'import_merge_previous',
     'CREATE INDEX import_merge_previous ON import_merge (previous_id) WHERE previous_id IS NOT NULL',
   );
+  late final Index keptAmountAccount = Index(
+    'kept_amount_account',
+    'CREATE INDEX kept_amount_account ON kept_amount (account_id)',
+  );
   late final Index suggestionOpen = Index(
     'suggestion_open',
     'CREATE UNIQUE INDEX suggestion_open ON suggestion (household_id, suggestion_type, target_id) WHERE deleted_at IS NULL AND state IN (\'shown\', \'snoozed\')',
@@ -26080,6 +26881,7 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
     occurrenceTable,
     seriesRefusalTable,
     declinedTransferTable,
+    keptAmountTable,
     snoozeTable,
     scheduledNotificationTable,
     suggestionTable,
@@ -26104,6 +26906,7 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
     importMergeBatch,
     importMergeTransaction,
     importMergePrevious,
+    keptAmountAccount,
     suggestionOpen,
   ];
 }

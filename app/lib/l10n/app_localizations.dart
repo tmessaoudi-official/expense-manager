@@ -7751,18 +7751,6 @@ abstract class AppLocalizations {
   /// **'Par exemple, Amazon'**
   String get accountOnlyAtHint;
 
-  /// Under the switch that gives an account limits.
-  ///
-  /// In fr, this message translates to:
-  /// **'Un maximum par jour, des jours où il ne fonctionne pas, ou un seul endroit où l’utiliser.'**
-  String get accountLimitsHelp;
-
-  /// On the button that saves, while the limits of an account are empty.
-  ///
-  /// In fr, this message translates to:
-  /// **'Indiquez un maximum, un jour ou un endroit'**
-  String get gapLimits;
-
   /// The last day on which what an account started with can be used.
   ///
   /// In fr, this message translates to:
@@ -7798,18 +7786,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'{amount} dont la date est passée'**
   String leftPassed(String amount);
-
-  /// The same, with that day.
-  ///
-  /// In fr, this message translates to:
-  /// **'{amount} dont la date est passée ({day})'**
-  String leftPassedOn(String amount, String day);
-
-  /// A button: opens an expense that takes away money that can no longer be used.
-  ///
-  /// In fr, this message translates to:
-  /// **'Retirer {amount} du compte'**
-  String takeOff(String amount);
 
   /// The note of the expense that takes away money whose last day has passed.
   ///
@@ -7847,29 +7823,11 @@ abstract class AppLocalizations {
   /// **'Argent à utiliser avant une date'**
   String get reminderKindExpires;
 
-  /// When it comes.
-  ///
-  /// In fr, this message translates to:
-  /// **'Un mois avant, puis une semaine avant'**
-  String get reminderKindExpiresNote;
-
   /// Where the money of an account works.
   ///
   /// In fr, this message translates to:
   /// **'utilisable seulement : {place}'**
   String onlyAtPlace(String place);
-
-  /// A reminder of an account whose money cannot be used after a date.
-  ///
-  /// In fr, this message translates to:
-  /// **'Dernier jour pour utiliser cet argent : {day}.'**
-  String reminderExpires(String day);
-
-  /// The same with the amount, when the user asked for amounts.
-  ///
-  /// In fr, this message translates to:
-  /// **'Dernier jour pour utiliser {amount} : {day}.'**
-  String reminderExpiresAmount(String amount, String day);
 
   /// Over the amounts that are asked for, and of a date whose amount is.
   ///
@@ -8098,6 +8056,348 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'À part : {amount} utilisables à certains endroits'**
   String pocketApart(String amount);
+
+  /// In the limits of an account: until when the money that arrives there can be used. Under it, the rule.
+  ///
+  /// In fr, this message translates to:
+  /// **'Date limite de ce qui arrive'**
+  String get accountExpiry;
+
+  /// In the page where that rule is chosen.
+  ///
+  /// In fr, this message translates to:
+  /// **'Elle s’applique à tout ce qui arrive sur ce compte. La date d’un seul montant peut toujours être changée.'**
+  String get accountExpiryHelp;
+
+  /// A rule: what arrives works until that day, of the same year or of a later one.
+  ///
+  /// In fr, this message translates to:
+  /// **'{years, plural, =0{{day}, la même année} =1{{day}, l’année suivante} other{{day}, {years} ans après}}'**
+  String expiryEachYear(int years, String day);
+
+  /// The last day of a month, for a rule that comes back each year.
+  ///
+  /// In fr, this message translates to:
+  /// **'fin {month}'**
+  String expiryEndOf(String month);
+
+  /// A rule: how long what arrives can be used.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{1 jour après l’arrivée} other{{count} jours après l’arrivée}}'**
+  String expiryAfterDays(int count);
+
+  /// A rule: how long what arrives can be used.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{1 mois après l’arrivée} other{{count} mois après l’arrivée}}'**
+  String expiryAfterMonths(int count);
+
+  /// A rule: how long what arrives can be used.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{1 an après l’arrivée} other{{count} ans après l’arrivée}}'**
+  String expiryAfterYears(int count);
+
+  /// A choice of rule: the day is chosen under it.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un jour de l’année'**
+  String get expiryYearly;
+
+  /// A choice of rule: a number of days, months or years is typed under it.
+  ///
+  /// In fr, this message translates to:
+  /// **'Une durée après l’arrivée'**
+  String get expiryAfter;
+
+  /// The day of the year of the rule.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quel jour'**
+  String get expiryDay;
+
+  /// The year of that day: that of the arrival.
+  ///
+  /// In fr, this message translates to:
+  /// **'La même année'**
+  String get expirySameYear;
+
+  /// The year of that day: the one after the arrival.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’année suivante'**
+  String get expiryNextYear;
+
+  /// The field for the number of days, months or years.
+  ///
+  /// In fr, this message translates to:
+  /// **'Combien'**
+  String get expiryCount;
+
+  /// The unit of that number.
+  ///
+  /// In fr, this message translates to:
+  /// **'jours'**
+  String get expiryDays;
+
+  /// The unit of that number.
+  ///
+  /// In fr, this message translates to:
+  /// **'mois'**
+  String get expiryMonths;
+
+  /// The unit of that number.
+  ///
+  /// In fr, this message translates to:
+  /// **'ans'**
+  String get expiryYears;
+
+  /// The button that keeps the rule.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir'**
+  String get expiryChoose;
+
+  /// On an account with a rule: money that was there before it.
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} sans date limite'**
+  String expiryUndated(String amount);
+
+  /// The button next to that, and in the question.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dater'**
+  String get expiryDate;
+
+  /// The title of a question, once the rule of an account that holds money was changed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dater ce qui est déjà là ?'**
+  String get expiryDateAsk;
+
+  /// In that question.
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} n’ont pas de date limite.'**
+  String expiryDateUndated(String amount);
+
+  /// In that question.
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} ont une date de l’ancienne règle.'**
+  String expiryDateRedated(String amount);
+
+  /// In that question.
+  ///
+  /// In fr, this message translates to:
+  /// **'Avec la nouvelle règle, la date de {amount} serait déjà passée : l’application demandera ce qu’ils sont devenus.'**
+  String expiryDatePassed(String amount);
+
+  /// The other answer to that question.
+  ///
+  /// In fr, this message translates to:
+  /// **'Laisser ainsi'**
+  String get expiryDateNo;
+
+  /// Said once it is done, with an undo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dates ajoutées'**
+  String get expiryDated;
+
+  /// Under the name of an account, next to an amount whose last day has passed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Date passée le {day}, à confirmer'**
+  String passedOn(String day);
+
+  /// The question about it.
+  ///
+  /// In fr, this message translates to:
+  /// **'Qu’est devenu cet argent ?'**
+  String get passedAsk;
+
+  /// Under that question.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dont {amount} déjà gardés une fois. Vérifiez d’abord le solde réel.'**
+  String passedKeptBefore(String amount);
+
+  /// An answer: it can still be used. The day comes from the rule of the account.
+  ///
+  /// In fr, this message translates to:
+  /// **'Gardé, jusqu’au {day}'**
+  String passedKeptUntil(String day);
+
+  /// An answer: the day is asked for.
+  ///
+  /// In fr, this message translates to:
+  /// **'Gardé, avec une autre date'**
+  String get passedKeptOther;
+
+  /// An answer: the amount is asked for, then the day.
+  ///
+  /// In fr, this message translates to:
+  /// **'Une partie seulement a été gardée'**
+  String get passedPart;
+
+  /// The title of the keypad.
+  ///
+  /// In fr, this message translates to:
+  /// **'Montant gardé'**
+  String get passedPartAsk;
+
+  /// When more than what is left was typed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Il n’en reste que {amount}.'**
+  String passedPartMost(String amount);
+
+  /// The title of the days that are proposed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Jusqu’à quand ?'**
+  String get passedUntilAsk;
+
+  /// An answer: one expense takes it off.
+  ///
+  /// In fr, this message translates to:
+  /// **'Perdu : le retirer du compte'**
+  String get passedRemoved;
+
+  /// An answer.
+  ///
+  /// In fr, this message translates to:
+  /// **'Demander à nouveau dans une semaine'**
+  String get passedWeek;
+
+  /// An answer: the entry shown above it did.
+  ///
+  /// In fr, this message translates to:
+  /// **'C’est cette opération qui l’a retiré'**
+  String get passedEntry;
+
+  /// Said once it is done, with an undo. Also a line of the page of an account.
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} gardés jusqu’au {day}'**
+  String passedDoneKept(String amount, String day);
+
+  /// Said once it is done, with an undo.
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} retirés du compte'**
+  String passedDoneRemoved(String amount);
+
+  /// Said once it is done, with an undo.
+  ///
+  /// In fr, this message translates to:
+  /// **'La question reviendra le {day}'**
+  String passedDoneLater(String day);
+
+  /// Said once it is done, with an undo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Opération reconnue'**
+  String get passedDoneEntry;
+
+  /// On what was kept after its last day.
+  ///
+  /// In fr, this message translates to:
+  /// **'Changer la date'**
+  String get keptChange;
+
+  /// Said once it is done, with an undo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Date changée'**
+  String get keptChanged;
+
+  /// On what was kept after its last day.
+  ///
+  /// In fr, this message translates to:
+  /// **'Finalement, ce n’était pas gardé'**
+  String get keptForget;
+
+  /// Said once it is done, with an undo.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’application demandera à nouveau'**
+  String get keptForgotten;
+
+  /// On the page of an account.
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} retirés en trop : une dépense d’avant a été ajoutée depuis'**
+  String tooMuchOff(String amount);
+
+  /// The button next to that.
+  ///
+  /// In fr, this message translates to:
+  /// **'Corriger'**
+  String get tooMuchFix;
+
+  /// Said once it is done, with an undo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Montant corrigé'**
+  String get tooMuchFixed;
+
+  /// A reminder of an account whose money cannot be used after a date.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dernier jour pour utiliser cet argent : {day}. Utilisez-le, ou vérifiez s’il peut être gardé après.'**
+  String reminderExpires(String day);
+
+  /// The same with the amount, when the user asked for amounts.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dernier jour pour utiliser {amount} : {day}. Utilisez-les, ou vérifiez s’ils peuvent être gardés après.'**
+  String reminderExpiresAmount(String amount, String day);
+
+  /// A reminder, the day after the last day of the money of an account.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cet argent était utilisable jusqu’au {day}. Qu’est-il devenu ?'**
+  String reminderPassed(String day);
+
+  /// The same with the amount, when the user asked for amounts.
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} étaient utilisables jusqu’au {day}. Que sont-ils devenus ?'**
+  String reminderPassedAmount(String amount, String day);
+
+  /// Under the switch for the reminders of money that can be used until a date.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un mois avant, une semaine avant, puis le lendemain'**
+  String get reminderKindExpiresNote;
+
+  /// Under the switch that says that an account has limits.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un maximum par jour, des jours où il ne fonctionne pas, un seul endroit où l’utiliser, ou une date limite.'**
+  String get accountLimitsHelp;
+
+  /// What the form of an account still needs, when it was said to have limits.
+  ///
+  /// In fr, this message translates to:
+  /// **'Indiquez au moins une limite'**
+  String get gapLimits;
+
+  /// An action of the question about money whose last day has passed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir le compte'**
+  String get passedSee;
+
+  /// What the rule gives for money that arrives today.
+  ///
+  /// In fr, this message translates to:
+  /// **'Reçu aujourd’hui : valable jusqu’au {day}'**
+  String expiryExample(String day);
 }
 
 class _AppLocalizationsDelegate

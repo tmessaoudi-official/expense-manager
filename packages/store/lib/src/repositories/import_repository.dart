@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 import 'package:engines/engines.dart';
 import 'package:store/src/change.dart';
 import 'package:store/src/database.dart';
+import 'package:store/src/repositories/account_repository.dart';
 import 'package:store/src/repositories/categoriser.dart';
 import 'package:store/src/repositories/covering.dart';
 import 'package:store/src/repositories/entry_repository.dart';
@@ -388,6 +389,8 @@ final class ImportRepository {
           if (choice is CreateEntry || choice is JoinTransfer) seen.line.label,
       ],
     );
+    final accounts = AccountRepository(_db);
+    final account = await accounts.read(file.accountId);
     final verdicts = <LineVerdict>[];
     final entries = <Entry>[];
     final peers = <int, String>{};
@@ -402,6 +405,7 @@ final class ImportRepository {
           categoriser,
           payees,
           finder.payeeOf(line.label),
+          until: line.amount.isNegative ? null : account?.lastDayOf(line.day),
         ),
         CreateWithdrawal(:final cashAccountId, :final received) => Transfer(
           fromId: file.accountId,
@@ -410,6 +414,7 @@ final class ImportRepository {
           sent: -line.amount,
           received: received ?? -line.amount,
           source: EntrySource.import,
+          expiresOn: (await accounts.read(cashAccountId))?.lastDayOf(line.day),
         ),
         CompleteEntry() || LeaveOut() || null => null,
       };
@@ -537,8 +542,9 @@ final class ImportRepository {
     StatementLine line,
     Categoriser categoriser,
     Map<String, PayeeRow> payees,
-    String? payeeId,
-  ) {
+    String? payeeId, {
+    required Day? until,
+  }) {
     final found = categoriser.find(
       RuleSubject(
         amount: line.amount,
@@ -567,6 +573,7 @@ final class ImportRepository {
       rawText: line.label,
       status: EntryStatus.cleared,
       source: EntrySource.import,
+      expiresOn: until,
     );
   }
 

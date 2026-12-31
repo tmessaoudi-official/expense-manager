@@ -534,7 +534,13 @@ void main() {
     final old = (
       version: 17,
       tables: {
-        ...rows!.tables,
+        for (final MapEntry(:key, :value) in rows!.tables.entries)
+          if (key != 'kept_amount') key: value,
+        'account': without('account', [
+          'expiry_unit',
+          'expiry_count',
+          'expiry_on',
+        ]),
         'series': without('series', ['is_estimate_counted', 'asked_from']),
         'series_terms': without('series_terms', ['careful_minor']),
       },

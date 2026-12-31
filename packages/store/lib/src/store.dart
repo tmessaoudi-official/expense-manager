@@ -6,6 +6,7 @@ import 'package:store/src/repositories/budget_repository.dart';
 import 'package:store/src/repositories/category_repository.dart';
 import 'package:store/src/repositories/count_repository.dart';
 import 'package:store/src/repositories/entry_repository.dart';
+import 'package:store/src/repositories/expiry_repository.dart';
 import 'package:store/src/repositories/foresight_repository.dart';
 import 'package:store/src/repositories/guess_repository.dart';
 import 'package:store/src/repositories/health_repository.dart';
@@ -40,6 +41,7 @@ final class Store {
   late final PayeeRepository payees = PayeeRepository(_db);
   late final GuessRepository guesses = GuessRepository(_db);
   late final TagRepository tags = TagRepository(_db);
+  late final ExpiryRepository expiries = ExpiryRepository(_db);
   late final EntryRepository entries = EntryRepository(_db);
   late final RepaymentRepository repayments = RepaymentRepository(_db);
   late final TransferRepository transfers = TransferRepository(_db);

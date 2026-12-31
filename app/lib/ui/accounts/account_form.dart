@@ -5,6 +5,7 @@ import 'package:expense_manager/l10n/app_localizations.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/places.dart';
 import 'package:expense_manager/start/start.dart';
+import 'package:expense_manager/ui/accounts/date_what_is_there.dart';
 import 'package:expense_manager/ui/accounts/last_day.dart';
 import 'package:expense_manager/ui/accounts/limits_fields.dart';
 import 'package:expense_manager/ui/amounts_scope.dart';
@@ -57,6 +58,9 @@ class _AccountFormState extends ConsumerState<AccountForm> with SavingForm {
 
   late final _onlyAt = TextEditingController(text: _limits.onlyAt);
   late Day? _openingUntil = widget.account?.openingExpiresOn;
+
+  /// The user gave that day, or said that there is none.
+  bool _isUntilChosen = false;
 
   /// Whether it counted in what can be spent before it had limits.
   bool _wasOnBudget = true;
@@ -156,34 +160,53 @@ class _AccountFormState extends ConsumerState<AccountForm> with SavingForm {
   Account get _typed {
     final before = widget.account;
     final opening = _opening.money(_money);
+    final today = ref.read(todayProvider);
+    final openingDay = before?.openingDay ?? today;
     return Account(
       id: before?.id,
       name: _name.text.trim(),
       type: _type,
       country: _where.code,
       opening: _isDebt ? -opening : opening,
-      openingDay: before?.openingDay ?? ref.read(todayProvider),
+      openingDay: openingDay,
       isOpeningKnown: _isOpeningKnown,
       convertibility: _isAsked ? _convertibility : Convertibility.unknown,
       isOnBudget: _isOnBudget,
       institution: before?.institution,
       owner: _ownerName,
       limits: _type == AccountType.loan ? null : _limits.toLimits(_money),
-      openingExpiresOn: _hasOpeningUntil ? _openingUntil : null,
+      openingExpiresOn: _canHaveUntil ? _until(openingDay) : null,
     );
   }
 
   /// Only money that is there can have a last day of use, on an account that
   /// has limits (`LED-015`).
-  bool get _hasOpeningUntil =>
-      _limits.isOn &&
+  bool get _hasOpeningUntil => _limits.isOn && _canHaveUntil;
+
+  /// Without limits nobody asks for that day, and it is kept.
+  bool get _canHaveUntil =>
       _type != AccountType.loan &&
       _isOpeningKnown &&
       !_isDebt &&
       !_opening.money(_money).isZero;
 
-  Future<String> _write() =>
-      saveAccount(ref, _typed, locale: context.moneyLocale);
+  /// What the user said, what was saved with the balance, or what the rule
+  /// gives to a balance that is new.
+  Day? _until(Day openingDay) =>
+      _isUntilChosen || (widget.account?.isOpeningKnown ?? false)
+      ? _openingUntil
+      : _limits.isOn
+      ? _limits.expiry?.of(openingDay)
+      : null;
+
+  Future<void> _write() async {
+    final before = widget.account;
+    final typed = _typed;
+    final id = await saveAccount(ref, typed, locale: context.moneyLocale);
+    final (was, rule) = (before?.limits?.expiry, typed.limits?.expiry);
+    if (before == null || rule == null || rule == was || !mounted) return;
+    await dateWhatIsThere(context, ref, id, before: was);
+  }
 
   /// What the limits still need before the account is saved.
   String? get _gap => switch (_limits) {
@@ -379,9 +402,12 @@ class _AccountFormState extends ConsumerState<AccountForm> with SavingForm {
                       if (_hasOpeningUntil)
                         LastDayTile(
                           title: texts.accountBalanceUntil,
-                          day: _openingUntil,
+                          day: typed.openingExpiresOn,
                           first: typed.openingDay,
-                          onChanged: (day) => touch(() => _openingUntil = day),
+                          onChanged: (day) => touch(() {
+                            _openingUntil = day;
+                            _isUntilChosen = true;
+                          }),
                         ),
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,

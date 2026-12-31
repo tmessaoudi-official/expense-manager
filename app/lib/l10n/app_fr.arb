@@ -7277,14 +7277,6 @@
   "@accountOnlyAtHint": {
     "description": "In the empty field of the only place where the money of an account works."
   },
-  "accountLimitsHelp": "Un maximum par jour, des jours où il ne fonctionne pas, ou un seul endroit où l’utiliser.",
-  "@accountLimitsHelp": {
-    "description": "Under the switch that gives an account limits."
-  },
-  "gapLimits": "Indiquez un maximum, un jour ou un endroit",
-  "@gapLimits": {
-    "description": "On the button that saves, while the limits of an account are empty."
-  },
   "accountBalanceUntil": "Dernier jour pour utiliser ce solde",
   "@accountBalanceUntil": {
     "description": "The last day on which what an account started with can be used."
@@ -7331,30 +7323,6 @@
       }
     }
   },
-  "leftPassedOn": "{amount} dont la date est passée ({day})",
-  "@leftPassedOn": {
-    "description": "The same, with that day.",
-    "placeholders": {
-      "amount": {
-        "type": "String",
-        "example": "12,00 €"
-      },
-      "day": {
-        "type": "String",
-        "example": "15 déc."
-      }
-    }
-  },
-  "takeOff": "Retirer {amount} du compte",
-  "@takeOff": {
-    "description": "A button: opens an expense that takes away money that can no longer be used.",
-    "placeholders": {
-      "amount": {
-        "type": "String",
-        "example": "12,00 €"
-      }
-    }
-  },
   "notUsedInTime": "Argent non utilisé à temps",
   "@notUsedInTime": {
     "description": "The note of the expense that takes away money whose last day has passed."
@@ -7385,10 +7353,6 @@
   "@reminderKindExpires": {
     "description": "A kind of reminder that can be turned off."
   },
-  "reminderKindExpiresNote": "Un mois avant, puis une semaine avant",
-  "@reminderKindExpiresNote": {
-    "description": "When it comes."
-  },
   "onlyAtPlace": "utilisable seulement\u00a0: {place}",
   "@onlyAtPlace": {
     "description": "Where the money of an account works.",
@@ -7396,30 +7360,6 @@
       "place": {
         "type": "String",
         "example": "Amazon"
-      }
-    }
-  },
-  "reminderExpires": "Dernier jour pour utiliser cet argent\u00a0: {day}.",
-  "@reminderExpires": {
-    "description": "A reminder of an account whose money cannot be used after a date.",
-    "placeholders": {
-      "day": {
-        "type": "String",
-        "example": "mercredi 30 juin"
-      }
-    }
-  },
-  "reminderExpiresAmount": "Dernier jour pour utiliser {amount}\u00a0: {day}.",
-  "@reminderExpiresAmount": {
-    "description": "The same with the amount, when the user asked for amounts.",
-    "placeholders": {
-      "amount": {
-        "type": "String",
-        "example": "40,00 €"
-      },
-      "day": {
-        "type": "String",
-        "example": "mercredi 30 juin"
       }
     }
   },
@@ -7638,6 +7578,382 @@
       "amount": {
         "type": "String",
         "example": "52,00 €"
+      }
+    }
+  },
+  "accountExpiry": "Date limite de ce qui arrive",
+  "@accountExpiry": {
+    "description": "In the limits of an account: until when the money that arrives there can be used. Under it, the rule."
+  },
+  "accountExpiryHelp": "Elle s’applique à tout ce qui arrive sur ce compte. La date d’un seul montant peut toujours être changée.",
+  "@accountExpiryHelp": {
+    "description": "In the page where that rule is chosen."
+  },
+  "expiryEachYear": "{years, plural, =0{{day}, la même année} =1{{day}, l’année suivante} other{{day}, {years} ans après}}",
+  "@expiryEachYear": {
+    "description": "A rule: what arrives works until that day, of the same year or of a later one.",
+    "placeholders": {
+      "years": {
+        "type": "int",
+        "example": "1"
+      },
+      "day": {
+        "type": "String",
+        "example": "fin février"
+      }
+    }
+  },
+  "expiryEndOf": "fin {month}",
+  "@expiryEndOf": {
+    "description": "The last day of a month, for a rule that comes back each year.",
+    "placeholders": {
+      "month": {
+        "type": "String",
+        "example": "février"
+      }
+    }
+  },
+  "expiryAfterDays": "{count, plural, =1{1 jour après l’arrivée} other{{count} jours après l’arrivée}}",
+  "@expiryAfterDays": {
+    "description": "A rule: how long what arrives can be used.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "90"
+      }
+    }
+  },
+  "expiryAfterMonths": "{count, plural, =1{1 mois après l’arrivée} other{{count} mois après l’arrivée}}",
+  "@expiryAfterMonths": {
+    "description": "A rule: how long what arrives can be used.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "6"
+      }
+    }
+  },
+  "expiryAfterYears": "{count, plural, =1{1 an après l’arrivée} other{{count} ans après l’arrivée}}",
+  "@expiryAfterYears": {
+    "description": "A rule: how long what arrives can be used.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "1"
+      }
+    }
+  },
+  "expiryYearly": "Un jour de l’année",
+  "@expiryYearly": {
+    "description": "A choice of rule: the day is chosen under it."
+  },
+  "expiryAfter": "Une durée après l’arrivée",
+  "@expiryAfter": {
+    "description": "A choice of rule: a number of days, months or years is typed under it."
+  },
+  "expiryDay": "Quel jour",
+  "@expiryDay": {
+    "description": "The day of the year of the rule."
+  },
+  "expirySameYear": "La même année",
+  "@expirySameYear": {
+    "description": "The year of that day: that of the arrival."
+  },
+  "expiryNextYear": "L’année suivante",
+  "@expiryNextYear": {
+    "description": "The year of that day: the one after the arrival."
+  },
+  "expiryCount": "Combien",
+  "@expiryCount": {
+    "description": "The field for the number of days, months or years."
+  },
+  "expiryDays": "jours",
+  "@expiryDays": {
+    "description": "The unit of that number."
+  },
+  "expiryMonths": "mois",
+  "@expiryMonths": {
+    "description": "The unit of that number."
+  },
+  "expiryYears": "ans",
+  "@expiryYears": {
+    "description": "The unit of that number."
+  },
+  "expiryChoose": "Choisir",
+  "@expiryChoose": {
+    "description": "The button that keeps the rule."
+  },
+  "expiryUndated": "{amount} sans date limite",
+  "@expiryUndated": {
+    "description": "On an account with a rule: money that was there before it.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "60,00 €"
+      }
+    }
+  },
+  "expiryDate": "Dater",
+  "@expiryDate": {
+    "description": "The button next to that, and in the question."
+  },
+  "expiryDateAsk": "Dater ce qui est déjà là\u202f?",
+  "@expiryDateAsk": {
+    "description": "The title of a question, once the rule of an account that holds money was changed."
+  },
+  "expiryDateUndated": "{amount} n’ont pas de date limite.",
+  "@expiryDateUndated": {
+    "description": "In that question.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "60,00 €"
+      }
+    }
+  },
+  "expiryDateRedated": "{amount} ont une date de l’ancienne règle.",
+  "@expiryDateRedated": {
+    "description": "In that question.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "60,00 €"
+      }
+    }
+  },
+  "expiryDatePassed": "Avec la nouvelle règle, la date de {amount} serait déjà passée\u00a0: l’application demandera ce qu’ils sont devenus.",
+  "@expiryDatePassed": {
+    "description": "In that question.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "60,00 €"
+      }
+    }
+  },
+  "expiryDateNo": "Laisser ainsi",
+  "@expiryDateNo": {
+    "description": "The other answer to that question."
+  },
+  "expiryDated": "Dates ajoutées",
+  "@expiryDated": {
+    "description": "Said once it is done, with an undo."
+  },
+  "passedOn": "Date passée le {day}, à confirmer",
+  "@passedOn": {
+    "description": "Under the name of an account, next to an amount whose last day has passed.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "28 févr. 2027"
+      }
+    }
+  },
+  "passedAsk": "Qu’est devenu cet argent\u202f?",
+  "@passedAsk": {
+    "description": "The question about it."
+  },
+  "passedKeptBefore": "Dont {amount} déjà gardés une fois. Vérifiez d’abord le solde réel.",
+  "@passedKeptBefore": {
+    "description": "Under that question.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "60,00 €"
+      }
+    }
+  },
+  "passedKeptUntil": "Gardé, jusqu’au {day}",
+  "@passedKeptUntil": {
+    "description": "An answer: it can still be used. The day comes from the rule of the account.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "28 févr. 2027"
+      }
+    }
+  },
+  "passedKeptOther": "Gardé, avec une autre date",
+  "@passedKeptOther": {
+    "description": "An answer: the day is asked for."
+  },
+  "passedPart": "Une partie seulement a été gardée",
+  "@passedPart": {
+    "description": "An answer: the amount is asked for, then the day."
+  },
+  "passedPartAsk": "Montant gardé",
+  "@passedPartAsk": {
+    "description": "The title of the keypad."
+  },
+  "passedPartMost": "Il n’en reste que {amount}.",
+  "@passedPartMost": {
+    "description": "When more than what is left was typed.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "60,00 €"
+      }
+    }
+  },
+  "passedUntilAsk": "Jusqu’à quand\u202f?",
+  "@passedUntilAsk": {
+    "description": "The title of the days that are proposed."
+  },
+  "passedRemoved": "Perdu\u00a0: le retirer du compte",
+  "@passedRemoved": {
+    "description": "An answer: one expense takes it off."
+  },
+  "passedWeek": "Demander à nouveau dans une semaine",
+  "@passedWeek": {
+    "description": "An answer."
+  },
+  "passedEntry": "C’est cette opération qui l’a retiré",
+  "@passedEntry": {
+    "description": "An answer: the entry shown above it did."
+  },
+  "passedDoneKept": "{amount} gardés jusqu’au {day}",
+  "@passedDoneKept": {
+    "description": "Said once it is done, with an undo. Also a line of the page of an account.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "60,00 €"
+      },
+      "day": {
+        "type": "String",
+        "example": "28 févr. 2027"
+      }
+    }
+  },
+  "passedDoneRemoved": "{amount} retirés du compte",
+  "@passedDoneRemoved": {
+    "description": "Said once it is done, with an undo.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "60,00 €"
+      }
+    }
+  },
+  "passedDoneLater": "La question reviendra le {day}",
+  "@passedDoneLater": {
+    "description": "Said once it is done, with an undo.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "28 févr. 2027"
+      }
+    }
+  },
+  "passedDoneEntry": "Opération reconnue",
+  "@passedDoneEntry": {
+    "description": "Said once it is done, with an undo."
+  },
+  "keptChange": "Changer la date",
+  "@keptChange": {
+    "description": "On what was kept after its last day."
+  },
+  "keptChanged": "Date changée",
+  "@keptChanged": {
+    "description": "Said once it is done, with an undo."
+  },
+  "keptForget": "Finalement, ce n’était pas gardé",
+  "@keptForget": {
+    "description": "On what was kept after its last day."
+  },
+  "keptForgotten": "L’application demandera à nouveau",
+  "@keptForgotten": {
+    "description": "Said once it is done, with an undo."
+  },
+  "tooMuchOff": "{amount} retirés en trop\u00a0: une dépense d’avant a été ajoutée depuis",
+  "@tooMuchOff": {
+    "description": "On the page of an account.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "60,00 €"
+      }
+    }
+  },
+  "tooMuchFix": "Corriger",
+  "@tooMuchFix": {
+    "description": "The button next to that."
+  },
+  "tooMuchFixed": "Montant corrigé",
+  "@tooMuchFixed": {
+    "description": "Said once it is done, with an undo."
+  },
+  "reminderExpires": "Dernier jour pour utiliser cet argent\u00a0: {day}. Utilisez-le, ou vérifiez s’il peut être gardé après.",
+  "@reminderExpires": {
+    "description": "A reminder of an account whose money cannot be used after a date.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "samedi 28 février"
+      }
+    }
+  },
+  "reminderExpiresAmount": "Dernier jour pour utiliser {amount}\u00a0: {day}. Utilisez-les, ou vérifiez s’ils peuvent être gardés après.",
+  "@reminderExpiresAmount": {
+    "description": "The same with the amount, when the user asked for amounts.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "60,00 €"
+      },
+      "day": {
+        "type": "String",
+        "example": "samedi 28 février"
+      }
+    }
+  },
+  "reminderPassed": "Cet argent était utilisable jusqu’au {day}. Qu’est-il devenu\u202f?",
+  "@reminderPassed": {
+    "description": "A reminder, the day after the last day of the money of an account.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "samedi 28 février"
+      }
+    }
+  },
+  "reminderPassedAmount": "{amount} étaient utilisables jusqu’au {day}. Que sont-ils devenus\u202f?",
+  "@reminderPassedAmount": {
+    "description": "The same with the amount, when the user asked for amounts.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "60,00 €"
+      },
+      "day": {
+        "type": "String",
+        "example": "samedi 28 février"
+      }
+    }
+  },
+  "reminderKindExpiresNote": "Un mois avant, une semaine avant, puis le lendemain",
+  "@reminderKindExpiresNote": {
+    "description": "Under the switch for the reminders of money that can be used until a date."
+  },
+  "accountLimitsHelp": "Un maximum par jour, des jours où il ne fonctionne pas, un seul endroit où l’utiliser, ou une date limite.",
+  "@accountLimitsHelp": {
+    "description": "Under the switch that says that an account has limits."
+  },
+  "gapLimits": "Indiquez au moins une limite",
+  "@gapLimits": {
+    "description": "What the form of an account still needs, when it was said to have limits."
+  },
+  "passedSee": "Voir le compte",
+  "@passedSee": {
+    "description": "An action of the question about money whose last day has passed."
+  },
+  "expiryExample": "Reçu aujourd’hui\u00a0: valable jusqu’au {day}",
+  "@expiryExample": {
+    "description": "What the rule gives for money that arrives today.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "28 févr. 2027"
       }
     }
   }

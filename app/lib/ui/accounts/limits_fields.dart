@@ -1,5 +1,6 @@
 import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/places.dart';
+import 'package:expense_manager/ui/accounts/expiry_sheet.dart';
 import 'package:expense_manager/ui/budget/budget_words.dart';
 import 'package:expense_manager/ui/entry/keypad.dart';
 import 'package:expense_manager/ui/entry/pickers.dart';
@@ -21,6 +22,7 @@ final class LimitsTyped {
     this.beyond = BeyondLimit.stop,
     this.restId,
     this.onlyAt = '',
+    this.expiry,
   });
 
   factory of(AccountLimits? limits, Currency currency) => switch (limits) {
@@ -36,6 +38,7 @@ final class LimitsTyped {
       beyond: limits.beyond,
       restId: limits.restAccountId,
       onlyAt: limits.onlyAt ?? '',
+      expiry: limits.expiry,
     ),
   };
 
@@ -49,12 +52,16 @@ final class LimitsTyped {
   /// The one place where its money works (`LED-015`), as it is typed.
   final String onlyAt;
 
+  /// Until when what arrives there can be used.
+  final ExpiryRule? expiry;
+
   /// Whether nothing limits the account yet.
   bool isEmptyIn(Currency currency) =>
       dayMost.money(currency).isZero &&
       closed.isEmpty &&
       holidaysOf == null &&
-      onlyAt.trim().isEmpty;
+      onlyAt.trim().isEmpty &&
+      expiry == null;
 
   /// Null when the account has none.
   AccountLimits? toLimits(Currency currency) {
@@ -67,11 +74,13 @@ final class LimitsTyped {
       holidaysOf: holidaysOf,
       restAccountId: beyond == .rest ? restId : null,
       onlyAt: onlyAt.trim().isEmpty ? null : onlyAt.trim(),
+      expiry: expiry,
     );
   }
 
   /// A French meal card: 25,00 € a day, neither on Sundays nor on public
-  /// holidays (articles R3262-8 and R3262-10 of the code of work).
+  /// holidays (articles R3262-8 and R3262-10 of the code of work), and what is
+  /// loaded in a year until the end of February of the next one.
   LimitsTyped mealCard() => copyWith(
     dayMost: TypedAmount.of(
       Money(2500, Currency.of('EUR')), // not shown: a code
@@ -79,6 +88,7 @@ final class LimitsTyped {
     ),
     closed: const {DateTime.sunday},
     holidaysOf: () => Place.france.code,
+    expiry: () => endOfFebruary,
   );
 
   LimitsTyped copyWith({
@@ -89,6 +99,7 @@ final class LimitsTyped {
     BeyondLimit? beyond,
     String? Function()? restId,
     String? onlyAt,
+    ExpiryRule? Function()? expiry,
   }) => LimitsTyped(
     isOn: isOn ?? this.isOn,
     dayMost: dayMost ?? this.dayMost,
@@ -97,6 +108,7 @@ final class LimitsTyped {
     beyond: beyond ?? this.beyond,
     restId: restId == null ? this.restId : restId(),
     onlyAt: onlyAt ?? this.onlyAt,
+    expiry: expiry == null ? this.expiry : expiry(),
   );
 }
 
@@ -209,6 +221,19 @@ class LimitsFields extends StatelessWidget {
               hintMaxLines: 3,
             ),
             onChanged: (text) => onChanged(limits.copyWith(onlyAt: text)),
+          ),
+          const SizedBox(height: 8),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(texts.accountExpiry),
+            subtitle: Text(context.expiry(limits.expiry)),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () async {
+              final picked = await pickExpiry(context, limits.expiry);
+              if (picked != null) {
+                onChanged(limits.copyWith(expiry: () => picked.rule));
+              }
+            },
           ),
           FormTitle(texts.accountBeyond),
           RadioGroup<BeyondLimit>(

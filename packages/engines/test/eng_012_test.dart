@@ -75,8 +75,11 @@ void main() {
     final one = Reminded(id: 'a', lastDays: [_d(20, 4), _d(10), _d(2)]);
     expect(_wanted(one), [
       '3/3 09:00 expires 7',
+      '3/3 09:00 expired -1',
+      '3/11 09:00 expired -1',
       '3/21 09:00 expires 30',
       '4/13 09:00 expires 7',
+      '4/21 09:00 expired -1',
     ]);
     bool isOpen(Day about) => isStillOpen(
       one,
@@ -86,6 +89,27 @@ void main() {
     );
     // It is used, or its day has passed.
     expect([_d(10), _d(11), _d(2)].map(isOpen), [true, false, false]);
+  });
+
+  test('money that has passed is asked about the day after, or later', () {
+    Reminded one({Day? putOff}) =>
+        Reminded(id: 'a', passed: [_d(5)], snoozed: {_d(5): ?putOff});
+    expect(_wanted(one()), ['3/6 09:00 expired -1']);
+    expect(_wanted(one(putOff: _d(13))), [
+      '3/13 09:00 expired later 2026-03-13',
+    ]);
+    // One switch for those of before and after.
+    expect(
+      _wanted(one(), rules: const ReminderRules(off: {.expires})),
+      isEmpty,
+    );
+    bool isOpen(Day about) => isStillOpen(
+      one(),
+      kind: ReminderKind.expired,
+      about: about,
+      today: _d(8),
+    );
+    expect([_d(5), _d(10)].map(isOpen), [true, false]);
   });
 
   group('an amount that is asked for', () {
@@ -188,8 +212,13 @@ void main() {
         ReminderKind.shortfall,
       }),
     );
-    // Without that question, its day is told of as any other: see above.
-    for (final kind in {...ReminderKind.values}..remove(ReminderKind.check)) {
+    // Without that question, its day is told of as any other, and what has
+    // passed follows the switch of what will: see above.
+    final alone = ReminderKind.values.toSet().difference({
+      ReminderKind.check,
+      ReminderKind.expired,
+    });
+    for (final kind in alone) {
       final left = wantedReminders(
         [one],
         today: _d(1),
@@ -197,7 +226,8 @@ void main() {
       );
       expect(left.map((one) => one.same), [
         for (final one in all)
-          if (one.kind != kind) one.same,
+          if (one.kind != kind && (kind != .expires || one.kind != .expired))
+            one.same,
       ]);
     }
   });

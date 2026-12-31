@@ -89,6 +89,15 @@ class AccountTable extends SyncedTable {
       .check(isDay(openingExpiresOn))
       .map(const DayConverter())
       .nullable()();
+
+  /// The rule for the last day of what arrives (`ENG-034` rule 7): `date` is a
+  /// day of the year, [expiryOn], so many years after that of the arrival.
+  TextColumn get expiryUnit => text()
+      .check(expiryUnit.isIn(const ['date', 'day', 'month', 'year']))
+      .nullable()();
+  IntColumn get expiryCount =>
+      integer().check(expiryCount.isBiggerOrEqualValue(0)).nullable()();
+  TextColumn get expiryOn => text().check(expiryOn.like('__-__')).nullable()();
   TextColumn get captureSenderKey => text().nullable()();
   TextColumn get icon => text().nullable()();
   TextColumn get colour => text().nullable()();
@@ -353,6 +362,24 @@ class CashCountTable extends SyncedTable {
   IntColumn get expectedMinor => integer()();
   TextColumn get adjustmentTransactionId =>
       text().nullable().references(TransactionTable, #id)();
+}
+
+/// Money that could still be used after its last day (`LED-015`).
+@DataClassName('KeptAmountRow')
+@TableIndex(name: 'kept_amount_account', columns: {#accountId})
+class KeptAmountTable extends SyncedTable {
+  @override
+  String get tableName => 'kept_amount';
+
+  TextColumn get accountId => text().references(AccountTable, #id)();
+  TextColumn get expiredOn =>
+      text().check(isDay(expiredOn)).map(const DayConverter())();
+  TextColumn get keptOn =>
+      text().check(isDay(keptOn)).map(const DayConverter())();
+  IntColumn get amountMinor =>
+      integer().check(amountMinor.isBiggerThanValue(0))();
+  TextColumn get untilOn =>
+      text().check(isDay(untilOn)).map(const DayConverter())();
 }
 
 /// Two entries that the user said are not one transfer (`ENG-006` rule 8).

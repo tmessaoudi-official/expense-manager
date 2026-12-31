@@ -315,7 +315,8 @@ later are at feature level: a title, a phase and a short description.
 ### LED-015 — Money that works in some places, or until a date
 - **Phase:** MVP-1
 - **Depends:** LED-014
-- **Data:** `Account.only_at`, `Account.opening_expires_on`, `Transaction.expires_on`
+- **Data:** `Account.only_at`, `Account.expiry_unit`, `Account.expiry_count`, `Account.expiry_on`,
+  `Account.opening_expires_on`, `KeptAmount`, `Snooze`, `Transaction.expires_on`
 - **Android:** Among the limits of an account, "Only at" takes one short text: "Amazon", "the offers of
   the works council". An amount that arrives on an account with limits can have a last day of use.
 - **iOS:** Same
@@ -332,9 +333,24 @@ later are at feature level: a title, a phase and a short description.
      account started with. What was received first is used first (`ENG-034`).
   5. The account says the nearest date and what is left to use by then; its page lists every date that is left. The user is
      told a month and a week before (`NTF-009`), and nothing is said once that money is used.
-  6. After its date, what is left is said apart, and stays in the balance until the user takes it off with one entry that
-     the app has filled in: shops do extend dates, and the app never removes money by itself.
-- **Source:** DCN-036
+  6. After its date, what is left is said apart, and stays in the balance until the user says what became of it: shops do
+     extend dates, and the app never removes money by itself.
+  7. "What arrives here works until" is one more limit of the account, enough by itself, that stops no purchase. It is a
+     day of the same or of the next year, or a time after the arrival. It fills in the last day of all that arrives there,
+     in the forms and in what is saved without one: a date of a series that is paid, a file, a starting balance given
+     later. A day that the user changed or took away stays so. What a count of the cash found has none.
+  8. When the rule is set or changed and money is there, the app says how much has no day, or one of the old rule that has
+     not passed, and which part of it would have passed already. It asks before it dates it, all at once, and that can be
+     undone. A rule that is taken away leaves each day as it is.
+  9. What has passed is asked about on the first page and on the page of the account: "What became of it?" Kept: until a
+     day that the rule fills in and that can be changed. Removed: one expense takes it off, on the day after the last day,
+     or after the last statement or count when that is later. A part was kept: the user types how much, and the rest is
+     removed. Asked again in a week. Each answer can be undone.
+  10. What was kept passes again on its new day and is asked about again; the question then says how much of it was kept
+     once already. The page of the account lists what was kept, and there its day can be changed, or the answer taken back.
+  11. When a purchase of before is typed after the rest was removed, too much was removed: the page of the account says how
+     much, and one touch corrects it.
+- **Source:** DCN-036, DCN-038
 
 ### LED-012 — Attachments
 - **Phase:** v1

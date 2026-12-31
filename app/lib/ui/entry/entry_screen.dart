@@ -1400,7 +1400,10 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
         ),
         if (form.hasLastDayOn(form.kind == EntryKind.transfer ? to : from))
           LastDayChip(
-            day: form.expiresOn,
+            day: form.lastDayOn(
+              form.kind == EntryKind.transfer ? to : from,
+              today: today,
+            ),
             first: form.day ?? today,
             isFixed: form.kind == EntryKind.expense,
             onChanged: (day) => _change(_form!.copyWith(expiresOn: () => day)),

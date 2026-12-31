@@ -360,26 +360,42 @@ void main() {
     final card = await giftCard(store, Day(2027, 1, 20));
     final container = app()..listen(remindersFollowedProvider, (_, _) {});
     await settle(container);
-    var one = phone.held.values.single;
+    PhoneReminder of(String text) =>
+        phone.held.values.singleWhere((one) => one.body.contains(text));
+    var one = of('Dernier jour');
     expect((one.title, one.buttons), ('Amazon', ReminderButtons.none));
     expect(
       one.body,
-      'Dernier jour pour utiliser cet argent\u00a0: mercredi 20 janvier.',
+      'Dernier jour pour utiliser cet argent\u00a0: mercredi 20 janvier. '
+      'Utilisez-le, ou vérifiez s’il peut être gardé après.',
     );
     expect(one.at.toLocal(), DateTime(2027, 1, 13, 9));
+    final after = of('était utilisable');
+    expect(
+      after.body,
+      'Cet argent était utilisable jusqu’au mercredi 20 janvier. '
+      'Qu’est-il devenu\u202f?',
+    );
+    expect(after.at.toLocal(), DateTime(2027, 1, 21, 9));
     await store.settings.write(.reminderAmounts, 'yes', now: now);
     await waitUntil(
       () => phone.held.values.any((one) => one.body.contains('40,00')),
     );
-    one = phone.held.values.single;
+    one = of('Dernier jour');
+    expect(
+      of('utilisables').body,
+      '40,00\u00a0€ étaient utilisables jusqu’au mercredi 20 janvier. '
+      'Que sont-ils devenus\u202f?',
+    );
     expect(
       one.body,
-      'Dernier jour pour utiliser 40,00\u00a0€\u00a0: mercredi 20 janvier.',
+      'Dernier jour pour utiliser 40,00\u00a0€\u00a0: mercredi 20 janvier. '
+      'Utilisez-les, ou vérifiez s’ils peuvent être gardés après.',
     );
     phone.tap!((mark: one.mark, button: null));
     final [arrival] = container.read(arrivalsProvider);
-    final of = await store.reminders.open(arrival.id, now: now);
-    expect((of?.kind, of?.accountId), (ReminderKind.expires, card));
+    final opened = await store.reminders.open(arrival.id, now: now);
+    expect((opened?.kind, opened?.accountId), (ReminderKind.expires, card));
     // Once it is used, nothing is said.
     await store.entries.save([
       Payment(

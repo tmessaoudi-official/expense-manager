@@ -32,3 +32,4 @@ declined_transfer
 snooze
 scheduled_notification
 suggestion
+kept_amount

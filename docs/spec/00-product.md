@@ -386,3 +386,13 @@ it) or **Open** (needs a ruling; the spec says what it assumes meanwhile).
   can be spent counts the least that an income can be and the most that a bill can be. It becomes an entry when the user
   answers: until then no report and no budget holds it, and an entry that settles the same date takes its place by itself,
   so that nothing is counted twice. After three real amounts the app proposes a better usual one, and the user decides.
+
+### DCN-038 — Money with a last day is asked about, never removed
+- **Status:** Ruled
+- **Ruling:** 2026-12-30. All that arrives on a meal card in a year can be used until the end of February of the next one,
+  and then it is lost or moved to that next year. So the account has one rule, set once: a day of the year of the arrival or
+  of a later one, or a time after it. It fills in the last day of the starting balance, of each income, one that comes back
+  included, and of each transfer; the day of a single amount can still be changed. When a day has passed, the app always
+  asks what became of the money: kept, with a new day that the rule fills in, removed, a part of each, or asked again in a
+  week. It asks again at the next day, without an end, and says then that this money was kept once already. Until the user
+  answers, the money stays in the balance and is said to have passed. The app never removes any by itself.

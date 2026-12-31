@@ -1,3 +1,4 @@
+import 'package:engines/src/ledger/expiry_rule.dart';
 import 'package:engines/src/money/money.dart';
 import 'package:engines/src/time/day.dart';
 import 'package:engines/src/time/holidays.dart';
@@ -13,7 +14,7 @@ enum LimitReason { weekday, holiday, dayMost, balance }
 typedef LimitShare = ({Money share, Money rest, LimitReason? reason});
 
 /// How much an account pays in a day, on which days it pays nothing
-/// (`LED-014`), and where its money works (`LED-015`).
+/// (`LED-014`), where its money works, and until when (`LED-015`).
 final class AccountLimits {
   const new({
     required this.beyond,
@@ -22,6 +23,7 @@ final class AccountLimits {
     this.holidaysOf,
     this.restAccountId,
     this.onlyAt,
+    this.expiry,
   });
 
   /// In minor units of the currency of the account, above zero. Null without a
@@ -41,6 +43,9 @@ final class AccountLimits {
   /// The only places where its money works, as the user writes them: a label,
   /// that judges no shop. Null when it works everywhere.
   final String? onlyAt;
+
+  /// Until when what arrives can be used. It stops no purchase.
+  final ExpiryRule? expiry;
 
   /// Why nothing is paid on [day] at all.
   LimitReason? closedOn(Day day) {

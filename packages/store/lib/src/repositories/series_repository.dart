@@ -5,6 +5,7 @@ import 'package:engines/engines.dart'
     show Series, betterUsual, newPrice;
 import 'package:store/src/change.dart';
 import 'package:store/src/database.dart';
+import 'package:store/src/repositories/account_repository.dart';
 import 'package:store/src/repositories/budget_repository.dart';
 import 'package:store/src/repositories/count_repository.dart';
 import 'package:store/src/repositories/entry_repository.dart';
@@ -889,6 +890,7 @@ final class SeriesRepository {
         day: on,
         sent: date.price,
         received: date.price,
+        expiresOn: await _lastDay(to, on),
       );
     }
     final amount = now.isIncome ? date.price : -date.price;
@@ -901,8 +903,13 @@ final class SeriesRepository {
       amount: amount,
       splits: [Split(categoryId: now.facts.categoryId, amount: amount)],
       payee: payee.displayName,
+      expiresOn: now.isIncome ? await _lastDay(terms.accountId, on) : null,
     );
   }
+
+  /// Until when what arrives there on [day] can be used.
+  Future<Day?> _lastDay(String accountId, Day day) async =>
+      (await AccountRepository(_db).read(accountId))?.lastDayOf(day);
 
   /// Nothing is expected after [day]. Null when it goes on.
   Future<SeriesUndo> end(String id, Day? day, Change change) =>

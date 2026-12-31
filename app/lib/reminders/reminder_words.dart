@@ -76,7 +76,11 @@ final class ReminderWords {
 
   /// Whether what is said of that [kind] holds an amount.
   bool saysAmount(ReminderKind kind) =>
-      showsAmounts && (kind == .due || kind == .expires || kind == .check);
+      showsAmounts &&
+      switch (kind) {
+        .due || .check || .expires || .expired => true,
+        _ => false,
+      };
 
   String bodyOf(ReminderKind kind, Day about, ReminderSubject subject) =>
       switch (subject) {
@@ -85,6 +89,15 @@ final class ReminderWords {
           dayAlone(texts, line.state.pace.runsOutOn!),
         ),
         AboutShortfall() => texts.reminderShortfall(dayAlone(texts, about)),
+        AboutLastDay() when kind == .expired => switch (subject.leftUntil(
+          about,
+        )) {
+          final left? when showsAmounts => texts.reminderPassedAmount(
+            formatMoney(left, locale: _moneyLocale),
+            dayAlone(texts, about),
+          ),
+          _ => texts.reminderPassed(dayAlone(texts, about)),
+        },
         AboutLastDay() => switch (subject.leftUntil(about)) {
           final left? when showsAmounts => texts.reminderExpiresAmount(
             formatMoney(left, locale: _moneyLocale),
@@ -105,7 +118,10 @@ final class ReminderWords {
       .lastDay => texts.reminderLastDay(day),
       .plannedEnd => texts.reminderPlanned(day),
       // Never of a series.
-      .pace || .shortfall || .expires => throw ArgumentError.value(kind),
+      .pace ||
+      .shortfall ||
+      .expires ||
+      .expired => throw ArgumentError.value(kind),
     };
   }
 
@@ -162,7 +178,7 @@ final class ReminderWords {
       _ => .check,
     },
     .trialEnds => .trial,
-    .lastDay || .pace || .shortfall || .expires => .none,
+    .lastDay || .pace || .shortfall || .expires || .expired => .none,
     .plannedEnd => .planned,
   };
 }

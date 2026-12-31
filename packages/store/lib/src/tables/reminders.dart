@@ -15,10 +15,12 @@ class SnoozeTable extends SyncedTable {
   TextColumn get targetType => text().check(
     targetType.isIn(const [
       'occurrence', 'series', 'suggestion', 'rating', 'cash_count', //
+      'last_day',
     ]),
   )();
 
-  /// A date of a series is named by both: `<series>/2026-03-10`.
+  /// A date of a series is named by both: `<series>/2026-03-10`. So is the
+  /// last day of money of an account.
   TextColumn get targetId => text()();
   TextColumn get untilOn =>
       text().check(isDay(untilOn)).map(const DayConverter())();

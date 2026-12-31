@@ -54,8 +54,8 @@ final class Account {
   /// money works (`LED-015`). Null when it has none.
   final AccountLimits? limits;
 
-  /// The last day on which what it started with can be used. Only of one that
-  /// has [limits].
+  /// The last day on which what it started with can be used. It counts while
+  /// the account has [limits].
   final Day? openingExpiresOn;
 
   /// What it is called wherever it is shown: the same bank may hold one for
@@ -66,6 +66,10 @@ final class Account {
 
   /// The day [opening] is of. Null while nobody gave it.
   Day? get since => isOpeningKnown ? openingDay : null;
+
+  /// The last day of what arrives on it on [arrival], unless the user says
+  /// otherwise.
+  Day? lastDayOf(Day arrival) => limits?.expiry?.of(arrival);
 
   /// Whether it can cover what [other] does not pay.
   bool covers(Account other) =>
@@ -104,6 +108,23 @@ final class LimitsOnDay {
       limits.shareOf(amount, day: day, spent: spent, balance: balance);
 }
 
+/// What the user could still use of an account after its last day.
+final class KeptOn {
+  const new({
+    required this.id,
+    required this.expiredOn,
+    required this.keptOn,
+    required this.amount,
+    required this.until,
+  });
+
+  final String id;
+  final Day expiredOn;
+  final Day keptOn;
+  final Money amount;
+  final Day until;
+}
+
 /// What an account that has limits still pays today.
 final class LimitedToday {
   const new({
@@ -112,6 +133,9 @@ final class LimitedToday {
     required this.left,
     required this.closed,
     required this.days,
+    this.moves = const [],
+    this.kept = const [],
+    this.putOff = const {},
   });
 
   final Account account;
@@ -125,6 +149,21 @@ final class LimitedToday {
 
   /// What is left to use before a date (`ENG-034`).
   final LastDays days;
+
+  /// What [days] was worked out from.
+  final List<Moved> moves;
+
+  /// What was kept after its day, the newest first.
+  final List<KeptOn> kept;
+
+  /// The day on which some of what has passed is asked about again.
+  final Map<Day, Day> putOff;
+
+  /// What has passed and is to be asked about [today].
+  List<LeftUntil> askedOn(Day today) => [
+    for (final one in days.passed)
+      if ((putOff[one.on] ?? today) <= today) one,
+  ];
 }
 
 /// An account and what is on it.
@@ -240,24 +279,80 @@ final class AccountRepository {
     _accounts,
     _db.transactionTable,
     _db.cashCountTable,
+    _db.keptAmountTable,
+    _db.snoozeTable,
   }, () => limitedOn(day));
 
   /// What [watchLimited] gives, once.
-  Future<List<LimitedToday>> limitedOn(Day day) async => [
-    for (final AccountBalance(:account, :balance) in await balancesOn(day))
-      if (account.limits case final limits? when !account.isArchived)
-        _limited(
-          account,
-          balance,
-          limits,
-          day,
-          await _spentOn(account, day),
-          await _lastDays(account, balance, day),
-        ),
-  ];
+  Future<List<LimitedToday>> limitedOn(Day day) => _db.transaction(() async {
+    final kept = await _keptBy();
+    final putOff = await _putOffBy();
+    return [
+      for (final AccountBalance(:account, :balance) in await balancesOn(day))
+        if (account.limits case final limits? when !account.isArchived)
+          _limited(
+            account,
+            balance,
+            limits,
+            day,
+            await _spentOn(account, day),
+            moves: await _moves(account, day),
+            kept: kept[account.id] ?? const [],
+            putOff: putOff[account.id] ?? const {},
+          ),
+    ];
+  });
 
-  /// What is left of each amount of [account] that has a last day.
-  Future<LastDays> _lastDays(Account account, Money balance, Day day) async {
+  /// What was kept on each account, the newest first.
+  Future<Map<String, List<KeptOn>>> _keptBy() async {
+    final table = _db.keptAmountTable;
+    final query =
+        _db.select(table).join([
+            innerJoin(_accounts, _accounts.id.equalsExp(table.accountId)),
+          ])
+          ..addColumns([_accounts.currency])
+          ..where(table.deletedAt.isNull())
+          ..orderBy([
+            OrderingTerm.desc(table.keptOn),
+            OrderingTerm.desc(table.createdAt),
+            OrderingTerm.desc(table.id),
+          ]);
+    final found = <String, List<KeptOn>>{};
+    for (final joined in await query.get()) {
+      final row = joined.readTable(table);
+      (found[row.accountId] ??= []).add(
+        KeptOn(
+          id: row.id,
+          expiredOn: row.expiredOn,
+          keptOn: row.keptOn,
+          amount: Money(
+            row.amountMinor,
+            Currency.of(joined.read(_accounts.currency)!),
+          ),
+          until: row.untilOn,
+        ),
+      );
+    }
+    return found;
+  }
+
+  /// "Ask me later", of what has passed on each account.
+  Future<Map<String, Map<Day, Day>>> _putOffBy() async {
+    final table = _db.snoozeTable;
+    final query = _db.select(table)
+      ..where(
+        (row) => row.targetType.equals('last_day') & row.deletedAt.isNull(),
+      );
+    final found = <String, Map<Day, Day>>{};
+    for (final SnoozeRow(:targetId, :untilOn) in await query.get()) {
+      final [account, day] = targetId.split('/');
+      (found[account] ??= {})[Day.parse(day)] = untilOn;
+    }
+    return found;
+  }
+
+  /// All that arrived on [account] and left it until [day].
+  Future<List<Moved>> _moves(Account account, Day day) async {
     final Account(:currency, :since) = account;
     final rows = await _db
         .customSelect(
@@ -278,27 +373,23 @@ final class AccountRepository {
           ],
         )
         .get();
-    return LastDays.of(
-      [
-        if (since != null && since <= day)
-          (
-            day: since,
-            amount: account.opening,
-            expiresOn: account.openingExpiresOn,
-          ),
-        for (final row in rows)
-          (
-            day: Day.parse(row.read<String>('date')),
-            amount: Money(row.read<int>('amount'), currency),
-            expiresOn: switch (row.read<String?>('expires_on')) {
-              final until? => Day.parse(until),
-              null => null,
-            },
-          ),
-      ],
-      balance: balance,
-      today: day,
-    );
+    return [
+      if (since != null && since <= day)
+        (
+          day: since,
+          amount: account.opening,
+          expiresOn: account.openingExpiresOn,
+        ),
+      for (final row in rows)
+        (
+          day: Day.parse(row.read<String>('date')),
+          amount: Money(row.read<int>('amount'), currency),
+          expiresOn: switch (row.read<String?>('expires_on')) {
+            final until? => Day.parse(until),
+            null => null,
+          },
+        ),
+    ];
   }
 
   static LimitedToday _limited(
@@ -306,9 +397,11 @@ final class AccountRepository {
     Money balance,
     AccountLimits limits,
     Day day,
-    Money spent,
-    LastDays days,
-  ) {
+    Money spent, {
+    required List<Moved> moves,
+    required List<KeptOn> kept,
+    required Map<Day, Day> putOff,
+  }) {
     final left = limits.leftOn(day, spent: spent);
     final held = balance.isNegative ? Money.zero(balance.currency) : balance;
     return LimitedToday(
@@ -316,7 +409,21 @@ final class AccountRepository {
       balance: balance,
       left: left != null && account.isOpeningKnown && held < left ? held : left,
       closed: limits.closedOn(day),
-      days: days,
+      days: LastDays.of(
+        moves,
+        balance: balance,
+        today: day,
+        kept: [
+          // As they were said: what was kept twice needs the first.
+          for (final KeptOn(:expiredOn, :keptOn, :amount, :until)
+              in kept.reversed)
+            if (keptOn <= day)
+              (day: keptOn, expiredOn: expiredOn, amount: amount, until: until),
+        ],
+      ),
+      moves: moves,
+      kept: kept,
+      putOff: putOff,
     );
   }
 
@@ -332,6 +439,7 @@ final class AccountRepository {
       closedWeekdays: limits.closedWeekdays,
       holidaysOf: limits.holidaysOf,
       onlyAt: limits.onlyAt,
+      expiry: limits.expiry,
     );
   }
 
@@ -512,14 +620,18 @@ final class AccountRepository {
   });
 
   /// Once a figure is kept in it: the balance of a statement, a count of cash,
-  /// or a transaction. Deleted ones are included: an undo brings them back in
-  /// the currency they had.
+  /// a transaction, or what was kept after its last day. Deleted ones are
+  /// included: an undo brings them back in the currency they had.
   Future<bool> isCurrencyFixed(String id) async {
     if ((await _row(id)).lastReconciledBalanceMinor != null) return true;
     final moved = _db.select(_db.transactionTable)
       ..where((row) => row.accountId.equals(id))
       ..limit(1);
     if ((await moved.get()).isNotEmpty) return true;
+    final kept = _db.select(_db.keptAmountTable)
+      ..where((row) => row.accountId.equals(id))
+      ..limit(1);
+    if ((await kept.get()).isNotEmpty) return true;
     final counted = _db.select(_db.cashCountTable)
       ..where((row) => row.accountId.equals(id))
       ..limit(1);
@@ -560,9 +672,22 @@ final class AccountRepository {
           beyond: Value(account.limits?.beyond),
           restAccountId: Value(account.limits?.restAccountId),
           onlyAt: Value(account.limits?.onlyAt?.trim()),
-          openingExpiresOn: Value(
-            account.limits == null ? null : account.openingExpiresOn,
-          ),
+          openingExpiresOn: Value(account.openingExpiresOn),
+          expiryUnit: Value(switch (account.limits?.expiry) {
+            ExpiresEachYear() => _date,
+            ExpiresAfter(:final unit) => unit.name,
+            null => null,
+          }),
+          expiryCount: Value(switch (account.limits?.expiry) {
+            ExpiresEachYear(:final yearsAfter) => yearsAfter,
+            ExpiresAfter(:final count) => count,
+            null => null,
+          }),
+          expiryOn: Value(switch (account.limits?.expiry) {
+            ExpiresEachYear(:final month, :final day) =>
+              '${'$month'.padLeft(2, '0')}-${'$day'.padLeft(2, '0')}',
+            _ => null,
+          }),
           updatedAt: Value(change.at),
         );
         if (account.id == null) {
@@ -603,12 +728,14 @@ final class AccountRepository {
           final day? => Day.parse(day),
           null => account.openingDay,
         };
+        final from = day < account.openingDay ? day : account.openingDay;
         await _change(
           id,
           AccountTableCompanion(
             openingBalanceMinor: Value(opening.minor),
-            openingDate: Value(
-              day < account.openingDay ? day : account.openingDay,
+            openingDate: Value(from),
+            openingExpiresOn: Value(
+              account.openingExpiresOn ?? account.lastDayOf(from),
             ),
             isOpeningKnown: const Value(true),
             updatedAt: Value(change.at),
@@ -671,7 +798,9 @@ final class AccountRepository {
         (limits.dayMostMinor != null ||
             limits.closedWeekdays.isNotEmpty ||
             limits.holidaysOf != null ||
-            limits.onlyAt != null) &&
+            limits.onlyAt != null ||
+            limits.expiry != null) &&
+        _isRule(limits.expiry) &&
         (place == null || place.isNotEmpty) &&
         (limits.beyond == BeyondLimit.rest) == (rest != null) &&
         (rest == null ||
@@ -679,6 +808,45 @@ final class AccountRepository {
             ((await read(rest))?.covers(account) ?? false));
     if (!isRight) throw ArgumentError.value(limits, 'limits');
   }
+
+  /// What a day of the year is called in the column of the unit.
+  static const _date = 'date';
+
+  static bool _isRule(ExpiryRule? rule) => switch (rule) {
+    ExpiresEachYear(:final month, :final day, :final yearsAfter) =>
+      month >= 1 &&
+          month <= 12 &&
+          day >= 1 &&
+          day <= 31 &&
+          yearsAfter >= 0 &&
+          yearsAfter <= 20,
+    ExpiresAfter(:final count, :final unit) =>
+      count > 0 &&
+          count <=
+              switch (unit) {
+                .day => 20 * 366,
+                .month => 20 * 12,
+                .year => 20,
+              },
+    null => true,
+  };
+
+  static ExpiryRule? _ruleOf(AccountRow row) => switch ((
+    row.expiryUnit,
+    row.expiryCount,
+    row.expiryOn?.split('-').map(int.parse).toList(),
+  )) {
+    (_date, final after?, [final month, final day]) => ExpiresEachYear(
+      month: month,
+      day: day,
+      yearsAfter: after,
+    ),
+    (final unit?, final count?, null) => ExpiresAfter(
+      count,
+      ExpiryUnit.values.byName(unit),
+    ),
+    _ => null,
+  };
 
   Future<List<AccountRow>> _rows() {
     final query = _db.select(_accounts)
@@ -819,6 +987,7 @@ final class AccountRepository {
         holidaysOf: row.holidaysOf,
         restAccountId: row.restAccountId,
         onlyAt: row.onlyAt,
+        expiry: _ruleOf(row),
       ),
     },
     openingExpiresOn: row.openingExpiresOn,

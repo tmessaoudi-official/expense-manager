@@ -17,7 +17,7 @@ the user remarks comes first. What needs a file of the user is skipped until it 
 |---|---|---|---|---|
 | Ground | An empty app installed on an Android phone, a passing iPhone build, and a proven stack | WPK-001 to WPK-006 | 112 / 184 / 306 | A written "go"; `VER-001`, `VER-007`, `VER-010` and `VER-011` closed |
 | A, the notebook that knows you | Every expense in, by hand, by photo, by file, with years of history from the old app already sorted | WPK-010 to WPK-019 | 244 / 398 / 646 | The user's own export is in, the balances matched the old app four weeks in a row, and the app was then used for 14 days with the old one closed |
-| B, the look ahead | Bills, budgets, a first screen that shows the next 45 days, and the result of each month and of the year | WPK-020 to WPK-028 | 180 / 300 / 504 | One full month in which no bill came as a surprise and no wanted reminder was lost |
+| B, the look ahead | Bills, budgets, a first screen that shows the next 45 days, and the result of each month and of the year | WPK-020 to WPK-028 | 190 / 317 / 533 | One full month in which no bill came as a surprise and no wanted reminder was lost |
 | C, the coach | Facts worth knowing, at most three suggestions a week, and proof when one worked | WPK-030 to WPK-034 | 88 / 146 / 240 | Thirty days of daily use, the `NFR` targets measured, no open bug on money |
 | D, the lunar year | Hijri dates, and zakat on money | WPK-035, WPK-036 | 16 / 28 / 48 | The user's own figures, typed in, give the amount they worked out by hand |
 | Across all four | The non-functional tests and the reserve | WPK-040, WPK-041 | 86 / 181 / 362 | Spent in each milestone, closed with D |
@@ -55,10 +55,10 @@ because nothing existed yet has proved nothing.
 
 | Phase | Ruled | Planned | Decision |
 |---|---|---|---|
-| **Foundations + MVP-1** | 562 / 958 / 1641 | 726 / 1237 / 2106 | `DCN-015`: committed to all of step 1 on 2026-12-27, six additions included; `DCN-033` added 14 likely hours, `DCN-035` 18, `DCN-036` 14, `DCN-037` 20 |
+| **Foundations + MVP-1** | 562 / 958 / 1641 | 736 / 1254 / 2135 | `DCN-015`: committed to all of step 1 on 2026-12-27, six additions included; `DCN-033` added 14 likely hours, `DCN-035` 18, `DCN-036` 14, `DCN-037` 20, `DCN-038` 17 |
 | **MVP-2** | 94 / 170 / 285 | 87 / 151 / 260 | Within `DCN-005` |
 
-Of the planned total, Foundations is 112 / 184 / 306 and step 1 is 614 / 1053 / 1800.
+Of the planned total, Foundations is 112 / 184 / 306 and step 1 is 624 / 1070 / 1829.
 
 | Pace | Checkpoint A1 | End of step 1 | End of step 2 |
 |---|---|---|---|
@@ -362,13 +362,15 @@ balance, each day.
 ### WPK-027 — Money that works in some places, or until a date
 - **Phase:** MVP-1
 - **Milestone:** B
-- **Hours:** 8 / 14 / 24
+- **Hours:** 18 / 31 / 53
 - **Requirements:** LED-015, ENG-034
 
 Builds: the place where the money of an account works, the last day of use of an amount received, what is left of it by
-then, its reminder, and the gain on a gift card.
+then, its reminder, and the gain on a gift card. Then, with `DCN-038`, the rule of an account for that day, the dating of
+what is there already, the question about what has passed with its answers, and the list of what was kept.
 
-Done when: every vector of `ENG-034` passes, and the reminder of an amount that was used never comes.
+Done when: every vector of `ENG-034` passes, the reminder of an amount that was used never comes, and no answer, undo or
+purchase typed late leaves a balance that the entries do not explain.
 
 ### WPK-028 — Amounts to check
 - **Phase:** MVP-1
@@ -831,7 +833,8 @@ spec. Arithmetic, legal facts and limits of the phones are not listed.
 | Result of a month (ruled 2026-12-27) | "About even" within 2 % of money in | ENG-029 | Fixed |
 | Occasional expenses (ruled 2026-12-27) | Out of usual spending; in reports and budgets | LED-013 | Setting, three switches |
 | Limits of an account (ruled 2026-12-30) | None; the button for a meal card fills in 25,00 EUR a day, no Sundays, no public holidays of France | LED-014, ENG-033 | On each account |
-| Last day of use (ruled 2026-12-30) | None; told 30 and 7 days before; the oldest amount is used first | LED-015, ENG-034, ENG-012 | On each amount received |
+| Last day of use (ruled 2026-12-30) | None; told 30 and 7 days before and asked about the day after; the oldest amount is used first | LED-015, ENG-034, ENG-012 | A rule on the account, and on each amount received |
+| A question about passed money put off (ruled 2026-12-30) | 7 days | LED-015, NTF-011 | Fixed |
 | Amounts to check (ruled 2026-12-30) | Counted in the balance from its day on; a better usual amount after 3 checked ones, from 3 % away | OBL-009, ENG-035 | Switch on each bill or income |
 | End of the year (added 2026-12-27) | After 3 full months; guaranteed income only | ENG-030 | Fixed |
 | What came back (added 2026-12-27) | Lowers the spending of the day of the purchase; beyond it, money in | LED-011, DCN-032 | Fixed |

@@ -228,29 +228,7 @@ final class CountRepository {
       await EntryRepository(_db).delete(booked.id!, change);
       return;
     }
-    await EntryRepository(_db).save([
-      Payment(
-        id: booked.id,
-        accountId: booked.accountId,
-        day: booked.day,
-        amount: gap,
-        splits: [booked.splits.single.of(gap)],
-        payee: booked.payee,
-        rawText: booked.rawText,
-        occurredAt: booked.occurredAt,
-        note: booked.note,
-        tags: booked.tags,
-        source: booked.source,
-        status: booked.status,
-        isExpectedBack: booked.isExpectedBack,
-        isOccasional: booked.isOccasional,
-        // It is of what arrived: it says something else of what left.
-        expiresOn: gap.isNegative == booked.amount.isNegative
-            ? booked.expiresOn
-            : null,
-        country: booked.country,
-      ),
-    ], change);
+    await EntryRepository(_db).save([booked.of(gap)], change);
   }
 
   Future<String> _untracked() async {

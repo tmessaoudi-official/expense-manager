@@ -1,5 +1,6 @@
 import 'package:engines/engines.dart' hide Series;
 import 'package:expense_manager/ui/accounts/accounts_screen.dart';
+import 'package:expense_manager/ui/accounts/passed.dart';
 import 'package:expense_manager/ui/entry/entry_list.dart';
 import 'package:expense_manager/ui/entry/shares_tile.dart';
 import 'package:expense_manager/ui/formats.dart';
@@ -52,8 +53,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     // The place is enough by itself.
-    expect(find.textContaining('Indiquez un maximum'), findsNothing);
-    expect(find.text('Sans date limite'), findsOneWidget);
+    expect(find.text('Indiquez au moins une limite'), findsNothing);
+    expect(find.text('Sans date limite'), findsNWidgets(2));
     await tapAndSettle(
       tester,
       find.text('Dernier jour pour utiliser ce solde'),
@@ -78,7 +79,7 @@ void main() {
     // Another change keeps the day, and the cross takes it away.
     await tapAndSettle(tester, find.byIcon(Icons.edit_outlined));
     await tapAndSettle(tester, find.byTooltip('Retirer la date limite'));
-    expect(find.text('Sans date limite'), findsOneWidget);
+    expect(find.text('Sans date limite'), findsNWidgets(2));
     await save(tester);
     expect((await saved()).openingExpiresOn, isNull);
   });
@@ -142,28 +143,35 @@ void main() {
     tester,
   ) async {
     final store = await show(tester);
-    await tapAndSettle(tester, find.text('Amazon'));
-    expect(says('12,00 € dont la date est passée (15 déc.)'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Amazon').last);
+    expect(
+      linesOf(tester, find.byType(PassedTile)).join(' | '),
+      contains('Date passée le 15 déc., à confirmer'),
+    );
     expect(await held(tester, store), 5200);
-    await tapAndSettle(tester, says('Retirer 12,00 € du compte'));
-    expect(says('12 €'), findsOneWidget);
-    // Nothing judges it: it is not a purchase.
+    final day = Day(2026, 12, 15);
+    await tapAndSettle(tester, find.byType(PassedTile));
+    await tapAndSettle(tester, find.text('Perdu\u00a0: le retirer du compte'));
+    expect(await held(tester, store), 4000);
+    expect(find.byType(PassedTile), findsNothing);
+    expect(says('40,00 € à utiliser jusqu’au 30 juin 2027'), findsOneWidget);
+    Future<Payment> takenOff() async => (await entries(
+      tester,
+      store,
+    )).whereType<Payment>().singleWhere((one) => one.amount.minor == -1200);
+    final off = await takenOff();
+    expect(
+      (off.amount.minor, off.expiresOn, off.note),
+      (-1200, day, 'Argent non utilisé à temps'),
+    );
+    // Its line says which money it was, and it can be opened again.
+    await tester.pump(const Duration(seconds: 10));
+    await tester.pumpAndSettle();
+    await tapAndSettle(tester, find.byType(EntryTile).first);
     expect(find.byType(SharesView), findsNothing);
     expect(find.text('Valable jusqu’au 15 déc.'), findsOneWidget);
     await save(tester);
-    expect(await held(tester, store), 4000);
-    expect(find.textContaining('dont la date est passée'), findsNothing);
-    expect(says('40,00 € à utiliser jusqu’au 30 juin 2027'), findsOneWidget);
-    final off = await newest<Payment>(tester, store);
-    expect(
-      (off.amount.minor, off.expiresOn, off.note),
-      (-1200, Day(2026, 12, 15), 'Argent non utilisé à temps'),
-    );
-    // Its line says which money it was, and it can be opened again.
-    await tapAndSettle(tester, find.byType(EntryTile).first);
-    expect(find.byType(SharesView), findsNothing);
-    await save(tester);
-    expect((await newest<Payment>(tester, store)).expiresOn, off.expiresOn);
+    expect((await takenOff()).amount, off.amount);
   });
 
   testWidgets('a purchase above what it holds is stopped', (tester) async {

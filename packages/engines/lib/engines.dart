@@ -45,6 +45,7 @@ export 'src/ledger/budget_together.dart';
 export 'src/ledger/country.dart';
 export 'src/ledger/entry.dart';
 export 'src/ledger/entry_filter.dart';
+export 'src/ledger/expiry_rule.dart';
 export 'src/ledger/foreign.dart';
 export 'src/ledger/kinds.dart';
 export 'src/ledger/last_days.dart';
