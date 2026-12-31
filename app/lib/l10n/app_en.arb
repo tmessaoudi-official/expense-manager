@@ -1577,5 +1577,7 @@
   "insightsQuiet": "Nothing to point out for now.",
   "insightsLearning": "The app is learning your usual spending: {weeks} of {weeksNeeded} weeks, {purchases} of {purchasesNeeded} purchases.",
   "insightsLearningIn": "The app is learning your usual spending in {currency}: {weeks} of {weeksNeeded} weeks, {purchases} of {purchasesNeeded} purchases.",
-  "calendarTitle": "Pick a day"
+  "calendarTitle": "Pick a day",
+  "seriesTwice": "Payments to {payee} are already in your usual spending: for some weeks, the days ahead may look tighter than they are.",
+  "limitAboveHeld": "It is more than what is left on {account} in the app: {amount}."
 }

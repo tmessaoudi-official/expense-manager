@@ -74,6 +74,7 @@ Set<Color?> _coloursOfHidden(WidgetTester tester) => {
 const _typed = {
   'a purchase for two accounts': '32 €',
   'a purchase for two accounts, the rest': '32 €',
+  'a purchase above what the card holds': '20 €',
   'a purchase beyond a limit': '32 €',
   'a purchase beyond a limit, asked': '32 €',
   'new entry': '0 €',

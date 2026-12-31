@@ -93,6 +93,37 @@ void main() {
     expect(repairs, contains('Limite dépassée'));
   });
 
+  // Said only of a limit that has such a day.
+  testWidgets('eng_017_v_1', (tester) async {
+    final store = await open(tester);
+    final names = {
+      for (final one in await readLedger(
+        tester,
+        store.categories.watch().first,
+      ))
+        one.id: one.nameKey,
+    };
+    final short = {
+      for (final line in (await read(tester, store)).lines)
+        if (line.key.currency.code == 'EUR' && line.key.span == .period)
+          names[line.key.categoryId]: line.state.pace.state,
+    };
+    expect(short, {
+      'food.groceries': PaceState.onTrack,
+      'food.coffee': PaceState.runsOut,
+      'housing.repairs': PaceState.over,
+    });
+    for (final (name, hasDay) in [
+      ('Courses', false), ('Café', true), ('Réparations', false), //
+    ]) {
+      expect(
+        said(tester, limit(name)),
+        hasDay ? contains('épuisée le') : isNot(contains('épuisée')),
+        reason: name,
+      );
+    }
+  });
+
   testWidgets('the year is beside, and dinars stay dinars', (tester) async {
     await open(tester);
     expect(find.text('Limites de l’année 2026'), findsOneWidget);

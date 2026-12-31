@@ -431,6 +431,114 @@ void main() {
       expect(week.occasional, _euros(90000));
     });
 
+    group('holds payments of a bill that was written down late:', () {
+      late String bill;
+
+      Future<bool> isTwice([Day? on]) =>
+          store.foresight.watchIsTwice(bill, on ?? today).first;
+
+      Future<void> late({
+        String payee = 'Énergie',
+        String? from,
+        bool isOccasional = false,
+        int ago = 10,
+      }) async {
+        await weeks();
+        await pay(
+          -ago,
+          _euros(-6000),
+          payee: payee,
+          from: from,
+          isOccasional: isOccasional,
+        );
+        bill = await plan(20, _euros(6000));
+      }
+
+      test('it says so, for as long as the week holds them', () async {
+        await late(ago: 57);
+        expect((await pocket()).horizon.week, isA<UsualWeek>());
+        expect(await isTwice(), isTrue);
+      });
+
+      test('it does not once they have left it', () async {
+        await late(ago: 58);
+        expect((await pocket()).horizon.week, isA<UsualWeek>());
+        expect(await isTwice(), isFalse);
+      });
+
+      test('it does not of another payee', () async {
+        await late(payee: 'Marché');
+        expect(await isTwice(), isFalse);
+      });
+
+      test('it does not of one that was occasional', () async {
+        await late(isOccasional: true);
+        expect(await isTwice(), isFalse);
+      });
+
+      test('it does not of the week that runs', () async {
+        await late(ago: 0);
+        expect(await isTwice(), isFalse);
+      });
+
+      test('it does not of a payment that settled a date', () async {
+        await weeks();
+        final id = await pay(-10, _euros(-6000), payee: 'Énergie');
+        bill = await plan(-10, _euros(6000));
+        await store.series.link(bill, on(-10), id, change());
+        expect(await isTwice(), isFalse);
+      });
+
+      test('it does not of money that is not to be spent', () async {
+        final apart = await account(
+          _euros(90000),
+          name: 'Travaux',
+          isOnBudget: false,
+        );
+        await late(from: apart);
+        expect(await isTwice(), isFalse);
+      });
+
+      test('it does not of a bill that nobody waits for', () async {
+        await late();
+        await store.series.end(bill, today, change());
+        expect(await isTwice(), isFalse);
+      });
+
+      test('it does not of what was bought there since', () async {
+        await weeks();
+        bill = await plan(20, _euros(6000));
+        final then = on(10);
+        await store.entries.save([
+          Payment(
+            accountId: bank,
+            day: on(1),
+            amount: _euros(-900),
+            splits: [Split(amount: _euros(-900))],
+            payee: 'Énergie',
+          ),
+        ], change());
+        expect(await isTwice(then), isFalse);
+      });
+
+      test('it does not of what was all paid back', () async {
+        await weeks();
+        final id = await pay(-10, _euros(-6000), payee: 'Énergie');
+        bill = await plan(20, _euros(6000));
+        expect(await isTwice(), isTrue);
+        final back = await pay(-9, _euros(6000));
+        await store.repayments.link(id, back, change());
+        expect(await isTwice(), isFalse);
+      });
+
+      test('it does not while too little is known', () async {
+        await pay(-10, _euros(-6000), payee: 'Énergie');
+        bill = await plan(20, _euros(6000));
+        expect((await pocket()).horizon.week, isA<Learning>());
+        expect(await isTwice(), isFalse);
+      });
+    });
+
     test('holds what is occasional once the user says so', () async {
       await weeks();
       await pay(-9, _euros(-90000), isOccasional: true);

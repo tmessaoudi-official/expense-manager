@@ -1730,6 +1730,36 @@ Future<void> fillMealCard(
   ], testChange(later: const Duration(minutes: -2)));
 }
 
+/// A usual week, with two payments to a power company, and its bill that was
+/// written down today only (`OBL-001`).
+Future<void> fillLateBill(Store store) async {
+  await fillLedger(store);
+  final eur = Currency.of('EUR');
+  final current = (await store.accounts.watch().first)
+      .firstWhere((one) => one.name == 'Compte courant')
+      .id!;
+  Payment pay(int ago, int minor, String payee) => Payment(
+    accountId: current,
+    day: testDay.addDays(-ago),
+    amount: Money(-minor, eur),
+    splits: [Split(amount: Money(-minor, eur))],
+    payee: payee,
+  );
+  await store.entries.save([
+    for (var at = 0; at < 24; at++) pay(3 + at * 2, 900 + at * 10, 'Marché'),
+    pay(11, 6200, 'Volta'),
+    pay(41, 6200, 'Volta'),
+  ], testChange());
+  await comesBack(
+    store,
+    accountId: current,
+    price: Money(6200, eur),
+    first: testDay.addDays(20),
+    kind: SeriesKind.bill,
+    payee: 'Volta',
+  );
+}
+
 /// Money that only works at Amazon: 40,00 € until 30 June, and 12,00 € whose
 /// day passed a week ago (`LED-015`).
 Future<void> fillGiftCard(Store store, {String name = 'Amazon'}) async {

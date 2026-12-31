@@ -282,6 +282,21 @@ void main() {
       );
     });
 
+    test('eng_017_v_3', () async {
+      final seen = <Set<String?>>[];
+      final listening = _store.entries
+          .watchFound(EntryFilter(line: figure), limit: 99)
+          .listen((all) => seen.add({for (final one in all.entries) one.id}));
+      addTearDown(listening.cancel);
+      final before = await _pay(-1000);
+      await pumpEventQueue();
+      expect(seen.last, {before});
+      final added = await _pay(-2500);
+      await _pay(-700, category: 'transport');
+      await pumpEventQueue();
+      expect(seen.last, {before, added});
+    });
+
     test('of a price are those with that price', () async {
       final paid = await _pay(-1000);
       final priced = (await _store.entries.save([

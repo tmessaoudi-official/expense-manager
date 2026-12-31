@@ -9603,6 +9603,18 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Choisir un jour'**
   String get calendarTitle;
+
+  /// On the page of a bill that was written down after some of its payments.
+  ///
+  /// In fr, this message translates to:
+  /// **'Des paiements à {payee} sont déjà dans vos dépenses habituelles : pendant quelques semaines, les jours à venir peuvent sembler plus serrés qu’ils ne le sont.'**
+  String seriesTwice(String payee);
+
+  /// Under the amount of a purchase. It is saved all the same.
+  ///
+  /// In fr, this message translates to:
+  /// **'C’est plus que ce qu’il reste sur {account} dans l’application : {amount}.'**
+  String limitAboveHeld(String account, String amount);
 }
 
 class _AppLocalizationsDelegate

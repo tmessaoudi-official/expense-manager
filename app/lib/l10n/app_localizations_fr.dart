@@ -6343,4 +6343,14 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get calendarTitle => 'Choisir un jour';
+
+  @override
+  String seriesTwice(String payee) {
+    return 'Des paiements à $payee sont déjà dans vos dépenses habituelles : pendant quelques semaines, les jours à venir peuvent sembler plus serrés qu’ils ne le sont.';
+  }
+
+  @override
+  String limitAboveHeld(String account, String amount) {
+    return 'C’est plus que ce qu’il reste sur $account dans l’application : $amount.';
+  }
 }

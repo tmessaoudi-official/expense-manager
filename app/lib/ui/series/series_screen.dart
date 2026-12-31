@@ -1,4 +1,5 @@
 import 'package:engines/engines.dart';
+import 'package:expense_manager/ledger/foresight.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/series.dart';
 import 'package:expense_manager/start/start.dart';
@@ -140,6 +141,8 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
                   texts.seriesCommitted(said(day)),
                 for (final (:from, :price) in of.laterPrices)
                   texts.seriesLater(said(from), context.money(price)),
+                if (ref.watch(isTwiceProvider(of.id)).value ?? false)
+                  texts.seriesTwice(of.payee ?? ''),
               ])
                 Text(line),
             ],

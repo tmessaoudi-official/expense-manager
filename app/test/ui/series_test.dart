@@ -520,6 +520,26 @@ void main() {
       expect(find.text('Le prix a changé'), findsOneWidget);
     });
 
+    testWidgets('that was written down late says that the days ahead may look '
+        'tight', (tester) async {
+      const told = 'Des paiements à Volta sont déjà dans vos dépenses';
+      final store = await open(tester, ledger: fillLateBill);
+      await tapAndSettle(tester, series('Volta'));
+      await letLedgerWork(tester);
+      await tester.pumpAndSettle();
+      expect(says(told), findsOneWidget);
+      await tester.runAsync(() async {
+        final paid = await store.entries.watchLatest(limit: 99).first;
+        await store.entries.deleteAll([
+          for (final one in paid)
+            if (one is Payment && one.payee == 'Volta') one.id!,
+        ], testChange());
+      });
+      await letLedgerWork(tester);
+      await tester.pumpAndSettle();
+      expect(says(told), findsNothing);
+    });
+
     testWidgets('says the last day to cancel, and keeps the link of the user', (
       tester,
     ) async {

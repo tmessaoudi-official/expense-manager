@@ -162,6 +162,40 @@ void main() {
     expect(_check("$_complete test('b', () { f(() {}); });"), isEmpty);
   });
 
+  test('a test of a screen speaks for a vector too, a group does not', () {
+    final one = _complete.replaceFirst('test(', 'testWidgets(');
+    expect(one, isNot(_complete));
+    expect(_check(one), isEmpty);
+    expect(
+      _check(_complete.replaceFirst('test(', 'group(')),
+      contains(contains('has no test')),
+    );
+  });
+
+  test('only a test that needs Java may wait for it', () {
+    List<String> at(String path) => checkVectors(
+      spec: _spec,
+      built: {'ENG-002'},
+      tests: {
+        'a_test.dart': 'void main() { $_complete }',
+        path: "void main() { test('b', f, skip: 'later'); }",
+      },
+    );
+    expect(at('test/other_test.dart'), hasLength(1));
+    expect(at('test/make_signing_key_test.dart'), isEmpty);
+    // It proves nothing then.
+    expect(
+      checkVectors(
+        spec: _spec,
+        built: {'ENG-002'},
+        tests: {
+          'test/make_signing_key_test.dart': 'void main() { $_complete }',
+        },
+      ),
+      contains(contains('has no test')),
+    );
+  });
+
   test('refuses a name that is put together', () {
     expect(_check("$_complete test('eng_002_v_\$n', f);"), hasLength(1));
   });

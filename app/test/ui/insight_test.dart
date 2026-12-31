@@ -1014,6 +1014,38 @@ void main() {
       expect(says('n’ont pas de catégorie'), findsOneWidget);
     });
 
+    for (final (left, isForgotten) in [(11, false), (10, true)]) {
+      testWidgets('that $left are left ${isForgotten ? 'forgets' : 'keeps'} '
+          'that they were put away', (tester) async {
+        final store = await missing(tester);
+        const title = 'Sans catégorie';
+        await tapAndSettle(tester, inCard(title, 'Masquer'));
+        await letLedgerWork(tester);
+        Future<List<Entry>> waiting() async =>
+            (await store.entries
+                    .watchFound(
+                      const EntryFilter(isUncategorised: true),
+                      limit: 99,
+                    )
+                    .first)
+                .entries;
+        await tester.runAsync(() async {
+          final all = await waiting();
+          await store.entries.deleteAll([
+            for (final one in all.skip(left)) one.id!,
+          ], testChange());
+        });
+        await letLedgerWork(tester);
+        await tester.pumpAndSettle();
+        await letLedgerWork(tester);
+        final kept = await readLedger(
+          tester,
+          store.settings.read(.insightsPutAway),
+        );
+        expect(kept, isForgotten ? isNull : contains('uncategorised'));
+      });
+    }
+
     testWidgets('cash that nobody counted for long leads to its count, and is '
         'not said once that is done', (tester) async {
       final store = await missing(tester);

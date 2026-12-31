@@ -13,16 +13,22 @@ import 'package:analyzer/dart/ast/visitor.dart';
 const chapter = 'docs/spec/03-engines.md';
 const builtList = 'tool/built_engines.txt';
 const testFolders = [
-  'app/test', 'packages/engines/test', 'packages/store/test', //
+  'app/test', 'packages/engines/test', 'packages/store/test', 'test', //
 ];
 
 /// What the runner does not start: the pictures of the screens, drawn by hand,
-/// and the restore that restoring_test.dart runs in a process it kills.
+/// the restore that restoring_test.dart runs in a process it kills, and the
+/// checks that checks_stop_the_build_test.dart starts.
 const _programs = {
   'app/test/ui/pictures.dart',
   'packages/store/test/killed_import.dart',
   'packages/store/test/killed_restore.dart',
+  'test/run_checks.dart',
 };
+
+/// Without Java there is no key to look at, and the runner says so. Nothing
+/// else may keep a test from running.
+const _mayWait = {'test/make_signing_key_test.dart'};
 
 /// The number of vectors of each engine.
 Map<String, int> readVectors(String spec) {
@@ -62,12 +68,16 @@ const _switches = {
   'Skip', 'TestOn', 'OnPlatform',
 };
 
-const _runners = {'test', 'testWidgets', 'group'};
+const _tests = {'test', 'testWidgets'};
+const Set<String> _runners = {..._tests, 'group'};
 
 final class _Tests extends RecursiveAstVisitor<void> {
   final Set<String> names = {};
   bool isProgram = false;
   final List<String> problems = [];
+
+  /// What keeps a test from running.
+  final List<String> switches = [];
 
   @override
   void visitMethodInvocation(MethodInvocation node) {
@@ -81,7 +91,7 @@ final class _Tests extends RecursiveAstVisitor<void> {
         }
       }
     }
-    if (node.methodName.name == 'test' && arguments.isNotEmpty) {
+    if (_tests.contains(node.methodName.name) && arguments.isNotEmpty) {
       final name = arguments.first;
       if (name is StringInterpolation && '$name'.contains('eng_')) {
         problems.add('$name: write the name of a vector in full');
@@ -120,7 +130,7 @@ final class _Tests extends RecursiveAstVisitor<void> {
 
   void _switch(String name) {
     if (_switches.contains(name)) {
-      problems.add('"$name" keeps a test from running: repair it or remove it');
+      switches.add('"$name" keeps a test from running: repair it or remove it');
     }
   }
 }
@@ -143,11 +153,17 @@ List<String> checkVectors({
     parseString(content: source, path: path).unit.accept(visitor);
     // The runner opens no other file.
     if (path.endsWith('_test.dart')) {
-      tested.addAll(visitor.names);
+      // A test that may wait proves nothing.
+      if (!_mayWait.contains(path)) tested.addAll(visitor.names);
     } else if (visitor.isProgram && !_programs.contains(path)) {
       problems.add('$path never runs: its name must end in _test.dart');
     }
-    problems.addAll(visitor.problems.map((problem) => '$path: $problem'));
+    for (final problem in [
+      ...visitor.problems,
+      if (!_mayWait.contains(path)) ...visitor.switches,
+    ]) {
+      problems.add('$path: $problem');
+    }
   });
   final wanted = <String>{};
   for (final id in built) {
@@ -202,7 +218,7 @@ void main() {
             entry.path: entry.readAsStringSync(),
     },
     settings: [
-      for (final folder in ['test', ...testFolders])
+      for (final folder in testFolders)
         if (File('$folder/../dart_test.yaml') case final file
             when file.existsSync())
           file.path,

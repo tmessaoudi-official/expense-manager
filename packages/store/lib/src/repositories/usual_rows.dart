@@ -48,6 +48,25 @@ final class UsualRows {
     enough: enough,
   );
 
+  /// Whether a usual week in this [currency] is known, and holds one of the
+  /// entries [ids].
+  bool holdsOneOf(Set<String> ids, Currency currency) {
+    if (ids.isEmpty || of(currency) is! UsualWeek) return false;
+    final (weeks: _, :first, :thisWeek) = Week.lookedAtOn(
+      _today,
+      since: _since,
+      weekStart: _weekStart,
+    );
+    return variableOf(_entries, currency: currency, leftOut: _leftOut).any(
+      (one) =>
+          ids.contains(one.id) &&
+          one.day >= first &&
+          one.day < thisWeek &&
+          !one.amount.isZero &&
+          !(_isWithoutOccasional && one.isOccasional),
+    );
+  }
+
   /// What was bought today and was not planned.
   Money spentToday(Currency currency) => Money.sum(
     variableOf(

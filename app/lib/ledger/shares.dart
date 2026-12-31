@@ -135,6 +135,40 @@ Shares? sharesOf(
   return null;
 }
 
+/// What the account of [form] holds, when it stops the user beyond its limits
+/// and the purchase is within them but above that: the bank may have more than
+/// the app knows (`LED-014` acceptance 8). Null when there is nothing to say,
+/// and what is typed takes the same things as in [sharesOf].
+Money? aboveHeld(
+  EntryForm form, {
+  required Map<String?, Account> accounts,
+  required LimitsOnDay? limits,
+  required Day day,
+  List<FxRate> rates = const [],
+}) {
+  final account = accounts[form.accountId];
+  final balance = limits?.balance;
+  if (account == null ||
+      balance == null ||
+      limits!.limits.beyond != BeyondLimit.stop ||
+      sharesOf(
+            form,
+            accounts: accounts,
+            limits: limits,
+            day: day,
+            rates: rates,
+          ) !=
+          null) {
+    return null;
+  }
+  final amount = form.isForeignOn(account)
+      ? form.settledOn(account, rates: rates, day: day).amount.abs()
+      : form.amount.money(account.currency);
+  final nothing = Money.zero(account.currency);
+  final held = balance < nothing ? nothing : balance;
+  return held < amount ? held : null;
+}
+
 /// Whether the share that was typed in [form] still holds: a draft can come
 /// back after the account began to stop or lost its limits, or after the
 /// [other] one was put away. What is saved shared stays so, whoever pays the
