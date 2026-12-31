@@ -66,9 +66,9 @@ List<String> checkSpaces(String path, String arb) => [
       '$path: "$key" has a space that breaks. Write \\u00a0',
 ];
 
-/// What an insight or a suggestion says is a fact, never a judgement or an advice, and each of
-/// its figures comes from the ledger (`GRD-001`, `GRD-004`, `GRD-012`,
-/// `GRD-013`).
+/// What an insight or a suggestion says is a fact, never a judgement or an
+/// advice, and each of its figures comes from the ledger (`GRD-001`,
+/// `GRD-004`, `GRD-012`, `GRD-013`).
 final _saidByInsights = RegExp('^(?:insight|suggest)[A-Z]');
 final _figure = RegExp(r'\d');
 final _filled = RegExp(r'\{[a-zA-Z]+\}');
