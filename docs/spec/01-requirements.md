@@ -338,7 +338,7 @@ later are at feature level: a title, a phase and a short description.
   7. "What arrives here works until" is one more limit of the account, enough by itself, that stops no purchase. It is a
      day of the same or of the next year, or a time after the arrival. It fills in the last day of all that arrives there,
      in the forms and in what is saved without one: a date of a series that is paid, a file, a starting balance given
-     later. A day that the user changed or took away stays so. When the entry moves to another account with a rule, a day that the user chose stays, and one of the old rule or none gives way to the new rule.
+     later. A day that the user changed or took away stays so. When the entry moves to another account with a rule, a day that the user chose stays, and so does one that has passed. One of the old rule, or none, gives way to the new rule.
      What a count of the cash found has none.
   8. When the rule is set or changed and money is there, the app says how much has no day, or one of the old rule that has
      not passed, and which part of it would have passed already. It asks before it dates it, all at once, and that can be
