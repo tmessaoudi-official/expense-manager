@@ -1632,14 +1632,16 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
   1. The purchases of the seven days before this week are asked about, all through this week. Then they are not any more.
   2. A purchase can be asked about when every part of it is of a category of nature "discretionary" (`GRD-008`), it is no history
      (`GRD-016`), it settles no date of a series, what it cost and what came back of it are known, and that is at least 20
-     whole units of its own currency. One that has its answer needs neither of the last two.
+     whole units of its own currency. One that has its answer stays when that is not
+     known any more, and no amount is said of it.
   3. At most five, the largest first, in whole units whatever the currency: no rate is needed to put them in order. One that was
      answered or passed keeps its place, so nothing new comes up behind it.
   4. Passing is an answer that says nothing. It is counted nowhere.
   5. The use of a subscription is asked about for the last whole month, when it ran from the 15th of it at the latest to its last
      day, and its switch is on. It ran from its first date on. A first date that is less than a period after the day it was
-     recorded is a renewal: it ran since that day at the latest. A trial begins on its first date. One that was over and began
-     again runs from its new first date on, and nothing is asked about the months between. What comes only once is not asked
+     recorded is a renewal: it ran since that day at the latest. A trial begins on its first date. What was over and began
+     again leaves a gap before its new first date, and so does a date that moved far: a month with 15 days of it is not
+     asked about. What comes only once is not asked
      about, nor is one whose account is closed.
   6. What one use cost is the price of a month, the twelfth of what it costs in a year at the price that held on the last day
      of the month asked about, divided by the number of uses, to the nearest minor unit. It is said only when the user gave a number above zero.

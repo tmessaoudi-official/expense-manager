@@ -45,6 +45,8 @@ class InsightSettings extends ConsumerWidget {
                   InsightKind.yearly => texts.insightsYearly,
                   InsightKind.usual => texts.insightsUsual,
                   InsightKind.review => texts.insightsReview,
+                  InsightKind.currencies => texts.insightsCurrencies,
+                  InsightKind.missing => texts.insightsMissing,
                 }),
                 subtitle: Text(switch (kind) {
                   InsightKind.limits => texts.insightsLimitsHelp,
@@ -63,6 +65,8 @@ class InsightSettings extends ConsumerWidget {
                   InsightKind.yearly => texts.insightsYearlyHelp,
                   InsightKind.usual => texts.insightsUsualHelp,
                   InsightKind.review => texts.insightsReviewHelp,
+                  InsightKind.currencies => texts.insightsCurrenciesHelp,
+                  InsightKind.missing => texts.insightsMissingHelp,
                 }),
                 value: !quiet.contains(kind),
                 onChanged: (isOn) => unawaited(

@@ -13,8 +13,9 @@ typedef Judged = ({Judgement? judgement});
 typedef Used = ({Use? use});
 
 /// A purchase that can be asked about, what it cost once what came back is
-/// taken off, and what was said of it already.
-typedef Purchase = ({Payment payment, Money cost, Judged? judged});
+/// taken off, and what was said of it already. Its cost is null while a rate is
+/// missing: only one that has its answer is among them then.
+typedef Purchase = ({Payment payment, Money? cost, Judged? judged});
 
 /// What takes an answer back.
 final class RatingUndo {
@@ -64,9 +65,13 @@ final class RatingRepository {
       return [
         for (final MapEntry(key: id, value: sum) in costs.entries)
           // One that has an answer keeps its place among the others.
-          if (sum != null && (sum.unconverted == 0 || said.containsKey(id)))
+          if (sum != null && sum.unconverted == 0 || said.containsKey(id))
             if (await _entries.read(id) case final Payment payment)
-              (payment: payment, cost: sum.missing, judged: said[id]),
+              (
+                payment: payment,
+                cost: sum?.unconverted == 0 ? sum?.missing : null,
+                judged: said[id],
+              ),
       ];
     },
   );

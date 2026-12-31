@@ -631,6 +631,63 @@ Future<void> fillTravels(Store store) async {
   ], testChange());
 }
 
+/// The travels, with a server that is paid in dollars and costs more in euros
+/// than the month before, eleven payments without a category, and cash that
+/// nobody has counted since October.
+Future<void> fillMissing(Store store) async {
+  await fillTravels(store);
+  final (eur, usd) = (Currency.of('EUR'), Currency.of('USD'));
+  final current = (await store.accounts.watch().first)
+      .firstWhere((one) => one.name == 'Compte courant')
+      .id!;
+  await comesBack(
+    store,
+    accountId: current,
+    price: Money(1000, usd),
+    first: Day(2026, 11, 5),
+    payee: 'Serveur',
+  );
+  Payment pay(Day day, int minor, String payee, {ForeignAmount? foreign}) =>
+      Payment(
+        accountId: current,
+        day: day,
+        amount: Money(-minor, eur),
+        splits: [Split(amount: Money(-minor, eur))],
+        payee: payee,
+        foreign: foreign,
+      );
+  // Each is written on its day: one written weeks later is history, and no card
+  // is made of that.
+  Future<void> keep(Payment one) =>
+      store.entries.save([one], testChange(on: one.day));
+  for (final (month, minor) in [(11, 920), (12, 990)]) {
+    await keep(
+      pay(
+        Day(2026, month, 5),
+        minor,
+        'Serveur',
+        foreign: ForeignAmount(
+          original: Money(-1000, usd),
+          status: FxStatus.realised,
+        ),
+      ),
+    );
+  }
+  for (var day = 1; day <= 11; day++) {
+    await keep(pay(Day(2026, 12, day), 1000 + day * 35, 'Marché $day'));
+  }
+  await store.accounts.save(
+    Account(
+      name: 'Tirelire',
+      type: AccountType.cash,
+      country: 'FR',
+      opening: Money(4000, eur),
+      openingDay: Day(2026, 10, 3),
+    ),
+    testChange(),
+  );
+}
+
 /// Another life, counted in dinars, with one account in euros and no rate.
 Future<void> fillTunis(Store store) async {
   final eur = Currency.of('EUR');

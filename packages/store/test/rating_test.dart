@@ -144,7 +144,7 @@ void main() {
       final back = await _pay(2000, nature: null);
       await _store.repayments.link(id, back, _change());
       final one = (await _asking()).single;
-      expect((one.payment.id, one.cost.minor, one.judged), (id, 3000, null));
+      expect((one.payment.id, one.cost!.minor, one.judged), (id, 3000, null));
     });
 
     test('waits while nobody knows what came back is worth', () async {
@@ -171,8 +171,31 @@ void main() {
       await _store.repayments.link(id, back, _change());
       // Its answer keeps its place, so that no other comes in it.
       expect(await _ids(), [id]);
+      expect((await _asking()).single.cost, isNull);
       await _store.ratings.undo(undo, _change());
       expect(await _ids(), isEmpty);
+    });
+
+    test('keeps its answer when what it cost is not known any more', () async {
+      final id = await _pay(-3000);
+      await _store.ratings.judge(id, .okay, _change(), askedOn: _asked);
+      expect((await _asking()).single.cost, _euros(3000));
+      await _store.entries.save([
+        Payment(
+          id: id,
+          accountId: _bank,
+          day: Day(2026, 12, 16),
+          amount: _euros(0),
+          foreign: ForeignAmount(
+            original: Money(-3000, Currency.of('CHF')),
+            status: FxStatus.unconverted,
+          ),
+          splits: [_part(0, .discretionary)],
+          payee: 'Magasin',
+        ),
+      ], _change());
+      expect(await _ids(), [id]);
+      expect((await _asking()).single.cost, isNull);
     });
 
     test('keeps the last answer, which an undo takes back', () async {

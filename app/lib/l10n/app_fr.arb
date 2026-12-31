@@ -8172,5 +8172,127 @@
         "example": "22 mars 2027"
       }
     }
+  },
+  "insightRate": "Le prix n’a pas bougé\u00a0: {price}. Le {day}, il a coûté {now} au lieu de {before}, à cause du taux de change.",
+  "@insightRate": {
+    "description": "The price of something that comes back is in another currency.",
+    "placeholders": {
+      "price": {
+        "type": "String",
+        "example": "49,000 TND"
+      },
+      "day": {
+        "type": "String",
+        "example": "5 décembre"
+      },
+      "now": {
+        "type": "String",
+        "example": "14,90 €"
+      },
+      "before": {
+        "type": "String",
+        "example": "14,30 €"
+      }
+    }
+  },
+  "insightConversionsMore": "{amount} de plus qu’au taux de référence",
+  "@insightConversionsMore": {
+    "description": "What conversions cost together, in one currency.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "12,40 €"
+      }
+    }
+  },
+  "insightConversionsLess": "{amount} de moins qu’au taux de référence",
+  "@insightConversionsLess": {
+    "description": "What conversions gave more than the reference, in one currency.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "2,10 €"
+      }
+    }
+  },
+  "insightConversionsGone": "Il n’y a plus rien à dire de vos conversions des derniers jours.",
+  "@insightConversionsGone": {
+    "description": "The user opened this from a card, and then changed an entry."
+  },
+  "insightNotCounted": "Aucun comptage depuis le {day}\u00a0: ce qui reste est calculé, pas vérifié.",
+  "@insightNotCounted": {
+    "description": "Under the name of a cash account.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "12 novembre"
+      }
+    }
+  },
+  "insightSeeConversions": "Voir les conversions",
+  "@insightSeeConversions": {
+    "description": "Button of a card."
+  },
+  "insightSeeEntries": "Voir les opérations",
+  "@insightSeeEntries": {
+    "description": "Button of a card."
+  },
+  "insightsCurrencies": "Taux et conversions",
+  "@insightsCurrencies": {
+    "description": "A switch."
+  },
+  "insightsCurrenciesHelp": "Un prix qui n’a pas bougé et qui coûte plus ou moins à cause du taux, et ce que coûtent vos conversions.",
+  "@insightsCurrenciesHelp": {
+    "description": "Under a switch."
+  },
+  "insightsMissing": "Ce qui manque",
+  "@insightsMissing": {
+    "description": "A switch: what the figures of the app do without."
+  },
+  "insightsMissingHelp": "Les opérations sans catégorie, et les espèces qui n’ont pas été comptées depuis longtemps.",
+  "@insightsMissingHelp": {
+    "description": "Under a switch."
+  },
+  "insightConversions": "{count, plural, one{{count} conversion en {days} jours, frais compris\u00a0:} other{{count} conversions en {days} jours, frais compris\u00a0:}}",
+  "@insightConversions": {
+    "description": "Before one line for each currency.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      },
+      "days": {
+        "type": "int",
+        "example": "30"
+      }
+    }
+  },
+  "insightConversionsUnknown": "{count, plural, one{Coût pas encore connu pour {count} autre} other{Coût pas encore connu pour {count} autres}}",
+  "@insightConversionsUnknown": {
+    "description": "Some have no reference rate, or a fee without one.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "insightNoCategorySaid": "{count, plural, one{{count} opération n’a pas de catégorie\u00a0: les limites par catégorie ne la comptent pas.} other{{count} opérations n’ont pas de catégorie\u00a0: les limites par catégorie ne les comptent pas.}}",
+  "@insightNoCategorySaid": {
+    "description": "How many entries wait for a category.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "14"
+      }
+    }
+  },
+  "insightNoCategoryNone": "Toutes vos opérations ont une catégorie.",
+  "@insightNoCategoryNone": {
+    "description": "The user opened the list from a card, and gave a category to each."
+  },
+  "reviewCostUnknown": "coût pas encore connu, faute de taux",
+  "@reviewCostUnknown": {
+    "description": "After the day of a purchase, in place of its amount."
   }
 }

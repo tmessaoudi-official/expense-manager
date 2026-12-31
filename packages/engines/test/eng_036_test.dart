@@ -136,19 +136,43 @@ void main() {
       accountId: 'bank',
     );
     final first = from(Day(2026, 1, 5), Day(2026, 1, 5));
-    Day since(Month month, List<Terms> terms) =>
-        usableSince(terms, month: month, recordedOn: Day(2026, 1, 5));
+    List<int> asked(int year, List<Terms> terms) => [
+      for (var month = 1; month <= 12; month++)
+        if (didRun(
+          Month(year, month),
+          terms: terms,
+          recordedOn: Day(2026, 1, 5),
+        ))
+          month,
+    ];
     final again = [first, from(Day(2026, 7, 5), Day(2027, 1, 10))];
-    expect(since(const Month(2026, 6), again), Day(2026, 1, 5));
-    for (final month in const [Month(2026, 11), Month(2027, 1)]) {
-      expect(since(month, again), Day(2027, 1, 10));
-    }
+    expect(asked(2026, again), [1, 2, 3, 4, 5, 6]);
+    expect(asked(2027, again), hasLength(12));
     // A price changed since: it is still the same run.
     final later = [...again, from(Day(2027, 3, 10), Day(2027, 3, 10))];
-    expect(since(const Month(2027, 4), later), Day(2027, 1, 10));
-    // The payment of 5 July was moved to the 20th.
-    final moved = [first, from(Day(2026, 7, 5), Day(2026, 7, 20))];
-    expect(since(const Month(2026, 7), moved), Day(2026, 1, 5));
+    expect(asked(2027, later), hasLength(12));
+    expect(asked(2026, later), hasLength(6));
+    // The payment of 28 July was moved to 3 August.
+    final moved = [first, from(Day(2026, 7, 28), Day(2026, 8, 3))];
+    expect(asked(2026, moved), hasLength(12));
+    // It ended in June, and began again on 3 August.
+    final soon = [first, from(Day(2026, 7, 5), Day(2026, 8, 3))];
+    expect(asked(2026, soon), [1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12]);
+    // Paid once a year until 2027, and again from November 2028 on.
+    Terms yearly(Day day, Day anchor) => Terms(
+      from: day,
+      anchor: anchor,
+      recurrence: Yearly(month: anchor.month, day: anchor.day),
+      price: Money(9900, Currency.of('EUR')),
+      payeeId: 'gym',
+      accountId: 'bank',
+    );
+    final rare = [
+      yearly(Day(2027, 1, 10), Day(2027, 1, 10)),
+      yearly(Day(2028, 1, 10), Day(2028, 11, 1)),
+    ];
+    expect(asked(2027, rare), hasLength(12));
+    expect(asked(2028, rare), [11, 12]);
   });
 
   test('eng_036_v_6', () {

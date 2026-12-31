@@ -50,10 +50,47 @@ Said wordsOf(BuildContext context, WidgetRef ref, Insight insight) {
       title: context.texts.seriesSubscriptions,
       sentence: context.subscriptionsSaid(totals),
     ),
+    RateInsight(:final of, :final effect) => (
+      title: context.seriesName(
+        of,
+        ref.watch(accountsProvider).value ?? const [],
+      ),
+      sentence: context.texts.insightRate(
+        context.money(effect.price),
+        context.dayInside(effect.on.paidBy!.day, today: today),
+        context.money(effect.now),
+        context.money(effect.before),
+      ),
+    ),
+    ConversionsInsight(:final cost) => (
+      title: context.texts.conversionsTitle,
+      sentence: context.conversionsSaid(cost),
+    ),
+    UncategorisedInsight(:final count) => (
+      title: context.texts.noCategory,
+      sentence: context.texts.insightNoCategorySaid(count),
+    ),
+    UncountedInsight(:final account, :final since) => (
+      title: account.name,
+      sentence: context.texts.insightNotCounted(
+        context.dayInside(since, today: today),
+      ),
+    ),
   };
 }
 
 extension EntryWords on BuildContext {
+  /// What the conversions of the last days cost, one line for each currency.
+  String conversionsSaid(CostTogether cost) => [
+    texts.insightConversions(cost.known, ConversionsInsight.days),
+    for (final one in cost.costs)
+      if (one.isNegative)
+        texts.insightConversionsLess(money(-one))
+      else
+        texts.insightConversionsMore(money(one)),
+    if (cost.unknown > 0) texts.insightConversionsUnknown(cost.unknown),
+  ].join('\n');
+
   /// Where it was paid, or what for.
   String entryTitle(WidgetRef ref, Payment of) =>
       of.payee ??

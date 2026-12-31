@@ -215,10 +215,10 @@ class _PurchaseRow extends ConsumerWidget {
     return _Answers(
       about: LedgerTile(
         title: context.entryTitle(ref, payment),
-        subtitle: context.dayInside(
-          payment.day,
-          today: ref.watch(todayProvider),
-        ),
+        subtitle: [
+          context.dayInside(payment.day, today: ref.watch(todayProvider)),
+          if (of.cost == null) texts.reviewCostUnknown,
+        ].join(' · '),
         money: of.cost,
         onTap: () => unawaited(openEntry(context, payment)),
       ),

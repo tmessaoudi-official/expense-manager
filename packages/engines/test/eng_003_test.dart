@@ -126,6 +126,36 @@ void main() {
     expect(none.known, 1);
   });
 
+  test('an entry has a cost once it was converted for good, without the fees '
+      'that wait', () {
+    Payment paid(FxStatus status) => Payment(
+      accountId: 'bank',
+      day: _day,
+      amount: _m(-3100, 'EUR'),
+      splits: [Split(amount: _m(-3100, 'EUR'))],
+      foreign: ForeignAmount(
+        original: _m(-100000, 'TND'),
+        status: status,
+        reference: _reference,
+      ),
+      fees: [Fee(accountId: 'bank', amount: _m(200, 'EUR'))],
+    );
+    final cost = costOfEntry(paid(.realised))! as KnownCost;
+    expect(cost.total, _m(200 + 121, 'EUR'));
+    expect(costOfEntry(paid(.estimated)), isNull);
+    Transfer moved(Money received) => Transfer(
+      fromId: 'bank',
+      toId: 'tunis',
+      day: _day,
+      sent: _m(50000, 'EUR'),
+      received: received,
+      reference: _reference,
+    );
+    final sent = costOfEntry(moved(_m(1650000, 'TND')))! as KnownCost;
+    expect(sent.total, _m(28250, 'TND'));
+    expect(costOfEntry(moved(_m(50000, 'EUR'))), isNull);
+  });
+
   test('a yardstick older than the conversion says its age', () {
     final cost = costOfTransfer(
       sent: _m(50000, 'EUR'),
