@@ -5,6 +5,7 @@ import 'package:expense_manager/lock/lock_keeper.dart';
 import 'package:expense_manager/platform/biometrics.dart';
 import 'package:expense_manager/rates/rates.dart';
 import 'package:expense_manager/start/start.dart';
+import 'package:expense_manager/ui/backup/passphrase_field.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/lock/pin_pad.dart';
 import 'package:flutter/foundation.dart';
@@ -80,7 +81,7 @@ class WhoIsThere extends ConsumerStatefulWidget {
   const new({
     required this.onKnown,
     this.isTheLock = false,
-    this.onLocked,
+    this.asksByItself = true,
     this.action,
     this.under = const [],
     super.key,
@@ -91,8 +92,8 @@ class WhoIsThere extends ConsumerStatefulWidget {
   /// Whether it stands for the lock itself, and not on a page below it.
   final bool isTheLock;
 
-  /// The app locked over this question. Whoever opens it again did not ask it.
-  final VoidCallback? onLocked;
+  /// Whether the finger is asked for as soon as the page is there.
+  final bool asksByItself;
 
   /// The words of the button. "Open" when there are none.
   final String? action;
@@ -106,34 +107,26 @@ class _WhoIsThereState extends ConsumerState<WhoIsThere>
     with WaitsAfterWrong<WhoIsThere> {
   late final AppLifecycleListener _lifecycle;
   late final Biometrics _biometrics;
-  late final ProviderSubscription<Gate> _gate;
   String _pin = '';
   String? _problem;
+  bool _isBlocked = false;
   bool _isTrying = false;
   bool _hasFinger = false;
   bool _isAsking = false;
 
   /// The phone asks once by itself each time the app is there again. One who
   /// said no is not asked again and again.
-  bool _isArmed = true;
+  late bool _isArmed = widget.asksByItself;
 
   @override
   void initState() {
     super.initState();
     _biometrics = ref.read(biometricsProvider);
     _lifecycle = AppLifecycleListener(
-      onShow: () => _isArmed = true,
+      // Below the lock, whoever comes back did not ask this question.
+      onShow: () => _isArmed = widget.isTheLock,
       onResume: _askByItself,
       onHide: _putAway,
-    );
-    // Not through `ref`: what a page listens to rests while it is not seen.
-    _gate = ProviderScope.containerOf(context, listen: false).listen(
-      gateProvider,
-      (_, gate) {
-        if (widget.isTheLock || gate != .locked) return;
-        _putAway();
-        widget.onLocked?.call();
-      },
     );
     unawaited(lookAtWait());
     unawaited(_lookForFinger());
@@ -145,15 +138,15 @@ class _WhoIsThereState extends ConsumerState<WhoIsThere>
     setState(() {
       _pin = '';
       _problem = null;
+      _isBlocked = false;
     });
   }
 
   /// The question is not the user's to answer while the lock stands over it.
-  bool get _isCovered => !widget.isTheLock && _gate.read() != .open;
+  bool get _isCovered => !widget.isTheLock && ref.read(gateProvider) != .open;
 
   @override
   void dispose() {
-    _gate.close();
     _lifecycle.dispose();
     // Another page may be asking by now: its question is not ours to end.
     if (_isAsking) unawaited(_biometrics.stop());
@@ -178,14 +171,12 @@ class _WhoIsThereState extends ConsumerState<WhoIsThere>
     _isArmed = false;
     if (_isAsking) return;
     _isAsking = true;
-    setState(() => _problem = null);
+    setState(() => _isBlocked = false);
     final answer = await _biometrics.recognise(fingerWords(context));
     _isAsking = false;
     if (!mounted || _isCovered) return;
     if (answer != .yes) {
-      if (answer == .notAsked) {
-        setState(() => _problem = context.texts.lockFingerNotAsked);
-      }
+      setState(() => _isBlocked = answer == .notAsked);
       return;
     }
     try {
@@ -210,8 +201,8 @@ class _WhoIsThereState extends ConsumerState<WhoIsThere>
           .read(lockKeeperProvider)
           .tryPin(ref.read(storeProvider), _pin)) {
         case LockTry.right:
-          if (mounted && !_isCovered) widget.onKnown();
-          return;
+          if (!mounted) return;
+          if (!_isCovered) return widget.onKnown();
         case LockTry.wrong:
           problem = texts.lockWrong;
         case LockTry.waiting || LockTry.busy:
@@ -256,6 +247,7 @@ class _WhoIsThereState extends ConsumerState<WhoIsThere>
             ),
             label: Text(texts.lockFinger, textAlign: TextAlign.center),
           ),
+          if (_isBlocked) Trouble(texts.lockFingerNotAsked),
         ],
         ...widget.under,
       ],
@@ -264,11 +256,16 @@ class _WhoIsThereState extends ConsumerState<WhoIsThere>
 }
 
 /// In the place of [child] until the user was recognised, when the app has a
-/// lock. For what would let someone else in later.
+/// lock, and again once the app was left. For what would let someone else in
+/// later.
 class OnlyOnceKnown extends ConsumerStatefulWidget {
-  const new({required this.child, super.key});
+  const new({required this.child, this.isBusy = false, super.key});
 
   final Widget child;
+
+  /// What was asked for is being done. A page of the phone may stand before the
+  /// app for it, and nothing is left to choose.
+  final bool isBusy;
 
   @override
   ConsumerState<OnlyOnceKnown> createState() => _OnlyOnceKnownState();
@@ -276,6 +273,28 @@ class OnlyOnceKnown extends ConsumerStatefulWidget {
 
 class _OnlyOnceKnownState extends ConsumerState<OnlyOnceKnown> {
   late bool _isKnown = !ref.read(lockIsOnProvider);
+  bool _wasLeft = false;
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      onHide: () {
+        if (widget.isBusy) return;
+        setState(() {
+          _isKnown = !ref.read(lockIsOnProvider);
+          _wasLeft = true;
+        });
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => _isKnown
@@ -285,28 +304,66 @@ class _OnlyOnceKnownState extends ConsumerState<OnlyOnceKnown> {
           body: SafeArea(
             child: WhoIsThere(
               action: context.texts.next,
+              asksByItself: !_wasLeft,
               onKnown: () => setState(() => _isKnown = true),
             ),
           ),
         );
 }
 
-/// Asks who is there on a page of its own. False when it was closed, or when
-/// the app locked over it.
-Future<bool> isKnown(BuildContext context) async =>
+/// Asks who is there on a page of its own. False when it was closed.
+Future<bool> isKnown(BuildContext context) => openBriefly(
+  context,
+  (context, close) => WhoIsThere(action: context.texts.next, onKnown: close),
+);
+
+/// Opens a page for whoever holds the phone now: it closes when the app is
+/// left. True when it closed itself, with what it was opened for done.
+Future<bool> openBriefly(
+  BuildContext context,
+  Widget Function(BuildContext context, VoidCallback close) page,
+) async =>
     await Navigator.of(context, rootNavigator: true).push<bool>(
       MaterialPageRoute(
         fullscreenDialog: true,
-        builder: (context) => Scaffold(
-          appBar: AppBar(),
-          body: SafeArea(
-            child: WhoIsThere(
-              action: context.texts.next,
-              onKnown: () => Navigator.of(context).pop(true),
-              onLocked: () => Navigator.of(context).pop(false),
-            ),
-          ),
-        ),
+        builder: (context) => _Brief(page: page),
       ),
     ) ??
     false;
+
+class _Brief extends StatefulWidget {
+  const new({required this.page});
+
+  final Widget Function(BuildContext context, VoidCallback close) page;
+
+  @override
+  State<_Brief> createState() => _BriefState();
+}
+
+class _BriefState extends State<_Brief> {
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onHide: () => _close(isDone: false));
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  /// Once only: the page below is not this one's to close.
+  void _close({required bool isDone}) {
+    if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
+    Navigator.of(context).pop(isDone);
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(),
+    body: SafeArea(child: widget.page(context, () => _close(isDone: true))),
+  );
+}

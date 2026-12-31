@@ -3840,11 +3840,11 @@
   "@lockChooseOther": {
     "description": "Button and title: another PIN in the place of the forgotten one, or of the one in use"
   },
-  "lockForgottenErase": "Sinon, la seule issue est d’effacer l’application, puis de restaurer une sauvegarde.",
+  "lockForgottenErase": "Sinon, la seule issue est d’effacer l’application, puis de restaurer une sauvegarde dont vous connaissez la phrase secrète, si vous en avez une.",
   "@lockForgottenErase": {
     "description": "On the page of the forgotten PIN, above the button that erases"
   },
-  "lockForgottenOnly": "La seule issue est d’effacer l’application, puis de restaurer une sauvegarde si vous en avez une.",
+  "lockForgottenOnly": "La seule issue est d’effacer l’application, puis de restaurer une sauvegarde dont vous connaissez la phrase secrète, si vous en avez une.",
   "@lockForgottenOnly": {
     "description": "On the page of the forgotten PIN when neither a finger nor a passphrase can help, above the button that erases"
   },
@@ -3865,7 +3865,7 @@
   "@lockEraseNone": {
     "description": "Before the app is erased, when no backup was ever made"
   },
-  "lockEraseKeeps": "Vos sauvegardes gardées dans un fichier ou sur Google Drive restent où elles sont.",
+  "lockEraseKeeps": "Vos sauvegardes gardées dans un fichier ou sur Google Drive restent où elles sont. Chacune ne s’ouvre qu’avec sa phrase secrète.",
   "@lockEraseKeeps": {
     "description": "Before the app is erased"
   },
@@ -3901,11 +3901,11 @@
   "@lockWhat": {
     "description": "What the lock does, on its page in the settings"
   },
-  "lockForgottenSay": "Code oublié\u00a0: la phrase secrète de votre dernière sauvegarde permet d’en choisir un autre. Sans elle, la seule issue est d’effacer l’application, puis de restaurer une sauvegarde.",
+  "lockForgottenSay": "Code oublié\u00a0: la phrase secrète de votre dernière sauvegarde permet d’en choisir un autre. Sans elle, la seule issue est d’effacer l’application, puis de restaurer une sauvegarde dont vous connaissez la phrase secrète.",
   "@lockForgottenSay": {
     "description": "What happens when the PIN is forgotten, on the page of the lock, while no finger opens the app"
   },
-  "lockForgottenSayFinger": "Code oublié\u00a0: votre empreinte ou votre visage, ou la phrase secrète de votre dernière sauvegarde, permet d’en choisir un autre. Sans l’un ni l’autre, la seule issue est d’effacer l’application, puis de restaurer une sauvegarde.",
+  "lockForgottenSayFinger": "Code oublié\u00a0: votre empreinte ou votre visage, ou la phrase secrète de votre dernière sauvegarde, permet d’en choisir un autre. Sans l’un ni l’autre, la seule issue est d’effacer l’application, puis de restaurer une sauvegarde dont vous connaissez la phrase secrète.",
   "@lockForgottenSayFinger": {
     "description": "What happens when the PIN is forgotten, on the page of the lock, while a finger or a face opens the app too"
   },
@@ -3933,9 +3933,9 @@
   "@lockFingerLater": {
     "description": "Answers that question"
   },
-  "lockFingerNotAsked": "Le téléphone ne lit plus d’empreinte ni de visage pour l’instant. Le code, lui, fonctionne.",
+  "lockFingerNotAsked": "Le téléphone ne lit plus d’empreinte ni de visage pour l’instant. Réessayez plus tard, ou une fois le téléphone déverrouillé avec son propre code.",
   "@lockFingerNotAsked": {
-    "description": "On the locked screen, when the phone refuses to read a finger or a face: too many tries, for instance"
+    "description": "When the phone refuses to read a finger or a face: too many tries, for instance. Its own code is the one of the phone, not of the app"
   },
   "lockFingerNot": "Le téléphone ne vous a pas reconnu\u00a0: rien n’a changé.",
   "@lockFingerNot": {

@@ -252,6 +252,8 @@ class _RestoreScreenState extends ConsumerState<RestoreScreen> {
       ),
     );
     // Its passphrase will be one that opens a forgotten lock.
-    return widget.isRecovery ? page : OnlyOnceKnown(child: page);
+    return widget.isRecovery
+        ? page
+        : OnlyOnceKnown(isBusy: _work != null, child: page);
   }
 }

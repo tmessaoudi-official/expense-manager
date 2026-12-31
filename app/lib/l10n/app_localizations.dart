@@ -4369,13 +4369,13 @@ abstract class AppLocalizations {
   /// On the page of the forgotten PIN, above the button that erases
   ///
   /// In fr, this message translates to:
-  /// **'Sinon, la seule issue est d’effacer l’application, puis de restaurer une sauvegarde.'**
+  /// **'Sinon, la seule issue est d’effacer l’application, puis de restaurer une sauvegarde dont vous connaissez la phrase secrète, si vous en avez une.'**
   String get lockForgottenErase;
 
   /// On the page of the forgotten PIN when neither a finger nor a passphrase can help, above the button that erases
   ///
   /// In fr, this message translates to:
-  /// **'La seule issue est d’effacer l’application, puis de restaurer une sauvegarde si vous en avez une.'**
+  /// **'La seule issue est d’effacer l’application, puis de restaurer une sauvegarde dont vous connaissez la phrase secrète, si vous en avez une.'**
   String get lockForgottenOnly;
 
   /// The button to the page that erases the app
@@ -4399,7 +4399,7 @@ abstract class AppLocalizations {
   /// Before the app is erased
   ///
   /// In fr, this message translates to:
-  /// **'Vos sauvegardes gardées dans un fichier ou sur Google Drive restent où elles sont.'**
+  /// **'Vos sauvegardes gardées dans un fichier ou sur Google Drive restent où elles sont. Chacune ne s’ouvre qu’avec sa phrase secrète.'**
   String get lockEraseKeeps;
 
   /// The phone refused to begin erasing
@@ -4453,13 +4453,13 @@ abstract class AppLocalizations {
   /// What happens when the PIN is forgotten, on the page of the lock, while no finger opens the app
   ///
   /// In fr, this message translates to:
-  /// **'Code oublié : la phrase secrète de votre dernière sauvegarde permet d’en choisir un autre. Sans elle, la seule issue est d’effacer l’application, puis de restaurer une sauvegarde.'**
+  /// **'Code oublié : la phrase secrète de votre dernière sauvegarde permet d’en choisir un autre. Sans elle, la seule issue est d’effacer l’application, puis de restaurer une sauvegarde dont vous connaissez la phrase secrète.'**
   String get lockForgottenSay;
 
   /// What happens when the PIN is forgotten, on the page of the lock, while a finger or a face opens the app too
   ///
   /// In fr, this message translates to:
-  /// **'Code oublié : votre empreinte ou votre visage, ou la phrase secrète de votre dernière sauvegarde, permet d’en choisir un autre. Sans l’un ni l’autre, la seule issue est d’effacer l’application, puis de restaurer une sauvegarde.'**
+  /// **'Code oublié : votre empreinte ou votre visage, ou la phrase secrète de votre dernière sauvegarde, permet d’en choisir un autre. Sans l’un ni l’autre, la seule issue est d’effacer l’application, puis de restaurer une sauvegarde dont vous connaissez la phrase secrète.'**
   String get lockForgottenSayFinger;
 
   /// On the page of the lock, when there is no backup
@@ -4498,10 +4498,10 @@ abstract class AppLocalizations {
   /// **'Le code suffit'**
   String get lockFingerLater;
 
-  /// On the locked screen, when the phone refuses to read a finger or a face: too many tries, for instance
+  /// When the phone refuses to read a finger or a face: too many tries, for instance. Its own code is the one of the phone, not of the app
   ///
   /// In fr, this message translates to:
-  /// **'Le téléphone ne lit plus d’empreinte ni de visage pour l’instant. Le code, lui, fonctionne.'**
+  /// **'Le téléphone ne lit plus d’empreinte ni de visage pour l’instant. Réessayez plus tard, ou une fois le téléphone déverrouillé avec son propre code.'**
   String get lockFingerNotAsked;
 
   /// The finger was to be allowed, and was not recognised

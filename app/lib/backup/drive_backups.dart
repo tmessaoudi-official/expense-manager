@@ -258,6 +258,8 @@ final class DriveBackups {
       () => _tokenOf(_access.connect),
       (drive) => drive.account(),
     );
+    // Throws when the app was erased meanwhile: nothing is kept of it then.
+    await store.settings.read(.driveTrouble);
     final former = await account();
     await _install();
     if (!await _secrets.write(.driveAccount, address)) {

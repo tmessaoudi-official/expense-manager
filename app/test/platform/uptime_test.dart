@@ -1,6 +1,3 @@
-@TestOn('linux')
-library;
-
 import 'dart:io';
 
 import 'package:expense_manager/platform/uptime.dart';

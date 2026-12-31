@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:expense_manager/backup/backup_file.dart';
 import 'package:expense_manager/backup/drive_backups.dart';
 import 'package:expense_manager/platform/secure_key_vault.dart';
 import 'package:expense_manager/start/language.dart';
@@ -10,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:store/store.dart';
 
 import '../backup/fake_drive.dart';
+import '../backup/fake_files.dart' show cheap;
 
 /// Stands in for the key storage of a phone. The real ones are `VER-001` and
 /// `VER-014`.
@@ -160,11 +162,17 @@ void main() {
     test('nothing remembers the account of Google, nor its key', () async {
       final app = await used();
       addTearDown(app.dispose);
-      app.listen(driveAccountProvider, (_, _) {});
+      final key = await sharedKeyOf('une phrase', cost: cheap);
+      await secrets.write(.driveKey, key.write());
+      app
+        ..listen(driveAccountProvider, (_, _) {})
+        ..listen(driveKeyProvider, (_, _) {});
       expect(await app.read(driveAccountProvider.future), 'x');
+      expect(await app.read(driveKeyProvider.future), isTrue);
       await app.read(openingProvider.notifier).erase();
       await expectFirstDay(app);
       expect(await app.read(driveAccountProvider.future), isNull);
+      expect(await app.read(driveKeyProvider.future), isFalse);
     });
 
     test('an app that was closed in the middle goes on', () async {

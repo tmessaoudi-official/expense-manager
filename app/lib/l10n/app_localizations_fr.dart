@@ -2761,11 +2761,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get lockForgottenErase =>
-      'Sinon, la seule issue est d’effacer l’application, puis de restaurer une sauvegarde.';
+      'Sinon, la seule issue est d’effacer l’application, puis de restaurer une sauvegarde dont vous connaissez la phrase secrète, si vous en avez une.';
 
   @override
   String get lockForgottenOnly =>
-      'La seule issue est d’effacer l’application, puis de restaurer une sauvegarde si vous en avez une.';
+      'La seule issue est d’effacer l’application, puis de restaurer une sauvegarde dont vous connaissez la phrase secrète, si vous en avez une.';
 
   @override
   String get lockErase => 'Tout effacer';
@@ -2781,7 +2781,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get lockEraseKeeps =>
-      'Vos sauvegardes gardées dans un fichier ou sur Google Drive restent où elles sont.';
+      'Vos sauvegardes gardées dans un fichier ou sur Google Drive restent où elles sont. Chacune ne s’ouvre qu’avec sa phrase secrète.';
 
   @override
   String get lockNotErased => 'Rien n’a pu être effacé. Réessayez.';
@@ -2811,11 +2811,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get lockForgottenSay =>
-      'Code oublié : la phrase secrète de votre dernière sauvegarde permet d’en choisir un autre. Sans elle, la seule issue est d’effacer l’application, puis de restaurer une sauvegarde.';
+      'Code oublié : la phrase secrète de votre dernière sauvegarde permet d’en choisir un autre. Sans elle, la seule issue est d’effacer l’application, puis de restaurer une sauvegarde dont vous connaissez la phrase secrète.';
 
   @override
   String get lockForgottenSayFinger =>
-      'Code oublié : votre empreinte ou votre visage, ou la phrase secrète de votre dernière sauvegarde, permet d’en choisir un autre. Sans l’un ni l’autre, la seule issue est d’effacer l’application, puis de restaurer une sauvegarde.';
+      'Code oublié : votre empreinte ou votre visage, ou la phrase secrète de votre dernière sauvegarde, permet d’en choisir un autre. Sans l’un ni l’autre, la seule issue est d’effacer l’application, puis de restaurer une sauvegarde dont vous connaissez la phrase secrète.';
 
   @override
   String get lockNoBackup =>
@@ -2841,7 +2841,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get lockFingerNotAsked =>
-      'Le téléphone ne lit plus d’empreinte ni de visage pour l’instant. Le code, lui, fonctionne.';
+      'Le téléphone ne lit plus d’empreinte ni de visage pour l’instant. Réessayez plus tard, ou une fois le téléphone déverrouillé avec son propre code.';
 
   @override
   String get lockFingerNot =>
