@@ -24,8 +24,8 @@ void main() {
     fees: fees,
   );
 
-  test('conversions are told when they cost something, and a fee that waits is '
-      'a cost nobody knows', () {
+  test('conversions are told when they cost something, and a fee that waits or '
+      'is estimated is a cost nobody knows', () {
     expect(conversionsOf([]), isNull);
     // At the reference, and better than it.
     expect(conversionsOf([moved(330000)]), isNull);
@@ -46,6 +46,15 @@ void main() {
     expect(conversionsOf([waiting]), isNull);
     final both = conversionsOf([moved(329000), waiting])!;
     expect((both.cost.known, both.cost.unknown), (1, 1));
+    final guessed = moved(
+      329000,
+      fees: [
+        Fee(accountId: 'bank', amount: Money(90, _eur), isEstimated: true),
+      ],
+    );
+    final all = conversionsOf([moved(329000), guessed])!;
+    expect((all.cost.known, all.cost.unknown), (1, 1));
+    expect(all.cost.costs, [Money(1000, _tnd)]);
   });
 
   test('entries without a category stay away until ten more came', () {

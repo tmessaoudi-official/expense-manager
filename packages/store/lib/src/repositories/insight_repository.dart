@@ -75,6 +75,8 @@ final class InsightRepository {
   Stream<T> _watching<T>(Future<T> Function() read) => _db.watching({
     ...EntryRepository(_db).readTables,
     _db.settingTable,
+    // Nothing is waited for in one that is closed.
+    _db.accountTable,
   }, read);
 
   Future<bool> _leavesOccasionalOut() =>

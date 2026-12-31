@@ -7,7 +7,7 @@ final Currency _tnd = Currency.of('TND');
 final Currency _eur = Currency.of('EUR');
 
 void main() {
-  group('two currencies never meet', () {
+  group('guard_basis_declared: two currencies never meet', () {
     final a = Money(1, _tnd);
     final b = Money(1, _eur);
 

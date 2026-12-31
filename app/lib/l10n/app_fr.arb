@@ -1167,29 +1167,8 @@
       }
     }
   },
-  "costBetter": "{amount} de mieux que la référence ({percent} %)",
-  "@costBetter": {
-    "description": "The user got more than the reference rate gives.",
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      },
-      "percent": {
-        "type": "String"
-      }
-    }
-  },
   "costIsAlone": "Coût : {amount}",
   "@costIsAlone": {
-    "description": "The same, when the reference is too small for a percentage.",
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
-  "costBetterAlone": "{amount} de mieux que la référence",
-  "@costBetterAlone": {
     "description": "The same, when the reference is too small for a percentage.",
     "placeholders": {
       "amount": {
@@ -1217,15 +1196,6 @@
   "costWithFees": "Avec les frais : {amount}",
   "@costWithFees": {
     "description": "The cost and the fees in the same currency.",
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
-  "costWithFeesBetter": "Avec les frais : {amount} de mieux",
-  "@costWithFeesBetter": {
-    "description": "The same, when the user still got more than the reference rate gives.",
     "placeholders": {
       "amount": {
         "type": "String"
@@ -2811,15 +2781,6 @@
   "budgetCarried": "Reporté d’avant : {amount}",
   "@budgetCarried": {
     "description": "What the periods before left. It adds to the limit.",
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
-  "budgetCarriedLess": "Dépassement d’avant, à déduire : {amount}",
-  "@budgetCarriedLess": {
-    "description": "What the periods before spent beyond their limit. It lowers this one.",
     "placeholders": {
       "amount": {
         "type": "String"
@@ -5833,16 +5794,6 @@
       }
     }
   },
-  "horizonTitle": "{currency}\u00a0: les 45 prochains jours",
-  "@horizonTitle": {
-    "description": "The title of a page.",
-    "placeholders": {
-      "currency": {
-        "type": "String",
-        "example": "Euro"
-      }
-    }
-  },
   "horizonOn": "le {day}",
   "@horizonOn": {
     "description": "A day inside a sentence.",
@@ -5971,10 +5922,6 @@
   "@horizonAllDays": {
     "description": "A button, once a day was touched."
   },
-  "horizonNothing": "Rien de prévu dans les 45 prochains jours",
-  "@horizonNothing": {
-    "description": "In place of the list."
-  },
   "horizonNothingThen": "Rien de prévu ce jour-là",
   "@horizonNothingThen": {
     "description": "Under a day that was touched."
@@ -6034,10 +5981,6 @@
   "horizonClear": "Assez pour tout ce qui est prévu",
   "@horizonClear": {
     "description": "Nothing is short in the days ahead."
-  },
-  "horizonSee": "voir les 45 prochains jours",
-  "@horizonSee": {
-    "description": "What a touch does, for a screen reader."
   },
   "shortfallTitle": "{currency}\u00a0: argent insuffisant",
   "@shortfallTitle": {
@@ -6129,23 +6072,9 @@
       }
     }
   },
-  "shortfallConvert": "Jusqu’à {amount} à convertir sans manquer dans les 45 jours",
-  "@shortfallConvert": {
-    "description": "Under the name of another currency that has money.",
-    "placeholders": {
-      "amount": {
-        "type": "String",
-        "example": "1 200,000 DT"
-      }
-    }
-  },
   "shortfallThen": "Prochain revenu",
   "@shortfallThen": {
     "description": "Over the first income after the lowest point."
-  },
-  "shortfallClear": "Aucun manque prévu dans les 45 prochains jours",
-  "@shortfallClear": {
-    "description": "The page of a warning that is no longer true."
   },
   "shortfallSee": "Voir quoi faire",
   "@shortfallSee": {
@@ -6164,10 +6093,6 @@
   "reminderKindShortfall": "Argent insuffisant",
   "@reminderKindShortfall": {
     "description": "A kind of reminder."
-  },
-  "reminderKindShortfallNote": "Quand vos comptes devraient passer sous zéro dans les 10 jours, une seule fois",
-  "@reminderKindShortfallNote": {
-    "description": "Under that kind of reminder."
   },
   "horizonLearning": "Seulement ce qui est prévu\u00a0: l’application apprend vos dépenses habituelles ({weeks, plural, one{{weeks} semaine} other{{weeks} semaines}} sur {weeksNeeded}, {purchases, plural, one{{purchases} achat} other{{purchases} achats}} sur {purchasesNeeded})",
   "@horizonLearning": {
@@ -7533,16 +7458,6 @@
   "@usualKept": {
     "description": "Said after that button, with an undo."
   },
-  "usualWhy": "C’est le montant du milieu des {count} derniers. L’application le dit à partir de trois, quand il s’éloigne d’au moins 3\u00a0% de celui sur lequel vous comptez.",
-  "@usualWhy": {
-    "description": "Why it is proposed.",
-    "placeholders": {
-      "count": {
-        "type": "int",
-        "example": "3"
-      }
-    }
-  },
   "safeAdded": "Ajouté, à vérifier",
   "@safeAdded": {
     "description": "Over the incomes that the balance counts until their amount is told."
@@ -7975,16 +7890,6 @@
   "@reviewTitle": {
     "description": "The page that asks about last week's purchases and the use of subscriptions."
   },
-  "reviewWaits": "{count, plural, =1{1 question sur vos achats ou vos abonnements} other{{count} questions sur vos achats et vos abonnements}}",
-  "@reviewWaits": {
-    "description": "How many questions have no answer.",
-    "placeholders": {
-      "count": {
-        "type": "int",
-        "example": "3"
-      }
-    }
-  },
   "reviewOpen": "Répondre",
   "@reviewOpen": {
     "description": "Opens the page of the questions."
@@ -8048,20 +7953,6 @@
       "amount": {
         "type": "String",
         "example": "13,49 €"
-      }
-    }
-  },
-  "reviewEach": "{count, plural, =1{1 fois\u00a0: {amount}} other{{count} fois\u00a0: {amount} à chaque fois}}",
-  "@reviewEach": {
-    "description": "What one use of a subscription cost.",
-    "placeholders": {
-      "count": {
-        "type": "int",
-        "example": "4"
-      },
-      "amount": {
-        "type": "String",
-        "example": "3,37 €"
       }
     }
   },
@@ -8134,16 +8025,6 @@
   "suggestWhyUnused": "L’application le propose quand vous répondez «\u00a0Jamais\u00a0», ou zéro, deux mois de suite.",
   "@suggestWhyUnused": {
     "description": "Why an unused subscription is proposed."
-  },
-  "useTimes": "{count, plural, =0{Aucune fois} =1{1 fois} other{{count} fois}}",
-  "@useTimes": {
-    "description": "How many times a subscription was used.",
-    "placeholders": {
-      "count": {
-        "type": "int",
-        "example": "4"
-      }
-    }
   },
   "worthOkay": "Ça va",
   "@worthOkay": {
@@ -8294,5 +8175,160 @@
   "reviewCostUnknown": "coût pas encore connu, faute de taux",
   "@reviewCostUnknown": {
     "description": "After the day of a purchase, in place of its amount."
+  },
+  "costBetter": "{amount} de moins qu’au taux de référence ({percent}\u00a0%)",
+  "@costBetter": {
+    "description": "The user got more than the reference rate gives. Never called good.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "costBetterAlone": "{amount} de moins qu’au taux de référence",
+  "@costBetterAlone": {
+    "description": "The same, when the reference is too small for a percentage.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "costWithFeesBetter": "Avec les frais\u00a0: {amount} de moins",
+  "@costWithFeesBetter": {
+    "description": "The same, when the user still got more than the reference rate gives.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetCarriedLess": "Dépassement d’avant, à déduire\u00a0: {amount}",
+  "@budgetCarriedLess": {
+    "description": "What the periods before spent beyond their limit. It lowers this one.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "horizonTitle": "{currency}\u00a0: les {days} prochains jours",
+  "@horizonTitle": {
+    "description": "The title of a page.",
+    "placeholders": {
+      "currency": {
+        "type": "String",
+        "example": "Euro"
+      },
+      "days": {
+        "type": "int",
+        "example": "45"
+      }
+    }
+  },
+  "horizonNothing": "Rien de prévu dans les {days} prochains jours",
+  "@horizonNothing": {
+    "description": "In place of the list.",
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "example": "45"
+      }
+    }
+  },
+  "horizonSee": "voir les {days} prochains jours",
+  "@horizonSee": {
+    "description": "What a touch does, for a screen reader.",
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "example": "45"
+      }
+    }
+  },
+  "shortfallConvert": "Jusqu’à {amount} à convertir sans manquer dans les {days} jours",
+  "@shortfallConvert": {
+    "description": "Under the name of another currency that has money.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "1 200,000 DT"
+      },
+      "days": {
+        "type": "int",
+        "example": "45"
+      }
+    }
+  },
+  "shortfallClear": "Aucun manque prévu dans les {days} prochains jours",
+  "@shortfallClear": {
+    "description": "The page of a warning that is no longer true.",
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "example": "45"
+      }
+    }
+  },
+  "reminderKindShortfallNote": "Quand vos comptes devraient passer sous zéro dans les {days} jours, une seule fois",
+  "@reminderKindShortfallNote": {
+    "description": "Under that kind of reminder.",
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "example": "10"
+      }
+    }
+  },
+  "usualWhy": "C’est le montant du milieu des {count} derniers. L’application le dit à partir de trois, quand il s’éloigne d’au moins {percent}\u00a0% de celui sur lequel vous comptez.",
+  "@usualWhy": {
+    "description": "Why it is proposed.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      },
+      "percent": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "reviewWaits": "{count, plural, one{{count} question sur vos achats ou vos abonnements} other{{count} questions sur vos achats et vos abonnements}}",
+  "@reviewWaits": {
+    "description": "How many questions have no answer.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "reviewEach": "{count, plural, one{{count} fois\u00a0: {amount}} other{{count} fois\u00a0: {amount} à chaque fois}}",
+  "@reviewEach": {
+    "description": "What one use of a subscription cost.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "4"
+      },
+      "amount": {
+        "type": "String",
+        "example": "3,37 €"
+      }
+    }
+  },
+  "useTimes": "{count, plural, =0{Aucune fois} one{{count} fois} other{{count} fois}}",
+  "@useTimes": {
+    "description": "How many times a subscription was used.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "4"
+      }
+    }
   }
 }

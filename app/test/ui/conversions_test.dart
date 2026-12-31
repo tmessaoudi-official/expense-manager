@@ -205,8 +205,8 @@ void main() {
           '100,00 € contre 340,000 TND',
           'Mardi 15 décembre',
           'Taux obtenu : 1 € = 3,4000 TND',
-          '6,470 TND de mieux que la référence (1,94 %)',
-          'Avec les frais : 5,470 TND de mieux',
+          '6,470 TND de moins qu’au taux de référence (1,94 %)',
+          'Avec les frais : 5,470 TND de moins',
           inDinars,
         ],
         [

@@ -1571,23 +1571,11 @@ abstract class AppLocalizations {
   /// **'Coût : {amount} ({percent} %)'**
   String costIs(String amount, String percent);
 
-  /// The user got more than the reference rate gives.
-  ///
-  /// In fr, this message translates to:
-  /// **'{amount} de mieux que la référence ({percent} %)'**
-  String costBetter(String amount, String percent);
-
   /// The same, when the reference is too small for a percentage.
   ///
   /// In fr, this message translates to:
   /// **'Coût : {amount}'**
   String costIsAlone(String amount);
-
-  /// The same, when the reference is too small for a percentage.
-  ///
-  /// In fr, this message translates to:
-  /// **'{amount} de mieux que la référence'**
-  String costBetterAlone(String amount);
 
   /// Under a conversion: a fee in a currency without a known rate.
   ///
@@ -1612,12 +1600,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Avec les frais : {amount}'**
   String costWithFees(String amount);
-
-  /// The same, when the user still got more than the reference rate gives.
-  ///
-  /// In fr, this message translates to:
-  /// **'Avec les frais : {amount} de mieux'**
-  String costWithFeesBetter(String amount);
 
   /// The same, when it comes to nothing.
   ///
@@ -3189,12 +3171,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Reporté d’avant : {amount}'**
   String budgetCarried(String amount);
-
-  /// What the periods before spent beyond their limit. It lowers this one.
-  ///
-  /// In fr, this message translates to:
-  /// **'Dépassement d’avant, à déduire : {amount}'**
-  String budgetCarriedLess(String amount);
 
   /// Pace of a limit.
   ///
@@ -6548,12 +6524,6 @@ abstract class AppLocalizations {
   /// **'Dépensé aujourd’hui sans être prévu : {amount}'**
   String safeTodaySpent(String amount);
 
-  /// The title of a page.
-  ///
-  /// In fr, this message translates to:
-  /// **'{currency} : les 45 prochains jours'**
-  String horizonTitle(String currency);
-
   /// A day inside a sentence.
   ///
   /// In fr, this message translates to:
@@ -6637,12 +6607,6 @@ abstract class AppLocalizations {
   /// **'Voir tous les jours'**
   String get horizonAllDays;
 
-  /// In place of the list.
-  ///
-  /// In fr, this message translates to:
-  /// **'Rien de prévu dans les 45 prochains jours'**
-  String get horizonNothing;
-
   /// Under a day that was touched.
   ///
   /// In fr, this message translates to:
@@ -6684,12 +6648,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Assez pour tout ce qui est prévu'**
   String get horizonClear;
-
-  /// What a touch does, for a screen reader.
-  ///
-  /// In fr, this message translates to:
-  /// **'voir les 45 prochains jours'**
-  String get horizonSee;
 
   /// The title of a page: a pocket is expected to go below zero.
   ///
@@ -6757,23 +6715,11 @@ abstract class AppLocalizations {
   /// **'{day} · attendu, pas encore arrivé'**
   String shortfallLate(String day);
 
-  /// Under the name of another currency that has money.
-  ///
-  /// In fr, this message translates to:
-  /// **'Jusqu’à {amount} à convertir sans manquer dans les 45 jours'**
-  String shortfallConvert(String amount);
-
   /// Over the first income after the lowest point.
   ///
   /// In fr, this message translates to:
   /// **'Prochain revenu'**
   String get shortfallThen;
-
-  /// The page of a warning that is no longer true.
-  ///
-  /// In fr, this message translates to:
-  /// **'Aucun manque prévu dans les 45 prochains jours'**
-  String get shortfallClear;
 
   /// The button of the warning.
   ///
@@ -6792,12 +6738,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Argent insuffisant'**
   String get reminderKindShortfall;
-
-  /// Under that kind of reminder.
-  ///
-  /// In fr, this message translates to:
-  /// **'Quand vos comptes devraient passer sous zéro dans les 10 jours, une seule fois'**
-  String get reminderKindShortfallNote;
 
   /// Before there is a typical range.
   ///
@@ -8003,12 +7943,6 @@ abstract class AppLocalizations {
   /// **'Montant habituel changé'**
   String get usualKept;
 
-  /// Why it is proposed.
-  ///
-  /// In fr, this message translates to:
-  /// **'C’est le montant du milieu des {count} derniers. L’application le dit à partir de trois, quand il s’éloigne d’au moins 3 % de celui sur lequel vous comptez.'**
-  String usualWhy(int count);
-
   /// Over the incomes that the balance counts until their amount is told.
   ///
   /// In fr, this message translates to:
@@ -8417,12 +8351,6 @@ abstract class AppLocalizations {
   /// **'Votre semaine'**
   String get reviewTitle;
 
-  /// How many questions have no answer.
-  ///
-  /// In fr, this message translates to:
-  /// **'{count, plural, =1{1 question sur vos achats ou vos abonnements} other{{count} questions sur vos achats et vos abonnements}}'**
-  String reviewWaits(int count);
-
   /// Opens the page of the questions.
   ///
   /// In fr, this message translates to:
@@ -8488,12 +8416,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'{amount} par mois'**
   String reviewAMonth(String amount);
-
-  /// What one use of a subscription cost.
-  ///
-  /// In fr, this message translates to:
-  /// **'{count, plural, =1{1 fois : {amount}} other{{count} fois : {amount} à chaque fois}}'**
-  String reviewEach(int count, String amount);
 
   /// A purchase was worth it.
   ///
@@ -8578,12 +8500,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'L’application le propose quand vous répondez « Jamais », ou zéro, deux mois de suite.'**
   String get suggestWhyUnused;
-
-  /// How many times a subscription was used.
-  ///
-  /// In fr, this message translates to:
-  /// **'{count, plural, =0{Aucune fois} =1{1 fois} other{{count} fois}}'**
-  String useTimes(int count);
 
   /// A purchase was okay.
   ///
@@ -8704,6 +8620,90 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'coût pas encore connu, faute de taux'**
   String get reviewCostUnknown;
+
+  /// The user got more than the reference rate gives. Never called good.
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} de moins qu’au taux de référence ({percent} %)'**
+  String costBetter(String amount, String percent);
+
+  /// The same, when the reference is too small for a percentage.
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} de moins qu’au taux de référence'**
+  String costBetterAlone(String amount);
+
+  /// The same, when the user still got more than the reference rate gives.
+  ///
+  /// In fr, this message translates to:
+  /// **'Avec les frais : {amount} de moins'**
+  String costWithFeesBetter(String amount);
+
+  /// What the periods before spent beyond their limit. It lowers this one.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dépassement d’avant, à déduire : {amount}'**
+  String budgetCarriedLess(String amount);
+
+  /// The title of a page.
+  ///
+  /// In fr, this message translates to:
+  /// **'{currency} : les {days} prochains jours'**
+  String horizonTitle(String currency, int days);
+
+  /// In place of the list.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien de prévu dans les {days} prochains jours'**
+  String horizonNothing(int days);
+
+  /// What a touch does, for a screen reader.
+  ///
+  /// In fr, this message translates to:
+  /// **'voir les {days} prochains jours'**
+  String horizonSee(int days);
+
+  /// Under the name of another currency that has money.
+  ///
+  /// In fr, this message translates to:
+  /// **'Jusqu’à {amount} à convertir sans manquer dans les {days} jours'**
+  String shortfallConvert(String amount, int days);
+
+  /// The page of a warning that is no longer true.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun manque prévu dans les {days} prochains jours'**
+  String shortfallClear(int days);
+
+  /// Under that kind of reminder.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quand vos comptes devraient passer sous zéro dans les {days} jours, une seule fois'**
+  String reminderKindShortfallNote(int days);
+
+  /// Why it is proposed.
+  ///
+  /// In fr, this message translates to:
+  /// **'C’est le montant du milieu des {count} derniers. L’application le dit à partir de trois, quand il s’éloigne d’au moins {percent} % de celui sur lequel vous comptez.'**
+  String usualWhy(int count, int percent);
+
+  /// How many questions have no answer.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{{count} question sur vos achats ou vos abonnements} other{{count} questions sur vos achats et vos abonnements}}'**
+  String reviewWaits(int count);
+
+  /// What one use of a subscription cost.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{{count} fois : {amount}} other{{count} fois : {amount} à chaque fois}}'**
+  String reviewEach(int count, String amount);
+
+  /// How many times a subscription was used.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{Aucune fois} one{{count} fois} other{{count} fois}}'**
+  String useTimes(int count);
 }
 
 class _AppLocalizationsDelegate

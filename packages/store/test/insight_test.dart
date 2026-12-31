@@ -581,7 +581,20 @@ void main() {
     await share(category);
     expect(await waiting(), '0');
     await _pay(1, 3000);
+    final counted = <int>[];
+    final watched = _store.insights.watchUncategorised().listen(counted.add);
+    final found = <int>[];
+    final list = _store.entries
+        .watchFound(const EntryFilter(isUncategorised: true), limit: 99)
+        .listen((all) => found.add(all.count));
+    await pumpEventQueue();
     await _store.accounts.archive(_bank, _change());
     expect(await waiting(), '0');
+    await pumpEventQueue();
+    // Who looks at it is told.
+    expect((counted.first, counted.last), (1, 0));
+    expect((found.first, found.last), (1, 0));
+    await watched.cancel();
+    await list.cancel();
   });
 }

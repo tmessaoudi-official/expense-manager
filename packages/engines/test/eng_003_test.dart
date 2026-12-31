@@ -127,7 +127,7 @@ void main() {
   });
 
   test('an entry has a cost once it was converted for good, without the fees '
-      'that wait', () {
+      'that wait, or are estimated', () {
     Payment paid(FxStatus status) => Payment(
       accountId: 'bank',
       day: _day,
@@ -138,7 +138,11 @@ void main() {
         status: status,
         reference: _reference,
       ),
-      fees: [Fee(accountId: 'bank', amount: _m(200, 'EUR'))],
+      fees: [
+        Fee(accountId: 'bank', amount: _m(200, 'EUR')),
+        // Taken in another currency: the reference gave what it comes to.
+        Fee(accountId: 'bank', amount: _m(90, 'EUR'), isEstimated: true),
+      ],
     );
     final cost = costOfEntry(paid(.realised))! as KnownCost;
     expect(cost.total, _m(200 + 121, 'EUR'));

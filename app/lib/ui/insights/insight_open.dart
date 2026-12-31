@@ -78,7 +78,7 @@ void openInsight(BuildContext context, WidgetRef ref, Insight insight) =>
         RateInsight(:final of) => SeriesScreen(of.id),
         SubscriptionsInsight() => const SubscriptionsScreen(),
         ConversionsInsight() => ConversionsScreen(
-          header: (now) => now == null
+          header: (context, now) => now == null
               ? context.texts.insightConversionsGone
               : context.conversionsSaid(now.cost),
         ),

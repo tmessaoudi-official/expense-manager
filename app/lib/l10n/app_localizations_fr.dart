@@ -836,18 +836,8 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String costBetter(String amount, String percent) {
-    return '$amount de mieux que la référence ($percent %)';
-  }
-
-  @override
   String costIsAlone(String amount) {
     return 'Coût : $amount';
-  }
-
-  @override
-  String costBetterAlone(String amount) {
-    return '$amount de mieux que la référence';
   }
 
   @override
@@ -870,11 +860,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String costWithFees(String amount) {
     return 'Avec les frais : $amount';
-  }
-
-  @override
-  String costWithFeesBetter(String amount) {
-    return 'Avec les frais : $amount de mieux';
   }
 
   @override
@@ -1968,11 +1953,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String budgetCarried(String amount) {
     return 'Reporté d’avant : $amount';
-  }
-
-  @override
-  String budgetCarriedLess(String amount) {
-    return 'Dépassement d’avant, à déduire : $amount';
   }
 
   @override
@@ -4181,11 +4161,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String horizonTitle(String currency) {
-    return '$currency : les 45 prochains jours';
-  }
-
-  @override
   String horizonOn(String day) {
     return 'le $day';
   }
@@ -4243,9 +4218,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get horizonAllDays => 'Voir tous les jours';
 
   @override
-  String get horizonNothing => 'Rien de prévu dans les 45 prochains jours';
-
-  @override
   String get horizonNothingThen => 'Rien de prévu ce jour-là';
 
   @override
@@ -4274,9 +4246,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get horizonClear => 'Assez pour tout ce qui est prévu';
-
-  @override
-  String get horizonSee => 'voir les 45 prochains jours';
 
   @override
   String shortfallTitle(String currency) {
@@ -4332,15 +4301,7 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String shortfallConvert(String amount) {
-    return 'Jusqu’à $amount à convertir sans manquer dans les 45 jours';
-  }
-
-  @override
   String get shortfallThen => 'Prochain revenu';
-
-  @override
-  String get shortfallClear => 'Aucun manque prévu dans les 45 prochains jours';
 
   @override
   String get shortfallSee => 'Voir quoi faire';
@@ -4352,10 +4313,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get reminderKindShortfall => 'Argent insuffisant';
-
-  @override
-  String get reminderKindShortfallNote =>
-      'Quand vos comptes devraient passer sous zéro dans les 10 jours, une seule fois';
 
   @override
   String horizonLearning(
@@ -5195,11 +5152,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get usualKept => 'Montant habituel changé';
 
   @override
-  String usualWhy(int count) {
-    return 'C’est le montant du milieu des $count derniers. L’application le dit à partir de trois, quand il s’éloigne d’au moins 3 % de celui sur lequel vous comptez.';
-  }
-
-  @override
   String get safeAdded => 'Ajouté, à vérifier';
 
   @override
@@ -5482,17 +5434,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get reviewTitle => 'Votre semaine';
 
   @override
-  String reviewWaits(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count questions sur vos achats et vos abonnements',
-      one: '1 question sur vos achats ou vos abonnements',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get reviewOpen => 'Répondre';
 
   @override
@@ -5531,17 +5472,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String reviewAMonth(String amount) {
     return '$amount par mois';
-  }
-
-  @override
-  String reviewEach(int count, String amount) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count fois : $amount à chaque fois',
-      one: '1 fois : $amount',
-    );
-    return '$_temp0';
   }
 
   @override
@@ -5589,18 +5519,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get suggestWhyUnused =>
       'L’application le propose quand vous répondez « Jamais », ou zéro, deux mois de suite.';
-
-  @override
-  String useTimes(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count fois',
-      one: '1 fois',
-      zero: 'Aucune fois',
-    );
-    return '$_temp0';
-  }
 
   @override
   String get worthOkay => 'Ça va';
@@ -5704,4 +5622,93 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get reviewCostUnknown => 'coût pas encore connu, faute de taux';
+
+  @override
+  String costBetter(String amount, String percent) {
+    return '$amount de moins qu’au taux de référence ($percent %)';
+  }
+
+  @override
+  String costBetterAlone(String amount) {
+    return '$amount de moins qu’au taux de référence';
+  }
+
+  @override
+  String costWithFeesBetter(String amount) {
+    return 'Avec les frais : $amount de moins';
+  }
+
+  @override
+  String budgetCarriedLess(String amount) {
+    return 'Dépassement d’avant, à déduire : $amount';
+  }
+
+  @override
+  String horizonTitle(String currency, int days) {
+    return '$currency : les $days prochains jours';
+  }
+
+  @override
+  String horizonNothing(int days) {
+    return 'Rien de prévu dans les $days prochains jours';
+  }
+
+  @override
+  String horizonSee(int days) {
+    return 'voir les $days prochains jours';
+  }
+
+  @override
+  String shortfallConvert(String amount, int days) {
+    return 'Jusqu’à $amount à convertir sans manquer dans les $days jours';
+  }
+
+  @override
+  String shortfallClear(int days) {
+    return 'Aucun manque prévu dans les $days prochains jours';
+  }
+
+  @override
+  String reminderKindShortfallNote(int days) {
+    return 'Quand vos comptes devraient passer sous zéro dans les $days jours, une seule fois';
+  }
+
+  @override
+  String usualWhy(int count, int percent) {
+    return 'C’est le montant du milieu des $count derniers. L’application le dit à partir de trois, quand il s’éloigne d’au moins $percent % de celui sur lequel vous comptez.';
+  }
+
+  @override
+  String reviewWaits(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count questions sur vos achats et vos abonnements',
+      one: '$count question sur vos achats ou vos abonnements',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reviewEach(int count, String amount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count fois : $amount à chaque fois',
+      one: '$count fois : $amount',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String useTimes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count fois',
+      one: '$count fois',
+      zero: 'Aucune fois',
+    );
+    return '$_temp0';
+  }
 }

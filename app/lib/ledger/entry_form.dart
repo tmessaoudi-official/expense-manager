@@ -731,6 +731,7 @@ final class EntryForm {
           accountId: account.id!,
           amount: money,
           read: before?.read,
+          isEstimated: before?.amount == money && before!.isEstimated,
         ),
       for (final other in saved?.fees ?? const <Fee>[])
         if (other != before) other,
