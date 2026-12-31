@@ -23,8 +23,14 @@ void main() {
   Future<Store> open(
     WidgetTester tester, {
     Future<void> Function(Store) ledger = fillAhead,
+    DateTime Function()? clock,
   }) async {
-    final store = await showApp(tester, phone: tall, ledger: ledger);
+    final store = await showApp(
+      tester,
+      phone: tall,
+      ledger: ledger,
+      clock: clock,
+    );
     await tapAndSettle(tester, find.byType(SafeFigure).first);
     await tapAndSettle(tester, find.byType(AffordTile));
     return store;
@@ -178,6 +184,36 @@ void main() {
     expect(linesOf(tester, page), contains('23 déc.'));
     await tapAndSettle(tester, earlier);
     expect(linesOf(tester, page), isNot(contains('23 déc.')));
+  });
+
+  testWidgets('a screen reader hears the day that was gone to', (tester) async {
+    await open(tester);
+    await price(tester, '120');
+    await tapAndSettle(tester, find.byTooltip('Jour suivant'));
+    final told = tester.getSemantics(
+      find.descendant(of: page, matching: find.textContaining('attendus en')),
+    );
+    expect(told.flagsCollection.isLiveRegion, isTrue);
+    expect(told.label, startsWith('23 déc.\n'));
+  });
+
+  testWidgets('a day that is out of sight once the date went back is left', (
+    tester,
+  ) async {
+    var now = testNow;
+    await open(tester, clock: () => now);
+    await price(tester, '120');
+    final chart = tester.getRect(find.byType(LineChart));
+    await tester.tapAt(Offset(chart.right - 1, chart.center.dy));
+    await letLedgerWork(tester);
+    expect(linesOf(tester, page), contains('5 févr. 2027'));
+    now = now.subtract(const Duration(days: 1));
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await letLedgerWork(tester);
+    expect(tester.takeException(), isNull);
+    expect(linesOf(tester, page), isNot(contains('5 févr. 2027')));
   });
 
   testWidgets('the two lines are not told apart by colour alone', (

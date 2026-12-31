@@ -348,6 +348,31 @@ void main() {
         // the 60 August leaves 880 - 845.
         expect((await known()).kept!.limits, _euros(270000));
       });
+
+      test('and not once a later period keeps nothing of it', () async {
+        await limit('food.groceries', 100000, carry: .carryBoth);
+        await limit(
+          'food.groceries',
+          100000,
+          carry: CarryOver.none,
+          from: Day(2026, 10, 1),
+        );
+        // It would only raise what September leaves to October.
+        await buy(Day(2026, 9, 5), backOn: Day(2026, 11, 20));
+        expect((await known()).kept!.limits, _euros(304500));
+      });
+
+      test('and until the last of those that carry is over', () async {
+        await limit('food.groceries', 100000, carry: .carryBoth);
+        await limit(
+          'food.groceries',
+          100000,
+          carry: CarryOver.none,
+          from: Day(2026, 10, 1),
+        );
+        await buy(Day(2026, 9, 5), backOn: Day(2026, 10, 31));
+        expect((await known()).kept!.limits, _euros(310500));
+      });
     });
 
     test('what was spent over a limit is taken off the next period', () async {
