@@ -978,7 +978,8 @@ later are at feature level: a title, a phase and a short description.
   2. Tapping the figure lists every amount added or subtracted, each opening its source.
   3. A shortfall in one pocket is shown even when another pocket has plenty; covering it reads "needs a
      conversion".
-  4. With no income recorded the figure says "no income planned" and uses a 30-day window.
+  4. With no income recorded the figure says "no income planned" and looks 30 days ahead, and up to day 45 when something
+     is to be paid after them: it says how many days it counts.
   5. State is shown with a word and an icon, never by colour alone.
   6. A small income that comes before a large bill does not hide the bill: the figure is that of the days that leave
      least, and the screen says until when it counts.

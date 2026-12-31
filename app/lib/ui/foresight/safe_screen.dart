@@ -112,10 +112,12 @@ class _Calculation extends ConsumerWidget {
           for (final one in safe.counted)
             FlowTile(one, today: safe.today, isCareful: true),
         ],
-        FlowsTitle(
-          texts.safeTaken(context.dayInside(safe.lastDay, today: safe.today)),
-        ),
-        if (safe.taken.isEmpty)
+        // What has no rate is to be paid too: it is told below.
+        if (safe.taken.isNotEmpty || safe.withoutRate.isEmpty)
+          FlowsTitle(
+            texts.safeTaken(context.dayInside(safe.lastDay, today: safe.today)),
+          ),
+        if (safe.taken.isEmpty && safe.withoutRate.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: Text(texts.safeNothing),
@@ -148,23 +150,31 @@ class _Calculation extends ConsumerWidget {
           money: safe.safe,
           onTap: null,
         ),
-        LedgerTile(
-          title: texts.safeEachDay,
-          subtitle: texts.safeDays(safe.pace.days),
-          money: safe.perDay,
-          onTap: null,
-        ),
-        if (!spent.isZero)
+        // What is short leaves nothing for a day, as the first page says.
+        if (safe.state != .short) ...[
           LedgerTile(
-            title: safe.leftToday.isNegative
-                ? texts.safeTodayOver
-                : texts.safeToday,
-            subtitle: texts.safeTodaySpent(context.money(spent)),
-            money: safe.leftToday.abs(),
+            title: texts.safeEachDay,
+            subtitle: [
+              texts.safeDays(safe.pace.days),
+              // Otherwise it is one of the lines below.
+              if (!spent.isZero && !safe.isPaceLonger)
+                texts.safeDaySpent(context.money(spent)),
+            ].join('\n'),
+            money: safe.perDay,
             onTap: null,
           ),
+          if (!spent.isZero)
+            LedgerTile(
+              title: safe.leftToday.isNegative
+                  ? texts.safeTodayOver
+                  : texts.safeToday,
+              subtitle: texts.safeTodaySpent(context.money(spent)),
+              money: safe.leftToday.abs(),
+              onTap: null,
+            ),
+        ],
         AffordTile(safe.balance.currency),
-        if (safe.isPaceLonger) ...[
+        if (safe.isPaceLonger && safe.state != .short) ...[
           FlowsTitle(
             texts.safeThen(
               context.dayInside(safe.paceLastDay, today: safe.today),

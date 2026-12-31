@@ -85,6 +85,8 @@ final class LastDays {
           if (isPassed && !isExcess) add(used, until!, taken);
         }
       }
+      // Years of what was used up are not walked through at each purchase.
+      held.removeWhere((one) => one.left.isZero);
       lacking += missing;
       if (isExcess) lackingShort += missing;
     }

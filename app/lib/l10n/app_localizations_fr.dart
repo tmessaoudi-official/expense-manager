@@ -6206,4 +6206,18 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get entryMovedOn =>
       'Rien n’a été enregistré : cette opération a changé entre-temps. Fermez-la, puis rouvrez-la.';
+
+  @override
+  String get formMovedOn =>
+      'Rien n’a été enregistré : ceci a changé entre-temps. Fermez l’écran, puis rouvrez-le.';
+
+  @override
+  String safeDaySpent(String amount) {
+    return 'Y compris ce qui a été dépensé aujourd’hui : $amount';
+  }
+
+  @override
+  String affordMayReserve(String amount, String day) {
+    return 'Il peut rester moins que votre réserve de $amount d’ici au $day';
+  }
 }

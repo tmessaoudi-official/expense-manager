@@ -393,8 +393,14 @@ final class EntryForm {
   /// Whether [now] says what [saved] said when the form was opened. What the
   /// app fills in by itself, the rate of an estimate, may have moved.
   bool isStill(Entry now) {
-    (String, String?, Money?) typed(Entry entry) => (
-      EntryForm.of(entry).toDraft(today: entry.day),
+    (String, String, String?, Money?) typed(Entry entry) => (
+      EntryForm.of(entry)
+          .copyWith(fee: const TypedAmount())
+          .toDraft(today: entry.day),
+      [
+        for (final fee in entry.fees)
+          if (fee.isKnown) '${fee.id} ${fee.amount}' else '${fee.id}',
+      ].join(','),
       entry is Payment ? entry.cover?.accountId : null,
       entry is Payment ? entry.cover?.amount : null,
     );
@@ -1029,10 +1035,4 @@ final class EntryForm {
     tags: tags,
     country: country,
   );
-}
-
-/// Refuses a form that was opened on something else than what is there now: its
-/// old fields would take the place of the new ones without a word.
-final class EntryMoved implements Exception {
-  const new();
 }

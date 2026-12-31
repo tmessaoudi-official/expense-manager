@@ -219,7 +219,7 @@ void main() {
       await showApp(tester, ledger: fillBudget, phone: _tall);
       var undone = 0;
       offerUndo(
-        ScaffoldMessenger.of(tester.element(find.byType(LimitsCard))),
+        undoMessenger(tester.element(find.byType(LimitsCard))),
         AppLocalizationsFr(),
         done: (_) => 'Café',
         onUndo: () async => undone++,

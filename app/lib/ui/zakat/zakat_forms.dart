@@ -1,5 +1,6 @@
 import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/ledger/moved.dart';
 import 'package:expense_manager/ledger/places.dart';
 import 'package:expense_manager/ledger/zakat.dart';
 import 'package:expense_manager/start/start.dart';
@@ -412,10 +413,8 @@ class _ZakatItemFormState extends ConsumerState<ZakatItemForm> with SavingForm {
   );
 
   Future<void> _save(Money amount) {
-    final (zakat, change) = (
-      ref.read(storeProvider).zakat,
-      ref.read(changeProvider)(),
-    );
+    final store = ref.read(storeProvider);
+    final (zakat, change) = (store.zakat, ref.read(changeProvider)());
     final before = _before;
     ZakatItem as(Money amount) => ZakatItem(
       id: before?.id,
@@ -425,7 +424,13 @@ class _ZakatItemFormState extends ConsumerState<ZakatItemForm> with SavingForm {
       from: _from,
       until: before?.until,
     );
-    return saveAndClose(() async {
+    Future<void> write() async {
+      if (before != null) {
+        final now = (await zakat.on(change.today)).items
+            .where((one) => one.id == before.id)
+            .firstOrNull;
+        if (now == null || !now.isStill(before)) throw const FormMoved();
+      }
       if (before == null || amount == before.amount || _newFrom <= _from) {
         return await zakat.saveItem(as(amount), change);
       }
@@ -437,7 +442,9 @@ class _ZakatItemFormState extends ConsumerState<ZakatItemForm> with SavingForm {
         from: _newFrom,
         change: change,
       );
-    });
+    }
+
+    return saveAndClose(() => store.together(write));
   }
 
   /// It counted until yesterday.

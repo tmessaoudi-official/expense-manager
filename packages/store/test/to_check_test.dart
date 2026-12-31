@@ -152,15 +152,17 @@ void main() {
       agreed(today.addDays(4), price: 8000, careful: 12000, payee: 'Énergie'),
       change(),
     );
-    expect((await pocket()).safe.safe, euros(48000));
+    // The one of the month after, on day 35, counts at its most too: no income
+    // is planned, and what is due by day 45 is looked at.
+    expect((await pocket()).safe.safe, euros(48000 - 12000));
     expect((await pocket()).horizon.days[4].expected, euros(52000));
     final due = today.addDays(4);
     final one = await asked(id, due);
     expect(one.estimate, (usual: euros(-8000), careful: euros(-12000)));
-    expect((await pocket(due)).safe.safe, euros(48000));
+    expect((await pocket(due)).safe.safe, euros(48000 - 12000));
     await store.series.pay(id, due, on: due, change: change(due));
     expect((await read(id, due)).toCheck, isEmpty);
-    expect((await pocket(due)).safe.safe, euros(52000));
+    expect((await pocket(due)).safe.safe, euros(52000 - 12000));
   });
 
   test('nothing is asked of the days before it was made', () async {

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -142,21 +143,40 @@ void main() {
     await letFileWork();
     await tapAndSettle(tester, find.text('Opérations'));
     await letFileShow('Épicerie Barbès');
-    // The first page behind may still read, and a read that has begun stands
-    // still as soon as nothing is drawn: the save would wait for it in vain.
-    await letFileWork();
     final amount = Money(-60000, Currency.of('EUR'));
-    await tester.runAsync(
-      () => background.entries.save([
-        Payment(
-          accountId: account,
-          day: testDay,
-          amount: amount,
-          splits: [Split(amount: amount)],
-          payee: 'Loyer',
-        ),
-      ], testChange()),
-    );
+    // The first page behind may still read, and what it has begun goes on only
+    // when something is drawn: here it can hold the file for longer than the
+    // 5 s that the other one waits.
+    Future<bool> save() async {
+      Object? refused;
+      var isOver = false;
+      await tester.runAsync(() async {
+        unawaited(
+          background.entries
+              .save([
+                Payment(
+                  accountId: account,
+                  day: testDay,
+                  amount: amount,
+                  splits: [Split(amount: amount)],
+                  payee: 'Loyer',
+                ),
+              ], testChange())
+              .then<void>((_) {}, onError: (Object error) => refused = error)
+              .whenComplete(() => isOver = true),
+        );
+      });
+      while (!isOver) {
+        await letFileWork();
+      }
+      expect(refused, anyOf(isNull, isA<StoreFailure>()));
+      return refused == null;
+    }
+
+    var tries = 1;
+    while (!await save()) {
+      expect(tries++, lessThan(6));
+    }
     await letFileWork();
     expect(find.text('Loyer'), findsNothing);
     await comeBack(tester);

@@ -966,6 +966,47 @@ void main() {
       expect(form.isStill(bought(note: 'pour Léa')), isFalse);
     });
 
+    test('a rate that moved a fee is no change that somebody made', () {
+      Fee fee(int minor, {bool isEstimated = true}) => Fee(
+        id: 'f',
+        accountId: 'courant',
+        amount: Money(minor, eur),
+        read: Money(minor, eur),
+        isEstimated: isEstimated,
+      );
+      for (final entry in [
+        (Fee? fee) => Payment(
+          id: 'b',
+          accountId: 'courant',
+          day: today,
+          amount: Money(-5000, eur),
+          splits: [Split(amount: Money(-5000, eur))],
+          fees: [?fee],
+        ),
+        (Fee? fee) => Transfer(
+          id: 'b',
+          fromId: 'courant',
+          toId: 'livret',
+          day: today,
+          sent: Money(5000, eur),
+          received: Money(5000, eur),
+          fees: [?fee],
+        ),
+      ]) {
+        final form = EntryForm.of(entry(fee(299)));
+        expect(form.isStill(entry(fee(299))), isTrue);
+        expect(form.isStill(entry(fee(290))), isTrue);
+        // The bank said it, or somebody took it away.
+        expect(form.isStill(entry(fee(290, isEstimated: false))), isFalse);
+        expect(form.isStill(entry(null)), isFalse);
+        final known = EntryForm.of(entry(fee(299, isEstimated: false)));
+        expect(known.isStill(entry(fee(290, isEstimated: false))), isFalse);
+        // One that waited for its first rate.
+        final waited = EntryForm.of(entry(fee(0)));
+        expect(waited.isStill(entry(fee(290))), isTrue);
+      }
+    });
+
     test('the currency of the account is no other currency', () {
       expect(abroad.withCurrency(eur, accounts['courant']!).currency, isNull);
       final yen = abroad

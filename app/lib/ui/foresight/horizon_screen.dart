@@ -210,6 +210,13 @@ class HorizonEnough extends StatelessWidget {
         texts.horizonUnderReserve(context.money(buffer)),
       ),
       // The usual amounts suffice, and the worst of them do not.
+      _ when safe.state == .short && !(safe.safe + buffer).isNegative => (
+        Icons.warning_amber,
+        texts.affordMayReserve(
+          context.money(buffer),
+          context.dayInside(safe.lastDay, today: safe.today),
+        ),
+      ),
       _ when safe.state == .short => (
         Icons.warning_amber,
         texts.affordMayLack(

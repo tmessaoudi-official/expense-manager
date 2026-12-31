@@ -287,6 +287,57 @@ void main() {
     });
   }
 
+  testWidgets('what only takes some of the reserve is not missing', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      ledger: (store) async {
+        await fillUnsure(store);
+        await store.foresight.keepAside(
+          Money(20000, Currency.of('EUR')),
+          testChange(),
+        );
+      },
+    );
+    // At the least 100,00 is left of the 200,00 that are kept aside.
+    await price(tester, '2600');
+    expect(
+      says('Il peut rester moins que votre réserve de 200,00 € d’ici au'),
+      findsOneWidget,
+    );
+    expect(says('Il peut manquer'), findsNothing);
+    expect(linesOf(tester, page), isNot(contains('Par jour')));
+  });
+
+  testWidgets('what was spent today is said beside the amount a day', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      ledger: (store) async {
+        await fillUnsure(store);
+        final account = (await store.accounts.watch().first).first.id!;
+        await store.entries.save([
+          Payment(
+            accountId: account,
+            day: testDay,
+            amount: Money(-1000, Currency.of('EUR')),
+            splits: [Split(amount: Money(-1000, Currency.of('EUR')))],
+          ),
+        ], testChange());
+      },
+    );
+    await price(tester, '100');
+    expect(
+      linesOf(tester, page),
+      containsAllInOrder([
+        'Par jour',
+        'Y compris ce qui a été dépensé aujourd’hui : 10,00 €',
+      ]),
+    );
+  });
+
   testWidgets('a currency that is new to the phone gets its rate at once', (
     tester,
   ) async {

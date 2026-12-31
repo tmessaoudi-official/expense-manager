@@ -453,6 +453,11 @@
 - [2026-12-31 06:17] ASSUMED (review): A form opened before its transaction was changed elsewhere (a reminder's button, a bank file) is refused when it is saved, and says so — because saving it would undo the newer change without a word (panel round 2). Alternatives: merge the two; overwrite, as before.
 - [2026-12-31 06:17] ASSUMED (review): What a reminder's button did, or could not do, is said in a dialog when a form or a sheet covers the page — because a message under it was never seen (panel round 2). Alternatives: a message once the form is closed.
 - [2026-12-31 06:17] ASSUMED (review): Archiving an account or a category, and stopping zakat, ask first when something typed on the page cannot be kept — because the page closes and the text was lost (panel round 2); every other form already asks. Alternatives: none passes that rule.
+- [2026-12-31 06:45] ASSUMED (review): Older forms: a form of a series, an account or a zakat line that was changed elsewhere since it was opened is refused with a sentence, as an entry already was; nothing typed is lost, the form stays open. Because saving it would silently undo the newer change (panel round 3, app). Alternatives: merge field by field; let the last one win. Left out: the forms of a limit and of a category, which cannot be left open behind a reminder
+- [2026-12-31 06:45] ASSUMED (review): What a reminder's button did, or could not do, is said over an open form or sheet, in a dialog with the same actions. Because a message under it was never seen (panel round 3, app). Alternatives: close the form; say it when the form closes
+- [2026-12-31 06:45] ASSUMED (review): When what can be spent is short, no amount a day and no amount left today is shown, on the page and in Can I afford it: 0,00 a day beside a missing amount said the same thing twice, the second time as if it were an allowance (panel round 3, screens). When something was spent today, a line beside the amount a day says how much it takes in. Alternatives: show 0,00
+- [2026-12-31 06:45] ASSUMED (review): A purchase that only takes some of the reserve says that less than the reserve may be left, not that money may be missing: missing is kept for a balance below zero (panel round 3, screens). Alternatives: one sentence for both
+- [2026-12-31 06:45] ASSUMED (review): NFR targets that no test can close here (a real phone: cold start, the add button, scrolling, airplane mode, a phone that never runs the background task) are listed as open in 07 WPK-040, which stays not done. Because a figure of this computer proves nothing about them. Alternatives: count them as done on the computer's figures
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -768,7 +773,22 @@ The round before the certificate of this step is still to run, on the statement 
 
 ### Handoff — resume here (written 2026-12-22, brought up to date 2026-12-23, cloud session)
 
-**Start here (written 2026-12-29, on the PC, for the next cloud session).** On `master`: the result of the month, budgets and
+**Start here (written 2026-12-31, in the cloud session).** The work is on the branch `claude/zealous-euler-tfx4hk`; `master` is still where
+it was on 2026-12-29. The user has used the app with real money since 2026-12-30: **the ledger they hold must open in every later version,
+and an APK must be signed with the key they have.** A version of the tables that was in an app sent to them never changes any more: the newest is
+in the Status rows. Left, in this order:
+
+1. The panel of milestones B, C and D (three reviewers on a frozen commit, until nothing of weight is found; five rounds at most), then the last APK of it.
+2. The questions of "Needs input" below, when the user is there; the `ASSUMED (review)` entries of 30 and 31 December are theirs to ratify.
+3. The import screens (`WPK-014` slice 4) with the first real file of a bank; then the history of Money Manager; receipts once there are some. A bank's
+   line then takes the place of an amount that was estimated, and must not be counted beside it. Seen on the way: in the histories made at random, seed 123, a line in
+   dollars is judged "new" while a payment with the same text waits for its rate.
+4. On the PC: land the branch with `land.sh`; run the deliberate breaks of the store and engine code written since 2026-12-30, which the session was
+   refused (each new rule has its test, seen red first where it repaired a fault; the breaks after the fact were not made); `household.yml`, the
+   simulated years of each night, starts by itself once it is on `master`.
+5. On the user's phone, never seen: reminders after a restart, the finger, the blocked screenshot, a screen reader, the speed.
+
+**How it got here (written 2026-12-29, on the PC).** On `master`: the result of the month, budgets and
 pace (`WPK-020`), backup and restore by hand (`WPK-018` slice 3), and the question of Android at the uninstall, whether to
 keep the data. The user tested the budgets and said: "it works now, but it lacks real insight". The rulings of 2026-12-29
 (the last at 14:58) give the order below. The user is there to answer: ask with `AskUserQuestion`, one short design for each step.
@@ -835,6 +855,10 @@ dialog itself was never seen, and some makes of phone leave it out: the user's p
 **Not proven about the backup.** Any real phone: its file dialogs, a full disk, the time it takes. That the old ledger is closed before
 the new one opens: no test sees it. Killed in the second between the erasing and the filling, on the recovery page only, the app
 starts empty without a word; the user's file is unchanged. Known message in the tests: "This database has already been closed", harmless.
+
+**Not proven by the simulated household.** It works out on paper what can be spent, the amount a day, the 45 days, the balances, the card,
+the month and what a limit says is spent. It takes from the app itself the usual week, and does not compare: what a limit has left and
+carries over, the low and the high of the days ahead, the estimate of the year, the zakat. Those rest on the vectors of the spec alone.
 
 **Not proven about erasing.** The background task checks that the ledger is there, then opens it: erased between the two, it leaves an empty
 file, and the next start says "damaged" where it should start anew; nothing of the user is in it. On an iPhone the temporary folder is

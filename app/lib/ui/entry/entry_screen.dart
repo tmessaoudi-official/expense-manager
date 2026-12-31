@@ -5,6 +5,7 @@ import 'package:expense_manager/ledger/budgets.dart';
 import 'package:expense_manager/ledger/entry_form.dart';
 import 'package:expense_manager/ledger/entry_memory.dart';
 import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/ledger/moved.dart';
 import 'package:expense_manager/ledger/places.dart';
 import 'package:expense_manager/ledger/series.dart';
 import 'package:expense_manager/ledger/shares.dart';
@@ -520,7 +521,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
       () => store.together(() async {
         if (form.saved?.id case final id?) {
           final now = await store.entries.read(id);
-          if (now != null && !form.isStill(now)) throw const EntryMoved();
+          if (now == null || !form.isStill(now)) throw const EntryMoved();
         }
         final ids = await store.entries.save(
           [entry, ?gain],

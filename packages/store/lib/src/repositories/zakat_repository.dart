@@ -60,6 +60,11 @@ final class ZakatItem {
 
   Money get _counted => kind == .owed ? -amount : amount;
 
+  /// Whether nothing of it changed since it was [before].
+  bool isStill(ZakatItem before) => _all == before._all;
+
+  Object get _all => (id, label, kind, amount, from, until);
+
   bool countsOn(Day day) => from <= day && (until == null || day <= until!);
 }
 

@@ -152,9 +152,7 @@ class _DriveScreenState extends ConsumerState<DriveScreen> {
           return DriveFrequency.of(frequency)?.days == null ? said : null;
         }
         if (run != .sent && run != .empty) return said;
-        messenger
-          ..clearSnackBars()
-          ..showSnackBar(SnackBar(content: Text(said)));
+        messenger.say((_) => said);
         return null;
       });
 

@@ -101,6 +101,8 @@ const _typed = {
   'a purchase that was tried': '120,00 €',
   'a purchase that was tried, one day': '120,00 €',
   'a purchase that cannot be paid': '90,00 €',
+  'a purchase that the least of a salary does not cover': '2 800,00 €',
+  'a purchase without any rate': '120,00 £GB',
   'a purchase to plan': '120,00 €',
   'new entry, within a limit': '1 €',
   'new entry, over a limit': '10 €',

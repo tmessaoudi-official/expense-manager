@@ -101,10 +101,8 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
       } else if (!mounted || _wasLeft || ref.read(gateProvider) != .open) {
         problem = texts.exportLeft;
       } else if (await exports.keep(file)) {
-        messenger
-          ..clearSnackBars()
-          ..showSnackBar(SnackBar(content: Text(texts.exportDone)));
         close();
+        messenger.say((_) => texts.exportDone);
         return;
       }
       // Whatever failed, no file can be trusted.

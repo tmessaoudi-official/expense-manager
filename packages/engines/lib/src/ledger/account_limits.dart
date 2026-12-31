@@ -47,6 +47,23 @@ final class AccountLimits {
   /// Until when what arrives can be used. It stops no purchase.
   final ExpiryRule? expiry;
 
+  Object get _all => (
+    dayMostMinor,
+    ([...closedWeekdays]..sort()).join(','),
+    holidaysOf,
+    beyond,
+    restAccountId,
+    onlyAt,
+    expiry,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is AccountLimits && other._all == _all;
+
+  @override
+  int get hashCode => _all.hashCode;
+
   /// Why nothing is paid on [day] at all.
   LimitReason? closedOn(Day day) {
     if (closedWeekdays.contains(day.weekday)) return .weekday;
