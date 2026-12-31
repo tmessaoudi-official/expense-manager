@@ -833,7 +833,7 @@ spec. Arithmetic, legal facts and limits of the phones are not listed.
 | No income planned | 30 days | ENG-009 | Fixed |
 | Incomes that end a window | The next one within 90 days, then those of 45 days, and day 45 | ENG-009 | Fixed |
 | Buffer | 0 | ENG-009 | Setting, per pocket |
-| "Careful" | Less than half of a typical day's variable spending | ENG-009 | Fixed |
+| "Careful" | An amount per day below half of a typical day's variable spending | ENG-009 | Fixed |
 | Range drawn after | 4 full weeks and 20 purchases | ENG-010, ENG-016 | Fixed |
 | Shortfall warning | First day below zero within 10 days, once | FOR-004 | Fixed; can be switched off |
 | Typical week | Middle of the last 8 full weeks; the range runs from the 2nd smallest to the 2nd largest, or from the smallest to the largest with 4 to 7 weeks | ENG-016 | Fixed |

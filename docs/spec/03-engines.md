@@ -533,7 +533,7 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
 - **Data:** `Account`, `Occurrence`, `Series.is_income_guaranteed`, `PocketSetting.buffer_minor`
 - **Inputs:** `ENG-001` pocket balance; upcoming and missed occurrences; the pocket's buffer; `today`.
 - **Outputs:** for each pocket: the safe-to-spend amount, the amount per day, what is left for today, the end of
-  the window, a state, and the lists of items added and subtracted.
+  the window, the last day that the amount per day lasts to, a state, and the lists of items added and subtracted.
 - **Rules:**
   1. A window runs from `today` to the day before an occurrence of a **guaranteed** income series paid into an on-budget
      account of this pocket. There is one for the next income, when it is at most 90 days away, and one for each other
@@ -551,8 +551,9 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   3. An occurrence charged in another currency is counted at the account amount of its last paid occurrence, or,
      with none, at the reference conversion marked as an estimate. The last paid one counts when its price was the same.
      Without a rate either, it is not subtracted, and the screen says so.
-  4. `per_day = floor(safe ÷ days in the window)`, with at least 1 day.
-     It is never below zero.
+  4. `per_day` is the smallest of `floor(what a window leaves ÷ its days)`, with at least 1 day, over all the windows of
+     rule 1: the most that can go every day without any of them falling below zero. It is never below zero. Its window is the
+     one of the figure or a later one; when it is later, the screen says until when it lasts, and lists what it adds and takes off.
   5. `left_today = per_day at the start of today − variable spending recorded today`. Variable spending is every
      outflow of an on-budget account that is neither matched to an occurrence nor a transfer.
   6. State: `short` when `safe` is negative; `careful` when `per_day` is under half the user's typical daily
@@ -566,7 +567,8 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   10. An entry that the user dated after today is in no balance yet. It counts like a planned date of its day: money
       out is subtracted, money in is income the user counts on, and a repayment or a transfer from elsewhere is
       added to the horizon only. One that settles a date of a series is counted once.
-      A transfer between two accounts of the pocket that has left and not arrived is like one from elsewhere.
+      A transfer between two accounts of the pocket that has left and not arrived is like one from elsewhere. One that has yet
+      to leave, and arrives on a later day, changes nothing here; the horizon misses it between the two days.
   11. A series paid from or into a closed account is not waited for.
   12. What varies is counted with care. An open date of a bill whose amount varies counts the most that it can be, when the
       user gave it (`SeriesTerms.careful_minor`). An income that is estimated in the balance (`ENG-035` rule 3) is added
@@ -583,8 +585,10 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   6. EUR 600,00 recorded; a salary of today of usually 2 400,00 and at least 2 200,00 that is estimated; an electricity bill
      of usually 80,00 and at most 120,00 in 4 days; no reserve; the next salary in 30 days → safe 2 680,00 → 268000.
   7. EUR 1 000,00; no reserve; 20,00 to come in 2 days; rent 900,00 in 5 days; salary in 12 days → 12 days; safe 120,00 → 12000;
-     per day 1000. The window of 2 days would have said 1 000,00.
+     per day 1000, as the salary is of 2 000,00. The window of 2 days would have said 1 000,00.
   8. The same without the salary → 46 days, day 45 included; safe 120,00 → 12000.
+  9. EUR 500,00; no reserve; 100,00 to come in 2 days; a bill of 90,00 in 20 days; the salary in 30 days → 2 days; safe 500,00 →
+     50000; per day 510,00 ÷ 30 → 1700, and not 250,00: that would leave 10,00 for the 28 days after.
 - **Source:** research 04 §2.5, 07 §5.3
 
 ### ENG-010 — Horizon and low point
@@ -610,7 +614,8 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      the expected line goes below the buffer; otherwise `clear`.
   7. Hypothetical entries are added to the scheduled flows of a copy; nothing is saved. The result reports the new
      safe-to-spend, the new low point and how both moved. One that comes after the window leaves the safe-to-spend as
-     it was, unless it makes a later window leave less (`ENG-009` rule 1); the result says so when nothing changed. It can be of today or of any day that the horizon holds.
+     it was, unless it makes a later window leave less (`ENG-009` rule 1), and the amount per day has a window of its own; the result
+     says which of the two did not change. It can be of today or of any day that the horizon holds.
   8. The horizon is recomputed from the ledger at each reading, on any change and on a new day. It is stored nowhere.
   9. The band is called a "typical range" everywhere. It is never called a probability or a confidence level.
 - **Test vectors:**

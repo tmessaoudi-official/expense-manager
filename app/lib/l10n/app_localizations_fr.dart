@@ -6161,9 +6161,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get safeIncomeNoRate => 'Revenu dont le taux manque, non compté';
 
   @override
-  String get safeMoves => 'Virement prévu d’un autre compte, non compté';
-
-  @override
   String get homeInsights => 'À regarder';
 
   @override
@@ -6179,4 +6176,20 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get zakatGapLabel => 'Indiquez ce que c’est';
+
+  @override
+  String get safeMoves => 'Argent attendu d’ailleurs, non compté';
+
+  @override
+  String safeLasts(String day) {
+    return 'De quoi tenir jusqu’au $day';
+  }
+
+  @override
+  String safeThen(String day) {
+    return 'Par jour, compté aussi jusqu’au $day';
+  }
+
+  @override
+  String get safeThenLeft => 'Ce qui reste, à répartir par jour';
 }

@@ -6108,9 +6108,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get safeIncomeNoRate => 'Income that has no rate, not counted';
 
   @override
-  String get safeMoves => 'Transfer planned from another account, not counted';
-
-  @override
   String get homeInsights => 'Worth a check';
 
   @override
@@ -6125,4 +6122,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get zakatGapLabel => 'Say what it is';
+
+  @override
+  String get safeMoves => 'Money expected from elsewhere, not counted';
+
+  @override
+  String safeLasts(String day) {
+    return 'Enough to last until $day';
+  }
+
+  @override
+  String safeThen(String day) {
+    return 'A day also counts, until $day';
+  }
+
+  @override
+  String get safeThenLeft => 'What is left, to divide by day';
 }

@@ -230,6 +230,43 @@ Future<void> fillKeptZakat(Store store) async {
   await store.zakat.keep(book.zakat!.waiting.single, testChange());
 }
 
+/// The same, with euros that count too: the year rests on a rate.
+Future<void> fillConvertedZakat(Store store) async {
+  await fillZakat(store);
+  final (eur, tnd) = (Currency.of('EUR'), Currency.of('TND'));
+  final since = Day(2025, 6, 27);
+  for (final (value, day) in [('3.3', since), ('3.5', Day(2026, 6, 16))]) {
+    await store.rates.keep([
+      DatedRate(
+        day: day,
+        rate: FxRate(
+          base: eur,
+          quote: tnd,
+          value: Decimal.parse(value),
+          day: day,
+          provider: FxProvider.bct,
+        ),
+      ),
+    ], testChange());
+  }
+  await store.zakat.saveItem(
+    ZakatItem(
+      label: 'Prêt',
+      kind: ZakatItemKind.owned,
+      amount: Money(100000, eur),
+      from: since,
+    ),
+    testChange(later: const Duration(minutes: 2)),
+  );
+}
+
+/// Once it is kept.
+Future<void> fillKeptConvertedZakat(Store store) async {
+  await fillConvertedZakat(store);
+  final book = await store.zakat.on(testDay);
+  await store.zakat.keep(book.zakat!.waiting.single, testChange());
+}
+
 /// What counts is below the threshold.
 Future<void> fillPoorZakat(Store store) async {
   await fillZakat(store);
@@ -1301,6 +1338,36 @@ Future<void> fillShort(Store store) async {
         trial: null,
       ),
       testChange(),
+    );
+  }
+}
+
+/// A small income comes before the rent, and the salary after it.
+Future<void> fillTwoIncomes(Store store) async {
+  await fillOwner(store);
+  final eur = Currency.of('EUR');
+  final account = await store.accounts.save(
+    Account(
+      name: 'Compte courant',
+      type: AccountType.current,
+      country: 'FR',
+      opening: Money(120000, eur),
+      openingDay: Day(2026, 12, 1),
+    ),
+    testChange(),
+  );
+  for (final (payee, kind, day, minor) in [
+    ('Remise Mobile', SeriesKind.income, Day(2026, 12, 24), 2000),
+    ('Loyer', SeriesKind.bill, Day(2026, 12, 27), 90000),
+    ('Employeur', SeriesKind.income, Day(2027, 1, 3), 210000),
+  ]) {
+    await comesBack(
+      store,
+      accountId: account,
+      price: Money(minor, eur),
+      first: day,
+      kind: kind,
+      payee: payee,
     );
   }
 }

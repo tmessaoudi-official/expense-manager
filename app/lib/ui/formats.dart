@@ -280,18 +280,28 @@ bool _isCovering(BuildContext context) => switch (ModalRoute.of(context)) {
   _ => false,
 };
 
-Future<void> _inform(BuildContext context, String sentence) => showDialog(
-  context: context,
-  builder: (context) => AlertDialog(
-    content: SingleChildScrollView(child: Text(sentence)),
-    actions: [
-      FilledButton(
-        onPressed: () => Navigator.of(context).pop(),
-        child: Text(context.texts.done),
-      ),
-    ],
-  ),
-);
+/// What was said last over a sheet. The next one takes its place.
+DialogRoute<void>? _said;
+
+Future<void> _inform(BuildContext context, String sentence) {
+  if (_said case final before? when before.isActive) {
+    before.navigator?.removeRoute(before);
+  }
+  final route = DialogRoute<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      content: SingleChildScrollView(child: Text(sentence)),
+      actions: [
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(context.texts.done),
+        ),
+      ],
+    ),
+  );
+  _said = route;
+  return Navigator.of(context, rootNavigator: true).push(route);
+}
 
 /// Thrown by an undo that finds something else than what it would take back.
 final class UndoTooLate implements Exception {

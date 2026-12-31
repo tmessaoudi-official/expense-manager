@@ -9377,12 +9377,6 @@ abstract class AppLocalizations {
   /// **'Revenu dont le taux manque, non compté'**
   String get safeIncomeNoRate;
 
-  /// What can be spent: above the money that will come from an account that is not counted in it.
-  ///
-  /// In fr, this message translates to:
-  /// **'Virement prévu d’un autre compte, non compté'**
-  String get safeMoves;
-
   /// Title of the card of the first page with the payments that are not like the others. The amounts to check have a card of their own, with another title.
   ///
   /// In fr, this message translates to:
@@ -9412,6 +9406,30 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Indiquez ce que c’est'**
   String get zakatGapLabel;
+
+  /// Over the user's own money that comes from an account that is not to be spent, and what is paid back.
+  ///
+  /// In fr, this message translates to:
+  /// **'Argent attendu d’ailleurs, non compté'**
+  String get safeMoves;
+
+  /// Under the amount a day of the first page, when it has to last longer than the days that what can be spent counts.
+  ///
+  /// In fr, this message translates to:
+  /// **'De quoi tenir jusqu’au {day}'**
+  String safeLasts(String day);
+
+  /// Over what is planned after the days that leave least, and that what goes each day has to last through too.
+  ///
+  /// In fr, this message translates to:
+  /// **'Par jour, compté aussi jusqu’au {day}'**
+  String safeThen(String day);
+
+  /// What the accounts leave at the end of those days, before it is divided by day.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce qui reste, à répartir par jour'**
+  String get safeThenLeft;
 }
 
 class _AppLocalizationsDelegate

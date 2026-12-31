@@ -104,9 +104,8 @@ void main() {
     ]);
   });
 
-  testWidgets('one that comes after the income changes nothing before it', (
-    tester,
-  ) async {
+  testWidgets('one that comes after the income changes nothing before it, and '
+      'leaves less for a day', (tester) async {
     await open(tester);
     await price(tester, '120');
     await on(tester, '20');
@@ -116,8 +115,10 @@ void main() {
       containsAllInOrder([
         same,
         '458,60 €',
-        same,
-        '19,10 €',
+        // 458,60 + 840,00 - 410,00 - 120,00, over the days until 5 February.
+        'Pour 46 jours, aujourd’hui compris',
+        '19,10 € sans cet achat',
+        '16,70 €',
         // 232,00 + 840,00 - 410,00 - 22 days of 99,40 a week, less the 120,00.
         'Au plus bas, le 5 févr. 2027',
         '232,00 € le 14 janv. 2027 sans cet achat',
