@@ -83,12 +83,16 @@ final class SharedKey {
   });
 }
 
-/// A new key from the [passphrase].
-Future<SharedKey> sharedKeyOf(String passphrase, {KeyCost cost = usualCost}) {
+/// A new key from the [passphrase], or the one it gave with this [salt].
+Future<SharedKey> sharedKeyOf(
+  String passphrase, {
+  KeyCost cost = usualCost,
+  Uint8List? salt,
+}) {
   if (passphrase.isEmpty) {
     throw ArgumentError.value('', 'passphrase');
   }
-  return _apart(_Making(passphrase, cost), null);
+  return _apart(_Making(passphrase, cost, salt), null);
 }
 
 /// Whether the [passphrase] opens what is sealed with [key].
@@ -177,14 +181,18 @@ final class _WritingWith extends _Work<MarkedFile> {
 }
 
 final class _Making extends _Work<SharedKey> {
-  const new(this.passphrase, this.cost);
+  const new(this.passphrase, this.cost, this.salt);
 
   final String passphrase;
   final KeyCost cost;
+  final Uint8List? salt;
 
   @override
   Future<SharedKey> run(Progress onProgress) async {
-    final header = BackupHeader.fresh(cost: cost);
+    final header = switch (salt) {
+      null => BackupHeader.fresh(cost: cost),
+      final salt => BackupHeader.sharing(salt: salt, cost: cost),
+    };
     final key = await keyOf(passphrase, header);
     return SharedKey(Uint8List.fromList(key.bytes), header.salt, cost);
   }

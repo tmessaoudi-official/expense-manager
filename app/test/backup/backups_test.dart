@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:engines/engines.dart';
 import 'package:expense_manager/backup/backups.dart';
+import 'package:expense_manager/backup/passphrase_mark.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/rates/rates.dart';
 import 'package:expense_manager/start/start.dart';
@@ -137,6 +138,34 @@ void main() {
     // What came back was saved then: nothing is reminded at once.
     expect(phone.read(lastBackupProvider)?.at, testNow.toUtc());
   });
+
+  test(
+    'the passphrase of the last backup is known, saved or restored',
+    () async {
+      Future<bool> isKnown(Store store, String passphrase) async =>
+          await PassphraseMark.fits(
+            await store.settings.read(.lockPassphrase),
+            passphrase,
+          );
+      final (phone, _) = await saved();
+      addTearDown(phone.dispose);
+      final store = phone.read(storeProvider);
+      expect(await isKnown(store, backupWords), isTrue);
+      final backup = await opened(phone);
+
+      final backups = phone.read(backupsProvider);
+      final other = await backups.seal(store, 'une autre phrase');
+      // Not before it has a place.
+      expect(await isKnown(store, backupWords), isTrue);
+      await backups.keep(store, other);
+      expect(await isKnown(store, 'une autre phrase'), isTrue);
+      expect(await isKnown(store, backupWords), isFalse);
+
+      await backups.restore(store, backup);
+      expect(await isKnown(store, backupWords), isTrue);
+      expect(await isKnown(store, 'une autre phrase'), isFalse);
+    },
+  );
 
   test('a ledger that does not hold together is never sealed', () async {
     final phone = await start();

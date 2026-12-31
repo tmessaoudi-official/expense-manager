@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:engines/engines.dart';
 import 'package:expense_manager/backup/backup_file.dart';
 import 'package:expense_manager/backup/drive_backups.dart';
+import 'package:expense_manager/backup/passphrase_mark.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/platform/drive_client.dart';
 import 'package:expense_manager/platform/network.dart';
@@ -415,6 +416,18 @@ void main() {
       expect(google.backups.single, one);
     });
   });
+
+  test(
+    'its passphrase is the one of the last backup, connected or not',
+    () async {
+      await begin();
+      expect(await setting(.lockPassphrase), isNull);
+      await drive.send(store);
+      await drive.disconnect(store);
+      final mark = await setting(.lockPassphrase);
+      expect(await PassphraseMark.fits(mark, backupWords), isTrue);
+    },
+  );
 
   group('what goes wrong', () {
     test('no connection: later, and nothing is said', () async {

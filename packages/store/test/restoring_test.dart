@@ -113,6 +113,32 @@ void main() {
     expect(filesHolding(folder, 'Nouveau'), isEmpty);
   });
 
+  test('the lock of the phone stays closed, and as closed as it was', () async {
+    final store = await opened();
+    await fill(store, 'Ancien');
+    final ofPhone = SettingKey.values.where((key) => key.isOfPhone).toList();
+    expect(ofPhone, isNotEmpty);
+    for (final key in ofPhone) {
+      await store.settings.write(key, 'of ${key.key}', now: now);
+    }
+    await restore(store, await backupOf('Nouveau'));
+    await store.close();
+    final again = await opened();
+    for (final key in ofPhone) {
+      expect(await again.settings.read(key), 'of ${key.key}');
+    }
+    // The passphrase that opened it is the one of the last backup.
+    await again.backup.restore(
+      await backupOf('Encore'),
+      madeAt: madeAt,
+      size: 1,
+      change: changeAt(7),
+      passphraseMark: 'known',
+    );
+    expect(await again.settings.read(.lockPassphrase), 'known');
+    expect(await again.settings.read(.lockPin), 'of lock.pin');
+  });
+
   test('the former one is kept whole, until another start', () async {
     // Of a start before this one, and half a copy that a kill left.
     final store = await opened();

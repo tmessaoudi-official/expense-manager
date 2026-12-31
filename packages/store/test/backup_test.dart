@@ -229,6 +229,14 @@ void main() {
     expect((await all(other))['category'], hasLength(3));
   });
 
+  test('all of the lock, and nothing else, belongs to the phone', () {
+    for (final key in SettingKey.values) {
+      final isOfLock = key.key.startsWith('lock.');
+      expect(key.isOfPhone, isOfLock, reason: key.key);
+      if (isOfLock) expect(key.travels, isFalse, reason: key.key);
+    }
+  });
+
   test('what only holds for this phone does not travel', () async {
     for (final key in SettingKey.values) {
       await store.settings.write(key, 'here', now: now);

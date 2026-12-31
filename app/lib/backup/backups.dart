@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:expense_manager/backup/backup_file.dart';
 import 'package:expense_manager/backup/backup_header.dart';
+import 'package:expense_manager/backup/passphrase_mark.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/platform/backup_files.dart';
 import 'package:expense_manager/rates/rates.dart';
@@ -73,11 +74,12 @@ final class BackupBlocked implements Exception {
   String toString() => 'Backup blocked'; // not shown: a log
 }
 
-/// The file of a backup before it has a place, and when its rows were read.
-typedef SealedBackup = ({Uint8List file, DateTime madeAt});
+/// The file of a backup before it has a place, when its rows were read, and
+/// what its passphrase is known by.
+typedef SealedBackup = ({Uint8List file, DateTime madeAt, String mark});
 
 /// A backup that was opened and tried out: nothing of it is in the ledger yet.
-typedef OpenedBackup = ({Backup backup, int bytes, int entries});
+typedef OpenedBackup = ({Backup backup, int bytes, int entries, String mark});
 
 final backupsProvider = Provider<Backups>(
   (ref) => Backups(
@@ -112,14 +114,21 @@ final class Backups {
     final change = _change();
     final rows = (await store.backup.read(change)).rows;
     if (rows == null) throw const BackupBlocked();
-    final file = await writeBackup(
-      (rows: rows, madeAt: change.at),
-      passphrase,
-      cost: _cost,
-      onProgress: onProgress,
-    );
-    return (file: file, madeAt: change.at);
+    final (file, mark) = await (
+      writeBackup(
+        (rows: rows, madeAt: change.at),
+        passphrase,
+        cost: _cost,
+        onProgress: onProgress,
+      ),
+      _markOf(passphrase),
+    ).wait;
+    return (file: file, madeAt: change.at, mark: mark);
   }
+
+  /// With a salt of its own: it says nothing of the file.
+  Future<String> _markOf(String passphrase) async =>
+      PassphraseMark.of(await sharedKeyOf(passphrase, cost: _cost));
 
   /// Asks where to keep a [sealed] backup. False when the user closed the
   /// dialog.
@@ -145,6 +154,7 @@ final class Backups {
         for (final (key, value) in [
           (SettingKey.backupAt, sealed.madeAt.toIso8601String()),
           (SettingKey.backupSize, '${sealed.file.length}'),
+          (SettingKey.lockPassphrase, sealed.mark),
         ]) {
           await settings.write(key, value, now: now);
         }
@@ -178,6 +188,7 @@ final class Backups {
       backup: backup,
       bytes: file.length,
       entries: await BackupRepository.rehearse(backup.rows),
+      mark: await _markOf(passphrase),
     );
   }
 
@@ -187,6 +198,7 @@ final class Backups {
         opened.backup.rows,
         madeAt: opened.backup.madeAt,
         size: opened.bytes,
+        passphraseMark: opened.mark,
         change: _change(),
       );
 }

@@ -217,6 +217,72 @@ void main() {
     });
   });
 
+  group('erasing everything', () {
+    Future<void> filled() async {
+      await firstRun();
+      for (final name in ['$database-wal', '$database-shm']) {
+        file(name).writeAsStringSync('x');
+      }
+      file('ledger.replaced.1.db').writeAsStringSync('x');
+    }
+
+    test('ends as on the first day, with a new key', () async {
+      await filled();
+      await beginErasing(folder);
+      final opening = await open(folder, vault, newKeySeed: 2) as StoreOpened;
+      expect(opening.isFirstRun, isTrue);
+      expect(await opening.store.identity.watchOwner().first, isNull);
+      expect(vault.written.last, keyOf(2));
+      expect(isErasing(folder), isFalse);
+      expect(file('ledger.replaced.1.db').existsSync(), isFalse);
+    });
+
+    test('goes on after a kill, wherever it was', () async {
+      // As they are deleted: the database, then the others in any order.
+      final order = [
+        database, '$database-wal', '$database-shm', //
+        'ledger.replaced.1.db',
+      ];
+      for (var gone = 0; gone <= order.length; gone++) {
+        await filled();
+        await beginErasing(folder);
+        for (final name in order.take(gone)) {
+          file(name).deleteSync();
+        }
+        final opening = await open(folder, vault) as StoreOpened;
+        expect(opening.isFirstRun, isTrue, reason: '$gone gone');
+        await opening.store.close();
+        await deleteLedger(folder);
+      }
+    });
+
+    test('takes the database before its log', () async {
+      await filled();
+      await beginErasing(folder);
+      final seen = <String>[];
+      final watch = folder.watch(events: FileSystemEvent.delete).listen((one) {
+        seen.add(Uri.file(one.path).pathSegments.last);
+      });
+      await open(folder, vault);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await watch.cancel();
+      expect(seen.first, database);
+      // After all four of the ledger.
+      expect(seen.indexOf(LedgerFiles.erasing), 4);
+    });
+
+    test('is not for the background task', () async {
+      await filled();
+      await beginErasing(folder);
+      expect(
+        await open(folder, vault, opener: Opener.background),
+        isA<StoreNotReady>(),
+      );
+      expect(file(database).existsSync(), isTrue);
+      expect(isErasing(folder), isTrue);
+    });
+  });
+
   test('state 5, a phone still locked: nothing happens', () async {
     await firstRun();
     vault

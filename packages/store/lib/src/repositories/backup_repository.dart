@@ -187,6 +187,7 @@ final class BackupRepository {
     required DateTime? madeAt,
     required int size,
     required Change change,
+    String? passphraseMark,
   }) async {
     final steps = _stepsFor(rows);
     final path = (await _db.customSelect('PRAGMA database_list').get())
@@ -213,10 +214,20 @@ final class BackupRepository {
           }
           await _db.customStatement('PRAGMA defer_foreign_keys = ON');
           for (final table in _db.allTables) {
-            if (!leftOut.contains(table.actualTableName)) {
+            // The lock of this phone is no part of a ledger: a backup of
+            // someone else would open it.
+            if (table.actualTableName != _setting &&
+                !leftOut.contains(table.actualTableName)) {
               await _db.delete(table).go();
             }
           }
+          await (_db.delete(_db.settingTable)..where(
+                (row) => row.key.isNotIn([
+                  for (final key in SettingKey.values)
+                    if (key.isOfPhone) key.key,
+                ]),
+              ))
+              .go();
           final breaches = await _fill(rows, steps);
           if (_blockingOf(breaches).isNotEmpty) {
             throw const RowsRefused(LoadProblem.damaged);
@@ -232,6 +243,9 @@ final class BackupRepository {
               (SettingKey.backupSize, '$size'),
             ],
             (SettingKey.restoredAt, change.at.toIso8601String()),
+            // It is the last backup from here on.
+            if (passphraseMark != null)
+              (SettingKey.lockPassphrase, passphraseMark),
           ]) {
             await settings.write(key, value, now: change.at);
           }

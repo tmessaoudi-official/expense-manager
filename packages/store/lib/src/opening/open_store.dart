@@ -15,6 +15,10 @@ abstract final class LedgerFiles {
   /// without tables is a first start that was killed when this is beside it,
   /// and lost data when it is not.
   static const firstRun = 'first_run';
+
+  /// There from the moment the user had everything erased until nothing is
+  /// left.
+  static const erasing = 'erasing';
 }
 
 /// Who opens. The background task never creates, migrates or repairs: it leaves
@@ -98,6 +102,10 @@ Future<StoreOpening> _openStore(
   final reading = await vault.read();
   if (reading is KeyLocked) return const StoreNotReady();
 
+  if (isErasing(folder)) {
+    if (opener == Opener.background) return const StoreNotReady();
+    await _erase(folder);
+  }
   final file = File('${folder.path}/${LedgerFiles.database}');
   final firstRun = File('${folder.path}/${LedgerFiles.firstRun}');
   Uint8List key;
@@ -130,6 +138,26 @@ Future<StoreOpening> _openStore(
     await ReplacedLedgers.forgetFormer(folder);
   }
   return opening;
+}
+
+/// From here on the ledger in [folder] is no more: the next opening by the app
+/// deletes it before anything else, however often it is killed, and starts as
+/// on the first day. For the user who asked for it, and closes it first.
+Future<void> beginErasing(Directory folder) =>
+    File('${folder.path}/${LedgerFiles.erasing}')
+        .writeAsString('', flush: true);
+
+bool isErasing(Directory folder) =>
+    File('${folder.path}/${LedgerFiles.erasing}').existsSync();
+
+Future<void> _erase(Directory folder) async {
+  // The database first: without its log it would open, as it once was.
+  final files = _ledgerFiles(folder)
+    ..sort((a, b) => _isDatabase(a) ? -1 : (_isDatabase(b) ? 1 : 0));
+  for (final file in files) {
+    await file.delete();
+  }
+  await File('${folder.path}/${LedgerFiles.erasing}').delete();
 }
 
 /// Deletes the ledger, for the user who confirmed "start over". The next
