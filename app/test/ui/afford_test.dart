@@ -84,6 +84,9 @@ void main() {
         '232,00 € le 14 janv. 2027 sans cet achat',
         '112,00 €',
         'Sans cet achat',
+        // The day of the purchase, until another one is asked for.
+        'Aujourd’hui',
+        endsWith('sans cet achat'),
       ]),
     );
     expect(await entries(tester, store), hasLength(27));
@@ -153,6 +156,49 @@ void main() {
         '11 janv. 2027',
         '154,60 € attendus en fin de journée, entre 135,74 € et 182,31 €',
         '274,60 € sans cet achat',
+      ]),
+    );
+  });
+
+  testWidgets('the days are read one by one without touching the chart', (
+    tester,
+  ) async {
+    await open(tester);
+    await price(tester, '120');
+    final earlier = find.byTooltip('Jour précédent');
+    bool isOff(Finder button) =>
+        tester
+            .widget<IconButton>(
+              find.ancestor(of: button, matching: find.byType(IconButton)),
+            )
+            .onPressed ==
+        null;
+    expect(isOff(find.byIcon(Icons.chevron_left)), isTrue);
+    await tapAndSettle(tester, find.byTooltip('Jour suivant'));
+    expect(linesOf(tester, page), contains('23 déc.'));
+    await tapAndSettle(tester, earlier);
+    expect(linesOf(tester, page), isNot(contains('23 déc.')));
+  });
+
+  testWidgets('the two lines are not told apart by colour alone', (
+    tester,
+  ) async {
+    await open(tester);
+    await price(tester, '120');
+    final lines = drawn(tester).lineBarsData;
+    expect(lines.first.dashArray, isNull);
+    expect(lines.last.dashArray, isNotNull);
+  });
+
+  testWidgets('a payment whose rate is missing is said', (tester) async {
+    await open(tester, ledger: _withoutRate);
+    await price(tester, '120');
+    expect(
+      linesOf(tester, page),
+      containsAllInOrder([
+        'Avec cet achat',
+        'Sans 1 paiement dont le taux manque',
+        '338,60 €',
       ]),
     );
   });
@@ -228,6 +274,37 @@ void main() {
     await tapAndSettle(tester, find.byType(CloseButton));
     expect(linesOf(tester, page), contains('338,60 €'));
   });
+}
+
+Future<void> _withoutRate(Store store) async {
+  await fillAhead(store);
+  final account = (await store.accounts.watchBalances(testDay).first).first;
+  await store.series.create(
+    (
+      kind: SeriesKind.bill,
+      name: 'Dakar',
+      categoryId: null,
+      isAutopay: true,
+      noticeDays: null,
+      commitmentEndsOn: null,
+      plannedEndOn: null,
+      isReminderOn: false,
+      leadDays: 3,
+      isCountedOn: true,
+    ),
+    (
+      first: Day(2026, 12, 25),
+      recurrence: const Once(),
+      price: Money(90000, Currency.of('XOF')),
+      accountId: account.account.id!,
+      toAccountId: null,
+      payee: 'Dakar',
+      isAmountVariable: false,
+      isChargeUnknown: false,
+      trial: null,
+    ),
+    testChange(),
+  );
 }
 
 Future<void> _withRate(Store store) async {

@@ -30,8 +30,9 @@ class ChartKey extends StatelessWidget {
               .line => Center(
                 child: dash(16, 2, barColour(context, isIn: true)),
               ),
-              .before => Center(
-                child: dash(16, 1.5, Theme.of(context).colorScheme.outline),
+              .before => Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [for (var dot = 0; dot < 4; dot++) dash(2, 2)],
               ),
               .range => DecoratedBox(
                 decoration: BoxDecoration(

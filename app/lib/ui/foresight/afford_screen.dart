@@ -219,9 +219,25 @@ class _AffordScreenState extends ConsumerState<AffordScreen> {
     String without(Money was) => isAfterIncome
         ? texts.affordSame
         : texts.affordBefore(context.money(was));
-    final chosen = switch (_touched) {
-      final day? when day >= today => day.daysSince(today),
-      _ => null,
+    final read = switch (_touched) {
+      final touched? when touched >= today => touched,
+      _ => day,
+    }.daysSince(today);
+    Widget step(IconData icon, String label, int by) {
+      final at = read + by;
+      return IconButton(
+        icon: Icon(icon),
+        tooltip: label,
+        onPressed: at < 0 || at >= horizon.days.length
+            ? null
+            : () => setState(() => _touched = today.addDays(at)),
+      );
+    }
+
+    final unknown = {
+      ...safe.withoutRate,
+      for (final one in horizon.flows)
+        if (one.kind == FlowKind.out && one.amount == null) one,
     };
     return [
       if (worth.rate case final rate?)
@@ -238,6 +254,8 @@ class _AffordScreenState extends ConsumerState<AffordScreen> {
         ),
       _Padded(child: FormTitle(texts.affordResult)),
       _Padded(child: HorizonEnough(after, isTried: true)),
+      if (unknown.isNotEmpty)
+        _Padded(child: Text(texts.safeUnknown(unknown.length))),
       const SizedBox(height: 8),
       LedgerTile(
         title: texts.safeResult,
@@ -283,7 +301,7 @@ class _AffordScreenState extends ConsumerState<AffordScreen> {
           horizon,
           before: before.horizon,
           reserve: after.buffer,
-          chosen: chosen == null ? null : _touched,
+          chosen: today.addDays(read),
           onDay: (day) => setState(() => _touched = day),
         ),
       ),
@@ -312,20 +330,31 @@ class _AffordScreenState extends ConsumerState<AffordScreen> {
               ],
             ),
             const SizedBox(height: 8),
-            if (chosen == null)
-              ExcludeSemantics(child: Text(texts.affordTouch))
-            else ...[
-              Text(
-                context.shortDay(horizon.days[chosen].day, today: today),
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
-              Text(context.horizonExpected(horizon.days[chosen])),
-              Text(
-                texts.affordBefore(
-                  context.money(before.horizon.days[chosen].expected),
+            ExcludeSemantics(child: Text(texts.affordTouch)),
+            Row(
+              children: [
+                step(Icons.chevron_left, texts.affordEarlier, -1),
+                Expanded(
+                  child: Text(
+                    context.shortDay(today.addDays(read), today: today),
+                    style: Theme.of(context).textTheme.titleSmall,
+                    textAlign: TextAlign.center,
+                  ),
                 ),
+                step(Icons.chevron_right, texts.affordLater, 1),
+              ],
+            ),
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                [
+                  context.horizonExpected(horizon.days[read]),
+                  texts.affordBefore(
+                    context.money(before.horizon.days[read].expected),
+                  ),
+                ].join('\n'),
               ),
-            ],
+            ),
             const SizedBox(height: 8),
             Text(context.horizonWeek(horizon.week)),
             const SizedBox(height: 16),

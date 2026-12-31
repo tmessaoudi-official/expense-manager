@@ -4557,4 +4557,10 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get affordEarlier => 'Day before';
+
+  @override
+  String get affordLater => 'Day after';
 }

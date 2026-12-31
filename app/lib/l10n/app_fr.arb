@@ -6532,5 +6532,13 @@
         "example": "2"
       }
     }
+  },
+  "affordEarlier": "Jour précédent",
+  "@affordEarlier": {
+    "description": "Button that reads the day before on the chart of a purchase that is tried."
+  },
+  "affordLater": "Jour suivant",
+  "@affordLater": {
+    "description": "Button that reads the day after on the chart of a purchase that is tried."
   }
 }
