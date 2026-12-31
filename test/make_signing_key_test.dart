@@ -93,7 +93,12 @@ echo "	 SHA256: CC:DD"
       ),
     );
     lines.forEach(process.stdin.writeln);
-    await process.stdin.close();
+    try {
+      await process.stdin.close();
+    } on SocketException catch (error) {
+      // It refused before it read what was typed: a pipe that nobody reads.
+      if (error.osError?.errorCode != 32) rethrow;
+    }
     final said = await Future.wait([
       process.stdout.transform(systemEncoding.decoder).join(),
       process.stderr.transform(systemEncoding.decoder).join(),

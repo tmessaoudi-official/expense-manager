@@ -434,7 +434,7 @@ Done when: the answer equals the horizon recomputed with the purchase in it.
 - **Phase:** MVP-1
 - **Milestone:** C
 - **Hours:** 12 / 20 / 32
-- **Requirements:** WTH-001, WTH-002, GRD-008
+- **Requirements:** WTH-001, WTH-002, GRD-008, ENG-036
 
 Builds: the weekly review, ratings, "is this subscription used?".
 
