@@ -79,9 +79,9 @@ class _ChoiceSheet<T> extends StatelessWidget {
       RadioGroup<T>(
         groupValue: selected,
         onChanged: (choice) async {
-          final navigator = Navigator.of(context);
+          final close = closing(context);
           final isDone = await tryToSave(context, () => onChosen(choice as T));
-          if (isDone && navigator.mounted) navigator.pop();
+          if (isDone) close();
         },
         child: Column(
           children: [
@@ -650,15 +650,15 @@ class ZakatRecordSheet extends ConsumerWidget {
 
   Future<void> _delete(BuildContext context, WidgetRef ref) async {
     final (texts, messenger) = (context.texts, undoMessenger(context));
-    final (zakat, change, navigator) = (
+    final (zakat, change, close) = (
       ref.read(storeProvider).zakat,
       ref.read(changeProvider),
-      Navigator.of(context),
+      closing(context),
     );
     if (!await tryToSave(context, () => zakat.deleteRecord(id, change()))) {
       return;
     }
-    if (navigator.mounted) navigator.pop();
+    close();
     offerUndo(
       messenger,
       texts,

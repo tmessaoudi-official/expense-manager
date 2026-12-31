@@ -74,14 +74,6 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
     super.dispose();
   }
 
-  /// Closes this page, also from under another one.
-  void _leave(NavigatorState navigator) {
-    setState(() => _isWorking = false);
-    final page = ModalRoute.of(context);
-    if (page == null || page.isCurrent) return navigator.pop();
-    navigator.removeRoute(page);
-  }
-
   Future<void> _export() async {
     if (_isWorking) return;
     // The file has no lock of its own.
@@ -93,7 +85,7 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
     });
     final texts = context.texts;
     final messenger = undoMessenger(context);
-    final navigator = Navigator.of(context);
+    final close = closing(context);
     final exports = ref.read(exportsProvider);
     String? problem;
     var isMade = false;
@@ -112,7 +104,7 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
         messenger
           ..clearSnackBars()
           ..showSnackBar(SnackBar(content: Text(texts.exportDone)));
-        if (mounted) _leave(navigator);
+        close();
         return;
       }
       // Whatever failed, no file can be trusted.

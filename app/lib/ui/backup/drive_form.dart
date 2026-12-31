@@ -54,7 +54,7 @@ class _DriveFormState extends ConsumerState<DriveForm> {
       _problem = null;
     });
     final messenger = undoMessenger(context);
-    final navigator = Navigator.of(context);
+    final close = closing(context);
     final store = ref.read(storeProvider);
     final (frequency, texts) = (_frequency, context.texts);
     try {
@@ -71,7 +71,7 @@ class _DriveFormState extends ConsumerState<DriveForm> {
       messenger
         ..clearSnackBars()
         ..showSnackBar(SnackBar(content: Text(said)));
-      navigator.pop();
+      close();
       return;
       // The phone and the ledger can each refuse.
       // ignore: avoid_catches_without_on_clauses

@@ -87,6 +87,12 @@ Future<void> Function(WidgetTester) _path(List<Object> steps) =>
           ),
           (reached: final Type type) => find.byType(type),
           (top: final Type type) => find.byType(type),
+          (topOf: final List<String> names) => find.ancestor(
+            of: find.byWidgetPredicate(
+              (widget) => widget is Text && _holds(widget, names),
+            ),
+            matching: find.byType(MergeSemantics),
+          ),
           (lastText: final String text) => find.text(text).last,
           (series: final String name) => find.widgetWithText(SeriesTile, name),
           (nth: final int nth, of: final Type type) =>
@@ -130,7 +136,7 @@ Future<void> Function(WidgetTester) _path(List<Object> steps) =>
         }
         if (step case (reached: Type _)) {
           expect(finder, findsOneWidget);
-        } else if (step case (top: Type _)) {
+        } else if (step case (top: Type _) || (topOf: List<String> _)) {
           await tester.ensureVisible(finder);
           await tester.pumpAndSettle();
         } else if (step case (:final String typed)) {
@@ -1261,6 +1267,8 @@ final List<ScreenUnderTest> screens = [
   _filled('settings, amounts to hide', [
     _profile,
     (named: ['Masquer les montants', 'Hide the amounts']),
+    // A row that the edge cuts in two shows too little to judge its contrast.
+    (topOf: ['Masquer les montants', 'Hide the amounts']),
   ]),
   _filled('settings, erase everything', [
     _profile,

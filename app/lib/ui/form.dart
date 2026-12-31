@@ -8,6 +8,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:store/store.dart';
 
+/// Closes the page or the sheet of [context], and nothing else: another one may
+/// have opened above it, from a reminder say, and the user may have closed it.
+/// Taken before the work that it waits for.
+VoidCallback closing(BuildContext context) {
+  final navigator = Navigator.of(context);
+  final route = ModalRoute.of(context)!;
+  return () {
+    if (route.isCurrent) {
+      navigator.pop();
+    } else if (route.isActive) {
+      navigator.removeRoute(route);
+    }
+  };
+}
+
 /// What every form does: it saves once however often it is tapped, closes
 /// itself and nothing under it, and asks before it drops what was typed.
 mixin SavingForm<T extends ConsumerStatefulWidget> on ConsumerState<T> {
@@ -30,8 +45,7 @@ mixin SavingForm<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     Future<bool> Function()? asks,
   }) async {
     if (_isSaving) return false;
-    final navigator = Navigator.of(context);
-    final route = ModalRoute.of(context)!;
+    final close = closing(context);
     setState(() => _isSaving = true);
     var isAgreed = true;
     final isSaved =
@@ -45,11 +59,7 @@ mixin SavingForm<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       if (mounted) setState(() => _isSaving = false);
       return false;
     }
-    if (route.isCurrent) {
-      navigator.pop();
-    } else if (route.isActive) {
-      navigator.removeRoute(route);
-    }
+    close();
     return true;
   }
 

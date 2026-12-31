@@ -33,14 +33,14 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
   int _pastShown = _page;
 
   Future<void> _delete(Followed of) async {
-    final navigator = Navigator.of(context);
+    final close = closing(context);
     final isDone = await changeSeries(
       context,
       ref,
       done: context.texts.seriesDeleted,
       change: (series, change) => series.delete(of.id, change),
     );
-    if (isDone && mounted) navigator.pop();
+    if (isDone) close();
   }
 
   @override
