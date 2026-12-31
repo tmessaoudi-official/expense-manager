@@ -4,7 +4,8 @@ library;
 
 import 'dart:io';
 
-import 'check_platforms.dart' show gradleWrapperJar, projectFiles;
+import 'check_platforms.dart'
+    show gradleWrapperJar, projectFiles, readerLanguage;
 
 /// The only folders that may hold images, spreadsheets and databases. What is
 /// in a fixtures folder is invented.
@@ -70,7 +71,7 @@ String? checkFile(String path, List<int> bytes) {
   if (_secrets.contains(extension) || name == 'key.properties') {
     return '$path: a signing key or secret';
   }
-  if (path == gradleWrapperJar) return null;
+  if (path == gradleWrapperJar || path == readerLanguage) return null;
   if (_allowed.any((folder) => folder.hasMatch(path))) return null;
   if (_documents.contains(extension)) {
     return '$path: .$extension files are allowed in the listed folders only';

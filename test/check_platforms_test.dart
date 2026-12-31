@@ -280,6 +280,12 @@ void main() {
     expect(checkWrapper([...jar, 0]), hasLength(1));
   });
 
+  test('refuses a changed language file of the reader', () {
+    final words = File(readerLanguage).readAsBytesSync();
+    expect(checkReaderLanguage(words), isEmpty);
+    expect(checkReaderLanguage([...words, 0]), [contains(readerLanguage)]);
+  });
+
   test('refuses a native library that the specification does not name', () {
     for (final library in [
       'com.google.mlkit:text-recognition:16.0.1',
@@ -409,6 +415,59 @@ void main() {
         reason: other,
       );
     }
+  });
+
+  test('takes one library from JitPack, and nothing else', () {
+    const only =
+        'maven("https://jitpack.io") '
+        '{ content { includeGroup("cz.adaptech.tesseract4android") } }';
+    expect(files[rootGradle], contains(only));
+    for (final other in [
+      'maven("https://jitpack.io")',
+      only.replaceFirst('cz.adaptech.tesseract4android', 'com.github.a'),
+      only.replaceFirst('includeGroup', 'includeGroupByRegex'),
+      only.replaceFirst('jitpack.io', 'jitpack.example.net'),
+      '$only; mavenLocal()',
+    ]) {
+      expect(
+        withChange(rootGradle, only, other),
+        contains(contains('repository')),
+        reason: other,
+      );
+    }
+    // Nor for what builds the app, nor for a part of it.
+    for (final path in [gradleSettings, appGradle, pluginGradle]) {
+      expect(
+        checkPlatforms({
+          ...files,
+          path: 'repositories {\n    $only\n}\n${files[path]}',
+        }),
+        contains(contains('repository')),
+        reason: path,
+      );
+    }
+  });
+
+  test('knows what comes from JitPack by its checksum', () {
+    for (final (from, to) in [
+      ('bce5d6413a1a', 'aaaaaaaaaaaa'),
+      ('<verify-metadata>true', '<verify-metadata>false'),
+      ('^(?!cz', '^(?!dz'),
+      ('</trusted-artifacts>', '<trust group="cz"/></trusted-artifacts>'),
+      ('</configuration>', '</configuration><!-- -->'),
+    ]) {
+      expect(
+        withChange(gradleChecksums, from, to),
+        contains(contains(gradleChecksums)),
+        reason: to,
+      );
+    }
+    expect(
+      checkAndroidFiles(
+        androidFiles().where((path) => path != gradleChecksums),
+      ),
+      [contains(gradleChecksums)],
+    );
   });
 
   test('refuses another place to download from', () {

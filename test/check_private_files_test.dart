@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:test/test.dart';
 
-import '../tool/check_platforms.dart' show gradleWrapperJar;
+import '../tool/check_platforms.dart' show gradleWrapperJar, readerLanguage;
 import '../tool/check_private_files.dart';
 
 List<int> _text(String s) => utf8.encode(s);
@@ -77,6 +77,11 @@ void main() {
     expect(checkFile('app/lib/main.dart', _text('void main() {}')), isNull);
     expect(checkFile('docs/report.html', _text('<!doctype html>')), isNull);
     expect(checkFile(gradleWrapperJar, _zip), isNull);
+    expect(checkFile(readerLanguage, const [0]), isNull);
+    expect(
+      checkFile(readerLanguage.replaceFirst('fra', 'eng'), const [0]),
+      isNotNull,
+    );
     expect(checkFile('docs/a.md', const []), isNull);
   });
 

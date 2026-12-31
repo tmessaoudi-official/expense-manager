@@ -43,11 +43,10 @@ not that they work together on a phone: that is `VER-001`.
 | Used by generated code | freezed_annotation 3.1.0, json_annotation 4.12.0 | | ✓ |
 | Tests and lint | test 1.32.0, mocktail 1.0.5, very_good_analysis 11.1.0, analyzer 14.8.0 | Build time only. `test` is an older version on purpose: the newest one does not install beside this Flutter's own test package | ✓ |
 
-Not installed yet: home_widget 0.11.0 for v1; powersync 2.6.5 and drift_sqlite_async 0.3.1 for v2; and the Android
-receipt reader, tesseract_ocr 0.6.0, for the reason given in §6.2.
+Not installed yet: home_widget 0.11.0 for v1; powersync 2.6.5 and drift_sqlite_async 0.3.1 for v2.
 
 **Native libraries named by the app itself:** `com.android.tools:desugar_jdk_libs:2.1.5` (§3), `androidx.work:work-runtime:2.11.2` (the version
-of workmanager, for the job of §6.5), and
+of workmanager, for the job of §6.5), `cz.adaptech.tesseract4android:tesseract4android:4.9.0` (the reader of receipts, §6.2), and
 `com.google.android.gms:play-services-auth:22.0.0`, which `packages/drive_access` asks for a token of Google Drive
 (§7). The others come with the packages above. `tool/check_platforms.dart` fails on one that is not written here, and on any other way of naming
 one in a Gradle file.
@@ -298,21 +297,25 @@ only those lines, so the reader can change without touching a rule.
 
 | | Candidate | What is known |
 |---|---|---|
-| Android | Tesseract 5.5 through tesseract_ocr 0.6.0, French and Arabic language files shipped in the app | Its page-layout and engine options are ignored on Android, and it returns text without positions [Verified: read in its source]. No network use was found in its phone code |
+| Android | Tesseract through Tesseract4Android 4.9.0 and a small channel of our own, with the French language file shipped in the app | It takes the photo in memory and the page option it needs, and returns text. It asks for no permission, so it cannot use the network [Verified: its manifest] |
 | iPhone | Apple's own text reader, through a small Swift channel | The package above cannot be built for iPhone without files placed by hand [Verified: iPhone build of 2026-12-22]. Whether Apple's reader handles Arabic is unknown |
 
-Neither is settled. The 20-receipt test decides on Android before receipts are built [VERIFY: VER-010], and on iPhone
-after step 1 [VERIFY: VER-014]. Until then the iPhone build has no reader.
+On Android it is built before the 20-receipt test is complete, because the user asked for receipts first: the six receipts of
+31 December 2026 gave their six totals [Verified: read with the same program and the same language file on a computer]. The
+test goes on with the receipts to come, those of Tunisia first [VERIFY: VER-010], and says whether the Arabic file is added
+too. On iPhone it is settled after step 1 [VERIFY: VER-014]; until then the iPhone build has no reader.
 
-**The Android candidate is not in the app yet.** A Flutter package cannot be listed for one platform only. With
-tesseract_ocr in the list, the iPhone build stops: the package asks for two components that its author never published
-[Verified: iPhone build of 2026-12-22]. `WPK-006` measures it in a separate Android-only app. If it is chosen,
-`WPK-024` adds it in a way that leaves the iPhone build whole: the same Tesseract library through a small channel of
-our own on Android, which would also bring back the page options that the package ignores.
+A Flutter package cannot be listed for one platform only: with tesseract_ocr 0.6.0 in the list, which uses the same library, the
+iPhone build stops, because it asks for two components that its author never published [Verified: iPhone build of 2026-12-22].
+It also ignores the page options on Android. So the app has a channel of its own.
 
- The language files are copied to the application support folder, not to the documents folder that iPhone shows in
- Files. If no reader is good enough on a platform, `CAP-007` acceptance 7 already describes the result: quick add
- opens with the photo attached.
+**Where the library comes from.** It is published on JitPack only, which builds what it is asked for and can build it again. The app
+takes that one group from there, and `app/android/gradle/verification-metadata.xml` holds the checksum of each of its files: a
+build with another file stops. `tool/check_platforms.dart` fails when either changes.
+
+The language file is copied to the code cache of the app, which the phone empties at each update, because the library
+opens it by its name. It holds nothing of the user. If no reader is good enough on a platform, `CAP-007` acceptance 7 already describes
+the result: quick add opens with the photo attached.
 
 ### 6.3 Sharing a file or an image to the app
 

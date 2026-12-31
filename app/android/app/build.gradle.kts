@@ -72,6 +72,7 @@ kotlin {
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
     implementation("androidx.work:work-runtime:2.11.2")
+    implementation("cz.adaptech.tesseract4android:tesseract4android:4.9.0")
 }
 
 flutter {
