@@ -263,20 +263,25 @@ final class _LongAppLocalizations implements AppLocalizations {
   Object? noSuchMethod(Invocation invocation) {
     final name = RegExp('"(.*)"').firstMatch('${invocation.memberName}')![1];
     var text = _texts[name]! as String;
-    // Of the forms of each plural, the one for many.
+    // Of the forms of each plural or choice, the last one.
     text = text.replaceAllMapped(
       _plural,
       (of) => _many.firstMatch(of[0]!)![1]!,
     );
-    for (final value in invocation.positionalArguments) {
-      text = text.replaceFirst(RegExp(r'\{\w+\}'), '$value');
+    final about = _texts['@$name'] as Map<String, Object?>?;
+    final named = about?['placeholders'] as Map<String, Object?>? ?? const {};
+    for (final (index, key) in named.keys.indexed) {
+      text = text.replaceAll(
+        '{$key}',
+        '${invocation.positionalArguments[index]}',
+      );
     }
     return pseudo(text);
   }
 
   static const _form = r'\{(?:[^{}]|\{\w+\})*\}';
   static final _plural = RegExp(
-    r'\{\w+, plural,(?:\s*[=\w]+'
+    r'\{\w+, (?:plural|select),(?:\s*[=\w]+'
     '$_form'
     r')+\s*\}',
   );

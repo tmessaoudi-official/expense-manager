@@ -1072,7 +1072,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get contactsSends =>
-      'Ce qui est envoyé : les codes de vos devises et celui de l’euro, la source du taux et les jours demandés.';
+      'Ce qui est envoyé : les codes de vos devises, de celle que vous essayez pour un achat et de l’euro, la source du taux et les jours demandés.';
 
   @override
   String get contactsWhen =>

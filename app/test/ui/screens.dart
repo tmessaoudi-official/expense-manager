@@ -482,6 +482,11 @@ final List<ScreenUnderTest> _ledgerScreens = [
     },
   ),
   _filled('a day of the calendar', [Icons.add, Icons.event_outlined]),
+  _filled('a day that is typed', [
+    Icons.add,
+    Icons.event_outlined,
+    Icons.edit_outlined,
+  ]),
   _filled('first day of the week', [
     _profile,
     Icons.calendar_view_week_outlined,

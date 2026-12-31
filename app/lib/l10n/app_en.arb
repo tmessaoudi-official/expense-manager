@@ -300,7 +300,7 @@
   "conversionsHelp": "Compared with the reference rate of the day.",
   "contactsTitle": "What this app contacts",
   "contactsIntro": "Two addresses: one for exchange rates, the other for your backups, if you connect Google Drive. Your accounts and transactions leave the phone only inside a closed backup.",
-  "contactsSends": "What is sent: the codes of your currencies and that of the euro, the source of the rate and the days asked for.",
+  "contactsSends": "What is sent: the codes of your currencies, of the one you try for a purchase and of the euro, the source of the rate and the days asked for.",
   "contactsWhen": "When: if you use two currencies or more, sometimes several times a day, even while the app is closed, and when a transaction, or a purchase you try, needs a currency or a day the phone does not have.",
   "contactsWho": "As with any address on the internet, this service sees the address of your connection.",
   "clearSearch": "Clear the search",

@@ -1067,7 +1067,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get contactsSends =>
-      'What is sent: the codes of your currencies and that of the euro, the source of the rate and the days asked for.';
+      'What is sent: the codes of your currencies, of the one you try for a purchase and of the euro, the source of the rate and the days asked for.';
 
   @override
   String get contactsWhen =>
