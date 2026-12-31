@@ -34,6 +34,7 @@ class _HijriScreenState extends ConsumerState<HijriScreen> {
     final shown = ref.watch(datesShownProvider);
     final today = ref.watch(todayProvider);
     final calendar = ref.watch(hijriCalendarProvider);
+    final isArabic = ref.watch(isHijriArabicProvider);
     final now = calendar.dateOf(today)!.month;
     const oldest = HijriMonth(1, 1);
     final months = [now];
@@ -81,6 +82,7 @@ class _HijriScreenState extends ConsumerState<HijriScreen> {
                             today: today,
                             calendar: calendar,
                             shown: one,
+                            isArabic: isArabic,
                           ),
                         ),
                       ),
@@ -93,6 +95,17 @@ class _HijriScreenState extends ConsumerState<HijriScreen> {
               const SizedBox(height: 12),
             ],
             if (shown != .usual) ...[
+              SwitchListTile(
+                title: Text(texts.hijriArabic),
+                subtitle: Text(
+                  context.hijri(calendar.dateOf(today)!, isArabic: true),
+                ),
+                value: isArabic,
+                onChanged: (isOn) => tryToSave(
+                  context,
+                  () => writeHijriInArabic(ref, isOn: isOn),
+                ),
+              ),
               padded(Text(texts.hijriNote)),
               padded(FormTitle(texts.hijriMonths)),
               if (months.first > oldest)
@@ -103,7 +116,9 @@ class _HijriScreenState extends ConsumerState<HijriScreen> {
               for (final month in months)
                 LedgerTile(
                   key: ValueKey(month),
-                  title: toBeginningOfSentenceCase(context.hijriMonth(month)),
+                  title: toBeginningOfSentenceCase(
+                    context.hijriMonth(month, isArabic: isArabic),
+                  ),
                   subtitle: [
                     if (month == now) texts.hijriNow,
                     context.dayAlone(calendar.startOf(month)),
@@ -159,13 +174,16 @@ class _StartSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final texts = context.texts;
     final calendar = ref.watch(hijriCalendarProvider);
+    final isArabic = ref.watch(isHijriArabicProvider);
     const plain = HijriCalendar();
     return ListView(
       shrinkWrap: true,
       padding: const EdgeInsets.only(bottom: 16),
       children: [
         SheetTitle(
-          toBeginningOfSentenceCase(context.hijriMonth(month)),
+          toBeginningOfSentenceCase(
+            context.hijriMonth(month, isArabic: isArabic),
+          ),
           more: texts.hijriNote,
         ),
         RadioGroup<int>(

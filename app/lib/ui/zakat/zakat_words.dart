@@ -14,13 +14,14 @@ extension ZakatWords on BuildContext {
 
   /// The same with its Hijri date. Here it is shown to all: the year of zakat
   /// is counted in it.
-  String bothDays(WidgetRef ref, Day day) =>
-      switch (ref.watch(hijriCalendarProvider).dateOf(day)) {
-        // Between two brackets it is too long for one line of large text.
-        final date? =>
-          '${wholeDay(day)} (${hijri(date).replaceAll('\u00a0', ' ')})',
-        null => wholeDay(day),
-      };
+  String bothDays(WidgetRef ref, Day day) {
+    final date = ref.watch(hijriCalendarProvider).dateOf(day);
+    if (date == null) return wholeDay(day);
+    final isArabic = ref.watch(isHijriArabicProvider);
+    // Between two brackets it is too long for one line of large text.
+    final said = hijri(date, isArabic: isArabic).replaceAll('\u00a0', ' ');
+    return '${wholeDay(day)} ($said)';
+  }
 
   /// "euro, dollar des États-Unis".
   String currencyNames(Iterable<String> codes) =>

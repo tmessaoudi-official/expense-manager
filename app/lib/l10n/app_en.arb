@@ -1724,5 +1724,21 @@
   "calendarSaidToCome": "expected {amount}",
   "calendarSaidOther": "and something else",
   "calendarSaidNothing": "nothing",
-  "calendarItalic": "In italics: planned"
+  "calendarItalic": "In italics: planned",
+  "calendarWithoutRate": "{count, plural, one{One planned amount without a rate is not counted} other{{count} planned amounts without a rate are not counted}}",
+  "calendarNothingAhead": "Nothing planned in {month}",
+  "draftBackOn": "What you were typing is back, on {day}.",
+  "hijriArabic": "Hijri months in Arabic",
+  "hijriArabic1": "محرم",
+  "hijriArabic2": "صفر",
+  "hijriArabic3": "ربيع الأول",
+  "hijriArabic4": "ربيع الثاني",
+  "hijriArabic5": "جمادى الأولى",
+  "hijriArabic6": "جمادى الثانية",
+  "hijriArabic7": "رجب",
+  "hijriArabic8": "شعبان",
+  "hijriArabic9": "رمضان",
+  "hijriArabic10": "شوال",
+  "hijriArabic11": "ذو القعدة",
+  "hijriArabic12": "ذو الحجة"
 }

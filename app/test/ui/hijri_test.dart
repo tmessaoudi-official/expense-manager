@@ -1,4 +1,5 @@
 import 'package:engines/engines.dart';
+import 'package:expense_manager/ui/hijri.dart';
 import 'package:expense_manager/ui/hijri_screen.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -74,6 +75,58 @@ void main() {
     await add(tester);
     expect(says('Aujourd’hui, 22 déc.'), findsOneWidget);
     expect(says('12 rajab 1448'), findsOneWidget);
+  });
+
+  testWidgets('can be written in Arabic, wherever it stands', (tester) async {
+    final store = await showApp(tester, ledger: fillLedger);
+    await openPage(tester);
+    // What it gives is seen before it is chosen, and it goes from right to
+    // left within its line.
+    const today = '\u206712\u00a0رجب\u00a01448\u2069';
+    expect(find.text(today), findsOneWidget);
+    await findAndTap(tester, find.text('Mois hégiriens en arabe'));
+    expect(
+      await readLedger(tester, store.settings.read(.hijriLetters)),
+      'arabic',
+    );
+    expect(find.text('\u2067رجب 1448\u2069'), findsOneWidget);
+    expect(says('ajab'), findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tapAndSettle(tester, find.text('Opérations'));
+    expect(find.text(today), findsOneWidget);
+    await add(tester);
+    expect(find.text(today), findsOneWidget);
+  });
+
+  testWidgets('each of its months has its Arabic name', (tester) async {
+    await showApp(tester, ledger: fillLedger);
+    final context = tester.element(find.byType(Scaffold).first);
+    expect(
+      [
+        for (var month = 1; month <= 12; month++)
+          context.hijriMonth(HijriMonth(1448, month), isArabic: true),
+      ],
+      [
+        for (final name in [
+          'محرم',
+          'صفر',
+          'ربيع الأول',
+          'ربيع الثاني',
+          'جمادى الأولى',
+          'جمادى الثانية',
+          'رجب',
+          'شعبان',
+          'رمضان',
+          'شوال',
+          'ذو القعدة',
+          'ذو الحجة',
+        ])
+          '\u2067$name 1448\u2069',
+      ],
+    );
   });
 
   testWidgets('comes with it on what is to come', (tester) async {

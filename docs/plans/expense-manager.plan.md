@@ -513,6 +513,9 @@
 - [2026-12-31 21:57] AGREED: Dates: three choices in the settings (both at first, normal only, Hijri only). With Hijri only the titles of days in lists are Hijri, and a bill to pay, the day picked in an entry and exports keep the normal date too
 - [2026-12-31 21:57] AGREED: When both dates are shown, today and yesterday are written with the word and both dates: « Aujourd'hui, jeudi 31 décembre · 21 rajab 1448 »; before, the normal date was missing on these two days
 - [2026-12-31 21:57] ASSUMED (review): A file that another app shares is received by a small channel of our own (SharedFile.kt), and receive_sharing_intent leaves the app - because its source copies the file under the name given by the other app, which can overwrite files of this app, reads on the main thread, has no size limit and takes file paths. Alternatives: keep it and clean the name afterwards (too late: it is written before our code runs); share later
+- [2027-01-01 00:22] AGREED: Hijri dates in Arabic letters: a setting, Latin letters first; the digits stay 1 2 3 (user, 1 January)
+- [2027-01-01 00:22] AGREED: The app in Arabic is not needed: French and English only, taken out of the plan, can come back (user, 1 January)
+- [2027-01-01 00:22] AGREED: No sixth review of the PDF receipts, the shops, sharing and the dates: the user tests with their own receipts and sends many more from 2 January on, each filed and answered: supported or not
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.

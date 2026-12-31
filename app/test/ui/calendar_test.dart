@@ -1,4 +1,5 @@
-import 'package:engines/engines.dart' show Currency, Day, Money, Payment;
+import 'package:engines/engines.dart' hide Series;
+import 'package:expense_manager/ledger/months.dart';
 import 'package:expense_manager/ui/entry/entry_list.dart';
 import 'package:expense_manager/ui/entry/month_grid.dart';
 import 'package:expense_manager/ui/entry/to_confirm_screen.dart';
@@ -170,6 +171,94 @@ void main() {
     expect(inCell(tester, 4), ['4', '-12']);
   });
 
+  testWidgets('what was being typed comes back on the day that is touched', (
+    tester,
+  ) async {
+    final store = await open(tester);
+    await tapAndSettle(tester, find.byIcon(Icons.add));
+    await type(tester, '7');
+    await tapAndSettle(tester, find.byType(CloseButton));
+    await tapAndSettle(tester, cell(4));
+    await tapAndSettle(tester, find.text('Ajouter une dépense ce jour-là'));
+    expect(says('Votre saisie est revenue, au 4 déc.'), findsOneWidget);
+    await save(tester);
+    final all = await entries(tester, store);
+    expect(
+      [
+        for (final one in all.whereType<Payment>())
+          if (one.amount == Money(-700, Currency.of('EUR'))) one.day,
+      ],
+      [Day(2026, 12, 4)],
+    );
+  });
+
+  testWidgets('from elsewhere it keeps its own day', (tester) async {
+    await open(tester);
+    await tapAndSettle(tester, cell(4));
+    await tapAndSettle(tester, find.text('Ajouter une dépense ce jour-là'));
+    await type(tester, '7');
+    await tapAndSettle(tester, find.byType(CloseButton));
+    await tapAndSettle(tester, find.byIcon(Icons.add).last);
+    expect(says('Votre saisie est revenue.'), findsOneWidget);
+    expect(find.textContaining('4 déc'), findsOneWidget);
+    await tapAndSettle(tester, find.byType(CloseButton));
+    // The same day: nothing was moved.
+    await tapAndSettle(tester, find.text('Ajouter une dépense ce jour-là'));
+    expect(says('Votre saisie est revenue.'), findsOneWidget);
+  });
+
+  testWidgets('what is in no figure for want of a rate is told', (
+    tester,
+  ) async {
+    await open(tester, ledger: fillPurse);
+    expect(says('Une opération sans taux n’est pas comptée'), findsOneWidget);
+    await tapAndSettle(tester, find.byTooltip('Mois précédent'));
+    expect(find.textContaining('sans taux'), findsNothing);
+  });
+
+  testWidgets('and of what is planned too', (tester) async {
+    await open(
+      tester,
+      ledger: (store) async {
+        await fillLedger(store);
+        final accounts = await store.accounts.watch().first;
+        await store.series.create(
+          (
+            kind: SeriesKind.bill,
+            name: null,
+            categoryId: null,
+            isAutopay: false,
+            noticeDays: null,
+            commitmentEndsOn: null,
+            plannedEndOn: null,
+            isReminderOn: true,
+            leadDays: 3,
+            isCountedOn: true,
+            isEstimateCounted: true,
+            isUseAsked: true,
+          ),
+          (
+            first: Day(2026, 12, 28),
+            recurrence: const Monthly(day: 28),
+            price: Money(15000, Currency.of('XOF')),
+            accountId: accounts
+                .firstWhere((one) => one.name == 'Compte courant')
+                .id!,
+            toAccountId: null,
+            payee: 'Dakar Web',
+            isAmountVariable: false,
+            careful: null,
+            isChargeUnknown: false,
+            trial: null,
+          ),
+          testChange(),
+        );
+      },
+    );
+    expect(says('Un montant prévu sans taux n’est pas compté'), findsOneWidget);
+    expect(figure(tester, 'Encore à payer'), isNull);
+  });
+
   testWidgets('one currency at a time, the one of the user first', (
     tester,
   ) async {
@@ -214,6 +303,92 @@ void main() {
     await open(tester, ledger: fillGuesses);
     await tapAndSettle(tester, find.text('6 catégories à confirmer'));
     expect(find.byType(ToConfirmScreen), findsOneWidget);
+  });
+
+  testWidgets('without an entry, one can go to the calendar and back', (
+    tester,
+  ) async {
+    await showApp(tester, ledger: fillOwner, phone: _tall);
+    await tapAndSettle(tester, find.byIcon(Icons.receipt_long_outlined));
+    expect(find.text('Ajouter une dépense'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+    await tapAndSettle(tester, find.text('Calendrier'));
+    expect(find.byType(MonthGrid), findsOneWidget);
+    await tapAndSettle(tester, find.text('Liste'));
+    expect(find.byType(MonthGrid), findsNothing);
+  });
+
+  testWidgets('a month that cannot be read leaves the way to the others', (
+    tester,
+  ) async {
+    await showApp(
+      tester,
+      ledger: fillSeries,
+      phone: _tall,
+      overrides: [
+        monthDaysProvider(const Month(2026, 12))
+            .overrideWith((ref) => Stream.error(StateError('gone'))),
+      ],
+    );
+    await tapAndSettle(tester, find.byIcon(Icons.receipt_long_outlined));
+    await tapAndSettle(tester, find.byIcon(Icons.calendar_month_outlined));
+    expect(find.byType(MonthGrid), findsNothing);
+    await tapAndSettle(tester, find.byTooltip('Mois précédent'));
+    expect(find.byType(MonthGrid), findsOneWidget);
+    await tapAndSettle(tester, find.byTooltip('Mois suivant'));
+    await tapAndSettle(tester, find.text('Liste'));
+    expect(says('Le Marché du coin'), findsOneWidget);
+  });
+
+  testWidgets('a month to come where nothing is planned says so', (
+    tester,
+  ) async {
+    await open(tester, ledger: fillLedger);
+    await tapAndSettle(tester, find.byTooltip('Mois suivant'));
+    expect(says('Rien de prévu en janvier 2027'), findsOneWidget);
+  });
+
+  testWidgets('a day of four figures keeps its letters as large as the '
+      'others', (tester) async {
+    await showApp(
+      tester,
+      ledger: fillSeries,
+      overrides: [
+        monthDaysProvider(const Month(2026, 12))
+            .overrideWith((ref) => Stream.value(_fourFigures())),
+      ],
+    );
+    await tapAndSettle(tester, find.byIcon(Icons.receipt_long_outlined));
+    await tapAndSettle(tester, find.byIcon(Icons.calendar_month_outlined));
+    final texts = find.descendant(of: cell(22), matching: find.byType(Text));
+    expect(texts, findsNWidgets(5));
+    for (final one in texts.evaluate().skip(1)) {
+      final box = one.renderObject! as RenderBox;
+      final scale = box.getTransformTo(null).storage.first;
+      expect(scale, greaterThan(0.95));
+    }
+  });
+
+  testWidgets('today is told apart from the day that is touched', (
+    tester,
+  ) async {
+    await open(tester);
+    Color? behind(int day) => tester
+        .widgetList<Container>(
+          find.ancestor(
+            of: find.descendant(of: cell(day), matching: find.text('$day')),
+            matching: find.byType(Container),
+          ),
+        )
+        .map((one) => one.decoration)
+        .whereType<BoxDecoration>()
+        .firstOrNull
+        ?.color;
+    expect(behind(22), isNotNull);
+    expect(behind(21), isNull);
+    await tapAndSettle(tester, cell(21));
+    expect(behind(22), isNotNull);
+    expect(behind(21), isNull);
   });
 
   testWidgets('no amount is seen or said when they are hidden', (tester) async {
@@ -296,6 +471,39 @@ void main() {
       });
     }
   });
+}
+
+/// A day that holds one figure of each kind.
+MonthDays _fourFigures() {
+  final eur = Currency.of('EUR');
+  final today = Day(2026, 12, 22);
+  MonthEntry entry(String id, int minor) => MonthEntry(
+    id: id,
+    day: today,
+    currency: eur,
+    parts: [
+      (
+        amount: Money(minor, eur),
+        kind: null,
+        categoryId: null,
+        personId: null,
+        original: null,
+      ),
+    ],
+  );
+  PocketFlow flow(FlowKind kind) =>
+      PocketFlow(kind: kind, day: today, amount: Money(1500, eur));
+  return MonthDays.of(
+    recorded: [entry('out', -1200), entry('in', 1300)],
+    dated: const [],
+    moved: const {},
+    planned: {
+      'EUR': [flow(.out), flow(.sureIncome)],
+    },
+    today: today,
+    from: Day(2026, 12, 1),
+    until: Day(2026, 12, 31),
+  );
 }
 
 Finder _chip(String text) => find.widgetWithText(ChoiceChip, text);

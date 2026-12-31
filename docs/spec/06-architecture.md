@@ -120,7 +120,7 @@ app                Flutter: screens, state, platform channels, network; depends 
 **Inside `app`.** `platform/` holds what talks to the phone, `start/` the opening of the ledger and the language,
 `ui/` the screens, `l10n/` the texts. A provider opens the ledger once; the screens see one of the states of §5.2 and
 never the reason in code. The language is a `Setting` of this phone, `system`, `french` or `english`:
-no `Member` exists before the first run. A phone set to Arabic gets French until Arabic is there.
+no `Member` exists before the first run. A phone set to Arabic gets French.
 
 **Texts.** `app/lib/l10n/app_fr.arb` is the source and `app_en.arb` its translation. Each text says where it is used.
 `tool/check_texts.dart` fails on a text written in a file that builds widgets, and on generated code older than the

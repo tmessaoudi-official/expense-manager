@@ -5,6 +5,10 @@ import 'package:expense_manager/ui/formats.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// In a line that goes from left to right, the day would stand on the wrong
+/// side of the year without marks around them.
+String _apart(String arabic) => '\u2067$arabic\u2069';
+
 extension HijriWords on BuildContext {
   String _name(int month) => switch (month) {
     1 => texts.hijri1,
@@ -21,27 +25,59 @@ extension HijriWords on BuildContext {
     _ => texts.hijri12,
   };
 
-  /// "rajab 1448".
-  String hijriMonth(HijriMonth of) =>
-      texts.hijriMonthOf(_name(of.month), '${of.year}');
+  String _arabic(int month) => switch (month) {
+    1 => texts.hijriArabic1,
+    2 => texts.hijriArabic2,
+    3 => texts.hijriArabic3,
+    4 => texts.hijriArabic4,
+    5 => texts.hijriArabic5,
+    6 => texts.hijriArabic6,
+    7 => texts.hijriArabic7,
+    8 => texts.hijriArabic8,
+    9 => texts.hijriArabic9,
+    10 => texts.hijriArabic10,
+    11 => texts.hijriArabic11,
+    _ => texts.hijriArabic12,
+  };
 
-  /// "12 rajab 1448".
-  String hijri(HijriDate date) => texts.hijriDate(
-    date.day == 1 ? texts.firstOfMonth : '${date.day}',
-    _name(date.month.month),
-    '${date.month.year}',
-  );
+  /// "rajab 1448", or "رجب 1448".
+  String hijriMonth(HijriMonth of, {required bool isArabic}) => isArabic
+      ? _apart('${_arabic(of.month)} ${of.year}')
+      : texts.hijriMonthOf(_name(of.month), '${of.year}');
+
+  /// "12 rajab 1448", or "12 رجب 1448".
+  String hijri(HijriDate date, {required bool isArabic}) {
+    final HijriDate(:day, :month) = date;
+    return isArabic
+        ? _apart('$day ${_arabic(month.month)} ${month.year}')
+              .replaceAll(' ', '\u00a0')
+        : texts.hijriDate(
+            day == 1 ? texts.firstOfMonth : '$day',
+            _name(month.month),
+            '${month.year}',
+          );
+  }
 }
 
 /// [day] in the Hijri calendar, or nothing when the user wants none.
 String? hijriOf(BuildContext context, WidgetRef ref, Day day) =>
     ref.watch(datesShownProvider) == .usual
     ? null
-    : _hijri(context, ref.watch(hijriCalendarProvider), day);
+    : _hijri(
+        context,
+        ref.watch(hijriCalendarProvider),
+        day,
+        isArabic: ref.watch(isHijriArabicProvider),
+      );
 
-String? _hijri(BuildContext context, HijriCalendar calendar, Day day) {
+String? _hijri(
+  BuildContext context,
+  HijriCalendar calendar,
+  Day day, {
+  required bool isArabic,
+}) {
   final date = calendar.dateOf(day);
-  return date == null ? null : context.hijri(date);
+  return date == null ? null : context.hijri(date, isArabic: isArabic);
 }
 
 /// The dates above the entries of [day]: what is said first, and the Hijri
@@ -52,8 +88,11 @@ String? _hijri(BuildContext context, HijriCalendar calendar, Day day) {
   required Day today,
   required HijriCalendar calendar,
   required DatesShown shown,
+  required bool isArabic,
 }) {
-  final hijri = shown == .usual ? null : _hijri(context, calendar, day);
+  final hijri = shown == .usual
+      ? null
+      : _hijri(context, calendar, day, isArabic: isArabic);
   // A day out of the reach of that calendar keeps the usual date.
   if (hijri == null) {
     return (first: context.day(day, today: today), beside: null);

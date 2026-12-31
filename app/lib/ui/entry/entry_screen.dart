@@ -55,6 +55,11 @@ const _otherIncome = 'income.other_income'; // not shown: a key
 Future<void> addEntry(BuildContext context, {Day? day}) =>
     openPage(context, EntryScreen(day: day), isForm: true);
 
+/// The same for an expense of that [day] and no other: what was being typed
+/// comes back on it.
+Future<void> addEntryOn(BuildContext context, Day day) =>
+    openPage(context, EntryScreen(day: day, isOnDay: true), isForm: true);
+
 /// Opens an entry that exists (`SCR-007`).
 Future<void> openEntry(BuildContext context, Entry entry) =>
     _open(context, EntryForm.of(entry));
@@ -63,7 +68,14 @@ Future<void> _open(BuildContext context, EntryForm? form) =>
     openPage(context, EntryScreen(form: form), isForm: true);
 
 class EntryScreen extends ConsumerStatefulWidget {
-  const new({this.form, this.day, this.after, this.receipt, super.key});
+  const new({
+    this.form,
+    this.day,
+    this.isOnDay = false,
+    this.after,
+    this.receipt,
+    super.key,
+  });
 
   /// Null for a new entry: it starts from the draft when there is one.
   final EntryForm? form;
@@ -74,8 +86,10 @@ class EntryScreen extends ConsumerStatefulWidget {
   /// The receipt that [form] was read of. It goes with the entry.
   final ReceiptAtHand? receipt;
 
-  /// The day a new entry starts with. A draft keeps its own.
+  /// The day a new entry starts with. A draft keeps its own, unless the entry
+  /// [isOnDay].
   final Day? day;
+  final bool isOnDay;
 
   @override
   ConsumerState<EntryScreen> createState() => _EntryScreenState();
@@ -84,6 +98,9 @@ class EntryScreen extends ConsumerStatefulWidget {
 class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
   EntryForm? _form;
   bool _isDraft = false;
+
+  /// The day a draft was brought to, from its own.
+  Day? _broughtTo;
   bool _showsMore = false;
 
   /// The user typed the amount: no other reading of the receipt replaces it.
@@ -198,13 +215,16 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     if (!mounted) return;
     setState(() {
       _isDraft = draft != null;
-      _start(
-        draft ??
-            switch (widget.day) {
-              final day? => start.copyWith(day: () => day),
-              null => start,
-            },
-      );
+      final day = widget.isOnDay ? widget.day : null;
+      _broughtTo = draft?.day == day ? null : day;
+      _start(switch ((draft, widget.day)) {
+        (final draft?, _?) when _broughtTo != null => draft.copyWith(
+          day: () => _broughtTo,
+        ),
+        (final draft?, _) => draft,
+        (null, final day?) => start.copyWith(day: () => day),
+        (null, null) => start,
+      });
     });
   }
 
@@ -1002,7 +1022,12 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     final fields = ListView(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       children: [
-        if (_isDraft) _DraftNotice(onStartOver: _startOver),
+        if (_isDraft)
+          _DraftNotice(
+            // The user may have given it another day since.
+            broughtTo: _form!.day == _broughtTo ? _broughtTo : null,
+            onStartOver: _startOver,
+          ),
         if (current.saved?.id case final id?
             when ref.watch(isReconciledProvider(id)).value ?? false)
           Text(context.texts.reconciledNotice),
@@ -2242,15 +2267,24 @@ class _SecondAmount extends StatelessWidget {
   }
 }
 
-class _DraftNotice extends StatelessWidget {
-  const new({required this.onStartOver});
+class _DraftNotice extends ConsumerWidget {
+  const new({required this.broughtTo, required this.onStartOver});
 
+  /// Null when the draft kept its day.
+  final Day? broughtTo;
   final VoidCallback onStartOver;
 
   @override
-  Widget build(BuildContext context) => Row(
+  Widget build(BuildContext context, WidgetRef ref) => Row(
     children: [
-      Expanded(child: Text(context.texts.draftBack)),
+      Expanded(
+        child: Text(switch (broughtTo) {
+          final day? => context.texts.draftBackOn(
+            context.dayInside(day, today: ref.watch(todayProvider)),
+          ),
+          null => context.texts.draftBack,
+        }),
+      ),
       TextButton(
         onPressed: onStartOver,
         child: Text(context.texts.draftStartOver),
