@@ -55,10 +55,9 @@ final class SafeToSpend {
     );
     final safe = balance - taken - buffer;
     final atStart = safe + spentToday;
-    final perDay = Money(
-      atStart.isNegative ? 0 : atStart.minor ~/ days,
-      balance.currency,
-    );
+    final perDay = atStart.isNegative
+        ? Money.zero(atStart.currency)
+        : Money(atStart.minor ~/ days, atStart.currency);
     return ._(
       balance: balance,
       buffer: buffer,

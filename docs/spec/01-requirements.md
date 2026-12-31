@@ -803,7 +803,7 @@ later are at feature level: a title, a phase and a short description.
      next opening or background refresh on iPhone.
   3. A reminder whose time has passed, that the user did not open and that is no longer in the notification tray,
      appears in "You may have missed" while its bill, trial or date is still open. The card says the reminder may
-     have been missed, never that it was. It goes when the item is settled or the user closes the card.
+     have been missed, never that it was. It goes when the item is settled or put off, or the user closes the card.
   4. Amounts are hidden in reminder text unless the user turned them on.
   5. Without notification permission the app shows the same items in an in-app list and says reminders are off.
 - **Source:** research 03 §4.2, 06 risk R7

@@ -377,6 +377,43 @@ void main() {
     expect(await missed().first, isEmpty);
   });
 
+  test('one put off is missed on its new day, wherever that is', () async {
+    final id = await bill(10);
+    await settle();
+    await reminders.putOff(
+      id,
+      Day(2026, 3, 10),
+      until: Day(2026, 3, 8),
+      change: change(),
+    );
+    await settle();
+    goTo(8, 12);
+    await settle();
+    Future<List<MissedReminder>> missed() =>
+        reminders.watchMissed(Day(2026, 3, 8)).first;
+    expect(await missed(), hasLength(1));
+    // Nine in the morning is the evening before, far to the west.
+    wall.hours = -12;
+    expect(await missed(), hasLength(1));
+  });
+
+  test('an absence is told of a date put off too, and closed whole', () async {
+    final id = await bill(10);
+    await settle();
+    goTo(17, 12);
+    await settle();
+    Future<List<MissedReminder>> missed() =>
+        reminders.watchMissed(Day(2026, 3, 17)).first;
+    Future<void> putOff(Day? until) =>
+        reminders.putOff(id, Day(2026, 3, 10), until: until, change: change());
+    await putOff(Day(2026, 3, 20));
+    final [one] = await missed();
+    expect(one.kind, ReminderKind.missed);
+    await reminders.close(one.ids, now: now);
+    await putOff(null);
+    expect(await missed(), isEmpty);
+  });
+
   test('what became of one is kept for a year or so', () async {
     await bill(10);
     await settle();

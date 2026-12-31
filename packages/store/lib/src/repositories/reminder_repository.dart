@@ -411,13 +411,12 @@ final class ReminderRepository {
     // Due, then absent: the same payment, and the last word holds.
     final kinds = <(ReminderKind, String, Day), ReminderKind>{};
     final ids = <(ReminderKind, String, Day), List<String>>{};
+    final replaced = <(ReminderKind, String, Day), List<String>>{};
     for (final row in rows) {
-      if (_keyOf(row) case (final kind, final id, final about, _)?) {
-        // The user put the date off since: a later one takes its place.
+      if (_keyOf(row) case (final kind, final id, final about, final step)?) {
         final later = all[id]?.$1.snoozed[about];
-        if (kind == .due &&
-            later != null &&
-            _clock.of(row.fireAt).day < later) {
+        if (kind == .due && isReplaced(about, step: step, later: later)) {
+          (replaced[(kind, id, about)] ??= []).add(row.id);
           continue;
         }
         final same = (kind == .missed ? ReminderKind.due : kind, id, about);
@@ -429,7 +428,13 @@ final class ReminderRepository {
       for (final MapEntry(key: (_, id, about) && same, :value) in ids.entries)
         if ((kinds[same]!, all[id]) case (final kind, (final one, final of)?))
           if (isStillOpen(one, kind: kind, about: about, today: today))
-            (ids: value, kind: kind, about: about, of: of.of),
+            (
+              // Closed with the line: they do not come back without it.
+              ids: [...value, ...?replaced[same]],
+              kind: kind,
+              about: about,
+              of: of.of,
+            ),
     ];
   });
 
