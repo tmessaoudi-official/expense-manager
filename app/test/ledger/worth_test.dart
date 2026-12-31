@@ -157,8 +157,52 @@ void main() {
 
     test('whose account was closed is not asked about any more', () async {
       await gym(Day(2026, 11, 2));
+      expect(uses(await on()), contains('Salle'));
       await store.accounts.archive(current, testChange());
+      expect(uses(await on()), isEmpty);
       expect(uses(await on(Day(2027, 2, 2))), isEmpty);
+    });
+
+    test('that begins again is not asked about for the months it was '
+        'over', () async {
+      final id = await gym(Day(2026, 1, 5));
+      // The last date that was paid: what follows it was never due.
+      await store.entries.save([
+        Payment(
+          accountId: current,
+          day: Day(2026, 6, 5),
+          amount: Money(-12000, eur),
+          splits: [Split(amount: Money(-12000, eur))],
+          payee: 'Salle',
+        ),
+      ], testChange());
+      await store.series.end(id, Day(2026, 6, 30), testChange());
+      expect(uses(await on()), isNot(contains('Salle')));
+      await store.series.end(id, null, testChange());
+      final now = await followed('Salle');
+      final was = now.agreed;
+      await store.series.change(
+        id,
+        now.facts,
+        testChange(),
+        agreed: (
+          first: Day(2027, 1, 10),
+          recurrence: const Monthly(day: 10),
+          price: was.price,
+          accountId: was.accountId,
+          toAccountId: null,
+          payee: was.payee,
+          isAmountVariable: false,
+          careful: null,
+          isChargeUnknown: false,
+          trial: null,
+        ),
+        keepsOpen: false,
+      );
+      expect((await followed('Salle')).series.terms, hasLength(2));
+      expect(uses(await on()), isNot(contains('Salle')));
+      expect(uses(await on(Day(2027, 1, 5))), isNot(contains('Salle')));
+      expect(uses(await on(Day(2027, 2, 2))), contains('Salle'));
     });
 
     test('that renews in months is used from the day it was typed', () async {
@@ -226,6 +270,35 @@ void main() {
         now: testChange().at,
       );
       expect(await toLeave(), isEmpty);
+    });
+
+    test('whose last day to cancel got its answer is not told as unused '
+        'right after', () async {
+      final id = await comesBack(
+        store,
+        accountId: current,
+        price: Money(999, eur),
+        first: Day(2026, 9, 5),
+        noticeDays: 10,
+      );
+      for (final month in [10, 11]) {
+        await store.ratings.tellUse(
+          id,
+          Month(2026, month),
+          const Use.level(UseLevel.never),
+          testChange(),
+        );
+      }
+      Future<List<SuggestionKind>> kinds([Day? day]) async => [
+        for (final one in (await read(proposedProvider, day)).shown) one.kind,
+      ];
+      expect(await kinds(), [SuggestionKind.cancelBy]);
+      // Its last day is over: nobody answered, and it is unused all the same.
+      expect(await kinds(Day(2026, 12, 27)), [SuggestionKind.unused]);
+      final told = (await read(proposedProvider)).shown.single;
+      await store.suggestions.answer(told.candidate, .dismissed, testChange());
+      expect(await kinds(), isEmpty);
+      expect(await kinds(Day(2026, 12, 27)), isEmpty);
     });
 
     test('that begins in months is asked about once it has begun', () async {

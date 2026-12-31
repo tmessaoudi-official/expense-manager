@@ -187,7 +187,11 @@ Suggestions suggest(
     toKeep: toKeep,
     over: [
       for (final one in open.values)
-        if (!keys.contains(one.key)) one.id,
+        // Of a kind that is quiet, nobody looked whether they still hold.
+        if (!keys.contains(one.key) &&
+            !off.contains(one.kind) &&
+            !muted.containsKey(one.kind))
+          one.id,
     ],
     muted: muted,
   );
@@ -233,6 +237,20 @@ bool _hasMoved(Money? before, Money? now) {
   if (before.currency.code != now.currency.code) return true;
   return (now - before).minor.abs() * 5 >= before.minor.abs();
 }
+
+/// What the last ones of [kind] that the user answered are about, as long as
+/// their silence runs.
+Set<String> answeredOf(
+  SuggestionKind kind,
+  Iterable<KeptSuggestion> kept, {
+  required Day today,
+}) => {
+  for (final one in kept)
+    if (one.kind == kind &&
+        (one.state == .accepted || one.state == .dismissed) &&
+        today < one.decidedOn!.addDays(daysQuiet))
+      one.key.substring(kind.key.length + 1),
+};
 
 /// The kinds that are quiet, until a day: three in a row were refused.
 Map<SuggestionKind, Day> mutedOf(

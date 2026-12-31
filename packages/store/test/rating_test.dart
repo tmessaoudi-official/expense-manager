@@ -162,7 +162,16 @@ void main() {
           payee: 'Ami',
         ),
       ], _change())).single;
+      final undo = await _store.ratings.judge(
+        id,
+        .okay,
+        _change(),
+        askedOn: _asked,
+      );
       await _store.repayments.link(id, back, _change());
+      // Its answer keeps its place, so that no other comes in it.
+      expect(await _ids(), [id]);
+      await _store.ratings.undo(undo, _change());
       expect(await _ids(), isEmpty);
     });
 

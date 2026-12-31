@@ -404,8 +404,8 @@ exists, and a statement of how it is proved afterwards.
 - **Basis:** charge currency
 - **Data:** `Rating.use_level`, `Series`
 - **Trigger:** The user answered "never", or no use at all, to the usage check two months in a row for the same
-  subscription (`ENG-036` rule 7), and did not say that they plan to cancel it. Not while `SUG-002` is said of it, or
-  was answered; it is, when that kind is switched off or paused.
+  subscription (`ENG-036` rule 7), and did not say that they plan to cancel it. Not while `SUG-002` is said of it, nor
+  for 90 days after it was answered; it is, when that kind is switched off or paused.
 - **Text:** "You said you did not use {series} in {month_one} or {month_two}. It costs {price} a {period}."
 - **Action:** "I plan to cancel" (`plan_cancel`), or "I cancelled it" (`end_series`).
 - **Impact:** The price for a year, labelled as an estimate.

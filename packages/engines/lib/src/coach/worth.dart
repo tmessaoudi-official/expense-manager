@@ -2,6 +2,7 @@ import 'package:engines/src/money/currency.dart';
 import 'package:engines/src/money/exact.dart';
 import 'package:engines/src/money/money.dart';
 import 'package:engines/src/series/recurrence.dart';
+import 'package:engines/src/series/series.dart';
 import 'package:engines/src/time/day.dart';
 import 'package:engines/src/time/month.dart';
 
@@ -110,6 +111,29 @@ Day usableFrom({
   if (first <= recordedOn || isTrial) return first;
   final before = recurrence.periodBefore(first);
   return before == null || before > recordedOn ? first : recordedOn;
+}
+
+/// The first day of the run that [month] is in. One that was over and began
+/// again has more than one: the gap before its new first date is longer than
+/// its period, and nothing was used in it. A date that only moved leaves none.
+Day usableSince(
+  List<Terms> terms, {
+  required Month month,
+  required Day recordedOn,
+}) {
+  final last = month.last;
+  for (final one in terms.skip(1).toList().reversed) {
+    if (one.from > last || one.anchor <= one.from) continue;
+    final before = one.recurrence.periodBefore(one.anchor);
+    if (before == null || before > one.from) return one.anchor;
+  }
+  final first = terms.first;
+  return usableFrom(
+    first: first.anchor,
+    recurrence: first.recurrence,
+    recordedOn: recordedOn,
+    isTrial: first.trialEndsOn != null,
+  );
 }
 
 /// Whether the use of a subscription in [month] can be asked about (rule 5): it

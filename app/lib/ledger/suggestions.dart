@@ -239,7 +239,9 @@ const trialDays = 3;
 const cancelDays = 14;
 
 /// Everything that could be proposed on a day, before what the user answered
-/// is looked at. One of a [quiet] kind takes the place of no other.
+/// is looked at. One of a [quiet] kind takes the place of no other. The
+/// series [saidOfLeaving] were answered for not long ago, when their last day
+/// to cancel was told: the same is not asked in other words.
 List<Proposal> proposalsOf({
   required List<Followed> series,
   required List<PocketAhead> ahead,
@@ -250,6 +252,7 @@ List<Proposal> proposalsOf({
   required List<Category> categories,
   required Day today,
   Set<SuggestionKind> quiet = const {},
+  Set<String> saidOfLeaving = const {},
 }) => [
   for (final of in series)
     if (of.isContract && of.series.endedOn == null) ...[
@@ -267,7 +270,8 @@ List<Proposal> proposalsOf({
         CancelByProposal(of, before, isUnused: of.facts.plannedEndOn == null)
       // Who means to leave has decided already.
       else if (unusedIn(of, uses, categories, today: today)
-          case (:final first, :final last)? when of.facts.plannedEndOn == null)
+          case (:final first, :final last)?
+          when of.facts.plannedEndOn == null && !saidOfLeaving.contains(of.id))
         UnusedProposal(of, first: first, last: last),
       if (of.newPrice case final price? when price.now > price.before)
         PriceProposal(of, price),
@@ -421,70 +425,69 @@ typedef Proposed = ({
 });
 
 /// An error when a part of it could not be read.
-final Provider<AsyncValue<Proposed>> proposedProvider =
-    Provider.autoDispose<AsyncValue<Proposed>>((ref) {
-      final today = ref.watch(todayProvider);
-      final quiet = ref.watch(quietKindsProvider);
-      final putAway = ref.watch(putAwayProvider).toSet();
-      final settings = ref.watch(settingsProvider);
-      final series = ref.watch(seriesProvider);
-      final ahead = ref.watch(aheadProvider);
-      final odd = ref.watch(oddProvider);
-      final open = ref.watch(openRefundsProvider);
-      final accounts = ref.watch(accountsProvider);
-      final kept = ref.watch(keptSuggestionsProvider);
-      final uses = ref.watch(usesProvider);
-      final categories = ref.watch(categoriesProvider);
-      final parts = [
-        settings, series, ahead, odd, open, accounts, kept, uses, //
-        categories,
-      ];
-      for (final part in parts) {
-        if (part.hasError) return AsyncError(part.error!, part.stackTrace!);
-      }
-      if (parts.any((part) => !part.hasValue)) return const AsyncLoading();
-      final off = {
-        for (final kind in SuggestionKind.values)
-          if (quiet.contains(kind.isSwitchedBy)) kind,
-      };
-      final all = {
-        for (final one in _stillAsked(
-          proposalsOf(
-            series: series.requireValue,
-            ahead: ahead.requireValue,
-            odd: odd.requireValue,
-            open: open.requireValue,
-            accounts: accounts.requireValue,
-            // What was said while it was wanted leads to nothing any more.
-            uses: quiet.contains(InsightKind.review)
-                ? const {}
-                : uses.requireValue,
-            categories: categories.requireValue,
-            today: today,
-            quiet: {
-              ...off,
-              ...mutedOf(kept.requireValue, today: today).keys,
-            },
-          ),
-          kept.requireValue,
-          putAway,
-        ))
-          one.candidate.key: one,
-      };
-      final said = suggest(
-        [for (final one in all.values) one.candidate],
-        kept: kept.requireValue,
+final Provider<AsyncValue<Proposed>>
+proposedProvider = Provider.autoDispose<AsyncValue<Proposed>>((ref) {
+  final today = ref.watch(todayProvider);
+  final quiet = ref.watch(quietKindsProvider);
+  final putAway = ref.watch(putAwayProvider).toSet();
+  final settings = ref.watch(settingsProvider);
+  final series = ref.watch(seriesProvider);
+  final ahead = ref.watch(aheadProvider);
+  final odd = ref.watch(oddProvider);
+  final open = ref.watch(openRefundsProvider);
+  final accounts = ref.watch(accountsProvider);
+  final kept = ref.watch(keptSuggestionsProvider);
+  final uses = ref.watch(usesProvider);
+  final categories = ref.watch(categoriesProvider);
+  final parts = [
+    settings, series, ahead, odd, open, accounts, kept, uses, //
+    categories,
+  ];
+  for (final part in parts) {
+    if (part.hasError) return AsyncError(part.error!, part.stackTrace!);
+  }
+  if (parts.any((part) => !part.hasValue)) return const AsyncLoading();
+  final off = {
+    for (final kind in SuggestionKind.values)
+      if (quiet.contains(kind.isSwitchedBy)) kind,
+  };
+  final all = {
+    for (final one in _stillAsked(
+      proposalsOf(
+        series: series.requireValue,
+        ahead: ahead.requireValue,
+        odd: odd.requireValue,
+        open: open.requireValue,
+        accounts: accounts.requireValue,
+        // What was said while it was wanted leads to nothing any more.
+        uses: quiet.contains(InsightKind.review) ? const {} : uses.requireValue,
+        categories: categories.requireValue,
         today: today,
-        weekStart: today.addDays(1 - today.weekday),
-        off: off,
-      );
-      return AsyncData((
-        shown: [for (final one in said.shown) all[one.of.key]!],
-        toKeep: said.toKeep,
-        over: said.over,
-        muted: said.muted,
-      ));
-    });
+        quiet: {
+          ...off,
+          ...mutedOf(kept.requireValue, today: today).keys,
+        },
+        saidOfLeaving: answeredOf(.cancelBy, kept.requireValue, today: today),
+      ),
+      kept.requireValue,
+      putAway,
+    ))
+      one.candidate.key: one,
+  };
+  final said = suggest(
+    [for (final one in all.values) one.candidate],
+    kept: kept.requireValue,
+    today: today,
+    weekStart: today.addDays(1 - today.weekday),
+    off: off,
+  );
+  return AsyncData((
+    shown: [for (final one in said.shown) all[one.of.key]!],
+    toKeep: said.toKeep,
+    over: said.over,
+    muted: said.muted,
+  ));
+});
 
 /// Without what is settled for good: a date that was skipped, and two payments
 /// of which the user said what they are. What was put away as an insight,
