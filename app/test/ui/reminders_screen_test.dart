@@ -142,12 +142,22 @@ void main() {
         texts.reminderKindExpires,
       );
       expect(tester.widget<SwitchListTile>(line).value, isTrue);
+      const lastDay =
+          'Dernier jour pour utiliser cet argent : mercredi 20 janvier. '
+          'Utilisez-le, ou vérifiez s’il peut être gardé après.';
+      const dayAfter =
+          'Cet argent était utilisable jusqu’au mercredi 20 janvier. '
+          'Qu’est-il devenu ?';
       expect(linesOf(tester, find.byType(ReminderTile)), [
         'Amazon',
-        'Dernier jour pour utiliser cet argent : mercredi 20 janvier.',
+        lastDay,
+        '40,00 €',
+        // The day after, in case it was not used.
+        'Amazon',
+        dayAfter,
         '40,00 €',
       ]);
-      await tapAndSettle(tester, find.byType(ReminderTile));
+      await tapAndSettle(tester, find.byType(ReminderTile).first);
       expect(find.byType(AccountScreen), findsOneWidget);
     });
 

@@ -716,7 +716,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
       for (final category in categories) category.id!,
     });
     // Another account is another amount: only an empty form is given one.
-    final known = {for (final held in all) held.account.id: held.account};
+    final known = {for (final held in all) held.account.id!: held.account};
     if (!accounts.containsKey(form.accountId) &&
         (form.isEmpty || !known.containsKey(form.accountId))) {
       current = current.withAccount(accounts.values.first);
@@ -792,7 +792,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     );
     final written = gap == null && rates != null
         ? current.toEntry(
-            accounts,
+            known,
             now: ref.read(clockProvider)(),
             today: today,
             rates: rates,
@@ -918,7 +918,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     final left = current.leftToAssign(typedIn);
     final saving = SaveBar(
       onSave: gap == null && rates != null && areLimitsRead && !isSaving
-          ? () => _save(current, accounts, rates, repayment, shares)
+          ? () => _save(current, known, rates, repayment, shares)
           : null,
       label: switch (gap) {
         null => null,
@@ -1402,7 +1402,12 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
           LastDayChip(
             day: form.lastDayOn(
               form.kind == EntryKind.transfer ? to : from,
-              among: accounts,
+              among: {
+                for (final held
+                    in ref.watch(accountsProvider).value ??
+                        const <AccountBalance>[])
+                  held.account.id!: held.account,
+              },
               today: today,
             ),
             first: form.day ?? today,

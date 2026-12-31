@@ -165,8 +165,10 @@ Future<void> _keepUntilOther(
   WidgetRef ref,
   Passed passed,
 ) async {
+  final (messenger, texts) = (undoMessenger(context), context.texts);
   final until = await _pickUntil(context, ref, passed);
-  if (until == null || !context.mounted) return;
+  if (until == null) return;
+  if (!context.mounted) return _say(messenger, texts.passedChanged);
   await _answer(context, ref, passed, until: until);
 }
 
@@ -184,7 +186,8 @@ Future<void> _keepPart(
     title: texts.passedPartAsk,
     currency: left.currency,
   );
-  if (typed == null || !context.mounted) return;
+  if (typed == null) return;
+  if (!context.mounted) return _say(messenger, texts.passedChanged);
   final kept = typed.money(left.currency);
   if (kept.isZero) return _say(messenger, texts.passedPartNone);
   if (kept > left) {
@@ -211,7 +214,8 @@ Future<void> _keepPart(
           first: today,
           last: Day(today.year + 20, 12, 31),
         ));
-  if (until == null || !context.mounted) return;
+  if (until == null) return;
+  if (!context.mounted) return _say(messenger, texts.passedChanged);
   await _answer(context, ref, passed, until: until, kept: kept);
 }
 
@@ -313,7 +317,8 @@ class _PassedSheet extends ConsumerWidget {
             child: Text(texts.passedKeptBefore(context.money(left.keptBefore))),
           ),
         // Without it the same money could be taken off twice.
-        if (taken.hasError)
+        // While this closes it was answered, and that is no fault.
+        if (taken.hasError && taken.error is! PassedChanged)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: Text(texts.notRead),
@@ -466,7 +471,7 @@ class _KeptLine extends ConsumerWidget {
   }
 
   Future<void> _open(BuildContext context, WidgetRef ref) async {
-    final texts = context.texts;
+    final (messenger, texts) = (undoMessenger(context), context.texts);
     final chosen = await showSheet<Future<void> Function()>(
       context,
       Builder(
@@ -503,10 +508,13 @@ class _KeptLine extends ConsumerWidget {
         ),
       ),
     );
-    if (chosen != null && context.mounted) await chosen();
+    if (chosen == null) return;
+    if (!context.mounted) return _say(messenger, texts.passedChanged);
+    await chosen();
   }
 
   Future<void> _changeDay(BuildContext context, WidgetRef ref) async {
+    final (messenger, texts) = (undoMessenger(context), context.texts);
     final today = ref.read(todayProvider);
     final day = await pickLastDay(
       context,
@@ -514,7 +522,8 @@ class _KeptLine extends ConsumerWidget {
       first: today,
       today: today,
     );
-    if (day == null || day == kept.until || !context.mounted) return;
+    if (day == null || day == kept.until) return;
+    if (!context.mounted) return _say(messenger, texts.passedChanged);
     await _change(
       context,
       ref,
