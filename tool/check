@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs what the build server runs. `tool/check` does everything a Linux machine can do.
-# `tool/check code` stops before the Android build; `tool/check android` does only that.
+# `tool/check code` stops before the Android build; `tool/check android` does only that. The build server shares `code`
+# between machines: `tool/check rest` is all of it but the tests of the app, and `tool/check app 1 3` the first third of those.
 set -euo pipefail
 
 # Root writes even where a test took the right away, and three tests then fail for the machine. In a cloud session the
@@ -27,7 +28,7 @@ within() {
   (cd "$1" && "${@:2}")
 }
 
-code() {
+rest() {
   step dart format --output=none --set-exit-if-changed .
   step flutter analyze --fatal-infos
   step dart run tool/check_deps.dart
@@ -45,7 +46,17 @@ code() {
   step dart test
   within packages/engines dart test
   within packages/store dart test
-  within app flutter test
+}
+
+app() {
+  local part=${1:-1} of=${2:-1}
+  [[ $part =~ ^[1-9]$ && $of =~ ^[1-9]$ && $part -le $of ]] || die "Usage: tool/check app [PART OF], as in 1 3"
+  within app flutter test --total-shards "$of" --shard-index "$((part - 1))"
+}
+
+code() {
+  rest
+  app
 }
 
 android() {
@@ -63,10 +74,12 @@ android() {
 
 case "${1:-all}" in
   code) code ;;
+  rest) rest ;;
+  app) app "${@:2}" ;;
   android) android ;;
   all)
     code
     android
     ;;
-  *) die "Usage: tool/check [code|android]" ;;
+  *) die "Usage: tool/check [code|rest|app [PART OF]|android]" ;;
 esac

@@ -208,4 +208,19 @@ void main() {
       expect(script, contains('\n  step $command'), reason: command);
     }
   });
+
+  test('the parts of the build server are the whole of tool/check code', () {
+    final script = File('tool/check').readAsStringSync();
+    expect(script, contains('\ncode() {\n  rest\n  app\n}\n'));
+    final workflow = File('.github/workflows/check.yml').readAsStringSync();
+    expect(workflow, contains(r'- run: tool/check ${{ matrix.part }}'));
+    final parts = RegExp(r'\n +part: \[([^\]]+)\]')
+        .firstMatch(workflow)![1]!
+        .split(', ');
+    final shares = parts.length - 1;
+    expect(parts, [
+      'rest',
+      for (var part = 1; part <= shares; part++) 'app $part $shares',
+    ]);
+  });
 }
