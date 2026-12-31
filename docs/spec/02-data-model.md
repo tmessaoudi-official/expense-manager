@@ -770,7 +770,7 @@ It is both the schedule and the audit log behind "was any reminder missed?".* So
 | `id` | TEXT | no | Primary key |
 | `platform_id` | INTEGER | no | The integer the operating system knows the notification by |
 | `notification_kind` | TEXT | no | The notification item's identifier in [05-ux.md](05-ux.md) |
-| `target_type` | TEXT | no | `series`, `budget_line`, `pocket`, `account` |
+| `target_type` | TEXT | no | `series`, `budget_line`, `pocket`, `account`, `zakat` |
 | `target_id` | TEXT | no | For a pocket, the code of its currency |
 | `about_on` | TEXT | no | The date it speaks of |
 | `step` | TEXT | no | Which one of those about that date: how many days before, or `later` and the day it was put off to |
@@ -880,8 +880,8 @@ Unique: `(target_id)`. The same, among those of a purchase, which have no period
 
 | Column | Type | Null | Notes |
 |---|---|---|---|
-| `country` | TEXT(2) | no | `FR` or `TN` |
-| `currency` | TEXT(3) | no | `EUR` for France, `TND` for Tunisia |
+| `country` | TEXT(2) | no | `FR`, `TN` |
+| `currency` | TEXT(3) | no | `EUR` for France, `TND` for Tunisia. References `Currency.code` |
 | `amount_minor` | INTEGER | no | Above zero |
 | `valid_from` | TEXT | no | The first day it applies, until a later one of the same country |
 | `note` | TEXT | yes | Where the figure comes from, in the user's words |
@@ -896,7 +896,7 @@ that is due.*
 | Column | Type | Null | Notes |
 |---|---|---|---|
 | `label` | TEXT | no | |
-| `kind` | TEXT | no | `owned` adds to the total, `owed` lowers it |
+| `kind` | TEXT | no | `owned`, `owed`. The first adds to the total, the second lowers it |
 | `currency` | TEXT(3) | no | References `Currency.code` |
 | `amount_minor` | INTEGER | no | Above zero |
 | `held_from` | TEXT | no | The first day it counts |
@@ -910,7 +910,7 @@ that is due.*
 |---|---|---|---|
 | `started_on` | TEXT | no | The first day of the lunar year |
 | `due_on` | TEXT | no | The same Hijri day one year later |
-| `currency` | TEXT(3) | no | That of the threshold |
+| `currency` | TEXT(3) | no | That of the threshold. References `Currency.code` |
 | `threshold_minor` | INTEGER | no | |
 | `total_minor` | INTEGER | no | |
 | `due_minor` | INTEGER | no | |

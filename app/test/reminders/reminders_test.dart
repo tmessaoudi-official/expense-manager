@@ -356,6 +356,26 @@ void main() {
     });
   });
 
+  test('the end of a lunar year, without what it is for', () async {
+    await lunarYear(store);
+    // The amounts of the others may be said, never this one.
+    await store.settings.write(.reminderAmounts, 'yes', now: now);
+    final container = app()..listen(remindersFollowedProvider, (_, _) {});
+    await settle(container);
+    final one = phone.held.values.single;
+    expect(one.title, 'Une année lunaire est complète');
+    expect(
+      one.body,
+      'Elle s’achève le samedi 26 décembre. Le détail est dans l’application.',
+    );
+    expect(one.buttons, ReminderButtons.none);
+    expect(one.at.toLocal(), DateTime(2026, 12, 26, 9));
+    phone.tap!((mark: one.mark, button: null));
+    final [arrival] = container.read(arrivalsProvider);
+    final of = await store.reminders.open(arrival.id, now: now);
+    expect(of?.kind, ReminderKind.lunarYear);
+  });
+
   test('money to use before a day', () async {
     final card = await giftCard(store, Day(2027, 1, 20));
     final container = app()..listen(remindersFollowedProvider, (_, _) {});

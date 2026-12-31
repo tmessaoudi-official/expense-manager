@@ -58,6 +58,7 @@ void main() {
       'exportJson',
       'hijriDate',
       'hijriMonthOf',
+      'zakatTitle',
     };
     expect({
       for (final key in french.keys)

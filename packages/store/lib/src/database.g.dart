@@ -25115,8 +25115,13 @@ class $ScheduledNotificationTableTable extends ScheduledNotificationTable
     'target_type',
     aliasedName,
     false,
-    check: () =>
-        targetType.isIn(const ['series', 'budget_line', 'pocket', 'account']),
+    check: () => targetType.isIn(const [
+      'series',
+      'budget_line',
+      'pocket',
+      'account',
+      'zakat',
+    ]),
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
@@ -27535,6 +27540,2074 @@ class RatingTableCompanion extends UpdateCompanion<RatingRow> {
   }
 }
 
+class $ZakatThresholdTableTable extends ZakatThresholdTable
+    with TableInfo<$ZakatThresholdTableTable, ZakatThresholdRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ZakatThresholdTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _householdIdMeta = const VerificationMeta(
+    'householdId',
+  );
+  @override
+  late final GeneratedColumn<String> householdId = GeneratedColumn<String>(
+    'household_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES household (id)',
+    ),
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    check: () => isIdentifier(id),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> createdAt =
+      GeneratedColumn<int>(
+        'created_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($ZakatThresholdTableTable.$convertercreatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> updatedAt =
+      GeneratedColumn<int>(
+        'updated_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($ZakatThresholdTableTable.$converterupdatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime?, int> deletedAt =
+      GeneratedColumn<int>(
+        'deleted_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>(
+        $ZakatThresholdTableTable.$converterdeletedAtn,
+      );
+  static const VerificationMeta _countryMeta = const VerificationMeta(
+    'country',
+  );
+  @override
+  late final GeneratedColumn<String> country = GeneratedColumn<String>(
+    'country',
+    aliasedName,
+    false,
+    check: () => country.isIn(const ['FR', 'TN']),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _currencyMeta = const VerificationMeta(
+    'currency',
+  );
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES currency (code)',
+    ),
+  );
+  static const VerificationMeta _amountMinorMeta = const VerificationMeta(
+    'amountMinor',
+  );
+  @override
+  late final GeneratedColumn<int> amountMinor = GeneratedColumn<int>(
+    'amount_minor',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(amountMinor).isBiggerThanValue(0),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<Day, String> validFrom =
+      GeneratedColumn<String>(
+        'valid_from',
+        aliasedName,
+        false,
+        check: () => isDay(validFrom),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<Day>($ZakatThresholdTableTable.$convertervalidFrom);
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    country,
+    currency,
+    amountMinor,
+    validFrom,
+    note,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'zakat_threshold';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ZakatThresholdRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('household_id')) {
+      context.handle(
+        _householdIdMeta,
+        householdId.isAcceptableOrUnknown(
+          data['household_id']!,
+          _householdIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_householdIdMeta);
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('country')) {
+      context.handle(
+        _countryMeta,
+        country.isAcceptableOrUnknown(data['country']!, _countryMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_countryMeta);
+    }
+    if (data.containsKey('currency')) {
+      context.handle(
+        _currencyMeta,
+        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_currencyMeta);
+    }
+    if (data.containsKey('amount_minor')) {
+      context.handle(
+        _amountMinorMeta,
+        amountMinor.isAcceptableOrUnknown(
+          data['amount_minor']!,
+          _amountMinorMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_amountMinorMeta);
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ZakatThresholdRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ZakatThresholdRow(
+      householdId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}household_id'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: $ZakatThresholdTableTable.$convertercreatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}created_at'],
+        )!,
+      ),
+      updatedAt: $ZakatThresholdTableTable.$converterupdatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}updated_at'],
+        )!,
+      ),
+      deletedAt: $ZakatThresholdTableTable.$converterdeletedAtn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}deleted_at'],
+        ),
+      ),
+      country: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}country'],
+      )!,
+      currency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency'],
+      )!,
+      amountMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount_minor'],
+      )!,
+      validFrom: $ZakatThresholdTableTable.$convertervalidFrom.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}valid_from'],
+        )!,
+      ),
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+    );
+  }
+
+  @override
+  $ZakatThresholdTableTable createAlias(String alias) {
+    return $ZakatThresholdTableTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $convertercreatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterupdatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterdeletedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime?, int?> $converterdeletedAtn =
+      NullAwareTypeConverter.wrap($converterdeletedAt);
+  static TypeConverter<Day, String> $convertervalidFrom = const DayConverter();
+  @override
+  bool get isStrict => true;
+}
+
+class ZakatThresholdRow extends DataClass
+    implements Insertable<ZakatThresholdRow> {
+  final String householdId;
+  final String id;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String country;
+  final String currency;
+  final int amountMinor;
+
+  /// The first day it applies, until a later one of the same country.
+  final Day validFrom;
+
+  /// Where the figure comes from, in the words of the user.
+  final String? note;
+  const ZakatThresholdRow({
+    required this.householdId,
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.country,
+    required this.currency,
+    required this.amountMinor,
+    required this.validFrom,
+    this.note,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['household_id'] = Variable<String>(householdId);
+    map['id'] = Variable<String>(id);
+    {
+      map['created_at'] = Variable<int>(
+        $ZakatThresholdTableTable.$convertercreatedAt.toSql(createdAt),
+      );
+    }
+    {
+      map['updated_at'] = Variable<int>(
+        $ZakatThresholdTableTable.$converterupdatedAt.toSql(updatedAt),
+      );
+    }
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<int>(
+        $ZakatThresholdTableTable.$converterdeletedAtn.toSql(deletedAt),
+      );
+    }
+    map['country'] = Variable<String>(country);
+    map['currency'] = Variable<String>(currency);
+    map['amount_minor'] = Variable<int>(amountMinor);
+    {
+      map['valid_from'] = Variable<String>(
+        $ZakatThresholdTableTable.$convertervalidFrom.toSql(validFrom),
+      );
+    }
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    return map;
+  }
+
+  ZakatThresholdTableCompanion toCompanion(bool nullToAbsent) {
+    return ZakatThresholdTableCompanion(
+      householdId: Value(householdId),
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      country: Value(country),
+      currency: Value(currency),
+      amountMinor: Value(amountMinor),
+      validFrom: Value(validFrom),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+    );
+  }
+
+  factory ZakatThresholdRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ZakatThresholdRow(
+      householdId: serializer.fromJson<String>(json['householdId']),
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      country: serializer.fromJson<String>(json['country']),
+      currency: serializer.fromJson<String>(json['currency']),
+      amountMinor: serializer.fromJson<int>(json['amountMinor']),
+      validFrom: serializer.fromJson<Day>(json['validFrom']),
+      note: serializer.fromJson<String?>(json['note']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'householdId': serializer.toJson<String>(householdId),
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'country': serializer.toJson<String>(country),
+      'currency': serializer.toJson<String>(currency),
+      'amountMinor': serializer.toJson<int>(amountMinor),
+      'validFrom': serializer.toJson<Day>(validFrom),
+      'note': serializer.toJson<String?>(note),
+    };
+  }
+
+  ZakatThresholdRow copyWith({
+    String? householdId,
+    String? id,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? country,
+    String? currency,
+    int? amountMinor,
+    Day? validFrom,
+    Value<String?> note = const Value.absent(),
+  }) => ZakatThresholdRow(
+    householdId: householdId ?? this.householdId,
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    country: country ?? this.country,
+    currency: currency ?? this.currency,
+    amountMinor: amountMinor ?? this.amountMinor,
+    validFrom: validFrom ?? this.validFrom,
+    note: note.present ? note.value : this.note,
+  );
+  ZakatThresholdRow copyWithCompanion(ZakatThresholdTableCompanion data) {
+    return ZakatThresholdRow(
+      householdId: data.householdId.present
+          ? data.householdId.value
+          : this.householdId,
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      country: data.country.present ? data.country.value : this.country,
+      currency: data.currency.present ? data.currency.value : this.currency,
+      amountMinor: data.amountMinor.present
+          ? data.amountMinor.value
+          : this.amountMinor,
+      validFrom: data.validFrom.present ? data.validFrom.value : this.validFrom,
+      note: data.note.present ? data.note.value : this.note,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ZakatThresholdRow(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('country: $country, ')
+          ..write('currency: $currency, ')
+          ..write('amountMinor: $amountMinor, ')
+          ..write('validFrom: $validFrom, ')
+          ..write('note: $note')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    country,
+    currency,
+    amountMinor,
+    validFrom,
+    note,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ZakatThresholdRow &&
+          other.householdId == this.householdId &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.country == this.country &&
+          other.currency == this.currency &&
+          other.amountMinor == this.amountMinor &&
+          other.validFrom == this.validFrom &&
+          other.note == this.note);
+}
+
+class ZakatThresholdTableCompanion extends UpdateCompanion<ZakatThresholdRow> {
+  final Value<String> householdId;
+  final Value<String> id;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> country;
+  final Value<String> currency;
+  final Value<int> amountMinor;
+  final Value<Day> validFrom;
+  final Value<String?> note;
+  final Value<int> rowid;
+  const ZakatThresholdTableCompanion({
+    this.householdId = const Value.absent(),
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.country = const Value.absent(),
+    this.currency = const Value.absent(),
+    this.amountMinor = const Value.absent(),
+    this.validFrom = const Value.absent(),
+    this.note = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ZakatThresholdTableCompanion.insert({
+    required String householdId,
+    required String id,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String country,
+    required String currency,
+    required int amountMinor,
+    required Day validFrom,
+    this.note = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : householdId = Value(householdId),
+       id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       country = Value(country),
+       currency = Value(currency),
+       amountMinor = Value(amountMinor),
+       validFrom = Value(validFrom);
+  static Insertable<ZakatThresholdRow> custom({
+    Expression<String>? householdId,
+    Expression<String>? id,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? deletedAt,
+    Expression<String>? country,
+    Expression<String>? currency,
+    Expression<int>? amountMinor,
+    Expression<String>? validFrom,
+    Expression<String>? note,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (householdId != null) 'household_id': householdId,
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (country != null) 'country': country,
+      if (currency != null) 'currency': currency,
+      if (amountMinor != null) 'amount_minor': amountMinor,
+      if (validFrom != null) 'valid_from': validFrom,
+      if (note != null) 'note': note,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ZakatThresholdTableCompanion copyWith({
+    Value<String>? householdId,
+    Value<String>? id,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? country,
+    Value<String>? currency,
+    Value<int>? amountMinor,
+    Value<Day>? validFrom,
+    Value<String?>? note,
+    Value<int>? rowid,
+  }) {
+    return ZakatThresholdTableCompanion(
+      householdId: householdId ?? this.householdId,
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      country: country ?? this.country,
+      currency: currency ?? this.currency,
+      amountMinor: amountMinor ?? this.amountMinor,
+      validFrom: validFrom ?? this.validFrom,
+      note: note ?? this.note,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (householdId.present) {
+      map['household_id'] = Variable<String>(householdId.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(
+        $ZakatThresholdTableTable.$convertercreatedAt.toSql(createdAt.value),
+      );
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(
+        $ZakatThresholdTableTable.$converterupdatedAt.toSql(updatedAt.value),
+      );
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(
+        $ZakatThresholdTableTable.$converterdeletedAtn.toSql(deletedAt.value),
+      );
+    }
+    if (country.present) {
+      map['country'] = Variable<String>(country.value);
+    }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
+    }
+    if (amountMinor.present) {
+      map['amount_minor'] = Variable<int>(amountMinor.value);
+    }
+    if (validFrom.present) {
+      map['valid_from'] = Variable<String>(
+        $ZakatThresholdTableTable.$convertervalidFrom.toSql(validFrom.value),
+      );
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ZakatThresholdTableCompanion(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('country: $country, ')
+          ..write('currency: $currency, ')
+          ..write('amountMinor: $amountMinor, ')
+          ..write('validFrom: $validFrom, ')
+          ..write('note: $note, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ZakatItemTableTable extends ZakatItemTable
+    with TableInfo<$ZakatItemTableTable, ZakatItemRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ZakatItemTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _householdIdMeta = const VerificationMeta(
+    'householdId',
+  );
+  @override
+  late final GeneratedColumn<String> householdId = GeneratedColumn<String>(
+    'household_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES household (id)',
+    ),
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    check: () => isIdentifier(id),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> createdAt =
+      GeneratedColumn<int>(
+        'created_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($ZakatItemTableTable.$convertercreatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> updatedAt =
+      GeneratedColumn<int>(
+        'updated_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($ZakatItemTableTable.$converterupdatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime?, int> deletedAt =
+      GeneratedColumn<int>(
+        'deleted_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>($ZakatItemTableTable.$converterdeletedAtn);
+  static const VerificationMeta _labelMeta = const VerificationMeta('label');
+  @override
+  late final GeneratedColumn<String> label = GeneratedColumn<String>(
+    'label',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<ZakatItemKind, String> kind =
+      GeneratedColumn<String>(
+        'kind',
+        aliasedName,
+        false,
+        check: () => kind.isIn(const ['owned', 'owed']),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<ZakatItemKind>($ZakatItemTableTable.$converterkind);
+  static const VerificationMeta _currencyMeta = const VerificationMeta(
+    'currency',
+  );
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES currency (code)',
+    ),
+  );
+  static const VerificationMeta _amountMinorMeta = const VerificationMeta(
+    'amountMinor',
+  );
+  @override
+  late final GeneratedColumn<int> amountMinor = GeneratedColumn<int>(
+    'amount_minor',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(amountMinor).isBiggerThanValue(0),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<Day, String> heldFrom =
+      GeneratedColumn<String>(
+        'held_from',
+        aliasedName,
+        false,
+        check: () => isDay(heldFrom),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<Day>($ZakatItemTableTable.$converterheldFrom);
+  @override
+  late final GeneratedColumnWithTypeConverter<Day?, String> heldUntil =
+      GeneratedColumn<String>(
+        'held_until',
+        aliasedName,
+        true,
+        check: () => isDay(heldUntil),
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<Day?>($ZakatItemTableTable.$converterheldUntiln);
+  @override
+  List<GeneratedColumn> get $columns => [
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    label,
+    kind,
+    currency,
+    amountMinor,
+    heldFrom,
+    heldUntil,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'zakat_item';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ZakatItemRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('household_id')) {
+      context.handle(
+        _householdIdMeta,
+        householdId.isAcceptableOrUnknown(
+          data['household_id']!,
+          _householdIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_householdIdMeta);
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('label')) {
+      context.handle(
+        _labelMeta,
+        label.isAcceptableOrUnknown(data['label']!, _labelMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_labelMeta);
+    }
+    if (data.containsKey('currency')) {
+      context.handle(
+        _currencyMeta,
+        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_currencyMeta);
+    }
+    if (data.containsKey('amount_minor')) {
+      context.handle(
+        _amountMinorMeta,
+        amountMinor.isAcceptableOrUnknown(
+          data['amount_minor']!,
+          _amountMinorMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_amountMinorMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ZakatItemRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ZakatItemRow(
+      householdId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}household_id'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: $ZakatItemTableTable.$convertercreatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}created_at'],
+        )!,
+      ),
+      updatedAt: $ZakatItemTableTable.$converterupdatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}updated_at'],
+        )!,
+      ),
+      deletedAt: $ZakatItemTableTable.$converterdeletedAtn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}deleted_at'],
+        ),
+      ),
+      label: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}label'],
+      )!,
+      kind: $ZakatItemTableTable.$converterkind.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}kind'],
+        )!,
+      ),
+      currency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency'],
+      )!,
+      amountMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount_minor'],
+      )!,
+      heldFrom: $ZakatItemTableTable.$converterheldFrom.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}held_from'],
+        )!,
+      ),
+      heldUntil: $ZakatItemTableTable.$converterheldUntiln.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}held_until'],
+        ),
+      ),
+    );
+  }
+
+  @override
+  $ZakatItemTableTable createAlias(String alias) {
+    return $ZakatItemTableTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $convertercreatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterupdatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterdeletedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime?, int?> $converterdeletedAtn =
+      NullAwareTypeConverter.wrap($converterdeletedAt);
+  static TypeConverter<ZakatItemKind, String> $converterkind =
+      const EnumConverter(ZakatItemKind.values);
+  static TypeConverter<Day, String> $converterheldFrom = const DayConverter();
+  static TypeConverter<Day, String> $converterheldUntil = const DayConverter();
+  static TypeConverter<Day?, String?> $converterheldUntiln =
+      NullAwareTypeConverter.wrap($converterheldUntil);
+  @override
+  bool get isStrict => true;
+}
+
+class ZakatItemRow extends DataClass implements Insertable<ZakatItemRow> {
+  final String householdId;
+  final String id;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String label;
+  final ZakatItemKind kind;
+  final String currency;
+  final int amountMinor;
+
+  /// The first day it counts, and the last one.
+  final Day heldFrom;
+  final Day? heldUntil;
+  const ZakatItemRow({
+    required this.householdId,
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.label,
+    required this.kind,
+    required this.currency,
+    required this.amountMinor,
+    required this.heldFrom,
+    this.heldUntil,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['household_id'] = Variable<String>(householdId);
+    map['id'] = Variable<String>(id);
+    {
+      map['created_at'] = Variable<int>(
+        $ZakatItemTableTable.$convertercreatedAt.toSql(createdAt),
+      );
+    }
+    {
+      map['updated_at'] = Variable<int>(
+        $ZakatItemTableTable.$converterupdatedAt.toSql(updatedAt),
+      );
+    }
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<int>(
+        $ZakatItemTableTable.$converterdeletedAtn.toSql(deletedAt),
+      );
+    }
+    map['label'] = Variable<String>(label);
+    {
+      map['kind'] = Variable<String>(
+        $ZakatItemTableTable.$converterkind.toSql(kind),
+      );
+    }
+    map['currency'] = Variable<String>(currency);
+    map['amount_minor'] = Variable<int>(amountMinor);
+    {
+      map['held_from'] = Variable<String>(
+        $ZakatItemTableTable.$converterheldFrom.toSql(heldFrom),
+      );
+    }
+    if (!nullToAbsent || heldUntil != null) {
+      map['held_until'] = Variable<String>(
+        $ZakatItemTableTable.$converterheldUntiln.toSql(heldUntil),
+      );
+    }
+    return map;
+  }
+
+  ZakatItemTableCompanion toCompanion(bool nullToAbsent) {
+    return ZakatItemTableCompanion(
+      householdId: Value(householdId),
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      label: Value(label),
+      kind: Value(kind),
+      currency: Value(currency),
+      amountMinor: Value(amountMinor),
+      heldFrom: Value(heldFrom),
+      heldUntil: heldUntil == null && nullToAbsent
+          ? const Value.absent()
+          : Value(heldUntil),
+    );
+  }
+
+  factory ZakatItemRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ZakatItemRow(
+      householdId: serializer.fromJson<String>(json['householdId']),
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      label: serializer.fromJson<String>(json['label']),
+      kind: serializer.fromJson<ZakatItemKind>(json['kind']),
+      currency: serializer.fromJson<String>(json['currency']),
+      amountMinor: serializer.fromJson<int>(json['amountMinor']),
+      heldFrom: serializer.fromJson<Day>(json['heldFrom']),
+      heldUntil: serializer.fromJson<Day?>(json['heldUntil']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'householdId': serializer.toJson<String>(householdId),
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'label': serializer.toJson<String>(label),
+      'kind': serializer.toJson<ZakatItemKind>(kind),
+      'currency': serializer.toJson<String>(currency),
+      'amountMinor': serializer.toJson<int>(amountMinor),
+      'heldFrom': serializer.toJson<Day>(heldFrom),
+      'heldUntil': serializer.toJson<Day?>(heldUntil),
+    };
+  }
+
+  ZakatItemRow copyWith({
+    String? householdId,
+    String? id,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? label,
+    ZakatItemKind? kind,
+    String? currency,
+    int? amountMinor,
+    Day? heldFrom,
+    Value<Day?> heldUntil = const Value.absent(),
+  }) => ZakatItemRow(
+    householdId: householdId ?? this.householdId,
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    label: label ?? this.label,
+    kind: kind ?? this.kind,
+    currency: currency ?? this.currency,
+    amountMinor: amountMinor ?? this.amountMinor,
+    heldFrom: heldFrom ?? this.heldFrom,
+    heldUntil: heldUntil.present ? heldUntil.value : this.heldUntil,
+  );
+  ZakatItemRow copyWithCompanion(ZakatItemTableCompanion data) {
+    return ZakatItemRow(
+      householdId: data.householdId.present
+          ? data.householdId.value
+          : this.householdId,
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      label: data.label.present ? data.label.value : this.label,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      currency: data.currency.present ? data.currency.value : this.currency,
+      amountMinor: data.amountMinor.present
+          ? data.amountMinor.value
+          : this.amountMinor,
+      heldFrom: data.heldFrom.present ? data.heldFrom.value : this.heldFrom,
+      heldUntil: data.heldUntil.present ? data.heldUntil.value : this.heldUntil,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ZakatItemRow(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('label: $label, ')
+          ..write('kind: $kind, ')
+          ..write('currency: $currency, ')
+          ..write('amountMinor: $amountMinor, ')
+          ..write('heldFrom: $heldFrom, ')
+          ..write('heldUntil: $heldUntil')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    label,
+    kind,
+    currency,
+    amountMinor,
+    heldFrom,
+    heldUntil,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ZakatItemRow &&
+          other.householdId == this.householdId &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.label == this.label &&
+          other.kind == this.kind &&
+          other.currency == this.currency &&
+          other.amountMinor == this.amountMinor &&
+          other.heldFrom == this.heldFrom &&
+          other.heldUntil == this.heldUntil);
+}
+
+class ZakatItemTableCompanion extends UpdateCompanion<ZakatItemRow> {
+  final Value<String> householdId;
+  final Value<String> id;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> label;
+  final Value<ZakatItemKind> kind;
+  final Value<String> currency;
+  final Value<int> amountMinor;
+  final Value<Day> heldFrom;
+  final Value<Day?> heldUntil;
+  final Value<int> rowid;
+  const ZakatItemTableCompanion({
+    this.householdId = const Value.absent(),
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.label = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.currency = const Value.absent(),
+    this.amountMinor = const Value.absent(),
+    this.heldFrom = const Value.absent(),
+    this.heldUntil = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ZakatItemTableCompanion.insert({
+    required String householdId,
+    required String id,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String label,
+    required ZakatItemKind kind,
+    required String currency,
+    required int amountMinor,
+    required Day heldFrom,
+    this.heldUntil = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : householdId = Value(householdId),
+       id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       label = Value(label),
+       kind = Value(kind),
+       currency = Value(currency),
+       amountMinor = Value(amountMinor),
+       heldFrom = Value(heldFrom);
+  static Insertable<ZakatItemRow> custom({
+    Expression<String>? householdId,
+    Expression<String>? id,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? deletedAt,
+    Expression<String>? label,
+    Expression<String>? kind,
+    Expression<String>? currency,
+    Expression<int>? amountMinor,
+    Expression<String>? heldFrom,
+    Expression<String>? heldUntil,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (householdId != null) 'household_id': householdId,
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (label != null) 'label': label,
+      if (kind != null) 'kind': kind,
+      if (currency != null) 'currency': currency,
+      if (amountMinor != null) 'amount_minor': amountMinor,
+      if (heldFrom != null) 'held_from': heldFrom,
+      if (heldUntil != null) 'held_until': heldUntil,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ZakatItemTableCompanion copyWith({
+    Value<String>? householdId,
+    Value<String>? id,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? label,
+    Value<ZakatItemKind>? kind,
+    Value<String>? currency,
+    Value<int>? amountMinor,
+    Value<Day>? heldFrom,
+    Value<Day?>? heldUntil,
+    Value<int>? rowid,
+  }) {
+    return ZakatItemTableCompanion(
+      householdId: householdId ?? this.householdId,
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      label: label ?? this.label,
+      kind: kind ?? this.kind,
+      currency: currency ?? this.currency,
+      amountMinor: amountMinor ?? this.amountMinor,
+      heldFrom: heldFrom ?? this.heldFrom,
+      heldUntil: heldUntil ?? this.heldUntil,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (householdId.present) {
+      map['household_id'] = Variable<String>(householdId.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(
+        $ZakatItemTableTable.$convertercreatedAt.toSql(createdAt.value),
+      );
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(
+        $ZakatItemTableTable.$converterupdatedAt.toSql(updatedAt.value),
+      );
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(
+        $ZakatItemTableTable.$converterdeletedAtn.toSql(deletedAt.value),
+      );
+    }
+    if (label.present) {
+      map['label'] = Variable<String>(label.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(
+        $ZakatItemTableTable.$converterkind.toSql(kind.value),
+      );
+    }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
+    }
+    if (amountMinor.present) {
+      map['amount_minor'] = Variable<int>(amountMinor.value);
+    }
+    if (heldFrom.present) {
+      map['held_from'] = Variable<String>(
+        $ZakatItemTableTable.$converterheldFrom.toSql(heldFrom.value),
+      );
+    }
+    if (heldUntil.present) {
+      map['held_until'] = Variable<String>(
+        $ZakatItemTableTable.$converterheldUntiln.toSql(heldUntil.value),
+      );
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ZakatItemTableCompanion(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('label: $label, ')
+          ..write('kind: $kind, ')
+          ..write('currency: $currency, ')
+          ..write('amountMinor: $amountMinor, ')
+          ..write('heldFrom: $heldFrom, ')
+          ..write('heldUntil: $heldUntil, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ZakatRecordTableTable extends ZakatRecordTable
+    with TableInfo<$ZakatRecordTableTable, ZakatRecordRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ZakatRecordTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _householdIdMeta = const VerificationMeta(
+    'householdId',
+  );
+  @override
+  late final GeneratedColumn<String> householdId = GeneratedColumn<String>(
+    'household_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES household (id)',
+    ),
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    check: () => isIdentifier(id),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> createdAt =
+      GeneratedColumn<int>(
+        'created_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($ZakatRecordTableTable.$convertercreatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> updatedAt =
+      GeneratedColumn<int>(
+        'updated_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($ZakatRecordTableTable.$converterupdatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime?, int> deletedAt =
+      GeneratedColumn<int>(
+        'deleted_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>($ZakatRecordTableTable.$converterdeletedAtn);
+  @override
+  late final GeneratedColumnWithTypeConverter<Day, String> startedOn =
+      GeneratedColumn<String>(
+        'started_on',
+        aliasedName,
+        false,
+        check: () => isDay(startedOn),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<Day>($ZakatRecordTableTable.$converterstartedOn);
+  @override
+  late final GeneratedColumnWithTypeConverter<Day, String> dueOn =
+      GeneratedColumn<String>(
+        'due_on',
+        aliasedName,
+        false,
+        check: () => isDay(dueOn),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<Day>($ZakatRecordTableTable.$converterdueOn);
+  static const VerificationMeta _currencyMeta = const VerificationMeta(
+    'currency',
+  );
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES currency (code)',
+    ),
+  );
+  static const VerificationMeta _thresholdMinorMeta = const VerificationMeta(
+    'thresholdMinor',
+  );
+  @override
+  late final GeneratedColumn<int> thresholdMinor = GeneratedColumn<int>(
+    'threshold_minor',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _totalMinorMeta = const VerificationMeta(
+    'totalMinor',
+  );
+  @override
+  late final GeneratedColumn<int> totalMinor = GeneratedColumn<int>(
+    'total_minor',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dueMinorMeta = const VerificationMeta(
+    'dueMinor',
+  );
+  @override
+  late final GeneratedColumn<int> dueMinor = GeneratedColumn<int>(
+    'due_minor',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _paidTransactionIdMeta = const VerificationMeta(
+    'paidTransactionId',
+  );
+  @override
+  late final GeneratedColumn<String> paidTransactionId =
+      GeneratedColumn<String>(
+        'paid_transaction_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'REFERENCES "transaction" (id)',
+        ),
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    startedOn,
+    dueOn,
+    currency,
+    thresholdMinor,
+    totalMinor,
+    dueMinor,
+    paidTransactionId,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'zakat_record';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ZakatRecordRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('household_id')) {
+      context.handle(
+        _householdIdMeta,
+        householdId.isAcceptableOrUnknown(
+          data['household_id']!,
+          _householdIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_householdIdMeta);
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('currency')) {
+      context.handle(
+        _currencyMeta,
+        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_currencyMeta);
+    }
+    if (data.containsKey('threshold_minor')) {
+      context.handle(
+        _thresholdMinorMeta,
+        thresholdMinor.isAcceptableOrUnknown(
+          data['threshold_minor']!,
+          _thresholdMinorMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_thresholdMinorMeta);
+    }
+    if (data.containsKey('total_minor')) {
+      context.handle(
+        _totalMinorMeta,
+        totalMinor.isAcceptableOrUnknown(data['total_minor']!, _totalMinorMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_totalMinorMeta);
+    }
+    if (data.containsKey('due_minor')) {
+      context.handle(
+        _dueMinorMeta,
+        dueMinor.isAcceptableOrUnknown(data['due_minor']!, _dueMinorMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dueMinorMeta);
+    }
+    if (data.containsKey('paid_transaction_id')) {
+      context.handle(
+        _paidTransactionIdMeta,
+        paidTransactionId.isAcceptableOrUnknown(
+          data['paid_transaction_id']!,
+          _paidTransactionIdMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ZakatRecordRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ZakatRecordRow(
+      householdId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}household_id'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: $ZakatRecordTableTable.$convertercreatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}created_at'],
+        )!,
+      ),
+      updatedAt: $ZakatRecordTableTable.$converterupdatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}updated_at'],
+        )!,
+      ),
+      deletedAt: $ZakatRecordTableTable.$converterdeletedAtn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}deleted_at'],
+        ),
+      ),
+      startedOn: $ZakatRecordTableTable.$converterstartedOn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}started_on'],
+        )!,
+      ),
+      dueOn: $ZakatRecordTableTable.$converterdueOn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}due_on'],
+        )!,
+      ),
+      currency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency'],
+      )!,
+      thresholdMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}threshold_minor'],
+      )!,
+      totalMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}total_minor'],
+      )!,
+      dueMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}due_minor'],
+      )!,
+      paidTransactionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}paid_transaction_id'],
+      ),
+    );
+  }
+
+  @override
+  $ZakatRecordTableTable createAlias(String alias) {
+    return $ZakatRecordTableTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $convertercreatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterupdatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterdeletedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime?, int?> $converterdeletedAtn =
+      NullAwareTypeConverter.wrap($converterdeletedAt);
+  static TypeConverter<Day, String> $converterstartedOn = const DayConverter();
+  static TypeConverter<Day, String> $converterdueOn = const DayConverter();
+  @override
+  bool get isStrict => true;
+}
+
+class ZakatRecordRow extends DataClass implements Insertable<ZakatRecordRow> {
+  final String householdId;
+  final String id;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final Day startedOn;
+  final Day dueOn;
+
+  /// That of the threshold.
+  final String currency;
+  final int thresholdMinor;
+  final int totalMinor;
+  final int dueMinor;
+
+  /// The entry that paid it.
+  final String? paidTransactionId;
+  const ZakatRecordRow({
+    required this.householdId,
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.startedOn,
+    required this.dueOn,
+    required this.currency,
+    required this.thresholdMinor,
+    required this.totalMinor,
+    required this.dueMinor,
+    this.paidTransactionId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['household_id'] = Variable<String>(householdId);
+    map['id'] = Variable<String>(id);
+    {
+      map['created_at'] = Variable<int>(
+        $ZakatRecordTableTable.$convertercreatedAt.toSql(createdAt),
+      );
+    }
+    {
+      map['updated_at'] = Variable<int>(
+        $ZakatRecordTableTable.$converterupdatedAt.toSql(updatedAt),
+      );
+    }
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<int>(
+        $ZakatRecordTableTable.$converterdeletedAtn.toSql(deletedAt),
+      );
+    }
+    {
+      map['started_on'] = Variable<String>(
+        $ZakatRecordTableTable.$converterstartedOn.toSql(startedOn),
+      );
+    }
+    {
+      map['due_on'] = Variable<String>(
+        $ZakatRecordTableTable.$converterdueOn.toSql(dueOn),
+      );
+    }
+    map['currency'] = Variable<String>(currency);
+    map['threshold_minor'] = Variable<int>(thresholdMinor);
+    map['total_minor'] = Variable<int>(totalMinor);
+    map['due_minor'] = Variable<int>(dueMinor);
+    if (!nullToAbsent || paidTransactionId != null) {
+      map['paid_transaction_id'] = Variable<String>(paidTransactionId);
+    }
+    return map;
+  }
+
+  ZakatRecordTableCompanion toCompanion(bool nullToAbsent) {
+    return ZakatRecordTableCompanion(
+      householdId: Value(householdId),
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      startedOn: Value(startedOn),
+      dueOn: Value(dueOn),
+      currency: Value(currency),
+      thresholdMinor: Value(thresholdMinor),
+      totalMinor: Value(totalMinor),
+      dueMinor: Value(dueMinor),
+      paidTransactionId: paidTransactionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(paidTransactionId),
+    );
+  }
+
+  factory ZakatRecordRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ZakatRecordRow(
+      householdId: serializer.fromJson<String>(json['householdId']),
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      startedOn: serializer.fromJson<Day>(json['startedOn']),
+      dueOn: serializer.fromJson<Day>(json['dueOn']),
+      currency: serializer.fromJson<String>(json['currency']),
+      thresholdMinor: serializer.fromJson<int>(json['thresholdMinor']),
+      totalMinor: serializer.fromJson<int>(json['totalMinor']),
+      dueMinor: serializer.fromJson<int>(json['dueMinor']),
+      paidTransactionId: serializer.fromJson<String?>(
+        json['paidTransactionId'],
+      ),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'householdId': serializer.toJson<String>(householdId),
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'startedOn': serializer.toJson<Day>(startedOn),
+      'dueOn': serializer.toJson<Day>(dueOn),
+      'currency': serializer.toJson<String>(currency),
+      'thresholdMinor': serializer.toJson<int>(thresholdMinor),
+      'totalMinor': serializer.toJson<int>(totalMinor),
+      'dueMinor': serializer.toJson<int>(dueMinor),
+      'paidTransactionId': serializer.toJson<String?>(paidTransactionId),
+    };
+  }
+
+  ZakatRecordRow copyWith({
+    String? householdId,
+    String? id,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    Day? startedOn,
+    Day? dueOn,
+    String? currency,
+    int? thresholdMinor,
+    int? totalMinor,
+    int? dueMinor,
+    Value<String?> paidTransactionId = const Value.absent(),
+  }) => ZakatRecordRow(
+    householdId: householdId ?? this.householdId,
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    startedOn: startedOn ?? this.startedOn,
+    dueOn: dueOn ?? this.dueOn,
+    currency: currency ?? this.currency,
+    thresholdMinor: thresholdMinor ?? this.thresholdMinor,
+    totalMinor: totalMinor ?? this.totalMinor,
+    dueMinor: dueMinor ?? this.dueMinor,
+    paidTransactionId: paidTransactionId.present
+        ? paidTransactionId.value
+        : this.paidTransactionId,
+  );
+  ZakatRecordRow copyWithCompanion(ZakatRecordTableCompanion data) {
+    return ZakatRecordRow(
+      householdId: data.householdId.present
+          ? data.householdId.value
+          : this.householdId,
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      startedOn: data.startedOn.present ? data.startedOn.value : this.startedOn,
+      dueOn: data.dueOn.present ? data.dueOn.value : this.dueOn,
+      currency: data.currency.present ? data.currency.value : this.currency,
+      thresholdMinor: data.thresholdMinor.present
+          ? data.thresholdMinor.value
+          : this.thresholdMinor,
+      totalMinor: data.totalMinor.present
+          ? data.totalMinor.value
+          : this.totalMinor,
+      dueMinor: data.dueMinor.present ? data.dueMinor.value : this.dueMinor,
+      paidTransactionId: data.paidTransactionId.present
+          ? data.paidTransactionId.value
+          : this.paidTransactionId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ZakatRecordRow(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('startedOn: $startedOn, ')
+          ..write('dueOn: $dueOn, ')
+          ..write('currency: $currency, ')
+          ..write('thresholdMinor: $thresholdMinor, ')
+          ..write('totalMinor: $totalMinor, ')
+          ..write('dueMinor: $dueMinor, ')
+          ..write('paidTransactionId: $paidTransactionId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    startedOn,
+    dueOn,
+    currency,
+    thresholdMinor,
+    totalMinor,
+    dueMinor,
+    paidTransactionId,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ZakatRecordRow &&
+          other.householdId == this.householdId &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.startedOn == this.startedOn &&
+          other.dueOn == this.dueOn &&
+          other.currency == this.currency &&
+          other.thresholdMinor == this.thresholdMinor &&
+          other.totalMinor == this.totalMinor &&
+          other.dueMinor == this.dueMinor &&
+          other.paidTransactionId == this.paidTransactionId);
+}
+
+class ZakatRecordTableCompanion extends UpdateCompanion<ZakatRecordRow> {
+  final Value<String> householdId;
+  final Value<String> id;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<Day> startedOn;
+  final Value<Day> dueOn;
+  final Value<String> currency;
+  final Value<int> thresholdMinor;
+  final Value<int> totalMinor;
+  final Value<int> dueMinor;
+  final Value<String?> paidTransactionId;
+  final Value<int> rowid;
+  const ZakatRecordTableCompanion({
+    this.householdId = const Value.absent(),
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.startedOn = const Value.absent(),
+    this.dueOn = const Value.absent(),
+    this.currency = const Value.absent(),
+    this.thresholdMinor = const Value.absent(),
+    this.totalMinor = const Value.absent(),
+    this.dueMinor = const Value.absent(),
+    this.paidTransactionId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ZakatRecordTableCompanion.insert({
+    required String householdId,
+    required String id,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    required Day startedOn,
+    required Day dueOn,
+    required String currency,
+    required int thresholdMinor,
+    required int totalMinor,
+    required int dueMinor,
+    this.paidTransactionId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : householdId = Value(householdId),
+       id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       startedOn = Value(startedOn),
+       dueOn = Value(dueOn),
+       currency = Value(currency),
+       thresholdMinor = Value(thresholdMinor),
+       totalMinor = Value(totalMinor),
+       dueMinor = Value(dueMinor);
+  static Insertable<ZakatRecordRow> custom({
+    Expression<String>? householdId,
+    Expression<String>? id,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? deletedAt,
+    Expression<String>? startedOn,
+    Expression<String>? dueOn,
+    Expression<String>? currency,
+    Expression<int>? thresholdMinor,
+    Expression<int>? totalMinor,
+    Expression<int>? dueMinor,
+    Expression<String>? paidTransactionId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (householdId != null) 'household_id': householdId,
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (startedOn != null) 'started_on': startedOn,
+      if (dueOn != null) 'due_on': dueOn,
+      if (currency != null) 'currency': currency,
+      if (thresholdMinor != null) 'threshold_minor': thresholdMinor,
+      if (totalMinor != null) 'total_minor': totalMinor,
+      if (dueMinor != null) 'due_minor': dueMinor,
+      if (paidTransactionId != null) 'paid_transaction_id': paidTransactionId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ZakatRecordTableCompanion copyWith({
+    Value<String>? householdId,
+    Value<String>? id,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<Day>? startedOn,
+    Value<Day>? dueOn,
+    Value<String>? currency,
+    Value<int>? thresholdMinor,
+    Value<int>? totalMinor,
+    Value<int>? dueMinor,
+    Value<String?>? paidTransactionId,
+    Value<int>? rowid,
+  }) {
+    return ZakatRecordTableCompanion(
+      householdId: householdId ?? this.householdId,
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      startedOn: startedOn ?? this.startedOn,
+      dueOn: dueOn ?? this.dueOn,
+      currency: currency ?? this.currency,
+      thresholdMinor: thresholdMinor ?? this.thresholdMinor,
+      totalMinor: totalMinor ?? this.totalMinor,
+      dueMinor: dueMinor ?? this.dueMinor,
+      paidTransactionId: paidTransactionId ?? this.paidTransactionId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (householdId.present) {
+      map['household_id'] = Variable<String>(householdId.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(
+        $ZakatRecordTableTable.$convertercreatedAt.toSql(createdAt.value),
+      );
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(
+        $ZakatRecordTableTable.$converterupdatedAt.toSql(updatedAt.value),
+      );
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(
+        $ZakatRecordTableTable.$converterdeletedAtn.toSql(deletedAt.value),
+      );
+    }
+    if (startedOn.present) {
+      map['started_on'] = Variable<String>(
+        $ZakatRecordTableTable.$converterstartedOn.toSql(startedOn.value),
+      );
+    }
+    if (dueOn.present) {
+      map['due_on'] = Variable<String>(
+        $ZakatRecordTableTable.$converterdueOn.toSql(dueOn.value),
+      );
+    }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
+    }
+    if (thresholdMinor.present) {
+      map['threshold_minor'] = Variable<int>(thresholdMinor.value);
+    }
+    if (totalMinor.present) {
+      map['total_minor'] = Variable<int>(totalMinor.value);
+    }
+    if (dueMinor.present) {
+      map['due_minor'] = Variable<int>(dueMinor.value);
+    }
+    if (paidTransactionId.present) {
+      map['paid_transaction_id'] = Variable<String>(paidTransactionId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ZakatRecordTableCompanion(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('startedOn: $startedOn, ')
+          ..write('dueOn: $dueOn, ')
+          ..write('currency: $currency, ')
+          ..write('thresholdMinor: $thresholdMinor, ')
+          ..write('totalMinor: $totalMinor, ')
+          ..write('dueMinor: $dueMinor, ')
+          ..write('paidTransactionId: $paidTransactionId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$StoreDatabase extends GeneratedDatabase {
   _$StoreDatabase(QueryExecutor e) : super(e);
   late final $CurrencyTableTable currencyTable = $CurrencyTableTable(this);
@@ -27603,6 +29676,12 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
     this,
   );
   late final $RatingTableTable ratingTable = $RatingTableTable(this);
+  late final $ZakatThresholdTableTable zakatThresholdTable =
+      $ZakatThresholdTableTable(this);
+  late final $ZakatItemTableTable zakatItemTable = $ZakatItemTableTable(this);
+  late final $ZakatRecordTableTable zakatRecordTable = $ZakatRecordTableTable(
+    this,
+  );
   late final Index accountOrder = Index(
     'account_order',
     'CREATE INDEX account_order ON account (household_id, archived_at, sort_order)',
@@ -27703,6 +29782,14 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
     'rating_purchase',
     'CREATE UNIQUE INDEX rating_purchase ON rating (target_id) WHERE deleted_at IS NULL AND target_type = \'transaction\'',
   );
+  late final Index zakatThresholdFrom = Index(
+    'zakat_threshold_from',
+    'CREATE UNIQUE INDEX zakat_threshold_from ON zakat_threshold (country, valid_from) WHERE deleted_at IS NULL',
+  );
+  late final Index zakatRecordDue = Index(
+    'zakat_record_due',
+    'CREATE UNIQUE INDEX zakat_record_due ON zakat_record (due_on, currency) WHERE deleted_at IS NULL',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -27743,6 +29830,9 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
     scheduledNotificationTable,
     suggestionTable,
     ratingTable,
+    zakatThresholdTable,
+    zakatItemTable,
+    zakatRecordTable,
     accountOrder,
     payeeAliasPattern,
     transactionAccountDate,
@@ -27768,5 +29858,7 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
     suggestionOpen,
     ratingPeriod,
     ratingPurchase,
+    zakatThresholdFrom,
+    zakatRecordDue,
   ];
 }

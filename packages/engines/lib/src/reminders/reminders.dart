@@ -53,6 +53,9 @@ enum ReminderKind {
 
   /// An amount that varies is to be told (`NTF-010`).
   check,
+
+  /// The lunar year of what is saved is complete (`NTF-012`).
+  lunarYear,
 }
 
 /// How long before it a pocket that runs short is said (rule 3).
@@ -106,7 +109,8 @@ final class QuietHours {
 }
 
 /// What can remind of itself: a bill, a subscription, a transfer or an income
-/// that comes back, or an account whose money has a last day.
+/// that comes back, an account whose money has a last day, or the lunar year of
+/// what is saved.
 final class Reminded {
   const new({
     required this.id,
@@ -122,6 +126,7 @@ final class Reminded {
     this.plannedEndOn,
     this.lastDays = const [],
     this.passed = const [],
+    this.yearEnds = const [],
   });
 
   final String id;
@@ -155,6 +160,9 @@ final class Reminded {
 
   /// Those that have passed, while something is left of what they were of.
   final List<Day> passed;
+
+  /// The days a lunar year is complete, until its trace is kept (`ENG-032`).
+  final List<Day> yearEnds;
 }
 
 /// Whether what a reminder of that [kind] said [about] a date still waits for
@@ -171,6 +179,7 @@ bool isStillOpen(
   .plannedEnd => one.plannedEndOn == about,
   .expires => one.lastDays.contains(about) && about >= today,
   .expired => one.passed.contains(about),
+  .lunarYear => one.yearEnds.contains(about),
   // Of a limit or of a pocket, and of nothing that comes back.
   .pace || .shortfall => false,
 };
@@ -349,5 +358,8 @@ Iterable<_Slot> _of(Reminded one, ReminderRules rules) sync* {
       step: later == null ? '-1' : '$_later$later',
       at: (day: later ?? day.addDays(1), minute: minute),
     );
+  }
+  for (final end in one.yearEnds) {
+    yield* before(.lunarYear, end, {0});
   }
 }

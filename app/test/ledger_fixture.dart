@@ -164,6 +164,85 @@ Future<void> fillUnnamed(Store store) async {
   ], testChange());
 }
 
+/// The same life, with what counts for zakat: a lunar year is complete and
+/// waits, and another one goes on.
+Future<void> fillZakat(Store store) async {
+  await fillLedger(store);
+  final tnd = Currency.of('TND');
+  final since = Day(2025, 6, 27);
+  final id = await store.accounts.save(
+    Account(
+      name: 'Épargne à Tunis',
+      type: AccountType.savings,
+      country: 'TN',
+      opening: Money(45000000, tnd),
+      openingDay: since,
+      isOnBudget: false,
+    ),
+    testChange(on: since),
+  );
+  await store.zakat.count({id}, testChange());
+  await store.zakat.saveThreshold(
+    TypedThreshold(
+      country: 'TN',
+      amount: Money(32000000, tnd),
+      from: since,
+      note: 'Radio nationale',
+    ),
+    testChange(),
+  );
+  await store.rates.keep([
+    DatedRate(
+      day: Day(2026, 12, 1),
+      rate: FxRate(
+        base: Currency.of('EUR'),
+        quote: tnd,
+        value: Decimal.parse('3.4'),
+        day: Day(2026, 12, 1),
+        provider: FxProvider.bct,
+      ),
+    ),
+  ], testChange());
+  await store.zakat.saveItem(
+    ZakatItem(
+      label: 'Or',
+      kind: ZakatItemKind.owned,
+      amount: Money(150000, Currency.of('EUR')),
+      from: Day(2026, 12, 1),
+    ),
+    testChange(),
+  );
+  await store.zakat.saveItem(
+    ZakatItem(
+      label: 'Dette au garage',
+      kind: ZakatItemKind.owed,
+      amount: Money(850000, tnd),
+      from: Day(2026, 12, 10),
+    ),
+    testChange(later: const Duration(minutes: 1)),
+  );
+}
+
+/// The same, once the year that was complete is kept.
+Future<void> fillKeptZakat(Store store) async {
+  await fillZakat(store);
+  final book = await store.zakat.on(testDay);
+  await store.zakat.keep(book.zakat!.waiting.single, testChange());
+}
+
+/// What counts is below the threshold.
+Future<void> fillPoorZakat(Store store) async {
+  await fillZakat(store);
+  await store.zakat.saveThreshold(
+    TypedThreshold(
+      country: 'TN',
+      amount: Money(98000000, Currency.of('TND')),
+      from: Day(2025, 6, 27),
+    ),
+    testChange(later: const Duration(minutes: 2)),
+  );
+}
+
 /// The same life, with the account that someone else has at the same bank.
 Future<void> fillOwned(Store store) async {
   await fillLedger(store);

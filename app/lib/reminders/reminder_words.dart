@@ -63,6 +63,7 @@ final class ReminderWords {
       currencyNameIn(texts.localeName, currency),
     ),
     AboutLastDay(:final of) => of.account.title,
+    AboutLunarYear() => texts.reminderLunar,
     AboutSeries(:final of) =>
       of.facts.name ??
           of.payee ??
@@ -105,6 +106,7 @@ final class ReminderWords {
           ),
           _ => texts.reminderExpires(dayAlone(texts, about)),
         },
+        AboutLunarYear() => texts.reminderLunarBody(dayAlone(texts, about)),
         AboutSeries(:final of) => _ofSeries(kind, about, of),
       };
 
@@ -121,7 +123,8 @@ final class ReminderWords {
       .pace ||
       .shortfall ||
       .expires ||
-      .expired => throw ArgumentError.value(kind),
+      .expired ||
+      .lunarYear => throw ArgumentError.value(kind),
     };
   }
 
@@ -171,14 +174,19 @@ final class ReminderWords {
         .transfer => .missedMove,
         .bill || .subscription => .missed,
       },
-      AboutLimit() || AboutShortfall() || AboutLastDay() => .none,
+      _ => .none,
     },
     .check => switch (subject) {
       AboutSeries(:final of) when of.isIncome => .checkIncome,
       _ => .check,
     },
     .trialEnds => .trial,
-    .lastDay || .pace || .shortfall || .expires || .expired => .none,
+    .lastDay ||
+    .pace ||
+    .shortfall ||
+    .expires ||
+    .expired ||
+    .lunarYear => .none,
     .plannedEnd => .planned,
   };
 }

@@ -114,11 +114,11 @@ Map<String, Map<String, Column>> describedTables(String markdown) {
 /// household) or `viewer`."
 Set<String> _listedValues(String notes) {
   final list = RegExp(
-    r'(?<=^(?:[^`:]*: )?)`[a-z_]+`(?: \([^)]*\))?(?:(?:,| or) `[a-z_]+`(?: \([^)]*\))?)+',
+    r'(?<=^(?:[^`:]*: )?)`\w+`(?: \([^)]*\))?(?:(?:,| or) `\w+`(?: \([^)]*\))?)+',
   ).stringMatch(notes)?.replaceAll(RegExp(r'\([^)]*\)'), '');
   return list == null
       ? {}
-      : {for (final match in RegExp('`([a-z_]+)`').allMatches(list)) match[1]!};
+      : {for (final match in RegExp(r'`(\w+)`').allMatches(list)) match[1]!};
 }
 
 Map<String, Map<String, Column>> exportedTables(String schema) {

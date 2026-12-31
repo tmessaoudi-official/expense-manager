@@ -6,6 +6,7 @@ import 'package:expense_manager/ui/home_screen.dart';
 import 'package:expense_manager/ui/reminders/reminder_tile.dart';
 import 'package:expense_manager/ui/reminders/reminders_screen.dart';
 import 'package:expense_manager/ui/series/series_screen.dart';
+import 'package:expense_manager/ui/zakat/zakat_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Split;
 import 'package:store/store.dart';
@@ -159,6 +160,26 @@ void main() {
       ]);
       await tapAndSettle(tester, find.byType(ReminderTile).first);
       expect(find.byType(AccountScreen), findsOneWidget);
+    });
+
+    testWidgets('says that a lunar year ends, and opens its page', (
+      tester,
+    ) async {
+      await open(tester, bills: (store, _) => lunarYear(store));
+      const ends =
+          'Elle s’achève le samedi 26 décembre. '
+          'Le détail est dans l’application.';
+      expect(linesOf(tester, find.byType(ReminderTile)), [
+        'Une année lunaire est complète',
+        ends,
+      ]);
+      await tapAndSettle(tester, find.byType(ReminderTile));
+      expect(find.byType(ZakatScreen), findsOneWidget);
+      await tapAndSettle(tester, find.byType(BackButton));
+      final line = find.widgetWithText(SwitchListTile, texts.reminderKindLunar);
+      await findAndTap(tester, line);
+      await work(tester);
+      expect(phone.held, isEmpty);
     });
 
     testWidgets('says that there is none', (tester) async {

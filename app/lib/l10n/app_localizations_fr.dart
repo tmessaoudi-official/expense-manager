@@ -5823,4 +5823,308 @@ class AppLocalizationsFr extends AppLocalizations {
   String costWithFeesMore(String amount) {
     return 'Avec les frais, coût : $amount';
   }
+
+  @override
+  String get reminderLunar => 'Une année lunaire est complète';
+
+  @override
+  String reminderLunarBody(String day) {
+    return 'Elle s’achève le $day. Le détail est dans l’application.';
+  }
+
+  @override
+  String get reminderKindLunar => 'Fin de l’année lunaire';
+
+  @override
+  String get reminderKindLunarNote =>
+      'Pour la zakat, une fois choisis les comptes et le seuil. Le rappel ne dit ni son nom ni aucun montant.';
+
+  @override
+  String get zakatTitle => 'Zakat';
+
+  @override
+  String get zakatNote =>
+      'L’application calcule à partir de ce que vous choisissez et saisissez. Elle ne donne aucun avis religieux : les écoles ne comptent pas toutes la même chose.';
+
+  @override
+  String zakatStep(int number) {
+    return 'Étape $number sur 2';
+  }
+
+  @override
+  String get zakatStepAccounts =>
+      'Choisissez les comptes qui comptent pour la zakat.';
+
+  @override
+  String get zakatStepThreshold =>
+      'Saisissez le seuil (nisab) donné par l’autorité que vous suivez. L’application n’en propose aucun.';
+
+  @override
+  String get zakatChooseAccounts => 'Choisir les comptes';
+
+  @override
+  String get zakatTypeThreshold => 'Saisir le seuil';
+
+  @override
+  String zakatStarted(String day) {
+    return 'Année commencée le $day';
+  }
+
+  @override
+  String zakatEnds(String day, String left) {
+    return 'Elle est complète le $day, $left.';
+  }
+
+  @override
+  String zakatLeft(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'dans $days jours',
+      one: 'dans $days jour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get zakatBelow => 'Sous le seuil';
+
+  @override
+  String zakatBelowBy(String amount) {
+    return 'Il manque $amount pour l’atteindre. Une année commence ce jour-là.';
+  }
+
+  @override
+  String zakatFell(String day) {
+    return 'Le $day, le total était sous le seuil, et l’année qui courait s’est arrêtée.';
+  }
+
+  @override
+  String zakatBelowGoesOn(String amount) {
+    return 'Aujourd’hui, il manque $amount pour atteindre le seuil. Vous avez choisi que l’année continue : seuls le premier jour et le dernier comptent.';
+  }
+
+  @override
+  String get zakatUnknown => 'Total inconnu';
+
+  @override
+  String zakatNoRate(String currencies) {
+    return 'Aucun taux connu pour $currencies : ce total n’est pas calculé.';
+  }
+
+  @override
+  String zakatComplete(String day) {
+    return 'Année complète le $day';
+  }
+
+  @override
+  String zakatCompleteFrom(String day) {
+    return 'Elle avait commencé le $day.';
+  }
+
+  @override
+  String zakatDue(String total) {
+    return '2,5 % de $total';
+  }
+
+  @override
+  String zakatDueNoRate(String currencies) {
+    return 'Montant inconnu : aucun taux ce jour-là pour $currencies.';
+  }
+
+  @override
+  String zakatDueUnknown(String accounts) {
+    return 'Montant inconnu : le solde de ce jour-là n’est pas connu pour $accounts.';
+  }
+
+  @override
+  String get zakatDayNotOver =>
+      'La journée n’est pas finie : ce montant peut encore changer. La trace se garde à partir de demain.';
+
+  @override
+  String get zakatKeep => 'Garder une trace';
+
+  @override
+  String get zakatKept => 'Trace gardée. Elle ne changera plus.';
+
+  @override
+  String get zakatSettled => 'Déjà réglée';
+
+  @override
+  String zakatSettledDone(String day) {
+    return 'L’année repart du $day, sans trace de la précédente.';
+  }
+
+  @override
+  String get zakatToday => 'Aujourd’hui, estimé';
+
+  @override
+  String get zakatTotal => 'Total de ce qui compte';
+
+  @override
+  String get zakatIfToday => 'Si c’était aujourd’hui : 2,5 %';
+
+  @override
+  String get zakatThresholdNow => 'Seuil du jour';
+
+  @override
+  String zakatEarlier(String day) {
+    return 'Avant le $day, tous les soldes ne sont pas connus.';
+  }
+
+  @override
+  String zakatDaysUnknown(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other:
+          '$days jours n’ont pas de taux : ils ne commencent ni n’arrêtent une année.',
+      one: '$days jour n’a pas de taux : il ne commence ni n’arrête une année.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String zakatFirstThreshold(String day) {
+    return 'Les jours avant le $day sont comparés au premier seuil saisi.';
+  }
+
+  @override
+  String zakatNoOpening(String accounts) {
+    return 'Solde de départ non donné, compté à partir de zéro : $accounts.';
+  }
+
+  @override
+  String get zakatCounts => 'Ce qui compte';
+
+  @override
+  String get zakatAdd => 'Ajouter hors des comptes';
+
+  @override
+  String get zakatAddNote =>
+      'Or, espèces gardées ailleurs, argent prêté, dette à payer.';
+
+  @override
+  String zakatSince(String day) {
+    return 'Depuis le $day';
+  }
+
+  @override
+  String zakatUntil(String from, String until) {
+    return 'Du $from au $until';
+  }
+
+  @override
+  String get zakatOwed => 'À déduire';
+
+  @override
+  String get zakatOwned => 'S’ajoute au total';
+
+  @override
+  String get zakatSettings => 'Votre choix';
+
+  @override
+  String get zakatCountry => 'Pays du seuil';
+
+  @override
+  String zakatThresholdFrom(String day) {
+    return 'Seuil à partir du $day';
+  }
+
+  @override
+  String get zakatAddThreshold => 'Ajouter un seuil';
+
+  @override
+  String get zakatFirstDay => 'Premier jour';
+
+  @override
+  String get zakatSource => 'Son origine';
+
+  @override
+  String get zakatItem => 'Hors des comptes';
+
+  @override
+  String get zakatNewFrom => 'Ce montant compte à partir du';
+
+  @override
+  String get zakatNewFromNote => 'Les jours d’avant gardent l’ancien montant.';
+
+  @override
+  String get zakatStop => 'Ne compte plus';
+
+  @override
+  String zakatStopped(String name) {
+    return '« $name » comptait jusqu’à hier.';
+  }
+
+  @override
+  String get zakatDeleted => 'Supprimé, pour les jours passés aussi.';
+
+  @override
+  String get zakatRule => 'Sous le seuil en cours d’année';
+
+  @override
+  String get zakatRuleAgain => 'L’année s’arrête';
+
+  @override
+  String get zakatRuleAgainNote =>
+      'Une autre commence quand le total est de retour.';
+
+  @override
+  String get zakatRuleEnds => 'L’année continue';
+
+  @override
+  String get zakatRuleEndsNote =>
+      'Seuls le premier jour et le dernier comptent.';
+
+  @override
+  String get zakatStart => 'Début de l’année';
+
+  @override
+  String get zakatStartFound => 'Trouvé par le calcul';
+
+  @override
+  String zakatStartTyped(String day) {
+    return '$day, indiqué par vous';
+  }
+
+  @override
+  String get zakatStartClear => 'Laisser le calcul le trouver';
+
+  @override
+  String get zakatRecords => 'Traces gardées';
+
+  @override
+  String zakatRecordOf(String day) {
+    return 'Le $day';
+  }
+
+  @override
+  String zakatPaid(String day) {
+    return 'Payée le $day';
+  }
+
+  @override
+  String get zakatNotLinked => 'Aucun paiement relié';
+
+  @override
+  String get zakatLink => 'Relier un paiement';
+
+  @override
+  String get zakatUnlink => 'Ne plus relier ce paiement';
+
+  @override
+  String get zakatLinkPick => 'Quelle opération l’a payée ?';
+
+  @override
+  String zakatLinkNone(String day) {
+    return 'Aucune dépense depuis le $day.';
+  }
+
+  @override
+  String get zakatRecordDelete => 'Supprimer cette trace';
+
+  @override
+  String get zakatRecordDeleted =>
+      'Trace supprimée : l’année est calculée à nouveau.';
 }

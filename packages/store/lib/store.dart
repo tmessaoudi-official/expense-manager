@@ -36,5 +36,6 @@ export 'src/repositories/suggestion_repository.dart';
 export 'src/repositories/tag_repository.dart';
 export 'src/repositories/transfer_repository.dart';
 export 'src/repositories/year_repository.dart';
+export 'src/repositories/zakat_repository.dart';
 export 'src/store.dart' show Store;
 export 'src/whole_json.dart' show readWholeJson;

@@ -110,6 +110,28 @@ Future<String> giftCard(Store store, Day until) => store.accounts.save(
   testChange(),
 );
 
+/// What counts for zakat, above its threshold since the 5th of January: the
+/// lunar year is complete on the 26th of December.
+Future<void> lunarYear(Store store) async {
+  final eur = Currency.of('EUR');
+  final since = Day(2026, 1, 5);
+  final id = await store.accounts.save(
+    Account(
+      name: 'Livret',
+      type: AccountType.savings,
+      country: 'FR',
+      opening: Money(900000, eur),
+      openingDay: since,
+    ),
+    testChange(),
+  );
+  await store.zakat.count({id}, testChange());
+  await store.zakat.saveThreshold(
+    TypedThreshold(country: 'FR', amount: Money(700000, eur), from: since),
+    testChange(),
+  );
+}
+
 /// The user asks for the reminders of the limits.
 Future<void> askForLimits(Store store) => store.reminders.choose((
   rules: const ReminderRules(off: {}),

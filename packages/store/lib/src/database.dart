@@ -12,6 +12,7 @@ import 'package:store/src/tables/rates.dart';
 import 'package:store/src/tables/reference.dart';
 import 'package:store/src/tables/reminders.dart';
 import 'package:store/src/tables/series.dart';
+import 'package:store/src/tables/zakat.dart';
 
 part 'database.g.dart';
 
@@ -52,17 +53,20 @@ part 'database.g.dart';
     ScheduledNotificationTable,
     SuggestionTable,
     RatingTable,
+    ZakatThresholdTable,
+    ZakatItemTable,
+    ZakatRecordTable,
   ],
 )
 class StoreDatabase extends _$StoreDatabase {
   new(super.e);
 
   /// The same number, for whoever needs it before a database is open.
-  static const newestVersion = 20;
+  static const newestVersion = 21;
 
   /// Raised with every change of a table; `tool/check_store.dart` holds that.
   @override
-  int get schemaVersion => 20;
+  int get schemaVersion => 21;
 
   /// What brings version `n` to version `n + 1`, by `n`.
   ///
@@ -638,6 +642,74 @@ CHECK("expiry_unit" IN ('date', 'day', 'month', 'year'))''',
       await customStatement(
         'CREATE UNIQUE INDEX rating_purchase ON rating (target_id) '
         "WHERE deleted_at IS NULL AND target_type = 'transaction'",
+      );
+    },
+    20: (_) async {
+      await customStatement(
+        'CREATE TABLE "zakat_threshold" ("household_id" TEXT NOT NULL '
+        'REFERENCES household (id), "id" TEXT NOT NULL CHECK(LENGTH("id") = '
+        '36 AND "id" = LOWER("id")), "created_at" INTEGER NOT NULL, '
+        '"updated_at" INTEGER NOT NULL, "deleted_at" INTEGER NULL, "country" '
+        'TEXT NOT NULL CHECK("country" IN (\'FR\', \'TN\')), "currency" TEXT '
+        'NOT NULL REFERENCES currency (code), "amount_minor" INTEGER NOT NULL '
+        'CHECK("amount_minor" > 0), "valid_from" TEXT NOT NULL '
+        'CHECK("valid_from" LIKE \'____-__-__\'), "note" TEXT NULL, PRIMARY '
+        'KEY ("id")) STRICT',
+      );
+      await customStatement(
+        'CREATE UNIQUE INDEX zakat_threshold_from ON zakat_threshold '
+        '(country, valid_from) WHERE deleted_at IS NULL',
+      );
+      await customStatement(
+        'CREATE TABLE "zakat_item" ("household_id" TEXT NOT NULL REFERENCES '
+        'household (id), "id" TEXT NOT NULL CHECK(LENGTH("id") = 36 AND "id" '
+        '= LOWER("id")), "created_at" INTEGER NOT NULL, "updated_at" INTEGER '
+        'NOT NULL, "deleted_at" INTEGER NULL, "label" TEXT NOT NULL, "kind" '
+        'TEXT NOT NULL CHECK("kind" IN (\'owned\', \'owed\')), "currency" '
+        'TEXT NOT NULL REFERENCES currency (code), "amount_minor" INTEGER NOT '
+        'NULL CHECK("amount_minor" > 0), "held_from" TEXT NOT NULL '
+        'CHECK("held_from" LIKE \'____-__-__\'), "held_until" TEXT NULL '
+        'CHECK("held_until" LIKE \'____-__-__\'), PRIMARY KEY ("id")) STRICT',
+      );
+      await customStatement(
+        'CREATE TABLE "zakat_record" ("household_id" TEXT NOT NULL REFERENCES '
+        'household (id), "id" TEXT NOT NULL CHECK(LENGTH("id") = 36 AND "id" '
+        '= LOWER("id")), "created_at" INTEGER NOT NULL, "updated_at" INTEGER '
+        'NOT NULL, "deleted_at" INTEGER NULL, "started_on" TEXT NOT NULL '
+        'CHECK("started_on" LIKE \'____-__-__\'), "due_on" TEXT NOT NULL '
+        'CHECK("due_on" LIKE \'____-__-__\'), "currency" TEXT NOT NULL '
+        'REFERENCES currency (code), "threshold_minor" INTEGER NOT NULL, '
+        '"total_minor" INTEGER NOT NULL, "due_minor" INTEGER NOT NULL, '
+        '"paid_transaction_id" TEXT NULL REFERENCES "transaction" (id), '
+        'PRIMARY KEY ("id")) STRICT',
+      );
+      await customStatement(
+        'CREATE UNIQUE INDEX zakat_record_due ON zakat_record (due_on, '
+        'currency) WHERE deleted_at IS NULL',
+      );
+      // A reminder can be of the lunar year too: the table is made again.
+      await customStatement(
+        'CREATE TABLE "scheduled_notification_of_21" ("id" TEXT NOT NULL '
+        'CHECK(LENGTH("id") = 36 AND "id" = LOWER("id")), "platform_id" '
+        'INTEGER NOT NULL UNIQUE, "notification_kind" TEXT NOT NULL, '
+        '"target_type" TEXT NOT NULL CHECK("target_type" IN (\'series\', '
+        "'budget_line', 'pocket', 'account', 'zakat')), \"target_id\" TEXT "
+        'NOT NULL, "about_on" TEXT NOT NULL CHECK("about_on" LIKE '
+        '\'____-__-__\'), "step" TEXT NOT NULL, "fire_at" INTEGER NOT NULL, '
+        '"state" TEXT NOT NULL CHECK("state" IN (\'scheduled\', '
+        "'delivered', 'opened', 'missed')), \"checked_at\" INTEGER NULL, "
+        '"acknowledged_at" INTEGER NULL, PRIMARY KEY ("id"), UNIQUE '
+        '("notification_kind", "target_type", "target_id", "about_on", '
+        '"step")) STRICT',
+      );
+      await customStatement(
+        'INSERT INTO "scheduled_notification_of_21" '
+        'SELECT * FROM "scheduled_notification" ORDER BY rowid',
+      );
+      await customStatement('DROP TABLE "scheduled_notification"');
+      await customStatement(
+        'ALTER TABLE "scheduled_notification_of_21" '
+        'RENAME TO "scheduled_notification"',
       );
     },
   };

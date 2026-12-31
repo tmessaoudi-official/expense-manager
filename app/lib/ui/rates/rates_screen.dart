@@ -156,10 +156,13 @@ class _RateTile extends StatelessWidget {
 /// A rate typed by the user. It fills a gap and nothing else (`ENG-013` rule
 /// 6), and the form says so.
 class RateForm extends ConsumerStatefulWidget {
-  const new({this.base, this.quote, super.key});
+  const new({this.base, this.quote, this.day, super.key});
 
   final Currency? base;
   final Currency? quote;
+
+  /// The day it is needed for, when there is one.
+  final Day? day;
 
   @override
   ConsumerState<RateForm> createState() => _RateFormState();
@@ -167,7 +170,7 @@ class RateForm extends ConsumerStatefulWidget {
 
 class _RateFormState extends ConsumerState<RateForm> with SavingForm {
   late ({Currency base, Currency quote}) _pair;
-  Day? _day;
+  late Day? _day = widget.day;
   final _text = TextEditingController();
 
   @override

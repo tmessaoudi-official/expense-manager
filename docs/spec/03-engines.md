@@ -488,7 +488,7 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      When the user asked for it (`BUD-003`), a limit whose pace is "runs out": at the first reminder time after it is seen,
      once per limit and period, and not at all when the pace is right again, or the limit is passed, before that time.
      The last day of use of an amount (`ENG-034`), 30 days and 7 days before, while something is left of it; and the day after
-     it, or the day its question was put off to.
+     it, or the day its question was put off to. The day a lunar year is complete (`ENG-032`), until it is kept.
   4. Reminders fire at the user's reminder time (default 09:00 local). Quiet hours are 22:00 to 08:00 unless
      changed. A reminder falling inside them moves to their end. When that time is moved to an hour that is gone, what
      was still to come today comes at once, or at the end of the quiet hours. A warning that they bring to the next
@@ -1458,14 +1458,19 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
   4. The year starts on the first known day the total is at or above the threshold, and ends on the same Hijri day a year
      later (`ENG-031` rule 3). That day is the due day, and the first of the next year.
   5. Rule "start again", the first choice: a known day below the threshold before the due day ends the year. Another starts
-     when the total is back. Rule "start and end": the days between do not count; below the threshold on the due day,
-     nothing is due, and another year starts when the total is back.
+     when the total is back. Rule "start and end": the days between do not count. Under both, below the threshold on the
+     due day itself nothing is due, the year is over, and another starts when the total is back. A due day that is not known
+     still ends its year and starts the next one: only its sum waits for the rate.
   6. Due = 2.5 % of the total of the due day, half to even, in the currency of the threshold. Before that day the page shows
      what it would be on the total of today, called "if it were today".
-  7. A start typed by the user replaces the one that was found, from that day on. Rules 4 to 6 go on from there.
+  7. A start typed by the user replaces the one that was found, from that day on. Rules 4 to 6 go on from there, and no
+     year before that day is told any more. It may be older than the balances: the days before they are known break nothing.
   8. Everything is worked out from the ledger each time: an entry added later with an older date can move the start. The
-     page says from which day the balances are known: before the opening of the oldest chosen account, nothing is.
-  9. A kept record is never worked out again. The next year starts on its due day.
+     page says from which day the balance of every chosen account is known. A day before that can start a year, when the
+     others are enough by themselves and none of the missing ones is a debt; it breaks none, and a year that ends on it has no
+     sum: the page names the accounts. An archived account counts until the day before it was archived.
+  9. A kept record is never worked out again. The next year starts on its due day. A year can be kept once its due day is
+     over: until then its total can still change.
 - **Test vectors:**
   1. Threshold 30 000,000 TND. Total 32 000,000 from 2025-06-27 (1 Muharram 1447) → due on 2026-06-17 (1 Muharram 1448),
      800,000 TND.

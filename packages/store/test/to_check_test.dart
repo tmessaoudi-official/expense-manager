@@ -536,7 +536,10 @@ void main() {
       version: 17,
       tables: {
         for (final MapEntry(:key, :value) in rows!.tables.entries)
-          if (key != 'kept_amount' && key != 'rating') key: value,
+          if (key != 'kept_amount' &&
+              key != 'rating' &&
+              !key.startsWith('zakat_'))
+            key: value,
         'account': without('account', [
           'expiry_unit',
           'expiry_count',

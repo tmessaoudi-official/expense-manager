@@ -34,3 +34,6 @@ scheduled_notification
 suggestion
 kept_amount
 rating
+zakat_threshold
+zakat_item
+zakat_record

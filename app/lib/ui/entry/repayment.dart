@@ -356,10 +356,12 @@ String _nameOf(BuildContext context, WidgetRef ref, Payment entry) {
   return category?.nameIn(context.language) ?? texts.noCategory;
 }
 
-/// The identifier of what came in, or null.
+/// The identifier of what came in, or null. With a [title] of its own it asks
+/// for another kind of entry.
 Future<String?> pickRepayment(
   BuildContext context, {
   required List<Payment> among,
+  String? title,
 }) => showSheet(
   context,
   Builder(
@@ -372,7 +374,9 @@ Future<String?> pickRepayment(
             padding: const EdgeInsetsDirectional.only(start: 16, end: 8),
             child: Row(
               children: [
-                Expanded(child: FormTitle(context.texts.repaymentPick)),
+                Expanded(
+                  child: FormTitle(title ?? context.texts.repaymentPick),
+                ),
                 const AmountsEye(),
               ],
             ),

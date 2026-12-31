@@ -394,6 +394,51 @@ void main() {
     expect(await missed().first, isEmpty);
   });
 
+  test('the end of the lunar year is told on its day, until kept', () async {
+    // 1 Ramadan 1447 is 2026-02-18; the user knows since when they count.
+    final start = Day(2025, 3, 25);
+    final end = const HijriCalendar().yearAfter(start);
+    expect(end, Day(2026, 3, 14));
+    final savings = await store.accounts.save(
+      Account(
+        name: 'Livret',
+        type: AccountType.savings,
+        country: 'FR',
+        opening: Money(1000000, Currency.of('EUR')),
+        openingDay: start,
+      ),
+      change(),
+    );
+    await store.zakat.count({savings}, change());
+    expect(await settle(), isEmpty);
+    await store.zakat.saveThreshold(
+      TypedThreshold(
+        country: 'FR',
+        amount: Money(700000, Currency.of('EUR')),
+        from: start,
+      ),
+      change(),
+    );
+    final [one] = await settle();
+    expect((sayLine(one), one.about), ('lunarYear 14 9h', end));
+    expect(one.of, isA<AboutLunarYear>());
+    expect(
+      (await reminders.open(one.id, now: now))?.kind,
+      ReminderKind.lunarYear,
+    );
+    // Not seen, it may have been missed, until the year is kept.
+    await db.delete(db.scheduledNotificationTable).go();
+    await settle();
+    goTo(15, 12);
+    await settle();
+    Stream<List<MissedReminder>> missed() =>
+        reminders.watchMissed(Day(2026, 3, 15));
+    expect((await missed().first).single.kind, ReminderKind.lunarYear);
+    final zakat = (await store.zakat.on(Day(2026, 3, 15))).zakat!;
+    await store.zakat.keep(zakat.waiting.single, change());
+    expect(await missed().first, isEmpty);
+  });
+
   test('money that has passed is asked about until it is answered', () async {
     final shop = await store.accounts.save(
       Account(
