@@ -33,3 +33,4 @@ snooze
 scheduled_notification
 suggestion
 kept_amount
+rating

@@ -5432,4 +5432,134 @@ class AppLocalizationsEn extends AppLocalizations {
   String expiryRange(int most) {
     return 'Between 1 and $most';
   }
+
+  @override
+  String get reviewTitle => 'Your week';
+
+  @override
+  String reviewWaits(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count questions about your purchases and subscriptions',
+      one: '1 question about your purchases or subscriptions',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get reviewOpen => 'Answer';
+
+  @override
+  String get reviewNone => 'No question this week.';
+
+  @override
+  String get reviewPurchases => 'Was it worth it?';
+
+  @override
+  String reviewPurchasesOf(String from, String to) {
+    return 'Your largest purchases, from $from to $to';
+  }
+
+  @override
+  String get reviewUses => 'Do you use it?';
+
+  @override
+  String reviewUsesOf(String month) {
+    return 'Your subscriptions in $month';
+  }
+
+  @override
+  String get reviewHelp =>
+      'Your answers stay in the app. You can pass any question: it changes nothing.';
+
+  @override
+  String get reviewPass => 'Pass';
+
+  @override
+  String get reviewStop => 'Do not ask again';
+
+  @override
+  String get reviewNotAsked =>
+      'The app will not ask about this subscription again';
+
+  @override
+  String reviewAMonth(String amount) {
+    return '$amount a month';
+  }
+
+  @override
+  String reviewEach(int count, String amount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count times: $amount each time',
+      one: 'Once: $amount',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get worthIt => 'Yes';
+
+  @override
+  String get worthRegret => 'I regret it';
+
+  @override
+  String get useOften => 'Often';
+
+  @override
+  String get useSometimes => 'Sometimes';
+
+  @override
+  String get useNever => 'Never';
+
+  @override
+  String get useCount => 'A number of times';
+
+  @override
+  String get useCountTitle => 'How many times?';
+
+  @override
+  String get useCountField => 'Number';
+
+  @override
+  String get insightsReview => 'Your week';
+
+  @override
+  String get insightsReviewHelp =>
+      'Each week, your largest purchases; each month, how much you use your subscriptions. Never a notification';
+
+  @override
+  String get insightsUnused => 'Subscriptions you do not use';
+
+  @override
+  String get seriesAskUse => 'Ask whether you use it';
+
+  @override
+  String get seriesAskUseHelp => 'Once a month, in “Your week”.';
+
+  @override
+  String suggestUnused(String first, String last, String price) {
+    return 'You answered that you did not use it in $first or $last. Price: $price.';
+  }
+
+  @override
+  String get suggestWhyUnused =>
+      'The app proposes it when you answer “Never”, or zero, two months in a row.';
+
+  @override
+  String useTimes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count times',
+      one: 'Once',
+      zero: 'Not once',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get worthOkay => 'Okay';
 }

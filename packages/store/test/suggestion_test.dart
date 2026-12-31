@@ -88,6 +88,7 @@ Future<String> _subscribe(Day first, {int price = 1349}) async =>
         leadDays: 3,
         isCountedOn: true,
         isEstimateCounted: true,
+        isUseAsked: true,
       ),
       (
         first: first,

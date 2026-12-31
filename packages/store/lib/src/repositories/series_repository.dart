@@ -39,6 +39,9 @@ typedef SeriesFacts = ({
   /// Whether the balance counts the usual amount until the real one is told,
   /// when it varies.
   bool isEstimateCounted,
+
+  /// Whether it is asked how much a subscription is used (`WTH-002`).
+  bool isUseAsked,
 });
 
 /// Until when a trial lasts, and what it costs.
@@ -516,6 +519,7 @@ final class SeriesRepository {
         leadDays: row.reminderLeadDays,
         isCountedOn: row.isIncomeGuaranteed,
         isEstimateCounted: row.isEstimateCounted,
+        isUseAsked: row.isUseAsked,
       ),
       series: series,
       dates: dates,
@@ -919,6 +923,10 @@ final class SeriesRepository {
   Future<SeriesUndo> planEnd(String id, Day? day, Change change) =>
       _facts(id, SeriesTableCompanion(plannedEndOn: Value(day)), change);
 
+  /// Whether it is asked, once a month, how much it is used (`WTH-002`).
+  Future<SeriesUndo> askUse(String id, Change change, {required bool isOn}) =>
+      _facts(id, SeriesTableCompanion(isUseAsked: Value(isOn)), change);
+
   /// It is gone, with all that was said of it. The payments stay.
   Future<SeriesUndo> delete(String id, Change change) =>
       _facts(id, SeriesTableCompanion(deletedAt: Value(change.at)), change);
@@ -1061,6 +1069,7 @@ final class SeriesRepository {
       reminderLeadDays: Value(facts.leadDays),
       isIncomeGuaranteed: Value(facts.isCountedOn),
       isEstimateCounted: Value(facts.isEstimateCounted),
+      isUseAsked: Value(facts.isUseAsked),
       updatedAt: Value(change.at),
     );
   }

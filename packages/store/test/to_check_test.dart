@@ -53,6 +53,7 @@ void main() {
     leadDays: 3,
     isCountedOn: isCountedOn,
     isEstimateCounted: isEstimateCounted,
+    isUseAsked: true,
   );
 
   Agreed agreed(
@@ -535,13 +536,17 @@ void main() {
       version: 17,
       tables: {
         for (final MapEntry(:key, :value) in rows!.tables.entries)
-          if (key != 'kept_amount') key: value,
+          if (key != 'kept_amount' && key != 'rating') key: value,
         'account': without('account', [
           'expiry_unit',
           'expiry_count',
           'expiry_on',
         ]),
-        'series': without('series', ['is_estimate_counted', 'asked_from']),
+        'series': without('series', [
+          'is_estimate_counted',
+          'asked_from',
+          'is_use_asked',
+        ]),
         'series_terms': without('series_terms', ['careful_minor']),
       },
     );

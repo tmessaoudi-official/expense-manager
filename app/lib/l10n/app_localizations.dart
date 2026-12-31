@@ -8416,6 +8416,192 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Entre 1 et {most}'**
   String expiryRange(int most);
+
+  /// The page that asks about last week's purchases and the use of subscriptions.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre semaine'**
+  String get reviewTitle;
+
+  /// How many questions have no answer.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{1 question sur vos achats ou vos abonnements} other{{count} questions sur vos achats et vos abonnements}}'**
+  String reviewWaits(int count);
+
+  /// Opens the page of the questions.
+  ///
+  /// In fr, this message translates to:
+  /// **'Répondre'**
+  String get reviewOpen;
+
+  /// Shown when there is nothing to ask about.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune question cette semaine.'**
+  String get reviewNone;
+
+  /// Above the purchases that are asked about.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ça valait le coup ?'**
+  String get reviewPurchases;
+
+  /// The days of the purchases that are asked about.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos plus gros achats, du {from} au {to}'**
+  String reviewPurchasesOf(String from, String to);
+
+  /// Above the subscriptions whose use is asked about.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous vous en servez ?'**
+  String get reviewUses;
+
+  /// The month whose use is asked about.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos abonnements en {month}'**
+  String reviewUsesOf(String month);
+
+  /// Under the questions.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos réponses restent dans l’application. Vous pouvez passer une question : cela ne change rien.'**
+  String get reviewHelp;
+
+  /// Gives no answer to a question.
+  ///
+  /// In fr, this message translates to:
+  /// **'Passer'**
+  String get reviewPass;
+
+  /// Stops the question about the use of one subscription.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ne plus demander'**
+  String get reviewStop;
+
+  /// Said once the question is stopped for one subscription.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’application ne demandera plus pour cet abonnement'**
+  String get reviewNotAsked;
+
+  /// What a subscription comes to in a month.
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} par mois'**
+  String reviewAMonth(String amount);
+
+  /// What one use of a subscription cost.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{1 fois : {amount}} other{{count} fois : {amount} à chaque fois}}'**
+  String reviewEach(int count, String amount);
+
+  /// A purchase was worth it.
+  ///
+  /// In fr, this message translates to:
+  /// **'Oui'**
+  String get worthIt;
+
+  /// A purchase is regretted.
+  ///
+  /// In fr, this message translates to:
+  /// **'Je regrette'**
+  String get worthRegret;
+
+  /// A subscription is used often.
+  ///
+  /// In fr, this message translates to:
+  /// **'Souvent'**
+  String get useOften;
+
+  /// A subscription is used sometimes.
+  ///
+  /// In fr, this message translates to:
+  /// **'Parfois'**
+  String get useSometimes;
+
+  /// A subscription is never used.
+  ///
+  /// In fr, this message translates to:
+  /// **'Jamais'**
+  String get useNever;
+
+  /// Opens the field for how many times a subscription was used.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un nombre de fois'**
+  String get useCount;
+
+  /// Title of the sheet where the number of uses is typed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Combien de fois ?'**
+  String get useCountTitle;
+
+  /// The field where the number of uses is typed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nombre'**
+  String get useCountField;
+
+  /// The switch of the weekly review.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre semaine'**
+  String get insightsReview;
+
+  /// What the switch of the weekly review does.
+  ///
+  /// In fr, this message translates to:
+  /// **'Chaque semaine, vos plus gros achats ; chaque mois, l’usage de vos abonnements. Jamais de notification'**
+  String get insightsReviewHelp;
+
+  /// Not used.
+  ///
+  /// In fr, this message translates to:
+  /// **'Abonnements non utilisés'**
+  String get insightsUnused;
+
+  /// A switch in the form of a subscription.
+  ///
+  /// In fr, this message translates to:
+  /// **'Demander si vous l’utilisez'**
+  String get seriesAskUse;
+
+  /// What the switch does.
+  ///
+  /// In fr, this message translates to:
+  /// **'Une fois par mois, dans « Votre semaine ».'**
+  String get seriesAskUseHelp;
+
+  /// A subscription that was not used for two months.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous avez répondu ne pas l’avoir utilisé en {first} ni en {last}. Prix : {price}.'**
+  String suggestUnused(String first, String last, String price);
+
+  /// Why an unused subscription is proposed.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’application le propose quand vous répondez « Jamais », ou zéro, deux mois de suite.'**
+  String get suggestWhyUnused;
+
+  /// How many times a subscription was used.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{Aucune fois} =1{1 fois} other{{count} fois}}'**
+  String useTimes(int count);
+
+  /// A purchase was okay.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ça va'**
+  String get worthOkay;
 }
 
 class _AppLocalizationsDelegate

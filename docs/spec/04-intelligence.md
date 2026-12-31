@@ -372,14 +372,14 @@ exists, and a statement of how it is proved afterwards.
 ### SUG-002 — Last day to cancel is near
 - **Phase:** MVP-1
 - **Basis:** charge currency
-- **Data:** `Series.notice_period_days`, `Series.commitment_ends_on`, `Rating.use_level`, `Rating.value`
+- **Data:** `Series.notice_period_days`, `Series.commitment_ends_on`, `Rating.use_level`, `Rating.use_count`
 - **Trigger:** A subscription's cancel-by date is within 14 days, and the user said they plan to cancel it, or
-  rated its use "never" or its value "regret" in the last period.
+  that they never used it in the last month they answered for (`ENG-036`).
 - **Text:** "{series}: {cancel_by_date} is the last day to cancel before it renews for {price}."
 - **Action:** "I cancelled it" (`end_series`), or "Remind me on {cancel_by_date}" (`plan_cancel`).
 - **Impact:** The renewal price, labelled as an estimate.
 - **Proof:** `series_ended`.
-- **Min data:** A notice period or commitment end, and the user's own low rating or stated plan.
+- **Min data:** A notice period or commitment end, and the user's own answer or stated plan.
 - **Cold start:** Absent.
 - **Drill-down:** The series, its ratings and its last charges.
 - **Guardrails:** GRD-001, GRD-002, GRD-004, GRD-007, GRD-008, GRD-012
@@ -402,7 +402,8 @@ exists, and a statement of how it is proved afterwards.
 - **Phase:** MVP-1
 - **Basis:** charge currency
 - **Data:** `Rating.use_level`, `Series`
-- **Trigger:** The user answered "never" to the usage check two months in a row for the same subscription.
+- **Trigger:** The user answered "never", or no use at all, to the usage check two months in a row for the same
+  subscription (`ENG-036` rule 7), and did not say that they plan to cancel it. Not while `SUG-002` is said of it.
 - **Text:** "You said you did not use {series} in {month_one} or {month_two}. It costs {price} a {period}."
 - **Action:** "I plan to cancel" (`plan_cancel`), or "I cancelled it" (`end_series`).
 - **Impact:** The price for a year, labelled as an estimate.

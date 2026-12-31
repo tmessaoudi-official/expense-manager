@@ -750,6 +750,7 @@ Future<void> fillSeries(Store store) async {
       leadDays: 3,
       isCountedOn: true,
       isEstimateCounted: true,
+      isUseAsked: true,
     ),
     (
       first: first,
@@ -939,6 +940,7 @@ Future<void> fillAhead(Store store, {int bank = 190000}) async {
         leadDays: 3,
         isCountedOn: isCountedOn,
         isEstimateCounted: true,
+        isUseAsked: true,
       ),
       (
         first: day,
@@ -1074,6 +1076,7 @@ Future<void> fillYear(Store store, {bool isLimited = true}) async {
         leadDays: 3,
         isCountedOn: isCountedOn,
         isEstimateCounted: true,
+        isUseAsked: true,
       ),
       (
         first: day,
@@ -1147,6 +1150,7 @@ Future<void> fillShort(Store store) async {
         leadDays: 3,
         isCountedOn: true,
         isEstimateCounted: true,
+        isUseAsked: true,
       ),
       (
         first: day,
@@ -1178,11 +1182,12 @@ Future<String> comesBack(
   int? noticeDays,
   Day? plannedEndOn,
   Trial? trial,
+  String? categoryId,
 }) async => (await store.series.create(
   (
     kind: kind,
     name: null,
-    categoryId: null,
+    categoryId: categoryId,
     isAutopay: true,
     noticeDays: noticeDays,
     commitmentEndsOn: null,
@@ -1191,6 +1196,7 @@ Future<String> comesBack(
     leadDays: 3,
     isCountedOn: true,
     isEstimateCounted: true,
+    isUseAsked: true,
   ),
   (
     first: first,
@@ -1206,6 +1212,85 @@ Future<String> comesBack(
   ),
   testChange(),
 )).id;
+
+/// A week of purchases to look back on, and two subscriptions whose use of
+/// November is asked about. The films were not used in October.
+Future<void> fillReview(Store store) async {
+  await fillAhead(store);
+  final eur = Currency.of('EUR');
+  final current = (await store.accounts.watch().first).single.id!;
+  final [fun, health] = [
+    for (final (name, nature) in [
+      ('Loisirs', CategoryNature.discretionary),
+      ('Santé', CategoryNature.essential),
+    ])
+      await store.categories.save(
+        Category(
+          name: name,
+          kind: CategoryKind.expense,
+          nature: nature,
+          colour: '#AA5500',
+          icon: 'ticket',
+        ),
+        testChange(),
+        language: 'fr',
+      ),
+  ];
+  await store.entries.save([
+    for (final (day, payee, minor, category) in [
+      (Day(2026, 12, 15), 'Billets du concert', 8400, fun),
+      (Day(2026, 12, 17), 'Pharmacie du Port', 3500, health),
+      (Day(2026, 12, 18), 'Librairie Kléber', 4250, fun),
+      (Day(2026, 12, 18), 'Café du Théâtre', 640, fun),
+      (Day(2026, 12, 19), 'Casque audio', 12900, fun),
+      for (final month in [10, 11, 12]) ...[
+        (Day(2026, month, 5), 'Films en ligne', 1349, fun),
+        (Day(2026, month, 16), 'Salle Vauban', 2990, fun),
+      ],
+    ])
+      Payment(
+        accountId: current,
+        day: day,
+        amount: Money(-minor, eur),
+        splits: [Split(amount: Money(-minor, eur), categoryId: category)],
+        payee: payee,
+      ),
+  ], testChange());
+  final films = await comesBack(
+    store,
+    accountId: current,
+    payee: 'Films en ligne',
+    price: Money(1349, eur),
+    first: Day(2026, 10, 5),
+    categoryId: fun,
+  );
+  await comesBack(
+    store,
+    accountId: current,
+    payee: 'Salle Vauban',
+    price: Money(2990, eur),
+    first: Day(2026, 10, 16),
+    categoryId: fun,
+  );
+  await store.ratings.tellUse(
+    films,
+    const Month(2026, 10),
+    const Use.level(UseLevel.never),
+    testChange(),
+  );
+}
+
+/// The same, once the films were not used in November either.
+Future<void> fillUnused(Store store) async {
+  await fillReview(store);
+  final series = await store.series.watch(testDay).first;
+  await store.ratings.tellUse(
+    series.firstWhere((one) => one.payee == 'Films en ligne').id,
+    const Month(2026, 11),
+    const Use.level(UseLevel.never),
+    testChange(),
+  );
+}
 
 /// Weeks that are known, too little money in January, and one of each thing
 /// that can be proposed: a trial that ends, a subscription to leave, savings to
@@ -1601,6 +1686,7 @@ Future<void> fillToCheck(
         leadDays: 3,
         isCountedOn: true,
         isEstimateCounted: isCounted,
+        isUseAsked: true,
       ),
       (
         first: Day(2026, 12, day),
@@ -1663,6 +1749,7 @@ Future<void> fillUsual(Store store) async {
       leadDays: 3,
       isCountedOn: true,
       isEstimateCounted: true,
+      isUseAsked: true,
     ),
     (
       first: Day(2026, 9, 21),

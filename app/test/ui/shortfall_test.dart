@@ -114,6 +114,7 @@ void main() {
             leadDays: 3,
             isCountedOn: true,
             isEstimateCounted: true,
+            isUseAsked: true,
           ),
           (
             first: testDay,
@@ -226,6 +227,7 @@ void main() {
               leadDays: 3,
               isCountedOn: true,
               isEstimateCounted: true,
+              isUseAsked: true,
             ),
             (
               first: testDay,

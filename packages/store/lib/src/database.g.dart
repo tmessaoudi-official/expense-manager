@@ -17673,6 +17673,21 @@ class $SeriesTableTable extends SeriesTable
     ),
     defaultValue: const Constant(true),
   );
+  static const VerificationMeta _isUseAskedMeta = const VerificationMeta(
+    'isUseAsked',
+  );
+  @override
+  late final GeneratedColumn<bool> isUseAsked = GeneratedColumn<bool>(
+    'is_use_asked',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_use_asked" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
   @override
   late final GeneratedColumnWithTypeConverter<Day?, String> askedFrom =
       GeneratedColumn<String>(
@@ -17702,6 +17717,7 @@ class $SeriesTableTable extends SeriesTable
     reminderLeadDays,
     isIncomeGuaranteed,
     isEstimateCounted,
+    isUseAsked,
     askedFrom,
   ];
   @override
@@ -17797,6 +17813,15 @@ class $SeriesTableTable extends SeriesTable
         ),
       );
     }
+    if (data.containsKey('is_use_asked')) {
+      context.handle(
+        _isUseAskedMeta,
+        isUseAsked.isAcceptableOrUnknown(
+          data['is_use_asked']!,
+          _isUseAskedMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -17888,6 +17913,10 @@ class $SeriesTableTable extends SeriesTable
         DriftSqlType.bool,
         data['${effectivePrefix}is_estimate_counted'],
       )!,
+      isUseAsked: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_use_asked'],
+      )!,
       askedFrom: $SeriesTableTable.$converteraskedFromn.fromSql(
         attachedDatabase.typeMapping.read(
           DriftSqlType.string,
@@ -17961,6 +17990,10 @@ class SeriesRow extends DataClass implements Insertable<SeriesRow> {
   /// user tells the real one (`ENG-035`).
   final bool isEstimateCounted;
 
+  /// Whether the app asks once a month how much a subscription is used
+  /// (`WTH-002`).
+  final bool isUseAsked;
+
   /// No amount is asked for before this day. Null when it is not known: then
   /// none is.
   final Day? askedFrom;
@@ -17982,6 +18015,7 @@ class SeriesRow extends DataClass implements Insertable<SeriesRow> {
     required this.reminderLeadDays,
     required this.isIncomeGuaranteed,
     required this.isEstimateCounted,
+    required this.isUseAsked,
     this.askedFrom,
   });
   @override
@@ -18038,6 +18072,7 @@ class SeriesRow extends DataClass implements Insertable<SeriesRow> {
     map['reminder_lead_days'] = Variable<int>(reminderLeadDays);
     map['is_income_guaranteed'] = Variable<bool>(isIncomeGuaranteed);
     map['is_estimate_counted'] = Variable<bool>(isEstimateCounted);
+    map['is_use_asked'] = Variable<bool>(isUseAsked);
     if (!nullToAbsent || askedFrom != null) {
       map['asked_from'] = Variable<String>(
         $SeriesTableTable.$converteraskedFromn.toSql(askedFrom),
@@ -18077,6 +18112,7 @@ class SeriesRow extends DataClass implements Insertable<SeriesRow> {
       reminderLeadDays: Value(reminderLeadDays),
       isIncomeGuaranteed: Value(isIncomeGuaranteed),
       isEstimateCounted: Value(isEstimateCounted),
+      isUseAsked: Value(isUseAsked),
       askedFrom: askedFrom == null && nullToAbsent
           ? const Value.absent()
           : Value(askedFrom),
@@ -18106,6 +18142,7 @@ class SeriesRow extends DataClass implements Insertable<SeriesRow> {
       reminderLeadDays: serializer.fromJson<int>(json['reminderLeadDays']),
       isIncomeGuaranteed: serializer.fromJson<bool>(json['isIncomeGuaranteed']),
       isEstimateCounted: serializer.fromJson<bool>(json['isEstimateCounted']),
+      isUseAsked: serializer.fromJson<bool>(json['isUseAsked']),
       askedFrom: serializer.fromJson<Day?>(json['askedFrom']),
     );
   }
@@ -18130,6 +18167,7 @@ class SeriesRow extends DataClass implements Insertable<SeriesRow> {
       'reminderLeadDays': serializer.toJson<int>(reminderLeadDays),
       'isIncomeGuaranteed': serializer.toJson<bool>(isIncomeGuaranteed),
       'isEstimateCounted': serializer.toJson<bool>(isEstimateCounted),
+      'isUseAsked': serializer.toJson<bool>(isUseAsked),
       'askedFrom': serializer.toJson<Day?>(askedFrom),
     };
   }
@@ -18152,6 +18190,7 @@ class SeriesRow extends DataClass implements Insertable<SeriesRow> {
     int? reminderLeadDays,
     bool? isIncomeGuaranteed,
     bool? isEstimateCounted,
+    bool? isUseAsked,
     Value<Day?> askedFrom = const Value.absent(),
   }) => SeriesRow(
     householdId: householdId ?? this.householdId,
@@ -18175,6 +18214,7 @@ class SeriesRow extends DataClass implements Insertable<SeriesRow> {
     reminderLeadDays: reminderLeadDays ?? this.reminderLeadDays,
     isIncomeGuaranteed: isIncomeGuaranteed ?? this.isIncomeGuaranteed,
     isEstimateCounted: isEstimateCounted ?? this.isEstimateCounted,
+    isUseAsked: isUseAsked ?? this.isUseAsked,
     askedFrom: askedFrom.present ? askedFrom.value : this.askedFrom,
   );
   SeriesRow copyWithCompanion(SeriesTableCompanion data) {
@@ -18214,6 +18254,9 @@ class SeriesRow extends DataClass implements Insertable<SeriesRow> {
       isEstimateCounted: data.isEstimateCounted.present
           ? data.isEstimateCounted.value
           : this.isEstimateCounted,
+      isUseAsked: data.isUseAsked.present
+          ? data.isUseAsked.value
+          : this.isUseAsked,
       askedFrom: data.askedFrom.present ? data.askedFrom.value : this.askedFrom,
     );
   }
@@ -18238,6 +18281,7 @@ class SeriesRow extends DataClass implements Insertable<SeriesRow> {
           ..write('reminderLeadDays: $reminderLeadDays, ')
           ..write('isIncomeGuaranteed: $isIncomeGuaranteed, ')
           ..write('isEstimateCounted: $isEstimateCounted, ')
+          ..write('isUseAsked: $isUseAsked, ')
           ..write('askedFrom: $askedFrom')
           ..write(')'))
         .toString();
@@ -18262,6 +18306,7 @@ class SeriesRow extends DataClass implements Insertable<SeriesRow> {
     reminderLeadDays,
     isIncomeGuaranteed,
     isEstimateCounted,
+    isUseAsked,
     askedFrom,
   );
   @override
@@ -18285,6 +18330,7 @@ class SeriesRow extends DataClass implements Insertable<SeriesRow> {
           other.reminderLeadDays == this.reminderLeadDays &&
           other.isIncomeGuaranteed == this.isIncomeGuaranteed &&
           other.isEstimateCounted == this.isEstimateCounted &&
+          other.isUseAsked == this.isUseAsked &&
           other.askedFrom == this.askedFrom);
 }
 
@@ -18306,6 +18352,7 @@ class SeriesTableCompanion extends UpdateCompanion<SeriesRow> {
   final Value<int> reminderLeadDays;
   final Value<bool> isIncomeGuaranteed;
   final Value<bool> isEstimateCounted;
+  final Value<bool> isUseAsked;
   final Value<Day?> askedFrom;
   final Value<int> rowid;
   const SeriesTableCompanion({
@@ -18326,6 +18373,7 @@ class SeriesTableCompanion extends UpdateCompanion<SeriesRow> {
     this.reminderLeadDays = const Value.absent(),
     this.isIncomeGuaranteed = const Value.absent(),
     this.isEstimateCounted = const Value.absent(),
+    this.isUseAsked = const Value.absent(),
     this.askedFrom = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -18347,6 +18395,7 @@ class SeriesTableCompanion extends UpdateCompanion<SeriesRow> {
     this.reminderLeadDays = const Value.absent(),
     this.isIncomeGuaranteed = const Value.absent(),
     this.isEstimateCounted = const Value.absent(),
+    this.isUseAsked = const Value.absent(),
     this.askedFrom = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : householdId = Value(householdId),
@@ -18373,6 +18422,7 @@ class SeriesTableCompanion extends UpdateCompanion<SeriesRow> {
     Expression<int>? reminderLeadDays,
     Expression<bool>? isIncomeGuaranteed,
     Expression<bool>? isEstimateCounted,
+    Expression<bool>? isUseAsked,
     Expression<String>? askedFrom,
     Expression<int>? rowid,
   }) {
@@ -18395,6 +18445,7 @@ class SeriesTableCompanion extends UpdateCompanion<SeriesRow> {
       if (isIncomeGuaranteed != null)
         'is_income_guaranteed': isIncomeGuaranteed,
       if (isEstimateCounted != null) 'is_estimate_counted': isEstimateCounted,
+      if (isUseAsked != null) 'is_use_asked': isUseAsked,
       if (askedFrom != null) 'asked_from': askedFrom,
       if (rowid != null) 'rowid': rowid,
     });
@@ -18418,6 +18469,7 @@ class SeriesTableCompanion extends UpdateCompanion<SeriesRow> {
     Value<int>? reminderLeadDays,
     Value<bool>? isIncomeGuaranteed,
     Value<bool>? isEstimateCounted,
+    Value<bool>? isUseAsked,
     Value<Day?>? askedFrom,
     Value<int>? rowid,
   }) {
@@ -18439,6 +18491,7 @@ class SeriesTableCompanion extends UpdateCompanion<SeriesRow> {
       reminderLeadDays: reminderLeadDays ?? this.reminderLeadDays,
       isIncomeGuaranteed: isIncomeGuaranteed ?? this.isIncomeGuaranteed,
       isEstimateCounted: isEstimateCounted ?? this.isEstimateCounted,
+      isUseAsked: isUseAsked ?? this.isUseAsked,
       askedFrom: askedFrom ?? this.askedFrom,
       rowid: rowid ?? this.rowid,
     );
@@ -18514,6 +18567,9 @@ class SeriesTableCompanion extends UpdateCompanion<SeriesRow> {
     if (isEstimateCounted.present) {
       map['is_estimate_counted'] = Variable<bool>(isEstimateCounted.value);
     }
+    if (isUseAsked.present) {
+      map['is_use_asked'] = Variable<bool>(isUseAsked.value);
+    }
     if (askedFrom.present) {
       map['asked_from'] = Variable<String>(
         $SeriesTableTable.$converteraskedFromn.toSql(askedFrom.value),
@@ -18545,6 +18601,7 @@ class SeriesTableCompanion extends UpdateCompanion<SeriesRow> {
           ..write('reminderLeadDays: $reminderLeadDays, ')
           ..write('isIncomeGuaranteed: $isIncomeGuaranteed, ')
           ..write('isEstimateCounted: $isEstimateCounted, ')
+          ..write('isUseAsked: $isUseAsked, ')
           ..write('askedFrom: $askedFrom, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -26687,6 +26744,797 @@ class SuggestionTableCompanion extends UpdateCompanion<SuggestionRow> {
   }
 }
 
+class $RatingTableTable extends RatingTable
+    with TableInfo<$RatingTableTable, RatingRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RatingTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _householdIdMeta = const VerificationMeta(
+    'householdId',
+  );
+  @override
+  late final GeneratedColumn<String> householdId = GeneratedColumn<String>(
+    'household_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES household (id)',
+    ),
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    check: () => isIdentifier(id),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> createdAt =
+      GeneratedColumn<int>(
+        'created_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($RatingTableTable.$convertercreatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> updatedAt =
+      GeneratedColumn<int>(
+        'updated_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($RatingTableTable.$converterupdatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime?, int> deletedAt =
+      GeneratedColumn<int>(
+        'deleted_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>($RatingTableTable.$converterdeletedAtn);
+  @override
+  late final GeneratedColumnWithTypeConverter<RatingTarget, String> targetType =
+      GeneratedColumn<String>(
+        'target_type',
+        aliasedName,
+        false,
+        check: () => targetType.isIn(const ['transaction', 'series']),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<RatingTarget>($RatingTableTable.$convertertargetType);
+  static const VerificationMeta _targetIdMeta = const VerificationMeta(
+    'targetId',
+  );
+  @override
+  late final GeneratedColumn<String> targetId = GeneratedColumn<String>(
+    'target_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<Day?, String> periodStart =
+      GeneratedColumn<String>(
+        'period_start',
+        aliasedName,
+        true,
+        check: () => isDay(periodStart),
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<Day?>($RatingTableTable.$converterperiodStartn);
+  @override
+  late final GeneratedColumnWithTypeConverter<Judgement?, String> value =
+      GeneratedColumn<String>(
+        'value',
+        aliasedName,
+        true,
+        check: () => value.isIn(const ['worth_it', 'okay', 'regret']),
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<Judgement?>($RatingTableTable.$convertervaluen);
+  @override
+  late final GeneratedColumnWithTypeConverter<UseLevel?, String> useLevel =
+      GeneratedColumn<String>(
+        'use_level',
+        aliasedName,
+        true,
+        check: () => useLevel.isIn(const ['often', 'sometimes', 'never']),
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<UseLevel?>($RatingTableTable.$converteruseLeveln);
+  static const VerificationMeta _useCountMeta = const VerificationMeta(
+    'useCount',
+  );
+  @override
+  late final GeneratedColumn<int> useCount = GeneratedColumn<int>(
+    'use_count',
+    aliasedName,
+    true,
+    check: () => ComparableExpr(useCount).isBiggerOrEqualValue(0),
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<Day, String> promptOn =
+      GeneratedColumn<String>(
+        'prompt_on',
+        aliasedName,
+        false,
+        check: () => isDay(promptOn),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<Day>($RatingTableTable.$converterpromptOn);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> ratedAt =
+      GeneratedColumn<int>(
+        'rated_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($RatingTableTable.$converterratedAt);
+  @override
+  List<GeneratedColumn> get $columns => [
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    targetType,
+    targetId,
+    periodStart,
+    value,
+    useLevel,
+    useCount,
+    promptOn,
+    ratedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'rating';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<RatingRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('household_id')) {
+      context.handle(
+        _householdIdMeta,
+        householdId.isAcceptableOrUnknown(
+          data['household_id']!,
+          _householdIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_householdIdMeta);
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('target_id')) {
+      context.handle(
+        _targetIdMeta,
+        targetId.isAcceptableOrUnknown(data['target_id']!, _targetIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_targetIdMeta);
+    }
+    if (data.containsKey('use_count')) {
+      context.handle(
+        _useCountMeta,
+        useCount.isAcceptableOrUnknown(data['use_count']!, _useCountMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  RatingRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return RatingRow(
+      householdId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}household_id'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: $RatingTableTable.$convertercreatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}created_at'],
+        )!,
+      ),
+      updatedAt: $RatingTableTable.$converterupdatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}updated_at'],
+        )!,
+      ),
+      deletedAt: $RatingTableTable.$converterdeletedAtn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}deleted_at'],
+        ),
+      ),
+      targetType: $RatingTableTable.$convertertargetType.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}target_type'],
+        )!,
+      ),
+      targetId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}target_id'],
+      )!,
+      periodStart: $RatingTableTable.$converterperiodStartn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}period_start'],
+        ),
+      ),
+      value: $RatingTableTable.$convertervaluen.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}value'],
+        ),
+      ),
+      useLevel: $RatingTableTable.$converteruseLeveln.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}use_level'],
+        ),
+      ),
+      useCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}use_count'],
+      ),
+      promptOn: $RatingTableTable.$converterpromptOn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}prompt_on'],
+        )!,
+      ),
+      ratedAt: $RatingTableTable.$converterratedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}rated_at'],
+        )!,
+      ),
+    );
+  }
+
+  @override
+  $RatingTableTable createAlias(String alias) {
+    return $RatingTableTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $convertercreatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterupdatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterdeletedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime?, int?> $converterdeletedAtn =
+      NullAwareTypeConverter.wrap($converterdeletedAt);
+  static TypeConverter<RatingTarget, String> $convertertargetType =
+      const EnumConverter(RatingTarget.values);
+  static TypeConverter<Day, String> $converterperiodStart =
+      const DayConverter();
+  static TypeConverter<Day?, String?> $converterperiodStartn =
+      NullAwareTypeConverter.wrap($converterperiodStart);
+  static TypeConverter<Judgement, String> $convertervalue = const EnumConverter(
+    Judgement.values,
+  );
+  static TypeConverter<Judgement?, String?> $convertervaluen =
+      NullAwareTypeConverter.wrap($convertervalue);
+  static TypeConverter<UseLevel, String> $converteruseLevel =
+      const EnumConverter(UseLevel.values);
+  static TypeConverter<UseLevel?, String?> $converteruseLeveln =
+      NullAwareTypeConverter.wrap($converteruseLevel);
+  static TypeConverter<Day, String> $converterpromptOn = const DayConverter();
+  static TypeConverter<DateTime, int> $converterratedAt =
+      const InstantConverter();
+  @override
+  bool get isStrict => true;
+}
+
+class RatingRow extends DataClass implements Insertable<RatingRow> {
+  final String householdId;
+  final String id;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final RatingTarget targetType;
+  final String targetId;
+
+  /// The first day of the month that is told about. Only for a series.
+  final Day? periodStart;
+  final Judgement? value;
+  final UseLevel? useLevel;
+  final int? useCount;
+
+  /// The day the question was due.
+  final Day promptOn;
+  final DateTime ratedAt;
+  const RatingRow({
+    required this.householdId,
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.targetType,
+    required this.targetId,
+    this.periodStart,
+    this.value,
+    this.useLevel,
+    this.useCount,
+    required this.promptOn,
+    required this.ratedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['household_id'] = Variable<String>(householdId);
+    map['id'] = Variable<String>(id);
+    {
+      map['created_at'] = Variable<int>(
+        $RatingTableTable.$convertercreatedAt.toSql(createdAt),
+      );
+    }
+    {
+      map['updated_at'] = Variable<int>(
+        $RatingTableTable.$converterupdatedAt.toSql(updatedAt),
+      );
+    }
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<int>(
+        $RatingTableTable.$converterdeletedAtn.toSql(deletedAt),
+      );
+    }
+    {
+      map['target_type'] = Variable<String>(
+        $RatingTableTable.$convertertargetType.toSql(targetType),
+      );
+    }
+    map['target_id'] = Variable<String>(targetId);
+    if (!nullToAbsent || periodStart != null) {
+      map['period_start'] = Variable<String>(
+        $RatingTableTable.$converterperiodStartn.toSql(periodStart),
+      );
+    }
+    if (!nullToAbsent || value != null) {
+      map['value'] = Variable<String>(
+        $RatingTableTable.$convertervaluen.toSql(value),
+      );
+    }
+    if (!nullToAbsent || useLevel != null) {
+      map['use_level'] = Variable<String>(
+        $RatingTableTable.$converteruseLeveln.toSql(useLevel),
+      );
+    }
+    if (!nullToAbsent || useCount != null) {
+      map['use_count'] = Variable<int>(useCount);
+    }
+    {
+      map['prompt_on'] = Variable<String>(
+        $RatingTableTable.$converterpromptOn.toSql(promptOn),
+      );
+    }
+    {
+      map['rated_at'] = Variable<int>(
+        $RatingTableTable.$converterratedAt.toSql(ratedAt),
+      );
+    }
+    return map;
+  }
+
+  RatingTableCompanion toCompanion(bool nullToAbsent) {
+    return RatingTableCompanion(
+      householdId: Value(householdId),
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      targetType: Value(targetType),
+      targetId: Value(targetId),
+      periodStart: periodStart == null && nullToAbsent
+          ? const Value.absent()
+          : Value(periodStart),
+      value: value == null && nullToAbsent
+          ? const Value.absent()
+          : Value(value),
+      useLevel: useLevel == null && nullToAbsent
+          ? const Value.absent()
+          : Value(useLevel),
+      useCount: useCount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(useCount),
+      promptOn: Value(promptOn),
+      ratedAt: Value(ratedAt),
+    );
+  }
+
+  factory RatingRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return RatingRow(
+      householdId: serializer.fromJson<String>(json['householdId']),
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      targetType: serializer.fromJson<RatingTarget>(json['targetType']),
+      targetId: serializer.fromJson<String>(json['targetId']),
+      periodStart: serializer.fromJson<Day?>(json['periodStart']),
+      value: serializer.fromJson<Judgement?>(json['value']),
+      useLevel: serializer.fromJson<UseLevel?>(json['useLevel']),
+      useCount: serializer.fromJson<int?>(json['useCount']),
+      promptOn: serializer.fromJson<Day>(json['promptOn']),
+      ratedAt: serializer.fromJson<DateTime>(json['ratedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'householdId': serializer.toJson<String>(householdId),
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'targetType': serializer.toJson<RatingTarget>(targetType),
+      'targetId': serializer.toJson<String>(targetId),
+      'periodStart': serializer.toJson<Day?>(periodStart),
+      'value': serializer.toJson<Judgement?>(value),
+      'useLevel': serializer.toJson<UseLevel?>(useLevel),
+      'useCount': serializer.toJson<int?>(useCount),
+      'promptOn': serializer.toJson<Day>(promptOn),
+      'ratedAt': serializer.toJson<DateTime>(ratedAt),
+    };
+  }
+
+  RatingRow copyWith({
+    String? householdId,
+    String? id,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    RatingTarget? targetType,
+    String? targetId,
+    Value<Day?> periodStart = const Value.absent(),
+    Value<Judgement?> value = const Value.absent(),
+    Value<UseLevel?> useLevel = const Value.absent(),
+    Value<int?> useCount = const Value.absent(),
+    Day? promptOn,
+    DateTime? ratedAt,
+  }) => RatingRow(
+    householdId: householdId ?? this.householdId,
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    targetType: targetType ?? this.targetType,
+    targetId: targetId ?? this.targetId,
+    periodStart: periodStart.present ? periodStart.value : this.periodStart,
+    value: value.present ? value.value : this.value,
+    useLevel: useLevel.present ? useLevel.value : this.useLevel,
+    useCount: useCount.present ? useCount.value : this.useCount,
+    promptOn: promptOn ?? this.promptOn,
+    ratedAt: ratedAt ?? this.ratedAt,
+  );
+  RatingRow copyWithCompanion(RatingTableCompanion data) {
+    return RatingRow(
+      householdId: data.householdId.present
+          ? data.householdId.value
+          : this.householdId,
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      targetType: data.targetType.present
+          ? data.targetType.value
+          : this.targetType,
+      targetId: data.targetId.present ? data.targetId.value : this.targetId,
+      periodStart: data.periodStart.present
+          ? data.periodStart.value
+          : this.periodStart,
+      value: data.value.present ? data.value.value : this.value,
+      useLevel: data.useLevel.present ? data.useLevel.value : this.useLevel,
+      useCount: data.useCount.present ? data.useCount.value : this.useCount,
+      promptOn: data.promptOn.present ? data.promptOn.value : this.promptOn,
+      ratedAt: data.ratedAt.present ? data.ratedAt.value : this.ratedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RatingRow(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('targetType: $targetType, ')
+          ..write('targetId: $targetId, ')
+          ..write('periodStart: $periodStart, ')
+          ..write('value: $value, ')
+          ..write('useLevel: $useLevel, ')
+          ..write('useCount: $useCount, ')
+          ..write('promptOn: $promptOn, ')
+          ..write('ratedAt: $ratedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    targetType,
+    targetId,
+    periodStart,
+    value,
+    useLevel,
+    useCount,
+    promptOn,
+    ratedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RatingRow &&
+          other.householdId == this.householdId &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.targetType == this.targetType &&
+          other.targetId == this.targetId &&
+          other.periodStart == this.periodStart &&
+          other.value == this.value &&
+          other.useLevel == this.useLevel &&
+          other.useCount == this.useCount &&
+          other.promptOn == this.promptOn &&
+          other.ratedAt == this.ratedAt);
+}
+
+class RatingTableCompanion extends UpdateCompanion<RatingRow> {
+  final Value<String> householdId;
+  final Value<String> id;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<RatingTarget> targetType;
+  final Value<String> targetId;
+  final Value<Day?> periodStart;
+  final Value<Judgement?> value;
+  final Value<UseLevel?> useLevel;
+  final Value<int?> useCount;
+  final Value<Day> promptOn;
+  final Value<DateTime> ratedAt;
+  final Value<int> rowid;
+  const RatingTableCompanion({
+    this.householdId = const Value.absent(),
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.targetType = const Value.absent(),
+    this.targetId = const Value.absent(),
+    this.periodStart = const Value.absent(),
+    this.value = const Value.absent(),
+    this.useLevel = const Value.absent(),
+    this.useCount = const Value.absent(),
+    this.promptOn = const Value.absent(),
+    this.ratedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  RatingTableCompanion.insert({
+    required String householdId,
+    required String id,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    required RatingTarget targetType,
+    required String targetId,
+    this.periodStart = const Value.absent(),
+    this.value = const Value.absent(),
+    this.useLevel = const Value.absent(),
+    this.useCount = const Value.absent(),
+    required Day promptOn,
+    required DateTime ratedAt,
+    this.rowid = const Value.absent(),
+  }) : householdId = Value(householdId),
+       id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       targetType = Value(targetType),
+       targetId = Value(targetId),
+       promptOn = Value(promptOn),
+       ratedAt = Value(ratedAt);
+  static Insertable<RatingRow> custom({
+    Expression<String>? householdId,
+    Expression<String>? id,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? deletedAt,
+    Expression<String>? targetType,
+    Expression<String>? targetId,
+    Expression<String>? periodStart,
+    Expression<String>? value,
+    Expression<String>? useLevel,
+    Expression<int>? useCount,
+    Expression<String>? promptOn,
+    Expression<int>? ratedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (householdId != null) 'household_id': householdId,
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (targetType != null) 'target_type': targetType,
+      if (targetId != null) 'target_id': targetId,
+      if (periodStart != null) 'period_start': periodStart,
+      if (value != null) 'value': value,
+      if (useLevel != null) 'use_level': useLevel,
+      if (useCount != null) 'use_count': useCount,
+      if (promptOn != null) 'prompt_on': promptOn,
+      if (ratedAt != null) 'rated_at': ratedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  RatingTableCompanion copyWith({
+    Value<String>? householdId,
+    Value<String>? id,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<RatingTarget>? targetType,
+    Value<String>? targetId,
+    Value<Day?>? periodStart,
+    Value<Judgement?>? value,
+    Value<UseLevel?>? useLevel,
+    Value<int?>? useCount,
+    Value<Day>? promptOn,
+    Value<DateTime>? ratedAt,
+    Value<int>? rowid,
+  }) {
+    return RatingTableCompanion(
+      householdId: householdId ?? this.householdId,
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      targetType: targetType ?? this.targetType,
+      targetId: targetId ?? this.targetId,
+      periodStart: periodStart ?? this.periodStart,
+      value: value ?? this.value,
+      useLevel: useLevel ?? this.useLevel,
+      useCount: useCount ?? this.useCount,
+      promptOn: promptOn ?? this.promptOn,
+      ratedAt: ratedAt ?? this.ratedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (householdId.present) {
+      map['household_id'] = Variable<String>(householdId.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(
+        $RatingTableTable.$convertercreatedAt.toSql(createdAt.value),
+      );
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(
+        $RatingTableTable.$converterupdatedAt.toSql(updatedAt.value),
+      );
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(
+        $RatingTableTable.$converterdeletedAtn.toSql(deletedAt.value),
+      );
+    }
+    if (targetType.present) {
+      map['target_type'] = Variable<String>(
+        $RatingTableTable.$convertertargetType.toSql(targetType.value),
+      );
+    }
+    if (targetId.present) {
+      map['target_id'] = Variable<String>(targetId.value);
+    }
+    if (periodStart.present) {
+      map['period_start'] = Variable<String>(
+        $RatingTableTable.$converterperiodStartn.toSql(periodStart.value),
+      );
+    }
+    if (value.present) {
+      map['value'] = Variable<String>(
+        $RatingTableTable.$convertervaluen.toSql(value.value),
+      );
+    }
+    if (useLevel.present) {
+      map['use_level'] = Variable<String>(
+        $RatingTableTable.$converteruseLeveln.toSql(useLevel.value),
+      );
+    }
+    if (useCount.present) {
+      map['use_count'] = Variable<int>(useCount.value);
+    }
+    if (promptOn.present) {
+      map['prompt_on'] = Variable<String>(
+        $RatingTableTable.$converterpromptOn.toSql(promptOn.value),
+      );
+    }
+    if (ratedAt.present) {
+      map['rated_at'] = Variable<int>(
+        $RatingTableTable.$converterratedAt.toSql(ratedAt.value),
+      );
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RatingTableCompanion(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('targetType: $targetType, ')
+          ..write('targetId: $targetId, ')
+          ..write('periodStart: $periodStart, ')
+          ..write('value: $value, ')
+          ..write('useLevel: $useLevel, ')
+          ..write('useCount: $useCount, ')
+          ..write('promptOn: $promptOn, ')
+          ..write('ratedAt: $ratedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$StoreDatabase extends GeneratedDatabase {
   _$StoreDatabase(QueryExecutor e) : super(e);
   late final $CurrencyTableTable currencyTable = $CurrencyTableTable(this);
@@ -26754,6 +27602,7 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
   late final $SuggestionTableTable suggestionTable = $SuggestionTableTable(
     this,
   );
+  late final $RatingTableTable ratingTable = $RatingTableTable(this);
   late final Index accountOrder = Index(
     'account_order',
     'CREATE INDEX account_order ON account (household_id, archived_at, sort_order)',
@@ -26846,6 +27695,14 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
     'suggestion_open',
     'CREATE UNIQUE INDEX suggestion_open ON suggestion (household_id, suggestion_type, target_id) WHERE deleted_at IS NULL AND state IN (\'shown\', \'snoozed\')',
   );
+  late final Index ratingPeriod = Index(
+    'rating_period',
+    'CREATE UNIQUE INDEX rating_period ON rating (target_type, target_id, period_start) WHERE deleted_at IS NULL',
+  );
+  late final Index ratingPurchase = Index(
+    'rating_purchase',
+    'CREATE UNIQUE INDEX rating_purchase ON rating (target_id) WHERE deleted_at IS NULL AND target_type = \'transaction\'',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -26885,6 +27742,7 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
     snoozeTable,
     scheduledNotificationTable,
     suggestionTable,
+    ratingTable,
     accountOrder,
     payeeAliasPattern,
     transactionAccountDate,
@@ -26908,5 +27766,7 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
     importMergePrevious,
     keptAmountAccount,
     suggestionOpen,
+    ratingPeriod,
+    ratingPurchase,
   ];
 }

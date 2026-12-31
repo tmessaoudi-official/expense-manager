@@ -33,6 +33,17 @@ Said proposedWords(BuildContext context, WidgetRef ref, Proposal of) {
         overYear(),
       ].join('\n'),
     ),
+    UnusedProposal(of: final series, :final first, :final last) => (
+      title: name(series),
+      sentence: [
+        texts.suggestUnused(
+          context.monthInside(first),
+          context.monthInside(last),
+          context.money(series.terms.price),
+        ),
+        '${context.scheduleName(series.terms.recurrence)}. ${overYear()}',
+      ].join('\n'),
+    ),
     PriceProposal(of: final series, :final price) => (
       title: name(series),
       sentence: context.newPriceSaid(series, price),
@@ -83,6 +94,7 @@ String whyOf(BuildContext context, Proposal of) {
   return switch (of) {
     TrialProposal() => texts.suggestWhyTrial(trialDays),
     CancelByProposal() => texts.suggestWhyCancelBy(cancelDays),
+    UnusedProposal() => texts.suggestWhyUnused,
     PriceProposal() => texts.suggestWhyPrice,
     PutOffProposal() => texts.suggestWhyPutOff,
     DoubledProposal() => texts.suggestWhyDoubled,

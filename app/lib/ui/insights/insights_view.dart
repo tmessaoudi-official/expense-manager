@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:expense_manager/ledger/insights.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/suggestions.dart';
+import 'package:expense_manager/ledger/worth.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/entry/entry_screen.dart';
 import 'package:expense_manager/ui/foresight/afford_screen.dart';
@@ -11,6 +12,7 @@ import 'package:expense_manager/ui/insights/advice_card.dart';
 import 'package:expense_manager/ui/insights/insight_open.dart';
 import 'package:expense_manager/ui/insights/insight_settings.dart';
 import 'package:expense_manager/ui/insights/insight_words.dart';
+import 'package:expense_manager/ui/insights/review_screen.dart';
 import 'package:expense_manager/ui/insights/savings_screen.dart';
 import 'package:expense_manager/ui/insights/suggestion_card.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
@@ -80,6 +82,11 @@ class _InsightsViewState extends ConsumerState<InsightsView> {
       subtitle: texts.savingsHelp,
       onTap: () => openPage(context, const SavingsScreen()),
     );
+    // What it asks can wait: it stops nothing that is worth knowing.
+    final review = switch (ref.watch(reviewProvider).value) {
+      final review? when review.left > 0 => review,
+      _ => null,
+    };
     if (insights.isEmpty && proposed.shown.isEmpty) {
       final isLearning =
           ref.watch(quietKindsProvider).isEmpty &&
@@ -104,7 +111,14 @@ class _InsightsViewState extends ConsumerState<InsightsView> {
               children: [
                 const SizedBox.shrink(),
                 message,
-                Column(children: [const AffordTile(null), savings, settings]),
+                Column(
+                  children: [
+                    if (review != null) ReviewCard(review),
+                    const AffordTile(null),
+                    savings,
+                    settings,
+                  ],
+                ),
               ],
             ),
           ),
@@ -118,6 +132,7 @@ class _InsightsViewState extends ConsumerState<InsightsView> {
           SuggestionCard(one, key: ValueKey(one.candidate.key)),
         for (final insight in insights)
           _InsightCard(insight, key: ValueKey(insight.key)),
+        if (review != null) ReviewCard(review),
         const AffordTile(null),
         savings,
         settings,

@@ -328,6 +328,7 @@ Future<void> _withoutRate(Store store) async {
       leadDays: 3,
       isCountedOn: true,
       isEstimateCounted: true,
+      isUseAsked: true,
     ),
     (
       first: Day(2026, 12, 25),

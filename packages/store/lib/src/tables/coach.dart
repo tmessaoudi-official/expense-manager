@@ -2,10 +2,54 @@
 // ignore_for_file: recursive_getters
 
 import 'package:drift/drift.dart';
-import 'package:engines/engines.dart' show SuggestionState;
+import 'package:engines/engines.dart' show Judgement, SuggestionState, UseLevel;
 import 'package:store/src/tables/columns.dart';
 import 'package:store/src/tables/identity.dart';
 import 'package:store/src/tables/reference.dart';
+
+enum RatingTarget { transaction, series }
+
+/// What the user said of a purchase, or of how much a subscription was used in
+/// a month (`ENG-036`). A row that says nothing: they passed. What could be
+/// asked is worked out from the ledger.
+@DataClassName('RatingRow')
+@TableIndex.sql(
+  'CREATE UNIQUE INDEX rating_period '
+  'ON rating (target_type, target_id, period_start) '
+  'WHERE deleted_at IS NULL',
+)
+@TableIndex.sql(
+  'CREATE UNIQUE INDEX rating_purchase ON rating (target_id) '
+  "WHERE deleted_at IS NULL AND target_type = 'transaction'",
+)
+class RatingTable extends SyncedTable {
+  @override
+  String get tableName => 'rating';
+
+  TextColumn get targetType => text()
+      .check(targetType.isIn(const ['transaction', 'series']))
+      .map(const EnumConverter(RatingTarget.values))();
+  TextColumn get targetId => text()();
+
+  /// The first day of the month that is told about. Only for a series.
+  TextColumn get periodStart =>
+      text().check(isDay(periodStart)).map(const DayConverter()).nullable()();
+  TextColumn get value => text()
+      .check(value.isIn(const ['worth_it', 'okay', 'regret']))
+      .map(const EnumConverter(Judgement.values))
+      .nullable()();
+  TextColumn get useLevel => text()
+      .check(useLevel.isIn(const ['often', 'sometimes', 'never']))
+      .map(const EnumConverter(UseLevel.values))
+      .nullable()();
+  IntColumn get useCount =>
+      integer().check(useCount.isBiggerOrEqualValue(0)).nullable()();
+
+  /// The day the question was due.
+  TextColumn get promptOn =>
+      text().check(isDay(promptOn)).map(const DayConverter())();
+  IntColumn get ratedAt => integer().map(const InstantConverter())();
+}
 
 /// Something the app proposed, once it was shown, with what the user answered
 /// (`ENG-018`). What could be proposed is worked out from the ledger.

@@ -51,17 +51,18 @@ part 'database.g.dart';
     SnoozeTable,
     ScheduledNotificationTable,
     SuggestionTable,
+    RatingTable,
   ],
 )
 class StoreDatabase extends _$StoreDatabase {
   new(super.e);
 
   /// The same number, for whoever needs it before a database is open.
-  static const newestVersion = 19;
+  static const newestVersion = 20;
 
   /// Raised with every change of a table; `tool/check_store.dart` holds that.
   @override
-  int get schemaVersion => 19;
+  int get schemaVersion => 20;
 
   /// What brings version `n` to version `n + 1`, by `n`.
   ///
@@ -608,6 +609,36 @@ CHECK("expiry_unit" IN ('date', 'day', 'month', 'year'))''',
       );
       await customStatement('DROP TABLE "snooze"');
       await customStatement('ALTER TABLE "snooze_of_19" RENAME TO "snooze"');
+    },
+    19: (_) async {
+      await customStatement(
+        'ALTER TABLE "series" ADD COLUMN "is_use_asked" INTEGER NOT NULL '
+        'DEFAULT 1 CHECK ("is_use_asked" IN (0, 1))',
+      );
+      await customStatement(
+        'CREATE TABLE "rating" ("household_id" TEXT NOT NULL REFERENCES '
+        'household (id), "id" TEXT NOT NULL CHECK(LENGTH("id") = 36 AND "id" '
+        '= LOWER("id")), "created_at" INTEGER NOT NULL, "updated_at" INTEGER '
+        'NOT NULL, "deleted_at" INTEGER NULL, "target_type" TEXT NOT NULL '
+        "CHECK(\"target_type\" IN ('transaction', 'series')), "
+        '"target_id" TEXT NOT NULL, "period_start" TEXT NULL '
+        'CHECK("period_start" LIKE \'____-__-__\'), "value" TEXT NULL '
+        "CHECK(\"value\" IN ('worth_it', 'okay', 'regret')), "
+        '"use_level" TEXT NULL '
+        "CHECK(\"use_level\" IN ('often', 'sometimes', 'never')), "
+        '"use_count" INTEGER NULL CHECK("use_count" >= 0), '
+        '"prompt_on" TEXT NOT NULL CHECK("prompt_on" LIKE \'____-__-__\'), '
+        '"rated_at" INTEGER NOT NULL, PRIMARY KEY ("id")) STRICT',
+      );
+      await customStatement(
+        'CREATE UNIQUE INDEX rating_period '
+        'ON rating (target_type, target_id, period_start) '
+        'WHERE deleted_at IS NULL',
+      );
+      await customStatement(
+        'CREATE UNIQUE INDEX rating_purchase ON rating (target_id) '
+        "WHERE deleted_at IS NULL AND target_type = 'transaction'",
+      );
     },
   };
 
