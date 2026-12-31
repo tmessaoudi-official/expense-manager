@@ -442,6 +442,8 @@
 - [2026-12-31 04:06] ASSUMED (review): Zakat: a day before an account is known can start a year when the others are enough and no debt is missing, and breaks none (ENG-032 rule 8) — because an unknown balance is not a fall. Alternatives: look at nothing before every account is known.
 - [2026-12-31 04:06] ASSUMED (review): Zakat at a glance: the line of its page among the settings says the day, never a sum; nothing on the first page — because DCN-031 keeps the total on one page. Alternatives: a card on the first page; nothing at all.
 - [2026-12-31 04:06] ASSUMED (review): Zakat: both calendars are always shown on its page, even when Hijri dates are switched off — because the year is counted in that calendar. Alternatives: follow the switch.
+- [2026-12-31 04:42] ASSUMED (review): The simulated household keeps its own books, and the app is compared with them every day; one year on every change, fifty new ones each night on the default branch only - because docs/spec/06 10.2 asks for both, and fifty on every change would add 10 minutes to each. Alternatives: fifty on every change.
+- [2026-12-31 04:42] ASSUMED (review): The speed test asks the computer for a portion of the time that NFR-001 gives a phone, and takes the shortest of five runs - because a phone cannot be measured here and a loaded build server must not fail for its load. Alternatives: no test before a real phone; the median.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -562,6 +564,7 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 | 54 | WPK-034 Worth-it | L | done | 2e57fa2 | packages/engines/lib/src/coach/worth.dart, packages/store/lib/src/repositories/rating_repository.dart, app/lib/ledger/worth.dart, app/lib/ui/insights/review_screen.dart |
 | 55 | WPK-035 Hijri dates | M | done | 2e57fa2 | packages/engines/lib/src/time/hijri.dart, app/lib/ledger/hijri.dart, app/lib/ui/hijri.dart, app/lib/ui/hijri_screen.dart |
 | 56 | WPK-036 Zakat on money | L | doing | - | packages/engines/lib/src/zakat/**, packages/store/lib/src/repositories/zakat_repository.dart, app/lib/ledger/zakat.dart, app/lib/ui/zakat/** |
+| 57 | WPK-040 The simulated household, speed, a killed import | M | doing | - | app/test/household/**, packages/store/test/import_killed_test.dart, .github/workflows/household.yml |
 <!-- /progress-block -->
 
 Rows 15 to 21 are built and their acceptance tests pass on the build server. Rows 22 to 28 are built in part: what

@@ -1,0 +1,41 @@
+name: household
+
+# Fifty more years of the invented household, each from a seed that was never played
+# (docs/spec/06-architecture.md §10.2). A failure prints its seed.
+on:
+  push:
+    paths:
+      - .github/workflows/household.yml
+  schedule:
+    - cron: '47 1 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: household-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  years:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: tool/setup
+      - name: Play ten years
+        env:
+          PART: ${{ matrix.part }}
+          HOUSEHOLDS: '10'
+        run: |
+          source tool/env.sh
+          export HOUSEHOLD_SEED=$((GITHUB_RUN_NUMBER * 50 + PART * 10))
+          cd app
+          flutter test test/household/household_test.dart

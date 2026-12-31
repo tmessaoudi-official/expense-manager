@@ -509,14 +509,18 @@ The usual tests take one rule at a time. The risk in this app is in the seams: a
 twice, a trip across time zones, a month with three paydays. So next to them runs one **simulated household**.
 
 - One invented person living between Lille and Tunis: a euro and a dinar account, cash in both, a salary, eleven
-  recurring charges of which two are in dollars, receipts, two imports, a cancelled trial, a price rise, a repaid loan
-  to a friend.
+  recurring charges of which two are in dollars, a transfer that comes back each month, two imports, a cancelled trial,
+  a price rise, a bill forgotten for two weeks, a repaid loan to a friend. Receipts join them with WPK-017.
 - A script of 400 days, replayed day by day through the real engines and the real database with a clock the test
   controls, including two clock changes, a week with no network, a phone restart and a move of +1 hour.
 - After **every** simulated day: the invariants of [02-data-model.md](02-data-model.md) §1.3, no figure without a
   drill-down, no more than three new suggestions a week besides those with a near date (`ENG-018`), no reminder among
   the nearest 48 wanted and not scheduled, no currency summed with another.
-- The dates, amounts and order can be reshuffled from a seed. A failure prints the seed, so it can be replayed.
+- The dates, amounts and order can be reshuffled from a seed. A failure prints the seed, so it can be replayed:
+  `HOUSEHOLD_SEED=<seed> flutter test test/household/household_test.dart`, in `app`.
+- The person keeps their own books, and works out their own estimates from the rates that the phone has. What the app
+  says is compared with those books: every entry, every balance, the month, the limit, what paid each date. The daily
+  look itself is seen to fail when the two are made to disagree (`every_day_test.dart`).
 - The same household, frozen at day 90 and day 400, is the sample data for screenshots and for trying the app without
   real money. The speed tests need 20,000 transactions (`NFR-001`), so they use the same script repeated over as many
   years as that takes. No real export is ever needed to test.
@@ -529,7 +533,8 @@ twice, a trip across time zones, a month with three paydays. So next to them run
 | Properties | Splits always add up; parse then format returns the same amount; the order of imports does not change the ledger | Every change |
 | Migrations | §5.3 | Every change |
 | Guards | The table below | Every change |
-| Household | §10.2: 400 days with a fixed seed on every change, 50 random seeds every night | Both |
+| Household | §10.2: 400 days with a fixed seed on every change, 50 new seeds every night on `master` (`household.yml`) | Both |
+| Speed | `NFR-001` and `NFR-006` with 20,000 entries. The computer is asked for a part of what a phone may take, so that a slow query is seen the day it is written | Every change |
 | Screens | Every screen in French, English and a right-to-left test locale with longer texts, on a 320-point phone, at normal and double text size: no overflow and no cut word. Contrast, tap sizes and spoken names in both themes. The list of screens is `app/test/ui/screens.dart` | Every change |
 | On an Android emulator | The release starts on Android 7.0, 16 and 17 with the system's own key storage; its database is unreadable without the key. On 7.0 and 16 it opens again after a restart, the daily task runs with the app closed, and a lost key leads to the recovery screen; on 17 the emulator stops there, and the check says so: `tool/start_on_emulator` | Every push |
 | On an Android phone | Encryption, reminders with the app closed, capture after a restart, restore of a backup | Before each milestone |

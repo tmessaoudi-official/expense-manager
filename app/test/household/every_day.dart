@@ -1,0 +1,300 @@
+import 'package:engines/engines.dart' hide Series;
+import 'package:expense_manager/ledger/insights.dart';
+import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/ledger/suggestions.dart';
+import 'package:expense_manager/start/start.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:store/store.dart';
+
+import 'household.dart';
+import 'pocket_phone.dart';
+
+/// What must be true at the end of every day, whatever happened.
+final class EveryDay {
+  new(this.of);
+
+  final Household of;
+
+  Store get _store => of.store;
+  String get _when => 'seed ${of.seed}, ${of.today}';
+
+  /// What was proposed and said, so that a test can tell that it was.
+  final Set<SuggestionKind> proposed = {};
+  final Set<InsightKind> said = {};
+
+  Future<void> look() async {
+    expect(await _store.health.check(), isEmpty, reason: _when);
+    await _entries();
+    await balances();
+    await figures();
+    await limits();
+    await _dates();
+    await _ahead();
+    await _coach();
+    await _reminders();
+  }
+
+  /// Those of the days to come too.
+  Future<void> _entries() async {
+    expect(
+      {for (final one in await _store.entries.readAll()) (one.id, one.day)},
+      {for (final one in of.written) (one.id, one.day)},
+      reason: _when,
+    );
+  }
+
+  Future<void> balances() async {
+    final found = {
+      for (final one in await _store.accounts.balancesOn(of.today))
+        one.account.id: (one.balance.minor, one.balance.currency.code),
+    };
+    expect(found, {
+      for (final MapEntry(:key, :value) in of.balances().entries)
+        key: (value, of.currencies[key]!.code),
+    }, reason: _when);
+  }
+
+  Future<Set<String?>> _found(EntryFilter filter) async => {
+    for (final one
+        in (await _store.entries.watchFound(filter, limit: 1000).first).entries)
+      one.id,
+  };
+
+  /// No figure of the month without the entries behind it, and no currency
+  /// added to another.
+  Future<void> figures() async {
+    final month = Month.of(of.today);
+    final months = await _store.months
+        .watch(first: month, last: month, until: of.today)
+        .first;
+    final here = [
+      for (final one in of.written)
+        if (one.day <= of.today && Month.of(one.day) == month) one,
+    ];
+    final results = months.of(month);
+    expect(
+      {for (final one in results) one.currency.code},
+      hasLength(results.length),
+      reason: _when,
+    );
+    for (final currency in [eur, tnd]) {
+      final result = results
+          .where((one) => one.currency.code == currency.code)
+          .firstOrNull;
+      final own = [
+        for (final one in here)
+          if (of.currencies[one.account]!.code == currency.code &&
+              one.into == null &&
+              one.repays == null)
+            one,
+      ];
+      int back(Written one) => [
+        for (final other in of.written)
+          if (other.repays == one.id && other.day <= of.today) other.minor!,
+      ].fold(0, (sum, minor) => sum + minor);
+      final (out, into) = (
+        [
+          for (final one in own)
+            if ((of.costOf(one) ?? 0) < 0) one,
+        ],
+        [
+          for (final one in own)
+            if ((of.costOf(one) ?? 0) > 0) one,
+        ],
+      );
+      expect(
+        (result?.all.moneyOut.minor ?? 0, result?.all.moneyIn.minor ?? 0),
+        (
+          out.fold(0, (sum, one) => sum - of.costOf(one)! - back(one)),
+          into.fold(0, (sum, one) => sum + of.costOf(one)!),
+        ),
+        reason: '$_when, ${currency.code}',
+      );
+      for (final (side, those) in [
+        (MonthSide.moneyOut, out),
+        (MonthSide.moneyIn, into),
+        (
+          MonthSide.unknown,
+          [
+            for (final one in own)
+              if (of.costOf(one) == null) one,
+          ],
+        ),
+      ]) {
+        expect(
+          await _found(
+            EntryFilter(
+              figure: MonthFigure(
+                month: month,
+                until: of.today,
+                currency: currency,
+                side: side,
+              ),
+            ),
+          ),
+          {for (final one in those) one.id},
+          reason: '$_when, $side of ${currency.code}',
+        );
+      }
+      for (final moved in result?.wentTo ?? const <MonthMoved>[]) {
+        expect(moved.other.code, isNot(currency.code), reason: _when);
+        expect(moved.ids, isNotEmpty, reason: _when);
+      }
+    }
+  }
+
+  /// What a limit says is spent is what was bought.
+  Future<void> limits() async {
+    final budget = await _store.budgets
+        .watch(on: of.today, today: of.today)
+        .first;
+    final line = budget.lines.single;
+    final spent = [
+      for (final one in of.written)
+        if (one.category == 'food.groceries' &&
+            of.currencies[one.account]!.code == 'EUR' &&
+            one.day <= of.today &&
+            one.day >= budget.period.first)
+          one,
+    ];
+    expect(
+      line.state.spent.minor,
+      spent.fold(0, (sum, one) => sum - of.costOf(one)!),
+      reason: _when,
+    );
+    expect(
+      await _found(
+        EntryFilter(
+          line: (
+            categoryId: line.key.categoryId,
+            currency: line.key.currency,
+            basis: .accountAmount,
+            period: budget.period,
+            until: of.today,
+            isWithoutOccasional: false,
+          ),
+        ),
+      ),
+      {for (final one in spent) one.id},
+      reason: _when,
+    );
+  }
+
+  /// Each date is paid by the entry that paid it, and no entry pays two.
+  Future<void> _dates() async {
+    final all = await _store.series.all(of.today);
+    final used = <String>[];
+    for (final one in all) {
+      final habit = of.habits.where((habit) => habit.id == one.id).firstOrNull;
+      for (final date in one.dates) {
+        if (date.paidBy case final paid?) used.add(paid.id);
+        if (habit == null || date.day > of.today) continue;
+        expect(
+          date.paidBy?.id,
+          habit.paid[date.day],
+          reason: '$_when, ${habit.payee} of ${date.day}',
+        );
+      }
+    }
+    expect(used.toSet(), hasLength(used.length), reason: _when);
+    expect(all, hasLength(of.habits.length + (of.trial == null ? 0 : 1)));
+  }
+
+  /// A pocket holds the money of one currency.
+  Future<void> _ahead() async {
+    final balances = of.balances();
+    final pockets = await _store.foresight.on(of.today);
+    expect(
+      {for (final one in pockets) one.balance.currency.code: one.balance.minor},
+      {
+        'EUR': balances[of.bank]! + balances[of.purse]!,
+        'TND': balances[of.tunis]! + balances[of.dinars]!,
+      },
+      reason: _when,
+    );
+    for (final one in pockets) {
+      expect(one.safe.safe <= one.balance, isTrue, reason: _when);
+    }
+  }
+
+  /// At most three new suggestions a week, besides those with a near date.
+  Future<void> _coach() async {
+    final container = ProviderContainer(
+      overrides: [
+        storeProvider.overrideWithValue(_store),
+        todayProvider.overrideWithValue(of.today),
+        clockProvider.overrideWithValue(() => of.now),
+      ],
+    );
+    try {
+      final insights = container.listen(everyInsightProvider, (_, _) {});
+      final now = container.listen(proposedProvider, (_, _) {});
+      for (var turn = 0; turn < 5000; turn++) {
+        if (insights.read().hasValue && now.read().hasValue) break;
+        await Future<void>.delayed(Duration.zero);
+      }
+      final (:shown, :toKeep, :over, muted: _) = now.read().requireValue;
+      proposed.addAll([for (final one in shown) one.kind]);
+      final written = {for (final one in of.written) one.id};
+      for (final one in insights.read().requireValue) {
+        said.add(one.kind);
+        final behind = switch (one) {
+          OddInsight(:final odd) => [
+            for (final charge in odd.charges) charge.id,
+          ],
+          PriceInsight(:final price) => [price.on.paidBy!.id],
+          RateInsight(:final effect) => [effect.on.paidBy!.id],
+          _ => const <String>[],
+        };
+        expect(written.containsAll(behind), isTrue, reason: _when);
+      }
+      await _store.suggestions.settle(
+        shown: toKeep,
+        over: over,
+        change: of.change,
+      );
+    } finally {
+      container.dispose();
+    }
+    final weeks = <Day, int>{};
+    for (final one in await _store.suggestions.watch().first) {
+      if (one.wasUrgent) continue;
+      final monday = one.shownOn.addDays(1 - one.shownOn.weekday);
+      weeks[monday] = (weeks[monday] ?? 0) + 1;
+    }
+    expect(weeks.values.where((count) => count > 3), isEmpty, reason: _when);
+  }
+
+  /// The phone holds the nearest that are to come, and rings once for each.
+  Future<void> _reminders() async {
+    final coming = await of.reminders.watchComing(() => of.now).first;
+    // The ones that say that a payment is absent are not in that list before
+    // its date, and the phone holds them: a full one stops sooner.
+    final held = of.phone.waiting;
+    expect(held.length, lessThanOrEqualTo(remindersHanded), reason: _when);
+    final last = held.length < remindersHanded
+        ? null
+        : held.map((one) => one.at).reduce((a, b) => a.isAfter(b) ? a : b);
+    final nearest = {
+      for (final (:reminder, of: subject) in coming)
+        if (last == null || of.wall.at(reminder.at).isBefore(last))
+          (
+            kind: reminder.kind.name,
+            of: subjectOf(subject),
+            about: '${reminder.about}',
+            at: of.wall.at(reminder.at).toUtc(),
+          ),
+    };
+    expect(
+      nearest.difference({...held}),
+      isEmpty,
+      reason: '$_when: wanted, and the phone does not have it',
+    );
+    final rang = [
+      for (final (:kind, of: subject, :about, :at) in of.phone.rang)
+        '$kind $subject $about ${of.wall.of(at).day}',
+    ];
+    expect(rang.toSet(), hasLength(rang.length), reason: _when);
+  }
+}
