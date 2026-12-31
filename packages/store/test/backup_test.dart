@@ -256,6 +256,8 @@ void main() {
       SettingKey.budgetsOccasionalOut,
       SettingKey.lastAccount,
       SettingKey.lastCurrency,
+      SettingKey.insightsPutAway,
+      SettingKey.insightsOff,
       SettingKey.backupReminder,
     });
     // Nor when a file has it: that look was at another ledger.
