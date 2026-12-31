@@ -790,6 +790,12 @@ The round before the certificate of this step is still to run, on the statement 
 
 ### Handoff — resume here (written 2026-12-22, brought up to date 2026-12-23, cloud session)
 
+**Where it stopped: 2026-12-31, 11:00, at the user's word, clean.** Nothing is half done. The code is that of `ada0a30`, green on the build
+server (all nine jobs); later commits change this plan only. The newest app the user has is `f76c3ef` (settings by section, first day of the week,
+calendars), the same app code. By likely hours, 845 of the 1,254 of step 1 are in packages that are wholly built (67 %; 32 % on 2026-12-27): 26 packages of 34. Partly:
+`WPK-006`, `014`, `030`, `040`, `041`. Not begun: `015`, `017`, `024`. The user was asked what they give first, a bank file or their answers to the five
+questions of "Needs input", and chose to stop. **So the first thing to do is to ask for that again, not to build:** a bank file begins point 3 below.
+
 **Start here (written 2026-12-31, in the cloud session).** The work is on the branch `claude/zealous-euler-tfx4hk`; `master` is still where
 it was on 2026-12-29. The user has used the app with real money since 2026-12-30: **the ledger they hold must open in every later version,
 and an APK must be signed with the key they have.** A version of the tables that was in an app sent to them never changes any more: the newest
@@ -808,6 +814,20 @@ step 2, the month in review and the goals, wait for a month of real data (`DCN-0
    refused (each new rule has its test, seen red first where it repaired a fault; the breaks after the fact were not made); `household.yml`, the
    simulated years of each night, starts by itself once it is on `master`.
 5. On the user's phone, never seen: reminders after a restart, the finger, the blocked screenshot, a screen reader, the speed.
+
+**To tell the user when they come back; none of it stops the work.** All of it is built and is an ASSUMED choice, or a limit, to accept or refuse:
+
+- *What can be spent* is the figure of the day that leaves least within 45 days, so a big bill far ahead can make it short today, and an income
+  counts at its least. Without any planned income two rents can fall in the 45 days: the salary must be planned. The amount a day lasts
+  through every period to come, so it is lower and steadier than before; none is said when money is short. What only takes from the
+  reserve says so. The first page can show two missing amounts, by design: that of the account and that of the days ahead.
+- *Amounts to check*: the reminder to check comes even when the bill's own reminder is off; an estimate nobody answers stays counted; it is in the balance,
+  not in the entries, the month, the budgets or the zakat.
+- *Zakat*: a year found after a day the app does not know says that it may be older; a threshold typed while the country has none makes the country
+  apply; the last proof of milestone D is a sum the user works out by hand and compares.
+- *Hidden amounts*: the first key on an unfinished entry that came back replaces its amount. A backup made before can switch the hiding off.
+- *Other*: two owners who differ by a capital letter are two; a phone late by more than two hours loses a reminder; another first day of the week can
+  send a usual week back to "learning"; an archived account whose rule of last days changes keeps its old days; the export has a column more, the day a transfer arrived.
 
 **How it got here (written 2026-12-29, on the PC).** On `master`: the result of the month, budgets and
 pace (`WPK-020`), backup and restore by hand (`WPK-018` slice 3), and the question of Android at the uninstall, whether to
