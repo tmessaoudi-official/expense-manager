@@ -29658,6 +29658,3086 @@ class ZakatRecordTableCompanion extends UpdateCompanion<ZakatRecordRow> {
   }
 }
 
+class $AttachmentTableTable extends AttachmentTable
+    with TableInfo<$AttachmentTableTable, AttachmentRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AttachmentTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _householdIdMeta = const VerificationMeta(
+    'householdId',
+  );
+  @override
+  late final GeneratedColumn<String> householdId = GeneratedColumn<String>(
+    'household_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES household (id)',
+    ),
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    check: () => isIdentifier(id),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> createdAt =
+      GeneratedColumn<int>(
+        'created_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($AttachmentTableTable.$convertercreatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> updatedAt =
+      GeneratedColumn<int>(
+        'updated_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($AttachmentTableTable.$converterupdatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime?, int> deletedAt =
+      GeneratedColumn<int>(
+        'deleted_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>($AttachmentTableTable.$converterdeletedAtn);
+  static const VerificationMeta _transactionIdMeta = const VerificationMeta(
+    'transactionId',
+  );
+  @override
+  late final GeneratedColumn<String> transactionId = GeneratedColumn<String>(
+    'transaction_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES "transaction" (id)',
+    ),
+  );
+  static const VerificationMeta _filePathMeta = const VerificationMeta(
+    'filePath',
+  );
+  @override
+  late final GeneratedColumn<String> filePath = GeneratedColumn<String>(
+    'file_path',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _mimeMeta = const VerificationMeta('mime');
+  @override
+  late final GeneratedColumn<String> mime = GeneratedColumn<String>(
+    'mime',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sha256Meta = const VerificationMeta('sha256');
+  @override
+  late final GeneratedColumn<String> sha256 = GeneratedColumn<String>(
+    'sha256',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _byteSizeMeta = const VerificationMeta(
+    'byteSize',
+  );
+  @override
+  late final GeneratedColumn<int> byteSize = GeneratedColumn<int>(
+    'byte_size',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(byteSize).isBiggerThanValue(0),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<AttachmentKind, String> kind =
+      GeneratedColumn<String>(
+        'kind',
+        aliasedName,
+        false,
+        check: () => kind.isIn(const [
+          'receipt',
+          'invoice',
+          'exchange_slip',
+          'statement',
+          'other',
+        ]),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<AttachmentKind>($AttachmentTableTable.$converterkind);
+  @override
+  List<GeneratedColumn> get $columns => [
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    transactionId,
+    filePath,
+    mime,
+    sha256,
+    byteSize,
+    kind,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'attachment';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AttachmentRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('household_id')) {
+      context.handle(
+        _householdIdMeta,
+        householdId.isAcceptableOrUnknown(
+          data['household_id']!,
+          _householdIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_householdIdMeta);
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('transaction_id')) {
+      context.handle(
+        _transactionIdMeta,
+        transactionId.isAcceptableOrUnknown(
+          data['transaction_id']!,
+          _transactionIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('file_path')) {
+      context.handle(
+        _filePathMeta,
+        filePath.isAcceptableOrUnknown(data['file_path']!, _filePathMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_filePathMeta);
+    }
+    if (data.containsKey('mime')) {
+      context.handle(
+        _mimeMeta,
+        mime.isAcceptableOrUnknown(data['mime']!, _mimeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_mimeMeta);
+    }
+    if (data.containsKey('sha256')) {
+      context.handle(
+        _sha256Meta,
+        sha256.isAcceptableOrUnknown(data['sha256']!, _sha256Meta),
+      );
+    } else if (isInserting) {
+      context.missing(_sha256Meta);
+    }
+    if (data.containsKey('byte_size')) {
+      context.handle(
+        _byteSizeMeta,
+        byteSize.isAcceptableOrUnknown(data['byte_size']!, _byteSizeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_byteSizeMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  AttachmentRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AttachmentRow(
+      householdId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}household_id'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: $AttachmentTableTable.$convertercreatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}created_at'],
+        )!,
+      ),
+      updatedAt: $AttachmentTableTable.$converterupdatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}updated_at'],
+        )!,
+      ),
+      deletedAt: $AttachmentTableTable.$converterdeletedAtn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}deleted_at'],
+        ),
+      ),
+      transactionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}transaction_id'],
+      ),
+      filePath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}file_path'],
+      )!,
+      mime: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}mime'],
+      )!,
+      sha256: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sha256'],
+      )!,
+      byteSize: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}byte_size'],
+      )!,
+      kind: $AttachmentTableTable.$converterkind.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}kind'],
+        )!,
+      ),
+    );
+  }
+
+  @override
+  $AttachmentTableTable createAlias(String alias) {
+    return $AttachmentTableTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $convertercreatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterupdatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterdeletedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime?, int?> $converterdeletedAtn =
+      NullAwareTypeConverter.wrap($converterdeletedAt);
+  static TypeConverter<AttachmentKind, String> $converterkind =
+      const EnumConverter(AttachmentKind.values);
+  @override
+  bool get isStrict => true;
+}
+
+class AttachmentRow extends DataClass implements Insertable<AttachmentRow> {
+  final String householdId;
+  final String id;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String? transactionId;
+
+  /// Its name in the folder of the photos.
+  final String filePath;
+  final String mime;
+  final String sha256;
+  final int byteSize;
+  final AttachmentKind kind;
+  const AttachmentRow({
+    required this.householdId,
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    this.transactionId,
+    required this.filePath,
+    required this.mime,
+    required this.sha256,
+    required this.byteSize,
+    required this.kind,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['household_id'] = Variable<String>(householdId);
+    map['id'] = Variable<String>(id);
+    {
+      map['created_at'] = Variable<int>(
+        $AttachmentTableTable.$convertercreatedAt.toSql(createdAt),
+      );
+    }
+    {
+      map['updated_at'] = Variable<int>(
+        $AttachmentTableTable.$converterupdatedAt.toSql(updatedAt),
+      );
+    }
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<int>(
+        $AttachmentTableTable.$converterdeletedAtn.toSql(deletedAt),
+      );
+    }
+    if (!nullToAbsent || transactionId != null) {
+      map['transaction_id'] = Variable<String>(transactionId);
+    }
+    map['file_path'] = Variable<String>(filePath);
+    map['mime'] = Variable<String>(mime);
+    map['sha256'] = Variable<String>(sha256);
+    map['byte_size'] = Variable<int>(byteSize);
+    {
+      map['kind'] = Variable<String>(
+        $AttachmentTableTable.$converterkind.toSql(kind),
+      );
+    }
+    return map;
+  }
+
+  AttachmentTableCompanion toCompanion(bool nullToAbsent) {
+    return AttachmentTableCompanion(
+      householdId: Value(householdId),
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      transactionId: transactionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(transactionId),
+      filePath: Value(filePath),
+      mime: Value(mime),
+      sha256: Value(sha256),
+      byteSize: Value(byteSize),
+      kind: Value(kind),
+    );
+  }
+
+  factory AttachmentRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AttachmentRow(
+      householdId: serializer.fromJson<String>(json['householdId']),
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      transactionId: serializer.fromJson<String?>(json['transactionId']),
+      filePath: serializer.fromJson<String>(json['filePath']),
+      mime: serializer.fromJson<String>(json['mime']),
+      sha256: serializer.fromJson<String>(json['sha256']),
+      byteSize: serializer.fromJson<int>(json['byteSize']),
+      kind: serializer.fromJson<AttachmentKind>(json['kind']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'householdId': serializer.toJson<String>(householdId),
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'transactionId': serializer.toJson<String?>(transactionId),
+      'filePath': serializer.toJson<String>(filePath),
+      'mime': serializer.toJson<String>(mime),
+      'sha256': serializer.toJson<String>(sha256),
+      'byteSize': serializer.toJson<int>(byteSize),
+      'kind': serializer.toJson<AttachmentKind>(kind),
+    };
+  }
+
+  AttachmentRow copyWith({
+    String? householdId,
+    String? id,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    Value<String?> transactionId = const Value.absent(),
+    String? filePath,
+    String? mime,
+    String? sha256,
+    int? byteSize,
+    AttachmentKind? kind,
+  }) => AttachmentRow(
+    householdId: householdId ?? this.householdId,
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    transactionId: transactionId.present
+        ? transactionId.value
+        : this.transactionId,
+    filePath: filePath ?? this.filePath,
+    mime: mime ?? this.mime,
+    sha256: sha256 ?? this.sha256,
+    byteSize: byteSize ?? this.byteSize,
+    kind: kind ?? this.kind,
+  );
+  AttachmentRow copyWithCompanion(AttachmentTableCompanion data) {
+    return AttachmentRow(
+      householdId: data.householdId.present
+          ? data.householdId.value
+          : this.householdId,
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      transactionId: data.transactionId.present
+          ? data.transactionId.value
+          : this.transactionId,
+      filePath: data.filePath.present ? data.filePath.value : this.filePath,
+      mime: data.mime.present ? data.mime.value : this.mime,
+      sha256: data.sha256.present ? data.sha256.value : this.sha256,
+      byteSize: data.byteSize.present ? data.byteSize.value : this.byteSize,
+      kind: data.kind.present ? data.kind.value : this.kind,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AttachmentRow(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('transactionId: $transactionId, ')
+          ..write('filePath: $filePath, ')
+          ..write('mime: $mime, ')
+          ..write('sha256: $sha256, ')
+          ..write('byteSize: $byteSize, ')
+          ..write('kind: $kind')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    transactionId,
+    filePath,
+    mime,
+    sha256,
+    byteSize,
+    kind,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AttachmentRow &&
+          other.householdId == this.householdId &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.transactionId == this.transactionId &&
+          other.filePath == this.filePath &&
+          other.mime == this.mime &&
+          other.sha256 == this.sha256 &&
+          other.byteSize == this.byteSize &&
+          other.kind == this.kind);
+}
+
+class AttachmentTableCompanion extends UpdateCompanion<AttachmentRow> {
+  final Value<String> householdId;
+  final Value<String> id;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String?> transactionId;
+  final Value<String> filePath;
+  final Value<String> mime;
+  final Value<String> sha256;
+  final Value<int> byteSize;
+  final Value<AttachmentKind> kind;
+  final Value<int> rowid;
+  const AttachmentTableCompanion({
+    this.householdId = const Value.absent(),
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.transactionId = const Value.absent(),
+    this.filePath = const Value.absent(),
+    this.mime = const Value.absent(),
+    this.sha256 = const Value.absent(),
+    this.byteSize = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AttachmentTableCompanion.insert({
+    required String householdId,
+    required String id,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    this.transactionId = const Value.absent(),
+    required String filePath,
+    required String mime,
+    required String sha256,
+    required int byteSize,
+    required AttachmentKind kind,
+    this.rowid = const Value.absent(),
+  }) : householdId = Value(householdId),
+       id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       filePath = Value(filePath),
+       mime = Value(mime),
+       sha256 = Value(sha256),
+       byteSize = Value(byteSize),
+       kind = Value(kind);
+  static Insertable<AttachmentRow> custom({
+    Expression<String>? householdId,
+    Expression<String>? id,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? deletedAt,
+    Expression<String>? transactionId,
+    Expression<String>? filePath,
+    Expression<String>? mime,
+    Expression<String>? sha256,
+    Expression<int>? byteSize,
+    Expression<String>? kind,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (householdId != null) 'household_id': householdId,
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (transactionId != null) 'transaction_id': transactionId,
+      if (filePath != null) 'file_path': filePath,
+      if (mime != null) 'mime': mime,
+      if (sha256 != null) 'sha256': sha256,
+      if (byteSize != null) 'byte_size': byteSize,
+      if (kind != null) 'kind': kind,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AttachmentTableCompanion copyWith({
+    Value<String>? householdId,
+    Value<String>? id,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String?>? transactionId,
+    Value<String>? filePath,
+    Value<String>? mime,
+    Value<String>? sha256,
+    Value<int>? byteSize,
+    Value<AttachmentKind>? kind,
+    Value<int>? rowid,
+  }) {
+    return AttachmentTableCompanion(
+      householdId: householdId ?? this.householdId,
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      transactionId: transactionId ?? this.transactionId,
+      filePath: filePath ?? this.filePath,
+      mime: mime ?? this.mime,
+      sha256: sha256 ?? this.sha256,
+      byteSize: byteSize ?? this.byteSize,
+      kind: kind ?? this.kind,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (householdId.present) {
+      map['household_id'] = Variable<String>(householdId.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(
+        $AttachmentTableTable.$convertercreatedAt.toSql(createdAt.value),
+      );
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(
+        $AttachmentTableTable.$converterupdatedAt.toSql(updatedAt.value),
+      );
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(
+        $AttachmentTableTable.$converterdeletedAtn.toSql(deletedAt.value),
+      );
+    }
+    if (transactionId.present) {
+      map['transaction_id'] = Variable<String>(transactionId.value);
+    }
+    if (filePath.present) {
+      map['file_path'] = Variable<String>(filePath.value);
+    }
+    if (mime.present) {
+      map['mime'] = Variable<String>(mime.value);
+    }
+    if (sha256.present) {
+      map['sha256'] = Variable<String>(sha256.value);
+    }
+    if (byteSize.present) {
+      map['byte_size'] = Variable<int>(byteSize.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(
+        $AttachmentTableTable.$converterkind.toSql(kind.value),
+      );
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AttachmentTableCompanion(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('transactionId: $transactionId, ')
+          ..write('filePath: $filePath, ')
+          ..write('mime: $mime, ')
+          ..write('sha256: $sha256, ')
+          ..write('byteSize: $byteSize, ')
+          ..write('kind: $kind, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ReceiptTableTable extends ReceiptTable
+    with TableInfo<$ReceiptTableTable, ReceiptRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ReceiptTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _householdIdMeta = const VerificationMeta(
+    'householdId',
+  );
+  @override
+  late final GeneratedColumn<String> householdId = GeneratedColumn<String>(
+    'household_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES household (id)',
+    ),
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    check: () => isIdentifier(id),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> createdAt =
+      GeneratedColumn<int>(
+        'created_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($ReceiptTableTable.$convertercreatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> updatedAt =
+      GeneratedColumn<int>(
+        'updated_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($ReceiptTableTable.$converterupdatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime?, int> deletedAt =
+      GeneratedColumn<int>(
+        'deleted_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>($ReceiptTableTable.$converterdeletedAtn);
+  static const VerificationMeta _transactionIdMeta = const VerificationMeta(
+    'transactionId',
+  );
+  @override
+  late final GeneratedColumn<String> transactionId = GeneratedColumn<String>(
+    'transaction_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES "transaction" (id)',
+    ),
+  );
+  static const VerificationMeta _attachmentIdMeta = const VerificationMeta(
+    'attachmentId',
+  );
+  @override
+  late final GeneratedColumn<String> attachmentId = GeneratedColumn<String>(
+    'attachment_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES attachment (id)',
+    ),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<ReceiptState, String> state =
+      GeneratedColumn<String>(
+        'state',
+        aliasedName,
+        false,
+        check: () => state.isIn(const ['draft', 'saved', 'discarded']),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<ReceiptState>($ReceiptTableTable.$converterstate);
+  @override
+  late final GeneratedColumnWithTypeConverter<ReceiptSource, String> reader =
+      GeneratedColumn<String>(
+        'reader',
+        aliasedName,
+        false,
+        check: () => reader.isIn(const ['tesseract', 'system', 'pdf', 'none']),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<ReceiptSource>($ReceiptTableTable.$converterreader);
+  static const VerificationMeta _readerLanguagesMeta = const VerificationMeta(
+    'readerLanguages',
+  );
+  @override
+  late final GeneratedColumn<String> readerLanguages = GeneratedColumn<String>(
+    'reader_languages',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _textRawMeta = const VerificationMeta(
+    'textRaw',
+  );
+  @override
+  late final GeneratedColumn<String> textRaw = GeneratedColumn<String>(
+    'text_raw',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _payeeTextMeta = const VerificationMeta(
+    'payeeText',
+  );
+  @override
+  late final GeneratedColumn<String> payeeText = GeneratedColumn<String>(
+    'payee_text',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<Day?, String> receiptDate =
+      GeneratedColumn<String>(
+        'receipt_date',
+        aliasedName,
+        true,
+        check: () => isDay(receiptDate),
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<Day?>($ReceiptTableTable.$converterreceiptDaten);
+  static const VerificationMeta _totalMinorMeta = const VerificationMeta(
+    'totalMinor',
+  );
+  @override
+  late final GeneratedColumn<int> totalMinor = GeneratedColumn<int>(
+    'total_minor',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _currencyMeta = const VerificationMeta(
+    'currency',
+  );
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES currency (code)',
+    ),
+  );
+  static const VerificationMeta _stampDutyMinorMeta = const VerificationMeta(
+    'stampDutyMinor',
+  );
+  @override
+  late final GeneratedColumn<int> stampDutyMinor = GeneratedColumn<int>(
+    'stamp_duty_minor',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _vatLinesMeta = const VerificationMeta(
+    'vatLines',
+  );
+  @override
+  late final GeneratedColumn<String> vatLines = GeneratedColumn<String>(
+    'vat_lines',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _paymentsMeta = const VerificationMeta(
+    'payments',
+  );
+  @override
+  late final GeneratedColumn<String> payments = GeneratedColumn<String>(
+    'payments',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _totalConfidenceBpMeta = const VerificationMeta(
+    'totalConfidenceBp',
+  );
+  @override
+  late final GeneratedColumn<int> totalConfidenceBp = GeneratedColumn<int>(
+    'total_confidence_bp',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _unreadLineCountMeta = const VerificationMeta(
+    'unreadLineCount',
+  );
+  @override
+  late final GeneratedColumn<int> unreadLineCount = GeneratedColumn<int>(
+    'unread_line_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    transactionId,
+    attachmentId,
+    state,
+    reader,
+    readerLanguages,
+    textRaw,
+    payeeText,
+    receiptDate,
+    totalMinor,
+    currency,
+    stampDutyMinor,
+    vatLines,
+    payments,
+    totalConfidenceBp,
+    unreadLineCount,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'receipt';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ReceiptRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('household_id')) {
+      context.handle(
+        _householdIdMeta,
+        householdId.isAcceptableOrUnknown(
+          data['household_id']!,
+          _householdIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_householdIdMeta);
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('transaction_id')) {
+      context.handle(
+        _transactionIdMeta,
+        transactionId.isAcceptableOrUnknown(
+          data['transaction_id']!,
+          _transactionIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('attachment_id')) {
+      context.handle(
+        _attachmentIdMeta,
+        attachmentId.isAcceptableOrUnknown(
+          data['attachment_id']!,
+          _attachmentIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('reader_languages')) {
+      context.handle(
+        _readerLanguagesMeta,
+        readerLanguages.isAcceptableOrUnknown(
+          data['reader_languages']!,
+          _readerLanguagesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('text_raw')) {
+      context.handle(
+        _textRawMeta,
+        textRaw.isAcceptableOrUnknown(data['text_raw']!, _textRawMeta),
+      );
+    }
+    if (data.containsKey('payee_text')) {
+      context.handle(
+        _payeeTextMeta,
+        payeeText.isAcceptableOrUnknown(data['payee_text']!, _payeeTextMeta),
+      );
+    }
+    if (data.containsKey('total_minor')) {
+      context.handle(
+        _totalMinorMeta,
+        totalMinor.isAcceptableOrUnknown(data['total_minor']!, _totalMinorMeta),
+      );
+    }
+    if (data.containsKey('currency')) {
+      context.handle(
+        _currencyMeta,
+        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
+      );
+    }
+    if (data.containsKey('stamp_duty_minor')) {
+      context.handle(
+        _stampDutyMinorMeta,
+        stampDutyMinor.isAcceptableOrUnknown(
+          data['stamp_duty_minor']!,
+          _stampDutyMinorMeta,
+        ),
+      );
+    }
+    if (data.containsKey('vat_lines')) {
+      context.handle(
+        _vatLinesMeta,
+        vatLines.isAcceptableOrUnknown(data['vat_lines']!, _vatLinesMeta),
+      );
+    }
+    if (data.containsKey('payments')) {
+      context.handle(
+        _paymentsMeta,
+        payments.isAcceptableOrUnknown(data['payments']!, _paymentsMeta),
+      );
+    }
+    if (data.containsKey('total_confidence_bp')) {
+      context.handle(
+        _totalConfidenceBpMeta,
+        totalConfidenceBp.isAcceptableOrUnknown(
+          data['total_confidence_bp']!,
+          _totalConfidenceBpMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_totalConfidenceBpMeta);
+    }
+    if (data.containsKey('unread_line_count')) {
+      context.handle(
+        _unreadLineCountMeta,
+        unreadLineCount.isAcceptableOrUnknown(
+          data['unread_line_count']!,
+          _unreadLineCountMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_unreadLineCountMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ReceiptRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ReceiptRow(
+      householdId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}household_id'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: $ReceiptTableTable.$convertercreatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}created_at'],
+        )!,
+      ),
+      updatedAt: $ReceiptTableTable.$converterupdatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}updated_at'],
+        )!,
+      ),
+      deletedAt: $ReceiptTableTable.$converterdeletedAtn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}deleted_at'],
+        ),
+      ),
+      transactionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}transaction_id'],
+      ),
+      attachmentId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}attachment_id'],
+      ),
+      state: $ReceiptTableTable.$converterstate.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}state'],
+        )!,
+      ),
+      reader: $ReceiptTableTable.$converterreader.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}reader'],
+        )!,
+      ),
+      readerLanguages: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reader_languages'],
+      ),
+      textRaw: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}text_raw'],
+      ),
+      payeeText: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payee_text'],
+      ),
+      receiptDate: $ReceiptTableTable.$converterreceiptDaten.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}receipt_date'],
+        ),
+      ),
+      totalMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}total_minor'],
+      ),
+      currency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency'],
+      ),
+      stampDutyMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}stamp_duty_minor'],
+      ),
+      vatLines: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}vat_lines'],
+      ),
+      payments: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payments'],
+      ),
+      totalConfidenceBp: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}total_confidence_bp'],
+      )!,
+      unreadLineCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}unread_line_count'],
+      )!,
+    );
+  }
+
+  @override
+  $ReceiptTableTable createAlias(String alias) {
+    return $ReceiptTableTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $convertercreatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterupdatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterdeletedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime?, int?> $converterdeletedAtn =
+      NullAwareTypeConverter.wrap($converterdeletedAt);
+  static TypeConverter<ReceiptState, String> $converterstate =
+      const EnumConverter(ReceiptState.values);
+  static TypeConverter<ReceiptSource, String> $converterreader =
+      const EnumConverter(ReceiptSource.values);
+  static TypeConverter<Day, String> $converterreceiptDate =
+      const DayConverter();
+  static TypeConverter<Day?, String?> $converterreceiptDaten =
+      NullAwareTypeConverter.wrap($converterreceiptDate);
+  @override
+  bool get isStrict => true;
+}
+
+class ReceiptRow extends DataClass implements Insertable<ReceiptRow> {
+  final String householdId;
+  final String id;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String? transactionId;
+  final String? attachmentId;
+  final ReceiptState state;
+  final ReceiptSource reader;
+  final String? readerLanguages;
+  final String? textRaw;
+  final String? payeeText;
+  final Day? receiptDate;
+  final int? totalMinor;
+  final String? currency;
+  final int? stampDutyMinor;
+  final String? vatLines;
+  final String? payments;
+  final int totalConfidenceBp;
+  final int unreadLineCount;
+  const ReceiptRow({
+    required this.householdId,
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    this.transactionId,
+    this.attachmentId,
+    required this.state,
+    required this.reader,
+    this.readerLanguages,
+    this.textRaw,
+    this.payeeText,
+    this.receiptDate,
+    this.totalMinor,
+    this.currency,
+    this.stampDutyMinor,
+    this.vatLines,
+    this.payments,
+    required this.totalConfidenceBp,
+    required this.unreadLineCount,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['household_id'] = Variable<String>(householdId);
+    map['id'] = Variable<String>(id);
+    {
+      map['created_at'] = Variable<int>(
+        $ReceiptTableTable.$convertercreatedAt.toSql(createdAt),
+      );
+    }
+    {
+      map['updated_at'] = Variable<int>(
+        $ReceiptTableTable.$converterupdatedAt.toSql(updatedAt),
+      );
+    }
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<int>(
+        $ReceiptTableTable.$converterdeletedAtn.toSql(deletedAt),
+      );
+    }
+    if (!nullToAbsent || transactionId != null) {
+      map['transaction_id'] = Variable<String>(transactionId);
+    }
+    if (!nullToAbsent || attachmentId != null) {
+      map['attachment_id'] = Variable<String>(attachmentId);
+    }
+    {
+      map['state'] = Variable<String>(
+        $ReceiptTableTable.$converterstate.toSql(state),
+      );
+    }
+    {
+      map['reader'] = Variable<String>(
+        $ReceiptTableTable.$converterreader.toSql(reader),
+      );
+    }
+    if (!nullToAbsent || readerLanguages != null) {
+      map['reader_languages'] = Variable<String>(readerLanguages);
+    }
+    if (!nullToAbsent || textRaw != null) {
+      map['text_raw'] = Variable<String>(textRaw);
+    }
+    if (!nullToAbsent || payeeText != null) {
+      map['payee_text'] = Variable<String>(payeeText);
+    }
+    if (!nullToAbsent || receiptDate != null) {
+      map['receipt_date'] = Variable<String>(
+        $ReceiptTableTable.$converterreceiptDaten.toSql(receiptDate),
+      );
+    }
+    if (!nullToAbsent || totalMinor != null) {
+      map['total_minor'] = Variable<int>(totalMinor);
+    }
+    if (!nullToAbsent || currency != null) {
+      map['currency'] = Variable<String>(currency);
+    }
+    if (!nullToAbsent || stampDutyMinor != null) {
+      map['stamp_duty_minor'] = Variable<int>(stampDutyMinor);
+    }
+    if (!nullToAbsent || vatLines != null) {
+      map['vat_lines'] = Variable<String>(vatLines);
+    }
+    if (!nullToAbsent || payments != null) {
+      map['payments'] = Variable<String>(payments);
+    }
+    map['total_confidence_bp'] = Variable<int>(totalConfidenceBp);
+    map['unread_line_count'] = Variable<int>(unreadLineCount);
+    return map;
+  }
+
+  ReceiptTableCompanion toCompanion(bool nullToAbsent) {
+    return ReceiptTableCompanion(
+      householdId: Value(householdId),
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      transactionId: transactionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(transactionId),
+      attachmentId: attachmentId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(attachmentId),
+      state: Value(state),
+      reader: Value(reader),
+      readerLanguages: readerLanguages == null && nullToAbsent
+          ? const Value.absent()
+          : Value(readerLanguages),
+      textRaw: textRaw == null && nullToAbsent
+          ? const Value.absent()
+          : Value(textRaw),
+      payeeText: payeeText == null && nullToAbsent
+          ? const Value.absent()
+          : Value(payeeText),
+      receiptDate: receiptDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(receiptDate),
+      totalMinor: totalMinor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(totalMinor),
+      currency: currency == null && nullToAbsent
+          ? const Value.absent()
+          : Value(currency),
+      stampDutyMinor: stampDutyMinor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(stampDutyMinor),
+      vatLines: vatLines == null && nullToAbsent
+          ? const Value.absent()
+          : Value(vatLines),
+      payments: payments == null && nullToAbsent
+          ? const Value.absent()
+          : Value(payments),
+      totalConfidenceBp: Value(totalConfidenceBp),
+      unreadLineCount: Value(unreadLineCount),
+    );
+  }
+
+  factory ReceiptRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ReceiptRow(
+      householdId: serializer.fromJson<String>(json['householdId']),
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      transactionId: serializer.fromJson<String?>(json['transactionId']),
+      attachmentId: serializer.fromJson<String?>(json['attachmentId']),
+      state: serializer.fromJson<ReceiptState>(json['state']),
+      reader: serializer.fromJson<ReceiptSource>(json['reader']),
+      readerLanguages: serializer.fromJson<String?>(json['readerLanguages']),
+      textRaw: serializer.fromJson<String?>(json['textRaw']),
+      payeeText: serializer.fromJson<String?>(json['payeeText']),
+      receiptDate: serializer.fromJson<Day?>(json['receiptDate']),
+      totalMinor: serializer.fromJson<int?>(json['totalMinor']),
+      currency: serializer.fromJson<String?>(json['currency']),
+      stampDutyMinor: serializer.fromJson<int?>(json['stampDutyMinor']),
+      vatLines: serializer.fromJson<String?>(json['vatLines']),
+      payments: serializer.fromJson<String?>(json['payments']),
+      totalConfidenceBp: serializer.fromJson<int>(json['totalConfidenceBp']),
+      unreadLineCount: serializer.fromJson<int>(json['unreadLineCount']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'householdId': serializer.toJson<String>(householdId),
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'transactionId': serializer.toJson<String?>(transactionId),
+      'attachmentId': serializer.toJson<String?>(attachmentId),
+      'state': serializer.toJson<ReceiptState>(state),
+      'reader': serializer.toJson<ReceiptSource>(reader),
+      'readerLanguages': serializer.toJson<String?>(readerLanguages),
+      'textRaw': serializer.toJson<String?>(textRaw),
+      'payeeText': serializer.toJson<String?>(payeeText),
+      'receiptDate': serializer.toJson<Day?>(receiptDate),
+      'totalMinor': serializer.toJson<int?>(totalMinor),
+      'currency': serializer.toJson<String?>(currency),
+      'stampDutyMinor': serializer.toJson<int?>(stampDutyMinor),
+      'vatLines': serializer.toJson<String?>(vatLines),
+      'payments': serializer.toJson<String?>(payments),
+      'totalConfidenceBp': serializer.toJson<int>(totalConfidenceBp),
+      'unreadLineCount': serializer.toJson<int>(unreadLineCount),
+    };
+  }
+
+  ReceiptRow copyWith({
+    String? householdId,
+    String? id,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    Value<String?> transactionId = const Value.absent(),
+    Value<String?> attachmentId = const Value.absent(),
+    ReceiptState? state,
+    ReceiptSource? reader,
+    Value<String?> readerLanguages = const Value.absent(),
+    Value<String?> textRaw = const Value.absent(),
+    Value<String?> payeeText = const Value.absent(),
+    Value<Day?> receiptDate = const Value.absent(),
+    Value<int?> totalMinor = const Value.absent(),
+    Value<String?> currency = const Value.absent(),
+    Value<int?> stampDutyMinor = const Value.absent(),
+    Value<String?> vatLines = const Value.absent(),
+    Value<String?> payments = const Value.absent(),
+    int? totalConfidenceBp,
+    int? unreadLineCount,
+  }) => ReceiptRow(
+    householdId: householdId ?? this.householdId,
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    transactionId: transactionId.present
+        ? transactionId.value
+        : this.transactionId,
+    attachmentId: attachmentId.present ? attachmentId.value : this.attachmentId,
+    state: state ?? this.state,
+    reader: reader ?? this.reader,
+    readerLanguages: readerLanguages.present
+        ? readerLanguages.value
+        : this.readerLanguages,
+    textRaw: textRaw.present ? textRaw.value : this.textRaw,
+    payeeText: payeeText.present ? payeeText.value : this.payeeText,
+    receiptDate: receiptDate.present ? receiptDate.value : this.receiptDate,
+    totalMinor: totalMinor.present ? totalMinor.value : this.totalMinor,
+    currency: currency.present ? currency.value : this.currency,
+    stampDutyMinor: stampDutyMinor.present
+        ? stampDutyMinor.value
+        : this.stampDutyMinor,
+    vatLines: vatLines.present ? vatLines.value : this.vatLines,
+    payments: payments.present ? payments.value : this.payments,
+    totalConfidenceBp: totalConfidenceBp ?? this.totalConfidenceBp,
+    unreadLineCount: unreadLineCount ?? this.unreadLineCount,
+  );
+  ReceiptRow copyWithCompanion(ReceiptTableCompanion data) {
+    return ReceiptRow(
+      householdId: data.householdId.present
+          ? data.householdId.value
+          : this.householdId,
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      transactionId: data.transactionId.present
+          ? data.transactionId.value
+          : this.transactionId,
+      attachmentId: data.attachmentId.present
+          ? data.attachmentId.value
+          : this.attachmentId,
+      state: data.state.present ? data.state.value : this.state,
+      reader: data.reader.present ? data.reader.value : this.reader,
+      readerLanguages: data.readerLanguages.present
+          ? data.readerLanguages.value
+          : this.readerLanguages,
+      textRaw: data.textRaw.present ? data.textRaw.value : this.textRaw,
+      payeeText: data.payeeText.present ? data.payeeText.value : this.payeeText,
+      receiptDate: data.receiptDate.present
+          ? data.receiptDate.value
+          : this.receiptDate,
+      totalMinor: data.totalMinor.present
+          ? data.totalMinor.value
+          : this.totalMinor,
+      currency: data.currency.present ? data.currency.value : this.currency,
+      stampDutyMinor: data.stampDutyMinor.present
+          ? data.stampDutyMinor.value
+          : this.stampDutyMinor,
+      vatLines: data.vatLines.present ? data.vatLines.value : this.vatLines,
+      payments: data.payments.present ? data.payments.value : this.payments,
+      totalConfidenceBp: data.totalConfidenceBp.present
+          ? data.totalConfidenceBp.value
+          : this.totalConfidenceBp,
+      unreadLineCount: data.unreadLineCount.present
+          ? data.unreadLineCount.value
+          : this.unreadLineCount,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReceiptRow(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('transactionId: $transactionId, ')
+          ..write('attachmentId: $attachmentId, ')
+          ..write('state: $state, ')
+          ..write('reader: $reader, ')
+          ..write('readerLanguages: $readerLanguages, ')
+          ..write('textRaw: $textRaw, ')
+          ..write('payeeText: $payeeText, ')
+          ..write('receiptDate: $receiptDate, ')
+          ..write('totalMinor: $totalMinor, ')
+          ..write('currency: $currency, ')
+          ..write('stampDutyMinor: $stampDutyMinor, ')
+          ..write('vatLines: $vatLines, ')
+          ..write('payments: $payments, ')
+          ..write('totalConfidenceBp: $totalConfidenceBp, ')
+          ..write('unreadLineCount: $unreadLineCount')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    transactionId,
+    attachmentId,
+    state,
+    reader,
+    readerLanguages,
+    textRaw,
+    payeeText,
+    receiptDate,
+    totalMinor,
+    currency,
+    stampDutyMinor,
+    vatLines,
+    payments,
+    totalConfidenceBp,
+    unreadLineCount,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ReceiptRow &&
+          other.householdId == this.householdId &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.transactionId == this.transactionId &&
+          other.attachmentId == this.attachmentId &&
+          other.state == this.state &&
+          other.reader == this.reader &&
+          other.readerLanguages == this.readerLanguages &&
+          other.textRaw == this.textRaw &&
+          other.payeeText == this.payeeText &&
+          other.receiptDate == this.receiptDate &&
+          other.totalMinor == this.totalMinor &&
+          other.currency == this.currency &&
+          other.stampDutyMinor == this.stampDutyMinor &&
+          other.vatLines == this.vatLines &&
+          other.payments == this.payments &&
+          other.totalConfidenceBp == this.totalConfidenceBp &&
+          other.unreadLineCount == this.unreadLineCount);
+}
+
+class ReceiptTableCompanion extends UpdateCompanion<ReceiptRow> {
+  final Value<String> householdId;
+  final Value<String> id;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String?> transactionId;
+  final Value<String?> attachmentId;
+  final Value<ReceiptState> state;
+  final Value<ReceiptSource> reader;
+  final Value<String?> readerLanguages;
+  final Value<String?> textRaw;
+  final Value<String?> payeeText;
+  final Value<Day?> receiptDate;
+  final Value<int?> totalMinor;
+  final Value<String?> currency;
+  final Value<int?> stampDutyMinor;
+  final Value<String?> vatLines;
+  final Value<String?> payments;
+  final Value<int> totalConfidenceBp;
+  final Value<int> unreadLineCount;
+  final Value<int> rowid;
+  const ReceiptTableCompanion({
+    this.householdId = const Value.absent(),
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.transactionId = const Value.absent(),
+    this.attachmentId = const Value.absent(),
+    this.state = const Value.absent(),
+    this.reader = const Value.absent(),
+    this.readerLanguages = const Value.absent(),
+    this.textRaw = const Value.absent(),
+    this.payeeText = const Value.absent(),
+    this.receiptDate = const Value.absent(),
+    this.totalMinor = const Value.absent(),
+    this.currency = const Value.absent(),
+    this.stampDutyMinor = const Value.absent(),
+    this.vatLines = const Value.absent(),
+    this.payments = const Value.absent(),
+    this.totalConfidenceBp = const Value.absent(),
+    this.unreadLineCount = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ReceiptTableCompanion.insert({
+    required String householdId,
+    required String id,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    this.transactionId = const Value.absent(),
+    this.attachmentId = const Value.absent(),
+    required ReceiptState state,
+    required ReceiptSource reader,
+    this.readerLanguages = const Value.absent(),
+    this.textRaw = const Value.absent(),
+    this.payeeText = const Value.absent(),
+    this.receiptDate = const Value.absent(),
+    this.totalMinor = const Value.absent(),
+    this.currency = const Value.absent(),
+    this.stampDutyMinor = const Value.absent(),
+    this.vatLines = const Value.absent(),
+    this.payments = const Value.absent(),
+    required int totalConfidenceBp,
+    required int unreadLineCount,
+    this.rowid = const Value.absent(),
+  }) : householdId = Value(householdId),
+       id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       state = Value(state),
+       reader = Value(reader),
+       totalConfidenceBp = Value(totalConfidenceBp),
+       unreadLineCount = Value(unreadLineCount);
+  static Insertable<ReceiptRow> custom({
+    Expression<String>? householdId,
+    Expression<String>? id,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? deletedAt,
+    Expression<String>? transactionId,
+    Expression<String>? attachmentId,
+    Expression<String>? state,
+    Expression<String>? reader,
+    Expression<String>? readerLanguages,
+    Expression<String>? textRaw,
+    Expression<String>? payeeText,
+    Expression<String>? receiptDate,
+    Expression<int>? totalMinor,
+    Expression<String>? currency,
+    Expression<int>? stampDutyMinor,
+    Expression<String>? vatLines,
+    Expression<String>? payments,
+    Expression<int>? totalConfidenceBp,
+    Expression<int>? unreadLineCount,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (householdId != null) 'household_id': householdId,
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (transactionId != null) 'transaction_id': transactionId,
+      if (attachmentId != null) 'attachment_id': attachmentId,
+      if (state != null) 'state': state,
+      if (reader != null) 'reader': reader,
+      if (readerLanguages != null) 'reader_languages': readerLanguages,
+      if (textRaw != null) 'text_raw': textRaw,
+      if (payeeText != null) 'payee_text': payeeText,
+      if (receiptDate != null) 'receipt_date': receiptDate,
+      if (totalMinor != null) 'total_minor': totalMinor,
+      if (currency != null) 'currency': currency,
+      if (stampDutyMinor != null) 'stamp_duty_minor': stampDutyMinor,
+      if (vatLines != null) 'vat_lines': vatLines,
+      if (payments != null) 'payments': payments,
+      if (totalConfidenceBp != null) 'total_confidence_bp': totalConfidenceBp,
+      if (unreadLineCount != null) 'unread_line_count': unreadLineCount,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ReceiptTableCompanion copyWith({
+    Value<String>? householdId,
+    Value<String>? id,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String?>? transactionId,
+    Value<String?>? attachmentId,
+    Value<ReceiptState>? state,
+    Value<ReceiptSource>? reader,
+    Value<String?>? readerLanguages,
+    Value<String?>? textRaw,
+    Value<String?>? payeeText,
+    Value<Day?>? receiptDate,
+    Value<int?>? totalMinor,
+    Value<String?>? currency,
+    Value<int?>? stampDutyMinor,
+    Value<String?>? vatLines,
+    Value<String?>? payments,
+    Value<int>? totalConfidenceBp,
+    Value<int>? unreadLineCount,
+    Value<int>? rowid,
+  }) {
+    return ReceiptTableCompanion(
+      householdId: householdId ?? this.householdId,
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      transactionId: transactionId ?? this.transactionId,
+      attachmentId: attachmentId ?? this.attachmentId,
+      state: state ?? this.state,
+      reader: reader ?? this.reader,
+      readerLanguages: readerLanguages ?? this.readerLanguages,
+      textRaw: textRaw ?? this.textRaw,
+      payeeText: payeeText ?? this.payeeText,
+      receiptDate: receiptDate ?? this.receiptDate,
+      totalMinor: totalMinor ?? this.totalMinor,
+      currency: currency ?? this.currency,
+      stampDutyMinor: stampDutyMinor ?? this.stampDutyMinor,
+      vatLines: vatLines ?? this.vatLines,
+      payments: payments ?? this.payments,
+      totalConfidenceBp: totalConfidenceBp ?? this.totalConfidenceBp,
+      unreadLineCount: unreadLineCount ?? this.unreadLineCount,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (householdId.present) {
+      map['household_id'] = Variable<String>(householdId.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(
+        $ReceiptTableTable.$convertercreatedAt.toSql(createdAt.value),
+      );
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(
+        $ReceiptTableTable.$converterupdatedAt.toSql(updatedAt.value),
+      );
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(
+        $ReceiptTableTable.$converterdeletedAtn.toSql(deletedAt.value),
+      );
+    }
+    if (transactionId.present) {
+      map['transaction_id'] = Variable<String>(transactionId.value);
+    }
+    if (attachmentId.present) {
+      map['attachment_id'] = Variable<String>(attachmentId.value);
+    }
+    if (state.present) {
+      map['state'] = Variable<String>(
+        $ReceiptTableTable.$converterstate.toSql(state.value),
+      );
+    }
+    if (reader.present) {
+      map['reader'] = Variable<String>(
+        $ReceiptTableTable.$converterreader.toSql(reader.value),
+      );
+    }
+    if (readerLanguages.present) {
+      map['reader_languages'] = Variable<String>(readerLanguages.value);
+    }
+    if (textRaw.present) {
+      map['text_raw'] = Variable<String>(textRaw.value);
+    }
+    if (payeeText.present) {
+      map['payee_text'] = Variable<String>(payeeText.value);
+    }
+    if (receiptDate.present) {
+      map['receipt_date'] = Variable<String>(
+        $ReceiptTableTable.$converterreceiptDaten.toSql(receiptDate.value),
+      );
+    }
+    if (totalMinor.present) {
+      map['total_minor'] = Variable<int>(totalMinor.value);
+    }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
+    }
+    if (stampDutyMinor.present) {
+      map['stamp_duty_minor'] = Variable<int>(stampDutyMinor.value);
+    }
+    if (vatLines.present) {
+      map['vat_lines'] = Variable<String>(vatLines.value);
+    }
+    if (payments.present) {
+      map['payments'] = Variable<String>(payments.value);
+    }
+    if (totalConfidenceBp.present) {
+      map['total_confidence_bp'] = Variable<int>(totalConfidenceBp.value);
+    }
+    if (unreadLineCount.present) {
+      map['unread_line_count'] = Variable<int>(unreadLineCount.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReceiptTableCompanion(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('transactionId: $transactionId, ')
+          ..write('attachmentId: $attachmentId, ')
+          ..write('state: $state, ')
+          ..write('reader: $reader, ')
+          ..write('readerLanguages: $readerLanguages, ')
+          ..write('textRaw: $textRaw, ')
+          ..write('payeeText: $payeeText, ')
+          ..write('receiptDate: $receiptDate, ')
+          ..write('totalMinor: $totalMinor, ')
+          ..write('currency: $currency, ')
+          ..write('stampDutyMinor: $stampDutyMinor, ')
+          ..write('vatLines: $vatLines, ')
+          ..write('payments: $payments, ')
+          ..write('totalConfidenceBp: $totalConfidenceBp, ')
+          ..write('unreadLineCount: $unreadLineCount, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ReceiptLineTableTable extends ReceiptLineTable
+    with TableInfo<$ReceiptLineTableTable, ReceiptLineRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ReceiptLineTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _householdIdMeta = const VerificationMeta(
+    'householdId',
+  );
+  @override
+  late final GeneratedColumn<String> householdId = GeneratedColumn<String>(
+    'household_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES household (id)',
+    ),
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    check: () => isIdentifier(id),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> createdAt =
+      GeneratedColumn<int>(
+        'created_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($ReceiptLineTableTable.$convertercreatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> updatedAt =
+      GeneratedColumn<int>(
+        'updated_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($ReceiptLineTableTable.$converterupdatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime?, int> deletedAt =
+      GeneratedColumn<int>(
+        'deleted_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>($ReceiptLineTableTable.$converterdeletedAtn);
+  static const VerificationMeta _receiptIdMeta = const VerificationMeta(
+    'receiptId',
+  );
+  @override
+  late final GeneratedColumn<String> receiptId = GeneratedColumn<String>(
+    'receipt_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES receipt (id)',
+    ),
+  );
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
+    'sortOrder',
+  );
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+    'sort_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _labelRawMeta = const VerificationMeta(
+    'labelRaw',
+  );
+  @override
+  late final GeneratedColumn<String> labelRaw = GeneratedColumn<String>(
+    'label_raw',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _quantityMilliMeta = const VerificationMeta(
+    'quantityMilli',
+  );
+  @override
+  late final GeneratedColumn<int> quantityMilli = GeneratedColumn<int>(
+    'quantity_milli',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _amountMinorMeta = const VerificationMeta(
+    'amountMinor',
+  );
+  @override
+  late final GeneratedColumn<int> amountMinor = GeneratedColumn<int>(
+    'amount_minor',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<ReceiptLineKind, String> kind =
+      GeneratedColumn<String>(
+        'kind',
+        aliasedName,
+        false,
+        check: () => kind.isIn(const ['item', 'discount']),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<ReceiptLineKind>($ReceiptLineTableTable.$converterkind);
+  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
+    'categoryId',
+  );
+  @override
+  late final GeneratedColumn<String> categoryId = GeneratedColumn<String>(
+    'category_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES category (id)',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    receiptId,
+    sortOrder,
+    labelRaw,
+    quantityMilli,
+    amountMinor,
+    kind,
+    categoryId,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'receipt_line';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ReceiptLineRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('household_id')) {
+      context.handle(
+        _householdIdMeta,
+        householdId.isAcceptableOrUnknown(
+          data['household_id']!,
+          _householdIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_householdIdMeta);
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('receipt_id')) {
+      context.handle(
+        _receiptIdMeta,
+        receiptId.isAcceptableOrUnknown(data['receipt_id']!, _receiptIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_receiptIdMeta);
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(
+        _sortOrderMeta,
+        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sortOrderMeta);
+    }
+    if (data.containsKey('label_raw')) {
+      context.handle(
+        _labelRawMeta,
+        labelRaw.isAcceptableOrUnknown(data['label_raw']!, _labelRawMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_labelRawMeta);
+    }
+    if (data.containsKey('quantity_milli')) {
+      context.handle(
+        _quantityMilliMeta,
+        quantityMilli.isAcceptableOrUnknown(
+          data['quantity_milli']!,
+          _quantityMilliMeta,
+        ),
+      );
+    }
+    if (data.containsKey('amount_minor')) {
+      context.handle(
+        _amountMinorMeta,
+        amountMinor.isAcceptableOrUnknown(
+          data['amount_minor']!,
+          _amountMinorMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_amountMinorMeta);
+    }
+    if (data.containsKey('category_id')) {
+      context.handle(
+        _categoryIdMeta,
+        categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ReceiptLineRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ReceiptLineRow(
+      householdId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}household_id'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: $ReceiptLineTableTable.$convertercreatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}created_at'],
+        )!,
+      ),
+      updatedAt: $ReceiptLineTableTable.$converterupdatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}updated_at'],
+        )!,
+      ),
+      deletedAt: $ReceiptLineTableTable.$converterdeletedAtn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}deleted_at'],
+        ),
+      ),
+      receiptId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}receipt_id'],
+      )!,
+      sortOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_order'],
+      )!,
+      labelRaw: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}label_raw'],
+      )!,
+      quantityMilli: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}quantity_milli'],
+      ),
+      amountMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount_minor'],
+      )!,
+      kind: $ReceiptLineTableTable.$converterkind.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}kind'],
+        )!,
+      ),
+      categoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category_id'],
+      ),
+    );
+  }
+
+  @override
+  $ReceiptLineTableTable createAlias(String alias) {
+    return $ReceiptLineTableTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $convertercreatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterupdatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterdeletedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime?, int?> $converterdeletedAtn =
+      NullAwareTypeConverter.wrap($converterdeletedAt);
+  static TypeConverter<ReceiptLineKind, String> $converterkind =
+      const EnumConverter(ReceiptLineKind.values);
+  @override
+  bool get isStrict => true;
+}
+
+class ReceiptLineRow extends DataClass implements Insertable<ReceiptLineRow> {
+  final String householdId;
+  final String id;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String receiptId;
+  final int sortOrder;
+  final String labelRaw;
+  final int? quantityMilli;
+  final int amountMinor;
+  final ReceiptLineKind kind;
+  final String? categoryId;
+  const ReceiptLineRow({
+    required this.householdId,
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.receiptId,
+    required this.sortOrder,
+    required this.labelRaw,
+    this.quantityMilli,
+    required this.amountMinor,
+    required this.kind,
+    this.categoryId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['household_id'] = Variable<String>(householdId);
+    map['id'] = Variable<String>(id);
+    {
+      map['created_at'] = Variable<int>(
+        $ReceiptLineTableTable.$convertercreatedAt.toSql(createdAt),
+      );
+    }
+    {
+      map['updated_at'] = Variable<int>(
+        $ReceiptLineTableTable.$converterupdatedAt.toSql(updatedAt),
+      );
+    }
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<int>(
+        $ReceiptLineTableTable.$converterdeletedAtn.toSql(deletedAt),
+      );
+    }
+    map['receipt_id'] = Variable<String>(receiptId);
+    map['sort_order'] = Variable<int>(sortOrder);
+    map['label_raw'] = Variable<String>(labelRaw);
+    if (!nullToAbsent || quantityMilli != null) {
+      map['quantity_milli'] = Variable<int>(quantityMilli);
+    }
+    map['amount_minor'] = Variable<int>(amountMinor);
+    {
+      map['kind'] = Variable<String>(
+        $ReceiptLineTableTable.$converterkind.toSql(kind),
+      );
+    }
+    if (!nullToAbsent || categoryId != null) {
+      map['category_id'] = Variable<String>(categoryId);
+    }
+    return map;
+  }
+
+  ReceiptLineTableCompanion toCompanion(bool nullToAbsent) {
+    return ReceiptLineTableCompanion(
+      householdId: Value(householdId),
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      receiptId: Value(receiptId),
+      sortOrder: Value(sortOrder),
+      labelRaw: Value(labelRaw),
+      quantityMilli: quantityMilli == null && nullToAbsent
+          ? const Value.absent()
+          : Value(quantityMilli),
+      amountMinor: Value(amountMinor),
+      kind: Value(kind),
+      categoryId: categoryId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(categoryId),
+    );
+  }
+
+  factory ReceiptLineRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ReceiptLineRow(
+      householdId: serializer.fromJson<String>(json['householdId']),
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      receiptId: serializer.fromJson<String>(json['receiptId']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+      labelRaw: serializer.fromJson<String>(json['labelRaw']),
+      quantityMilli: serializer.fromJson<int?>(json['quantityMilli']),
+      amountMinor: serializer.fromJson<int>(json['amountMinor']),
+      kind: serializer.fromJson<ReceiptLineKind>(json['kind']),
+      categoryId: serializer.fromJson<String?>(json['categoryId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'householdId': serializer.toJson<String>(householdId),
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'receiptId': serializer.toJson<String>(receiptId),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+      'labelRaw': serializer.toJson<String>(labelRaw),
+      'quantityMilli': serializer.toJson<int?>(quantityMilli),
+      'amountMinor': serializer.toJson<int>(amountMinor),
+      'kind': serializer.toJson<ReceiptLineKind>(kind),
+      'categoryId': serializer.toJson<String?>(categoryId),
+    };
+  }
+
+  ReceiptLineRow copyWith({
+    String? householdId,
+    String? id,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? receiptId,
+    int? sortOrder,
+    String? labelRaw,
+    Value<int?> quantityMilli = const Value.absent(),
+    int? amountMinor,
+    ReceiptLineKind? kind,
+    Value<String?> categoryId = const Value.absent(),
+  }) => ReceiptLineRow(
+    householdId: householdId ?? this.householdId,
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    receiptId: receiptId ?? this.receiptId,
+    sortOrder: sortOrder ?? this.sortOrder,
+    labelRaw: labelRaw ?? this.labelRaw,
+    quantityMilli: quantityMilli.present
+        ? quantityMilli.value
+        : this.quantityMilli,
+    amountMinor: amountMinor ?? this.amountMinor,
+    kind: kind ?? this.kind,
+    categoryId: categoryId.present ? categoryId.value : this.categoryId,
+  );
+  ReceiptLineRow copyWithCompanion(ReceiptLineTableCompanion data) {
+    return ReceiptLineRow(
+      householdId: data.householdId.present
+          ? data.householdId.value
+          : this.householdId,
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      receiptId: data.receiptId.present ? data.receiptId.value : this.receiptId,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      labelRaw: data.labelRaw.present ? data.labelRaw.value : this.labelRaw,
+      quantityMilli: data.quantityMilli.present
+          ? data.quantityMilli.value
+          : this.quantityMilli,
+      amountMinor: data.amountMinor.present
+          ? data.amountMinor.value
+          : this.amountMinor,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      categoryId: data.categoryId.present
+          ? data.categoryId.value
+          : this.categoryId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReceiptLineRow(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('receiptId: $receiptId, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('labelRaw: $labelRaw, ')
+          ..write('quantityMilli: $quantityMilli, ')
+          ..write('amountMinor: $amountMinor, ')
+          ..write('kind: $kind, ')
+          ..write('categoryId: $categoryId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    receiptId,
+    sortOrder,
+    labelRaw,
+    quantityMilli,
+    amountMinor,
+    kind,
+    categoryId,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ReceiptLineRow &&
+          other.householdId == this.householdId &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.receiptId == this.receiptId &&
+          other.sortOrder == this.sortOrder &&
+          other.labelRaw == this.labelRaw &&
+          other.quantityMilli == this.quantityMilli &&
+          other.amountMinor == this.amountMinor &&
+          other.kind == this.kind &&
+          other.categoryId == this.categoryId);
+}
+
+class ReceiptLineTableCompanion extends UpdateCompanion<ReceiptLineRow> {
+  final Value<String> householdId;
+  final Value<String> id;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> receiptId;
+  final Value<int> sortOrder;
+  final Value<String> labelRaw;
+  final Value<int?> quantityMilli;
+  final Value<int> amountMinor;
+  final Value<ReceiptLineKind> kind;
+  final Value<String?> categoryId;
+  final Value<int> rowid;
+  const ReceiptLineTableCompanion({
+    this.householdId = const Value.absent(),
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.receiptId = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.labelRaw = const Value.absent(),
+    this.quantityMilli = const Value.absent(),
+    this.amountMinor = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ReceiptLineTableCompanion.insert({
+    required String householdId,
+    required String id,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String receiptId,
+    required int sortOrder,
+    required String labelRaw,
+    this.quantityMilli = const Value.absent(),
+    required int amountMinor,
+    required ReceiptLineKind kind,
+    this.categoryId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : householdId = Value(householdId),
+       id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       receiptId = Value(receiptId),
+       sortOrder = Value(sortOrder),
+       labelRaw = Value(labelRaw),
+       amountMinor = Value(amountMinor),
+       kind = Value(kind);
+  static Insertable<ReceiptLineRow> custom({
+    Expression<String>? householdId,
+    Expression<String>? id,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? deletedAt,
+    Expression<String>? receiptId,
+    Expression<int>? sortOrder,
+    Expression<String>? labelRaw,
+    Expression<int>? quantityMilli,
+    Expression<int>? amountMinor,
+    Expression<String>? kind,
+    Expression<String>? categoryId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (householdId != null) 'household_id': householdId,
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (receiptId != null) 'receipt_id': receiptId,
+      if (sortOrder != null) 'sort_order': sortOrder,
+      if (labelRaw != null) 'label_raw': labelRaw,
+      if (quantityMilli != null) 'quantity_milli': quantityMilli,
+      if (amountMinor != null) 'amount_minor': amountMinor,
+      if (kind != null) 'kind': kind,
+      if (categoryId != null) 'category_id': categoryId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ReceiptLineTableCompanion copyWith({
+    Value<String>? householdId,
+    Value<String>? id,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? receiptId,
+    Value<int>? sortOrder,
+    Value<String>? labelRaw,
+    Value<int?>? quantityMilli,
+    Value<int>? amountMinor,
+    Value<ReceiptLineKind>? kind,
+    Value<String?>? categoryId,
+    Value<int>? rowid,
+  }) {
+    return ReceiptLineTableCompanion(
+      householdId: householdId ?? this.householdId,
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      receiptId: receiptId ?? this.receiptId,
+      sortOrder: sortOrder ?? this.sortOrder,
+      labelRaw: labelRaw ?? this.labelRaw,
+      quantityMilli: quantityMilli ?? this.quantityMilli,
+      amountMinor: amountMinor ?? this.amountMinor,
+      kind: kind ?? this.kind,
+      categoryId: categoryId ?? this.categoryId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (householdId.present) {
+      map['household_id'] = Variable<String>(householdId.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(
+        $ReceiptLineTableTable.$convertercreatedAt.toSql(createdAt.value),
+      );
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(
+        $ReceiptLineTableTable.$converterupdatedAt.toSql(updatedAt.value),
+      );
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(
+        $ReceiptLineTableTable.$converterdeletedAtn.toSql(deletedAt.value),
+      );
+    }
+    if (receiptId.present) {
+      map['receipt_id'] = Variable<String>(receiptId.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    if (labelRaw.present) {
+      map['label_raw'] = Variable<String>(labelRaw.value);
+    }
+    if (quantityMilli.present) {
+      map['quantity_milli'] = Variable<int>(quantityMilli.value);
+    }
+    if (amountMinor.present) {
+      map['amount_minor'] = Variable<int>(amountMinor.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(
+        $ReceiptLineTableTable.$converterkind.toSql(kind.value),
+      );
+    }
+    if (categoryId.present) {
+      map['category_id'] = Variable<String>(categoryId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReceiptLineTableCompanion(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('receiptId: $receiptId, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('labelRaw: $labelRaw, ')
+          ..write('quantityMilli: $quantityMilli, ')
+          ..write('amountMinor: $amountMinor, ')
+          ..write('kind: $kind, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PaymentNameTableTable extends PaymentNameTable
+    with TableInfo<$PaymentNameTableTable, PaymentNameRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PaymentNameTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _householdIdMeta = const VerificationMeta(
+    'householdId',
+  );
+  @override
+  late final GeneratedColumn<String> householdId = GeneratedColumn<String>(
+    'household_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES household (id)',
+    ),
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    check: () => isIdentifier(id),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> createdAt =
+      GeneratedColumn<int>(
+        'created_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($PaymentNameTableTable.$convertercreatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> updatedAt =
+      GeneratedColumn<int>(
+        'updated_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($PaymentNameTableTable.$converterupdatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime?, int> deletedAt =
+      GeneratedColumn<int>(
+        'deleted_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>($PaymentNameTableTable.$converterdeletedAtn);
+  static const VerificationMeta _nameKeyMeta = const VerificationMeta(
+    'nameKey',
+  );
+  @override
+  late final GeneratedColumn<String> nameKey = GeneratedColumn<String>(
+    'name_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+    'account_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES account (id)',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    nameKey,
+    accountId,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'payment_name';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PaymentNameRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('household_id')) {
+      context.handle(
+        _householdIdMeta,
+        householdId.isAcceptableOrUnknown(
+          data['household_id']!,
+          _householdIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_householdIdMeta);
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name_key')) {
+      context.handle(
+        _nameKeyMeta,
+        nameKey.isAcceptableOrUnknown(data['name_key']!, _nameKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameKeyMeta);
+    }
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_accountIdMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PaymentNameRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PaymentNameRow(
+      householdId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}household_id'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: $PaymentNameTableTable.$convertercreatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}created_at'],
+        )!,
+      ),
+      updatedAt: $PaymentNameTableTable.$converterupdatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}updated_at'],
+        )!,
+      ),
+      deletedAt: $PaymentNameTableTable.$converterdeletedAtn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}deleted_at'],
+        ),
+      ),
+      nameKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name_key'],
+      )!,
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      )!,
+    );
+  }
+
+  @override
+  $PaymentNameTableTable createAlias(String alias) {
+    return $PaymentNameTableTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $convertercreatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterupdatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterdeletedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime?, int?> $converterdeletedAtn =
+      NullAwareTypeConverter.wrap($converterdeletedAt);
+  @override
+  bool get isStrict => true;
+}
+
+class PaymentNameRow extends DataClass implements Insertable<PaymentNameRow> {
+  final String householdId;
+  final String id;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String nameKey;
+  final String accountId;
+  const PaymentNameRow({
+    required this.householdId,
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.nameKey,
+    required this.accountId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['household_id'] = Variable<String>(householdId);
+    map['id'] = Variable<String>(id);
+    {
+      map['created_at'] = Variable<int>(
+        $PaymentNameTableTable.$convertercreatedAt.toSql(createdAt),
+      );
+    }
+    {
+      map['updated_at'] = Variable<int>(
+        $PaymentNameTableTable.$converterupdatedAt.toSql(updatedAt),
+      );
+    }
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<int>(
+        $PaymentNameTableTable.$converterdeletedAtn.toSql(deletedAt),
+      );
+    }
+    map['name_key'] = Variable<String>(nameKey);
+    map['account_id'] = Variable<String>(accountId);
+    return map;
+  }
+
+  PaymentNameTableCompanion toCompanion(bool nullToAbsent) {
+    return PaymentNameTableCompanion(
+      householdId: Value(householdId),
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      nameKey: Value(nameKey),
+      accountId: Value(accountId),
+    );
+  }
+
+  factory PaymentNameRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PaymentNameRow(
+      householdId: serializer.fromJson<String>(json['householdId']),
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      nameKey: serializer.fromJson<String>(json['nameKey']),
+      accountId: serializer.fromJson<String>(json['accountId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'householdId': serializer.toJson<String>(householdId),
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'nameKey': serializer.toJson<String>(nameKey),
+      'accountId': serializer.toJson<String>(accountId),
+    };
+  }
+
+  PaymentNameRow copyWith({
+    String? householdId,
+    String? id,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? nameKey,
+    String? accountId,
+  }) => PaymentNameRow(
+    householdId: householdId ?? this.householdId,
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    nameKey: nameKey ?? this.nameKey,
+    accountId: accountId ?? this.accountId,
+  );
+  PaymentNameRow copyWithCompanion(PaymentNameTableCompanion data) {
+    return PaymentNameRow(
+      householdId: data.householdId.present
+          ? data.householdId.value
+          : this.householdId,
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      nameKey: data.nameKey.present ? data.nameKey.value : this.nameKey,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PaymentNameRow(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('nameKey: $nameKey, ')
+          ..write('accountId: $accountId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    nameKey,
+    accountId,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PaymentNameRow &&
+          other.householdId == this.householdId &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.nameKey == this.nameKey &&
+          other.accountId == this.accountId);
+}
+
+class PaymentNameTableCompanion extends UpdateCompanion<PaymentNameRow> {
+  final Value<String> householdId;
+  final Value<String> id;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> nameKey;
+  final Value<String> accountId;
+  final Value<int> rowid;
+  const PaymentNameTableCompanion({
+    this.householdId = const Value.absent(),
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.nameKey = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PaymentNameTableCompanion.insert({
+    required String householdId,
+    required String id,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String nameKey,
+    required String accountId,
+    this.rowid = const Value.absent(),
+  }) : householdId = Value(householdId),
+       id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       nameKey = Value(nameKey),
+       accountId = Value(accountId);
+  static Insertable<PaymentNameRow> custom({
+    Expression<String>? householdId,
+    Expression<String>? id,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? deletedAt,
+    Expression<String>? nameKey,
+    Expression<String>? accountId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (householdId != null) 'household_id': householdId,
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (nameKey != null) 'name_key': nameKey,
+      if (accountId != null) 'account_id': accountId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PaymentNameTableCompanion copyWith({
+    Value<String>? householdId,
+    Value<String>? id,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? nameKey,
+    Value<String>? accountId,
+    Value<int>? rowid,
+  }) {
+    return PaymentNameTableCompanion(
+      householdId: householdId ?? this.householdId,
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      nameKey: nameKey ?? this.nameKey,
+      accountId: accountId ?? this.accountId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (householdId.present) {
+      map['household_id'] = Variable<String>(householdId.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(
+        $PaymentNameTableTable.$convertercreatedAt.toSql(createdAt.value),
+      );
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(
+        $PaymentNameTableTable.$converterupdatedAt.toSql(updatedAt.value),
+      );
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(
+        $PaymentNameTableTable.$converterdeletedAtn.toSql(deletedAt.value),
+      );
+    }
+    if (nameKey.present) {
+      map['name_key'] = Variable<String>(nameKey.value);
+    }
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PaymentNameTableCompanion(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('nameKey: $nameKey, ')
+          ..write('accountId: $accountId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$StoreDatabase extends GeneratedDatabase {
   _$StoreDatabase(QueryExecutor e) : super(e);
   late final $CurrencyTableTable currencyTable = $CurrencyTableTable(this);
@@ -29730,6 +32810,16 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
       $ZakatThresholdTableTable(this);
   late final $ZakatItemTableTable zakatItemTable = $ZakatItemTableTable(this);
   late final $ZakatRecordTableTable zakatRecordTable = $ZakatRecordTableTable(
+    this,
+  );
+  late final $AttachmentTableTable attachmentTable = $AttachmentTableTable(
+    this,
+  );
+  late final $ReceiptTableTable receiptTable = $ReceiptTableTable(this);
+  late final $ReceiptLineTableTable receiptLineTable = $ReceiptLineTableTable(
+    this,
+  );
+  late final $PaymentNameTableTable paymentNameTable = $PaymentNameTableTable(
     this,
   );
   late final Index accountOrder = Index(
@@ -29840,6 +32930,26 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
     'zakat_record_due',
     'CREATE UNIQUE INDEX zakat_record_due ON zakat_record (due_on, currency) WHERE deleted_at IS NULL',
   );
+  late final Index attachmentTransaction = Index(
+    'attachment_transaction',
+    'CREATE INDEX attachment_transaction ON attachment (transaction_id)',
+  );
+  late final Index receiptTransaction = Index(
+    'receipt_transaction',
+    'CREATE INDEX receipt_transaction ON receipt (transaction_id)',
+  );
+  late final Index receiptAttachment = Index(
+    'receipt_attachment',
+    'CREATE INDEX receipt_attachment ON receipt (attachment_id)',
+  );
+  late final Index receiptLineOrder = Index(
+    'receipt_line_order',
+    'CREATE INDEX receipt_line_order ON receipt_line (receipt_id, sort_order)',
+  );
+  late final Index paymentNameKey = Index(
+    'payment_name_key',
+    'CREATE UNIQUE INDEX payment_name_key ON payment_name (household_id, name_key) WHERE deleted_at IS NULL',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -29883,6 +32993,10 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
     zakatThresholdTable,
     zakatItemTable,
     zakatRecordTable,
+    attachmentTable,
+    receiptTable,
+    receiptLineTable,
+    paymentNameTable,
     accountOrder,
     payeeAliasPattern,
     transactionAccountDate,
@@ -29910,5 +33024,10 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
     ratingPurchase,
     zakatThresholdFrom,
     zakatRecordDue,
+    attachmentTransaction,
+    receiptTransaction,
+    receiptAttachment,
+    receiptLineOrder,
+    paymentNameKey,
   ];
 }

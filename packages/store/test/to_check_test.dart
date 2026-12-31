@@ -540,7 +540,10 @@ void main() {
         for (final MapEntry(:key, :value) in rows!.tables.entries)
           if (key != 'kept_amount' &&
               key != 'rating' &&
-              !key.startsWith('zakat_'))
+              !key.startsWith('zakat_') &&
+              !const {
+                'attachment', 'receipt', 'receipt_line', 'payment_name', //
+              }.contains(key))
             key: value,
         'account': without('account', [
           'expiry_unit',

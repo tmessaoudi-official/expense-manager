@@ -37,3 +37,7 @@ rating
 zakat_threshold
 zakat_item
 zakat_record
+attachment
+receipt
+receipt_line
+payment_name

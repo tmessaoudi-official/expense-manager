@@ -112,6 +112,10 @@ final class BackupRepository {
     'zakat_threshold',
     'zakat_item',
     'zakat_record',
+    'attachment',
+    'receipt',
+    'receipt_line',
+    'payment_name',
   };
 
   /// The version that brought a table, when backups are older than it is.
@@ -124,6 +128,7 @@ final class BackupRepository {
     'kept_amount': 19,
     'rating': 20,
     'zakat_threshold': 21, 'zakat_item': 21, 'zakat_record': 21, //
+    'attachment': 22, 'receipt': 22, 'receipt_line': 22, 'payment_name': 22,
   };
 
   /// The tables that a backup of a [version] has.
@@ -218,6 +223,13 @@ final class BackupRepository {
     ),
   );
 
+  /// What goes with its entry, though it can be without one.
+  static const _ofEntries = {'receipt', 'attachment'};
+
+  /// What is said or proposed of an entry, of a series or of an account. Its
+  /// `target_id` begins with the identifier of that one.
+  static const _ofTargets = {'rating', 'suggestion', 'snooze'};
+
   /// What a row of the [table] has when neither it nor anything it is a part of
   /// is deleted.
   Future<String> _alive(TableInfo<Table, Object?> table) async {
@@ -233,13 +245,25 @@ final class BackupRepository {
       if (canBeDeleted(name)) 'deleted_at IS NULL',
       for (final QueryRow(:data) in parts)
         if (data case {'table': final String whole, 'from': final String column}
-            when !table.columnsByName[column]!.$nullable && canBeDeleted(whole))
-          'NOT EXISTS (${_deleted(whole)} AND whole.id = "$name"."$column")',
+            when !table.columnsByName[column]!.$nullable ||
+                _ofEntries.contains(name) && column == 'transaction_id')
+          if (await _alive(
+                _db.allTables.firstWhere((one) => one.actualTableName == whole),
+              )
+              case final alive when alive.isNotEmpty)
+            _noneOf(whole, 'id = "$name"."$column" AND NOT ($alive)'),
+      if (_ofTargets.contains(name))
+        for (final whole in ['transaction', 'series'])
+          _noneOf(
+            whole,
+            'id = substr("$name".target_id, 1, 36) AND '
+            '"$whole".deleted_at IS NOT NULL',
+          ),
     ].join(' AND ');
   }
 
-  static String _deleted(String table) =>
-      'SELECT 1 FROM "$table" AS whole WHERE whole.deleted_at IS NOT NULL';
+  static String _noneOf(String table, String where) =>
+      'NOT EXISTS (SELECT 1 FROM "$table" WHERE "$table".$where)';
 
   /// Fills this database, new and without a ledger, with [rows]: all of them,
   /// or none. Gives what does not hold together in them.
@@ -359,6 +383,7 @@ final class BackupRepository {
           'min(created_at) AS at FROM account '
           'UNION ALL SELECT min(created_at) FROM "transaction" '
           'UNION ALL SELECT min(created_at) FROM budget_line '
+          'UNION ALL SELECT min(created_at) FROM receipt '
           'UNION ALL SELECT min(fetched_at) FROM fx_rate '
           "WHERE rate_kind = 'user' "
           // The shipped ones came with the household. One that was changed
@@ -562,6 +587,7 @@ final class BackupRepository {
     19: _fromNineteen,
     // New tables.
     20: _asItWas,
+    21: _asItWas,
   };
 
   static _Step _asItWas(LedgerRows _) =>

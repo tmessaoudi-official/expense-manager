@@ -5,7 +5,6 @@ import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:engines/engines.dart';
 import 'package:store/src/database.dart';
 import 'package:store/src/opening/cipher.dart';
-import 'package:store/src/opening/replaced.dart';
 import 'package:store/store.dart';
 import 'package:test/test.dart';
 
@@ -271,6 +270,18 @@ void main() {
       language: 'fr',
     );
     expect(await store.backup.beganAt(), changeAt(3).at);
+  });
+
+  test('a photo that waits is something to keep', () async {
+    final store = await opened();
+    await store.identity.createOwner(owner, changeAt(0));
+    await store.receipts.begin((
+      path: 'one.photo',
+      mime: 'image/jpeg',
+      sha256: 'f' * 64,
+      size: 1,
+    ), changeAt(4));
+    expect(await store.backup.beganAt(), changeAt(4).at);
   });
 
   test('a category alone, or a limit alone, is something to keep', () async {

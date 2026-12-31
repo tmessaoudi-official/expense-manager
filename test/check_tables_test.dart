@@ -33,7 +33,7 @@ void main() {
     expect(member['deleted_at']!.nullable, isTrue);
     expect(described['household']!.keys, isNot(contains('household_id')));
     expect(described['setting']!.keys, ['key', 'value', 'updated_at']);
-    expect(described, hasLength(48));
+    expect(described, hasLength(49));
   });
 
   test('the real tables pass', () {
@@ -101,7 +101,7 @@ void main() {
   });
 
   test('refuses another key, a lost link and a table that is not strict', () {
-    expect(withChange(') STRICT', ')'), hasLength(38));
+    expect(withChange(') STRICT', ')'), hasLength(42));
     expect(
       withChange(
         r'PRIMARY KEY (\"key\", \"valid_from\")',
@@ -112,7 +112,7 @@ void main() {
     expect(
       withChange('REFERENCES household (id)', ''),
       allOf(
-        hasLength(30),
+        hasLength(34),
         contains('member.household_id points to null, not household.id'),
       ),
     );
@@ -189,7 +189,8 @@ void main() {
   test('reads a list whose values are explained', () {
     Set<String> values(String table, String column) =>
         described[table]![column]!.values;
-    expect(values('receipt', 'reader'), {'tesseract', 'system', 'none'});
+    const readers = {'tesseract', 'system', 'pdf', 'none'};
+    expect(values('receipt', 'reader'), readers);
     expect(values('rating', 'use_level'), {'often', 'sometimes', 'never'});
     expect(values('scheduled_notification', 'state'), hasLength(4));
     expect(values('suggestion', 'state'), hasLength(5));

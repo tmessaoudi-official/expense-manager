@@ -377,12 +377,14 @@ a key derived from the database key, and is unreadable when copied off the phone
 
 | Column | Type | Null | Notes |
 |---|---|---|---|
-| `transaction_id` | TEXT | yes | |
+| `transaction_id` | TEXT | yes | References `Transaction.id`. Null while its receipt is a draft |
 | `file_path` | TEXT | no | Relative to the app's private attachments folder. The file is stored encrypted |
 | `mime` | TEXT | no | |
-| `sha256` | TEXT | no | |
-| `byte_size` | INTEGER | no | Size of the stored, reduced file |
+| `sha256` | TEXT | no | Of the reduced photo, before it is sealed |
+| `byte_size` | INTEGER | no | Size of the stored, reduced file. Above zero |
 | `kind` | TEXT | no | `receipt`, `invoice`, `exchange_slip`, `statement`, `other`. A plain document type; no meaning is attached to it. Only `receipt` is written in step 1 |
+
+Index: `(transaction_id)`.
 
 ### Entity: FxRate
 
@@ -563,22 +565,23 @@ confirmed; a field the reader was not sure of stays null.* Source: research 02 �
 
 | Column | Type | Null | Notes |
 |---|---|---|---|
-| `transaction_id` | TEXT | yes | Null while the receipt is a draft |
-| `attachment_id` | TEXT | yes | The kept photo. Null when the user keeps no photos (`DCN-026`) |
+| `transaction_id` | TEXT | yes | References `Transaction.id`. Null while the receipt is a draft |
+| `attachment_id` | TEXT | yes | References `Attachment.id`. The kept photo. Null when the user keeps no photos (`DCN-026`) |
 | `state` | TEXT | no | `draft`, `saved`, `discarded` |
-| `reader` | TEXT | no | `tesseract`, `system` (the reader built into iPhone) or `none` (typed by hand from the photo) |
-| `reader_languages` | TEXT | no | The language data used, e.g. `fra+ara` |
+| `reader` | TEXT | no | `tesseract`, `system` (the reader built into iPhone), `pdf` (the text that a PDF holds) or `none` (typed by hand from the photo) |
+| `reader_languages` | TEXT | yes | The language data used, e.g. `fra+ara`. Null when nothing read the photo |
 | `text_raw` | TEXT | yes | The lines exactly as read, kept so the receipt can be searched and read again by a newer parser |
 | `payee_text` | TEXT | yes | The shop name as read |
-| `receipt_date` | TEXT | yes | |
+| `receipt_date` | TEXT | yes | As printed or as the user corrected it. The entry it goes with may have the later day of the bank |
 | `total_minor` | INTEGER | yes | Unsigned, in `currency`. Includes the stamp duty |
-| `currency` | TEXT(3) | yes | Read from the receipt, else the chosen account's currency |
+| `currency` | TEXT(3) | yes | References `Currency.code`. Read from the receipt, else the chosen account's currency |
 | `stamp_duty_minor` | INTEGER | yes | The Tunisian fiscal stamp, when printed. Part of the total, never a line |
 | `vat_lines` | TEXT | yes | JSON list of `{rate_bp, amount_minor}` as printed. Recorded, never recomputed |
+| `payments` | TEXT | yes | JSON list of `{label, amount_minor}`: each way to pay as printed, what was given back below zero |
 | `total_confidence_bp` | INTEGER | no | 0 when no total was found |
 | `unread_line_count` | INTEGER | no | Printed lines that carried an amount the parser could not use |
 
-Index: `(transaction_id)`.
+Indexes: `(transaction_id)`, `(attachment_id)`.
 
 ### Entity: ReceiptLine
 
@@ -587,16 +590,27 @@ promise that the list is complete.*
 
 | Column | Type | Null | Notes |
 |---|---|---|---|
-| `receipt_id` | TEXT | no | |
+| `receipt_id` | TEXT | no | References `Receipt.id` |
 | `sort_order` | INTEGER | no | Order on the receipt |
 | `label_raw` | TEXT | no | The line's text without its amount |
 | `quantity_milli` | INTEGER | yes | Quantity times 1000, when printed (`2 x` = 2000; `0,350 kg` = 350) |
 | `amount_minor` | INTEGER | no | Signed: a discount is negative |
 | `kind` | TEXT | no | `item` or `discount` |
-| `category_id` | TEXT | yes | Set when the user moved the line to a category |
-| `split_id` | TEXT | yes | The `TransactionSplit` this line was moved into |
+| `category_id` | TEXT | yes | References `Category.id`. Set when the user moved the line to a category |
 
 Index: `(receipt_id, sort_order)`.
+
+### Entity: PaymentName
+
+*Phase: MVP-1 · Synced: yes · Which account a way to pay stands for, as receipts print it: "TITRES RESTAURANT" is the meal
+card (`CAP-007` acceptance 11). Written when the user says so, and proposed on the next receipt.*
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `name_key` | TEXT | no | The printed name in capitals, without accents, spaces or figures |
+| `account_id` | TEXT | no | References `Account.id` |
+
+Unique: `(household_id, name_key)`.
 
 ## 6. Rules
 
