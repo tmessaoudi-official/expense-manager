@@ -443,6 +443,10 @@ void main() {
     Future<void> hidden(WidgetTester tester, {bool? finger}) async {
       lock.go(tester, const [.inactive, .hidden, .paused]);
       if (finger != null) lock.biometrics.answer(isRight: finger);
+      // The key of a PIN or a passphrase is worked out beside, in real time.
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 400)),
+      );
       await letLedgerWork(tester);
       lock
         ..uptime += const Duration(seconds: 1)
