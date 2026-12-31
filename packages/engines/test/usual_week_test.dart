@@ -1,0 +1,180 @@
+import 'package:engines/engines.dart';
+import 'package:test/test.dart';
+
+import 'foresight.dart';
+
+/// The Monday of this week.
+final Day _monday = Day(2026, 3, 2);
+
+/// Weekly totals in euros, the last one just before this week, each in three
+/// purchases.
+List<Variable> _weeks(List<int> totals) => [
+  for (final (at, total) in totals.indexed)
+    for (final (part, days) in const [(0, 0), (1, 3), (2, 6)])
+      (
+        id: '$at $part',
+        day: _monday.addDays(7 * (at - totals.length) + days),
+        amount: euros(total * 100 ~/ 4 * (part == 0 ? 2 : 1)),
+      ),
+];
+
+Week _week(List<Variable> variable, {Day? since, int weekStart = 1, Day? on}) =>
+    Week.of(
+      variable,
+      currency: eur,
+      since: since ?? _monday.addDays(-7 * 8),
+      today: on ?? today,
+      weekStart: weekStart,
+    );
+
+/// The usual week of a pocket (`ENG-016` rules 3, 4, 6 to 8).
+void main() {
+  test('eng_016_v_1', () {
+    final week =
+        _week(_weeks([620, 180, 240, 195, 215, 200, 210, 205])) as UsualWeek;
+    expect(week.typical, euros(20750));
+    expect(week.low, euros(19500));
+    expect(week.high, euros(24000));
+    expect((week.weeks, week.purchases), (8, 24));
+  });
+
+  test('eng_016_v_3', () {
+    final week = _week(_weeks([100, 100, 100]), since: _monday.addDays(-7 * 3));
+    expect(week, isA<Learning>());
+    expect((week.weeks, week.purchases), (3, 9));
+  });
+
+  test('from four weeks on, the edges are the least and the most', () {
+    final since = _monday.addDays(-7 * 7);
+    final week =
+        _week(_weeks([10, 70, 20, 60, 30, 50, 40]), since: since) as UsualWeek;
+    expect((week.weeks, week.typical), (7, euros(4000)));
+    expect((week.low, week.high), (euros(1000), euros(7000)));
+  });
+
+  test('four weeks with too few purchases', () {
+    final week = _week(_weeks([1, 1, 1, 1]), since: _monday.addDays(-28));
+    expect(week, isA<Learning>());
+    expect((week.weeks, week.purchases), (4, 12));
+  });
+
+  test('a week without a purchase is a week', () {
+    final variable = [
+      for (final week in [0, 1, 2, 3, 4, 5, 6])
+        ..._weeks([10, 10, 10, 10, 10, 10, 10, 10])
+            .where((one) => one.id.startsWith('$week ')),
+    ];
+    final week = _week(variable) as UsualWeek;
+    expect((week.weeks, week.purchases), (8, 21));
+    expect(week.low, euros(1000));
+    expect(_week(const []).weeks, 8);
+  });
+
+  test('a week that began before the ledger is not whole', () {
+    expect(_week(const [], since: _monday.addDays(-7)).weeks, 1);
+    expect(_week(const [], since: _monday.addDays(-6)).weeks, 0);
+    expect(_week(const [], since: today).weeks, 0);
+    expect(
+      Week.of(
+        const [],
+        currency: eur,
+        since: null,
+        today: today,
+        weekStart: 1,
+      ).weeks,
+      0,
+    );
+  });
+
+  test('a week begins on the day the user says', () {
+    // This week began on Sunday 1 March: what was bought that day is of it.
+    final sunday = [
+      for (var at = 0; at < 20; at++)
+        (id: '$at', day: Day(2026, 3, 1), amount: euros(100)),
+    ];
+    expect(_week(sunday).purchases, 20);
+    expect(_week(sunday, weekStart: 7).purchases, 0);
+    // On its first day, a week has just ended.
+    expect(_week(sunday, on: _monday).purchases, 20);
+    expect(_week(sunday, on: Day(2026, 3, 1)).purchases, 0);
+  });
+
+  test('more given back than spent is nothing spent', () {
+    final week = _week([
+      ..._weeks([10, 10, 10, 10, 10, 10, 10, 10]),
+      for (final at in [1, 2])
+        (id: 'back $at', day: _monday.addDays(-7 * at), amount: euros(-5000)),
+    ]) as UsualWeek;
+    expect(week.low, euros(0));
+  });
+
+  group('what is not planned', () {
+    MonthEntry entry(
+      String id,
+      int minor, {
+      bool isKnown = true,
+      bool isOccasional = false,
+      Currency? currency,
+      int? back,
+    }) => MonthEntry(
+      id: id,
+      day: today,
+      currency: currency ?? eur,
+      parts: [
+        (
+          amount: Money(minor, currency ?? eur),
+          kind: CategoryKind.expense,
+          categoryId: 'food',
+          original: null,
+        ),
+      ],
+      isKnown: isKnown,
+      isOccasional: isOccasional,
+      repaid: back == null
+          ? null
+          : (
+              sum: CameBack.of(euros(-minor), [
+                (value: Converted(euros(back), null), isEstimated: false),
+              ]),
+              last: null,
+              withoutRate: const [],
+            ),
+    );
+    List<(String, int)> told(
+      List<MonthEntry> all, {
+      bool isWithoutOccasional = true,
+    }) => [
+      for (final one in variableOf(
+        all,
+        currency: eur,
+        leftOut: {'bill'},
+        isWithoutOccasional: isWithoutOccasional,
+      ))
+        (one.id, one.amount.minor),
+    ];
+
+    test('is what left, bills and unknown amounts apart', () {
+      expect(
+        told([
+          entry('lunch', -1250),
+          entry('bill', -65000),
+          entry('gift', 5000),
+          entry('waits', -300, isKnown: false),
+          entry('tunis', -300, currency: Currency.of('TND')),
+        ]),
+        [('lunch', 1250)],
+      );
+    });
+
+    test('costs less what came back', () {
+      expect(told([entry('dinner', -8000, back: 6000)]), [('dinner', 2000)]);
+      expect(told([entry('dinner', -8000, back: 9000)]), [('dinner', 0)]);
+    });
+
+    test('an occasional one is out while the switch is on', () {
+      final sofa = entry('sofa', -90000, isOccasional: true);
+      expect(told([sofa]), isEmpty);
+      expect(told([sofa], isWithoutOccasional: false), [('sofa', 90000)]);
+    });
+  });
+}

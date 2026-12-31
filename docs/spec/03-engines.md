@@ -514,16 +514,20 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   the window, a state, and the list of items subtracted.
 - **Rules:**
   1. The window runs from `today` to the day before the next occurrence of a **guaranteed** income series paid into
-     an on-budget account of this pocket. With no such income, the window is 30 days and the figure is labelled
-     "no income planned".
+     an on-budget account of this pocket. With no such income, or one that is more than 90 days away, the window is 30
+     days and the figure is labelled "no income planned". One of today that has not come yet makes a window of one day.
+     One that is late is listed, and neither counted nor waited for: the window runs to the next one.
   2. `safe = balance − committed − owed − buffer`, where `committed` is the sum of occurrences that take money out
      of the pocket (bills, subscriptions, transfers out, savings) due inside the window and not yet paid, and
-     `owed` is the sum of missed occurrences not skipped.
+     `owed` is the sum of the occurrences before today that are neither paid nor skipped. A transfer between two
+     accounts of the pocket changes nothing; one that comes from elsewhere is not added.
   3. An occurrence charged in another currency is counted at the account amount of its last paid occurrence, or,
-     with none, at the reference conversion marked as an estimate.
+     with none, at the reference conversion marked as an estimate. The last paid one counts when its price was the same.
+     Without a rate either, it is not subtracted, and the screen says so.
   4. `per_day = floor(safe ÷ days in the window)`, with at least 1 day.
+     It is never below zero.
   5. `left_today = per_day at the start of today − variable spending recorded today`. Variable spending is every
-     outflow that is neither matched to an occurrence nor a transfer.
+     outflow of an on-budget account that is neither matched to an occurrence nor a transfer.
   6. State: `short` when `safe` is negative; `careful` when `per_day` is under half the user's typical daily
      variable spending (`ENG-016`), once that is known; otherwise `calm`. Never colour alone: state always has a
      word and an icon.
@@ -554,7 +558,8 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
 - **Rules:**
   1. `expected(d) = balance today + scheduled inflows up to d − scheduled outflows up to d − variable(d)`.
   2. Scheduled flows are unpaid occurrences. Guaranteed income is in the expected line. Other income is drawn as a
-     separate dashed marker and is not in the line.
+     separate dashed marker and is not in the line. A payment that is late counts today; an income that is late does not
+     count. A transfer that comes from another pocket, or from money put aside, is in the line.
   3. `variable(d)` = typical weekly variable spending ÷ 7 × days from today to `d`. The low edge uses the high
      weekly figure and the high edge the low weekly figure from `ENG-016`.
   4. Until the model has enough data the horizon shows scheduled flows only, labelled "bills only, still learning
@@ -758,7 +763,8 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      only if it differs from the median by more than 50 %. The median and the MAD come from the earlier
      values, not from the value being tested.
   3. Weekly variable spending of a pocket: the last 8 complete weeks. Typical = median; low = the 2nd smallest;
-     high = the 2nd largest. With 4 to 7 weeks: typical = median, low = smallest, high = largest.
+     high = the 2nd largest. With 4 to 7 weeks: typical = median, low = smallest, high = largest. Weeks count from the
+     first entry of the ledger, those without a purchase too. A week in which more came back than was spent is zero.
   4. Enough data: at least 4 complete weeks **and** at least 20 variable transactions for a pocket's weekly
      figure; at least 3 complete periods for a category; at least 6 earlier occurrences for a payee.
   5. Every output carries the count it was computed from, so the interface can say "based on 8 weeks".
