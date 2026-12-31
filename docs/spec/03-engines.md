@@ -539,6 +539,10 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      rate basis. Money in a `local_only` account is never shown as available to another pocket. Covering a
      shortfall from another pocket is described only as "needs a conversion".
   9. Income not marked guaranteed is never added.
+  10. An entry that the user dated after today is in no balance yet. It counts like a planned date of its day: money
+      out is subtracted, money in is income the user counts on, and a repayment or a transfer from elsewhere is
+      added to the horizon only. One that settles a date of a series is counted once.
+  11. A series paid from or into a closed account is not waited for.
 - **Test vectors:**
   1. EUR pocket 1 240,00; rent 650,00 due in 4 days; phone 19,99 due in 9 days; buffer 100,00; salary in 12 days →
      window 12 days; safe 470,01 → 47001; per day 3916.
@@ -552,12 +556,11 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
 ### ENG-010 — Horizon and low point
 - **Phase:** MVP-1
 - **Basis:** pocket
-- **Data:** `Occurrence`, `PocketSetting.buffer_minor`, `HorizonCache`
+- **Data:** `Occurrence`, `PocketSetting.buffer_minor`
 - **Inputs:** `ENG-001` pocket balance; occurrences of the next 45 days; the variable-spending model from
   `ENG-016`; optional hypothetical entries (date, amount) for "what if".
 - **Outputs:** for each pocket and each of the next 45 days: the expected balance and the low and high edge of its typical range; the low
-  point (amount and date); a state; and, with hypothetical entries, the change they cause. Written to
-  `HorizonCache`.
+  point (amount and date); a state; and, with hypothetical entries, the change they cause.
 - **Rules:**
   1. `expected(d) = balance today + scheduled inflows up to d − scheduled outflows up to d − variable(d)`.
   2. Scheduled flows are unpaid occurrences. Guaranteed income is in the expected line. Other income is drawn as a
@@ -573,7 +576,7 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      the expected line goes below the buffer; otherwise `clear`.
   7. Hypothetical entries are added to the scheduled flows of a copy; nothing is saved. The result reports the new
      safe-to-spend, the new low point and how both moved.
-  8. The horizon is recomputed on any ledger change and once a day; the cache only serves fast drawing.
+  8. The horizon is recomputed from the ledger at each reading, on any change and on a new day. It is stored nowhere.
   9. The band is called a "typical range" everywhere. It is never called a probability or a confidence level.
 - **Test vectors:**
   1. Balance 1 240,00; rent 650,00 on day 4; salary 2 100,00 guaranteed on day 12; typical week 210,00 (30,00 a
@@ -1343,7 +1346,7 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
 ### ENG-030 — End of the month, end of the year
 - **Phase:** MVP-1
 - **Basis:** pocket
-- **Data:** `HorizonCache`, `Series`, `Occurrence`, `Budget`, `BudgetLine`, `Transaction`
+- **Data:** `Series`, `Occurrence`, `Budget`, `BudgetLine`, `Transaction`
 - **Inputs:** `ENG-010` for the days left in the month; `ENG-029` for the months of the year; the schedule of each
   series up to 31 December (`ENG-008`), beyond the 90 days that are stored; typical weekly spending (`ENG-016`); the
   budget lines in force.

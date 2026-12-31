@@ -104,6 +104,7 @@ const SeriesFacts _bill = (
   plannedEndOn: null,
   isReminderOn: true,
   leadDays: 3,
+  isCountedOn: true,
 );
 
 Agreed _terms(String payee) => (
@@ -229,6 +230,7 @@ void main() {
           plannedEndOn: null,
           isReminderOn: true,
           leadDays: 3,
+          isCountedOn: true,
         ),
         (
           first: _day(20),

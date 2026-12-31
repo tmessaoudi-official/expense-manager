@@ -87,4 +87,57 @@ void main() {
     final flows = _flows([date(day, euros(900), isVariable: true)]);
     expect(flows['EUR']!.single.isEstimate, isTrue);
   });
+
+  group('an entry of a day to come', () {
+    List<(FlowKind, Money?)> flows(
+      Money? amount, {
+      String account = 'bank',
+      String? other,
+      bool isOut = false,
+      bool isIncome = false,
+    }) => [
+      for (final one
+          in pocketFlows(
+                const [],
+                codeOf: (id) => _codes[id],
+                convert: (_, _) => null,
+                ahead: [
+                  (
+                    id: 'entry',
+                    day: ahead(3),
+                    accountId: account,
+                    other: other,
+                    amount: amount,
+                    isOut: isOut,
+                    isIncome: isIncome,
+                  ),
+                ],
+              )['EUR'] ??
+              const <PocketFlow>[])
+        (one.kind, one.amount),
+    ];
+
+    test('leaves, or is counted on', () {
+      expect(flows(euros(-900), isOut: true), [(FlowKind.out, euros(900))]);
+      expect(flows(euros(900), isIncome: true), [
+        (FlowKind.sureIncome, euros(900)),
+      ]);
+    });
+
+    test('that has no rate yet is told without its amount', () {
+      expect(flows(null, isOut: true), [(FlowKind.out, null)]);
+    });
+
+    test('moves money between pockets, and not inside one', () {
+      expect(flows(euros(900), other: 'savings'), [
+        (FlowKind.moveIn, euros(900)),
+      ]);
+      expect(flows(euros(-900), other: 'cash', isOut: true), isEmpty);
+      expect(flows(euros(-900), other: 'dinars', isOut: true), hasLength(1));
+    });
+
+    test('of money that is not to be spent is in no pocket', () {
+      expect(flows(euros(-900), account: 'savings', isOut: true), isEmpty);
+    });
+  });
 }

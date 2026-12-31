@@ -154,7 +154,7 @@ Each guardrail has a test that runs in the build. The tests live in the work pac
 ### INS-001 — Low point ahead
 - **Phase:** MVP-1
 - **Basis:** pocket
-- **Data:** `HorizonCache`, `Occurrence`
+- **Data:** `Occurrence`
 - **Trigger:** Always, on the home screen, once the pocket has an account.
 - **Text:** "Lowest point: {low_amount} on {low_date}, after {main_outflow} and before {next_income}."
 - **Min data:** One on-budget account and one upcoming occurrence.
@@ -165,7 +165,7 @@ Each guardrail has a test that runs in the build. The tests live in the work pac
 ### INS-002 — Shortfall expected
 - **Phase:** MVP-1
 - **Basis:** pocket
-- **Data:** `HorizonCache`, `Occurrence`, `PocketSetting.buffer_minor`
+- **Data:** `Occurrence`, `PocketSetting.buffer_minor`
 - **Trigger:** `ENG-010` reports `shortfall expected` or `at risk` for a pocket.
 - **Text:** "Your {currency} pocket is expected to be {shortfall_amount} short on {low_date}." With `at risk`:
   "Your {currency} pocket may dip below your buffer around {low_date}."
@@ -415,7 +415,7 @@ exists, and a statement of how it is proved afterwards.
 ### SUG-005 — A savings transfer falls just before a shortfall
 - **Phase:** MVP-1
 - **Basis:** pocket
-- **Data:** `HorizonCache`, `Occurrence`, `Series`
+- **Data:** `Occurrence`, `Series`
 - **Trigger:** `INS-002` with `shortfall expected`, and an unpaid occurrence of a savings series is due before
   the low point in the same pocket.
 - **Text:** "Your {currency} pocket is expected to be {shortfall_amount} short on {low_date}. A {saving_amount}
@@ -553,7 +553,7 @@ Parsing and running are `ENG-022`. Every answer shows the interpreted question a
 ### QRY-001 — Can I afford it?
 - **Phase:** MVP-1
 - **Basis:** pocket
-- **Data:** `HorizonCache`, `Occurrence`
+- **Data:** `Occurrence`
 - **Ask:** A form, not a sentence: amount, currency, date. In step 2 the sentences "can I afford {amount}" and
   "est-ce que je peux dépenser {amount}" open the same form filled in.
 - **Answer:** "After {amount} on {date}: safe-to-spend goes from {sts_before} to {sts_after}, and your lowest point

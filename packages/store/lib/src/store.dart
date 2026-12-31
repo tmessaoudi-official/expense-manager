@@ -6,6 +6,7 @@ import 'package:store/src/repositories/budget_repository.dart';
 import 'package:store/src/repositories/category_repository.dart';
 import 'package:store/src/repositories/count_repository.dart';
 import 'package:store/src/repositories/entry_repository.dart';
+import 'package:store/src/repositories/foresight_repository.dart';
 import 'package:store/src/repositories/guess_repository.dart';
 import 'package:store/src/repositories/health_repository.dart';
 import 'package:store/src/repositories/identity_repository.dart';
@@ -48,6 +49,7 @@ final class Store {
   late final InsightRepository insights = InsightRepository(_db);
   late final SeriesRepository series = SeriesRepository(_db);
   late final ReminderRepository reminders = ReminderRepository(_db);
+  late final ForesightRepository foresight = ForesightRepository(_db);
   late final HealthRepository health = HealthRepository(_db);
   late final BackupRepository backup = BackupRepository(_db);
 

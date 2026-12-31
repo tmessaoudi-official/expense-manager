@@ -660,7 +660,7 @@ in `SeriesTerms`.* Source: research 04 §6, 07 §3.b.
 | `commitment_ends_on` | TEXT | yes | |
 | `planned_end_on` | TEXT | yes | The user intends to cancel by this date. Drives a reminder; changes no forecast until the series is ended |
 | `ended_on` | TEXT | yes | Nothing is expected after it |
-| `is_income_guaranteed` | INTEGER | no | Only guaranteed income counts in safe-to-spend. Comes with `WPK-023` |
+| `is_income_guaranteed` | INTEGER | no | The user counts on this income: only such income begins a window of `ENG-009` and is in the line of `ENG-010`. 1 unless they say otherwise; read for an income only |
 | `is_reminder_on` | INTEGER | no | 1 by default when the user pays by hand, 0 when `is_autopay` = 1. |
 | `reminder_lead_days` | INTEGER | no | 3 by default. Used for bills paid by hand; an automatic charge is announced the day before. |
 | `origin` | TEXT | no | `user` or `detected`. Comes with `WPK-050` |
@@ -920,20 +920,6 @@ Unique: `(due_on, currency)`.
 | `key` | TEXT | no | Primary key, e.g. `lock.timeout_seconds`, `privacy.hide_amounts`, `capture.keep_receipt_photo` |
 | `value` | TEXT | no | |
 | `updated_at` | INTEGER | no | |
-
-### Entity: HorizonCache
-
-*Phase: MVP-1 · Synced: no · The last computed horizon per pocket, so the home screen draws instantly (and the widget, when it arrives in v1).
-A cache: dropped and rebuilt at will.*
-
-| Column | Type | Null | Notes |
-|---|---|---|---|
-| `currency` | TEXT(3) | no | The pocket. Primary key with `day` |
-| `day` | TEXT | no | |
-| `projected_minor` | INTEGER | no | Expected balance at the end of that day |
-| `low_minor` | INTEGER | no | Lower edge of the band |
-| `high_minor` | INTEGER | no | Upper edge of the band |
-| `computed_at` | INTEGER | no | |
 
 ## 11. Derived values
 
