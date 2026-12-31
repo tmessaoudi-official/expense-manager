@@ -8701,16 +8701,6 @@
   "@zakatSettled": {
     "description": "A button: that year was settled outside the app."
   },
-  "zakatSettledDone": "L’année repart du {day}, sans trace de la précédente.",
-  "@zakatSettledDone": {
-    "description": "After zakatSettled.",
-    "placeholders": {
-      "day": {
-        "type": "String",
-        "example": "14 mars 2027"
-      }
-    }
-  },
   "zakatToday": "Aujourd’hui, estimé",
   "@zakatToday": {
     "description": "Above the total of today."
@@ -8967,8 +8957,70 @@
   "@zakatRecordDelete": {
     "description": "A button. The year is worked out again then."
   },
-  "zakatRecordDeleted": "Trace supprimée\u00a0: l’année est calculée à nouveau.",
+  "zakatMaybeEarlier": "Vos soldes ne sont connus que depuis le {day}\u00a0: l’année a pu commencer avant. Si vous savez quand, le jour se change plus bas, dans «\u00a0Début de l’année\u00a0».",
+  "@zakatMaybeEarlier": {
+    "description": "Under the oldest lunar year of zakat, when the total was already above the threshold on the first day the app knows anything.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "December 1, 2026"
+      }
+    }
+  },
+  "zakatSettledDone": "L’année repart du {day}, sans trace de ce qui précède.",
+  "@zakatSettledDone": {
+    "description": "Said once a lunar year of zakat was told to be settled.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "June 17, 2026"
+      }
+    }
+  },
+  "zakatSettleAll": "Les années d’avant aussi\u202f?",
+  "@zakatSettleAll": {
+    "description": "Title of the question asked when several lunar years wait and one that is not the oldest is told to be settled."
+  },
+  "zakatSettleAllBody": "L’année repart du {day}. Les années complètes d’avant, qui attendent encore, ne seront plus affichées non plus.",
+  "@zakatSettleAllBody": {
+    "description": "Body of that question.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "June 17, 2026"
+      }
+    }
+  },
+  "zakatThresholdUnused": "{country}\u00a0: ne s’applique pas",
+  "@zakatThresholdUnused": {
+    "description": "Under a threshold of zakat typed for the country that is not the chosen one.",
+    "placeholders": {
+      "country": {
+        "type": "String",
+        "example": "Tunisia"
+      }
+    }
+  },
+  "zakatThresholdTaken": "Remplacer l’autre seuil\u202f?",
+  "@zakatThresholdTaken": {
+    "description": "Title of the question asked when a threshold of the same country already starts on that day."
+  },
+  "zakatThresholdTakenBody": "Pour ce pays, un seuil commence déjà le {day}. Celui-ci prend sa place.",
+  "@zakatThresholdTakenBody": {
+    "description": "Body of that question.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "June 27, 2025"
+      }
+    }
+  },
+  "zakatThresholdReplace": "Remplacer",
+  "@zakatThresholdReplace": {
+    "description": "The button that agrees to it."
+  },
+  "zakatRecordDeleted": "Trace supprimée.",
   "@zakatRecordDeleted": {
-    "description": "After zakatRecordDelete."
+    "description": "Said once the record of a lunar year of zakat is deleted."
   }
 }

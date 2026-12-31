@@ -231,7 +231,26 @@ class _ThresholdFormState extends ConsumerState<ThresholdForm> with SavingForm {
           ),
           ref.read(changeProvider)(),
         ),
+    asks: _mayReplace,
   );
+
+  /// Asks before another of the same country and day goes.
+  Future<bool> _mayReplace() async {
+    final others = ref.read(zakatProvider).value?.thresholds ?? const [];
+    if (!others.any(
+      (one) =>
+          one.id != _before?.id && one.country == _country && one.from == _from,
+    )) {
+      return true;
+    }
+    final texts = context.texts;
+    return await confirm(
+      context,
+      title: texts.zakatThresholdTaken,
+      body: texts.zakatThresholdTakenBody(context.wholeDay(_from)),
+      action: texts.zakatThresholdReplace,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -280,7 +299,7 @@ class _ThresholdFormState extends ConsumerState<ThresholdForm> with SavingForm {
                       texts.amount,
                       amount.isZero
                           ? texts.toFillIn
-                          : context.money(amount, isTyped: isTouched),
+                          : context.money(amount, isTyped: !_amount.isKept),
                       _type,
                     ),
                     _Line(
@@ -496,7 +515,7 @@ class _ZakatItemFormState extends ConsumerState<ZakatItemForm> with SavingForm {
                       texts.amount,
                       amount.isZero
                           ? texts.toFillIn
-                          : context.money(amount, isTyped: isTouched),
+                          : context.money(amount, isTyped: !_amount.isKept),
                       _type,
                     ),
                     if (before != null && amount != before.amount) ...[

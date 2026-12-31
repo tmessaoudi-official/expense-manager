@@ -1468,7 +1468,8 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
   8. Everything is worked out from the ledger each time: an entry added later with an older date can move the start. The
      page says from which day the balance of every chosen account is known. A day before that can start a year, when the
      others are enough by themselves and none of the missing ones is a debt; it breaks none, and a year that ends on it has no
-     sum: the page names the accounts. An archived account counts until the day before it was archived.
+     sum: the page names the accounts. A year that starts on the first known day may be older: the page says so, and
+     that its start can be typed. An archived account counts until the day before it was archived.
   9. A kept record is never worked out again. The next year starts on its due day. A year can be kept once its due day is
      over: until then its total can still change.
 - **Test vectors:**

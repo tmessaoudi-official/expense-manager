@@ -4,6 +4,7 @@ import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/places.dart';
 import 'package:expense_manager/ledger/zakat.dart';
+import 'package:expense_manager/rates/rates.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/entry/pickers.dart';
@@ -30,6 +31,11 @@ class ZakatScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final texts = context.texts;
     final read = ref.watch(zakatProvider);
+    // What comes to count can need rates nobody asked for yet.
+    ref.listen(
+      zakatProvider.select((read) => _ratesFor(read.value)),
+      (_, _) => unawaited(ref.read(rateRefresherProvider).refresh()),
+    );
     return Scaffold(
       appBar: AppBar(
         title: PageTitle(texts.zakatTitle),
@@ -46,23 +52,51 @@ class ZakatScreen extends ConsumerWidget {
   }
 }
 
+/// Which rates it needs: the currencies and the first day. Null for none.
+String? _ratesFor(ZakatBook? book) {
+  final zakat = book?.zakat;
+  if (zakat == null) return null;
+  final codes = {for (final one in zakat.parts) one.amount.currency.code};
+  return [
+    zakat.lookedFrom,
+    zakat.threshold.currency.code,
+    ...codes.toList()..sort(),
+  ].join(' '); // not shown: what makes a request
+}
+
 class _Page extends ConsumerWidget {
   const new(this.book);
 
   final ZakatBook book;
 
+  /// The first year, when it starts as soon as anything is known: it may be
+  /// older. Null once the user said when it started, or kept one.
+  Day? get _maybeEarlier {
+    final zakat = book.zakat;
+    if (zakat == null || book.typedStart != null || book.records.isNotEmpty) {
+      return null;
+    }
+    final first = zakat.waiting.firstOrNull?.startedOn ?? zakat.startedOn;
+    return first != null && first <= zakat.knownSince ? first : null;
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final texts = context.texts;
     final zakat = book.zakat;
+    final maybe = switch (_maybeEarlier) {
+      final day? => texts.zakatMaybeEarlier(context.wholeDay(day)),
+      null => null,
+    };
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
       children: [
         if (zakat == null)
           _Step(book)
         else ...[
-          for (final year in zakat.waiting) _Complete(book, year),
-          _Running(book, zakat),
+          for (final (at, year) in zakat.waiting.indexed)
+            _Complete(book, year, note: at == 0 ? maybe : null),
+          _Running(book, zakat, note: zakat.waiting.isEmpty ? maybe : null),
           ..._today(context, ref, zakat),
         ],
         // What is to be done first stands alone.
@@ -202,10 +236,16 @@ class _Page extends ConsumerWidget {
   List<Widget> _settings(BuildContext context, WidgetRef ref) {
     final texts = context.texts;
     final country = book.country;
-    final typed = [
-      for (final one in book.thresholds)
-        if (one.country == country) one,
-    ];
+    final (applied, others) = (
+      [
+        for (final one in book.thresholds)
+          if (one.country == country) one,
+      ],
+      [
+        for (final one in book.thresholds)
+          if (one.country != country) one,
+      ],
+    );
     return [
       _padded(FormTitle(texts.zakatSettings)),
       if (country != null)
@@ -216,16 +256,22 @@ class _Page extends ConsumerWidget {
           onTap: () =>
               unawaited(showSheet<void>(context, const ZakatCountrySheet())),
         ),
-      for (final one in typed)
+      for (final one in applied.followedBy(others))
         LedgerTile(
           key: ValueKey(one.id),
           leading: const Icon(Icons.horizontal_rule),
           title: texts.zakatThresholdFrom(context.wholeDay(one.from)),
-          subtitle: one.note,
+          subtitle: [
+            if (one.country != country)
+              texts.zakatThresholdUnused(
+                context.placeName(Place.of(one.country)),
+              ),
+            ?one.note,
+          ].join(' · '),
           money: one.amount,
           onTap: () => openPage(context, ThresholdForm(one), isForm: true),
         ),
-      if (typed.isNotEmpty)
+      if (applied.isNotEmpty)
         LedgerTile(
           leading: const Icon(Icons.add),
           title: texts.zakatAddThreshold,
@@ -314,10 +360,11 @@ class _Step extends StatelessWidget {
 
 /// The year that goes on, or why none does.
 class _Running extends ConsumerWidget {
-  const new(this.book, this.zakat);
+  const new(this.book, this.zakat, {this.note});
 
   final ZakatBook book;
   final Zakat zakat;
+  final String? note;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -350,6 +397,7 @@ class _Running extends ConsumerWidget {
       title: title,
       lines: [
         ...lines,
+        ?note,
         if (isUnknown) texts.zakatNoRate(context.currencyNames(zakat.missing)),
       ],
       buttons: [
@@ -363,10 +411,11 @@ class _Running extends ConsumerWidget {
 /// A lunar year that is complete, until the user keeps a record of it or says
 /// that it is settled.
 class _Complete extends ConsumerWidget {
-  const new(this.book, this.year);
+  const new(this.book, this.year, {this.note});
 
   final ZakatBook book;
   final ZakatYear year;
+  final String? note;
 
   Future<void> _keep(BuildContext context, WidgetRef ref) async {
     final (texts, messenger) = (context.texts, ScaffoldMessenger.of(context));
@@ -389,6 +438,16 @@ class _Complete extends ConsumerWidget {
     final before = book.typedStart;
     final zakat = ref.read(storeProvider).zakat;
     final now = ref.read(clockProvider)().toUtc();
+    // The calculation starts again from that day: older years go too.
+    if (book.zakat!.waiting.any((one) => one.dueOn < year.dueOn)) {
+      final isAgreed = await confirm(
+        context,
+        title: texts.zakatSettleAll,
+        body: texts.zakatSettleAllBody(day),
+        action: texts.zakatSettled,
+      );
+      if (!isAgreed || !context.mounted) return;
+    }
     final isDone = await tryToSave(
       context,
       () => zakat.startOn(year.dueOn, now: now),
@@ -423,6 +482,7 @@ class _Complete extends ConsumerWidget {
         else
           texts.zakatDueNoRate(context.currencyNames(year.missing)),
         texts.zakatCompleteFrom(context.bothDays(ref, year.startedOn)),
+        ?note,
         if (total != null && !isOver) texts.zakatDayNotOver,
       ],
       buttons: [

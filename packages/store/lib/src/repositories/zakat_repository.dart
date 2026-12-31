@@ -411,7 +411,8 @@ final class ZakatRepository {
           .writeAll({SettingKey.zakatStart: day?.toString()}, now: now);
 
   /// Keeps a threshold. One of the same country and of the same day gives it
-  /// its place. The first one also says which country applies.
+  /// its place. While the chosen country has none, it also says which one
+  /// applies.
   Future<void> saveThreshold(TypedThreshold typed, Change change) =>
       _db.transaction(() async {
         final amount = typed.amount;
@@ -456,7 +457,9 @@ final class ZakatRepository {
               );
         }
         final settings = SettingRepository(_db);
-        if (await settings.read(SettingKey.zakatCountry) == null) {
+        final country = await settings.read(SettingKey.zakatCountry);
+        final typedOnes = await _allThresholds();
+        if (!typedOnes.any((one) => one.country == country)) {
           await chooseCountry(typed.country, now: change.at);
         }
       });
