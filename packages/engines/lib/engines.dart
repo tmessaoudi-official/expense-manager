@@ -56,5 +56,7 @@ export 'src/money/currency_format.dart'
         supportedLocales;
 export 'src/money/money.dart';
 export 'src/money/typed_amount.dart';
+export 'src/series/expected.dart';
+export 'src/series/recurrence.dart';
 export 'src/time/day.dart';
 export 'src/time/month.dart';
