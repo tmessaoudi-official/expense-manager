@@ -128,11 +128,13 @@ final class ReceiptDesk {
 
   /// Keeps a PDF as it is, then reads its [words], or its pages when they say
   /// no total: it may hold a picture only (`CAP-007` acceptance 12). As
-  /// [read] does. Null, and nothing is kept, when it cannot be drawn.
+  /// [read] does. Null, and nothing is kept, when it cannot be drawn, or when
+  /// the user went elsewhere meanwhile ([isClosed]).
   Future<ReceiptAtHand?> readPdf(
     Uint8List file,
     List<String> words, {
     required void Function(String id) onBegun,
+    required bool Function() isClosed,
     Set<String> instead = const {},
   }) async {
     final photos = await _ref.read(receiptPhotosProvider.future);
@@ -142,6 +144,7 @@ final class ReceiptDesk {
       return null;
     }
     final pages = await _pagesOf(file, words);
+    if (isClosed()) return null;
     final id = await photos.begin(file);
     onBegun(id);
     for (final one in instead) {

@@ -27,10 +27,12 @@ final _toReadProvider = Provider<Uint8List?>(
       ref.watch(gateProvider) == .open ? ref.watch(photoWaitingProvider) : null,
 );
 
-final _lostProvider = Provider<PhotoLoss?>(
-  (ref) =>
-      ref.watch(gateProvider) == .open ? ref.watch(photoLostProvider) : null,
-);
+final _lostProvider = Provider<({PhotoLoss loss, int turn})?>((ref) {
+  if (ref.watch(gateProvider) != .open) return null;
+  final loss = ref.watch(photoLostProvider);
+  final turn = ref.read(photoLostProvider.notifier).turn;
+  return loss == null ? null : (loss: loss, turn: turn);
+});
 
 class _PhotoDeskState extends ConsumerState<PhotoDesk> {
   @override
@@ -56,7 +58,7 @@ class _PhotoDeskState extends ConsumerState<PhotoDesk> {
         final texts = context.texts;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(switch (loss) {
+            content: Text(switch (loss.loss) {
               .camera => texts.receiptPhotoLost,
               .shared => texts.receiptFileNotOpened,
               .tooLarge => texts.receiptFileTooLarge,

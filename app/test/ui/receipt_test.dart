@@ -463,6 +463,23 @@ void main() {
       expect(phone.read(photoLostProvider), isNull);
     });
 
+    testWidgets('each reason why a file did not come is told', (tester) async {
+      await show(tester);
+      final phone = ProviderScope.containerOf(
+        tester.element(find.byType(ExpenseManagerApp)),
+      );
+      final lost = phone.read(photoLostProvider.notifier)..say(.shared);
+      while (phone.read(photoLostProvider) != null) {
+        await tester.pump();
+      }
+      // The same again, before anybody saw that it was told.
+      lost.say(.shared);
+      await tester.pumpAndSettle();
+      lost.say(.tooLarge);
+      await tester.pumpAndSettle();
+      expect(phone.read(photoLostProvider), isNull);
+    });
+
     testWidgets('that could not be written down waits only once', (
       tester,
     ) async {
@@ -1532,6 +1549,24 @@ void main() {
       final store = await show(tester);
       await pick(tester, find.text('Choisir un autre ticket'));
       expect(says('Ce fichier n’a pas pu être ouvert.'), findsOneWidget);
+      expect(await drafts(tester, store), isEmpty);
+      expect(receipts.files, isEmpty);
+    });
+
+    testWidgets('whose page is closed while it is drawn is not kept', (
+      tester,
+    ) async {
+      final drawing = receipts.drawing = Completer<void>();
+      final store = await show(tester);
+      await add(tester);
+      await tapAndSettle(tester, find.byTooltip('Ajouter un ticket'));
+      await tester.tap(find.text('Un fichier PDF ou une image'));
+      await tester.pump(const Duration(seconds: 1));
+      await waitFor(tester, find.byType(LinearProgressIndicator));
+      await tester.tap(find.byType(CloseButton).last);
+      await tester.pumpAndSettle();
+      drawing.complete();
+      await letLedgerWork(tester);
       expect(await drafts(tester, store), isEmpty);
       expect(receipts.files, isEmpty);
     });

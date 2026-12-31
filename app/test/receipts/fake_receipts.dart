@@ -96,6 +96,9 @@ final class FakeReceipts
   /// False for one whose pages cannot be drawn, whatever its words say.
   bool isDrawn = true;
 
+  /// The pages of a PDF are drawn once this ends.
+  Completer<void>? drawing;
+
   /// The PDF asks for a password.
   bool isPdfLocked = false;
 
@@ -235,13 +238,15 @@ final class FakeReceipts
   Future<List<GreyPaper>> forReader(Uint8List file) async => [_grey];
 
   @override
-  Future<List<PdfPicture>> pictures(Uint8List file) async =>
-      words == null || !isDrawn
-      ? const []
-      : [
-          for (var at = 0; at < pages; at++)
-            (jpeg: somePhoto, width: 300, height: 400),
-        ];
+  Future<List<PdfPicture>> pictures(Uint8List file) async {
+    await drawing?.future;
+    return words == null || !isDrawn
+        ? const []
+        : [
+            for (var at = 0; at < pages; at++)
+              (jpeg: somePhoto, width: 300, height: 400),
+          ];
+  }
 
   bool isTooLarge = false;
 

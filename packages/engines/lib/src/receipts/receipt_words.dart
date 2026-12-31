@@ -216,10 +216,11 @@ const neverShops = {
   'TICKET', 'FACTURE', 'DUPLICATA', 'BIENVENUE', 'BONJOUR', 'TEL', //
   'TELEPHONE', 'SIRET', 'TVA', 'MF', 'RCS', 'ARTICLE',
   'OUVERT', 'OUVERTURE', 'HORAIRE', 'HORAIRES', 'ACCUEILLI', 'VENTE',
-  // Who served, and who bought. A "TABLE D'HOTE" is a shop.
-  'SERVI', 'SERVIE', 'VENDEUR', 'VENDEUSE', 'HOTESSE', 'CAISSE', 'CAISSIER',
-  'CAISSIERE', 'CONSEILLER', 'CONSEILLERE', 'CLIENT', 'CLIENTE',
+  'SERVI', 'SERVIE',
 };
+
+/// What a shop may be called, and no article is.
+const headWords = {'MAGASIN', 'BOUTIQUE', 'CAISSE', 'CLIENT', 'CLIENTE'};
 
 /// The form of a company, which is not the name of its shop.
 const companyWords = {

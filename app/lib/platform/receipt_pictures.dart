@@ -66,6 +66,10 @@ final class PhotoLost extends Notifier<PhotoLoss?> {
   /// files it is about.
   final List<PhotoLoss> _all = [];
 
+  /// How many were told: one that comes back at once is another one.
+  int get turn => _turn;
+  int _turn = 0;
+
   @override
   PhotoLoss? build() => null;
 
@@ -76,6 +80,7 @@ final class PhotoLost extends Notifier<PhotoLoss?> {
 
   void told() {
     if (_all.isNotEmpty) _all.removeAt(0);
+    _turn++;
     state = _all.firstOrNull;
   }
 
