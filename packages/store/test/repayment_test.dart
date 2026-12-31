@@ -117,21 +117,6 @@ Future<void> _rate(String rate, {Day? day, FxProvider? by}) =>
       ),
     ], _change());
 
-/// Keeps the questions put to the database.
-final class _Recorder extends QueryInterceptor {
-  final List<(String, List<Object?>)> selects = [];
-
-  @override
-  Future<List<Map<String, Object?>>> runSelect(
-    QueryExecutor executor,
-    String statement,
-    List<Object?> args,
-  ) {
-    selects.add((statement, args));
-    return super.runSelect(executor, statement, args);
-  }
-}
-
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   setUp(() async {
@@ -623,7 +608,7 @@ void main() {
   });
 
   test('what is offered is not looked for again for each row', () async {
-    final recorder = _Recorder();
+    final recorder = Recorder();
     final db = StoreDatabase(NativeDatabase.memory().interceptWith(recorder));
     addTearDown(db.close);
     final store = Store(db);

@@ -102,6 +102,29 @@ void main() {
     _dinars = await _account(_tnd);
   });
 
+  test('what is usual at a payee reads the payments of that payee', () async {
+    final recorder = Recorder();
+    final db = StoreDatabase(NativeDatabase.memory().interceptWith(recorder));
+    addTearDown(db.close);
+    final store = Store(db);
+    await store.identity.createOwner(owner, _change());
+    await store.insights.watchUsual('x', _eur, day: today).first;
+    final (sql, values) = recorder.selects.lastWhere(
+      (one) => one.$1.contains('PARTITION BY'),
+    );
+    final plan = await db
+        .customSelect(
+          'EXPLAIN QUERY PLAN $sql',
+          variables: [for (final value in values) Variable(value)],
+        )
+        .get();
+    final steps = [for (final row in plan) row.read<String>('detail')];
+    // Asked for by their identifiers alone, each payment is looked at.
+    for (final row in ['t', 'b']) {
+      expect(steps, contains(matches('SEARCH $row USING .*payee_id=')));
+    }
+  });
+
   test('an empty ledger has nothing to say', () async {
     expect(await _odd(), isEmpty);
     await _pay(0, 5000, payee: null);
