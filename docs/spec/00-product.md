@@ -150,6 +150,7 @@ it) or **Open** (needs a ruling; the spec says what it assumes meanwhile).
 - **Status:** Ruled
 - **Ruling:** Accepted 2026-12-22. Every figure shown is a fact from the registry (`ENG-017`). All wording comes
   from local templates in French and English. No model writes text in any planned phase (`DCN-021`).
+  2026-12-31: the results of the engines are that registry; no list of keys is kept beside them.
 
 ### DCN-007 — Sync, household and bank sync wait for v2
 - **Status:** Ruled

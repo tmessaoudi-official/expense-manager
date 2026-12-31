@@ -46,7 +46,7 @@ milestones are judged on Android, and that row closes in step 2 (`DCN-029`).
 | `SET-002`: every section of Settings | Its feature | Only the sections whose feature exists are shown | Each package adds its own |
 | `TRU-006`: erases pending captures | Capture | Everything that exists is erased. A test lists the tables and keys, so a new one cannot be forgotten | WPK-024 |
 | Everything stated in an `iOS` field, the iPhone half of `OBL-003` acceptance 2, and `TRU-002` acceptance 1: a backup restores on the other platform | A real iPhone (`DCN-029`) | It is written, except the iPhone receipt reader (06 §6.2), its shared part is tested, and the iPhone build passes. Nothing is claimed about a real iPhone | WPK-056, by `VER-008` and `VER-014` |
-| `ENG-017` rule 1: a figure in a notification comes from the registry | The fact registry | Reminder, shortfall and capture texts use templates filled by the engines | WPK-030, which moves them onto the registry |
+| `ENG-017` rule 1: a figure in a notification comes from the registry | The fact registry | Reminder, shortfall and capture texts use templates filled by the engines | Closed on 2026-12-31: the result of an engine is the fact, so these texts already follow the rule |
 
 The guards written by WPK-030 run again at the end of each package that adds something they watch. A guard that passed
 because nothing existed yet has proved nothing.

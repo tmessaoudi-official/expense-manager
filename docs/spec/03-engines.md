@@ -835,16 +835,16 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
 ### ENG-017 — Fact registry
 - **Phase:** MVP-1
 - **Basis:** none
-- **Data:** none (it wraps the results of the other engines)
+- **Data:** none (the results of the other engines are the facts)
 - **Inputs:** the result of any engine.
-- **Outputs:** **facts**: a key, a value with its unit and currency, the basis, the period, the count it rests on,
-  and a drill-down that returns the exact rows behind it.
+- **Outputs:** **facts**: the result as its engine gives it, with its type: the value with its unit and currency, the
+  period, and a drill-down that returns the exact rows behind it. There is no list of keys beside it (ruled 2026-12-31).
 - **Rules:**
-  1. Every figure shown in an insight, a suggestion, an answer or a notification is a fact from this registry.
+  1. Every figure shown in an insight, a suggestion, an answer or a notification is the result of an engine.
      Text is assembled from facts; no sentence contains a number typed in or produced by a language model.
-  2. A fact's drill-down is a stored query (table, filters, period), not a list of identifiers, so it stays
-     right when data changes.
-  3. A fact knows its basis. Facts of different pockets are never added by the registry.
+  2. A fact's drill-down asks the ledger again each time it changes (table, filters, period). It is not a kept list
+     of identifiers, so it stays right when data changes.
+  3. A fact knows its currency. Facts of different pockets are never added.
   4. A fact computed from too little data does not exist: the engine returned "not enough data", and whatever
      wanted the fact shows its cold-start state.
   5. Text templates name the facts they use. A template that refers to a fact that is missing is not shown.
