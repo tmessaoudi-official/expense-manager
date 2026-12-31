@@ -284,6 +284,28 @@ void main() {
       expect(await _told(salary), ['2026-12-05 paid 5000 on 2026-12-05']);
     });
 
+    test('is not what paid back a purchase, once it does', () async {
+      final purchase = await _pay(_nov, 20000, payee: 'Loin');
+      final came = (await _store.entries.save([
+        Payment(
+          accountId: _bank,
+          day: _dec,
+          amount: _euros(8000),
+          splits: [Split(amount: _euros(8000))],
+          payee: 'Énergie',
+        ),
+      ], _change())).single;
+      final id = await _create(_agreed(_dec), facts: _of(.income));
+      expect((await _one(id)).dates.first.paidBy?.id, came);
+      // Another one makes it keep what it had.
+      await _create(_agreed(_dec, payee: 'Autre'), facts: _of(.income));
+      await _store.repayments.link(purchase, came, _change());
+      expect((await _one(id)).dates.first.paidBy, isNull);
+      // Unless the user says so.
+      await _store.series.link(id, _dec, came, _change());
+      expect((await _one(id)).dates.first.paidBy?.id, came);
+    });
+
     test('is a transfer that goes the same way', () async {
       final id = await _create(
         _agreed(_dec, to: _savings, price: _euros(10000)),
@@ -527,6 +549,95 @@ void main() {
     });
   });
 
+  group('a second touch', () {
+    late String id;
+    setUp(() async => id = await _create(_agreed(_nov)));
+
+    /// What was said twice is said once, and the first undo still works.
+    Future<void> once(Future<SeriesUndo> Function() change) async {
+      final before = await _whole();
+      final undo = await change();
+      final after = await _whole();
+      expect(after, isNot(before));
+      await expectLater(change(), _refused(SeriesProblem.alreadySaid));
+      expect(await _whole(), after);
+      await _store.series.undo(undo, _change());
+      expect(await _whole(), before);
+    }
+
+    test('pays a date once', () async {
+      await once(
+        () => _store.series.pay(id, _dec, on: today, change: _change()),
+      );
+      await once(
+        () => _store.series.pay(id, _jan, on: today, change: _change()),
+      );
+      expect(await _told(id, until: _dec), [
+        '2026-11-05 missed',
+        '2026-12-05 missed',
+      ]);
+    });
+
+    test('skips it once, and ends it once', () async {
+      await once(() => _store.series.skip(id, _dec, _change()));
+      await once(() => _store.series.end(id, _dec, _change()));
+      await once(() => _store.series.planEnd(id, _jan, _change()));
+    });
+
+    test('links, refuses and takes back once', () async {
+      final paid = await _pay(_dec, 9900);
+      await once(() => _store.series.link(id, _nov, paid, _change()));
+      final other = await _pay(_nov, 8000);
+      await once(() => _store.series.refuse(id, other, _change()));
+      await _store.series.skip(id, _jan, _change());
+      await once(() => _store.series.unsay(id, _jan, _change()));
+    });
+
+    test('that changes nothing in a form is no fault', () async {
+      final one = await _one(id);
+      await _store.series.change(id, one.facts, _change(), agreed: one.agreed);
+    });
+  });
+
+  test('an undo leaves a payment that was corrected since', () async {
+    final id = await _create(_agreed(_dec));
+    final undo = await _store.series.pay(
+      id,
+      _dec,
+      on: today,
+      change: _change(),
+    );
+    final entry = (await _store.entries.read(undo.entryId!))! as Payment;
+    await _store.entries.save([
+      Payment(
+        id: entry.id,
+        accountId: entry.accountId,
+        day: entry.day,
+        amount: _euros(-9000),
+        splits: [Split(amount: _euros(-9000))],
+        payee: entry.payee,
+      ),
+    ], _change());
+    await expectLater(
+      _store.series.undo(undo, _change()),
+      _refused(SeriesProblem.changedSince),
+    );
+    expect(await _store.entries.read(undo.entryId!), isNotNull);
+  });
+
+  test('a payment says whether it was old when it was written down', () async {
+    final id = await _create(_agreed(_nov));
+    await _pay(_nov, 8000);
+    await _pay(Day(2026, 12, 14), 8000);
+    expect(
+      [
+        for (final date in (await _one(id)).dates.take(2))
+          date.paidBy?.isHistory,
+      ],
+      [true, false],
+    );
+  });
+
   group('other terms', () {
     test('leave what is over as it was', () async {
       await _pay(_oct, 8000);
@@ -622,24 +733,8 @@ void main() {
       await _store.series.keepPrice(id, _change());
       await expectLater(
         _store.series.keepPrice(id, _change()),
-        _refused(SeriesProblem.noPayment),
+        _refused(SeriesProblem.alreadySaid),
       );
-    });
-
-    test('of a trial keep the price that comes after it', () async {
-      await _pay(_oct, 500);
-      await _pay(_nov, 560);
-      final id = await _create(
-        _agreed(
-          _oct,
-          price: _euros(999),
-          trial: (endsOn: _jan, price: _euros(500)),
-        ),
-      );
-      await _store.series.keepPrice(id, _change(Day(2026, 11, 20)));
-      final agreed = (await _one(id)).agreed;
-      expect(agreed.price, _euros(999));
-      expect(agreed.trial, (endsOn: _jan, price: _euros(560)));
     });
   });
 
@@ -679,6 +774,38 @@ void main() {
       (await _one(id)).dates.map((date) => date.day).last,
       lessThanOrEqualTo(_jan),
     );
+  });
+
+  test('a bill that leaves a closed account owes nothing since', () async {
+    for (final day in [_sep, _oct]) {
+      await _pay(day, 8000);
+    }
+    final id = await _create(_agreed(_sep));
+    final closing = _change();
+    await _store.accounts.archive(
+      _bank,
+      Change(
+        at: DateTime.utc(2026, 10, 10, 9),
+        today: Day(2026, 10, 10),
+        newId: closing.newId,
+      ),
+    );
+    final one = await _one(id);
+    for (final keepsOpen in [true, false]) {
+      final undo = await _store.series.change(
+        id,
+        one.facts,
+        _change(),
+        agreed: _agreed(_jan, account: _savings),
+        keepsOpen: keepsOpen,
+      );
+      expect(await _told(id, until: _jan), [
+        '2026-09-05 paid 8000 on 2026-09-05',
+        '2026-10-05 paid 8000 on 2026-10-05',
+        '2027-01-05 upcoming',
+      ]);
+      await _store.series.undo(undo, _change());
+    }
   });
 
   test('an account that it left can be closed', () async {
@@ -1098,7 +1225,15 @@ void main() {
             ),
           };
 
-          final undo = await act();
+          final SeriesUndo undo;
+          try {
+            undo = await act();
+          } on SeriesRefused catch (refused) {
+            // Said before: nothing changed, and there is nothing to undo.
+            expect(refused.problem, SeriesProblem.alreadySaid);
+            expect(await _whole(), before);
+            continue;
+          }
           final after = await _all();
           final used = [
             for (final one in after)

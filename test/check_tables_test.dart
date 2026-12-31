@@ -112,7 +112,7 @@ void main() {
     expect(
       withChange('REFERENCES household (id)', ''),
       allOf(
-        hasLength(18),
+        hasLength(22),
         contains('member.household_id points to null, not household.id'),
       ),
     );

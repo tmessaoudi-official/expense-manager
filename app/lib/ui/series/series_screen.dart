@@ -52,7 +52,8 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
       appBar: AppBar(
         title: PageTitle(of == null ? '' : context.seriesName(of, accounts)),
         actions: [
-          if (of != null)
+          // What is over comes back first ("Reprendre").
+          if (of != null && !of.isOver)
             IconButton(
               tooltip: texts.seriesEdit,
               icon: const Icon(Icons.edit_outlined),
@@ -84,11 +85,11 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
     final terms = of.terms;
     final ahead = [
       for (final date in of.dates)
-        if (date.day > today && date.isOpen) date,
+        if (date.day >= today && date.isOpen) date,
     ].take(_aheadShown);
     final past = [
       for (final date in of.dates.reversed)
-        if (date.day <= today || !date.isOpen) date,
+        if (date.day < today || !date.isOpen) date,
     ];
     final account = accountOf(accounts, terms.accountId);
     return ListView(
@@ -122,7 +123,10 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
                 ].join(' · '),
                 if (of.isAccountClosed) texts.seriesAccountClosed,
                 if (of.endedOn case final day? when !of.isAccountClosed)
-                  texts.seriesEnded(said(day)),
+                  if (of.isOver)
+                    texts.seriesEnded(said(day))
+                  else
+                    texts.seriesEnds(said(day)),
                 if (next != null)
                   if (of.trialEnd case final day?)
                     texts.seriesTrialThen(
@@ -162,11 +166,22 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
         if (of.isContract && next != null) ..._leaving(context, of, said),
         const Divider(height: 32),
         if (!of.isAccountClosed)
-          if (of.endedOn != null)
+          if (of.isOver)
             _Action(
               icon: Icons.restart_alt,
               label: texts.seriesResume,
-              onPressed: () => openSeriesForm(context, of: of),
+              onPressed: () => openSeriesForm(context, of: of, resumes: true),
+            )
+          else if (of.endedOn != null)
+            _Action(
+              icon: Icons.all_inclusive,
+              label: texts.seriesEndNoMore,
+              onPressed: () => changeSeries(
+                context,
+                ref,
+                done: texts.seriesEndGone,
+                change: (series, change) => series.end(of.id, null, change),
+              ),
             )
           else if (next != null)
             _Action(

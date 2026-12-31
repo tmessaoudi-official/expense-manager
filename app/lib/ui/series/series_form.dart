@@ -23,10 +23,15 @@ Future<void> openSeriesForm(
   BuildContext context, {
   Followed? of,
   Entry? from,
-}) => openPage(context, SeriesForm(of: of, from: from), isForm: true);
+  bool resumes = false,
+}) => openPage(
+  context,
+  SeriesForm(of: of, from: from, resumes: resumes),
+  isForm: true,
+);
 
 class SeriesForm extends ConsumerStatefulWidget {
-  const new({this.of, this.from, super.key})
+  const new({this.of, this.from, this.resumes = false, super.key})
     : assert(
         of == null || from == null,
         'one of them', // not shown: for who writes the code
@@ -37,6 +42,9 @@ class SeriesForm extends ConsumerStatefulWidget {
 
   /// A payment that is there, and that will come back.
   final Entry? from;
+
+  /// Whether [of] was over, and comes back.
+  final bool resumes;
 
   /// A new one does not begin longer ago: what was not written down would all
   /// be missed.
@@ -150,6 +158,14 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
   bool get _isIncome => _kind == SeriesKind.income;
   bool get _isContract => !_isTransfer && !_isIncome;
 
+  /// Whether it can be charged in a currency that is not the one shown.
+  bool _asksCharge(Currency currency) {
+    final accounts = ref.read(accountsProvider).value ?? const [];
+    return _isContract &&
+        !_isVariable &&
+        accountOf(accounts, _accountId)?.currency.code == currency.code;
+  }
+
   static bool _isMonthly(Schedule? schedule) => switch (schedule) {
     .month || .twoMonths || .quarter || .half => true,
     .once || .week || .twoWeeks || .year || null => false,
@@ -189,11 +205,16 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
     if (entry == null) return (first: first, paidBy: null);
     final least = today.addDays(-SeriesForm.daysBack);
     final rule = _recurrence(first);
-    final next = rule.after(first, anchor: first);
+    // Paid on the 29th for the last day of the month: it is that of the 30th.
+    final start = switch (rule) {
+      Monthly(day: lastDayOfMonth) => Month.of(first).last,
+      _ => first,
+    };
+    final next = rule.after(start, anchor: start);
     if (next == null || next >= least) {
-      return (first: first, paidBy: entry.id);
+      return (first: start, paidBy: entry.id);
     }
-    return (first: rule.after(least.addDays(-1), anchor: first)!, paidBy: null);
+    return (first: rule.after(least.addDays(-1), anchor: start)!, paidBy: null);
   }
 
   SeriesFacts get _facts => (
@@ -219,7 +240,7 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
         ? _was?.payee
         : _payee.text.trim(),
     isAmountVariable: _isVariable,
-    isChargeUnknown: _isContract && !_isVariable && _isChargeUnknown,
+    isChargeUnknown: _asksCharge(currency) && _isChargeUnknown,
     trial: _isContract && _trialEnd != null
         ? (endsOn: _trialEnd!, price: _trialAmount.money(currency))
         : null,
@@ -229,7 +250,7 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
     final messenger = undoMessenger(context);
     final texts = context.texts;
     final (store, change) = (ref.read(storeProvider), ref.read(changeProvider));
-    final (facts, of) = (_facts, widget.of);
+    final (facts, of, resumes) = (_facts, widget.of, widget.resumes);
     final undos = <SeriesUndo>[];
     final keepsOpen = _keepsOpen ?? _keepsByItself(agreed);
     final isDone = await saveAndClose(
@@ -245,16 +266,15 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
           undos.add(undo);
           return;
         }
-        final isOver = of.endedOn != null;
-        if (isOver) undos.add(await store.series.end(of.id, null, change()));
+        if (resumes) undos.add(await store.series.end(of.id, null, change()));
         undos.add(
           await store.series.change(
             of.id,
             facts,
             change(),
-            agreed: isOver || agreed != _was ? agreed : null,
+            agreed: resumes || agreed != _was ? agreed : null,
             // What was not paid while it was over was not due.
-            keepsOpen: !isOver && keepsOpen,
+            keepsOpen: !resumes && keepsOpen,
           ),
         );
       }),
@@ -467,7 +487,7 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
                   padding: const EdgeInsets.only(top: 12),
                   child: Text(
                     start.paidBy != null
-                        ? texts.seriesFromEntry(said(start.first))
+                        ? texts.seriesFromEntry(said(widget.from!.day))
                         : texts.seriesFromLater(said(start.first)),
                   ),
                 ),
@@ -675,7 +695,7 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
         onChanged: (_) => touch(() {}),
       ),
       if (_isContract) ...[
-        if (!_isVariable && currency.code == account.currency.code)
+        if (_asksCharge(currency))
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: Text(texts.seriesUnknownCharge),

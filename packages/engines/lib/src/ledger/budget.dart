@@ -1,5 +1,6 @@
 import 'package:engines/src/money/exact.dart';
 import 'package:engines/src/money/money.dart';
+import 'package:engines/src/series/paydays.dart';
 import 'package:engines/src/time/day.dart';
 
 /// Days that follow each other, both ends included.
@@ -38,18 +39,35 @@ final class BudgetCycle implements Periods {
   /// From a day of the month, 1 to 28: every month has them.
   const new monthly({this.startDay = 1})
     : assert(startDay >= 1 && startDay <= 28, 'no such day in every month'),
-      isWeekly = false;
+      isWeekly = false,
+      paydays = null;
 
   /// From a day of the week, 1 for Monday to 7 for Sunday.
   const new weekly({this.startDay = 1})
     : assert(startDay >= 1 && startDay <= 7, 'no such day in a week'),
-      isWeekly = true;
+      isWeekly = true,
+      paydays = null;
 
+  /// From a day an income is due to the day before the next one.
+  const new payday(Paydays this.paydays) : isWeekly = false, startDay = 1;
+
+  /// By the week of the calendar, from [startDay] on.
   final bool isWeekly;
+
+  /// 1 from payday to payday, where it says nothing.
   final int startDay;
+
+  /// Null for the months and the weeks of the calendar.
+  final Paydays? paydays;
+
+  /// How many weeks a period lasts. Null for about a month.
+  int? get weeks => isWeekly ? 1 : paydays?.weeks;
 
   @override
   Period holding(Day day) {
+    if (paydays case final paydays?) {
+      return Period(paydays.until(day), paydays.after(day).addDays(-1));
+    }
     if (isWeekly) {
       final first = day.addDays(-((day.weekday - startDay) % 7));
       return Period(first, first.addDays(6));
@@ -77,10 +95,11 @@ final class BudgetCycle implements Periods {
   bool operator ==(Object other) =>
       other is BudgetCycle &&
       other.isWeekly == isWeekly &&
-      other.startDay == startDay;
+      other.startDay == startDay &&
+      other.paydays == paydays;
 
   @override
-  int get hashCode => Object.hash(isWeekly, startDay);
+  int get hashCode => Object.hash(isWeekly, startDay, paydays);
 }
 
 /// What was spent in some whole days before.
@@ -125,7 +144,7 @@ final class Pace {
       final after = BigInt.from(remaining.minor) * per ~/ perDay;
       if (after < BigInt.from(left)) runsOut = today.addDays(after.toInt());
     }
-    final isYear = days > _longestPeriod;
+    final isYear = days >= _shortestYear;
     final isEarly = isYear ? today < Day(first.year, 4, 1) : elapsed * 4 < days;
     final margin = isYear ? 30 : 3;
     return Pace._(
@@ -147,7 +166,8 @@ final class Pace {
     );
   }
 
-  static const _longestPeriod = 31;
+  /// From payday to payday can be more than a month: the month of a change.
+  static const _shortestYear = 365;
   static const _fewestEarlier = 3;
 
   /// The daily rate as an exact share. It is never below zero: money that

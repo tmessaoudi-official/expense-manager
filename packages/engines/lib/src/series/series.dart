@@ -135,6 +135,14 @@ final class Series {
     return [...all]..sort();
   }
 
+  /// Whether its terms give [day], whatever the user said of it.
+  bool gives(Day day) {
+    final one = termsOn(day);
+    return !(endedOn != null && day > endedOn!) &&
+        !one.priceOn(day).isZero &&
+        one.recurrence.days(one.anchor, until: day).lastOrNull == day;
+  }
+
   /// The first date after [day] that something is expected of and that the user
   /// said nothing of, however far it is. Null when nothing comes any more.
   Day? after(Day day) {
@@ -201,7 +209,14 @@ Map<String, List<DueDate>> follow(
   required Day today,
 }) {
   final left = {for (final one in payments) one.id: one};
+  final ids = {...left.keys};
   final until = today.addDays(daysAhead);
+  // One that the terms do not give any more is there for its payment alone.
+  bool isThere(Series series, Day day) => switch (series.said[day]) {
+    PaidBy(:final paymentId) || SettledBefore(:final paymentId) =>
+      ids.contains(paymentId) || series.gives(day),
+    Skipped() || null => true,
+  };
   final dates = [
     for (final series in all)
       for (final day in <Day>{
@@ -209,7 +224,7 @@ Map<String, List<DueDate>> follow(
         ...series.said.keys,
         ?series.after(until),
       }.toList()..sort())
-        (series: series, day: day),
+        if (isThere(series, day)) (series: series, day: day),
   ];
   String named(Series series, Day day) => '${series.id} $day';
   Expected expected(Series series, Day day) {
@@ -282,9 +297,9 @@ typedef NewPrice = ({DueDate on, Money before, Money now, int changeBp});
 
 /// What the last payment of a series says of its price, from its [dates]
 /// (rules 7 and 9). Null when there is nothing to tell: one at the agreed price
-/// comes first, and the next date can be at the new one already. The end of a
-/// trial is no new price.
-NewPrice? newPrice(Iterable<DueDate> dates) {
+/// comes first, and the next date to pay can be at the new one already. A trial
+/// has none: what it costs is not the price of the series.
+NewPrice? newPrice(Iterable<DueDate> dates, {required Day today}) {
   final paid = [
     for (final date in dates)
       if (date.paidBy != null) date,
@@ -292,7 +307,7 @@ NewPrice? newPrice(Iterable<DueDate> dates) {
   final last = paid.lastOrNull;
   final now = last?.charged;
   if (last == null || now == null || last.series.isIncome) return null;
-  final next = dates.where((date) => date.day > last.day).firstOrNull;
+  final next = firstOpen(dates, today: today);
   bool isWatched(Terms terms) =>
       !terms.isAmountVariable &&
       !terms.isChargeUnknown &&
@@ -300,7 +315,8 @@ NewPrice? newPrice(Iterable<DueDate> dates) {
   if (next == null ||
       !isWatched(last.terms) ||
       !isWatched(next.terms) ||
-      last.isInTrial != next.isInTrial ||
+      last.isInTrial ||
+      next.isInTrial ||
       next.price.currency.code != now.currency.code ||
       !isPriceChange(now, last.price) ||
       !isPriceChange(now, next.price)) {
@@ -374,8 +390,10 @@ List<KeptMatch> matchesToKeep(
   for (final MapEntry(key: id, value: dates) in all.entries)
     for (final date in dates)
       if (date.paidBy case final one? when !date.isByHand)
-        if (one.day >= from.addDays(-daysEarly))
-          (seriesId: id, day: date.day, paymentId: one.id),
+        // The user named another one: it can come back.
+        if (date.series.said[date.day] is! PaidBy)
+          if (one.day >= from.addDays(-daysEarly))
+            (seriesId: id, day: date.day, paymentId: one.id),
 ];
 
 /// The last day that a change leaves alone: something settled it, or the user
@@ -416,13 +434,15 @@ typedef TermsChange = ({
 /// What comes before stays, the open dates before it too when [keepsOpen].
 /// What was already agreed for later keeps what it says of its own: a price
 /// that was announced is not lost when only the account changes. The [dates] of
-/// [series] are those that [follow] gave.
+/// [series] are those that [follow] gave. When nothing was expected since a day
+/// [overSince], what follows it was not due, and does not become so.
 TermsChange changeTerms(
   Series series,
   List<DueDate> dates,
   Terms next, {
   required Day today,
   required bool keepsOpen,
+  Day? overSince,
 }) {
   final settled = lastSettled(dates, today: today);
   final first = next.anchor;
@@ -439,7 +459,14 @@ TermsChange changeTerms(
           (settled == null || date.day > settled))
         date.day,
   ];
-  final from = keepsOpen || between.isEmpty ? first : between.first;
+  final over = [
+    ?overSince,
+    if (overSince != null) ?settled,
+  ].fold<Day?>(null, (a, b) => a == null || b > a ? b : a)?.addDays(1);
+  final from = [
+    if (!keepsOpen) ...between.take(1),
+    ?over,
+  ].fold(first, (least, day) => day < least ? day : least);
   final terms = [...series.terms.where((one) => one.from < from)];
   // Those that gave no date yet leave nothing behind, but the older ones still
   // end where they began.
@@ -451,25 +478,33 @@ TermsChange changeTerms(
     begins = one.from;
     terms.removeLast();
   }
-  terms.add(
-    series.termsOn(first)._merged(shown, next, from: begins, anchor: first),
-  );
+  final before = series.termsOn(first);
+  final now = before._with(shown, next, from: begins, anchor: first);
+  terms.add(now);
   for (final later in series.terms.where((one) => one.from > first)) {
-    final isSame = later.recurrence == shown.recurrence;
+    final isSame = later.recurrence == before.recurrence;
     final anchor = isSame
-        ? next.recurrence.after(later.from.addDays(-1), anchor: first)
+        ? now.recurrence.after(later.from.addDays(-1), anchor: first)
         : later.anchor;
     // Nothing comes any more by then.
     if (anchor == null) continue;
-    final one = later._merged(
-      shown,
-      next,
+    final one = later._after(
+      before,
+      now,
       from: isSame ? anchor : later.from,
       anchor: anchor,
     );
+    // Nothing is left between two that come to the same day.
+    while (terms.last != now && terms.last.from >= one.from) {
+      terms.removeLast();
+    }
     if (!one._saysAs(terms.last)) terms.add(one);
   }
-  final changed = Series(id: series.id, terms: terms, endedOn: series.endedOn);
+  final changed = Series(
+    id: series.id,
+    terms: terms,
+    endedOn: overSince == null ? series.endedOn : null,
+  );
   final given = {
     ...changed.days(until: today.addDays(daysAhead)).where((d) => d >= from),
   };
@@ -492,24 +527,40 @@ TermsChange changeTerms(
     skips[date.day] = near.firstOrNull;
     given.remove(near.firstOrNull);
   }
-  return (
-    terms: terms,
-    dropped: from < first ? between : const [],
-    skips: skips,
-  );
+  return (terms: terms, dropped: keepsOpen ? const [] : between, skips: skips);
 }
 
 extension on Terms {
-  /// These, with what changed between [shown] and [next]. What they said
-  /// otherwise than [shown] is their own.
-  Terms _merged(
+  /// These, with what the user changed between [shown] and [next].
+  Terms _with(
     Terms shown,
     Terms next, {
     required Day from,
     required Day anchor,
+  }) => _choose(
+    <T>(read) => read(next) == read(shown) ? read(this) : read(next),
+    from: from,
+    anchor: anchor,
+  );
+
+  /// These, when the terms [before] them became [now]. What they said otherwise
+  /// than those is their own.
+  Terms _after(
+    Terms before,
+    Terms now, {
+    required Day from,
+    required Day anchor,
+  }) => _choose(
+    <T>(read) => read(this) == read(before) ? read(now) : read(this),
+    from: from,
+    anchor: anchor,
+  );
+
+  static Terms _choose(
+    T Function<T>(T Function(Terms)) choose, {
+    required Day from,
+    required Day anchor,
   }) {
-    T choose<T>(T Function(Terms) read) =>
-        read(this) == read(shown) ? read(next) : read(this);
     final (price, isVariable, isUnknown, tolerance) = choose(
       (one) => (
         one.price,

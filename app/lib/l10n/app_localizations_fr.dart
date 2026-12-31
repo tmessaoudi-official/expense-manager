@@ -3284,6 +3284,11 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String seriesEnds(String day) {
+    return 'Se termine le $day';
+  }
+
+  @override
   String seriesEnded(String day) {
     return 'Terminé le $day';
   }
@@ -3387,6 +3392,12 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get seriesEndKept => 'Terminé';
+
+  @override
+  String get seriesEndNoMore => 'Continuer après cette date';
+
+  @override
+  String get seriesEndGone => 'Cette échéance continue.';
 
   @override
   String get seriesResume => 'Reprendre';

@@ -5152,6 +5152,12 @@ abstract class AppLocalizations {
   /// **'Engagement jusqu’au {day}'**
   String seriesCommitted(String day);
 
+  /// In the place of the schedule, before that day.
+  ///
+  /// In fr, this message translates to:
+  /// **'Se termine le {day}'**
+  String seriesEnds(String day);
+
   /// In the place of the schedule.
   ///
   /// In fr, this message translates to:
@@ -5323,6 +5329,18 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Terminé'**
   String get seriesEndKept;
+
+  /// Button of what is to end on a day that has not come: it goes on.
+  ///
+  /// In fr, this message translates to:
+  /// **'Continuer après cette date'**
+  String get seriesEndNoMore;
+
+  /// Said once it is done.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette échéance continue.'**
+  String get seriesEndGone;
 
   /// Button of what was ended: opens the form.
   ///

@@ -336,6 +336,42 @@ void main() {
       expect(find.text('Ciné+'), findsNothing);
     });
 
+    testWidgets('a price that was old when it was written down is no news', (
+      tester,
+    ) async {
+      final store = await open(
+        tester,
+        ledger: (store) async {
+          await fillSeries(store);
+          final entries = await store.entries.watchLatest(limit: 99).first;
+          final last = entries.whereType<Payment>().firstWhere(
+            (entry) => entry.payee == 'Ciné+',
+          );
+          await store.entries.delete(last.id!, testChange());
+          final late = testChange();
+          await store.entries.save(
+            [
+              Payment(
+                accountId: last.accountId,
+                day: last.day,
+                amount: last.amount,
+                splits: [Split(amount: last.amount)],
+                payee: last.payee,
+              ),
+            ],
+            Change(at: late.at, today: last.day.addDays(15), newId: late.newId),
+          );
+        },
+      );
+      expect(find.text('Ciné+'), findsNothing);
+      // Its page still says it.
+      final of = (await readLedger(
+        tester,
+        store.series.watch(testDay).first,
+      )).firstWhere((of) => of.payee == 'Ciné+');
+      expect(of.newPrice, isNotNull);
+    });
+
     testWidgets('the subscriptions are added up, by currency', (tester) async {
       final store = await open(tester, ledger: fillSeries);
       expect(

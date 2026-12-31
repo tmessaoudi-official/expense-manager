@@ -4560,6 +4560,15 @@
       }
     }
   },
+  "seriesEnds": "Se termine le {day}",
+  "@seriesEnds": {
+    "description": "In the place of the schedule, before that day.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
   "seriesEnded": "Terminé le {day}",
   "@seriesEnded": {
     "description": "In the place of the schedule.",
@@ -4718,6 +4727,14 @@
   "seriesEndKept": "Terminé",
   "@seriesEndKept": {
     "description": "Said after the choice, with an undo."
+  },
+  "seriesEndNoMore": "Continuer après cette date",
+  "@seriesEndNoMore": {
+    "description": "Button of what is to end on a day that has not come: it goes on."
+  },
+  "seriesEndGone": "Cette échéance continue.",
+  "@seriesEndGone": {
+    "description": "Said once it is done."
   },
   "seriesResume": "Reprendre",
   "@seriesResume": {

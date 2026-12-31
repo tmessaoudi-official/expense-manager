@@ -102,7 +102,7 @@ final class PriceInsight extends Insight {
 
   @override
   String get key => [
-    kind.name, of.id, price.on.day, //
+    kind.name, of.id, //
     price.before.minor, price.now.minor, price.now.currency.code,
   ].join('|');
 }
@@ -203,7 +203,9 @@ final Provider<AsyncValue<List<Insight>>> everyInsightProvider =
         for (final insight in [
           for (final line in shortOf(budget.requireValue)) LimitInsight(line),
           for (final of in series.requireValue)
-            if (of.newPrice case final price?) PriceInsight(of, price),
+            // What was written down long after is no news (`GRD-016`).
+            if (of.newPrice case final price? when !price.on.paidBy!.isHistory)
+              PriceInsight(of, price),
           for (final one in odd.requireValue) OddInsight(one),
           if (subscriptions.length >= SubscriptionsInsight.fewest)
             SubscriptionsInsight(costOf(subscriptions)),
