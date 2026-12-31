@@ -33,7 +33,9 @@ final class MonthDays {
   const new _(this._recorded, this._planned, this._flows, this._marked);
 
   /// From what was [recorded], as it is told [today], and what is [dated] after
-  /// it, as it is told at the end. The days when money [moved] between accounts
+  /// it, as it is told at the end. A purchase that is told again in [dated] has
+  /// to be in [recorded] too, however old it is: only so is it known what came
+  /// back beyond it before. The days when money [moved] between accounts
   /// or came back have a mark. The [planned] dates are those of every account,
   /// each move among them.
   factory of({
@@ -46,6 +48,12 @@ final class MonthDays {
     required Day until,
   }) {
     bool isShown(Day day) => day >= from && day <= until;
+    final known = {for (final entry in recorded) entry.id};
+    for (final entry in dated) {
+      if (entry.day <= today && !known.contains(entry.id)) {
+        throw ArgumentError.value(entry.id, 'dated', 'not in recorded');
+      }
+    }
     final tomorrow = today.addDays(1);
     final figures = {
       ...dayFigures(recorded, from: from, until: until < today ? until : today),
