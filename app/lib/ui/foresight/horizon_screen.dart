@@ -203,13 +203,21 @@ class HorizonEnough extends StatelessWidget {
         ],
       );
     }
+    final safe = ahead.safe;
     final (icon, text) = switch (horizon.state) {
-      .atRisk => (
+      .atRisk when lowest < buffer => (
         Icons.warning_amber,
-        lowest < buffer
-            ? texts.horizonUnderReserve(context.money(buffer))
-            : texts.horizonDearWeek,
+        texts.horizonUnderReserve(context.money(buffer)),
       ),
+      // The usual amounts suffice, and the worst of them do not.
+      _ when safe.state == .short => (
+        Icons.warning_amber,
+        texts.affordMayLack(
+          context.money(-safe.safe),
+          context.dayInside(safe.lastDay, today: safe.today),
+        ),
+      ),
+      .atRisk => (Icons.warning_amber, texts.horizonDearWeek),
       .clear || .shortfall => (Icons.check, texts.horizonClear),
     };
     return Row(

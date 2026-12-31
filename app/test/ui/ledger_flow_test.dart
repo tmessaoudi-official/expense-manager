@@ -1,8 +1,9 @@
 import 'package:engines/engines.dart';
+import 'package:expense_manager/l10n/app_localizations_fr.dart';
 import 'package:expense_manager/ui/entry/entry_list.dart';
 import 'package:expense_manager/ui/entry/entry_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart' hide Split;
 
 import '../ledger_fixture.dart';
 import '../phone.dart';
@@ -223,6 +224,47 @@ void main() {
     await tapAndSettle(tester, find.byTooltip('Modifier le compte'));
     expect(find.textContaining('Elle ne change plus'), findsOneWidget);
     expect(find.byIcon(Icons.lock_outline), findsOneWidget);
+  });
+
+  testWidgets('a form that is older than its entry does not take its place', (
+    tester,
+  ) async {
+    final store = await showApp(tester, ledger: fillLedger);
+    final before = (await entries(tester, store)).firstWhere(
+      (entry) => entry is Payment && entry.splits.length == 1,
+    ) as Payment;
+    await tapAndSettle(tester, find.byIcon(Icons.receipt_long_outlined));
+    await findAndTap(tester, says(before.payee!).first);
+    expect(find.byType(EntryScreen), findsOneWidget);
+    // A reminder leads to the same entry, over the form.
+    final other = Payment(
+      id: before.id,
+      accountId: before.accountId,
+      day: before.day,
+      amount: before.amount + before.amount,
+      splits: [
+        Split(
+          amount: before.amount + before.amount,
+          categoryId: before.splits.single.categoryId,
+        ),
+      ],
+      payee: before.payee,
+    );
+    await tester.runAsync(
+      () => store.entries.save([
+        other,
+      ], testChange(later: const Duration(minutes: 1))),
+    );
+    await save(tester);
+    expect(find.text(AppLocalizationsFr().entryMovedOn), findsOneWidget);
+    expect(find.byType(EntryScreen), findsOneWidget);
+    expect(
+      (await entries(
+        tester,
+        store,
+      )).firstWhere((entry) => entry.id == before.id),
+      isA<Payment>().having((it) => it.amount, 'amount', other.amount),
+    );
   });
 
   testWidgets('an archived account leaves the lists, and comes back', (

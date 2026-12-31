@@ -9365,12 +9365,6 @@ abstract class AppLocalizations {
   /// **'Compté jusqu’au {day}, avec les revenus prévus d’ici là'**
   String safeWholeHorizon(String day);
 
-  /// What can be spent: above the incomes that come before the last day and were added, each for the least that it can be.
-  ///
-  /// In fr, this message translates to:
-  /// **'Revenus prévus avant, au plus bas'**
-  String get safeIncomeAdded;
-
   /// What can be spent: above the incomes in another currency that could not be added.
   ///
   /// In fr, this message translates to:
@@ -9413,23 +9407,47 @@ abstract class AppLocalizations {
   /// **'Argent attendu d’ailleurs, non compté'**
   String get safeMoves;
 
-  /// Under the amount a day of the first page, when it has to last longer than the days that what can be spent counts.
+  /// What can be spent: the amount for one day was divided over more days than the figure above counts, until this one.
   ///
   /// In fr, this message translates to:
-  /// **'De quoi tenir jusqu’au {day}'**
+  /// **'Le montant par jour compte jusqu’au {day}'**
   String safeLasts(String day);
 
-  /// Over what is planned after the days that leave least, and that what goes each day has to last through too.
+  /// Heading over the incomes that were added to what can be spent, at the least that each can be.
   ///
   /// In fr, this message translates to:
-  /// **'Par jour, compté aussi jusqu’au {day}'**
+  /// **'Revenus prévus, au plus bas'**
+  String get safeIncomeAdded;
+
+  /// Heading over what comes and goes after the days of what can be spent, and that the amount for one day rests on.
+  ///
+  /// In fr, this message translates to:
+  /// **'Compté aussi pour le montant par jour, jusqu’au {day}'**
   String safeThen(String day);
 
-  /// What the accounts leave at the end of those days, before it is divided by day.
+  /// The sum that is divided to give the amount for one day.
   ///
   /// In fr, this message translates to:
-  /// **'Ce qui reste, à répartir par jour'**
-  String get safeThenLeft;
+  /// **'À répartir sur {days} jours'**
+  String safeThenLeft(int days);
+
+  /// What was spent today, added back before dividing: today is one of the days.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dépensé aujourd’hui, part de ces jours'**
+  String get safeTodayBack;
+
+  /// Each amount at its worst, bills at their most and incomes at their least, does not suffice, though the usual amounts do.
+  ///
+  /// In fr, this message translates to:
+  /// **'Il peut manquer {amount} d’ici au {day}'**
+  String affordMayLack(String amount, String day);
+
+  /// Said when a form is saved while the same transaction was changed somewhere else since the form was opened.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien n’a été enregistré : cette opération a changé entre-temps. Fermez-la, puis rouvrez-la.'**
+  String get entryMovedOn;
 }
 
 class _AppLocalizationsDelegate

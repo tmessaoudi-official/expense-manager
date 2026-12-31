@@ -248,14 +248,18 @@ class _AccountFormState extends ConsumerState<AccountForm> with SavingForm {
       ref.read(storeProvider).accounts,
       ref.read(changeProvider),
     );
-    final isDone = await saveAndClose(() async {
-      if (isTouched && _gap == null) {
-        await _write();
-      }
-      await (isArchived
-          ? accounts.bringBack(id, change())
-          : accounts.archive(id, change()));
-    });
+    final canWrite = _gap == null;
+    final isDone = await saveAndClose(
+      asks: canWrite ? null : mayLeave,
+      () async {
+        if (isTouched && canWrite) {
+          await _write();
+        }
+        await (isArchived
+            ? accounts.bringBack(id, change())
+            : accounts.archive(id, change()));
+      },
+    );
     if (!isDone || isArchived) return;
     offerUndo(
       messenger,

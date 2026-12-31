@@ -3,6 +3,7 @@ import 'package:expense_manager/ui/foresight/afford_screen.dart';
 import 'package:expense_manager/ui/foresight/horizon_chart.dart';
 import 'package:expense_manager/ui/foresight/safe_figure.dart';
 import 'package:expense_manager/ui/foresight/shortfall_screen.dart';
+import 'package:expense_manager/ui/rates/rates_screen.dart';
 import 'package:expense_manager/ui/series/series_form.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -263,7 +264,28 @@ void main() {
     expect(linesOf(tester, page), contains(startsWith('Aucun taux connu')));
     expect(find.text('Avec cet achat'), findsNothing);
     expect(find.text('Prévoir cet achat'), findsNothing);
+    // The way to go on is there.
+    await tapAndSettle(tester, find.text('Saisir un taux'));
+    expect(find.byType(RateForm), findsOneWidget);
   });
+
+  for (final (amount, isEnough) in [('2700', true), ('2800', false)]) {
+    testWidgets('$amount says what the least of a salary covers', (
+      tester,
+    ) async {
+      await open(tester, ledger: fillUnsure);
+      // 600,00 and 2 400,00 as a rule, 2 100,00 at the least.
+      await price(tester, amount);
+      expect(
+        find.text('Assez pour tout ce qui est prévu'),
+        isEnough ? findsOneWidget : findsNothing,
+      );
+      expect(
+        says('Il peut manquer 100,00 € d’ici au'),
+        isEnough ? findsNothing : findsOneWidget,
+      );
+    });
+  }
 
   testWidgets('a currency that is new to the phone gets its rate at once', (
     tester,

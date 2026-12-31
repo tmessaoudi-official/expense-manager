@@ -88,11 +88,13 @@ typedef Dated = ({
 /// accounts of a pocket changes nothing of it. [convert] gives the worth of a
 /// price at the reference rate, or null. The dates of a series are all of them,
 /// the oldest first. The income of those that are [estimated] is counted,
-/// and that of those that are [late] is no more waited for.
+/// and that of those that are [late] is no more waited for. The balances are
+/// those of [today].
 Map<String, List<PocketFlow>> pocketFlows(
   Iterable<({String id, List<DueDate> dates, bool isSure})> all, {
   required String? Function(String accountId) codeOf,
   required Money? Function(Money price, String code) convert,
+  required Day today,
   Iterable<Dated> ahead = const [],
   Set<(String, Day)> estimated = const {},
   Set<(String, Day)> late = const {},
@@ -167,10 +169,12 @@ Map<String, List<PocketFlow>> pocketFlows(
     };
     // Unless it is on its way for some days, it changes nothing.
     if (isInside && one.otherDay == one.day) continue;
+    // The balance holds it twice until it leaves: it is not there to spend.
+    final isTwice = isInside && one.otherDay! <= today;
     (flows[code] ??= []).add(
       PocketFlow(
         kind: one.isOut
-            ? (isInside ? .moveOut : .out)
+            ? (isInside && !isTwice ? .moveOut : .out)
             : one.isIncome
             ? .sureIncome
             : .moveIn,

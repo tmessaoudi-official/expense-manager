@@ -229,7 +229,12 @@ class SettingsScreen extends ConsumerWidget {
             groupValue: ref.watch(languageProvider).value,
             onChanged: (language) {
               if (language == null) return;
-              unawaited(ref.read(saveLanguageProvider)(language));
+              unawaited(
+                tryToSave(
+                  context,
+                  () => ref.read(saveLanguageProvider)(language),
+                ),
+              );
             },
             child: Column(
               children: [

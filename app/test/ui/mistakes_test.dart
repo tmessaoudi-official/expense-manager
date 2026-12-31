@@ -474,6 +474,24 @@ void main() {
       );
     });
 
+    testWidgets('asks before it is archived without what was typed', (
+      tester,
+    ) async {
+      final store = await showApp(tester, ledger: fillLedger);
+      await tapAndSettle(tester, find.text('Livret'));
+      await tapAndSettle(tester, find.byTooltip('Modifier le compte'));
+      await tester.enterText(find.byType(TextField).first, '');
+      await tester.pump();
+      await findAndTap(tester, find.text('Archiver'));
+      Future<bool> isArchived() async => (await accounts(
+        tester,
+        store,
+      )).firstWhere((account) => account.name == 'Livret').isArchived;
+      expect(await isArchived(), isFalse);
+      await tapAndSettle(tester, find.text(AppLocalizationsFr().leave));
+      expect(await isArchived(), isTrue);
+    });
+
     testWidgets('keeps the name just typed when it is archived', (
       tester,
     ) async {

@@ -170,11 +170,19 @@ class _Calculation extends ConsumerWidget {
               context.dayInside(safe.paceLastDay, today: safe.today),
             ),
           ),
+          LedgerTile(title: texts.safeResult, money: safe.safe, onTap: null),
           for (final one in safe.pace.also)
             FlowTile(one, today: safe.today, isCareful: true),
+          if (!spent.isZero)
+            LedgerTile(
+              title: texts.safeTodayBack,
+              money: spent,
+              withSign: true,
+              onTap: null,
+            ),
           LedgerTile(
-            title: texts.safeThenLeft,
-            money: safe.pace.left,
+            title: texts.safeThenLeft(safe.pace.days),
+            money: safe.pace.left + spent,
             onTap: null,
           ),
         ],

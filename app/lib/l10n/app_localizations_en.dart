@@ -6102,9 +6102,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get safeIncomeAdded => 'Income planned before, at its lowest';
-
-  @override
   String get safeIncomeNoRate => 'Income that has no rate, not counted';
 
   @override
@@ -6128,14 +6125,31 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String safeLasts(String day) {
-    return 'Enough to last until $day';
+    return 'The amount a day counts until $day';
   }
+
+  @override
+  String get safeIncomeAdded => 'Planned income, at its lowest';
 
   @override
   String safeThen(String day) {
-    return 'A day also counts, until $day';
+    return 'Also counted for the amount a day, until $day';
   }
 
   @override
-  String get safeThenLeft => 'What is left, to divide by day';
+  String safeThenLeft(int days) {
+    return 'To divide over $days days';
+  }
+
+  @override
+  String get safeTodayBack => 'Spent today, part of these days';
+
+  @override
+  String affordMayLack(String amount, String day) {
+    return '$amount may be missing by $day';
+  }
+
+  @override
+  String get entryMovedOn =>
+      'Nothing was saved: this transaction has changed meanwhile. Close it, then open it again.';
 }

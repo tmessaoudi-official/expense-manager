@@ -71,12 +71,19 @@ final class Habit {
     this.category,
     this.isVariable = false,
     this.into,
+    this.worst,
   });
 
   final String id;
   final String payee;
   final String account;
   int minor;
+
+  /// The least of an income, or the most of a bill, when the phone was told.
+  final int? worst;
+
+  /// What is kept in mind before it is known.
+  int get counted => min(said, worst ?? said);
 
   /// What the phone was told that it costs.
   late int said = minor;
@@ -155,6 +162,9 @@ final class Household {
 
   /// What each account held on the first day.
   late final Map<String, int> openings;
+
+  /// What is never to be spent, by currency.
+  final Map<String, int> reserves = {};
   Map<String, Currency> get currencies => {
     bank: eur,
     savings: eur,
@@ -322,6 +332,7 @@ final class Household {
         _next(17),
         every: 2,
         isVariable: true,
+        worst: 7200,
       ),
       await _follow('Tramway', .bill, 6150, _next(1)),
       await _follow(
@@ -363,6 +374,7 @@ final class Household {
         _next(28),
         category: 'income.salary',
         isVariable: true,
+        worst: 205000,
       ),
       await _follow('', .transfer, 15000, _next(2), into: savings),
       // A small income, that hides none of the bills after it.
@@ -383,6 +395,7 @@ final class Household {
     bool isByHand = false,
     bool isVariable = false,
     int? noticeDays,
+    int? worst,
     Trial? trial,
   }) async {
     final from = account ?? bank;
@@ -411,7 +424,7 @@ final class Household {
         toAccountId: into,
         payee: into == null ? payee : null,
         isAmountVariable: isVariable,
-        careful: null,
+        careful: worst == null ? null : Money(worst, currencies[from]!),
         isChargeUnknown: false,
         trial: trial,
       ),
@@ -429,6 +442,7 @@ final class Household {
       category: category,
       isVariable: isVariable,
       into: into,
+      worst: worst == null || kind == SeriesKind.income ? worst : -worst,
     );
   }
 
@@ -519,8 +533,8 @@ final class Household {
   }
 
   /// What is still to come and to leave in the money of [accounts], in the days
-  /// until [last], as this person would count it.
-  List<({Day day, int minor, bool isIncome, bool isMove})> planned(
+  /// until [last], as this person would count it: as a rule, and at its worst.
+  List<({Day day, int minor, int counted, bool isIncome, bool isMove})> planned(
     Set<String> accounts,
     Day last,
   ) {
@@ -552,6 +566,7 @@ final class Household {
               (
                 day: day,
                 minor: one.currency == null ? one.said : costNow(one),
+                counted: one.currency == null ? one.counted : costNow(one),
                 isIncome: one.said > 0,
                 isMove: false,
               ),
@@ -560,21 +575,47 @@ final class Household {
           for (var month = first.month - 1; month < 24; month++)
             if (Day(first.year + month ~/ 12, month % 12 + 1, first.day)
                 case final day when day <= last && first.addDays(30) < day)
-              (day: day, minor: -999, isIncome: false, isMove: false),
+              (
+                day: day,
+                minor: -999,
+                counted: -999,
+                isIncome: false,
+                isMove: false,
+              ),
       for (final one in written) ...[
         if (one.day > today && one.day <= last)
           if (accounts.contains(one.account))
             (
               day: one.day,
               minor: costOf(one)!,
+              counted: costOf(one)!,
               isIncome: one.minor! > 0,
               isMove: false,
             ),
         if (one.arrivesOn case final day? when day > today)
           if (accounts.contains(one.into))
-            (day: day, minor: one.arrived, isIncome: false, isMove: true),
+            (
+              day: day,
+              minor: one.arrived,
+              counted: one.arrived,
+              isIncome: false,
+              isMove: true,
+            ),
       ],
     ];
+  }
+
+  /// What went today out of the money of [accounts] that nobody had planned.
+  int spentToday(Set<String> accounts) {
+    final planned = {for (final one in habits) ...one.paid.values};
+    var sum = 0;
+    for (final one in written) {
+      if (one.day != today || one.into != null) continue;
+      if (planned.contains(one.id)) continue;
+      if (accounts.contains(one.account)) sum -= min(0, costOf(one) ?? 0);
+      if (accounts.contains(bank)) sum += one.covered;
+    }
+    return sum;
   }
 
   /// What the card for meals still pays today.
@@ -930,6 +971,10 @@ final class Household {
         await _endTrial();
       case 57:
         await _answerThePassed();
+      case 60:
+        await _keepAside(20000);
+      case 210:
+        await _keepAside(4500);
       case 64:
         await _move(bank, purse, 9000, arrivesOn: today.addDays(2));
       case 75:
@@ -955,6 +1000,11 @@ final class Household {
         await _leaveTheGym();
     }
     await _answer();
+  }
+
+  Future<void> _keepAside(int minor) async {
+    await store.foresight.keepAside(Money(minor, eur), change);
+    reserves['EUR'] = minor;
   }
 
   Habit _habit(String payee) => habits.singleWhere((one) => one.payee == payee);

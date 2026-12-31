@@ -69,7 +69,7 @@ void main() {
     final safe = _safe(
       flows: [
         out(29, 1000),
-        out(30, 5000),
+        out(46, 5000),
         PocketFlow(kind: .otherIncome, day: ahead(5), amount: euros(90000)),
       ],
     );
@@ -87,6 +87,7 @@ void main() {
 
   test('eng_009_v_6', () {
     final flows = pocketFlows(
+      today: today,
       [
         (
           id: 'salary',
@@ -160,23 +161,53 @@ void main() {
     expect(safe.perDay, euros(1700));
   });
 
+  test('eng_009_v_10', () {
+    // Nobody waits for an income: the rent of next month is seen all the same.
+    final rent = out(31, 90000);
+    final safe = _safe(balance: 100000, buffer: 0, flows: [rent]);
+    expect((safe.days, safe.safe), (46, euros(10000)));
+    expect(safe.perDay, euros(217));
+    expect(safe.income, isNull);
+    expect(safe.isWholeHorizon, isFalse);
+    expect(safe.taken, [rent]);
+  });
+
+  test('a late bill without a rate is told when no income is planned', () {
+    final flow = PocketFlow(kind: .out, day: ahead(40), amount: null);
+    final safe = _safe(balance: 100000, buffer: 0, flows: [flow]);
+    expect((safe.days, safe.safe), (30, euros(100000)));
+    expect(safe.pace.days, 46);
+    expect(safe.withoutRate, [flow]);
+  });
+
   test('a day never takes more than any of the windows leaves, and a cent '
       'more does', () {
+    // A bill at the most that it can be, an income at the least.
+    int countedOf(PocketFlow one) =>
+        (one.careful ?? one.amount)!.minor * (one.kind == .out ? -1 : 1);
     final random = Random(9);
     for (var at = 0; at < 2000; at++) {
       final spent = random.nextInt(3) * random.nextInt(5000);
       final flows = [
         for (var one = random.nextInt(8); one > 0; one--)
-          PocketFlow(
-            kind: random.nextBool() ? .sureIncome : .out,
-            day: ahead(random.nextInt(60)),
-            amount: euros(random.nextInt(60000)),
-          ),
+          if (random.nextInt(60000) case final usual)
+            if (random.nextInt(3) case final kind)
+              PocketFlow(
+                kind: kind == 0 ? .sureIncome : .out,
+                day: ahead(random.nextInt(60)),
+                amount: euros(usual),
+                careful: switch ((random.nextInt(3), kind)) {
+                  (0, 0) => euros(random.nextInt(usual + 1)),
+                  (0, _) => euros(usual + random.nextInt(20000)),
+                  _ => null,
+                },
+              ),
       ];
+      final buffer = random.nextInt(2) * random.nextInt(20000);
       final balance = random.nextInt(150000);
       final safe = _safe(
         balance: balance,
-        buffer: 0,
+        buffer: buffer,
         spentToday: spent,
         flows: flows,
       );
@@ -189,10 +220,9 @@ void main() {
       void add(int days, Day end) => windows.add((
         days,
         [
-          balance + spent,
+          balance - buffer + spent,
           for (final one in flows)
-            if (one.day < end)
-              if (one.kind == .out) -one.amount!.minor else one.amount!.minor,
+            if (one.day < end) countedOf(one),
         ].reduce((a, b) => a + b),
       ));
       for (final one in incomes) {
@@ -203,17 +233,20 @@ void main() {
           windows.add((
             days == 0 ? 1 : days,
             [
-              balance + spent,
+              balance - buffer + spent,
               for (final flow in flows)
-                if (flow.kind == .out && flow.day < before)
-                  -flow.amount!.minor
-                else if (flow.kind == .sureIncome && flow.day < one.day)
-                  flow.amount!.minor,
+                if (flow.day < (flow.kind == .out ? before : one.day))
+                  countedOf(flow),
             ].reduce((a, b) => a + b),
           ));
         }
       }
-      if (incomes.isEmpty) add(30, ahead(30));
+      if (incomes.isEmpty) {
+        add(30, ahead(30));
+        if (flows.any((one) => one.day >= ahead(30) && one.day <= ahead(45))) {
+          add(46, ahead(46));
+        }
+      }
       if (incomes.isNotEmpty && incomes.first.day.daysSince(today) <= 45) {
         add(46, ahead(46));
       }
@@ -238,8 +271,7 @@ void main() {
       expect(
         [
           safe.safe.minor,
-          for (final one in safe.pace.also)
-            if (one.kind == .out) -one.amount!.minor else one.amount!.minor,
+          for (final one in safe.pace.also) countedOf(one),
         ].reduce((a, b) => a + b),
         safe.pace.left.minor,
         reason: '$at',

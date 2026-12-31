@@ -539,7 +539,8 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      account of this pocket. There is one for the next income, when it is at most 90 days away, and one for each other
      income of the next 45 days. When the next one is among those 45 days, a last window holds them all, day 45 included. The
      figure is that of the window that leaves least, the soonest of those that leave as little: a small income hides no bill that comes
-     after it. With no income within 90 days, the only window is 30 days and the figure is labelled "no income planned". An income of today that
+     after it. With no income within 90 days, a window is 30 days, and another holds day 45 when something is to be paid after those
+     30 days; the figure is labelled "no income planned". An income of today that
      has not come yet makes a window of one day. One that is late is listed, and neither counted nor waited for. So is
      one whose amount is asked for and that the balance does not hold (`ENG-035`), from its own day on.
   2. `safe = balance + earned − committed − owed − buffer`. `earned` is the sum of the guaranteed incomes that come inside
@@ -568,7 +569,8 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
       out is subtracted, money in is income the user counts on, and a repayment or a transfer from elsewhere is
       added to the horizon only. One that settles a date of a series is counted once.
       A transfer between two accounts of the pocket that has left and not arrived is like one from elsewhere. One that has yet
-      to leave, and arrives on a later day, changes nothing here; the horizon misses it between the two days.
+      to leave, and arrives on a later day, changes nothing here; the horizon misses it between the two days. One that arrived
+      before it leaves is taken off: until then the balance holds it twice.
   11. A series paid from or into a closed account is not waited for.
   12. What varies is counted with care. An open date of a bill whose amount varies counts the most that it can be, when the
       user gave it (`SeriesTerms.careful_minor`). An income that is estimated in the balance (`ENG-035` rule 3) is added
@@ -580,7 +582,7 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   2. Same day after spending 12,50 on lunch → left today 3916 − 1250 = 2666.
   3. TND pocket 80,000 with a 120,000 bill due tomorrow, EUR pocket as above → TND `short` by 40000 millimes;
      the EUR pocket is unchanged; the combined view shows the TND shortfall line.
-  4. No income series → window 30 days, label "no income planned".
+  4. No income series, and nothing to pay between day 30 and day 45 → window 30 days, label "no income planned".
   5. A missed 35,00 bill from last week is still subtracted.
   6. EUR 600,00 recorded; a salary of today of usually 2 400,00 and at least 2 200,00 that is estimated; an electricity bill
      of usually 80,00 and at most 120,00 in 4 days; no reserve; the next salary in 30 days → safe 2 680,00 → 268000.
@@ -589,6 +591,7 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   8. The same without the salary → 46 days, day 45 included; safe 120,00 → 12000.
   9. EUR 500,00; no reserve; 100,00 to come in 2 days; a bill of 90,00 in 20 days; the salary in 30 days → 2 days; safe 500,00 →
      50000; per day 510,00 ÷ 30 → 1700, and not 250,00: that would leave 10,00 for the 28 days after.
+  10. EUR 1 000,00; no reserve; no income; rent 900,00 in 31 days → 46 days, label "no income planned"; safe 100,00 → 10000; per day 217.
 - **Source:** research 04 §2.5, 07 §5.3
 
 ### ENG-010 — Horizon and low point

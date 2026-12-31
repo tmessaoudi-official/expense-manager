@@ -54,6 +54,7 @@ final class ForesightRepository {
     final all = await _series.all(today);
     final rates = await _db.ratesOn(today);
     final flows = pocketFlows(
+      today: today,
       [
         for (final one in all)
           if (!one.isAccountClosed)

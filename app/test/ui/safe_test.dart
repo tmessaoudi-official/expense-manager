@@ -215,9 +215,10 @@ void main() {
     );
     expect(figure(tester), [
       'Euro : à dépenser',
-      '-100,00 €',
-      'Il manque 100,00 €',
-      'Aucun revenu prévu. Compté sur 30 jours',
+      // Twice: the one after a month is before an income too.
+      '-700,00 €',
+      'Il manque 700,00 €',
+      'Aucun revenu prévu. Compté sur 46 jours',
       '500,00 € sur vos comptes',
     ]);
     expect(
@@ -319,7 +320,7 @@ void main() {
         Money(1000, Currency.of('USD')),
       ),
     );
-    expect(figure(tester), contains('Sans 1 paiement dont le taux manque'));
+    expect(figure(tester), contains('Sans 2 paiements dont le taux manque'));
     await tapAndSettle(tester, find.byType(SafeFigure));
     expect(
       linesOf(tester, find.byType(SafeScreen)),
@@ -384,7 +385,7 @@ void main() {
     expect(
       linesOf(tester, find.byType(SafeScreen)),
       containsAllInOrder([
-        'Revenus prévus avant, au plus bas',
+        'Revenus prévus, au plus bas',
         'Remise',
         '24 déc.',
         '+20,00 €',
@@ -424,7 +425,7 @@ void main() {
         '500,00 €',
         'Jusqu’au 24 déc. : Remise',
         '17,00 € par jour',
-        'De quoi tenir jusqu’au 20 janv. 2027',
+        'Le montant par jour compte jusqu’au 20 janv. 2027',
       ]),
     );
     await tapAndSettle(tester, find.byType(SafeFigure));
@@ -436,12 +437,14 @@ void main() {
         'Par jour',
         'Pour 30 jours, aujourd’hui compris',
         '17,00 €',
-        'Par jour, compté aussi jusqu’au 20 janv. 2027',
+        'Compté aussi pour le montant par jour, jusqu’au 20 janv. 2027',
+        'À dépenser',
+        '500,00 €',
         'Remise',
         '+100,00 €',
         'Eau',
         '-90,00 €',
-        'Ce qui reste, à répartir par jour',
+        'À répartir sur 30 jours',
         '510,00 €',
       ]),
     );

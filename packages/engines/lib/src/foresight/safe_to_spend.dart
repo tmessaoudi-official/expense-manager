@@ -110,6 +110,16 @@ final class SafeToSpend {
     ];
     if (windows.isEmpty) {
       windows.add(window(withoutIncome));
+      // The rent of next month counts, whatever the length of this one.
+      final end = today.addDays(Horizon.daysShown);
+      if (sorted.any(
+        (one) =>
+            one.kind == .out &&
+            one.day >= today.addDays(withoutIncome) &&
+            one.day <= end,
+      )) {
+        windows.add(window(Horizon.daysShown + 1));
+      }
     } else if (coming.first.day.daysSince(today) <= Horizon.daysShown) {
       windows.add(window(Horizon.daysShown + 1, isWhole: true));
     }
@@ -186,7 +196,8 @@ final class SafeToSpend {
       if (one.amount == null) one,
   ];
 
-  /// The days that count when no income is planned.
+  /// The days that count when no income is planned, unless something is to be
+  /// paid after them.
   static const withoutIncome = 30;
 
   /// An income that is farther away counts as none.

@@ -52,16 +52,20 @@ class CategoriesScreen extends ConsumerWidget {
               tooltip: texts.categoryEdit,
               icon: const Icon(Icons.edit_outlined),
               onPressed: () async {
+                final close = closing(context);
                 await openCategoryForm(context, category: group);
-                final now = await ref
-                    .read(storeProvider)
-                    .categories
-                    .watch()
-                    .first;
+                if (!context.mounted) return;
+                final List<Category> now;
+                try {
+                  now = await ref.read(storeProvider).categories.watch().first;
+                } on StoreFailure {
+                  // The list below says it.
+                  return;
+                }
                 // Archived or merged: there is nothing left to show here.
                 if (context.mounted &&
                     !now.any((one) => one.id == groupId && !one.isArchived)) {
-                  Navigator.of(context).pop();
+                  close();
                 }
               },
             ),

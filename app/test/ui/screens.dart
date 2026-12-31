@@ -57,7 +57,10 @@ Future<void> tapAndSettle(WidgetTester tester, Finder finder) async {
     await tester.ensureVisible(finder);
     await tester.pumpAndSettle();
   }
-  if (finder.hitTestable().evaluate().isEmpty) {
+  // An icon of its button may say no too, and its middle is the place all the
+  // same.
+  if (finder.hitTestable().evaluate().isEmpty &&
+      tester.getSize(finder).height > 200) {
     // Too tall for the page: its middle is under the bar.
     await tester.tapAt(tester.getTopLeft(finder) + const Offset(40, 24));
   } else {
@@ -930,12 +933,7 @@ final List<ScreenUnderTest> _ledgerScreens = [
   ], ledger: fillTwoIncomes),
   _filled('what can be spent, a day', [
     SafeFigure,
-    (
-      named: [
-        'Ce qui reste, à répartir par jour',
-        'What is left, to divide by day',
-      ],
-    ),
+    (named: ['À répartir sur 40 jours', 'To divide over 40 days']),
   ], ledger: fillSeries),
   for (final (name, path) in <(String, List<Object>)>[
     ('a month and a year to come', []),
@@ -982,6 +980,23 @@ final List<ScreenUnderTest> _ledgerScreens = [
     '0',
     _ok,
   ], ledger: fillShort),
+  _filled('a purchase that the least of a salary does not cover', [
+    SafeFigure,
+    AffordTile,
+    _amount,
+    ...['2', '8', '0', '0'],
+    _ok,
+  ], ledger: fillUnsure),
+  _filled('a purchase without any rate', [
+    SafeFigure,
+    AffordTile,
+    _amount,
+    ...['1', '2', '0'],
+    _ok,
+    (named: ['Devise', 'Currency']),
+    (typed: 'GBP'),
+    (lastText: 'GBP'),
+  ], ledger: fillAhead),
   _filled('a purchase to plan', [
     SafeFigure,
     AffordTile,
