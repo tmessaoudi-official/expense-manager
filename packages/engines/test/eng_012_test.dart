@@ -1,0 +1,197 @@
+import 'package:engines/engines.dart';
+import 'package:test/test.dart';
+
+Day _d(int day, [int month = 3]) => Day(2026, month, day);
+
+/// Each reminder as `3/10 09:00 due 0`.
+List<String> _said(List<Reminder> all) => [for (final one in all) _line(one)];
+
+String _line(Reminder one) {
+  String two(int number) => '$number'.padLeft(2, '0');
+  final (:day, :minute) = one.at;
+  final hour = '${two(minute ~/ 60)}:${two(minute % 60)}';
+  return '${day.month}/${day.day} $hour ${one.kind.name} ${one.step}';
+}
+
+List<String> _wanted(
+  Reminded one, {
+  Day? today,
+  ReminderRules rules = const ReminderRules(),
+}) => _said(wantedReminders([one], today: today ?? _d(1), rules: rules));
+
+/// Without what comes once it is late.
+const _noMissed = ReminderRules(off: {ReminderKind.missed});
+
+void main() {
+  test('eng_012_v_1', () {
+    expect(
+      _wanted(
+        Reminded(id: 'a', open: [_d(10)]),
+        rules: _noMissed,
+      ),
+      ['3/7 09:00 due 3', '3/10 09:00 due 0'],
+    );
+  });
+
+  test('eng_012_v_2', () {
+    expect(_wanted(const Reminded(id: 'a'), today: _d(8)), isEmpty);
+  });
+
+  group('eng_012_v_4', () {
+    final all = [
+      for (var i = 0; i < 70; i++)
+        Reminded(id: '$i', isAutopay: true, open: [_d(3).addDays(i ~/ 2)]),
+    ];
+
+    test('the next ten follow the ten that fired', () {
+      final before = wantedReminders(all, today: _d(1), rules: _noMissed);
+      expect(before, hasLength(70));
+      final first = before.take(remindersHanded).map((one) => one.same);
+      // Five days later, ten have fired.
+      final after = wantedReminders(all, today: _d(7), rules: _noMissed);
+      final then = after.take(remindersHanded).map((one) => one.same);
+      expect(then.toSet().difference(first.toSet()), {
+        for (final one in before.skip(48).take(10)) one.same,
+      });
+    });
+  });
+
+  test('an automatic charge is told the day before only', () {
+    final one = Reminded(id: 'a', isAutopay: true, open: [_d(10)]);
+    expect(_wanted(one, rules: _noMissed), ['3/9 09:00 due 1']);
+  });
+
+  test('no day before means once', () {
+    final one = Reminded(id: 'a', leadDays: 0, open: [_d(10)]);
+    expect(_wanted(one, rules: _noMissed), ['3/10 09:00 due 0']);
+  });
+
+  test('one that is not wanted still says that a payment is missing', () {
+    final one = Reminded(id: 'a', isReminderOn: false, open: [_d(10)]);
+    expect(_wanted(one), ['3/16 09:00 missed 0']);
+  });
+
+  test('an income is told of when it is missing, and not before', () {
+    final one = Reminded(id: 'a', isIncome: true, open: [_d(10)]);
+    expect(_wanted(one), ['3/16 09:00 missed 0']);
+    // The day before, it is still due.
+    expect(expectedState(_d(10), today: _d(15)), ExpectedState.due);
+    expect(expectedState(_d(10), today: _d(16)), ExpectedState.missed);
+  });
+
+  test('a trial, the last day to cancel, and the day to cancel by', () {
+    expect(_wanted(Reminded(id: 'a', trialEndsOn: _d(20))), [
+      '3/17 09:00 trialEnds 3', '3/19 09:00 trialEnds 1', //
+    ]);
+    expect(_wanted(Reminded(id: 'a', cancelBefore: _d(20))), [
+      '3/13 09:00 lastDay 7', '3/19 09:00 lastDay 1', //
+    ]);
+    expect(_wanted(Reminded(id: 'a', plannedEndOn: _d(20))), [
+      '3/17 09:00 plannedEnd 3', //
+    ]);
+  });
+
+  test('each kind can be switched off alone', () {
+    final one = Reminded(
+      id: 'a',
+      open: [_d(10)],
+      trialEndsOn: _d(20),
+      cancelBefore: _d(20),
+      plannedEndOn: _d(20),
+    );
+    final all = wantedReminders([one], today: _d(1));
+    expect({for (final one in all) one.kind}, ReminderKind.values.toSet());
+    for (final kind in ReminderKind.values) {
+      final left = wantedReminders(
+        [one],
+        today: _d(1),
+        rules: ReminderRules(off: {kind}),
+      );
+      expect(left.map((one) => one.same), [
+        for (final one in all)
+          if (one.kind != kind) one.same,
+      ]);
+    }
+  });
+
+  group('the quiet hours', () {
+    Moment at(int day, int hour, [int minute = 0]) =>
+        (day: _d(day), minute: hour * 60 + minute);
+
+    test('move a reminder to their end', () {
+      const night = QuietHours();
+      expect(night.after(at(1, 22)), at(2, 8));
+      expect(night.after(at(1, 23, 59)), at(2, 8));
+      expect(night.after(at(1, 0)), at(1, 8));
+      expect(night.after(at(1, 7, 59)), at(1, 8));
+      expect(night.after(at(1, 8)), at(1, 8));
+      expect(night.after(at(1, 21, 59)), at(1, 21, 59));
+    });
+
+    test('can be in the day, or never', () {
+      const nap = QuietHours(from: 13 * 60, to: 15 * 60);
+      expect(nap.after(at(1, 13)), at(1, 15));
+      expect(nap.after(at(1, 15)), at(1, 15));
+      expect(nap.after(at(1, 12, 59)), at(1, 12, 59));
+      const never = QuietHours(from: 9 * 60, to: 9 * 60);
+      expect(never.after(at(1, 9)), at(1, 9));
+    });
+
+    test('give a late one on the next morning', () {
+      final said = _wanted(
+        Reminded(id: 'a', open: [_d(10)]),
+        today: _d(10),
+        rules: const ReminderRules(minute: 23 * 60, off: {ReminderKind.missed}),
+      );
+      // The one of three days before was for the 8th.
+      expect(said, ['3/11 08:00 due 0']);
+    });
+  });
+
+  group('put off', () {
+    final later = Reminded(
+      id: 'a',
+      open: [_d(10), _d(10, 4)],
+      snoozed: {_d(10): _d(8)},
+    );
+
+    test('it comes back then, and what comes after stays', () {
+      expect(_wanted(later, rules: _noMissed), [
+        '3/8 09:00 due later 2026-03-08',
+        '3/10 09:00 due 0',
+        '4/7 09:00 due 3',
+        '4/10 09:00 due 0',
+      ]);
+    });
+
+    test('until the day it is due, once', () {
+      final one = Reminded(id: 'a', open: [_d(10)], snoozed: {_d(10): _d(10)});
+      expect(_wanted(one, rules: _noMissed), [
+        '3/10 09:00 due later 2026-03-10', //
+      ]);
+    });
+  });
+
+  test('nothing older than today, nothing after sixty days', () {
+    final one = Reminded(
+      id: 'a',
+      isAutopay: true,
+      open: [_d(1), _d(2), _d(3), _d(1).addDays(61), _d(1).addDays(62)],
+    );
+    expect(_wanted(one, today: _d(1), rules: _noMissed), [
+      '3/1 09:00 due 1', '3/2 09:00 due 1', '4/30 09:00 due 1', //
+    ]);
+  });
+
+  test('another hour leaves it the same reminder', () {
+    final one = Reminded(id: 'a', open: [_d(10)]);
+    final before = wantedReminders([one], today: _d(1));
+    final after = wantedReminders(
+      [one],
+      today: _d(1),
+      rules: const ReminderRules(minute: 18 * 60),
+    );
+    expect(after.map((one) => one.same), before.map((one) => one.same));
+    expect(after.first.at.minute, 18 * 60);
+  });
+}

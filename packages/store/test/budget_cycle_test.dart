@@ -552,6 +552,8 @@ void main() {
       noticeDays: null,
       commitmentEndsOn: null,
       plannedEndOn: null,
+      isReminderOn: true,
+      leadDays: 3,
     );
 
     Future<String> income(String first, {Recurrence? every}) async =>
@@ -1059,6 +1061,8 @@ Future<String> _income(Day first, Recurrence recurrence) async =>
         noticeDays: null,
         commitmentEndsOn: null,
         plannedEndOn: null,
+        isReminderOn: true,
+        leadDays: 3,
       ),
       (
         first: first,

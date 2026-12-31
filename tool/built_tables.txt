@@ -29,3 +29,5 @@ series_terms
 occurrence
 series_refusal
 declined_transfer
+snooze
+scheduled_notification

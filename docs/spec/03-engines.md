@@ -473,14 +473,18 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      low point, when `ENG-010` reports `shortfall expected` with the low point within 10 days.
   4. Reminders fire at the user's reminder time (default 09:00 local). Quiet hours are 22:00 to 08:00 unless
      changed. A reminder falling inside them moves to their end.
-  5. Compare the wanted set with `ScheduledNotification`: cancel what is no longer wanted, add what is new, leave
-     the rest.
+     "Later" puts a date off to a day, once: its reminders before that day are not wanted any more, and one comes on that
+     day, at the reminder time.
+  5. Compare the wanted set with `ScheduledNotification`: a row still to come that is no longer wanted is deleted and
+     taken back from the phone, what is new is added, the rest stays. What the phone holds is made equal to the rows, and
+     never the other way round. What became of a reminder is kept for 400 days, so that none comes twice.
   6. Only the nearest 48 are handed to the system at once; the rest follow at the next recompute
      [VERIFY: VER-006].
   7. On app open, a row whose time has passed is `opened` when the user tapped it and `delivered` when it is still
      in the notification tray or when the system reported that it was swiped away. Any other is marked `missed`:
      that report can be absent, so the lack of a trace does not prove that the reminder never fired. The "You may have missed" card lists the `missed` rows whose bill, trial or date
      is still open, until it is settled or the user closes the card (`acknowledged_at`).
+     A reminder that the phone still holds as waiting is given two hours after its time before it counts as passed.
   8. Amounts are left out of the notification text unless the user turned them on.
   9. On Android the scheduler uses exact alarms where the system allows them and tells the user when it does not
      [VERIFY: VER-006].

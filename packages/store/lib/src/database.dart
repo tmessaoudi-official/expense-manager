@@ -9,6 +9,7 @@ import 'package:store/src/tables/imports.dart';
 import 'package:store/src/tables/ledger.dart';
 import 'package:store/src/tables/rates.dart';
 import 'package:store/src/tables/reference.dart';
+import 'package:store/src/tables/reminders.dart';
 import 'package:store/src/tables/series.dart';
 
 part 'database.g.dart';
@@ -45,17 +46,19 @@ part 'database.g.dart';
     OccurrenceTable,
     SeriesRefusalTable,
     DeclinedTransferTable,
+    SnoozeTable,
+    ScheduledNotificationTable,
   ],
 )
 class StoreDatabase extends _$StoreDatabase {
   new(super.e);
 
   /// The same number, for whoever needs it before a database is open.
-  static const newestVersion = 10;
+  static const newestVersion = 11;
 
   /// Raised with every change of a table; `tool/check_store.dart` holds that.
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   /// What brings version `n` to version `n + 1`, by `n`.
   ///
@@ -382,6 +385,44 @@ class StoreDatabase extends _$StoreDatabase {
           'CREATE INDEX $name ON import_merge ($column)$only',
         );
       }
+    },
+    10: (_) async {
+      await customStatement(
+        'ALTER TABLE "series" ADD COLUMN "is_reminder_on" INTEGER NOT NULL '
+        'DEFAULT 1 CHECK ("is_reminder_on" IN (0, 1))',
+      );
+      await customStatement(
+        'ALTER TABLE "series" ADD COLUMN "reminder_lead_days" INTEGER NOT '
+        'NULL DEFAULT 3 CHECK("reminder_lead_days" >= 0)',
+      );
+      // What is charged by itself needs nobody.
+      await customStatement(
+        'UPDATE "series" SET "is_reminder_on" = 0 WHERE "is_autopay" = 1',
+      );
+      await customStatement(
+        'CREATE TABLE "snooze" ("household_id" TEXT NOT NULL REFERENCES '
+        'household (id), "id" TEXT NOT NULL CHECK(LENGTH("id") = 36 AND '
+        '"id" = LOWER("id")), "created_at" INTEGER NOT NULL, "updated_at" '
+        'INTEGER NOT NULL, "deleted_at" INTEGER NULL, "target_type" TEXT '
+        'NOT NULL CHECK("target_type" IN ' // one line for the values
+        "('occurrence', 'series', 'suggestion', 'rating', 'cash_count')), "
+        '"target_id" TEXT NOT NULL, "until_on" TEXT NOT NULL '
+        'CHECK("until_on" LIKE \'____-__-__\'), '
+        'PRIMARY KEY ("id"), UNIQUE ("target_type", "target_id")) STRICT',
+      );
+      await customStatement(
+        'CREATE TABLE "scheduled_notification" ("id" TEXT NOT NULL '
+        'CHECK(LENGTH("id") = 36 AND "id" = LOWER("id")), "platform_id" '
+        'INTEGER NOT NULL UNIQUE, "notification_kind" TEXT NOT NULL, '
+        '"target_type" TEXT NOT NULL CHECK("target_type" IN (\'series\', '
+        '\'budget_line\')), "target_id" TEXT NOT NULL, "about_on" TEXT NOT '
+        'NULL CHECK("about_on" LIKE \'____-__-__\'), "step" TEXT NOT NULL, '
+        '"fire_at" INTEGER NOT NULL, "state" TEXT NOT NULL CHECK("state" IN '
+        '(\'scheduled\', \'delivered\', \'opened\', \'missed\')), "checked_at" '
+        'INTEGER NULL, "acknowledged_at" INTEGER NULL, PRIMARY KEY ("id"), '
+        'UNIQUE ("notification_kind", "target_type", "target_id", '
+        '"about_on", "step")) STRICT',
+      );
     },
   };
 

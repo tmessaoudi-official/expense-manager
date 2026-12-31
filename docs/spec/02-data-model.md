@@ -661,8 +661,8 @@ in `SeriesTerms`.* Source: research 04 §6, 07 §3.b.
 | `planned_end_on` | TEXT | yes | The user intends to cancel by this date. Drives a reminder; changes no forecast until the series is ended |
 | `ended_on` | TEXT | yes | Nothing is expected after it |
 | `is_income_guaranteed` | INTEGER | no | Only guaranteed income counts in safe-to-spend. Comes with `WPK-023` |
-| `is_reminder_on` | INTEGER | no | 1 by default when the user pays by hand, 0 when `is_autopay` = 1. Comes with `WPK-022` |
-| `reminder_lead_days` | INTEGER | no | 3 by default. Used for bills paid by hand; an automatic charge is announced the day before. Comes with `WPK-022` |
+| `is_reminder_on` | INTEGER | no | 1 by default when the user pays by hand, 0 when `is_autopay` = 1. |
+| `reminder_lead_days` | INTEGER | no | 3 by default. Used for bills paid by hand; an automatic charge is announced the day before. |
 | `origin` | TEXT | no | `user` or `detected`. Comes with `WPK-050` |
 | `detection_confidence_bp` | INTEGER | yes | Comes with `WPK-050` |
 
@@ -723,8 +723,10 @@ Unique: `(series_id, transaction_id)`.
 | Column | Type | Null | Notes |
 |---|---|---|---|
 | `target_type` | TEXT | no | `occurrence`, `series`, `suggestion`, `rating`, `cash_count` |
-| `target_id` | TEXT | no | An occurrence is named by its series and its day |
-| `until_at` | INTEGER | no | |
+| `target_id` | TEXT | no | An occurrence is named by its series and its day: `<series>/2026-03-10` |
+| `until_on` | TEXT | no | The day it comes back, at the user's reminder time, wherever the phone is then |
+
+Unique: `(target_type, target_id)`.
 
 ### Entity: ScheduledNotification
 
@@ -736,12 +738,20 @@ It is both the schedule and the audit log behind "was any reminder missed?".* So
 | `id` | TEXT | no | Primary key |
 | `platform_id` | INTEGER | no | The integer the operating system knows the notification by |
 | `notification_kind` | TEXT | no | The notification item's identifier in [05-ux.md](05-ux.md) |
-| `target_type` | TEXT | no | |
+| `target_type` | TEXT | no | `series`, `budget_line` |
 | `target_id` | TEXT | no | |
+| `about_on` | TEXT | no | The date it speaks of |
+| `step` | TEXT | no | Which one of those about that date: how many days before, or `later` and the day it was put off to |
 | `fire_at` | INTEGER | no | |
-| `state` | TEXT | no | `scheduled`, `delivered` (seen in the notification tray, or reported as swiped away), `opened`, `cancelled`, `missed` (its time passed and the app has no trace of it, which does not prove it was never shown) |
+| `state` | TEXT | no | `scheduled`, `delivered` (seen in the notification tray, or reported as swiped away), `opened`, `missed` (its time passed and the app has no trace of it, which does not prove it was never shown) |
 | `checked_at` | INTEGER | yes | When the app last compared this row with what the system actually delivered |
 | `acknowledged_at` | INTEGER | yes | When the user closed the "You may have missed" card that listed it |
+
+Unique: `(notification_kind, target_type, target_id, about_on, step)`.
+
+Unique: `(platform_id)`.
+
+One that is no longer wanted before its time is gone from here. A restore empties the table, and no backup holds it.
 
 ## 9. Intelligence
 

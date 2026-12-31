@@ -1,0 +1,234 @@
+/// What the phone should remind of, and when (`ENG-012`). It is worked out
+/// each time from the ledger. Hours are those of the wall, wherever the phone
+/// is: whoever travels is reminded at the same hour there.
+library;
+
+import 'package:engines/src/reminders/reminder_plan.dart';
+import 'package:engines/src/series/expected.dart';
+import 'package:engines/src/time/day.dart';
+
+/// How far ahead reminders are worked out (rule 3).
+const daysReminded = 60;
+
+/// How many are given to the phone at once (rule 6). An iPhone keeps 64 for
+/// each app and forgets the others without a word.
+const remindersHanded = 48;
+
+/// A minute of a day on the wall: 540 is nine in the morning.
+typedef Moment = ({Day day, int minute});
+
+int _order(Moment one, Moment other) => switch (one.day.compareTo(other.day)) {
+  0 => one.minute.compareTo(other.minute),
+  final days => days,
+};
+
+enum ReminderKind {
+  /// A bill is due (`NTF-001`).
+  due,
+
+  /// A trial is about to end (`NTF-002`).
+  trialEnds,
+
+  /// The last day to cancel is near (`NTF-003`).
+  lastDay,
+
+  /// A payment was expected and is not there (`NTF-004`).
+  missed,
+
+  /// The day that the user chose to cancel by is near (`NTF-008`).
+  plannedEnd,
+}
+
+/// The hours when nothing rings, from a minute of the day to another, which can
+/// be the next day. The same minute twice is no quiet at all.
+final class QuietHours {
+  const new({this.from = 22 * 60, this.to = 8 * 60});
+
+  final int from;
+  final int to;
+
+  /// [at], or the end of the quiet hours when it is inside them (rule 4).
+  Moment after(Moment at) {
+    final (:day, :minute) = at;
+    if (from <= to) {
+      return minute >= from && minute < to ? (day: day, minute: to) : at;
+    }
+    if (minute >= from) return (day: day.addDays(1), minute: to);
+    return minute < to ? (day: day, minute: to) : at;
+  }
+}
+
+/// What can remind of itself: a bill, a subscription, a transfer or an income
+/// that comes back.
+final class Reminded {
+  const new({
+    required this.id,
+    this.isReminderOn = true,
+    this.leadDays = 3,
+    this.isAutopay = false,
+    this.isIncome = false,
+    this.open = const [],
+    this.snoozed = const {},
+    this.trialEndsOn,
+    this.cancelBefore,
+    this.plannedEndOn,
+  });
+
+  final String id;
+
+  /// Whether its due dates are announced.
+  final bool isReminderOn;
+
+  /// How long before, when the user pays it by hand.
+  final int leadDays;
+  final bool isAutopay;
+  final bool isIncome;
+
+  /// The dates that nothing settled and that the user did not skip.
+  final List<Day> open;
+
+  /// "Later": the day it comes back, for some of these dates.
+  final Map<Day, Day> snoozed;
+  final Day? trialEndsOn;
+
+  /// The last day to cancel, when it is known.
+  final Day? cancelBefore;
+
+  /// The day the user means to cancel by.
+  final Day? plannedEndOn;
+}
+
+/// Whether what a reminder of that [kind] said [about] a date still waits for
+/// the user.
+bool isStillOpen(
+  Reminded one, {
+  required ReminderKind kind,
+  required Day about,
+  required Day today,
+}) => switch (kind) {
+  .due || .missed => one.open.contains(about),
+  .trialEnds => one.trialEndsOn == about && about >= today,
+  .lastDay => one.cancelBefore == about && about >= today,
+  .plannedEnd => one.plannedEndOn == about,
+};
+
+/// One reminder. Two that are [same] are one, whatever their hour became.
+final class Reminder {
+  const new({
+    required this.kind,
+    required this.id,
+    required this.about,
+    required this.step,
+    required this.at,
+  });
+
+  final ReminderKind kind;
+
+  /// Of what comes back.
+  final String id;
+
+  /// The date it speaks of.
+  final Day about;
+
+  /// Which one of those about that date: how many days before, or `later` and
+  /// the day it was put off to.
+  final String step;
+  final Moment at;
+
+  ReminderKey get same => (kind, id, about, step);
+}
+
+/// What the user chose for all reminders.
+final class ReminderRules {
+  const new({
+    this.minute = 9 * 60,
+    this.quiet = const QuietHours(),
+    this.off = const {},
+  });
+
+  /// When they fire, unless it is quiet then.
+  final int minute;
+  final QuietHours quiet;
+
+  /// The kinds that are not wanted.
+  final Set<ReminderKind> off;
+}
+
+/// The reminders of [all] from [today] on, the nearest first. Those of
+/// that day whose hour has passed are there too: whoever compares them with the
+/// phone needs to know that they were wanted.
+List<Reminder> wantedReminders(
+  Iterable<Reminded> all, {
+  required Day today,
+  ReminderRules rules = const ReminderRules(),
+}) {
+  final last = today.addDays(daysReminded);
+  final found = <Reminder>[
+    for (final one in all)
+      for (final (:kind, :about, :step, :at) in _of(one, rules.minute))
+        if (!rules.off.contains(kind))
+          Reminder(
+            kind: kind,
+            id: one.id,
+            about: about,
+            step: step,
+            at: rules.quiet.after(at),
+          ),
+  ]..removeWhere((one) => one.at.day < today || one.at.day > last);
+  return found..sort((a, b) {
+    for (final order in [
+      _order(a.at, b.at),
+      a.kind.index.compareTo(b.kind.index),
+      a.about.compareTo(b.about),
+      a.id.compareTo(b.id),
+      a.step.compareTo(b.step),
+    ]) {
+      if (order != 0) return order;
+    }
+    return 0;
+  });
+}
+
+typedef _Slot = ({ReminderKind kind, Day about, String step, Moment at});
+
+Iterable<_Slot> _of(Reminded one, int minute) sync* {
+  Iterable<_Slot> before(ReminderKind kind, Day about, Set<int> days) => [
+    for (final ahead in days)
+      (
+        kind: kind,
+        about: about,
+        step: '$ahead',
+        at: (day: about.addDays(-ahead), minute: minute),
+      ),
+  ];
+
+  for (final day in one.open) {
+    if (one.isReminderOn && !one.isIncome) {
+      final later = one.snoozed[day];
+      // An automatic charge needs nobody on its day.
+      final days = one.isAutopay ? {1} : {one.leadDays, 0};
+      yield* before(.due, day, days).where(
+        // Put off: not before.
+        (slot) => later == null || later < slot.at.day,
+      );
+      if (later != null) {
+        yield (
+          kind: .due,
+          about: day,
+          step: 'later $later',
+          at: (day: later, minute: minute),
+        );
+      }
+    }
+    // The day it stops being due.
+    yield (
+      kind: .missed,
+      about: day,
+      step: '0',
+      at: (day: day.addDays(daysDue + 1), minute: minute),
+    );
+  }
+  if (one.trialEndsOn case final end?) yield* before(.trialEnds, end, {3, 1});
+  if (one.cancelBefore case final end?) yield* before(.lastDay, end, {7, 1});
+  if (one.plannedEndOn case final end?) yield* before(.plannedEnd, end, {3});
+}

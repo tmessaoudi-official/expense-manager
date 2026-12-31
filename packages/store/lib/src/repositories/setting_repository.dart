@@ -31,6 +31,15 @@ enum SettingKey {
   /// Whether the user wants no more of the first steps (`SET-001`).
   firstStepsPutAway('start.steps_put_away', travels: true),
 
+  /// When reminders fire (`ENG-012`), in minutes since midnight, the hours when
+  /// none does, as `1320-480`, and the kinds that are not wanted.
+  reminderMinute('reminders.minute', travels: true),
+  reminderQuiet('reminders.quiet', travels: true),
+  remindersOff('reminders.off', travels: true),
+
+  /// Whether they say how much.
+  reminderAmounts('reminders.amounts', travels: true),
+
   /// An entry half typed.
   draft('entry.draft', travels: false),
 

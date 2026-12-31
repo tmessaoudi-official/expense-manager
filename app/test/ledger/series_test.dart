@@ -107,6 +107,8 @@ void main() {
             noticeDays: null,
             commitmentEndsOn: null,
             plannedEndOn: null,
+            isReminderOn: true,
+            leadDays: 3,
           ),
           (
             first: day,

@@ -23,6 +23,11 @@ typedef SeriesFacts = ({
 
   /// The day the user means to cancel by. Nothing changes until it is ended.
   Day? plannedEndOn,
+
+  /// Whether its dates are announced, and how long before when the user pays by
+  /// hand.
+  bool isReminderOn,
+  int leadDays,
 });
 
 /// Until when a trial lasts, and what it costs.
@@ -267,7 +272,11 @@ final class SeriesRepository {
   $OccurrenceTableTable get _occurrences => _db.occurrenceTable;
   $SeriesRefusalTableTable get _refusals => _db.seriesRefusalTable;
 
-  Stream<T> _watching<T>(Future<T> Function() read) => _db.watching({
+  Stream<T> _watching<T>(Future<T> Function() read) =>
+      _db.watching(readTables, read);
+
+  /// What a series is worked out from.
+  Set<TableInfo<Table, Object?>> get readTables => {
     ...EntryRepository(_db).readTables,
     _series,
     _terms,
@@ -276,12 +285,17 @@ final class SeriesRepository {
     _db.accountTable,
     _db.budgetTable,
     _db.budgetCycleTable,
-  }, read);
+  };
 
   /// Every series with its dates, in the order they were made, now and after
   /// each change.
   Stream<List<Followed>> watch(Day today) =>
       _watching(() async => [...(await _read(today)).values]);
+
+  /// The same, once.
+  Future<List<Followed>> all(Day today) async => [
+    ...(await _read(today)).values,
+  ];
 
   Future<Map<String, Followed>> _read(Day today) async {
     if (await _db.householdOrNull() == null) return const {};
@@ -382,6 +396,8 @@ final class SeriesRepository {
         noticeDays: row.noticePeriodDays,
         commitmentEndsOn: row.commitmentEndsOn,
         plannedEndOn: row.plannedEndOn,
+        isReminderOn: row.isReminderOn,
+        leadDays: row.reminderLeadDays,
       ),
       series: series,
       dates: dates,
@@ -798,6 +814,8 @@ final class SeriesRepository {
       noticePeriodDays: Value(facts.noticeDays),
       commitmentEndsOn: Value(facts.commitmentEndsOn),
       plannedEndOn: Value(facts.plannedEndOn),
+      isReminderOn: Value(facts.isReminderOn),
+      reminderLeadDays: Value(facts.leadDays),
       updatedAt: Value(change.at),
     );
   }
