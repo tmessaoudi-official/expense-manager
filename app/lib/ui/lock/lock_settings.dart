@@ -97,7 +97,7 @@ class _LockSettingsState extends ConsumerState<LockSettings> {
     final isWanted = await ask(
       context,
       title: texts.lockFingerAsk,
-      body: texts.lockFingerAskBody,
+      body: (context) => texts.lockFingerAskBody,
       yes: texts.lockFingerYes,
       no: texts.lockFingerLater,
     );

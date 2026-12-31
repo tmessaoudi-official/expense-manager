@@ -4,6 +4,7 @@ import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/budgets.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/start/start.dart';
+import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/budget/budget_words.dart';
 import 'package:expense_manager/ui/budget/cycle_form.dart';
 import 'package:expense_manager/ui/budget/limit_form.dart';
@@ -64,6 +65,7 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
       appBar: AppBar(
         title: PageTitle(texts.budgetTitle),
         actions: [
+          const AmountsEye(),
           IconButton(
             tooltip: texts.budgetAdd,
             icon: const Icon(Icons.add),
@@ -430,6 +432,7 @@ class LimitScreen extends ConsumerWidget {
       appBar: AppBar(
         title: PageTitle(name ?? texts.budgetTitle),
         actions: [
+          const AmountsEye(),
           // What is over stays as it was.
           if (held != null && held.state.period.last >= today)
             IconButton(

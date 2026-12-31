@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:engines/engines.dart';
 import 'package:expense_manager/l10n/app_localizations.dart';
 import 'package:expense_manager/ledger/places.dart';
+import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:material_ui/material_ui.dart';
 import 'package:store/store.dart';
@@ -34,9 +35,18 @@ extension Formats on BuildContext {
   }
 
   /// An amount inside a sentence. Among words read from right to left it is
-  /// held together, or its sign would go to the other side.
-  String money(Money money) =>
-      together(formatMoney(money, locale: moneyLocale));
+  /// held together, or its sign would go to the other side. One that the user
+  /// has just typed is never hidden from them.
+  String money(Money money, {bool isTyped = false}) => together(
+    !isTyped && AmountsScope.hides(this)
+        ? _masked(money)
+        : formatMoney(money, locale: moneyLocale),
+  );
+
+  /// What stands for [money] while it is hidden: its currency, and not which
+  /// way it went.
+  String _masked(Money money) =>
+      CurrencyFormat.of(moneyLocale, money.currency).around(AmountsScope.mask);
 
   /// Figures inside a sentence, held together from left to right.
   String together(String written) =>
@@ -129,15 +139,23 @@ class MoneyText extends StatelessWidget {
   );
 
   @override
-  Widget build(BuildContext context) => Text(
-    _said(context),
-    textDirection: TextDirection.ltr,
-    style: _style(context),
-  );
+  Widget build(BuildContext context) {
+    final isHidden = AmountsScope.hides(context);
+    return Touchable(
+      isHidden: isHidden,
+      child: Text(
+        _said(context),
+        semanticsLabel: isHidden ? context.texts.amountIsHidden : null,
+        textDirection: TextDirection.ltr,
+        style: _style(context),
+      ),
+    );
+  }
 
-  String _said(BuildContext context) =>
-      '${withSign && money.minor > 0 ? '+' : ''}'
-      '${formatMoney(money, locale: context.moneyLocale)}';
+  String _said(BuildContext context) => AmountsScope.hides(context)
+      ? context._masked(money)
+      : '${withSign && money.minor > 0 ? '+' : ''}'
+            '${formatMoney(money, locale: context.moneyLocale)}';
 
   TextStyle _style(BuildContext context) =>
       (style ?? DefaultTextStyle.of(context).style).copyWith(
@@ -213,12 +231,14 @@ final class UndoTooLate implements Exception {
 ///
 /// [entryId] is the entry it would change: see [withdrawUndo].
 ///
+/// [done] is asked again when the amounts are hidden while it is there.
+///
 /// With [onSeeBudget] a limit was crossed: the message is a warning, and has a
 /// second button. [onUndo] is null when there is nothing to take back.
 void offerUndo(
   ScaffoldMessengerState messenger,
   AppLocalizations texts, {
-  required String done,
+  required String Function(BuildContext) done,
   required Future<void> Function()? onUndo,
   String? entryId,
   VoidCallback? onSeeBudget,
@@ -250,7 +270,7 @@ void offerUndo(
   final shown = messenger.showSnackBar(
     SnackBar(
       content: onSeeBudget == null
-          ? Text(done)
+          ? Builder(builder: (context) => Text(done(context)))
           : _Warning(
               done,
               actions: [
@@ -280,7 +300,7 @@ void offerUndo(
 class _Warning extends StatelessWidget {
   const new(this.words, {required this.actions, required this.onAction});
 
-  final String words;
+  final String Function(BuildContext) words;
   final List<(String, VoidCallback)> actions;
   final VoidCallback onAction;
 
@@ -297,7 +317,7 @@ class _Warning extends StatelessWidget {
             Icon(Icons.error_outline, color: colour),
             const SizedBox(width: 12),
             Expanded(
-              child: Text(words, style: TextStyle(color: colour)),
+              child: Text(words(context), style: TextStyle(color: colour)),
             ),
           ],
         ),

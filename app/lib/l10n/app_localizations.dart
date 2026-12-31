@@ -4444,6 +4444,48 @@ abstract class AppLocalizations {
   /// **'Cette phrase secrète fermera les prochaines sauvegardes.'**
   String get drivePassphraseKept;
 
+  /// Title in the settings, above the switch that hides the amounts.
+  ///
+  /// In fr, this message translates to:
+  /// **'Montants à l’écran'**
+  String get amountsPrivacy;
+
+  /// Switch in the settings, and name of the button with an eye once the amounts are shown.
+  ///
+  /// In fr, this message translates to:
+  /// **'Masquer les montants'**
+  String get hideAmounts;
+
+  /// Under the switch that hides the amounts.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un œil sur la page, ou un appui sur un montant, les affiche tous. Ils sont de nouveau masqués quand on quitte l’application.'**
+  String get hideAmountsNote;
+
+  /// Under the switch that hides the amounts, on Android 13 and later.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tant que ce réglage est actif, les captures d’écran sont bloquées.'**
+  String get hideAmountsBlocks;
+
+  /// Under the switch that hides the amounts, before Android 13.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sur cette version d’Android, les captures d’écran sont toujours bloquées : le même réglage du téléphone cache l’application dans la liste des applications ouvertes.'**
+  String get screenshotsAlwaysBlocked;
+
+  /// Name of the button with an eye while the amounts are hidden.
+  ///
+  /// In fr, this message translates to:
+  /// **'Afficher les montants'**
+  String get showAmounts;
+
+  /// What a screen reader says in the place of a hidden amount.
+  ///
+  /// In fr, this message translates to:
+  /// **'montant masqué'**
+  String get amountIsHidden;
+
   /// The page of the lock, and its line in the settings
   ///
   /// In fr, this message translates to:

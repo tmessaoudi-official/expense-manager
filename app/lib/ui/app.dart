@@ -3,11 +3,13 @@ import 'dart:async';
 import 'package:expense_manager/backup/drive_backups.dart';
 import 'package:expense_manager/l10n/app_localizations.dart';
 import 'package:expense_manager/ledger/health.dart';
+import 'package:expense_manager/ledger/hidden_amounts.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/lock/gate.dart';
 import 'package:expense_manager/rates/rates.dart';
 import 'package:expense_manager/start/language.dart';
 import 'package:expense_manager/start/start.dart';
+import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/lock/lock_gate.dart';
 import 'package:expense_manager/ui/message.dart';
 import 'package:expense_manager/ui/settings_screen.dart';
@@ -60,8 +62,18 @@ final supportedLocalesProvider = Provider<List<Locale>>(
 Widget _bars(BuildContext context, Widget? app) =>
     AnnotatedRegion(value: systemBars(Theme.of(context)), child: app!);
 
-Widget _behindGate(BuildContext context, Widget? app) =>
-    _bars(context, LockGate(child: app!));
+Widget _behindGate(BuildContext context, Widget? app) => _bars(
+  context,
+  Consumer(
+    child: LockGate(child: app!),
+    builder: (context, ref, app) => AmountsScope(
+      isOn: ref.watch(hidesAmountsProvider),
+      isShown: ref.watch(amountsShownProvider),
+      onToggle: ref.read(amountsShownProvider.notifier).toggle,
+      child: app!,
+    ),
+  ),
+);
 
 /// Nobody can tell whether the app has a lock: none of the ledger is shown.
 class _LockNotRead extends ConsumerWidget {
@@ -101,7 +113,12 @@ class _ExpenseManagerAppState extends ConsumerState<ExpenseManagerApp> {
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(
-      onHide: () => ref.read(gateProvider.notifier).wasLeft(),
+      onHide: () {
+        ref.read(gateProvider.notifier).wasLeft();
+        if (ref.read(startViewProvider) == StartView.ready) {
+          ref.read(amountsShownProvider.notifier).wasLeft();
+        }
+      },
       onShow: () => ref.read(gateProvider.notifier).cameBack(),
       onResume: () {
         switch (ref.read(startViewProvider)) {
@@ -139,6 +156,7 @@ class _ExpenseManagerAppState extends ConsumerState<ExpenseManagerApp> {
         ? Language.system
         : choice?.value;
     if (isReady) {
+      ref.watch(screenshotsProvider);
       ref.listen(dailyLookProvider, (_, look) {
         // Once the date of the last one is known to be right.
         if (!look.isLoading) _sendWhenDue();

@@ -1,6 +1,7 @@
 import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/rates/rates.dart';
+import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/entry/entry_screen.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
@@ -38,7 +39,10 @@ class _ConversionsScreenState extends ConsumerState<ConversionsScreen> {
     final all = read.isLoading ? _last ?? read : read;
     _last = all;
     return Scaffold(
-      appBar: AppBar(title: PageTitle(texts.conversionsTitle)),
+      appBar: AppBar(
+        title: PageTitle(texts.conversionsTitle),
+        actions: const [AmountsEye()],
+      ),
       body: switch (all) {
         AsyncValue(:final value?) when value.isEmpty => Message(
           sentence: texts.conversionsEmpty,

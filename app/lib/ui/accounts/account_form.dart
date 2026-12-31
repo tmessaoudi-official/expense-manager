@@ -4,6 +4,7 @@ import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/places.dart';
 import 'package:expense_manager/start/start.dart';
+import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/entry/keypad.dart';
 import 'package:expense_manager/ui/entry/pickers.dart';
 import 'package:expense_manager/ui/form.dart';
@@ -153,7 +154,7 @@ class _AccountFormState extends ConsumerState<AccountForm> with SavingForm {
     offerUndo(
       messenger,
       texts,
-      done: texts.accountArchived,
+      done: (_) => texts.accountArchived,
       onUndo: () => accounts.bringBack(id, change()),
     );
   }
@@ -170,6 +171,7 @@ class _AccountFormState extends ConsumerState<AccountForm> with SavingForm {
           title: PageTitle(
             account == null ? texts.accountNew : texts.accountEdit,
           ),
+          actions: const [AmountsEye()],
         ),
         body: SafeArea(
           child: Column(
@@ -228,7 +230,10 @@ class _AccountFormState extends ConsumerState<AccountForm> with SavingForm {
                       title: Text(_openingName),
                       subtitle: Text(
                         _isOpeningKnown
-                            ? context.money(_isDebt ? -opening : opening)
+                            ? context.money(
+                                _isDebt ? -opening : opening,
+                                isTyped: !_opening.isKept,
+                              )
                             : texts.accountOpeningUnknown,
                       ),
                       trailing: const Icon(Icons.chevron_right),

@@ -330,6 +330,12 @@
 - [2026-12-30 08:49] AGREED: After privacy (hidden amounts, delete everything, export) come the import screens, then the detection of recurring charges
 - [2026-12-30 08:52] AGREED: Money Manager: the user sends the Excel export and the .mmbak backup now, in the chat (replaces the « later, do not ask » of 2026-12-27 for these two files). They go in samples/, never committed; only the layout and counts are reported
 - [2026-12-30 09:26] ASSUMED (review): "Oublier" on what the app learned: a second tap within 2 seconds is the same tap (was one minute) — because a review showed that a real second wish, some seconds later, was dropped without a word. Alternatives: a minute; no guard.
+- [2026-12-30 09:37] AGREED: The history of Money Manager comes after the import of bank files, from a fresh backup; its repeating entries are proposed and the user picks. Nothing of the ledger is decided from its format: the app's own model is thought out first, and the import translates into it.
+- [2026-12-30 09:37] AGREED: After privacy (hidden amounts, delete everything, export): reminders and alerts. Bank files wait until the user has a file from a bank, receipt photos until there are receipts.
+- [2026-12-30 10:10] ASSUMED (review): with hidden amounts on, amounts typed in a search filter stay readable - because the user is typing them and could not check them otherwise. Alternatives: hide them too
+- [2026-12-30 10:10] ASSUMED (review): the eye of an entry stands beside its amount, not in the top bar - because at the largest text the title could not be read. Alternatives: top bar
+- [2026-12-30 10:10] ASSUMED (review): an answer on the list to confirm pauses the next one for 600 ms - because a late second tap answered another entry. Alternatives: an undo only
+- [2026-12-30 10:10] ASSUMED (review): undoing an import asks when either side of a transfer it made is on a statement - because parting by hand does (LED-010). Alternatives: ask only when the deleted side is
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -665,7 +671,8 @@ keep the data. The user tested the budgets and said: "it works now, but it lacks
    key that signs it. So the real signing key comes first (`tool/make_signing_key`, run by the user in their own terminal on the PC: ask whether it is done), or the project is to be registered twice; and a build of the cloud, signed
    otherwise, cannot connect: only an APK of the PC proves it. Publish the project: in testing, Google ends each connection after seven days.
 4. **BUILT 2026-12-30 in the cloud session**: 06 §5.2 "The app's own PIN". Never seen on a real phone: the prompt for the finger, the picture in
-   the task switcher, the gesture for "back". The switch that hides the amounts (`TRU-004`) is still to do. What it was:
+   the task switcher, the gesture for "back". The switch that hides the amounts (`TRU-004`): built 2026-12-30, never seen on a real phone,
+   where the blocked screenshot is to be tried. What it was:
    **the app lock**, by choice: the fingerprint first where the phone has it, otherwise a PIN of digits (ruled). `TRU-001`, `TRU-004`,
    `SCR-024`, slice 4 of `WPK-018`. To say in its design: a PIN that is forgotten (06 has the start of an answer), and that
    Android can keep the data at an uninstall, so a new install must ask for the lock too. The fingerprint needs a real phone: the cloud has a stand-in only.
@@ -710,8 +717,23 @@ In order:
    saving confirms a suggestion; the look at Save; "forget" learns from today; the category offered to a refund; what was paid back in the
    search total; a column D or C, in the engine and the kept profile: its page comes with the import screens. The deliberate breaks of the
    new store code of the pairs were not run (the session was refused it): run them on the PC before the milestone.
-3. The rest of `WPK-018`: hidden amounts (`TRU-004`), export, delete everything (restore, reminder and lock are built), the import screens (`WPK-014` slice 4), the
-   rest of the notebook without the user's files, then milestones B and C, Hijri dates and zakat.
+3. The rest of `WPK-018`: hidden amounts DONE 2026-12-30; then delete everything, then export. After them, as ruled on 2026-12-30: reminders and
+   alerts (`WPK-022`); the import screens (`WPK-014` slice 4) once the user has a file from a bank; then the history of Money Manager; receipts
+   once there are some. Then the rest of the notebook without the user's files, milestones B and C, Hijri dates and zakat.
+
+**What the files of Money Manager look like** (`VER-011`, read on 2026-12-30 from the user's own two files, which stay in `samples/`; layout only).
+Ruled: nothing of the ledger is decided from this format. The app's own model comes first and the import translates into it.
+
+- *Excel*: one sheet, headers in the language of the app: `Date | Compte | Catégorie | Sous-catégories | Note | EUR | Revenu/dépense | Étiqueter |
+  Description | Montant | Monnaie | Compte`. Not the layout of the web page behind `CAP-013` acceptance 1. The column named after the main
+  currency holds the amount in it; the second `Compte` is a number, the amount in the currency of the account. `Montant` is text, the two others are
+  numbers with the noise of floating point. Dates are numbers of Excel, with an hour or without. Rows are not sorted. A transfer (`Sorties`) is one
+  row, and `Catégorie` then holds the account that receives. Rows of zero and rows that are exactly the same exist.
+- *Backup* (`.mmbak`): a plain SQLite file. `INOUTCOME.DO_TYPE`: 0 income, 1 expense, 3 and 4 the two sides of a transfer, tied by `txUidTrans`,
+  7 and 8 a corrected balance, which the Excel leaves out. Three amounts: `ZMONEY` (main currency), `IN_ZMONEY` (typed), `AMOUNT_ACCOUNT` (account).
+- *What decides between them*: a transfer between two currencies has one amount in the Excel and both in the backup. From the Excel alone some accounts end with
+  a wrong balance, and `ENG-027` rule 8 asks for each of those rows. So the backup is the better source; `CAP-013` acceptance 5 leaves it out of
+  the first build: to be asked when the import is built.
 
 For the user when reached: the script for the signing key, the page of starter words. The GitHub rule on `master` is in place since
 2026-12-28 (ruleset 30723944; what it cannot refuse is in `CLAUDE.md`). Their files are asked for one by one, only once they say so. The ASSUMED entries of earlier sessions stay to review.

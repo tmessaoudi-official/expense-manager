@@ -73,7 +73,7 @@ class _InsightCard extends ConsumerWidget {
     offerUndo(
       messenger,
       texts,
-      done: texts.insightHidden,
+      done: (_) => texts.insightHidden,
       onUndo: () => memory.bringBack(insight),
     );
   }

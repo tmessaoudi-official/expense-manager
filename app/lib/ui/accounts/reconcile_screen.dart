@@ -2,6 +2,7 @@ import 'package:engines/engines.dart';
 import 'package:expense_manager/l10n/app_localizations.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/start/start.dart';
+import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/entry/entry_list.dart';
 import 'package:expense_manager/ui/entry/keypad.dart';
 import 'package:expense_manager/ui/form.dart';
@@ -155,6 +156,7 @@ class _ReconcileScreenState extends ConsumerState<ReconcileScreen>
         appBar: AppBar(
           leading: const CloseButton(),
           title: PageTitle(texts.reconcileTitle),
+          actions: const [AmountsEye()],
         ),
         body: SafeArea(
           child: Column(
@@ -179,7 +181,7 @@ class _ReconcileScreenState extends ConsumerState<ReconcileScreen>
                           subtitle: Text(
                             stated == null
                                 ? texts.toFillIn
-                                : context.money(stated),
+                                : context.money(stated, isTyped: true),
                           ),
                           trailing: const Icon(Icons.chevron_right),
                           onTap: () => _typeBalance(held.account.currency),

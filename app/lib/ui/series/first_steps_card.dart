@@ -31,7 +31,7 @@ class FirstStepsCard extends ConsumerWidget {
     offerUndo(
       messenger,
       texts,
-      done: texts.firstStepsHidden,
+      done: (_) => texts.firstStepsHidden,
       onUndo: () => settings.forget(.firstStepsPutAway),
     );
   }

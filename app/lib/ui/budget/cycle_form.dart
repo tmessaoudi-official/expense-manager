@@ -3,6 +3,7 @@ import 'package:expense_manager/ledger/budgets.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/series.dart';
 import 'package:expense_manager/start/start.dart';
+import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/budget/budget_words.dart';
 import 'package:expense_manager/ui/entry/keypad.dart';
 import 'package:expense_manager/ui/entry/pickers.dart';
@@ -235,7 +236,10 @@ class _CycleFormState extends ConsumerState<CycleForm> with SavingForm {
         plan?.amounts.any((one) => _amountOf(one).isZero) ?? false;
     return guarded(
       Scaffold(
-        appBar: AppBar(title: PageTitle(texts.budgetPeriods)),
+        appBar: AppBar(
+          title: PageTitle(texts.budgetPeriods),
+          actions: const [AmountsEye()],
+        ),
         body: SafeArea(
           child: Column(
             children: [
@@ -405,7 +409,10 @@ class _CycleFormState extends ConsumerState<CycleForm> with SavingForm {
   }) {
     final texts = context.texts;
     final amount = _amountOf(one);
-    final said = context.money(amount);
+    final said = context.money(
+      amount,
+      isTyped: !(_typed[(one.key, one.from)]?.isKept ?? true),
+    );
     return amount.isZero
         ? texts.limitAmountNone
         : one.from != from

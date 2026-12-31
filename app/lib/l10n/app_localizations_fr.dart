@@ -2793,6 +2793,30 @@ class AppLocalizationsFr extends AppLocalizations {
       'Cette phrase secrète fermera les prochaines sauvegardes.';
 
   @override
+  String get amountsPrivacy => 'Montants à l’écran';
+
+  @override
+  String get hideAmounts => 'Masquer les montants';
+
+  @override
+  String get hideAmountsNote =>
+      'Un œil sur la page, ou un appui sur un montant, les affiche tous. Ils sont de nouveau masqués quand on quitte l’application.';
+
+  @override
+  String get hideAmountsBlocks =>
+      'Tant que ce réglage est actif, les captures d’écran sont bloquées.';
+
+  @override
+  String get screenshotsAlwaysBlocked =>
+      'Sur cette version d’Android, les captures d’écran sont toujours bloquées : le même réglage du téléphone cache l’application dans la liste des applications ouvertes.';
+
+  @override
+  String get showAmounts => 'Afficher les montants';
+
+  @override
+  String get amountIsHidden => 'montant masqué';
+
+  @override
   String get lockTitle => 'Verrouillage';
 
   @override

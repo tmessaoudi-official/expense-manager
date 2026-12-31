@@ -42,6 +42,18 @@ void main() {
     expect(CurrencyFormat.of('en-GB', tnd).around('4.'), 'TND\u00a04.');
   });
 
+  test('it knows whether it was there before anyone typed', () {
+    final kept = TypedAmount.of(Money(1450, eur));
+    expect(kept.isKept, isTrue);
+    expect(TypedAmount.read(kept.saved).isKept, isTrue);
+    expect(kept.erase().isKept, isFalse);
+    expect(kept.digit(1, tnd).isKept, isFalse);
+    expect(TypedAmount.of(Money(14, jpy)).point(eur).isKept, isFalse);
+    expect(press('14', eur).isKept, isFalse);
+    expect(const TypedAmount().isKept, isFalse);
+    expect(TypedAmount.read('').isKept, isFalse);
+  });
+
   test('a saved amount comes back as keys', () {
     for (final (minor, currency, keys) in [
       (-1450, eur, '14,50'),

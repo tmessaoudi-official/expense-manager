@@ -5,6 +5,7 @@ import 'package:expense_manager/backup/drive_backups.dart';
 import 'package:expense_manager/l10n/app_localizations.dart';
 import 'package:expense_manager/ledger/budgets.dart';
 import 'package:expense_manager/ledger/health.dart';
+import 'package:expense_manager/ledger/hidden_amounts.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/months.dart';
 import 'package:expense_manager/rates/rates.dart';
@@ -68,7 +69,7 @@ class SettingsScreen extends ConsumerWidget {
     offerUndo(
       messenger,
       texts,
-      done: texts.forgetDone,
+      done: (_) => texts.forgetDone,
       onUndo: () async {
         var isOurs = false;
         await settings.change(.learnsSince, (value) {
@@ -185,6 +186,7 @@ class SettingsScreen extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Text(texts.settingsOccasionalNote),
           ),
+          const _HiddenAmounts(),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: FormTitle(texts.settingsLanguage),
@@ -211,6 +213,44 @@ class SettingsScreen extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Amounts nobody reads over a shoulder (`TRU-004`).
+class _HiddenAmounts extends ConsumerWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final texts = context.texts;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: FormTitle(texts.amountsPrivacy),
+        ),
+        SwitchListTile(
+          title: Text(texts.hideAmounts),
+          value: ref.watch(hidesAmountsProvider),
+          onChanged: (isOn) =>
+              tryToSave(context, () => hideAmounts(ref, isOn: isOn)),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Text(
+            [
+              texts.hideAmountsNote,
+              ?switch (ref.watch(screenshotsAreProvider).value) {
+                .asAsked => texts.hideAmountsBlocks,
+                .alwaysBlocked => texts.screenshotsAlwaysBlocked,
+                .neverBlocked || null => null,
+              },
+            ].join(' '),
+          ),
+        ),
+      ],
     );
   }
 }

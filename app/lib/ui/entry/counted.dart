@@ -23,7 +23,7 @@ Future<List<ExplainedCount>?> askIfCounted(
         count.accountName,
         context.dayInside(count.day, today: today),
       ),
-      body: texts.countHeldBody(
+      body: (context) => texts.countHeldBody(
         context.money(count.gap.abs()),
         context.money(count.left.abs()),
       ),

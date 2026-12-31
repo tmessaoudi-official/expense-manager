@@ -1,5 +1,6 @@
 import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/entry/keypad.dart';
 import 'package:expense_manager/ui/form.dart';
 import 'package:expense_manager/ui/formats.dart';
@@ -87,7 +88,10 @@ class _MergeLimitsFormState extends ConsumerState<MergeLimitsForm> {
     final today = ref.watch(todayProvider);
     final answer = _answer;
     return Scaffold(
-      appBar: AppBar(title: PageTitle(texts.mergeTitle(from, into))),
+      appBar: AppBar(
+        title: PageTitle(texts.mergeTitle(from, into)),
+        actions: const [AmountsEye()],
+      ),
       body: SafeArea(
         child: Column(
           children: [
@@ -156,7 +160,11 @@ class _MergeLimitsFormState extends ConsumerState<MergeLimitsForm> {
               // Said again, the amount can be given again.
               toggleable: value == _Choice.other,
               title: Text(name),
-              subtitle: amount.isZero ? null : Text(context.money(amount)),
+              subtitle: amount.isZero
+                  ? null
+                  : Text(
+                      context.money(amount, isTyped: value == _Choice.other),
+                    ),
             ),
         ],
       ),

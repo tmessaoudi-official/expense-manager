@@ -1184,10 +1184,12 @@ later are at feature level: a title, a phase and a short description.
 - **Data:** `Setting`
 - **Android:** A "hide amounts" switch, off at first; amounts left out of notifications by default; and screenshots
   blocked while the option is on. Before Android 13 the same system switch hides the app in the task switcher and
-  blocks screenshots, so there screenshots are always blocked and Settings says why.
+  blocks screenshots, so there screenshots are always blocked and Settings says why. A hidden amount keeps its
+  currency and loses its sign. An eye on each page, or a tap on an amount that stands alone, shows all of them until
+  the eye is tapped again or the app is left. What the user types now stays readable, and so do bars, shares and rates.
 - **iOS:** Same, except that screenshots cannot be blocked; the app blurs in the task switcher instead.
 - **Acceptance:**
-  1. With "hide amounts" on, no figure is readable until tapped.
+  1. With "hide amounts" on, no figure that the app kept is readable until tapped, a screen reader included.
   2. Notification text contains no amount unless the user turned it on.
 - **Source:** research 05 §2
 

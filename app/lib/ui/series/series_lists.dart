@@ -1,5 +1,6 @@
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/series.dart';
+import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/message.dart';
@@ -99,7 +100,10 @@ class DueSoonScreen extends ConsumerWidget {
         ? const <Coming>[]
         : soonFrom(ref, all, currency: currency);
     return Scaffold(
-      appBar: AppBar(title: PageTitle(texts.homeSoon(soonDays))),
+      appBar: AppBar(
+        title: PageTitle(texts.homeSoon(soonDays)),
+        actions: const [AmountsEye()],
+      ),
       body: SafeArea(
         child: read.hasError
             ? Message(sentence: texts.notRead)
@@ -135,7 +139,10 @@ class SubscriptionsScreen extends ConsumerWidget {
     final all = read.value;
     final rows = all == null ? const <Followed>[] : subscriptionsOf(all);
     return Scaffold(
-      appBar: AppBar(title: PageTitle(texts.seriesSubscriptions)),
+      appBar: AppBar(
+        title: PageTitle(texts.seriesSubscriptions),
+        actions: const [AmountsEye()],
+      ),
       body: SafeArea(
         child: read.hasError
             ? Message(sentence: texts.notRead)

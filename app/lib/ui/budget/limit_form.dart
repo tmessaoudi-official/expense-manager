@@ -3,6 +3,7 @@ import 'package:expense_manager/ledger/budgets.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/places.dart';
 import 'package:expense_manager/start/start.dart';
+import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/budget/budget_words.dart';
 import 'package:expense_manager/ui/entry/keypad.dart';
 import 'package:expense_manager/ui/entry/pickers.dart';
@@ -124,7 +125,7 @@ class _LimitFormState extends ConsumerState<LimitForm> with SavingForm {
     offerUndo(
       messenger,
       texts,
-      done: texts.limitStopped,
+      done: (_) => texts.limitStopped,
       onUndo: () => budgets.putBack(key, held, change(), left: left),
     );
   }
@@ -146,6 +147,7 @@ class _LimitFormState extends ConsumerState<LimitForm> with SavingForm {
           title: PageTitle(
             widget.line == null ? texts.limitNew : texts.limitEdit,
           ),
+          actions: const [AmountsEye()],
         ),
         body: SafeArea(
           child: read.hasError || (limits?.hasError ?? false)
@@ -221,7 +223,9 @@ class _LimitFormState extends ConsumerState<LimitForm> with SavingForm {
                 contentPadding: EdgeInsets.zero,
                 title: Text(texts.limitAmount),
                 subtitle: Text(
-                  money.isZero ? texts.limitAmountNone : context.money(money),
+                  money.isZero
+                      ? texts.limitAmountNone
+                      : context.money(money, isTyped: !amount.isKept),
                 ),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => _typeAmount(amount),

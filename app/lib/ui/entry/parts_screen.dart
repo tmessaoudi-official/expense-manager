@@ -1,6 +1,7 @@
 import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/entry_form.dart';
 import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/entry/keypad.dart';
 import 'package:expense_manager/ui/entry/pickers.dart';
 import 'package:expense_manager/ui/entry/why.dart';
@@ -106,7 +107,10 @@ class _PartsScreenState extends ConsumerState<PartsScreen> {
       (part) => part.amount.money(widget.currency).isZero,
     );
     return Scaffold(
-      appBar: AppBar(title: PageTitle(texts.divide)),
+      appBar: AppBar(
+        title: PageTitle(texts.divide),
+        actions: const [AmountsEye()],
+      ),
       body: SafeArea(
         child: Column(
           children: [

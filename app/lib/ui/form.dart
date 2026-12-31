@@ -144,7 +144,7 @@ Future<bool> confirm(
     await ask(
       context,
       title: title,
-      body: body,
+      body: (context) => body,
       yes: action,
       no: context.texts.cancel,
     ) ??
@@ -154,7 +154,7 @@ Future<bool> confirm(
 Future<bool?> ask(
   BuildContext context, {
   required String title,
-  required String body,
+  required String Function(BuildContext context) body,
   required String yes,
   required String no,
 }) => showDialog<bool>(
@@ -165,7 +165,7 @@ Future<bool?> ask(
       maxScaleFactor: 1.3,
       child: Text(title),
     ),
-    content: SingleChildScrollView(child: Text(body)),
+    content: SingleChildScrollView(child: Text(body(context))),
     actions: [
       TextButton(
         onPressed: () => Navigator.of(context).pop(false),
@@ -284,7 +284,7 @@ void offerUndoOfDelete(
 ) => offerUndo(
   messenger,
   texts,
-  done: texts.entryDeleted,
+  done: (_) => texts.entryDeleted,
   entryId: entry.id,
   onUndo: () => entries.bringBack(entry.id!, change()),
 );

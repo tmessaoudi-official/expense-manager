@@ -2,6 +2,7 @@ import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/series.dart';
 import 'package:expense_manager/start/start.dart';
+import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/form.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
@@ -52,6 +53,7 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
       appBar: AppBar(
         title: PageTitle(of == null ? '' : context.seriesName(of, accounts)),
         actions: [
+          const AmountsEye(),
           // What is over comes back first ("Reprendre").
           if (of != null && !of.isOver)
             IconButton(
@@ -481,6 +483,7 @@ class _LeavingFormState extends ConsumerState<LeavingForm> with SavingForm {
         appBar: AppBar(
           leading: const CloseButton(),
           title: PageTitle(texts.seriesLeaving),
+          actions: const [AmountsEye()],
         ),
         body: SafeArea(
           child: Column(
