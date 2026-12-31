@@ -109,7 +109,7 @@ void main() {
   });
 
   test('bills until the next income are taken off, by hand', () async {
-    await plan(4, _euros(60000));
+    final bill = await plan(4, _euros(60000));
     await plan(12, _euros(5000), payee: 'Eau');
     await plan(10, _euros(200000), kind: .income, payee: 'Employeur');
     final (:safe, :horizon) = await pocket();
@@ -117,6 +117,7 @@ void main() {
     expect(safe.safe, _euros(40000));
     expect((safe.days, safe.perDay), (10, _euros(4000)));
     expect(safe.taken.single.date?.price, _euros(60000));
+    expect(safe.taken.single.seriesId, bill);
     expect(horizon.week, isA<Learning>());
     expect(horizon.lowPoint.day, on(4));
     expect(horizon.lowPoint.expected, _euros(40000));

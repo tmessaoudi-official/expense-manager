@@ -14,7 +14,7 @@ Map<String, List<PocketFlow>> _flows(
   bool isSure = false,
   bool hasRates = true,
 }) => pocketFlows(
-  [(dates: dates, isSure: isSure)],
+  [(id: 'series', dates: dates, isSure: isSure)],
   codeOf: (id) => _codes[id],
   // Two for one, whatever they are.
   convert: (price, code) =>

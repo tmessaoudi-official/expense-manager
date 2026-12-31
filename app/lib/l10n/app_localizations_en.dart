@@ -4022,4 +4022,141 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get reminderKindPaceNote =>
       'When a limit will not last until its period ends, once in each period';
+
+  @override
+  String safeTitle(String currency) {
+    return '$currency: to spend';
+  }
+
+  @override
+  String safeUntil(String day, String name) {
+    return 'Until $day: $name';
+  }
+
+  @override
+  String safeUntilToday(String name) {
+    return '$name: planned today, not here yet';
+  }
+
+  @override
+  String safeNoIncome(int days) {
+    return 'No income planned. Counted over $days days';
+  }
+
+  @override
+  String safePerDay(String amount) {
+    return '$amount a day';
+  }
+
+  @override
+  String safePerDayLeft(String amount, String left) {
+    return '$amount a day, $left left today';
+  }
+
+  @override
+  String safePerDayOver(String amount, String over) {
+    return '$amount a day, $over over today';
+  }
+
+  @override
+  String get safeCovered => 'What is planned is covered';
+
+  @override
+  String get safeNothing => 'Nothing to pay until then';
+
+  @override
+  String get safeCareful => 'Tight compared with your usual spending';
+
+  @override
+  String safeShort(String amount) {
+    return '$amount short';
+  }
+
+  @override
+  String safeHeld(String amount) {
+    return '$amount in your accounts';
+  }
+
+  @override
+  String safeUnknown(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Without $count payments that have no rate',
+      one: 'Without $count payment that has no rate',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get safeSee => 'See how';
+
+  @override
+  String get safeOnAccounts => 'In your accounts';
+
+  @override
+  String safeTaken(String day) {
+    return 'Taken off until $day';
+  }
+
+  @override
+  String get safeLate => 'late';
+
+  @override
+  String get safeReserve => 'Reserve';
+
+  @override
+  String get safeReserveHelp => 'Never counted in what can be spent';
+
+  @override
+  String get safeReserveAdd => 'Keep a reserve';
+
+  @override
+  String safeReserveAsk(String currency) {
+    return 'Reserve in $currency';
+  }
+
+  @override
+  String get safeReserveDone => 'Reserve saved';
+
+  @override
+  String get safeResult => 'To spend';
+
+  @override
+  String safeDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'For $days days, today included',
+      one: 'For today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get safeEachDay => 'A day';
+
+  @override
+  String get safeToday => 'Left today';
+
+  @override
+  String get safeTodayOver => 'Over today';
+
+  @override
+  String get safeNoRate => 'No rate, not taken off';
+
+  @override
+  String get safeLateIncome => 'Expected, not here yet, not counted';
+
+  @override
+  String get seriesCountedOn => 'I count on it';
+
+  @override
+  String get seriesCountedOnHelp =>
+      'Switch it off for an uncertain income. It is then never counted in advance.';
+
+  @override
+  String safeTodaySpent(String amount) {
+    return 'Spent today without being planned: $amount';
+  }
 }

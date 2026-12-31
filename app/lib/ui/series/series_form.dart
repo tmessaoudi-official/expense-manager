@@ -88,6 +88,7 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
   /// is charged by itself is not.
   bool? _isReminderOn;
   int _leadDays = _leads[2];
+  bool _isCountedOn = true;
   Schedule? _schedule = Schedule.month;
   bool _isLastDay = false;
   Day? _first;
@@ -127,6 +128,7 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
     _amount = TypedAmount.of(was.price);
     _currency = was.price.currency;
     _isVariable = was.isAmountVariable;
+    _isCountedOn = facts.isCountedOn;
     _isChargeUnknown = was.isChargeUnknown;
     _isAutopay = facts.isAutopay;
     _leadDays = facts.leadDays;
@@ -256,7 +258,7 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
     plannedEndOn: widget.of?.facts.plannedEndOn,
     isReminderOn: _reminds,
     leadDays: _leadDays,
-    isCountedOn: true,
+    isCountedOn: _isCountedOn,
   );
 
   Agreed _agreed(Day first, Recurrence recurrence, Currency currency) => (
@@ -627,6 +629,14 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
                   onChanged: (isOn) => touch(() => _isAutopay = isOn),
                 ),
               if (!_isIncome) ..._reminder(texts),
+              if (_isIncome)
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(texts.seriesCountedOn),
+                  subtitle: Text(texts.seriesCountedOnHelp),
+                  value: _isCountedOn,
+                  onChanged: (isOn) => touch(() => _isCountedOn = isOn),
+                ),
               if (!_showsMore)
                 Align(
                   alignment: AlignmentDirectional.centerStart,

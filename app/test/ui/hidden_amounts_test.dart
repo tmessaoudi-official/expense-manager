@@ -89,6 +89,7 @@ const _typed = {
   'a count of a purse nobody opened': '40,00 €',
   'an entry of a day that was counted': '2 €',
   'two limits to join, another amount': '0 €',
+  'what can be spent, a reserve': '0 €',
   'new entry, within a limit': '1 €',
   'new entry, over a limit': '10 €',
   'new entry, much more than usual': '300 €',

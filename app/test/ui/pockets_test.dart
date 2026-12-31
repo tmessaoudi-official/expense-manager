@@ -38,11 +38,9 @@ void main() {
       of: find.text('Compte à Tunis'),
       matching: find.byType(Card),
     );
-    expect(linesOf(tester, card).take(3), [
-      'Dinar tunisien : sur vos comptes',
-      '1 966,750 TND',
-      'Une partie reste en Tunisie',
-    ]);
+    final lines = linesOf(tester, card);
+    expect(lines.take(2), ['Dinar tunisien : à dépenser', '1 966,750 TND']);
+    expect(lines, contains('Une partie reste en Tunisie'));
     // Said of the dinars only.
     expect(find.text('Une partie reste en Tunisie'), findsOneWidget);
   });
