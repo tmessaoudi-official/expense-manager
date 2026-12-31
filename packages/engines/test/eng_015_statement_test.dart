@@ -397,6 +397,10 @@ void main() {
         ('Agence', 'D'),
         ('', 'C'),
         ('Carte', 'Débit'),
+        ('Type de carte', 'Crédit'),
+        ('Carte de crédit', 'C'),
+        ('Type', 'C'),
+        ('Type de compte', 'D'),
       ]) {
         final (:layout, :open, isOfSeveral: _) = _guess(
           'Date;Libellé;Montant;$name\n'
@@ -405,7 +409,15 @@ void main() {
         expect(layout.columns, isNot(contains(StatementField.direction)));
         expect(open, {OpenQuestion.sign}, reason: name);
       }
-      for (final name in ['Sens', 'Type', 'Débit/Crédit', 'D/C', 'Signe']) {
+      for (final name in [
+        'Sens',
+        'Sens de l’opération',
+        'Débit/Crédit',
+        'Crédit ou débit',
+        'D/C',
+        'DR/CR',
+        'Signe',
+      ]) {
         expect(
           _guess('Date;Libellé;Montant;$name\n13/03/2026;Pain;12,50;D').open,
           isEmpty,
@@ -414,6 +426,37 @@ void main() {
       }
       // Without a header nothing says it.
       expect(_guess('13/03/2026;Pain;12,50;D').open, {OpenQuestion.sign});
+    });
+
+    test('is the one that is named so, or that no other denies', () {
+      int? column(String names, List<(String, String)> texts) {
+        final (:layout, :open, isOfSeveral: _) = _guess(
+          [
+            'Date;Libellé;Montant;$names',
+            for (final (one, other) in texts)
+              '13/03/2026;Pain;12,50;$one;$other',
+          ].join('\n'),
+        );
+        final found = layout.columns[StatementField.direction];
+        expect(open, {if (found == null) OpenQuestion.sign}, reason: names);
+        return found;
+      }
+
+      // One letter for a card, in every line.
+      expect(column('Type;Sens', [('C', 'D'), ('C', 'C')]), 4);
+      // Their names decide, whatever their place.
+      expect(column('Type;Sens', [('C', 'D'), ('D', 'C')]), 4);
+      expect(column('Sens;Type', [('C', 'D'), ('D', 'C')]), 3);
+      // Nothing does, or both say it.
+      expect(column('Type;Nature', [('C', 'D'), ('D', 'C')]), isNull);
+      expect(column('Sens;Signe', [('C', '-'), ('D', '+')]), isNull);
+      expect(column('Sens;Signe', [('C', '+'), ('D', '-')]), 3);
+      expect(column('Type;Nature', [('C', '+'), ('D', '-')]), 3);
+      // Two cards.
+      expect(
+        column('Type de carte;Lieu', [('Débit', 'a'), ('Crédit', 'b')]),
+        isNull,
+      );
     });
 
     test('is of no use beside amounts that have their sign', () {

@@ -442,6 +442,7 @@ void main() {
       await tester.pump();
       // It would not be saved: it does not look as if it were.
       expect(isOn(tester, 'Courses'), isFalse);
+      expect(tester.testTextInput.hasAnyClients, isFalse);
       await answer(tester, store, 'Un', 'health.pharmacy');
       await letLedgerWork(tester);
       await tester.pumpAndSettle();

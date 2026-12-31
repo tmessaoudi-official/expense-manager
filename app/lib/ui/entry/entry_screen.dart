@@ -594,9 +594,18 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     if (!await mayLeave() || !mounted) return;
     final entries = ref.read(storeProvider).entries;
     Parted? parted;
+    var evenReconciled = false;
     await saveAndClose(
-      () async => parted = await transfers.part(id, change()),
-      asks: () async => (await agreeToChange(context, entries, [id])).isGiven,
+      () async => parted = await transfers.part(
+        id,
+        change(),
+        evenReconciled: evenReconciled,
+      ),
+      asks: () async {
+        final agreed = await agreeToChange(context, entries, [id]);
+        evenReconciled = agreed.evenReconciled;
+        return agreed.isGiven;
+      },
     );
     if (parted case final parted?) {
       offerUndo(

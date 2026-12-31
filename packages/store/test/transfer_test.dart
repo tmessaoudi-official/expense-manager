@@ -336,6 +336,45 @@ void main() {
     Future<bool> join() async =>
         await _store.transfers.join((await _proposed()).single, _change());
 
+    test('waits when a statement confirmed one of the two', () async {
+      await two();
+      final gap = await _store.accounts.reconcile(
+        _other,
+        day: _day(21),
+        stated: _money(120000),
+        change: _change(),
+      );
+      expect(gap, _money(0));
+      final pair = (await _proposed()).single;
+      final before = await _ledger();
+      await expectLater(
+        _store.transfers.join(pair, _change()),
+        throwsA(isA<EntryReconciled>()),
+      );
+      expect(await _ledger(), before);
+      final change = _change();
+      expect(
+        await _store.transfers.join(pair, change, evenReconciled: true),
+        isTrue,
+      );
+
+      final joined = await _ledger();
+      await expectLater(
+        _store.transfers.part(out, _change()),
+        throwsA(isA<EntryReconciled>()),
+      );
+      expect(await _ledger(), joined);
+      final parted = await _store.transfers.part(
+        out,
+        _change(),
+        evenReconciled: true,
+      );
+      expect(parted, isNotNull);
+      // An undo was asked for by who had said yes.
+      expect(await _store.transfers.joinAgain(parted!, _change()), isTrue);
+      expect(await _ledger(), joined);
+    });
+
     test('makes one transfer, with the words of both', () async {
       await two(note: 'Vacances', otherNote: 'Pour août');
       expect(await join(), isTrue);
@@ -390,8 +429,12 @@ void main() {
         stated: _money(80000),
         change: _change(),
       );
-      expect(await join(), isTrue);
-      await _store.transfers.part(out, _change());
+      final pair = (await _proposed()).single;
+      expect(
+        await _store.transfers.join(pair, _change(), evenReconciled: true),
+        isTrue,
+      );
+      await _store.transfers.part(out, _change(), evenReconciled: true);
       final left = (await _store.entries.read(out))! as Payment;
       expect(left.status, EntryStatus.reconciled);
     });
@@ -497,20 +540,30 @@ void main() {
     });
 
     test('does not come back over what was said of the two since', () async {
-      for (final say in <Future<void> Function()>[
-        () async {
-          final gift = await _save(_entry(20, 700, account: _bank));
-          await _store.repayments.link(out, gift, _change());
-        },
-        () => _store.series.create(
-          _bill,
-          _terms('Assurance'),
-          _change(),
-          paidBy: out,
+      Future<void> repaid() async {
+        final gift = await _save(_entry(20, 700, account: _bank));
+        await _store.repayments.link(out, gift, _change());
+      }
+
+      for (final (say, isFull) in <(Future<void> Function(), bool)>[
+        (repaid, false),
+        (
+          () => _store.series.create(
+            _bill,
+            _terms('Assurance'),
+            _change(),
+            paidBy: out,
+          ),
+          false,
         ),
+        // One more thing that a transfer can not hold is one too many.
+        (repaid, true),
       ]) {
         await two();
         await join();
+        if (isFull) {
+          await _store.series.create(_bill, _terms('Livret'), _change());
+        }
         final parted = await _store.transfers.part(out, _change());
         await say();
         final before = await _ledger();
@@ -636,6 +689,37 @@ void main() {
       expect(left.tags, {'Mer'});
     });
 
+    test('is not asked of a line that a series pays by itself', () async {
+      final bill = await _save(_entry(9, -20000, payee: 'Assurance'));
+      await _store.payees.claim(
+        (await _store.payees.watch().first).single.id,
+        'ASSURANCE',
+        _change(),
+      );
+      await _store.entries.delete(bill, _change());
+      await _save(_entry(20, 20000));
+      Future<String?> peer() async {
+        final line = StatementLine(
+          line: 1,
+          day: _day(21),
+          amount: _money(-20000),
+          label: 'ASSURANCE',
+        );
+        final seen = await _store.imports.judge(_bank, [line]);
+        return (seen.single as NewLine).peerId;
+      }
+
+      expect(await peer(), isNotNull);
+      final (:id, undo: _) = await _store.series.create(
+        _bill,
+        _terms('Assurance'),
+        _change(),
+      );
+      expect(await peer(), isNull);
+      await _store.series.delete(id, _change());
+      expect(await peer(), isNotNull);
+    });
+
     test('is not asked of two that the import was told apart', () async {
       out = await _save(_entry(20, -20000));
       final back = await _save(_entry(20, 9000, account: _bank));
@@ -666,7 +750,7 @@ void main() {
     });
 
     test('of a file and an entry can be parted by hand', () async {
-      out = await _save(_entry(20, -20000, note: 'Vacances'));
+      out = await _save(_entry(20, -20000, note: 'Vacances', tags: {'Mer'}));
       final line = StatementLine(
         line: 1,
         day: _day(21),
@@ -685,7 +769,13 @@ void main() {
       );
       expect(await _isJoined(out), isTrue);
       await _store.transfers.part(out, _change());
-      expect(await _store.entries.watchLatest(limit: 9).first, hasLength(2));
+      final two = await _store.entries.watchLatest(limit: 9).first;
+      expect(two, hasLength(2));
+      for (final Payment(:id, :note, :tags) in two.cast<Payment>()) {
+        final isMine = id == out;
+        expect(note, isMine ? 'Vacances' : isNull);
+        expect(tags, isMine ? {'Mer'} : isEmpty);
+      }
       expect(await _pairs(), isEmpty);
       await _store.imports.undo(batch, _change());
       final left = (await _store.entries.watchLatest(limit: 9).first).single;

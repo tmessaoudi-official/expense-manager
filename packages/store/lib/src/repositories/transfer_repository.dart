@@ -16,7 +16,7 @@ final class Parted {
     this._sides,
     this._words,
     this._conversions,
-    this._full,
+    this._held,
     this._at,
   );
 
@@ -26,8 +26,8 @@ final class Parted {
   final Map<String, ({String? note, Set<String> tags})> _words;
   final List<String> _conversions;
 
-  /// Those of the two that already had what a transfer has no place for.
-  final Set<String> _full;
+  /// What each already had that a transfer has no place for.
+  final Set<(String, int)> _held;
   final DateTime _at;
 }
 
@@ -131,40 +131,47 @@ final class TransferRepository {
 
   /// Makes one transfer of the two. What a transfer has no place for is put
   /// aside; its note is that of both. False when the two are no longer what the
-  /// user saw, and nothing was written.
-  Future<bool> join(ProposedTransfer pair, Change change) =>
-      _db.transaction(() async {
-        final (out, into) = (pair.outgoing.id!, pair.incoming.id!);
-        if (!(await _proposed()).contains((outgoing: out, incoming: into))) {
-          return false;
-        }
-        final sides = [
-          for (final id in [out, into]) (await _entries.read(id))! as Payment,
-        ];
-        final notes = {for (final side in sides) ?side.note};
-        final note = notes.isEmpty ? null : notes.join('\n');
-        final tags = {for (final side in sides) ...side.tags};
-        await _db.joinRows(
-          out,
-          into,
-          change: change,
-          former: {
-            for (final side in sides)
-              side.id!: {
-                keptNote: side.note,
-                keptTags: [...side.tags],
-              },
+  /// user saw, and nothing was written. Throws [EntryReconciled] unless
+  /// [evenReconciled], when a statement confirmed one of the two.
+  Future<bool> join(
+    ProposedTransfer pair,
+    Change change, {
+    bool evenReconciled = false,
+  }) => _db.transaction(() async {
+    final (out, into) = (pair.outgoing.id!, pair.incoming.id!);
+    if (!(await _proposed()).contains((outgoing: out, incoming: into))) {
+      return false;
+    }
+    if (!evenReconciled && await _entries.isAnyReconciled([out, into])) {
+      throw const EntryReconciled();
+    }
+    final sides = [
+      for (final id in [out, into]) (await _entries.read(id))! as Payment,
+    ];
+    final notes = {for (final side in sides) ?side.note};
+    final note = notes.isEmpty ? null : notes.join('\n');
+    final tags = {for (final side in sides) ...side.tags};
+    await _db.joinRows(
+      out,
+      into,
+      change: change,
+      former: {
+        for (final side in sides)
+          side.id!: {
+            keptNote: side.note,
+            keptTags: [...side.tags],
           },
-          written: {
-            keptNote: note,
-            keptTags: [...tags],
-          },
-        );
-        for (final side in [out, into]) {
-          await _db.writeWords(side, note, tags, change);
-        }
-        return true;
-      });
+      },
+      written: {
+        keptNote: note,
+        keptTags: [...tags],
+      },
+    );
+    for (final side in [out, into]) {
+      await _db.writeWords(side, note, tags, change);
+    }
+    return true;
+  });
 
   /// Two entries that are not one transfer, and are not proposed again.
   Future<void> decline(ProposedTransfer pair, Change change) =>
@@ -240,63 +247,79 @@ final class TransferRepository {
   /// Makes two entries again of the transfer [id]: each gets back what was put
   /// aside. The two are not proposed again. Undoing a [join] is the same,
   /// without the last: [isUndo]. Null when the transfer is not of two entries,
-  /// or was changed since it would be undone.
-  Future<Parted?> part(String id, Change change, {bool isUndo = false}) =>
-      _db.transaction(() async {
-        final merge = await _joinOf(id);
-        if (merge == null) return null;
-        final sides = {id: peerJoinedBy(merge)!};
-        sides[sides[id]!] = id;
-        if (isUndo) {
-          final asJoined =
-              await (_db.select(_rows)..where(
-                    (row) =>
-                        row.id.isIn(sides.keys) &
-                        row.updatedAt.equalsValue(merge.updatedAt),
-                  ))
-                  .get();
-          if (asJoined.length != sides.length) return null;
-        }
-        final conversions =
-            await (_db.select(_db.conversionTable)..where(
-                  (row) =>
-                      row.legOutId.isIn(sides.keys) & row.deletedAt.isNull(),
-                ))
-                .get();
-        final words = {
-          for (final side in sides.keys) side: await _db.wordsOf(side),
-        };
-        await _db.partRows(sides.keys.toSet(), change);
-        if (!isUndo) {
-          final row = await (_db.select(
-            _rows,
-          )..where((row) => row.id.equals(id))).getSingle();
-          final (out, into) = row.amountMinor < 0
-              ? (id, sides[id]!)
-              : (sides[id]!, id);
-          await tellApart(out, into, change);
-        }
-        return Parted._(
-          sides,
-          words,
-          [for (final row in conversions) row.id],
-          await _full(sides.keys),
-          change.at,
-        );
-      });
+  /// or was changed since it would be undone. Throws [EntryReconciled] unless
+  /// [evenReconciled], when a statement confirmed one of the two: who undoes
+  /// has said yes before.
+  Future<Parted?> part(
+    String id,
+    Change change, {
+    bool isUndo = false,
+    bool evenReconciled = false,
+  }) => _db.transaction(() async {
+    final merge = await _joinOf(id);
+    if (merge == null) return null;
+    final sides = {id: peerJoinedBy(merge)!};
+    sides[sides[id]!] = id;
+    if (!isUndo &&
+        !evenReconciled &&
+        await _entries.isAnyReconciled([...sides.keys])) {
+      throw const EntryReconciled();
+    }
+    if (isUndo) {
+      final asJoined =
+          await (_db.select(_rows)..where(
+                (row) =>
+                    row.id.isIn(sides.keys) &
+                    row.updatedAt.equalsValue(merge.updatedAt),
+              ))
+              .get();
+      if (asJoined.length != sides.length) return null;
+    }
+    final conversions =
+        await (_db.select(_db.conversionTable)..where(
+              (row) => row.legOutId.isIn(sides.keys) & row.deletedAt.isNull(),
+            ))
+            .get();
+    final words = {
+      for (final side in sides.keys) side: await _db.wordsOf(side),
+    };
+    await _db.partRows(sides.keys.toSet(), change);
+    if (!isUndo) {
+      final row = await (_db.select(
+        _rows,
+      )..where((row) => row.id.equals(id))).getSingle();
+      final (out, into) = row.amountMinor < 0
+          ? (id, sides[id]!)
+          : (sides[id]!, id);
+      await tellApart(out, into, change);
+    }
+    return Parted._(
+      sides,
+      words,
+      [for (final row in conversions) row.id],
+      await _heldBy(sides.keys),
+      change.at,
+    );
+  });
 
-  /// Those of [ids] that have what a transfer has no place for.
-  Future<Set<String>> _full(Iterable<String> ids) async {
+  /// What each of [ids] has that a transfer has no place for, by its place in
+  /// [held].
+  Future<Set<(String, int)>> _heldBy(Iterable<String> ids) async {
+    final kinds = [for (final (i, kind) in held.indexed) '$kind AS held$i'];
     final rows = await _db
         .customSelect(
-          'SELECT t.id FROM "transaction" t '
-          'WHERE t.id IN (SELECT value FROM json_each(?)) AND $holdsMore',
+          'SELECT t.id, ${kinds.join(', ')} FROM "transaction" t '
+          'WHERE t.id IN (SELECT value FROM json_each(?))',
           variables: [
             Variable(jsonEncode([...ids])),
           ],
         )
         .get();
-    return {for (final row in rows) row.read<String>('id')};
+    return {
+      for (final row in rows)
+        for (var i = 0; i < held.length; i++)
+          if (row.read<bool>('held$i')) (row.read<String>('id'), i),
+    };
   }
 
   /// Undoes a [part]. False, and nothing is done, when one of the two was
@@ -313,8 +336,8 @@ final class TransferRepository {
                       row.updatedAt.equals(at.millisecondsSinceEpoch),
                 ))
                 .get();
-        final full = await _full(sides.keys);
-        if (rows.length != sides.length || !parted._full.containsAll(full)) {
+        final now = await _heldBy(sides.keys);
+        if (rows.length != sides.length || !parted._held.containsAll(now)) {
           return false;
         }
         for (final MapEntry(key: side, value: peer) in sides.entries) {

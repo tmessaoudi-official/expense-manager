@@ -360,7 +360,7 @@ void main() {
       expect(await entries(tester, store), hasLength(before + 1));
     });
 
-    testWidgets('keeps what was typed while it failed to be saved', (
+    testWidgets('keeps what was typed when it failed to be saved', (
       tester,
     ) async {
       final store = await showApp(tester, ledger: fillLedger);
@@ -387,12 +387,20 @@ void main() {
       await letLedgerWork(tester);
       await tester.tap(find.text('Enregistrer'));
       await tester.pump();
-      await type(tester, '5');
+      // The form is held while it is being saved: this is not taken.
+      await tester.tap(
+        find.descendant(of: find.byType(Keypad), matching: find.text('7')),
+        warnIfMissed: false,
+      );
+      await tester.pump();
       other.complete();
       await letLedgerWork(tester);
       await tester.pump(const Duration(seconds: 1));
       await letLedgerWork(tester);
       expect(find.text('Enregistrer'), findsOneWidget);
+      // It is given back with what it had, and takes more.
+      await type(tester, '5');
+      await letLedgerWork(tester);
       expect(
         await readLedger(tester, store.settings.read(SettingKey.draft)),
         contains('"95"'),

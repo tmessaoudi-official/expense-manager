@@ -32,7 +32,8 @@ import 'package:store/store.dart';
 class SettingsScreen extends ConsumerWidget {
   const new({super.key});
 
-  static const _sameTap = Duration(minutes: 1);
+  /// Two taps closer than this were meant as one.
+  static const _sameTap = Duration(seconds: 2);
 
   /// Since when, once the user made it forget.
   static DateTime? _learnsSince(WidgetRef ref) {
@@ -54,7 +55,7 @@ class SettingsScreen extends ConsumerWidget {
       context,
       () => settings.change(.learnsSince, (value) {
         before = value;
-        // A second tap leaves the undo of the first: nothing was learned since.
+        // The second of two taps leaves the undo of the first.
         final last = int.tryParse(value ?? '');
         isAgain =
             last != null &&

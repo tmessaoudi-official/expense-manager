@@ -155,14 +155,16 @@ List<String> importHashesOf(List<StatementLine> lines, String accountId) {
 /// [known] holds the entries of every account of the user around the days of
 /// the file, without what an undone import had created: its lines may come in
 /// again. What the user deleted is there, marked. [payeeOf] gives the payee a
-/// text of the bank stands for.
+/// text of the bank stands for. A series pays those of [paidBySeries] from this
+/// account by itself: a line of one is its payment, and no transfer.
 List<LineVerdict> guardLines(
   List<StatementLine> lines, {
   required String accountId,
   required List<KnownEntry> known,
   String? Function(String label)? payeeOf,
+  Set<String> paidBySeries = const {},
 }) {
-  final guard = _Guard(accountId, known, payeeOf ?? (_) => null);
+  final guard = _Guard(accountId, known, payeeOf ?? (_) => null, paidBySeries);
   return guard.judge(lines);
 }
 
@@ -240,7 +242,12 @@ enum _Fit {
 typedef _Key = (Day, Money);
 
 final class _Guard {
-  new(this._accountId, List<KnownEntry> known, this._payeeOf) {
+  new(
+    this._accountId,
+    List<KnownEntry> known,
+    this._payeeOf,
+    this._paidBySeries,
+  ) {
     for (final entry in known) {
       if (entry.accountId != _accountId) {
         if (entry.isAlone && !entry.isDeleted) {
@@ -266,6 +273,7 @@ final class _Guard {
 
   final String _accountId;
   final String? Function(String label) _payeeOf;
+  final Set<String> _paidBySeries;
   final _byHash = <String, KnownEntry>{};
   final _byRef = <String, List<KnownEntry>>{};
 
@@ -443,6 +451,7 @@ final class _Guard {
 
   /// Rule 8.
   String? _peerOf(StatementLine line) {
+    if (_paidBySeries.contains(_payeeOf(line.label))) return null;
     KnownEntry? best;
     for (var gap = -transferReach; gap <= transferReach; gap++) {
       for (final entry

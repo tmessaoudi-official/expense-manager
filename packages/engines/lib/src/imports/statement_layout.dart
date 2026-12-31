@@ -210,7 +210,9 @@ String foldDirection(String text) =>
 
 /// The column where each movement has one of two texts, and what they are. One
 /// of the two may be missing, as all the money may have gone one way: then the
-/// [header] must say it. The same letter on each line can be anything.
+/// header has to say what the column is, as "C" may be anything. A column with
+/// a name that says it goes before the others. Null when several are left that
+/// do not agree: the user says.
 ({int column, Directions texts})? _directionOf(
   List<SourceRow> rows,
   Map<StatementField, int> columns,
@@ -225,33 +227,61 @@ String foldDirection(String text) =>
   ];
   if (moves.isEmpty) return null;
   final width = moves.map((row) => row.cells.length).reduce(math.min);
+  final named = <_Ways>[];
+  final others = <_Ways>[];
   for (var column = 0; column < width; column++) {
-    final seen = <String, String>{};
-    for (final row in moves) {
-      final text = row.cells[column].text.trim();
-      seen.putIfAbsent(foldDirection(text), () => text);
+    final name = header == null ? '' : foldName(cellOf(header, column).text);
+    if (_isOfCard.hasMatch(name)) continue;
+    final ways = _waysOf(moves, column);
+    if (ways == null) continue;
+    if (_saysDirection.hasMatch(name)) {
+      named.add(ways);
+    } else if (ways.isOut.toSet().length == 2) {
+      others.add(ways);
     }
-    if (seen.length == 1 &&
-        (header == null ||
-            !_saysDirection.hasMatch(foldName(cellOf(header, column).text)))) {
-      continue;
-    }
-    for (final (:debit, :credit) in _pairs) {
-      final (out, into) = (foldDirection(debit), foldDirection(credit));
-      if (seen.keys.every((text) => text == out || text == into)) {
-        return (
-          column: column,
-          texts: (debit: seen[out] ?? debit, credit: seen[into] ?? credit),
-        );
-      }
+  }
+  final found = named.isEmpty ? others : named;
+  if (found.isEmpty) return null;
+  final first = found.first;
+  bool agrees(_Ways other) => moves.indexed.every(
+    (move) => other.isOut[move.$1] == first.isOut[move.$1],
+  );
+  if (!found.every(agrees)) return null;
+  return (column: first.column, texts: first.texts);
+}
+
+/// What a column says of each movement.
+typedef _Ways = ({int column, Directions texts, List<bool> isOut});
+
+_Ways? _waysOf(List<SourceRow> moves, int column) {
+  final seen = <String, String>{};
+  final all = <String>[];
+  for (final row in moves) {
+    final text = row.cells[column].text.trim();
+    final folded = foldDirection(text);
+    seen.putIfAbsent(folded, () => text);
+    all.add(folded);
+  }
+  for (final (:debit, :credit) in _pairs) {
+    final (out, into) = (foldDirection(debit), foldDirection(credit));
+    if (seen.keys.every((text) => text == out || text == into)) {
+      return (
+        column: column,
+        texts: (debit: seen[out] ?? debit, credit: seen[into] ?? credit),
+        isOut: [for (final text in all) text == out],
+      );
     }
   }
   return null;
 }
 
 final _saysDirection = RegExp(
-  r'\b(?:sens|direction|types?|signes?|sign|debit|credit|d ?\W? ?c|[cd]r)\b',
+  r'^(?:sens|direction|signes?|sign|d[br]? ?\W? ?cr?|cr? ?\W? ?d[br]?)$|'
+  r'^(?:sens|direction)\b|\bdebit\b.*\bcredit\b|\bcredit\b.*\bdebit\b',
 );
+
+/// A card or an account is of debit or of credit too.
+final _isOfCard = RegExp(r'\b(?:cartes?|cards?|comptes?|accounts?)\b');
 
 /// With any sign that is one: a minus before or after, or brackets.
 bool _isBelowZero(SourceCell cell) => _minus.hasMatch(cell.text.trim());
