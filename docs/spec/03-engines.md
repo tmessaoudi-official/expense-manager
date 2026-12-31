@@ -825,9 +825,9 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
 ### ENG-018 — Suggestion lifecycle
 - **Phase:** MVP-1
 - **Basis:** pocket
-- **Data:** `Suggestion`, `SuggestionPreference`, `Snooze`, `Transaction.is_history`
+- **Data:** `Suggestion`, `Setting`, `Transaction.is_history`
 - **Inputs:** candidates produced by the suggestion items of [04-intelligence.md](04-intelligence.md) (type,
-  target, facts, estimated impact, urgency date); the stored suggestions; the user's preferences; `today`.
+  target, facts, estimated impact, urgency date); the suggestions that were shown; the types that are off; `today`.
 - **Outputs:** the ordered list of suggestions to show, and their state changes.
 - **Rules:**
   1. A candidate exists only when every fact its text needs exists in `ENG-017` and its minimum data holds.
@@ -840,14 +840,16 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   4. Weekly cap: at most 3 suggestions without an urgency date move from `candidate` to `shown` per week (the
      user's `week_start`). Suggestions with an urgency date within 7 days are not counted, with at most one per
      target.
-  5. A type switched off in `SuggestionPreference` produces nothing. A type dismissed 3 times in a row is muted
-     for 90 days; the app says so once and offers to undo it.
+  5. A type that is switched off produces nothing. A type dismissed 3 times in a row is muted for 90 days; the
+     app says so once and offers to undo it.
   6. States: `candidate` → `shown` → `accepted`, `dismissed`, `snoozed` or `expired`. Accepting runs exactly the
-     one action in `action_kind` and can be undone for 10 seconds.
+     one action of rule 8 and can be undone for 10 seconds. A candidate that was never shown is not stored.
   7. A suggestion whose condition no longer holds becomes `expired` silently.
-  8. No action moves money, sends a message or contacts anyone. Every action is a change inside the app's own
+  8. The closed list of actions: `end_series`, `plan_cancel`, `accept_price`, `skip_occurrence`, `create_series`,
+     `mark_duplicate`, `mark_reimbursed`, `set_budget_line`, `assign_goal`, `open_target`. No action moves money, sends a message or contacts anyone. Every action is a change inside the app's own
      data, or opens the cancel link the user saved for that payee.
-  9. A suggestion keeps the facts it was shown with, so "why did I get this?" can always be answered.
+  9. A suggestion that is shown can always say why: its facts are read from the ledger again, and each opens the
+     rows it rests on.
   10. A candidate whose subject is a transaction with `is_history = 1` is dropped before rule 2. History still
       counts in every fact a candidate reads (`GRD-016`).
 - **Test vectors:**
@@ -865,12 +867,12 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
 ### ENG-019 — Proof verification
 - **Phase:** MVP-1
 - **Basis:** charge currency
-- **Data:** `ProofEntry`, `Series`, `Occurrence`, `Transaction`
-- **Inputs:** proof entries; their series; transactions dated after `started_on`; `today`.
+- **Data:** `Suggestion`, `Series`, `SeriesTerms`, `Occurrence`, `Transaction`
+- **Inputs:** the ended series and the lower prices; the accepted suggestions; the payments since; `today`.
 - **Outputs:** each entry's state and its realised amount to date; per currency, the verified total and,
   separately, the list of observed changes.
 - **Rules:**
-  1. A proof entry is created when a series is ended, by a suggestion or by hand (`series_ended`, baseline = the
+  1. There is a proof when a series is ended, by a suggestion or by hand (`series_ended`, baseline = the
      price of the series); when the price of a series goes down (`price_reduced`, baseline = old price minus
      new price); or when a charge marked as a duplicate is refunded (`refund_received`, once).
   2. `series_ended` stays `pending` until `check_after_on`: the first due date the series would have had after it

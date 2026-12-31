@@ -84,7 +84,7 @@ final class BackupRepository {
     'transaction_tag', 'conversion', 'cash_count', 'fx_rate',
     'import_profile', 'import_batch', 'import_merge', 'budget',
     'budget_line', 'budget_cycle', 'series', 'series_terms', 'occurrence',
-    'series_refusal', 'declined_transfer', 'snooze', //
+    'series_refusal', 'declined_transfer', 'snooze', 'suggestion', //
   };
 
   /// The version that brought a table, when backups are older than it is.
@@ -93,6 +93,7 @@ final class BackupRepository {
     'series': 9, 'series_terms': 9, 'occurrence': 9, 'series_refusal': 9,
     'declined_transfer': 10,
     'snooze': 11,
+    'suggestion': 15,
   };
 
   /// The tables that a backup of a [version] has.
@@ -425,6 +426,10 @@ final class BackupRepository {
       final names = {for (final column in table.$columns) column.name};
       final when = name == 'fx_rate'
           ? "rate_kind = 'user' AND fetched_at > ?1 AND fetched_at <= ?2"
+          // That one was shown, or holds no more, is no work of the user.
+          : name == 'suggestion'
+          ? "updated_at > ?1 AND updated_at <= ?2 AND state <> 'expired' "
+                'AND (updated_at > created_at OR decided_at IS NOT NULL)'
           : [
               for (final column in ['created_at', 'updated_at', 'deleted_at'])
                 if (names.contains(column)) '$column > ?1 AND $column <= ?2',
@@ -515,6 +520,8 @@ final class BackupRepository {
     // What only the phone knows.
     12: _asItWas,
     13: _fromThirteen,
+    // A new table.
+    14: _asItWas,
   };
 
   static _Step _asItWas(LedgerRows _) =>

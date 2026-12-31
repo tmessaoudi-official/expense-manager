@@ -353,7 +353,7 @@ final class SeriesRepository {
             endedOn: _earliest([row.endedOn, ..._closing(its, closed)]),
           ),
     ];
-    final dates = follow(all, await _payments(), today: today, until: until);
+    final dates = follow(all, await payments(), today: today, until: until);
     final payees = {
       for (final row in await (_db.select(
         _db.payeeTable,
@@ -438,7 +438,7 @@ final class SeriesRepository {
   /// Every payment that could settle a date, in the order they were made:
   /// those of the payees and of the ways between accounts that a series has,
   /// and those that the user named.
-  Future<List<Settlement>> _payments() async {
+  Future<List<Settlement>> payments() async {
     // Money that comes back for a purchase.
     final paysBack =
         'EXISTS (SELECT 1 FROM "transaction" o '

@@ -33,7 +33,7 @@ void main() {
     expect(member['deleted_at']!.nullable, isTrue);
     expect(described['household']!.keys, isNot(contains('household_id')));
     expect(described['setting']!.keys, ['key', 'value', 'updated_at']);
-    expect(described, hasLength(49));
+    expect(described, hasLength(47));
   });
 
   test('the real tables pass', () {
@@ -101,7 +101,7 @@ void main() {
   });
 
   test('refuses another key, a lost link and a table that is not strict', () {
-    expect(withChange(') STRICT', ')'), hasLength(32));
+    expect(withChange(') STRICT', ')'), hasLength(33));
     expect(
       withChange(
         r'PRIMARY KEY (\"key\", \"valid_from\")',
@@ -112,7 +112,7 @@ void main() {
     expect(
       withChange('REFERENCES household (id)', ''),
       allOf(
-        hasLength(24),
+        hasLength(25),
         contains('member.household_id points to null, not household.id'),
       ),
     );
@@ -192,7 +192,7 @@ void main() {
     expect(values('receipt', 'reader'), {'tesseract', 'system', 'none'});
     expect(values('rating', 'use_level'), {'often', 'sometimes', 'never'});
     expect(values('scheduled_notification', 'state'), hasLength(4));
-    expect(values('suggestion', 'action_kind'), hasLength(10));
+    expect(values('suggestion', 'state'), hasLength(5));
   });
 
   test('refuses a table the chapter does not know', () {

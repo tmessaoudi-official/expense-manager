@@ -31,3 +31,4 @@ series_refusal
 declined_transfer
 snooze
 scheduled_notification
+suggestion

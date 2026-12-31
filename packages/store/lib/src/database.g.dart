@@ -24264,6 +24264,972 @@ class ScheduledNotificationTableCompanion
   }
 }
 
+class $SuggestionTableTable extends SuggestionTable
+    with TableInfo<$SuggestionTableTable, SuggestionRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SuggestionTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _householdIdMeta = const VerificationMeta(
+    'householdId',
+  );
+  @override
+  late final GeneratedColumn<String> householdId = GeneratedColumn<String>(
+    'household_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES household (id)',
+    ),
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    check: () => isIdentifier(id),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> createdAt =
+      GeneratedColumn<int>(
+        'created_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($SuggestionTableTable.$convertercreatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> updatedAt =
+      GeneratedColumn<int>(
+        'updated_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($SuggestionTableTable.$converterupdatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime?, int> deletedAt =
+      GeneratedColumn<int>(
+        'deleted_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>($SuggestionTableTable.$converterdeletedAtn);
+  static const VerificationMeta _suggestionTypeMeta = const VerificationMeta(
+    'suggestionType',
+  );
+  @override
+  late final GeneratedColumn<String> suggestionType = GeneratedColumn<String>(
+    'suggestion_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _targetIdMeta = const VerificationMeta(
+    'targetId',
+  );
+  @override
+  late final GeneratedColumn<String> targetId = GeneratedColumn<String>(
+    'target_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _currencyMeta = const VerificationMeta(
+    'currency',
+  );
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES currency (code)',
+    ),
+  );
+  static const VerificationMeta _estimatedImpactMinorMeta =
+      const VerificationMeta('estimatedImpactMinor');
+  @override
+  late final GeneratedColumn<int> estimatedImpactMinor = GeneratedColumn<int>(
+    'estimated_impact_minor',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<Day, String> shownOn =
+      GeneratedColumn<String>(
+        'shown_on',
+        aliasedName,
+        false,
+        check: () => isDay(shownOn),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<Day>($SuggestionTableTable.$convertershownOn);
+  static const VerificationMeta _wasUrgentMeta = const VerificationMeta(
+    'wasUrgent',
+  );
+  @override
+  late final GeneratedColumn<bool> wasUrgent = GeneratedColumn<bool>(
+    'was_urgent',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("was_urgent" IN (0, 1))',
+    ),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<SuggestionState, String> state =
+      GeneratedColumn<String>(
+        'state',
+        aliasedName,
+        false,
+        check: () => state.isIn(const [
+          'shown',
+          'snoozed',
+          'accepted',
+          'dismissed',
+          'expired',
+        ]),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<SuggestionState>($SuggestionTableTable.$converterstate);
+  @override
+  late final GeneratedColumnWithTypeConverter<Day?, String> decidedOn =
+      GeneratedColumn<String>(
+        'decided_on',
+        aliasedName,
+        true,
+        check: () => isDay(decidedOn),
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<Day?>($SuggestionTableTable.$converterdecidedOnn);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime?, int> decidedAt =
+      GeneratedColumn<int>(
+        'decided_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>($SuggestionTableTable.$converterdecidedAtn);
+  @override
+  late final GeneratedColumnWithTypeConverter<Day?, String> untilOn =
+      GeneratedColumn<String>(
+        'until_on',
+        aliasedName,
+        true,
+        check: () => isDay(untilOn),
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<Day?>($SuggestionTableTable.$converteruntilOnn);
+  static const VerificationMeta _isForgivenMeta = const VerificationMeta(
+    'isForgiven',
+  );
+  @override
+  late final GeneratedColumn<bool> isForgiven = GeneratedColumn<bool>(
+    'is_forgiven',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_forgiven" IN (0, 1))',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    suggestionType,
+    targetId,
+    currency,
+    estimatedImpactMinor,
+    shownOn,
+    wasUrgent,
+    state,
+    decidedOn,
+    decidedAt,
+    untilOn,
+    isForgiven,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'suggestion';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SuggestionRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('household_id')) {
+      context.handle(
+        _householdIdMeta,
+        householdId.isAcceptableOrUnknown(
+          data['household_id']!,
+          _householdIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_householdIdMeta);
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('suggestion_type')) {
+      context.handle(
+        _suggestionTypeMeta,
+        suggestionType.isAcceptableOrUnknown(
+          data['suggestion_type']!,
+          _suggestionTypeMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_suggestionTypeMeta);
+    }
+    if (data.containsKey('target_id')) {
+      context.handle(
+        _targetIdMeta,
+        targetId.isAcceptableOrUnknown(data['target_id']!, _targetIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_targetIdMeta);
+    }
+    if (data.containsKey('currency')) {
+      context.handle(
+        _currencyMeta,
+        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
+      );
+    }
+    if (data.containsKey('estimated_impact_minor')) {
+      context.handle(
+        _estimatedImpactMinorMeta,
+        estimatedImpactMinor.isAcceptableOrUnknown(
+          data['estimated_impact_minor']!,
+          _estimatedImpactMinorMeta,
+        ),
+      );
+    }
+    if (data.containsKey('was_urgent')) {
+      context.handle(
+        _wasUrgentMeta,
+        wasUrgent.isAcceptableOrUnknown(data['was_urgent']!, _wasUrgentMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_wasUrgentMeta);
+    }
+    if (data.containsKey('is_forgiven')) {
+      context.handle(
+        _isForgivenMeta,
+        isForgiven.isAcceptableOrUnknown(data['is_forgiven']!, _isForgivenMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_isForgivenMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SuggestionRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SuggestionRow(
+      householdId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}household_id'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: $SuggestionTableTable.$convertercreatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}created_at'],
+        )!,
+      ),
+      updatedAt: $SuggestionTableTable.$converterupdatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}updated_at'],
+        )!,
+      ),
+      deletedAt: $SuggestionTableTable.$converterdeletedAtn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}deleted_at'],
+        ),
+      ),
+      suggestionType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}suggestion_type'],
+      )!,
+      targetId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}target_id'],
+      )!,
+      currency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency'],
+      ),
+      estimatedImpactMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}estimated_impact_minor'],
+      ),
+      shownOn: $SuggestionTableTable.$convertershownOn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}shown_on'],
+        )!,
+      ),
+      wasUrgent: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}was_urgent'],
+      )!,
+      state: $SuggestionTableTable.$converterstate.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}state'],
+        )!,
+      ),
+      decidedOn: $SuggestionTableTable.$converterdecidedOnn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}decided_on'],
+        ),
+      ),
+      decidedAt: $SuggestionTableTable.$converterdecidedAtn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}decided_at'],
+        ),
+      ),
+      untilOn: $SuggestionTableTable.$converteruntilOnn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}until_on'],
+        ),
+      ),
+      isForgiven: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_forgiven'],
+      )!,
+    );
+  }
+
+  @override
+  $SuggestionTableTable createAlias(String alias) {
+    return $SuggestionTableTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $convertercreatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterupdatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterdeletedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime?, int?> $converterdeletedAtn =
+      NullAwareTypeConverter.wrap($converterdeletedAt);
+  static TypeConverter<Day, String> $convertershownOn = const DayConverter();
+  static TypeConverter<SuggestionState, String> $converterstate =
+      const EnumConverter(SuggestionState.values);
+  static TypeConverter<Day, String> $converterdecidedOn = const DayConverter();
+  static TypeConverter<Day?, String?> $converterdecidedOnn =
+      NullAwareTypeConverter.wrap($converterdecidedOn);
+  static TypeConverter<DateTime, int> $converterdecidedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime?, int?> $converterdecidedAtn =
+      NullAwareTypeConverter.wrap($converterdecidedAt);
+  static TypeConverter<Day, String> $converteruntilOn = const DayConverter();
+  static TypeConverter<Day?, String?> $converteruntilOnn =
+      NullAwareTypeConverter.wrap($converteruntilOn);
+  @override
+  bool get isStrict => true;
+}
+
+class SuggestionRow extends DataClass implements Insertable<SuggestionRow> {
+  final String householdId;
+  final String id;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+
+  /// `SUG-001`.
+  final String suggestionType;
+
+  /// A series, a payment, or a date of a series: `<series>@2026-03-10`.
+  final String targetId;
+
+  /// The two go together: what it was thought to change in a year.
+  final String? currency;
+  final int? estimatedImpactMinor;
+  final Day shownOn;
+  final bool wasUrgent;
+  final SuggestionState state;
+  final Day? decidedOn;
+
+  /// When the user answered. Null for one that held no more by itself.
+  final DateTime? decidedAt;
+
+  /// The day a snoozed one comes back.
+  final Day? untilOn;
+
+  /// The user asked for this kind again since: it no longer counts against it.
+  final bool isForgiven;
+  const SuggestionRow({
+    required this.householdId,
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.suggestionType,
+    required this.targetId,
+    this.currency,
+    this.estimatedImpactMinor,
+    required this.shownOn,
+    required this.wasUrgent,
+    required this.state,
+    this.decidedOn,
+    this.decidedAt,
+    this.untilOn,
+    required this.isForgiven,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['household_id'] = Variable<String>(householdId);
+    map['id'] = Variable<String>(id);
+    {
+      map['created_at'] = Variable<int>(
+        $SuggestionTableTable.$convertercreatedAt.toSql(createdAt),
+      );
+    }
+    {
+      map['updated_at'] = Variable<int>(
+        $SuggestionTableTable.$converterupdatedAt.toSql(updatedAt),
+      );
+    }
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<int>(
+        $SuggestionTableTable.$converterdeletedAtn.toSql(deletedAt),
+      );
+    }
+    map['suggestion_type'] = Variable<String>(suggestionType);
+    map['target_id'] = Variable<String>(targetId);
+    if (!nullToAbsent || currency != null) {
+      map['currency'] = Variable<String>(currency);
+    }
+    if (!nullToAbsent || estimatedImpactMinor != null) {
+      map['estimated_impact_minor'] = Variable<int>(estimatedImpactMinor);
+    }
+    {
+      map['shown_on'] = Variable<String>(
+        $SuggestionTableTable.$convertershownOn.toSql(shownOn),
+      );
+    }
+    map['was_urgent'] = Variable<bool>(wasUrgent);
+    {
+      map['state'] = Variable<String>(
+        $SuggestionTableTable.$converterstate.toSql(state),
+      );
+    }
+    if (!nullToAbsent || decidedOn != null) {
+      map['decided_on'] = Variable<String>(
+        $SuggestionTableTable.$converterdecidedOnn.toSql(decidedOn),
+      );
+    }
+    if (!nullToAbsent || decidedAt != null) {
+      map['decided_at'] = Variable<int>(
+        $SuggestionTableTable.$converterdecidedAtn.toSql(decidedAt),
+      );
+    }
+    if (!nullToAbsent || untilOn != null) {
+      map['until_on'] = Variable<String>(
+        $SuggestionTableTable.$converteruntilOnn.toSql(untilOn),
+      );
+    }
+    map['is_forgiven'] = Variable<bool>(isForgiven);
+    return map;
+  }
+
+  SuggestionTableCompanion toCompanion(bool nullToAbsent) {
+    return SuggestionTableCompanion(
+      householdId: Value(householdId),
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      suggestionType: Value(suggestionType),
+      targetId: Value(targetId),
+      currency: currency == null && nullToAbsent
+          ? const Value.absent()
+          : Value(currency),
+      estimatedImpactMinor: estimatedImpactMinor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(estimatedImpactMinor),
+      shownOn: Value(shownOn),
+      wasUrgent: Value(wasUrgent),
+      state: Value(state),
+      decidedOn: decidedOn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(decidedOn),
+      decidedAt: decidedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(decidedAt),
+      untilOn: untilOn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(untilOn),
+      isForgiven: Value(isForgiven),
+    );
+  }
+
+  factory SuggestionRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SuggestionRow(
+      householdId: serializer.fromJson<String>(json['householdId']),
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      suggestionType: serializer.fromJson<String>(json['suggestionType']),
+      targetId: serializer.fromJson<String>(json['targetId']),
+      currency: serializer.fromJson<String?>(json['currency']),
+      estimatedImpactMinor: serializer.fromJson<int?>(
+        json['estimatedImpactMinor'],
+      ),
+      shownOn: serializer.fromJson<Day>(json['shownOn']),
+      wasUrgent: serializer.fromJson<bool>(json['wasUrgent']),
+      state: serializer.fromJson<SuggestionState>(json['state']),
+      decidedOn: serializer.fromJson<Day?>(json['decidedOn']),
+      decidedAt: serializer.fromJson<DateTime?>(json['decidedAt']),
+      untilOn: serializer.fromJson<Day?>(json['untilOn']),
+      isForgiven: serializer.fromJson<bool>(json['isForgiven']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'householdId': serializer.toJson<String>(householdId),
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'suggestionType': serializer.toJson<String>(suggestionType),
+      'targetId': serializer.toJson<String>(targetId),
+      'currency': serializer.toJson<String?>(currency),
+      'estimatedImpactMinor': serializer.toJson<int?>(estimatedImpactMinor),
+      'shownOn': serializer.toJson<Day>(shownOn),
+      'wasUrgent': serializer.toJson<bool>(wasUrgent),
+      'state': serializer.toJson<SuggestionState>(state),
+      'decidedOn': serializer.toJson<Day?>(decidedOn),
+      'decidedAt': serializer.toJson<DateTime?>(decidedAt),
+      'untilOn': serializer.toJson<Day?>(untilOn),
+      'isForgiven': serializer.toJson<bool>(isForgiven),
+    };
+  }
+
+  SuggestionRow copyWith({
+    String? householdId,
+    String? id,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? suggestionType,
+    String? targetId,
+    Value<String?> currency = const Value.absent(),
+    Value<int?> estimatedImpactMinor = const Value.absent(),
+    Day? shownOn,
+    bool? wasUrgent,
+    SuggestionState? state,
+    Value<Day?> decidedOn = const Value.absent(),
+    Value<DateTime?> decidedAt = const Value.absent(),
+    Value<Day?> untilOn = const Value.absent(),
+    bool? isForgiven,
+  }) => SuggestionRow(
+    householdId: householdId ?? this.householdId,
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    suggestionType: suggestionType ?? this.suggestionType,
+    targetId: targetId ?? this.targetId,
+    currency: currency.present ? currency.value : this.currency,
+    estimatedImpactMinor: estimatedImpactMinor.present
+        ? estimatedImpactMinor.value
+        : this.estimatedImpactMinor,
+    shownOn: shownOn ?? this.shownOn,
+    wasUrgent: wasUrgent ?? this.wasUrgent,
+    state: state ?? this.state,
+    decidedOn: decidedOn.present ? decidedOn.value : this.decidedOn,
+    decidedAt: decidedAt.present ? decidedAt.value : this.decidedAt,
+    untilOn: untilOn.present ? untilOn.value : this.untilOn,
+    isForgiven: isForgiven ?? this.isForgiven,
+  );
+  SuggestionRow copyWithCompanion(SuggestionTableCompanion data) {
+    return SuggestionRow(
+      householdId: data.householdId.present
+          ? data.householdId.value
+          : this.householdId,
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      suggestionType: data.suggestionType.present
+          ? data.suggestionType.value
+          : this.suggestionType,
+      targetId: data.targetId.present ? data.targetId.value : this.targetId,
+      currency: data.currency.present ? data.currency.value : this.currency,
+      estimatedImpactMinor: data.estimatedImpactMinor.present
+          ? data.estimatedImpactMinor.value
+          : this.estimatedImpactMinor,
+      shownOn: data.shownOn.present ? data.shownOn.value : this.shownOn,
+      wasUrgent: data.wasUrgent.present ? data.wasUrgent.value : this.wasUrgent,
+      state: data.state.present ? data.state.value : this.state,
+      decidedOn: data.decidedOn.present ? data.decidedOn.value : this.decidedOn,
+      decidedAt: data.decidedAt.present ? data.decidedAt.value : this.decidedAt,
+      untilOn: data.untilOn.present ? data.untilOn.value : this.untilOn,
+      isForgiven: data.isForgiven.present
+          ? data.isForgiven.value
+          : this.isForgiven,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SuggestionRow(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('suggestionType: $suggestionType, ')
+          ..write('targetId: $targetId, ')
+          ..write('currency: $currency, ')
+          ..write('estimatedImpactMinor: $estimatedImpactMinor, ')
+          ..write('shownOn: $shownOn, ')
+          ..write('wasUrgent: $wasUrgent, ')
+          ..write('state: $state, ')
+          ..write('decidedOn: $decidedOn, ')
+          ..write('decidedAt: $decidedAt, ')
+          ..write('untilOn: $untilOn, ')
+          ..write('isForgiven: $isForgiven')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    suggestionType,
+    targetId,
+    currency,
+    estimatedImpactMinor,
+    shownOn,
+    wasUrgent,
+    state,
+    decidedOn,
+    decidedAt,
+    untilOn,
+    isForgiven,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SuggestionRow &&
+          other.householdId == this.householdId &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.suggestionType == this.suggestionType &&
+          other.targetId == this.targetId &&
+          other.currency == this.currency &&
+          other.estimatedImpactMinor == this.estimatedImpactMinor &&
+          other.shownOn == this.shownOn &&
+          other.wasUrgent == this.wasUrgent &&
+          other.state == this.state &&
+          other.decidedOn == this.decidedOn &&
+          other.decidedAt == this.decidedAt &&
+          other.untilOn == this.untilOn &&
+          other.isForgiven == this.isForgiven);
+}
+
+class SuggestionTableCompanion extends UpdateCompanion<SuggestionRow> {
+  final Value<String> householdId;
+  final Value<String> id;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> suggestionType;
+  final Value<String> targetId;
+  final Value<String?> currency;
+  final Value<int?> estimatedImpactMinor;
+  final Value<Day> shownOn;
+  final Value<bool> wasUrgent;
+  final Value<SuggestionState> state;
+  final Value<Day?> decidedOn;
+  final Value<DateTime?> decidedAt;
+  final Value<Day?> untilOn;
+  final Value<bool> isForgiven;
+  final Value<int> rowid;
+  const SuggestionTableCompanion({
+    this.householdId = const Value.absent(),
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.suggestionType = const Value.absent(),
+    this.targetId = const Value.absent(),
+    this.currency = const Value.absent(),
+    this.estimatedImpactMinor = const Value.absent(),
+    this.shownOn = const Value.absent(),
+    this.wasUrgent = const Value.absent(),
+    this.state = const Value.absent(),
+    this.decidedOn = const Value.absent(),
+    this.decidedAt = const Value.absent(),
+    this.untilOn = const Value.absent(),
+    this.isForgiven = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SuggestionTableCompanion.insert({
+    required String householdId,
+    required String id,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String suggestionType,
+    required String targetId,
+    this.currency = const Value.absent(),
+    this.estimatedImpactMinor = const Value.absent(),
+    required Day shownOn,
+    required bool wasUrgent,
+    required SuggestionState state,
+    this.decidedOn = const Value.absent(),
+    this.decidedAt = const Value.absent(),
+    this.untilOn = const Value.absent(),
+    required bool isForgiven,
+    this.rowid = const Value.absent(),
+  }) : householdId = Value(householdId),
+       id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       suggestionType = Value(suggestionType),
+       targetId = Value(targetId),
+       shownOn = Value(shownOn),
+       wasUrgent = Value(wasUrgent),
+       state = Value(state),
+       isForgiven = Value(isForgiven);
+  static Insertable<SuggestionRow> custom({
+    Expression<String>? householdId,
+    Expression<String>? id,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? deletedAt,
+    Expression<String>? suggestionType,
+    Expression<String>? targetId,
+    Expression<String>? currency,
+    Expression<int>? estimatedImpactMinor,
+    Expression<String>? shownOn,
+    Expression<bool>? wasUrgent,
+    Expression<String>? state,
+    Expression<String>? decidedOn,
+    Expression<int>? decidedAt,
+    Expression<String>? untilOn,
+    Expression<bool>? isForgiven,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (householdId != null) 'household_id': householdId,
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (suggestionType != null) 'suggestion_type': suggestionType,
+      if (targetId != null) 'target_id': targetId,
+      if (currency != null) 'currency': currency,
+      if (estimatedImpactMinor != null)
+        'estimated_impact_minor': estimatedImpactMinor,
+      if (shownOn != null) 'shown_on': shownOn,
+      if (wasUrgent != null) 'was_urgent': wasUrgent,
+      if (state != null) 'state': state,
+      if (decidedOn != null) 'decided_on': decidedOn,
+      if (decidedAt != null) 'decided_at': decidedAt,
+      if (untilOn != null) 'until_on': untilOn,
+      if (isForgiven != null) 'is_forgiven': isForgiven,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SuggestionTableCompanion copyWith({
+    Value<String>? householdId,
+    Value<String>? id,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? suggestionType,
+    Value<String>? targetId,
+    Value<String?>? currency,
+    Value<int?>? estimatedImpactMinor,
+    Value<Day>? shownOn,
+    Value<bool>? wasUrgent,
+    Value<SuggestionState>? state,
+    Value<Day?>? decidedOn,
+    Value<DateTime?>? decidedAt,
+    Value<Day?>? untilOn,
+    Value<bool>? isForgiven,
+    Value<int>? rowid,
+  }) {
+    return SuggestionTableCompanion(
+      householdId: householdId ?? this.householdId,
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      suggestionType: suggestionType ?? this.suggestionType,
+      targetId: targetId ?? this.targetId,
+      currency: currency ?? this.currency,
+      estimatedImpactMinor: estimatedImpactMinor ?? this.estimatedImpactMinor,
+      shownOn: shownOn ?? this.shownOn,
+      wasUrgent: wasUrgent ?? this.wasUrgent,
+      state: state ?? this.state,
+      decidedOn: decidedOn ?? this.decidedOn,
+      decidedAt: decidedAt ?? this.decidedAt,
+      untilOn: untilOn ?? this.untilOn,
+      isForgiven: isForgiven ?? this.isForgiven,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (householdId.present) {
+      map['household_id'] = Variable<String>(householdId.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(
+        $SuggestionTableTable.$convertercreatedAt.toSql(createdAt.value),
+      );
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(
+        $SuggestionTableTable.$converterupdatedAt.toSql(updatedAt.value),
+      );
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(
+        $SuggestionTableTable.$converterdeletedAtn.toSql(deletedAt.value),
+      );
+    }
+    if (suggestionType.present) {
+      map['suggestion_type'] = Variable<String>(suggestionType.value);
+    }
+    if (targetId.present) {
+      map['target_id'] = Variable<String>(targetId.value);
+    }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
+    }
+    if (estimatedImpactMinor.present) {
+      map['estimated_impact_minor'] = Variable<int>(estimatedImpactMinor.value);
+    }
+    if (shownOn.present) {
+      map['shown_on'] = Variable<String>(
+        $SuggestionTableTable.$convertershownOn.toSql(shownOn.value),
+      );
+    }
+    if (wasUrgent.present) {
+      map['was_urgent'] = Variable<bool>(wasUrgent.value);
+    }
+    if (state.present) {
+      map['state'] = Variable<String>(
+        $SuggestionTableTable.$converterstate.toSql(state.value),
+      );
+    }
+    if (decidedOn.present) {
+      map['decided_on'] = Variable<String>(
+        $SuggestionTableTable.$converterdecidedOnn.toSql(decidedOn.value),
+      );
+    }
+    if (decidedAt.present) {
+      map['decided_at'] = Variable<int>(
+        $SuggestionTableTable.$converterdecidedAtn.toSql(decidedAt.value),
+      );
+    }
+    if (untilOn.present) {
+      map['until_on'] = Variable<String>(
+        $SuggestionTableTable.$converteruntilOnn.toSql(untilOn.value),
+      );
+    }
+    if (isForgiven.present) {
+      map['is_forgiven'] = Variable<bool>(isForgiven.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SuggestionTableCompanion(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('suggestionType: $suggestionType, ')
+          ..write('targetId: $targetId, ')
+          ..write('currency: $currency, ')
+          ..write('estimatedImpactMinor: $estimatedImpactMinor, ')
+          ..write('shownOn: $shownOn, ')
+          ..write('wasUrgent: $wasUrgent, ')
+          ..write('state: $state, ')
+          ..write('decidedOn: $decidedOn, ')
+          ..write('decidedAt: $decidedAt, ')
+          ..write('untilOn: $untilOn, ')
+          ..write('isForgiven: $isForgiven, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$StoreDatabase extends GeneratedDatabase {
   _$StoreDatabase(QueryExecutor e) : super(e);
   late final $CurrencyTableTable currencyTable = $CurrencyTableTable(this);
@@ -24325,6 +25291,9 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
   late final $SnoozeTableTable snoozeTable = $SnoozeTableTable(this);
   late final $ScheduledNotificationTableTable scheduledNotificationTable =
       $ScheduledNotificationTableTable(this);
+  late final $SuggestionTableTable suggestionTable = $SuggestionTableTable(
+    this,
+  );
   late final Index accountOrder = Index(
     'account_order',
     'CREATE INDEX account_order ON account (household_id, archived_at, sort_order)',
@@ -24405,6 +25374,10 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
     'import_merge_previous',
     'CREATE INDEX import_merge_previous ON import_merge (previous_id) WHERE previous_id IS NOT NULL',
   );
+  late final Index suggestionOpen = Index(
+    'suggestion_open',
+    'CREATE UNIQUE INDEX suggestion_open ON suggestion (household_id, suggestion_type, target_id) WHERE deleted_at IS NULL AND state IN (\'shown\', \'snoozed\')',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -24442,6 +25415,7 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
     declinedTransferTable,
     snoozeTable,
     scheduledNotificationTable,
+    suggestionTable,
     accountOrder,
     payeeAliasPattern,
     transactionAccountDate,
@@ -24462,5 +25436,6 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
     importMergeBatch,
     importMergeTransaction,
     importMergePrevious,
+    suggestionOpen,
   ];
 }

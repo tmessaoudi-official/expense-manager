@@ -26,10 +26,11 @@ export 'src/repositories/payee_repository.dart';
 export 'src/repositories/rate_repository.dart' show KnownRates, RateRepository;
 export 'src/repositories/reminder_repository.dart';
 export 'src/repositories/repayment_repository.dart'
-    show CameIn, Owed, RepaymentRepository;
+    show CameIn, Owed, RepaymentRepository, StillOwed;
 export 'src/repositories/running_limits.dart';
 export 'src/repositories/series_repository.dart';
 export 'src/repositories/setting_repository.dart';
+export 'src/repositories/suggestion_repository.dart';
 export 'src/repositories/tag_repository.dart';
 export 'src/repositories/transfer_repository.dart';
 export 'src/repositories/year_repository.dart';
