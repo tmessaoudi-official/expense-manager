@@ -6,8 +6,12 @@
 	<array>
 		<string>io.github.tmessaoudiofficial.expenseManager.daily</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Photographier un ticket pour le lire sur ce téléphone. Photograph a receipt, to read it on this phone.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Ouvrir l’application avec votre visage. Open the app with your face.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Choisir la photo d’un ticket. Pick the photo of a receipt.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>

@@ -1,0 +1,69 @@
+import 'dart:typed_data';
+
+import 'package:expense_manager/receipts/paper.dart';
+import 'package:expense_manager/receipts/receipt_image.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as image;
+
+/// A white paper on a dark table, upright in a photo that is held so.
+Uint8List _photo({int width = 900, int height = 1200, int? turned}) {
+  final photo = image.Image(width: width, height: height)
+    ..clear(image.ColorRgb8(90, 60, 40));
+  image.fillRect(
+    photo,
+    x1: width ~/ 4,
+    y1: height ~/ 10,
+    x2: width * 3 ~/ 4,
+    y2: height * 9 ~/ 10,
+    color: image.ColorRgb8(245, 245, 240),
+  );
+  if (turned != null) photo.exif.imageIfd.orientation = turned;
+  return image.encodeJpg(photo);
+}
+
+/// What is done to a real picture before it is read and kept (`CAP-007`
+/// acceptance 8).
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  const images = PhoneImages();
+
+  test('its paper is found, cut, and kept small', () async {
+    final opened = (await images.open(_photo(width: 2700, height: 3600)))!;
+    // It is made smaller when it is opened.
+    expect((opened.pixels.width, opened.pixels.height), (1800, 2400));
+    expect(opened.paper.topLeft.x, closeTo(0.25, 0.02));
+    expect(opened.paper.bottomRight.y, closeTo(0.9, 0.02));
+    final (:kept, forReader: (:grey, :width, :height)) = await images.cut(
+      opened.pixels,
+      opened.paper,
+    );
+    final copy = image.decodeJpg(kept)!;
+    expect(copy.height, lessThanOrEqualTo(1600));
+    expect(copy.width / copy.height, closeTo(1350 / 2880, 0.02));
+    // The table is gone.
+    expect(copy.getPixel(4, copy.height ~/ 2).r, greaterThan(220));
+    expect((grey.length, width), (width * height, 900));
+    final again = (await images.again(kept))!;
+    expect((again.grey.length, again.width), (again.width * again.height, 900));
+  });
+
+  test('it is upright, as the camera was held', () async {
+    // The camera wrote that the picture is to be turned by a quarter.
+    final opened = (await images.open(_photo(turned: 6)))!;
+    expect((opened.pixels.width, opened.pixels.height), (1200, 900));
+  });
+
+  test('a file that is no picture is not opened', () async {
+    final words = Uint8List.fromList('not a picture'.codeUnits);
+    expect(await images.open(words), isNull);
+    expect(await images.again(words), isNull);
+  });
+
+  test('nothing of where it was taken is kept', () async {
+    final photo = image.decodeJpg(_photo())!;
+    photo.exif.gpsIfd.gpsLatitude = 48.85;
+    final opened = (await images.open(image.encodeJpg(photo)))!;
+    final cut = await images.cut(opened.pixels, wholePhoto);
+    expect(image.decodeJpg(cut.kept)!.exif.gpsIfd.isEmpty, isTrue);
+  });
+}

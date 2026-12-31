@@ -7,6 +7,7 @@ import 'package:expense_manager/ledger/hidden_amounts.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/lock/gate.dart';
 import 'package:expense_manager/rates/rates.dart';
+import 'package:expense_manager/receipts/receipt_photos.dart';
 import 'package:expense_manager/reminders/reminders.dart';
 import 'package:expense_manager/start/language.dart';
 import 'package:expense_manager/start/start.dart';
@@ -171,7 +172,8 @@ class _ExpenseManagerAppState extends ConsumerState<ExpenseManagerApp> {
     if (isReady) {
       ref
         ..watch(screenshotsProvider)
-        ..watch(remindersFollowedProvider);
+        ..watch(remindersFollowedProvider)
+        ..watch(photosTidiedProvider);
       ref.listen(dailyLookProvider, (_, look) {
         // Once the date of the last one is known to be right.
         if (!look.isLoading) _sendWhenDue();

@@ -9,6 +9,7 @@ import 'package:store/src/repositories/categoriser.dart';
 import 'package:store/src/repositories/covering.dart';
 import 'package:store/src/repositories/entry_repository.dart';
 import 'package:store/src/repositories/joining.dart';
+import 'package:store/src/repositories/payee_repository.dart';
 import 'package:store/src/repositories/search.dart';
 import 'package:store/src/repositories/settling.dart';
 import 'package:store/src/repositories/transfer_repository.dart';
@@ -203,7 +204,7 @@ final class ImportRepository {
       lines,
       accountId: accountId,
       known: await _known(accountId, lines),
-      payeeOf: (await _finder()).payeeOf,
+      payeeOf: (await PayeeRepository(_db).finder()).payeeOf,
       paidBySeries: await _paidBySeries(accountId),
     );
   });
@@ -380,7 +381,7 @@ final class ImportRepository {
     final payees = {
       for (final row in await _db.select(_db.payeeTable).get()) row.id: row,
     };
-    final finder = await _finder();
+    final finder = await PayeeRepository(_db).finder();
     final categoriser = await Categoriser.read(
       _db,
       today: change.today,
@@ -904,22 +905,6 @@ final class ImportRepository {
         ),
       );
     }
-  }
-
-  Future<PayeeFinder> _finder() async {
-    final (aliases, payees) = (_db.payeeAliasTable, _db.payeeTable);
-    final query = _db.select(aliases).join([
-      innerJoin(payees, payees.id.equalsExp(aliases.payeeId)),
-    ])..where(aliases.deletedAt.isNull() & payees.deletedAt.isNull());
-    return PayeeFinder([
-      for (final row in await query.get())
-        if (row.readTable(aliases) case final alias)
-          (
-            payeeId: alias.payeeId,
-            pattern: alias.pattern,
-            match: alias.matchKind,
-          ),
-    ]);
   }
 
   /// What the ledger holds around the days of [lines], in every account, and

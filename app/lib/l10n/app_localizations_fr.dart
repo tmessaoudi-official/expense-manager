@@ -6353,4 +6353,295 @@ class AppLocalizationsFr extends AppLocalizations {
   String limitAboveHeld(String account, String amount) {
     return 'C’est plus que ce qu’il reste sur $account dans l’application : $amount.';
   }
+
+  @override
+  String get receiptAdd => 'Ajouter un ticket';
+
+  @override
+  String get receiptTake => 'Photographier le ticket';
+
+  @override
+  String get receiptTakeHint => 'Le papier est retrouvé tout seul';
+
+  @override
+  String get receiptNoCamera =>
+      'L’appareil photo ne s’est pas ouvert. Choisissez une photo déjà faite.';
+
+  @override
+  String get receiptPick => 'Une photo déjà faite';
+
+  @override
+  String get receiptPickHint => 'Ou la capture d’écran d’une application';
+
+  @override
+  String get receiptPrivate =>
+      'Tout est lu sur ce téléphone. Rien n’est envoyé.';
+
+  @override
+  String get receiptWaiting => 'En attente';
+
+  @override
+  String receiptOf(String day) {
+    return 'Photographié : $day';
+  }
+
+  @override
+  String get receiptOutline => 'Le papier est là ?';
+
+  @override
+  String get receiptOutlineHint => 'Déplacez un coin s’il est mal placé.';
+
+  @override
+  String get receiptTurn => 'Tourner';
+
+  @override
+  String get receiptRead => 'Lire ce ticket';
+
+  @override
+  String get receiptRetake => 'Reprendre la photo';
+
+  @override
+  String get receiptRecut => 'Recadrer le papier';
+
+  @override
+  String get cornerTopLeft => 'Coin en haut à gauche';
+
+  @override
+  String get cornerTopRight => 'Coin en haut à droite';
+
+  @override
+  String get cornerBottomRight => 'Coin en bas à droite';
+
+  @override
+  String get cornerBottomLeft => 'Coin en bas à gauche';
+
+  @override
+  String get cornerUp => 'Vers le haut';
+
+  @override
+  String get cornerDown => 'Vers le bas';
+
+  @override
+  String get cornerLeft => 'Vers la gauche';
+
+  @override
+  String get cornerRight => 'Vers la droite';
+
+  @override
+  String get receiptTitle => 'Votre ticket';
+
+  @override
+  String get receiptReading => 'Lecture du ticket…';
+
+  @override
+  String get receiptNotOpened => 'Cette image n’a pas pu être ouverte.';
+
+  @override
+  String get receiptLocked =>
+      'Le téléphone n’a pas donné la clé qui protège vos photos. Réessayez.';
+
+  @override
+  String get receiptFailed => 'Le ticket n’a pas pu être gardé. Réessayez.';
+
+  @override
+  String get receiptAgain => 'Réessayer';
+
+  @override
+  String get receiptPhoto => 'Photo du ticket';
+
+  @override
+  String get receiptEnlarge => 'Agrandir';
+
+  @override
+  String get receiptNoPhoto =>
+      'La photo n’a pas pu être ouverte. Ce qui a été lu est là.';
+
+  @override
+  String get receiptUnread => 'Ce ticket n’a pas pu être lu. Écrivez le total.';
+
+  @override
+  String get receiptNoTotal => 'Le total n’a pas été trouvé. Écrivez-le.';
+
+  @override
+  String get receiptCheckTotal =>
+      'Comparez le total avec le ticket avant d’enregistrer.';
+
+  @override
+  String receiptCompletes(String amount) {
+    return 'Ce paiement est déjà dans vos opérations pour $amount. Il devient l’achat entier.';
+  }
+
+  @override
+  String get receiptAlready => 'Déjà dans vos opérations ?';
+
+  @override
+  String receiptAlreadyAsk(String amount) {
+    return 'Ce ticket de $amount ressemble à un paiement déjà noté. Touchez-le pour lui joindre le ticket.';
+  }
+
+  @override
+  String receiptAlreadySame(String payee, String amount, String day) {
+    return '$payee, $amount, le $day : la même dépense serait comptée deux fois.';
+  }
+
+  @override
+  String get receiptPart => 'une partie du ticket';
+
+  @override
+  String get receiptOther => 'C’est une autre dépense';
+
+  @override
+  String get receiptAttached => 'Ticket joint à l’opération';
+
+  @override
+  String receiptAttachedOther(String printed, String paid) {
+    return 'Ticket joint. Il dit $printed, l’opération $paid.';
+  }
+
+  @override
+  String get receiptTwoWays =>
+      'Ce ticket a été payé de deux façons. Quel compte pour chacune ?';
+
+  @override
+  String receiptWay(String label, String amount) {
+    return '« $label » : $amount';
+  }
+
+  @override
+  String get receiptWhichAccount => 'Quel compte ?';
+
+  @override
+  String get receiptWaysKept =>
+      'Votre réponse est retenue pour les prochains tickets.';
+
+  @override
+  String get receiptOneWay => 'Tout sur un seul compte';
+
+  @override
+  String get receiptSplitWays => 'Répartir entre deux comptes';
+
+  @override
+  String receiptGapWay(String label) {
+    return 'Quel compte pour « $label » ?';
+  }
+
+  @override
+  String receiptLines(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lignes lues',
+      one: '1 ligne lue',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String receiptLinesUnread(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count autres n’ont pas pu être lues.',
+      one: 'Une autre n’a pas pu être lue.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get receiptLinesHint => 'Cochez celles d’une autre catégorie.';
+
+  @override
+  String receiptMove(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Choisir la catégorie de ces $count lignes',
+      one: 'Choisir la catégorie de cette ligne',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get receiptOnlyDiscount =>
+      'Une remise seule ne fait pas une dépense. Cochez aussi l’article remisé.';
+
+  @override
+  String receiptTooMuch(String sum, String total) {
+    return 'Ces lignes valent $sum, plus que le total de $total.';
+  }
+
+  @override
+  String get receiptGapLines => 'Catégorie des lignes cochées';
+
+  @override
+  String get receiptGapTooMuch => 'Lignes cochées au-dessus du total';
+
+  @override
+  String receiptTax(String amount) {
+    return 'Dont TVA : $amount.';
+  }
+
+  @override
+  String receiptDuty(String amount) {
+    return 'Timbre fiscal : $amount.';
+  }
+
+  @override
+  String get receiptKeep => 'Garder la photo';
+
+  @override
+  String get receiptKept => 'Chiffrée, sur ce téléphone.';
+
+  @override
+  String get receiptNotKept =>
+      'La photo sera supprimée une fois la dépense enregistrée.';
+
+  @override
+  String get receiptDiscard => 'Jeter ce ticket';
+
+  @override
+  String get receiptDiscardTitle => 'Jeter ce ticket ?';
+
+  @override
+  String get receiptDiscardBody =>
+      'Sa photo et ce qui a été lu seront supprimés.';
+
+  @override
+  String get hasReceipt => 'avec ticket';
+
+  @override
+  String get settingsPhotos => 'Garder les photos des tickets';
+
+  @override
+  String get settingsPhotosNote =>
+      'Chiffrées, sur ce téléphone. Sinon, chaque photo est supprimée une fois la dépense enregistrée.';
+
+  @override
+  String get receiptOne => 'Ticket';
+
+  @override
+  String get receiptSee => 'Voir la photo et les lignes';
+
+  @override
+  String get receiptPhotoGone => 'La photo n’a pas été gardée.';
+
+  @override
+  String get receiptNoLines => 'Aucune ligne n’a été lue.';
+
+  @override
+  String get receiptDetach => 'Détacher ce ticket';
+
+  @override
+  String get receiptDetachTitle => 'Détacher ce ticket ?';
+
+  @override
+  String get receiptDetachBody =>
+      'L’opération ne change pas. Le ticket attend de nouveau sous « Ajouter un ticket ».';
+
+  @override
+  String get receiptPhotoAway => 'La photo n’est pas sur ce téléphone.';
+
+  @override
+  String get photosStay =>
+      'Les photos des tickets ne sont pas dans le fichier : elles restent sur ce téléphone.';
 }

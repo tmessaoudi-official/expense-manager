@@ -7,6 +7,7 @@ import 'package:expense_manager/backup/drive_backups.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/platform/backup_files.dart';
 import 'package:expense_manager/platform/phone_reminders.dart';
+import 'package:expense_manager/platform/receipt_pictures.dart';
 import 'package:expense_manager/platform/secure_key_vault.dart';
 import 'package:expense_manager/start/language.dart';
 import 'package:expense_manager/start/start.dart';
@@ -42,6 +43,29 @@ final class _Vault implements KeyVault {
   }
 }
 
+/// A photo that the camera took before the app was closed.
+final class _Pictures implements ReceiptPictures {
+  new(this._files, {this.isBroken = false});
+
+  final FakeFiles _files;
+  final bool isBroken;
+  int? tidiedBefore;
+
+  @override
+  Future<Uint8List?> lost() async {
+    if (isBroken) throw const FileSystemException('gone');
+    await pumpEventQueue(times: 2);
+    tidiedBefore = _files.tidied;
+    return Uint8List.fromList([1, 2, 3]);
+  }
+
+  @override
+  Future<Uint8List?> pick() => throw UnimplementedError();
+
+  @override
+  Future<Uint8List?> take() => throw UnimplementedError();
+}
+
 /// These open a real encrypted file, as the app does.
 void main() {
   late Directory folder;
@@ -57,7 +81,7 @@ void main() {
   });
   tearDown(() => folder.deleteSync(recursive: true));
 
-  ProviderContainer phone([FakeSecrets? secrets]) {
+  ProviderContainer phone({FakeSecrets? secrets, ReceiptPictures? pictures}) {
     final container = ProviderContainer(
       overrides: [
         ledgerFolderProvider.overrideWithValue(Future.syncValue(folder)),
@@ -66,6 +90,8 @@ void main() {
         driveAccessProvider.overrideWithValue(FakeAccess()),
         backupFilesProvider.overrideWithValue(files),
         phoneRemindersProvider.overrideWithValue(reminders),
+        if (pictures != null)
+          receiptPicturesProvider.overrideWithValue(pictures),
       ],
     );
     // As the first screen does.
@@ -186,7 +212,7 @@ void main() {
     });
 
     Future<ProviderContainer> used() async {
-      final app = phone(secrets);
+      final app = phone(secrets: secrets);
       await viewOf(app);
       await app.read(saveLanguageProvider)(Language.english);
       await app
@@ -237,7 +263,7 @@ void main() {
       final app = await used();
       await beginErasing(folder);
       await close(app);
-      final again = phone(secrets);
+      final again = phone(secrets: secrets);
       addTearDown(again.dispose);
       await expectFirstDay(again);
     });
@@ -249,14 +275,14 @@ void main() {
       await close(app);
       // Closed in the middle: nobody remembers what was asked.
       vault.isBroken = true;
-      final again = phone(secrets);
+      final again = phone(secrets: secrets);
       expect(await viewOf(again), StartView.startedOver);
       expect(secrets.kept, isEmpty);
       again.read(openingProvider.notifier).tryAgain();
       expect(await viewOf(again), StartView.startedOver);
       again.dispose();
       // Nor does the next start, or a key that is not kept.
-      final third = phone(secrets);
+      final third = phone(secrets: secrets);
       addTearDown(third.dispose);
       expect(await viewOf(third), StartView.startedOver);
       vault
@@ -291,6 +317,30 @@ void main() {
       },
     );
 
+    test(
+      'the photo the camera left is read before its folder is emptied',
+      () async {
+        final pictures = _Pictures(files);
+        final app = phone(pictures: pictures);
+        addTearDown(app.dispose);
+        await viewOf(app);
+        await pumpEventQueue();
+        expect(pictures.tidiedBefore, 0);
+        expect(files.tidied, 1);
+        expect(app.read(photoWaitingProvider.notifier).take(), [1, 2, 3]);
+        expect(app.read(photoWaitingProvider), isNull);
+      },
+    );
+
+    test('one that cannot be read stops nothing', () async {
+      final app = phone(pictures: _Pictures(files, isBroken: true));
+      addTearDown(app.dispose);
+      expect(await viewOf(app), StartView.ready);
+      await pumpEventQueue();
+      expect(files.tidied, 1);
+      expect(app.read(photoWaitingProvider), isNull);
+    });
+
     test('what could not begin leaves all as it was', () async {
       final app = await used();
       Directory('${folder.path}/${LedgerFiles.erasing}').createSync();
@@ -299,7 +349,7 @@ void main() {
         throwsA(isA<FileSystemException>()),
       );
       await close(app);
-      final again = phone(secrets);
+      final again = phone(secrets: secrets);
       addTearDown(again.dispose);
       expect(await viewOf(again), StartView.ready);
       expect(secrets.kept, isNotEmpty);

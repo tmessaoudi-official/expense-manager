@@ -1,5 +1,6 @@
 import 'package:expense_manager/l10n/app_localizations.dart';
 import 'package:expense_manager/ui/entry/entry_screen.dart';
+import 'package:expense_manager/ui/receipts/photo_desk.dart';
 import 'package:expense_manager/ui/series/arrival.dart';
 import 'package:expense_manager/ui/tabs.dart';
 import 'package:go_router/go_router.dart';
@@ -13,13 +14,15 @@ class Shell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ArrivalDesk(
-    child: Scaffold(
-      body: tabs,
-      bottomNavigationBar: _Bar(
-        selected: tabs.currentIndex,
-        // A second tap on the open tab goes back to its first screen.
-        onSelected: (index) =>
-            tabs.goBranch(index, initialLocation: index == tabs.currentIndex),
+    child: PhotoDesk(
+      child: Scaffold(
+        body: tabs,
+        bottomNavigationBar: _Bar(
+          selected: tabs.currentIndex,
+          // A second tap on the open tab goes back to its first screen.
+          onSelected: (index) =>
+              tabs.goBranch(index, initialLocation: index == tabs.currentIndex),
+        ),
       ),
     ),
   );

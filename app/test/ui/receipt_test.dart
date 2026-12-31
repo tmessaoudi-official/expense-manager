@@ -1,0 +1,611 @@
+import 'dart:io';
+
+import 'package:engines/engines.dart' hide Series;
+import 'package:expense_manager/platform/receipt_pictures.dart';
+import 'package:expense_manager/ui/app.dart';
+import 'package:expense_manager/ui/entry/keypad.dart';
+import 'package:expense_manager/ui/receipts/already_paid.dart';
+import 'package:expense_manager/ui/receipts/entry_receipt.dart';
+import 'package:expense_manager/ui/receipts/paper_outline.dart';
+import 'package:expense_manager/ui/receipts/receipt_parts.dart';
+import 'package:expense_manager/ui/receipts/receipt_photo.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Split;
+import 'package:store/store.dart';
+
+import '../ledger_fixture.dart';
+import '../lock/fake_lock.dart';
+import '../phone.dart';
+import '../receipts/fake_receipts.dart';
+import 'screens.dart';
+import 'steps.dart';
+
+const _tall = Size(412, 2000);
+
+/// From the photo of a receipt to its expense (`CAP-007`, `CAP-011`).
+void main() {
+  late FakeReceipts receipts;
+
+  setUp(() {
+    final folder = Directory.systemTemp.createTempSync('receipts');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    receipts = FakeReceipts(folder, lines: someReceipt, photo: somePhoto);
+  });
+
+  Future<Store> show(
+    WidgetTester tester, {
+    Future<void> Function(Store) ledger = fillLedger,
+    Store? store,
+    Size phone = _tall,
+    double textScale = 1,
+  }) => showApp(
+    tester,
+    ledger: store == null ? ledger : null,
+    store: store,
+    phone: phone,
+    textScale: textScale,
+    overrides: receipts.overrides,
+  );
+
+  /// Takes a photo from the form of a new entry, until [page] is there.
+  Future<void> photograph(WidgetTester tester, Finder page) async {
+    await add(tester);
+    await tapAndSettle(tester, find.byTooltip('Ajouter un ticket'));
+    await tester.tap(find.text('Photographier le ticket'));
+    await tester.pump();
+    await waitFor(tester, page);
+    await tester.pumpAndSettle();
+  }
+
+  final form = find.byType(ReceiptTop);
+
+  Future<void> saveIt(WidgetTester tester) async {
+    await tester.tap(find.text('Enregistrer'));
+    await letLedgerWork(tester);
+    await tester.pumpAndSettle();
+  }
+
+  Future<List<KeptReceipt>> drafts(WidgetTester tester, Store store) =>
+      readLedger(tester, store.receipts.watchDrafts().first);
+
+  group('a receipt', () {
+    testWidgets('is saved in two taps after the photo', (tester) async {
+      final store = await show(tester);
+      final before = await entries(tester, store);
+      await photograph(tester, form);
+      // Nothing is written before the user says yes.
+      expect(await entries(tester, store), hasLength(before.length));
+      expect(says('18 €'), findsWidgets);
+      expect(find.text('Chez Lea'), findsOneWidget);
+      expect(find.byType(Keypad), findsNothing);
+      await tapAndSettle(tester, chip('Courses'));
+      await saveIt(tester);
+      final paid = (await entries(
+        tester,
+        store,
+      )).whereType<Payment>().firstWhere((one) => one.payee == 'Chez Lea');
+      expect(paid.amount.minor, -1800);
+      expect(paid.day, Day(2026, 12, 21));
+      expect(paid.source, EntrySource.receipt);
+      final kept = await readLedger(
+        tester,
+        store.receipts.watchOf(paid.id!).first,
+      );
+      expect(kept!.photo, isNotNull);
+      expect(receipts.files, hasLength(1));
+      expect(await drafts(tester, store), isEmpty);
+    });
+
+    testWidgets('comes back when its expense is undone', (tester) async {
+      final store = await show(tester);
+      await photograph(tester, form);
+      await tapAndSettle(tester, chip('Courses'));
+      await saveIt(tester);
+      await tester.tap(find.text('Annuler'));
+      await letLedgerWork(tester);
+      await tester.pumpAndSettle();
+      expect(await drafts(tester, store), hasLength(1));
+      expect(receipts.files, hasLength(1));
+    });
+
+    testWidgets('waits when the page is closed, without a question', (
+      tester,
+    ) async {
+      final store = await show(tester);
+      await photograph(tester, form);
+      await tapAndSettle(tester, find.byType(CloseButton));
+      expect(form, findsNothing);
+      expect(await drafts(tester, store), hasLength(1));
+      // It is opened again without another photo.
+      receipts.photo = null;
+      await add(tester);
+      await tapAndSettle(tester, find.byTooltip('Ajouter un ticket'));
+      await tester.tap(find.textContaining('Photographié'));
+      await tester.pump();
+      await waitFor(tester, form);
+      expect(says('18 €'), findsWidgets);
+      expect(receipts.timesRead, 1);
+    });
+
+    testWidgets('is thrown away with its photo, after a question', (
+      tester,
+    ) async {
+      final store = await show(tester);
+      await photograph(tester, form);
+      await tapAndSettle(tester, find.byTooltip('Jeter ce ticket'));
+      await tester.tap(find.text('Jeter ce ticket').last);
+      await waitUntil(tester, () => receipts.files.isEmpty);
+      await tester.pumpAndSettle();
+      expect(form, findsNothing);
+      expect(await drafts(tester, store), isEmpty);
+      expect(receipts.files, isEmpty);
+    });
+
+    testWidgets('leaves no photo when the user keeps none', (tester) async {
+      final store = await show(tester);
+      await photograph(tester, form);
+      expect(find.text('Chiffrée, sur ce téléphone.'), findsOneWidget);
+      await tapAndSettle(tester, find.text('Garder la photo'));
+      expect(
+        find.text('La photo sera supprimée une fois la dépense enregistrée.'),
+        findsOneWidget,
+      );
+      await tapAndSettle(tester, chip('Courses'));
+      await saveIt(tester);
+      await waitUntil(tester, () => receipts.files.isEmpty);
+      final paid = (await entries(
+        tester,
+        store,
+      )).whereType<Payment>().firstWhere((one) => one.payee == 'Chez Lea');
+      final kept = await readLedger(
+        tester,
+        store.receipts.watchOf(paid.id!).first,
+      );
+      expect(kept!.photo, isNull);
+      expect(receipts.files, isEmpty);
+    });
+
+    testWidgets('leaves none either when the settings say so', (tester) async {
+      final store = await show(tester);
+      await tapAndSettle(tester, find.byIcon(Icons.account_circle_outlined));
+      await findAndTap(tester, find.text('Garder les photos des tickets'));
+      await letLedgerWork(tester);
+      await tapAndSettle(tester, find.byType(BackButton));
+      await photograph(tester, form);
+      expect(
+        find.text('La photo sera supprimée une fois la dépense enregistrée.'),
+        findsOneWidget,
+      );
+      await tapAndSettle(tester, chip('Courses'));
+      await saveIt(tester);
+      await waitUntil(tester, () => receipts.files.isEmpty);
+      final paid = (await entries(
+        tester,
+        store,
+      )).whereType<Payment>().firstWhere((one) => one.payee == 'Chez Lea');
+      expect(
+        (await readLedger(
+          tester,
+          store.receipts.watchOf(paid.id!).first,
+        ))!.photo,
+        isNull,
+      );
+    });
+
+    testWidgets('without its total asks for it, on the keys', (tester) async {
+      receipts.lines = ['CHEZ LEA', '21/12/2026'];
+      await show(tester);
+      await photograph(tester, form);
+      expect(
+        find.text('Le total n’a pas été trouvé. Écrivez-le.'),
+        findsOneWidget,
+      );
+      expect(find.byType(Keypad), findsOneWidget);
+      await type(tester, '12');
+      await tester.pumpAndSettle();
+      expect(find.byType(Keypad), findsOneWidget);
+      expect(
+        find.text('Le total n’a pas été trouvé. Écrivez-le.'),
+        findsNothing,
+      );
+    });
+
+    testWidgets('shows what is typed, on a small phone and in large letters', (
+      tester,
+    ) async {
+      receipts.lines = null;
+      await show(tester, phone: smallPhone, textScale: 2);
+      await photograph(tester, form);
+      await type(tester, '12');
+      await tester.pumpAndSettle();
+      final typed = tester.getRect(says('12 €').first);
+      expect(typed.bottom, lessThan(tester.getRect(find.byType(Keypad)).top));
+      expect(typed.top, greaterThan(kToolbarHeight));
+    });
+
+    testWidgets('that nobody could read is typed, with its photo', (
+      tester,
+    ) async {
+      receipts.lines = null;
+      final store = await show(tester);
+      await photograph(tester, form);
+      expect(
+        find.text('Ce ticket n’a pas pu être lu. Écrivez le total.'),
+        findsOneWidget,
+      );
+      await type(tester, '12');
+      await tapAndSettle(tester, chip('Courses'));
+      await saveIt(tester);
+      final paid = await newest<Payment>(tester, store);
+      expect(paid.amount.minor, -1200);
+      final kept = await readLedger(
+        tester,
+        store.receipts.watchOf(paid.id!).first,
+      );
+      expect(kept!.photo, isNotNull);
+    });
+
+    testWidgets('whose paper is not found asks where it is', (tester) async {
+      receipts.isPaperFound = false;
+      await show(tester);
+      await photograph(tester, find.byType(PaperOutline));
+      expect(receipts.timesRead, 0);
+      await tester.tap(find.text('Lire ce ticket'));
+      await waitFor(tester, form);
+      expect(receipts.timesRead, 1);
+      // It is cut again from the same photo, in its place.
+      await tester.pumpAndSettle();
+      await tapAndSettle(tester, find.byTooltip('Recadrer le papier'));
+      await tester.tap(find.text('Lire ce ticket'));
+      await waitFor(tester, form);
+      expect(receipts.timesRead, 2);
+      expect(receipts.files, hasLength(1));
+    });
+
+    testWidgets('that is no picture is refused, and nothing is kept', (
+      tester,
+    ) async {
+      receipts.isPicture = false;
+      await show(tester);
+      await photograph(
+        tester,
+        find.text('Cette image n’a pas pu être ouverte.'),
+      );
+      expect(receipts.files, isEmpty);
+    });
+
+    testWidgets('is kept once when the phone gives its key at last', (
+      tester,
+    ) async {
+      receipts.isLocked = true;
+      final store = await show(tester);
+      await photograph(tester, find.text('Réessayer'));
+      expect(await drafts(tester, store), isEmpty);
+      receipts.isLocked = false;
+      await tester.tap(find.text('Réessayer'));
+      await waitFor(tester, form);
+      expect(await drafts(tester, store), hasLength(1));
+    });
+
+    testWidgets('photographed while the app was closed is opened', (
+      tester,
+    ) async {
+      receipts.before = somePhoto;
+      await show(tester);
+      final phone = ProviderScope.containerOf(
+        tester.element(find.byType(ExpenseManagerApp)),
+      );
+      await tester.runAsync(phone.read(photoWaitingProvider.notifier).find);
+      await tester.pump();
+      await waitFor(tester, form);
+      expect(says('18 €'), findsWidgets);
+      expect(phone.read(photoWaitingProvider), isNull);
+    });
+
+    testWidgets('waits until the lock is open', (tester) async {
+      receipts.before = somePhoto;
+      final lock = TestLock();
+      await showApp(
+        tester,
+        ledger: lock.on(ledger: fillLedger),
+        phone: _tall,
+        overrides: [...receipts.overrides, ...lock.overrides],
+      );
+      final phone = ProviderScope.containerOf(
+        tester.element(find.byType(ExpenseManagerApp)),
+      );
+      await tester.runAsync(phone.read(photoWaitingProvider.notifier).find);
+      await letLedgerWork(tester);
+      expect(receipts.timesRead, 0);
+      await tapPin(tester, 'Ouvrir');
+      await waitFor(tester, form);
+      expect(receipts.timesRead, 1);
+    });
+
+    testWidgets('needs no camera', (tester) async {
+      receipts.hasCamera = false;
+      await show(tester);
+      await add(tester);
+      await tapAndSettle(tester, find.byTooltip('Ajouter un ticket'));
+      await tapAndSettle(tester, find.text('Photographier le ticket'));
+      expect(
+        find.textContaining('L’appareil photo ne s’est pas ouvert.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Une photo déjà faite'));
+      await waitFor(tester, form);
+    });
+  });
+
+  group('two ways to pay', () {
+    testWidgets('are one purchase of two accounts, asked once', (tester) async {
+      receipts.lines = someReceiptOfTwo;
+      final store = await show(tester, ledger: fillMealCard);
+      await photograph(tester, form);
+      expect(find.byType(ReceiptWays), findsOneWidget);
+      await tapAndSettle(tester, chip('Courses'));
+      expect(says('Quel compte pour « TITRES RESTAURANT » ?'), findsOneWidget);
+      await tapAndSettle(tester, says('Quel compte ?').first);
+      await tapAndSettle(tester, find.text('Carte resto').last);
+      await tapAndSettle(tester, says('Quel compte ?').last);
+      await tapAndSettle(tester, find.text('Compte courant').last);
+      await saveIt(tester);
+      final ids = {
+        for (final one in await accounts(tester, store)) one.name: one.id,
+      };
+      Future<List<Payment>> paid() async => [
+        for (final one in await entries(tester, store))
+          if (one is Payment && one.payee == 'Chez Lea') one,
+      ];
+      final first = (await paid()).single;
+      expect(first.accountId, ids['Carte resto']);
+      expect(first.amount.minor, -1800);
+      expect(first.cover!.accountId, ids['Compte courant']);
+      expect(first.cover!.amount.minor, 1000);
+
+      // The next receipt knows both.
+      receipts.lines = [...someReceiptOfTwo]..[1] = '20/12/2026';
+      await photograph(tester, form);
+      expect(says('Quel compte ?'), findsNothing);
+      expect(find.text('Enregistrer'), findsOneWidget);
+    });
+
+    testWidgets('can be one account after all', (tester) async {
+      receipts.lines = someReceiptOfTwo;
+      final store = await show(tester);
+      await photograph(tester, form);
+      await tapAndSettle(tester, find.text('Tout sur un seul compte'));
+      expect(find.byType(ReceiptWays), findsNothing);
+      await tapAndSettle(tester, find.text('Répartir entre deux comptes'));
+      await tapAndSettle(tester, find.text('Tout sur un seul compte'));
+      await tapAndSettle(tester, chip('Courses'));
+      await saveIt(tester);
+      final paid = (await entries(
+        tester,
+        store,
+      )).whereType<Payment>().firstWhere((one) => one.payee == 'Chez Lea');
+      expect(paid.cover, isNull);
+      expect(paid.amount.minor, -1800);
+    });
+  });
+
+  group('the lines', () {
+    Future<void> tick(WidgetTester tester, String label) =>
+        tapAndSettle(tester, find.text(label));
+
+    Future<void> moveTo(WidgetTester tester, String category) async {
+      await tapAndSettle(tester, find.textContaining('Choisir la catégorie'));
+      await tapAndSettle(tester, find.text(category).last);
+    }
+
+    testWidgets('go to another category', (tester) async {
+      final store = await show(tester);
+      await photograph(tester, form);
+      await tapAndSettle(tester, chip('Courses'));
+      await tapAndSettle(tester, find.text('3 lignes lues'));
+      await tick(tester, 'VIN ROUGE');
+      expect(find.text('Catégorie des lignes cochées'), findsOneWidget);
+      await moveTo(tester, 'Restaurants');
+      await saveIt(tester);
+      final paid = (await entries(
+        tester,
+        store,
+      )).whereType<Payment>().firstWhere((one) => one.payee == 'Chez Lea');
+      expect([for (final one in paid.splits) one.amount.minor], [-300, -1500]);
+      final kept = await readLedger(
+        tester,
+        store.receipts.watchOf(paid.id!).first,
+      );
+      final lines = await readLedger(tester, store.receipts.linesOf(kept!.id));
+      expect(
+        [for (final one in lines) one.categoryId],
+        [null, paid.splits.last.categoryId, null],
+      );
+    });
+
+    testWidgets('are worth no more than the total', (tester) async {
+      await show(tester);
+      await photograph(tester, form);
+      await tapAndSettle(tester, chip('Courses'));
+      await tapAndSettle(tester, find.text('3 lignes lues'));
+      await tick(tester, 'PAIN');
+      await tick(tester, 'VIN ROUGE');
+      await moveTo(tester, 'Restaurants');
+      expect(
+        says('Ces lignes valent 20,00 €, plus que le total de 18,00 €.'),
+        findsOneWidget,
+      );
+      await tick(tester, 'REMISE');
+      await moveTo(tester, 'Restaurants');
+      expect(find.text('Enregistrer'), findsOneWidget);
+    });
+  });
+
+  group('a purchase that is there already', () {
+    testWidgets('takes the receipt, and is not counted twice', (tester) async {
+      final store = await show(tester, ledger: fillReceiptPaid);
+      final before = await entries(tester, store);
+      await photograph(tester, find.byType(AlreadyPaid));
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlreadyPaid),
+          matching: find.text('Chez Lea'),
+        ),
+      );
+      await letLedgerWork(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('Ticket joint à l’opération'), findsOneWidget);
+      expect(await entries(tester, store), hasLength(before.length));
+      expect(await drafts(tester, store), isEmpty);
+      // The list says it, and the entry shows it.
+      await tapAndSettle(tester, find.text('Opérations'));
+      expect(find.textContaining('avec ticket'), findsOneWidget);
+      await tapAndSettle(tester, find.textContaining('avec ticket'));
+      await tester.tap(find.text('Ticket'));
+      await waitFor(tester, find.text('Agrandir'));
+      expect(find.text('VIN ROUGE'), findsOneWidget);
+      // And lets it go.
+      await tapAndSettle(tester, find.byTooltip('Détacher ce ticket'));
+      await tester.tap(find.text('Détacher ce ticket').last);
+      await letLedgerWork(tester);
+      await tester.pumpAndSettle();
+      expect(await drafts(tester, store), hasLength(1));
+      expect(find.byType(KeptReceiptScreen), findsNothing);
+      expect(find.text('Ajouter un ticket'), findsOneWidget);
+    });
+
+    testWidgets('can be another one', (tester) async {
+      final store = await show(tester, ledger: fillReceiptPaid);
+      final before = await entries(tester, store);
+      await photograph(tester, find.byType(AlreadyPaid));
+      await tapAndSettle(tester, find.text('C’est une autre dépense'));
+      await tapAndSettle(tester, chip('Courses'));
+      await saveIt(tester);
+      expect(await entries(tester, store), hasLength(before.length + 1));
+    });
+
+    testWidgets('of one card becomes the whole purchase', (tester) async {
+      receipts.lines = someReceiptOfTwo;
+      final store = await show(
+        tester,
+        ledger: (store) => fillReceiptPaid(store, minor: 1000),
+      );
+      final before = await entries(tester, store);
+      await photograph(tester, find.byType(AlreadyPaid));
+      await tapAndSettle(
+        tester,
+        find.descendant(
+          of: find.byType(AlreadyPaid),
+          matching: find.text('Chez Lea'),
+        ),
+      );
+      expect(says('Il devient l’achat entier.'), findsOneWidget);
+      await tapAndSettle(tester, says('Quel compte ?').first);
+      await tapAndSettle(tester, find.text('Carte resto').last);
+      await saveIt(tester);
+      final after = await entries(tester, store);
+      expect(after, hasLength(before.length));
+      final paid = after.whereType<Payment>().firstWhere(
+        (one) => one.payee == 'Chez Lea',
+      );
+      expect(paid.amount.minor, -1800);
+      expect(paid.cover!.amount.minor, 800);
+      expect(
+        await readLedger(tester, store.receipts.watchOf(paid.id!).first),
+        isNotNull,
+      );
+    });
+
+    testWidgets('is asked about again once the total was typed', (
+      tester,
+    ) async {
+      receipts.lines = ['CHEZ LEA', '21/12/2026'];
+      final store = await show(tester, ledger: fillReceiptPaid);
+      final before = await entries(tester, store);
+      await photograph(tester, form);
+      await type(tester, '18');
+      await tapAndSettle(tester, chip('Courses'));
+      await saveIt(tester);
+      expect(find.text('Déjà dans vos opérations ?'.nbsp), findsOneWidget);
+      await tapAndSettle(tester, find.text('Annuler'));
+      expect(await entries(tester, store), hasLength(before.length));
+      await saveIt(tester);
+      await tester.tap(find.text('C’est une autre dépense'));
+      await letLedgerWork(tester);
+      await tester.pumpAndSettle();
+      expect(await entries(tester, store), hasLength(before.length + 1));
+    });
+
+    testWidgets('is given its receipt from its own page', (tester) async {
+      final store = await show(tester, ledger: fillReceiptPaid);
+      await tapAndSettle(tester, find.text('Opérations'));
+      await tapAndSettle(tester, find.text('Chez Lea').first);
+      receipts.lines = ['CHEZ LEA', '21/12/2026', 'TOTAL 17,50', 'CB 17,50'];
+      await findAndTap(tester, find.text('Ajouter un ticket'));
+      await tester.tap(find.text('Une photo déjà faite'));
+      await tester.pump();
+      await waitFor(tester, says('Ticket joint'));
+      expect(find.text('Voir la photo et les lignes'), findsOneWidget);
+      expect(says('Il dit 17,50 €, l’opération 18,00 €.'), findsOneWidget);
+      expect(await drafts(tester, store), isEmpty);
+    });
+
+    Future<void> openKept(
+      WidgetTester tester, {
+      bool isAway = false,
+      bool isLocked = false,
+    }) async {
+      await show(tester, ledger: receipts.fillKept);
+      if (isAway) receipts.files.single.deleteSync();
+      receipts.isLocked = isLocked;
+      await tapAndSettle(tester, find.text('Opérations'));
+      await tapAndSettle(tester, find.text('Chez Lea').first);
+      await tapAndSettle(tester, find.text('Voir la photo et les lignes'));
+      await letLedgerWork(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('VIN ROUGE'), findsOneWidget);
+    }
+
+    testWidgets('shows its photo and its lines', (tester) async {
+      await openKept(tester);
+      expect(find.byType(ReceiptStrip), findsOneWidget);
+    });
+
+    testWidgets('keeps its photo out of a backup, and says so', (tester) async {
+      final stay = says('Les photos des tickets ne sont pas dans le fichier');
+      Future<void> openBackups(Future<void> Function(Store) ledger) async {
+        await show(tester, ledger: ledger);
+        await tapAndSettle(tester, find.byIcon(Icons.account_circle_outlined));
+        await findAndTap(tester, find.text('Sauvegarde'));
+        await letLedgerWork(tester);
+        await tester.pumpAndSettle();
+      }
+
+      await openBackups(fillLedger);
+      expect(stay, findsNothing);
+      await tester.pumpWidget(const SizedBox());
+      await openBackups(receipts.fillKept);
+      expect(stay, findsOneWidget);
+      await findAndTap(tester, find.text('Exporter'));
+      await tester.pumpAndSettle();
+      expect(stay, findsOneWidget);
+    });
+
+    testWidgets('says that its photo is not on this phone', (tester) async {
+      await openKept(tester, isAway: true);
+      expect(find.byType(ReceiptStrip), findsNothing);
+      expect(find.text('La photo n’est pas sur ce téléphone.'), findsOneWidget);
+    });
+
+    testWidgets('never says it is gone when the key is late', (tester) async {
+      await openKept(tester, isLocked: true);
+      expect(find.byType(ReceiptStrip), findsNothing);
+      expect(says('n’a pas donné la clé'), findsOneWidget);
+    });
+  });
+}
+
+extension on String {
+  String get nbsp => replaceAll(' ?', '\u00a0?');
+}

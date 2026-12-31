@@ -5,6 +5,7 @@ import 'package:expense_manager/export/exports.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/lock/gate.dart';
 import 'package:expense_manager/ui/backup/passphrase_field.dart';
+import 'package:expense_manager/ui/backup/photos_stay.dart';
 import 'package:expense_manager/ui/entry/period_chips.dart';
 import 'package:expense_manager/ui/entry/pickers.dart';
 import 'package:expense_manager/ui/form.dart';
@@ -144,6 +145,7 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
                     crossAxisAlignment: .stretch,
                     children: [
                       Text(texts.exportNotSealed),
+                      const PhotosStay(),
                       // What was chosen stays as it is while the file is made.
                       IgnorePointer(
                         ignoring: _isWorking,

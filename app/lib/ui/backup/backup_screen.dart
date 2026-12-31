@@ -11,6 +11,7 @@ import 'package:expense_manager/ui/backup/drive_screen.dart';
 import 'package:expense_manager/ui/backup/drive_words.dart';
 import 'package:expense_manager/ui/backup/export_screen.dart';
 import 'package:expense_manager/ui/backup/passphrase_field.dart';
+import 'package:expense_manager/ui/backup/photos_stay.dart';
 import 'package:expense_manager/ui/form.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/health_screen.dart';
@@ -69,6 +70,7 @@ class BackupScreen extends ConsumerWidget {
               Trouble(texts.backupUnfinished(context.instant(at))),
             const SizedBox(height: 16),
             Text(texts.backupWhat),
+            const PhotosStay(),
             if (isBlocked) ...[
               Trouble(texts.backupBlocked),
               Align(

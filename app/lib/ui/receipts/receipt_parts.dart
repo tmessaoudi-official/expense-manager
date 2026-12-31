@@ -1,0 +1,388 @@
+import 'package:engines/engines.dart';
+import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/receipts/receipt_desk.dart';
+import 'package:expense_manager/receipts/receipt_form.dart';
+import 'package:expense_manager/receipts/receipt_review.dart';
+import 'package:expense_manager/ui/entry/pickers.dart';
+import 'package:expense_manager/ui/form.dart';
+import 'package:expense_manager/ui/formats.dart';
+import 'package:expense_manager/ui/ledger_tile.dart';
+import 'package:expense_manager/ui/look.dart';
+import 'package:expense_manager/ui/receipts/receipt_photo.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:store/store.dart';
+
+/// At the top of the form of a receipt: its photo, and what is to be known of
+/// how it was read (`SCR-005`).
+class ReceiptTop extends StatelessWidget {
+  const new(
+    this.review, {
+    required this.isTotalTyped,
+    required this.isUnderAmount,
+    super.key,
+  });
+
+  final ReceiptReview review;
+
+  /// The user gave another total: nothing is left to say of the one read.
+  final bool isTotalTyped;
+
+  /// What it says is about the amount, and stays beside it.
+  final bool isUnderAmount;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = context.texts;
+    final ReceiptAtHand(:photo, :draft, :pays) = review.hand;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (photo != null && !isUnderAmount) ReceiptStrip(photo),
+        const SizedBox(height: 8),
+        if (photo == null) ReceiptNote(texts.receiptNoPhoto),
+        if (draft == null)
+          ReceiptNote(texts.receiptUnread, isToLookAt: true)
+        else if (draft.total == null) ...[
+          if (!isTotalTyped)
+            ReceiptNote(texts.receiptNoTotal, isToLookAt: true),
+        ] else if (!isTotalTyped &&
+            (draft.proof != TotalProof.proven || draft.isAmbiguous))
+          ReceiptNote(texts.receiptCheckTotal, isToLookAt: true),
+        if (pays != null)
+          ReceiptNote(texts.receiptCompletes(context.money(pays.amount.abs()))),
+        if (photo != null && isUnderAmount) ...[
+          const SizedBox(height: 8),
+          ReceiptStrip(photo),
+        ],
+      ],
+    );
+  }
+}
+
+/// One sentence about a receipt.
+class ReceiptNote extends StatelessWidget {
+  const new(this.words, {this.isToLookAt = false, super.key});
+
+  final String words;
+  final bool isToLookAt;
+
+  @override
+  Widget build(BuildContext context) {
+    final colours = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Semantics(
+        container: true,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              isToLookAt ? Icons.visibility_outlined : Icons.info_outline,
+              size: 20,
+              color: isToLookAt ? colours.primary : colours.onSurfaceVariant,
+            ),
+            const SizedBox(width: 8),
+            Expanded(child: WholeWords(words)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Which account each of two printed ways to pay is (`CAP-007` acceptance 11).
+class ReceiptWays extends StatelessWidget {
+  const new({
+    required this.ways,
+    required this.accounts,
+    required this.isFixed,
+    required this.onChanged,
+    required this.onOne,
+    super.key,
+  });
+
+  final (PaidWay, PaidWay) ways;
+  final Iterable<Account> accounts;
+
+  /// The first one is that of an entry that is there already.
+  final bool isFixed;
+  final void Function(String label, String accountId) onChanged;
+
+  /// One account paid it all.
+  final VoidCallback onOne;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = context.texts;
+    final (first, second) = ways;
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: 8),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ReceiptNote(texts.receiptTwoWays),
+            _way(context, first, second, isFixed: isFixed),
+            _way(context, second, first),
+            Text(
+              texts.receiptWaysKept,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            if (!isFixed)
+              TextButton(onPressed: onOne, child: Text(texts.receiptOneWay)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _way(
+    BuildContext context,
+    PaidWay one,
+    PaidWay other, {
+    bool isFixed = false,
+  }) {
+    final texts = context.texts;
+    final (:way, :account) = one;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          WholeWords(
+            texts.receiptWay(
+              way.label,
+              context.money(way.amount, isTyped: true),
+            ),
+          ),
+          Chips(
+            children: [
+              ActionChip(
+                avatar: Icon(
+                  account == null
+                      ? Icons.account_balance_outlined
+                      : accountIcon(account.type).icon,
+                  size: 18,
+                ),
+                label: ChipText(account?.title ?? texts.receiptWhichAccount),
+                onPressed: isFixed
+                    ? null
+                    : () async {
+                        final id = await pickAccount(
+                          context,
+                          accounts: [
+                            for (final it in accounts)
+                              if (it.currency.code ==
+                                      way.amount.currency.code &&
+                                  it.id != other.account?.id &&
+                                  (other.account == null ||
+                                      it.covers(other.account!) ||
+                                      other.account!.covers(it)))
+                                it,
+                          ],
+                          selected: account?.id,
+                        );
+                        if (id != null) onChanged(way.label, id);
+                      },
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The lines that were read, to send some to another category (`CAP-011`).
+class ReceiptLines extends ConsumerStatefulWidget {
+  const new({
+    required this.review,
+    required this.total,
+    required this.onChanged,
+    super.key,
+  });
+
+  final ReceiptReview review;
+  final Money total;
+  final ValueChanged<ReceiptReview> onChanged;
+
+  @override
+  ConsumerState<ReceiptLines> createState() => _ReceiptLinesState();
+}
+
+class _ReceiptLinesState extends ConsumerState<ReceiptLines> {
+  bool _isOpen = false;
+
+  /// Why the last lines were not moved.
+  String? _refusal;
+
+  ReceiptReview get _review => widget.review;
+
+  void _tick(int order, {required bool isOn}) {
+    setState(() => _refusal = null);
+    final ReceiptReview(:ticked, :moved) = _review;
+    widget.onChanged(
+      _review.copyWith(
+        ticked: isOn ? {...ticked, order} : ({...ticked}..remove(order)),
+        moved: isOn ? null : ({...moved}..remove(order)),
+      ),
+    );
+  }
+
+  Future<void> _move() async {
+    final texts = context.texts;
+    final id = await pickCategory(context, kinds: const [CategoryKind.expense]);
+    if (id == null || !mounted) return;
+    final ReceiptReview(:ticked, :moved, :items) = _review;
+    final all = {...moved, for (final order in ticked) order: id};
+    final sums = movedSums(items, all, currency: widget.total.currency);
+    final sum = sums.values.reduce((a, b) => a + b);
+    final refusal = sums[id]!.minor <= 0
+        ? texts.receiptOnlyDiscount
+        : sum > widget.total
+        ? texts.receiptTooMuch(
+            context.money(sum, isTyped: true),
+            context.money(widget.total, isTyped: true),
+          )
+        : null;
+    setState(() => _refusal = refusal);
+    if (refusal != null) return;
+    widget.onChanged(_review.copyWith(ticked: const {}, moved: all));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = context.texts;
+    final ReceiptReview(:items, :ticked, :hand) = _review;
+    final unread = hand.draft!.unread;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Semantics(
+          expanded: _isOpen,
+          child: ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.format_list_bulleted),
+            title: Text(texts.receiptLines(items.length)),
+            subtitle: Text(
+              [
+                if (unread > 0) texts.receiptLinesUnread(unread),
+                texts.receiptLinesHint,
+              ].join(' '),
+            ),
+            trailing: Icon(_isOpen ? Icons.expand_less : Icons.expand_more),
+            onTap: () => setState(() => _isOpen = !_isOpen),
+          ),
+        ),
+        if (_isOpen) ...[
+          for (final (order, item) in items.indexed)
+            _line(context, order, item),
+          if (_refusal case final refusal?)
+            Semantics(
+              liveRegion: true,
+              child: WholeWords(
+                refusal,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
+        ],
+        if (ticked.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: FilledButton.tonalIcon(
+              icon: const Icon(Icons.call_split),
+              label: Text(texts.receiptMove(ticked.length)),
+              onPressed: _move,
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _line(BuildContext context, int order, ReceiptItem item) {
+    final ReceiptReview(:ticked, :moved) = _review;
+    final category = (ref.watch(categoriesProvider).value ?? const <Category>[])
+        .where((one) => one.id == moved[order])
+        .firstOrNull;
+    return CheckboxListTile(
+      contentPadding: EdgeInsets.zero,
+      controlAffinity: ListTileControlAffinity.leading,
+      value: ticked.contains(order) || moved.containsKey(order),
+      onChanged: (isOn) => _tick(order, isOn: isOn!),
+      title: WholeWords(item.label),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // The user holds the paper.
+          MoneyText(
+            item.amount,
+            isTyped: true,
+            withSign: item.amount.isNegative,
+          ),
+          if (category != null) Text(category.nameIn(context.language)),
+        ],
+      ),
+      secondary: category == null
+          ? null
+          : LookBadge(
+              icon: LookIcon.of(category.icon),
+              colour: LookColour.of(category.colour),
+            ),
+    );
+  }
+}
+
+/// What is printed for information, and whether the photo stays.
+class ReceiptFoot extends StatelessWidget {
+  const new({
+    required this.review,
+    required this.keepsPhoto,
+    required this.onKept,
+    super.key,
+  });
+
+  final ReceiptReview review;
+  final bool keepsPhoto;
+  final ValueChanged<bool> onKept;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = context.texts;
+    final theme = Theme.of(context);
+    final ReceiptAtHand(:photo, :draft) = review.hand;
+    final taxes = draft?.vat ?? const [];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (taxes.isNotEmpty || draft?.stampDuty != null)
+          WholeWords(
+            [
+              if (taxes.isNotEmpty)
+                texts.receiptTax(
+                  context.money(
+                    [for (final tax in taxes) tax.amount]
+                        .reduce((a, b) => a + b),
+                    isTyped: true,
+                  ),
+                ),
+              if (draft?.stampDuty case final duty?)
+                texts.receiptDuty(context.money(duty, isTyped: true)),
+            ].join(' '),
+            style: theme.textTheme.bodySmall,
+          ),
+        if (photo != null)
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(texts.receiptKeep),
+            subtitle: Text(
+              keepsPhoto ? texts.receiptKept : texts.receiptNotKept,
+            ),
+            value: keepsPhoto,
+            onChanged: onKept,
+          ),
+      ],
+    );
+  }
+}

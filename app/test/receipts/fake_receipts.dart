@@ -1,0 +1,193 @@
+import 'dart:io';
+import 'dart:math';
+import 'dart:typed_data';
+
+import 'package:engines/engines.dart' show Currency, Payment, readReceipt;
+import 'package:expense_manager/platform/receipt_pictures.dart';
+import 'package:expense_manager/receipts/paper.dart';
+import 'package:expense_manager/receipts/receipt_image.dart';
+import 'package:expense_manager/receipts/receipt_photos.dart';
+import 'package:expense_manager/receipts/receipt_reader.dart';
+import 'package:expense_manager/start/start.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:image/image.dart' as image;
+import 'package:store/store.dart';
+
+import '../ledger_fixture.dart';
+import '../phone.dart';
+
+/// The receipt of the examples: the shop is not known, the total is.
+const someReceipt = [
+  'CHEZ LEA', '21/12/2026', 'PAIN 5,00', 'VIN ROUGE 15,00', 'REMISE -2,00', //
+  'TOTAL 18,00', 'CB 18,00',
+];
+
+/// The same purchase, paid in two ways.
+const someReceiptOfTwo = [
+  'CHEZ LEA', '21/12/2026', 'PAIN 5,00', 'VIN ROUGE 15,00', 'REMISE -2,00', //
+  'TOTAL 18,00', 'TITRES RESTAURANT 8,00', 'CB 10,00',
+];
+
+/// A photo of [lines] on a table, for whoever looks at the screens.
+image.Image drawnReceipt(List<String> lines) {
+  final photo = image.Image(width: 300, height: 400, numChannels: 4)
+    ..clear(image.ColorRgba8(120, 84, 60, 255));
+  image.fillRect(
+    photo,
+    x1: 30,
+    y1: 40,
+    x2: 270,
+    y2: 360,
+    color: image.ColorRgba8(246, 244, 238, 255),
+  );
+  for (final (at, line) in lines.indexed) {
+    image.drawString(
+      photo,
+      line,
+      font: image.arial14,
+      x: 48,
+      y: 64 + at * 30,
+      color: image.ColorRgba8(40, 40, 40, 255),
+    );
+  }
+  return photo;
+}
+
+final image.Image _drawn = drawnReceipt(someReceipt);
+
+/// What the camera gives: [FakeReceipts] plays what is made of it.
+final Uint8List somePhoto = image.encodeJpg(_drawn);
+
+/// The camera, the pictures of the phone, and the reader, as a test wants them.
+final class FakeReceipts
+    implements ReceiptPictures, ReceiptImages, ReceiptReader {
+  new(this.folder, {this.lines, this.photo});
+
+  final Directory folder;
+
+  /// What the reader finds. Null when the phone has none.
+  List<String>? lines;
+
+  /// Null when the user comes back without one.
+  Uint8List? photo;
+
+  /// The one that was taken before the app was closed.
+  Uint8List? before;
+
+  bool hasCamera = true;
+  bool isPicture = true;
+  bool isPaperFound = true;
+  final _Vault _vault = _Vault();
+
+  bool get isLocked => _vault.isLocked;
+  set isLocked(bool isLocked) => _vault.isLocked = isLocked;
+
+  int timesRead = 0;
+
+  /// Where the paper was when it was cut.
+  final List<Corners> cuts = [];
+
+  List<Override> get overrides => [
+    receiptPicturesProvider.overrideWithValue(this),
+    receiptImagesProvider.overrideWithValue(this),
+    receiptReaderProvider.overrideWithValue(this),
+    ledgerFolderProvider.overrideWithValue(Future.syncValue(folder)),
+    keyVaultProvider.overrideWithValue(_vault),
+  ];
+
+  /// A ledger that holds the purchase of [someReceipt], and its receipt.
+  Future<void> fillKept(Store store) async {
+    await fillReceiptPaid(store);
+    final paid = (await store.entries.watchLatest(limit: 99).first)
+        .whereType<Payment>()
+        .firstWhere((one) => one.payee == 'Chez Lea');
+    final id = await _photosOf(store).begin(somePhoto);
+    await store.receipts.keepRead(
+      id,
+      lines: someReceipt,
+      draft: readReceipt(
+        someReceipt,
+        accountCurrency: Currency.of('EUR'),
+        country: 'FR',
+        payees: await store.payees.finder(),
+        today: testDay,
+      ),
+      source: .tesseract,
+      languages: 'fra',
+      change: testChange(),
+    );
+    await store.receipts.attach(id, paid.id!, testChange(), keepsPhoto: true);
+  }
+
+  ReceiptPhotos _photosOf(Store store) => ReceiptPhotos(
+    folder: Directory('${folder.path}/photos'),
+    vault: _vault,
+    receipts: store.receipts,
+    change: testChange,
+  );
+
+  /// The files of the photos that are kept.
+  List<File> get files {
+    final photos = Directory('${folder.path}/photos');
+    return photos.existsSync()
+        ? photos.listSync().whereType<File>().toList()
+        : const [];
+  }
+
+  @override
+  Future<Uint8List?> take() async => hasCamera ? photo : throw const NoCamera();
+
+  @override
+  Future<Uint8List?> pick() async => photo;
+
+  @override
+  Future<Uint8List?> lost() async => before;
+
+  @override
+  Future<OpenedPhoto?> open(Uint8List photo) async => isPicture
+      ? (
+          pixels: Pixels(300, 400, _drawn.getBytes()),
+          paper: isPaperFound
+              ? (
+                  topLeft: const Point(0.1, 0.1),
+                  topRight: const Point(0.9, 0.1),
+                  bottomRight: const Point(0.9, 0.9),
+                  bottomLeft: const Point(0.1, 0.9),
+                )
+              : wholePhoto,
+        )
+      : null;
+
+  static final GreyPaper _grey = (grey: Uint8List(4), width: 2, height: 2);
+
+  @override
+  Future<CutPaper> cut(Pixels photo, Corners paper) async {
+    cuts.add(paper);
+    return (kept: somePhoto, forReader: _grey);
+  }
+
+  @override
+  Future<GreyPaper?> again(Uint8List kept) async => _grey;
+
+  @override
+  Future<List<String>?> read(
+    Uint8List grey, {
+    required int width,
+    required int height,
+  }) async {
+    timesRead++;
+    return lines;
+  }
+}
+
+final class _Vault implements KeyVault {
+  bool isLocked = false;
+
+  @override
+  Future<KeyReading> read() async => isLocked
+      ? const KeyUnreadable()
+      : KeyFound(Uint8List.fromList(List.generate(keyLength, (at) => at)));
+
+  @override
+  Future<void> write(Uint8List key) async {}
+}

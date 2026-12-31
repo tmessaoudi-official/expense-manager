@@ -1,0 +1,254 @@
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:engines/engines.dart';
+import 'package:expense_manager/receipts/paper.dart';
+import 'package:expense_manager/receipts/receipt_desk.dart';
+import 'package:expense_manager/receipts/receipt_image.dart';
+import 'package:expense_manager/receipts/receipt_photos.dart';
+import 'package:expense_manager/ui/entry/entry_screen.dart';
+import 'package:expense_manager/ui/formats.dart';
+import 'package:expense_manager/ui/ledger_tile.dart';
+import 'package:expense_manager/ui/message.dart';
+import 'package:expense_manager/ui/receipts/add_receipt.dart';
+import 'package:expense_manager/ui/receipts/already_paid.dart';
+import 'package:expense_manager/ui/receipts/paper_outline.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// The entry a receipt is given to, and who says that it was.
+typedef ReceiptOf = ({Payment entry, void Function(String sentence) told});
+
+/// Finds the paper in the photo of a receipt and has it read, then opens the
+/// form with what was read (`SCR-005`). The user is asked where the paper is
+/// only when it does not stand out, or when they come back to say it.
+class ReceiptScreen extends ConsumerStatefulWidget {
+  const new(Uint8List this.photo, {this.instead, this.of, super.key})
+    : id = null,
+      opened = null;
+
+  /// Opens the draft [id] again.
+  const new again(String this.id, {this.of, super.key})
+    : photo = null,
+      opened = null,
+      instead = null;
+
+  /// To show where the paper of the photo [opened] is, in the place of the
+  /// draft [instead].
+  const new cut(
+    OpenedPhoto this.opened, {
+    required this.instead,
+    this.of,
+    super.key,
+  }) : photo = null,
+       id = null;
+
+  final Uint8List? photo;
+  final String? id;
+  final OpenedPhoto? opened;
+  final String? instead;
+
+  /// The entry it is the receipt of, when the user said so.
+  final ReceiptOf? of;
+
+  @override
+  ConsumerState<ReceiptScreen> createState() => _ReceiptScreenState();
+}
+
+enum _Trouble { notOpened, locked, failed }
+
+class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
+  late OpenedPhoto? _opened = widget.opened;
+  late Corners? _paper = widget.opened?.paper;
+
+  /// While the user says where the paper is.
+  late bool _isAsking = widget.opened != null;
+  _Trouble? _trouble;
+
+  /// What was read. A second try after it does not read again.
+  ReceiptAtHand? _hand;
+
+  /// While the user says which of these it is.
+  List<PaidAlready> _already = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    if (!_isAsking) unawaited(_work());
+  }
+
+  /// From where it stopped: a second try takes no other photo.
+  Future<void> _work() async {
+    setState(() => _trouble = null);
+    try {
+      final desk = ref.read(receiptDeskProvider);
+      final ReceiptAtHand? hand;
+      if (_hand case final read?) {
+        hand = read;
+      } else if (widget.id case final id?) {
+        hand = await desk.open(id);
+      } else {
+        final images = ref.read(receiptImagesProvider);
+        if (_opened == null) {
+          final opened = await images.open(widget.photo!);
+          if (!mounted) return;
+          if (opened == null) {
+            return setState(() => _trouble = _Trouble.notOpened);
+          }
+          final isFound = opened.paper != wholePhoto;
+          setState(() {
+            _opened = opened;
+            _paper = opened.paper;
+            _isAsking = !isFound;
+          });
+          if (!isFound) return;
+        }
+        final opened = _opened!;
+        final paper = await images.cut(opened.pixels, _paper!);
+        // Closed meanwhile: nothing was kept yet.
+        if (!mounted) return;
+        hand = await desk.read(
+          paper,
+          opened: (pixels: opened.pixels, paper: _paper!),
+          instead: widget.instead,
+        );
+      }
+      if (!mounted) return;
+      if (hand == null) return Navigator.of(context).pop();
+      _hand = hand;
+      if (widget.of case final of?) {
+        return await _attach(hand, of.entry, told: of.told);
+      }
+      if (hand.draft case ReceiptDraft(:final day?, :final total?)) {
+        final already = await desk.alreadyPaid(
+          hand,
+          day: day,
+          total: total.abs(),
+        );
+        if (!mounted) return;
+        if (already.isNotEmpty) {
+          return setState(() => _already = already);
+        }
+      }
+      await _review(hand);
+    } on PhotosLocked {
+      if (mounted) setState(() => _trouble = _Trouble.locked);
+      // The photo is still here: what went wrong is told, and can be tried
+      // again.
+      // ignore: avoid_catches_without_on_clauses
+    } catch (_) {
+      if (mounted) setState(() => _trouble = _Trouble.failed);
+    }
+  }
+
+  Future<void> _review(ReceiptAtHand hand) =>
+      replaceForm(context, EntryScreen(form: hand.form, receipt: hand));
+
+  /// The receipt goes with [entry], and nothing else changes.
+  Future<void> _attach(
+    ReceiptAtHand hand,
+    Payment entry, {
+    void Function(String)? told,
+  }) async {
+    await ref.read(receiptDeskProvider).attach(hand, entry);
+    if (!mounted) return;
+    final (texts, total) = (context.texts, hand.draft?.total?.abs());
+    final paid = (entry.foreign?.original ?? entry.amount).abs();
+    final said = total == null || total == paid
+        ? texts.receiptAttached
+        : texts.receiptAttachedOther(
+            context.money(total, isTyped: true),
+            context.money(paid),
+          );
+    final outside = Navigator.of(context).context;
+    Navigator.of(context).pop();
+    if (told != null) return told(said);
+    if (outside.mounted) tell(outside, said);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = context.texts;
+    final (opened, paper) = (_opened, _paper);
+    return Scaffold(
+      appBar: AppBar(
+        leading: const CloseButton(),
+        title: PageTitle(
+          _already.isNotEmpty
+              ? texts.receiptAlready
+              : _isAsking
+              ? texts.receiptOutline
+              : texts.receiptTitle,
+        ),
+      ),
+      body: SafeArea(
+        child: switch (_trouble) {
+          final trouble? => Message(
+            sentence: switch (trouble) {
+              _Trouble.notOpened => texts.receiptNotOpened,
+              _Trouble.locked => texts.receiptLocked,
+              _Trouble.failed => texts.receiptFailed,
+            },
+            actions: [
+              if (trouble != _Trouble.notOpened)
+                FilledButton(
+                  onPressed: () => unawaited(_work()),
+                  child: Text(texts.receiptAgain),
+                ),
+              if (widget.id == null)
+                OutlinedButton(
+                  onPressed: () => addReceipt(
+                    context,
+                    isInstead: true,
+                    instead: widget.instead,
+                    of: widget.of,
+                  ),
+                  child: Text(texts.receiptRetake),
+                ),
+            ],
+          ),
+          null when _already.isNotEmpty => AlreadyPaid(
+            hand: _hand!,
+            already: _already,
+            onOther: () => unawaited(_review(_hand!)),
+            onEntry: (it) => unawaited(switch (it.part) {
+              null => tryToSave(context, () => _attach(_hand!, it.entry)),
+              final part => _review(_hand!.paidBy(it.entry, part)),
+            }),
+          ),
+          null when _isAsking => PaperOutline(
+            photo: opened!.pixels,
+            paper: paper!,
+            onChanged: (paper) => setState(() => _paper = paper),
+            onRetake: () => addReceipt(
+              context,
+              isInstead: true,
+              instead: widget.instead,
+              of: widget.of,
+            ),
+            onDone: () {
+              setState(() => _isAsking = false);
+              unawaited(_work());
+            },
+          ),
+          null => Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const LinearProgressIndicator(),
+                  const SizedBox(height: 16),
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(texts.receiptReading),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        },
+      ),
+    );
+  }
+}

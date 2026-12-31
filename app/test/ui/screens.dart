@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:engines/engines.dart';
 import 'package:expense_manager/backup/backups.dart';
@@ -20,6 +21,10 @@ import 'package:expense_manager/ui/foresight/safe_figure.dart';
 import 'package:expense_manager/ui/insights/insights_card.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/lock/pin_pad.dart';
+import 'package:expense_manager/ui/receipts/already_paid.dart';
+import 'package:expense_manager/ui/receipts/paper_outline.dart';
+import 'package:expense_manager/ui/receipts/receipt_parts.dart';
+import 'package:expense_manager/ui/receipts/receipt_photo.dart';
 import 'package:expense_manager/ui/series/series_screen.dart';
 import 'package:expense_manager/ui/series/upcoming_view.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -34,6 +39,7 @@ import '../backup/fake_files.dart';
 import '../ledger_fixture.dart';
 import '../lock/fake_lock.dart';
 import '../phone.dart';
+import '../receipts/fake_receipts.dart';
 import '../reminders/bills.dart';
 import '../reminders/fake_reminders.dart';
 
@@ -94,6 +100,10 @@ Future<void> Function(WidgetTester) _path(List<Object> steps) =>
             (widget) => widget is Text && _holds(widget, names),
           ),
           (reached: final Type type) => find.byType(type),
+          (inAppBar: final IconData icon) => find.descendant(
+            of: find.byType(AppBar),
+            matching: find.byIcon(icon),
+          ),
           (top: final Type type) => find.byType(type),
           (topOf: final List<String> names) => find.ancestor(
             of: find.byWidgetPredicate(
@@ -1231,7 +1241,73 @@ final List<ScreenUnderTest> _ledgerScreens = [
   ]),
 ];
 
+/// From a photo to a page of the receipts, in the form of a new entry.
+ScreenUnderTest _photographed(
+  String name,
+  Finder page, {
+  List<String>? lines = someReceipt,
+  bool isPaperFound = true,
+  Future<void> Function(Store) ledger = fillLedger,
+  List<Object> then = const [],
+}) => (
+  name: 'receipt: $name',
+  view: StartView.ready,
+  ledger: ledger,
+  open: (tester) async {
+    _receipts
+      ..lines = lines
+      ..isPaperFound = isPaperFound;
+    await _path([Icons.add, (inAppBar: Icons.photo_camera_outlined)])(tester);
+    await tester.tap(find.byIcon(Icons.image_outlined));
+    await tester.pump();
+    await waitFor(tester, page, isOnce: false);
+    await tester.pumpAndSettle();
+    await _path(then)(tester);
+  },
+);
+
+const ({List<String> named}) _lines = (
+  named: ['3 lignes lues', '3 lines read'],
+);
+
+final List<ScreenUnderTest> _receiptScreens = [
+  _filled('receipt: where from', [
+    Icons.add,
+    (inAppBar: Icons.photo_camera_outlined),
+  ]),
+  _photographed(
+    'where the paper is',
+    find.byType(PaperOutline),
+    isPaperFound: false,
+  ),
+  _photographed('read', find.byType(ReceiptTop), then: [_lines]),
+  _photographed(
+    'read, some lines ticked',
+    find.byType(ReceiptTop),
+    then: [_lines, 'VIN ROUGE'],
+  ),
+  _photographed(
+    'two ways to pay',
+    find.byType(ReceiptTop),
+    lines: someReceiptOfTwo,
+    ledger: fillMealCard,
+  ),
+  _photographed('not read', find.byType(ReceiptTop), lines: null),
+  _photographed(
+    'there already',
+    find.byType(AlreadyPaid),
+    ledger: fillReceiptPaid,
+  ),
+  _photographed('its photo', find.byType(ReceiptTop), then: [ReceiptStrip]),
+  _filled('receipt: of an entry', [
+    _transactions,
+    'Chez Lea',
+    (named: ['Ticket', 'Receipt']),
+  ], ledger: (store) => _receipts.fillKept(store)),
+];
+
 final List<ScreenUnderTest> screens = [
+  ..._receiptScreens,
   ..._lockScreens,
   ..._ledgerScreens,
   ..._currencyScreens,
@@ -1389,6 +1465,13 @@ Future<void> showScreen(
   _secrets = FakeSecrets();
   _lock = TestLock();
   _reminders = FakeReminders();
+  _receipts = FakeReceipts(
+    Directory.systemTemp.createTempSync('screens'),
+    lines: someReceipt,
+    photo: somePhoto,
+  );
+  final folder = _receipts.folder;
+  addTearDown(() => folder.deleteSync(recursive: true));
   await showApp(
     tester,
     reminders: _reminders,
@@ -1396,6 +1479,7 @@ Future<void> showScreen(
     network: _google,
     overrides: [
       ..._lock.overrides,
+      ..._receipts.overrides,
       ...withFiles(_files),
       ...withDrive(_google, access: _access, secrets: _secrets),
     ],
@@ -1411,6 +1495,7 @@ Future<void> showScreen(
 }
 
 final _files = FakeFiles();
+late FakeReceipts _receipts;
 var _google = FakeDrive();
 var _access = FakeAccess();
 var _secrets = FakeSecrets();

@@ -634,13 +634,15 @@ final class EntryForm {
 
   /// The entry to save. Only without a [gap]. What the form does not show, such
   /// as the text of the bank, is kept as it was. [shares] are those of the
-  /// form, when its account does not pay all of it.
+  /// form, when its account does not pay all of it. A new payment comes from
+  /// [source].
   Entry toEntry(
     Map<String, Account> accounts, {
     required DateTime now,
     required Day today,
     List<FxRate> rates = const [],
     Shares? shares,
+    EntrySource source = EntrySource.manual,
   }) {
     final account = shares?.payer ?? accounts[accountId]!;
     final currency = currencyOn(account);
@@ -728,7 +730,7 @@ final class EntryForm {
           // The hour of another day says nothing.
           : (day == before.day ? before.occurredAt : null),
       status: before?.status ?? EntryStatus.pending,
-      source: before?.source ?? EntrySource.manual,
+      source: before?.source ?? source,
       expiresOn: lastDayOn(account, among: accounts, today: today),
     );
   }

@@ -59,6 +59,10 @@ void main() {
         // The words that the reader of receipts knows: a copy of what the app
         // ships, the same for everyone.
         '$android/ReceiptReader.kt: codeCacheDir',
+        // The photo of a receipt: deleted once it is read, and with the
+        // temporary files when it was not.
+        'app/lib/platform/receipt_pictures.dart: '
+            'package:image_picker/image_picker',
         // What the dialogs of the phone left.
         '$dialogs: getTemporaryDirectory',
         '$dialogs: package:android_file_picker/android_file_picker',
@@ -93,6 +97,7 @@ void main() {
         'flutter_riverpod',
         'go_router',
         'http',
+        'image',
         'intl',
         'material_ui',
         'sqlite3',
@@ -104,6 +109,9 @@ void main() {
         'path_provider', //
         // The words of the reminders that wait: erasing drops them all.
         'flutter_local_notifications', //
+        // A photo that was not read, in the temporary files, and its path: the
+        // next start reads it and forgets both.
+        'image_picker', //
         // They ask the phone, and keep nothing.
         'local_auth', 'local_auth_android', 'local_auth_darwin', //
         // When the next backup is due, and nothing of the user.

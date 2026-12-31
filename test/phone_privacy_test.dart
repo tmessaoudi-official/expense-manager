@@ -49,4 +49,11 @@ void main() {
     expect(scene, contains('sceneDidBecomeActive'));
     expect(code('app/ios/Runner/Info.plist'), contains('NSFaceIDUsageDesc'));
   });
+
+  test('iPhone: says why it asks for the camera and the photos', () {
+    // Without these words, it closes the app that asks.
+    final asks = code('app/ios/Runner/Info.plist');
+    expect(asks, contains('NSCameraUsageDescription'));
+    expect(asks, contains('NSPhotoLibraryUsageDescription'));
+  });
 }
