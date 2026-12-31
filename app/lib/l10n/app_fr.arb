@@ -8486,5 +8486,15 @@
   "hijri12": "dhou al-hijja",
   "@hijri12": {
     "description": "A month."
+  },
+  "costWithFeesMore": "Avec les frais, coût\u00a0: {amount}",
+  "@costWithFeesMore": {
+    "description": "What a conversion cost once its fees are counted, though it gave more than the reference rate before them.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "1,50 €"
+      }
+    }
   }
 }

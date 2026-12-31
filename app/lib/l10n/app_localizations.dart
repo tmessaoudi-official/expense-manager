@@ -8866,6 +8866,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'dhou al-hijja'**
   String get hijri12;
+
+  /// What a conversion cost once its fees are counted, though it gave more than the reference rate before them.
+  ///
+  /// In fr, this message translates to:
+  /// **'Avec les frais, coût : {amount}'**
+  String costWithFeesMore(String amount);
 }
 
 class _AppLocalizationsDelegate

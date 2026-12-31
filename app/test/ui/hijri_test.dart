@@ -1,5 +1,6 @@
 import 'package:engines/engines.dart';
 import 'package:expense_manager/ui/hijri_screen.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:store/store.dart';
@@ -92,6 +93,12 @@ void main() {
       await pick(tester, 'Ramadan 1448', 'Dimanche 7 février 2027');
       await findAndTap(tester, find.text('Chawwal 1448'));
       expect(says('Impossible'), findsWidgets);
+      // The reason can be read, though the day cannot be taken.
+      final why = says('Impossible').first;
+      expect(
+        tester.renderObject<RenderParagraph>(why).text.style?.color,
+        Theme.of(tester.element(why)).colorScheme.onSurfaceVariant,
+      );
       await tapAndSettle(tester, says('Impossible').first);
       expect(find.byType(BottomSheet), findsOneWidget);
       expect(await kept(tester, store), '1448-09:-1');

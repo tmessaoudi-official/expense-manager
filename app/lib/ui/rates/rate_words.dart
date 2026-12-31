@@ -100,6 +100,9 @@ extension RateWords on BuildContext {
               texts.costWithFeesNone
             else if (total.isNegative)
               texts.costWithFeesBetter(withFees(-total))
+            else if (amount.isNegative)
+              // The line above says a gain: this one says which way it went.
+              texts.costWithFeesMore(withFees(total))
             else
               texts.costWithFees(withFees(total)),
           texts.referenceRate(

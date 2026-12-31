@@ -5768,4 +5768,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hijri12 => 'Dhu al-Hijjah';
+
+  @override
+  String costWithFeesMore(String amount) {
+    return 'With the fees, cost: $amount';
+  }
 }

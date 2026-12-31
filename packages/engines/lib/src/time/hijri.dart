@@ -12,7 +12,9 @@ final class HijriMonth implements Comparable<HijriMonth> {
   /// How many months came before it, since the first of year 1.
   int get _index => (year - 1) * 12 + month - 1;
 
-  HijriMonth get before => HijriMonth._at(_index - 1);
+  HijriMonth get before => _index > 0
+      ? HijriMonth._at(_index - 1)
+      : throw StateError('No month before the first one');
   HijriMonth get after => HijriMonth._at(_index + 1);
 
   bool operator <(HijriMonth other) => compareTo(other) < 0;
