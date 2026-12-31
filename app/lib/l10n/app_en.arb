@@ -300,8 +300,8 @@
   "conversionsHelp": "Compared with the reference rate of the day.",
   "contactsTitle": "What this app contacts",
   "contactsIntro": "Two addresses: one for exchange rates, the other for your backups, if you connect Google Drive. Your accounts and transactions leave the phone only inside a closed backup.",
-  "contactsSends": "What is sent: the codes of your currencies, the source of the rate and the days asked for.",
-  "contactsWhen": "When: once a day, even while the app is closed, and when a transaction needs a currency or a day the phone does not have.",
+  "contactsSends": "What is sent: the codes of your currencies and that of the euro, the source of the rate and the days asked for.",
+  "contactsWhen": "When: at least once a day, even while the app is closed, and when a transaction needs a currency or a day the phone does not have.",
   "contactsWho": "As with any address on the internet, this service sees the address of your connection.",
   "clearSearch": "Clear the search",
   "filterButton": "Filter",
@@ -688,11 +688,11 @@
   "restoreWhere": "Where is your backup?",
   "restoreFromFile": "In a file",
   "contactsDriveSends": "What is sent: your backups, closed by your passphrase, with their date, the model of the phone and a number drawn at random for this install.",
-  "contactsDriveWhen": "When: never before you connect Google Drive. Then as often as you chose, and when you open the list of your backups.",
+  "contactsDriveWhen": "When: never before you connect Google Drive. Then as often as you chose, and at each action you ask for on the page of Google Drive or in the list of your backups.",
   "contactsDriveWho": "Google sees the address of your connection and the account you chose. Google’s services on the phone make the connection to this account.",
   "driveWhatShort": "Backups that go by themselves",
   "driveWorking": "One moment…",
   "driveNoServices": "Up-to-date Google Play services are needed on this phone to use Google Drive here.",
   "driveNotDone": "That did not work. Your data is intact: try again.",
-  "drivePassphraseKept": "The passphrase is kept. It will close the next backups."
+  "drivePassphraseKept": "This passphrase will close the next backups."
 }

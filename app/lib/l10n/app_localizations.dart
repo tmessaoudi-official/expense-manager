@@ -1898,13 +1898,13 @@ abstract class AppLocalizations {
   /// Under an address.
   ///
   /// In fr, this message translates to:
-  /// **'Ce qui est envoyé : les codes de vos devises, la source du taux et les jours demandés.'**
+  /// **'Ce qui est envoyé : les codes de vos devises et celui de l’euro, la source du taux et les jours demandés.'**
   String get contactsSends;
 
   /// Under it.
   ///
   /// In fr, this message translates to:
-  /// **'Quand : une fois par jour, même quand l’application est fermée, et quand une opération a besoin d’une devise ou d’un jour que le téléphone n’a pas.'**
+  /// **'Quand : au moins une fois par jour, même quand l’application est fermée, et quand une opération a besoin d’une devise ou d’un jour que le téléphone n’a pas.'**
   String get contactsWhen;
 
   /// Under it.
@@ -4231,7 +4231,7 @@ abstract class AppLocalizations {
   /// Under it
   ///
   /// In fr, this message translates to:
-  /// **'Quand : jamais avant que vous connectiez Google Drive. Ensuite, à la fréquence choisie et quand vous ouvrez la liste de vos sauvegardes.'**
+  /// **'Quand : jamais avant que vous connectiez Google Drive. Ensuite, à la fréquence choisie, et à chaque action que vous demandez sur la page de Google Drive ou dans la liste de vos sauvegardes.'**
   String get contactsDriveWhen;
 
   /// Under it
@@ -4267,7 +4267,7 @@ abstract class AppLocalizations {
   /// After another passphrase was chosen, when no backup goes at once
   ///
   /// In fr, this message translates to:
-  /// **'La phrase secrète est gardée. Elle fermera les prochaines sauvegardes.'**
+  /// **'Cette phrase secrète fermera les prochaines sauvegardes.'**
   String get drivePassphraseKept;
 }
 

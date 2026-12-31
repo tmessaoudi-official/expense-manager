@@ -165,7 +165,7 @@ final class DriveClient {
   }
 
   /// Puts [bytes] into the [folder]. A transfer that is cut leaves nothing
-  /// there.
+  /// there. [isWanted] is asked just before they go.
   Future<DriveFile> send(
     Uint8List bytes, {
     required String folder,
@@ -173,6 +173,7 @@ final class DriveClient {
     required DateTime madeAt,
     required String phone,
     required String install,
+    required Future<bool> Function() isWanted,
   }) => _within(longPatience, (cut) async {
     final begin =
         AbortableRequest(
@@ -208,6 +209,7 @@ final class DriveClient {
         place.host != AppHost.drive.address) {
       throw const DriveRefused(.refused);
     }
+    if (!await isWanted()) throw const DriveRefused(.later);
     final whole = AbortableRequest('PUT', place, abortTrigger: cut)
       ..headers['content-type'] = _fileType
       ..bodyBytes = bytes;

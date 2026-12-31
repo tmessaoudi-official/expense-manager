@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -223,6 +224,10 @@ final class FakeAccess implements DriveAccess {
   /// How often a page of Google was shown.
   int pages = 0;
 
+  /// It never answers.
+  bool isMute = false;
+  bool isMuteWhenForgetting = false;
+
   @override
   Future<String> connect() async {
     pages++;
@@ -231,12 +236,14 @@ final class FakeAccess implements DriveAccess {
 
   @override
   Future<String> token(String account) async {
+    if (isMute) await Completer<void>().future;
     if (refuses case final problem?) throw DriveAccessRefused(problem);
     return 'token-$number';
   }
 
   @override
   Future<void> forget(String token) async {
+    if (isMuteWhenForgetting) await Completer<void>().future;
     if (token == 'token-$number') number++;
   }
 
@@ -251,6 +258,9 @@ final class FakeSecrets implements Secrets {
   /// It keeps nothing more.
   bool isStuck = false;
 
+  /// It forgets only once this is done.
+  Completer<void>? waits;
+
   @override
   Future<String?> read(Secret name) async => kept[name];
 
@@ -263,6 +273,7 @@ final class FakeSecrets implements Secrets {
 
   @override
   Future<bool> forget(Secret name) async {
+    await waits?.future;
     if (isStuck) return false;
     kept.remove(name);
     return true;

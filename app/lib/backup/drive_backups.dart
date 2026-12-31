@@ -68,6 +68,9 @@ enum DriveRun {
   /// Drive was not reached, or the ledger was replaced meanwhile. Later.
   later,
 
+  /// The services of Google are not there. The phone may have them tomorrow.
+  noServices,
+
   /// See [DriveTrouble], which was noted.
   trouble,
 }
@@ -146,8 +149,18 @@ enum DriveNotice {
   late,
 }
 
-/// How much later than chosen a backup may be before it is told.
+/// How many days later than chosen a backup may be before it is told.
 const _grace = 3;
+
+/// Whether something the user wrote after [sentAt] has waited for as long.
+Future<bool> _hasWaited(
+  BackupRepository backup,
+  DateTime sentAt, {
+  required DateTime now,
+}) => backup.changedSince(
+  sentAt,
+  now: now.subtract(const Duration(days: _grace)),
+);
 
 // The type of an automatically disposed provider is not exported.
 // ignore: specify_nonobvious_property_types
@@ -179,12 +192,16 @@ final driveNoticeProvider = FutureProvider.autoDispose<DriveNotice?>((
       DriveTrouble.key => DriveNotice.key,
     };
   }
-  final last = awaitedSince ?? sentAt ?? began;
+  // Before there was something in the ledger, nothing was waited for.
+  final last = switch (awaitedSince ?? sentAt) {
+    final at? when at.isAfter(began) => at,
+    _ => began,
+  };
   final isLate =
       dayOf(now).daysSince(dayOf(last.toLocal())) >= days + _grace &&
       (awaitedSince != null ||
           sentAt == null ||
-          await backup.changedSince(sentAt, now: now));
+          await _hasWaited(backup, sentAt, now: now));
   return isLate ? DriveNotice.late : null;
 }, retry: (_, _) => null);
 
@@ -199,6 +216,7 @@ final class DriveBackups {
     required this._network,
     required this._change,
     this._cost = usualCost,
+    this._patience = DriveClient.patience,
   });
 
   /// The app itself deletes what is beyond, of this install only.
@@ -217,6 +235,9 @@ final class DriveBackups {
 
   /// What the key costs. A test makes it cheap.
   final KeyCost _cost;
+
+  /// How long the services of Google are waited for when no page is shown.
+  final Duration _patience;
 
   Future<String?> account() => _secrets.read(.driveAccount);
 
@@ -299,6 +320,7 @@ final class DriveBackups {
     DriveFrequency? frequency,
   ]) async {
     final made = await sharedKeyOf(passphrase, cost: _cost);
+    final former = await _secrets.read(.driveKey);
     if (!await _secrets.write(.driveKey, made.write())) {
       throw const DriveNotKept();
     }
@@ -307,7 +329,15 @@ final class DriveBackups {
     if (key == null || !await opensWith(key, passphrase)) {
       throw const DriveNotKept();
     }
-    await _choose(store, frequency, isAnotherKey: true);
+    try {
+      await _choose(store, frequency, isAnotherKey: true);
+      // The user hears that it was not done: then it was not.
+    } catch (_) {
+      await (former == null
+          ? _secrets.forget(.driveKey)
+          : _secrets.write(.driveKey, former));
+      rethrow;
+    }
   }
 
   Future<void> chooseFrequency(Store store, DriveFrequency frequency) =>
@@ -330,6 +360,7 @@ final class DriveBackups {
     if (!_isOn(chosen)) {
       await settings.forget(.driveAwaitedSince);
     } else if (isAnotherKey || !_isOn(former)) {
+      await settings.forget(.driveAwaitedSince);
       await _await(settings);
     }
   });
@@ -337,13 +368,14 @@ final class DriveBackups {
   static bool _isOn(String? frequency) =>
       DriveFrequency.of(frequency)?.days != null;
 
-  /// The next run sends, whether something changed or not.
-  Future<void> _await(SettingRepository settings) async {
+  /// The next run sends, whether something changed or not. It is waited for
+  /// from now on, or already was [since].
+  Future<void> _await(SettingRepository settings, {DateTime? since}) async {
     if (await settings.read(.driveAwaitedSince) != null) return;
     final now = _change().at;
     await settings.write(
       .driveAwaitedSince,
-      now.toUtc().toIso8601String(),
+      (since ?? now).toUtc().toIso8601String(),
       now: now,
     );
   }
@@ -356,12 +388,19 @@ final class DriveBackups {
     if (!files.any((file) => file.install == install)) {
       await store.together(() async {
         final settings = store.settings;
-        if (await settings.read(.driveSentAt) == null ||
-            !_isOn(await settings.read(.driveFrequency))) {
+        final sentAt = DateTime.tryParse(
+          await settings.read(.driveSentAt) ?? '',
+        );
+        if (sentAt == null || !_isOn(await settings.read(.driveFrequency))) {
           return;
         }
-        // They were deleted elsewhere.
-        await _await(settings);
+        // They were deleted elsewhere. One that is late stays late.
+        final isWaiting = await _hasWaited(
+          store.backup,
+          sentAt,
+          now: _change().at,
+        );
+        await _await(settings, since: isWaiting ? sentAt : null);
       });
     }
     return files;
@@ -405,11 +444,11 @@ final class DriveBackups {
     try {
       return await _run(store, account, claim, change);
     } on DriveRefused catch (error) {
+      if (error.problem == .noServices) return .noServices;
       final trouble = switch (error.problem) {
         .connect => DriveTrouble.connect,
         .full => DriveTrouble.full,
         .refused || .notABackup || .gone => DriveTrouble.refused,
-        // The phone may have them back tomorrow, and no page asked for it.
         .later || .noServices => null,
       };
       if (trouble == null) return .later;
@@ -488,8 +527,10 @@ final class DriveBackups {
     final sealed = await writeBackupWith(key, (rows: rows, madeAt: change.at));
     final folder = await _ask(account, (drive) => drive.folder(folderName));
     final phone = await _phone();
-    // The user may have changed their mind while it was made.
-    if (!await _isWanted(store, account, key, claim)) return .later;
+    // The user may have changed their mind while it was made, and while Drive
+    // answered.
+    Future<bool> isWanted() => _isWanted(store, account, key, claim);
+    if (!await isWanted()) return .later;
     final sent = await _ask(
       account,
       (drive) => drive.send(
@@ -499,6 +540,7 @@ final class DriveBackups {
         madeAt: change.at,
         phone: phone,
         install: install,
+        isWanted: isWanted,
       ),
     );
     if (!await _isWhole(account, sent, sealed)) {
@@ -596,17 +638,7 @@ final class DriveBackups {
   Future<T> _ask<T>(
     String account,
     Future<T> Function(DriveClient drive) what,
-  ) => _with(
-    () => _tokenOf(
-      () => _access
-          .token(account)
-          .timeout(
-            DriveClient.patience,
-            onTimeout: () => throw const DriveRefused(.later),
-          ),
-    ),
-    what,
-  );
+  ) => _with(() => _tokenOf(() => _soon(_access.token(account))), what);
 
   /// A token that is refused is asked for anew, once.
   Future<T> _with<T>(
@@ -618,10 +650,16 @@ final class DriveBackups {
       return await what(DriveClient(_network, first));
     } on DriveRefused catch (error) {
       if (error.problem != .connect) rethrow;
-      await _access.forget(first);
+      await _soon(_access.forget(first));
     }
     return await what(DriveClient(_network, await token()));
   }
+
+  /// Without a page, the services of Google answer at once or are not there.
+  Future<T> _soon<T>(Future<T> answer) => answer.timeout(
+    _patience,
+    onTimeout: () => throw const DriveRefused(.later),
+  );
 
   static Future<String> _tokenOf(Future<String> Function() ask) async {
     try {

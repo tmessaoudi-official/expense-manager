@@ -97,9 +97,9 @@ Future<Uint8List> sealedBackup(
 }))!;
 
 /// An account with what it held, and nothing else yet.
-Future<String> fillOneAccount(Store store) async {
+Future<String> fillOneAccount(Store store, [Change? made]) async {
   final eur = Currency.of('EUR');
-  final change = testChange();
+  final change = made ?? testChange();
   await store.identity.createOwner(
     Person(
       id: change.newId(),

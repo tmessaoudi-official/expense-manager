@@ -306,7 +306,7 @@ void main() {
     await tester.pump();
     await waitFor(tester, button('Envoyer maintenant'));
     await tester.pump(const Duration(seconds: 1));
-    expect(says('La phrase secrète est gardée'), findsOneWidget);
+    expect(says('Cette phrase secrète fermera les prochaines'), findsOneWidget);
     expect(await setting(tester, store, .driveFrequency), 'never');
     expect(google.backups, isEmpty);
   });
@@ -345,6 +345,61 @@ void main() {
     await letLedgerWork(tester);
     await findAndTap(tester, find.text('Google Drive'));
     await waitFor(tester, says('Compte : quelquun'));
+  });
+
+  testWidgets('is disconnected even when the page was left meanwhile', (
+    tester,
+  ) async {
+    final store = memoryStore();
+    addTearDown(store.close);
+    await tester.runAsync(() => fillLedger(store));
+    await switchOn(tester, store, .never);
+    await show(tester, ledger: null, store: store);
+    await openDrive(tester);
+    await findAndTap(tester, find.text('Déconnecter'));
+    final answer = secrets.waits = Completer<void>();
+    await tester.tap(button('Déconnecter'));
+    await letLedgerWork(tester);
+    await tester.tap(find.byType(BackButton));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    answer.complete();
+    secrets.waits = null;
+    await letLedgerWork(tester);
+    await findAndTap(tester, find.text('Google Drive'));
+    await waitFor(tester, button('Connecter Google Drive'));
+  });
+
+  testWidgets('says nothing of a page that was left', (tester) async {
+    await show(tester);
+    await tapAndSettle(tester, find.byIcon(Icons.account_circle_outlined));
+    await findAndTap(tester, find.text('Sauvegarde'));
+    await letLedgerWork(tester);
+    await findAndTap(tester, find.text('Restaurer une sauvegarde'));
+    final answer = Completer<void>();
+    google
+      ..meanwhile = ((_) => answer.future)
+      ..isAway = true;
+    await tapAndSettle(tester, find.text('Google Drive').last);
+    await letLedgerWork(tester);
+    await tester.tap(find.byType(BackButton));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    answer.complete();
+    await letLedgerWork(tester);
+    expect(find.byType(SnackBar), findsNothing);
+  });
+
+  testWidgets('says that the services of Google stopped', (tester) async {
+    final store = memoryStore();
+    addTearDown(store.close);
+    await tester.runAsync(() => fillLedger(store));
+    await switchOn(tester, store, .never);
+    await show(tester, ledger: null, store: store);
+    await openDrive(tester);
+    access.refuses = .noServices;
+    await tester.tap(button('Envoyer maintenant'));
+    await waitFor(tester, says('services Google Play'));
   });
 
   testWidgets('says that the phone has no services of Google', (tester) async {

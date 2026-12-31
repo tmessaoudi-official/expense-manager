@@ -1493,11 +1493,11 @@
   "@contactsIntro": {
     "description": "Above the list."
   },
-  "contactsSends": "Ce qui est envoyé : les codes de vos devises, la source du taux et les jours demandés.",
+  "contactsSends": "Ce qui est envoyé : les codes de vos devises et celui de l’euro, la source du taux et les jours demandés.",
   "@contactsSends": {
     "description": "Under an address."
   },
-  "contactsWhen": "Quand : une fois par jour, même quand l’application est fermée, et quand une opération a besoin d’une devise ou d’un jour que le téléphone n’a pas.",
+  "contactsWhen": "Quand : au moins une fois par jour, même quand l’application est fermée, et quand une opération a besoin d’une devise ou d’un jour que le téléphone n’a pas.",
   "@contactsWhen": {
     "description": "Under it."
   },
@@ -3728,7 +3728,7 @@
   "@contactsDriveSends": {
     "description": "Under the address of Google"
   },
-  "contactsDriveWhen": "Quand : jamais avant que vous connectiez Google Drive. Ensuite, à la fréquence choisie et quand vous ouvrez la liste de vos sauvegardes.",
+  "contactsDriveWhen": "Quand : jamais avant que vous connectiez Google Drive. Ensuite, à la fréquence choisie, et à chaque action que vous demandez sur la page de Google Drive ou dans la liste de vos sauvegardes.",
   "@contactsDriveWhen": {
     "description": "Under it"
   },
@@ -3752,7 +3752,7 @@
   "@driveNotDone": {
     "description": "The phone or the ledger refused something that has to do with Google Drive"
   },
-  "drivePassphraseKept": "La phrase secrète est gardée. Elle fermera les prochaines sauvegardes.",
+  "drivePassphraseKept": "Cette phrase secrète fermera les prochaines sauvegardes.",
   "@drivePassphraseKept": {
     "description": "After another passphrase was chosen, when no backup goes at once"
   }

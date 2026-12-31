@@ -19,7 +19,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:store/store.dart';
 
-/// Connects the account the user picks. Null when it is done, or why not.
+/// Connects the account the user picks. Null when it is done or nobody looks
+/// any more, or why not.
 Future<String?> connectDrive(
   BuildContext context,
   WidgetRef ref,
@@ -34,7 +35,7 @@ Future<String?> connectDrive(
     // Whatever Google or the phone answered, nothing is connected.
     // ignore: avoid_catches_without_on_clauses
   } catch (error) {
-    if (!context.mounted) return '';
+    if (!context.mounted) return null;
     return error is DriveRefused && error.problem == .connect
         ? context.texts.driveNotAllowed
         : context.driveProblem(error);
@@ -181,15 +182,15 @@ class _DriveScreenState extends ConsumerState<DriveScreen> {
       action: texts.driveDisconnect,
     );
     if (!isAgreed || !mounted) return;
+    // The page may be left meanwhile.
+    final app = ProviderScope.containerOf(context, listen: false);
     await _run(texts.driveWorking, () async {
       try {
         await drive.disconnect(ref.read(storeProvider));
       } finally {
-        if (mounted) {
-          ref
-            ..invalidate(driveAccountProvider)
-            ..invalidate(driveKeyProvider);
-        }
+        app
+          ..invalidate(driveAccountProvider)
+          ..invalidate(driveKeyProvider);
       }
       return null;
     });

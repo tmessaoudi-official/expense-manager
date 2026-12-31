@@ -1074,11 +1074,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get contactsSends =>
-      'Ce qui est envoyé : les codes de vos devises, la source du taux et les jours demandés.';
+      'Ce qui est envoyé : les codes de vos devises et celui de l’euro, la source du taux et les jours demandés.';
 
   @override
   String get contactsWhen =>
-      'Quand : une fois par jour, même quand l’application est fermée, et quand une opération a besoin d’une devise ou d’un jour que le téléphone n’a pas.';
+      'Quand : au moins une fois par jour, même quand l’application est fermée, et quand une opération a besoin d’une devise ou d’un jour que le téléphone n’a pas.';
 
   @override
   String get contactsWho =>
@@ -2657,7 +2657,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get contactsDriveWhen =>
-      'Quand : jamais avant que vous connectiez Google Drive. Ensuite, à la fréquence choisie et quand vous ouvrez la liste de vos sauvegardes.';
+      'Quand : jamais avant que vous connectiez Google Drive. Ensuite, à la fréquence choisie, et à chaque action que vous demandez sur la page de Google Drive ou dans la liste de vos sauvegardes.';
 
   @override
   String get contactsDriveWho =>
@@ -2679,5 +2679,5 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get drivePassphraseKept =>
-      'La phrase secrète est gardée. Elle fermera les prochaines sauvegardes.';
+      'Cette phrase secrète fermera les prochaines sauvegardes.';
 }
