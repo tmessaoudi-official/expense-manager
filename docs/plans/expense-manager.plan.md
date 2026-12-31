@@ -852,6 +852,9 @@ In order:
    of the year with the third switch of occasional expenses (`WPK-025`, built that day); "Can I afford it?" (`WPK-033`) and the owner of an account, a label (both built that day); the suggestions with their results (`WPK-032`, built that day but `SUG-004`, which waits for the ratings of `WPK-034`); then `WPK-034`, the rest of `WPK-031` and `WPK-030`; the import screens (`WPK-014` slice 4) once the user has a file from a bank; then the history of Money Manager; receipts
    once there are some. Then the rest of the notebook without the user's files, milestones B and C, Hijri dates and zakat.
 
+**Seen on 2026-12-31, for the import screens** (`WPK-014` slice 4): a line of which the file gives the amount in another currency is
+created without it, so such a purchase has no conversion cost. `CUR-003` keeps it for a purchase typed by hand; decide with the first real bank file.
+
 **What the files of Money Manager look like** (`VER-011`, read on 2026-12-30 from the user's own two files, which stay in `samples/`; layout only).
 Ruled: nothing of the ledger is decided from this format. The app's own model comes first and the import translates into it.
 

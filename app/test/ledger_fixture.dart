@@ -1240,6 +1240,7 @@ Future<String> comesBack(
   Day? plannedEndOn,
   Trial? trial,
   String? categoryId,
+  bool isAmountVariable = false,
 }) async => (await store.series.create(
   (
     kind: kind,
@@ -1262,7 +1263,7 @@ Future<String> comesBack(
     accountId: accountId,
     toAccountId: toAccountId,
     payee: payee ?? (toAccountId == null ? 'Club' : null),
-    isAmountVariable: false,
+    isAmountVariable: isAmountVariable,
     careful: null,
     isChargeUnknown: false,
     trial: trial,

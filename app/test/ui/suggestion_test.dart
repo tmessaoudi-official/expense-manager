@@ -128,7 +128,10 @@ void main() {
         'renouvellement à 29,90 €.\nEnviron 358,80 € sur un an.',
       ),
     );
-    expect(said(tester, _cinema), contains('Sur un an, 24,00 € de plus.'));
+    expect(
+      said(tester, _cinema),
+      contains('Sur un an, environ 24,00 € de plus.'),
+    );
     expect(said(tester, _parking), contains('2 paiements de 12,00 €'));
     expect(
       said(tester, _tickets),

@@ -187,6 +187,10 @@ Two words
         'Attendez un autre taux',
         '{amount} better than the reference',
         'It is cheaper to exchange there',
+        'Échangez vos euros maintenant',
+        'Convertissez aujourd’hui',
+        'Convert today',
+        'C’est le moment de convertir',
       ]);
       accepts('note', [
         'Sauvegarder maintenant',
@@ -208,6 +212,22 @@ Two words
       ]);
       refuses('insightA', ['Un conseil', 'A better shop', 'Trop cher']);
       refuses('suggestPrice', ['Moins cher ailleurs']);
+      // The other texts of a card.
+      for (final key in [
+        'seriesPriceMore',
+        'seriesPriceLess',
+        'limitIsOver',
+        'monthLeftOut',
+        'budgetRunsOut',
+        'usualSaid',
+      ]) {
+        refuses(key, ['Environ {amount} économisés', 'Environ 12 %']);
+      }
+      // A word that a choice gives, not one that is filled in.
+      refuses('insightA', [
+        '{side, select, up{better} other{cheaper}} than before',
+        '{side, select, a{should} other{must}}',
+      ]);
       accepts('note', ['Trop d’essais', 'Les conseils arrivent bientôt']);
     });
 
@@ -232,7 +252,9 @@ Two words
         'Vous avez une chance de tenir',
         'With confidence',
       ]);
-      refuses('suggestOverYear', ['{amount} sur un an.']);
+      for (final key in ['suggestOverYear', 'seriesPriceMore']) {
+        refuses(key, ['{amount} sur un an.']);
+      }
       accepts('suggestOverYear', ['Environ {amount} sur un an.']);
     });
 

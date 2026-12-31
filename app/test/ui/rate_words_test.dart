@@ -83,7 +83,7 @@ void main() {
         .first
         .replaceAll('\u00a0', ' ');
     expect(said(-50), 'Coût : 0,50 €');
-    expect(said(50), '0,50 € de moins qu’au taux de référence');
+    expect(said(50), 'Gain : 0,50 €');
   });
 
   testWidgets('a rate made of two names both banks or none', (tester) async {
@@ -153,13 +153,31 @@ void main() {
     expect(said(299), ['Au taux de référence : aucun coût']);
     expect(said(250), ['Coût : 0,49 € (16,39 %)']);
     expect(said(250, fee: 10).last, 'Avec les frais : 0,59 €');
-    expect(
-      said(400).single,
-      startsWith('1,01 € de moins qu’au taux de référence'),
-    );
-    expect(said(400, fee: 10).last, 'Avec les frais : 0,91 € de moins');
+    expect(said(400).single, startsWith('Gain : 1,01 €'));
+    expect(said(400, fee: 10).last, 'Avec les frais, gain : 0,91 €');
     expect(said(400, fee: 101).last, 'Avec les frais : aucun coût');
     expect(said(400, fee: 111).last, 'Avec les frais : 0,10 €');
+  });
+
+  testWidgets('a fee that was worked out says so', (tester) async {
+    final context = await french(tester);
+    final fee = Money(250, eur);
+    String plain(String said) => said.replaceAll('\u00a0', ' ');
+    expect(plain(context.feesSaid(fee)), 'Frais : 2,50 €');
+    final lines = context.cost(
+      costOfTransfer(
+        sent: Money(10000, eur),
+        received: Money(33000, tnd),
+        reference: null,
+        day: today,
+        fees: [fee],
+      ),
+      from: eur,
+      to: tnd,
+      today: today,
+      areFeesEstimated: true,
+    );
+    expect(plain(lines.last), 'Frais : 2,50 €, estimé');
   });
 
   test('a rate is asked for the way round people say it', () {

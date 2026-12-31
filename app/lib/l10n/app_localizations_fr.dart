@@ -3467,7 +3467,7 @@ class AppLocalizationsFr extends AppLocalizations {
     String share,
     String amount,
   ) {
-    return '$before avant, $now maintenant ($share). Sur un an, $amount de plus.';
+    return '$before avant, $now maintenant ($share). Sur un an, environ $amount de plus.';
   }
 
   @override
@@ -3477,7 +3477,7 @@ class AppLocalizationsFr extends AppLocalizations {
     String share,
     String amount,
   ) {
-    return '$before avant, $now maintenant ($share). Sur un an, $amount de moins.';
+    return '$before avant, $now maintenant ($share). Sur un an, environ $amount de moins.';
   }
 
   @override
@@ -5544,12 +5544,12 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String insightConversionsMore(String amount) {
-    return '$amount de plus qu’au taux de référence';
+    return 'Coût : $amount face au taux de référence';
   }
 
   @override
   String insightConversionsLess(String amount) {
-    return '$amount de moins qu’au taux de référence';
+    return 'Gain : $amount face au taux de référence';
   }
 
   @override
@@ -5625,17 +5625,17 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String costBetter(String amount, String percent) {
-    return '$amount de moins qu’au taux de référence ($percent %)';
+    return 'Gain : $amount ($percent %)';
   }
 
   @override
   String costBetterAlone(String amount) {
-    return '$amount de moins qu’au taux de référence';
+    return 'Gain : $amount';
   }
 
   @override
   String costWithFeesBetter(String amount) {
-    return 'Avec les frais : $amount de moins';
+    return 'Avec les frais, gain : $amount';
   }
 
   @override

@@ -331,7 +331,7 @@ void main() {
         said(tester, 'Ciné+'),
         contains(
           '15,99 € avant, 17,99 € maintenant (+12,5 %). '
-          'Sur un an, 24,00 € de plus.',
+          'Sur un an, environ 24,00 € de plus.',
         ),
       );
       await tapInCard(tester, 'Ciné+', 'Garder ce prix');
@@ -930,13 +930,13 @@ void main() {
         said(tester, title),
         allOf(
           contains('2 conversions en 30 jours, frais compris'),
-          contains('3,52 € de plus qu’au taux de référence'),
-          contains('12,060 TND de plus qu’au taux de référence'),
+          contains('Coût : 3,52 € face au taux de référence'),
+          contains('Coût : 12,060 TND face au taux de référence'),
           contains('Coût pas encore connu pour 1 autre'),
         ),
       );
       await tapAndSettle(tester, inCard(title, 'Voir les conversions'));
-      expect(says('3,52 € de plus'), findsOneWidget);
+      expect(says('Coût : 3,52 €'), findsOneWidget);
       expect(find.textContaining('Dar Zarrouk'), findsOneWidget);
       final taken = await newestAt(tester, store, 'Dar Zarrouk');
       await tester.runAsync(
@@ -945,7 +945,7 @@ void main() {
       await letLedgerWork(tester);
       expect(find.textContaining('Dar Zarrouk'), findsNothing);
       expect(says('1 conversion en 30 jours'), findsOneWidget);
-      expect(says('3,00 € de plus'), findsOneWidget);
+      expect(says('Coût : 3,00 €'), findsOneWidget);
     });
 
     testWidgets('entries without a category are said again only once ten more '

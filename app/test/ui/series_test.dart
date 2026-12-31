@@ -488,7 +488,7 @@ void main() {
       final store = await open(tester);
       await tapAndSettle(tester, series('Ciné+'));
       expect(says('15,99 € avant, 17,99 € maintenant (+12,5 %)'), findsOne);
-      expect(says('Sur un an, 24,00 € de plus.'), findsOneWidget);
+      expect(says('Sur un an, environ 24,00 € de plus.'), findsOneWidget);
       await tapAndSettle(tester, find.text('Garder ce prix'));
       expect(find.text('Le prix a changé'), findsNothing);
       expect(

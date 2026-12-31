@@ -3450,7 +3450,7 @@ class AppLocalizationsEn extends AppLocalizations {
     String share,
     String amount,
   ) {
-    return '$before before, $now now ($share). Over a year, $amount more.';
+    return '$before before, $now now ($share). Over a year, about $amount more.';
   }
 
   @override
@@ -3460,7 +3460,7 @@ class AppLocalizationsEn extends AppLocalizations {
     String share,
     String amount,
   ) {
-    return '$before before, $now now ($share). Over a year, $amount less.';
+    return '$before before, $now now ($share). Over a year, about $amount less.';
   }
 
   @override
@@ -5495,12 +5495,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String insightConversionsMore(String amount) {
-    return '$amount more than at the reference rate';
+    return 'Cost: $amount against the reference rate';
   }
 
   @override
   String insightConversionsLess(String amount) {
-    return '$amount less than at the reference rate';
+    return 'Gain: $amount against the reference rate';
   }
 
   @override
@@ -5575,17 +5575,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String costBetter(String amount, String percent) {
-    return '$amount less than at the reference rate ($percent%)';
+    return 'Gain: $amount ($percent%)';
   }
 
   @override
   String costBetterAlone(String amount) {
-    return '$amount less than at the reference rate';
+    return 'Gain: $amount';
   }
 
   @override
   String costWithFeesBetter(String amount) {
-    return 'With the fees: $amount less';
+    return 'With the fees, gain: $amount';
   }
 
   @override

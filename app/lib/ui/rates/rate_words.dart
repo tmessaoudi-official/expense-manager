@@ -74,6 +74,7 @@ extension RateWords on BuildContext {
     required Day today,
     bool isTyped = false,
     bool areFeesTyped = false,
+    bool areFeesEstimated = false,
   }) {
     String said(Money money) => this.money(money, isTyped: isTyped);
     String withFees(Money money) =>
@@ -109,9 +110,19 @@ extension RateWords on BuildContext {
         ],
       },
       for (final fee in cost.otherFees)
-        texts.feesAre(money(fee, isTyped: areFeesTyped)),
+        feesSaid(fee, isTyped: areFeesTyped, isEstimated: areFeesEstimated),
     ];
   }
+
+  /// "Frais : 2,50 €", and that it was worked out when it was.
+  String feesSaid(
+    Money fee, {
+    bool isTyped = false,
+    bool isEstimated = false,
+  }) => [
+    texts.feesAre(money(fee, isTyped: isTyped)),
+    if (isEstimated) texts.estimated,
+  ].join(', ');
 
   /// Null when the reference rounds to nothing: there is no share of nothing.
   String? _percent(KnownCost cost) => switch (cost.basisPoints) {

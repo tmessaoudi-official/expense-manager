@@ -1204,6 +1204,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
                     today: ref.watch(todayProvider),
                     isTyped: !form.amount.isKept && !form.other.isKept,
                     areFeesTyped: !form.fee.isKept,
+                    areFeesEstimated: form.isFeeEstimated(from),
                   ),
                 ],
           onTap: () => _typeOther(
@@ -1623,8 +1624,10 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
                 label: ChipText(
                   fee.isZero
                       ? texts.feeAdd
-                      : texts.feesAre(
-                          context.money(fee, isTyped: !form.fee.isKept),
+                      : context.feesSaid(
+                          fee,
+                          isTyped: !form.fee.isKept,
+                          isEstimated: form.isFeeEstimated(account),
                         ),
                 ),
                 onPressed: () async {

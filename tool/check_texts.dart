@@ -70,15 +70,24 @@ List<String> checkSpaces(String path, String arb) => [
 /// suggestions, the reminders, and the pages that work something out.
 final _facts = RegExp(
   '^(?:insight|suggest|reminder|saving|review|afford|horizon|shortfall|'
-  'usual|cost|budget|use(?:Times|Count))',
+  'usual|cost|budget|use(?:Times|Count)|seriesPrice|limitIs|monthLeft)',
 );
 
-/// What an insight or a suggestion says is held to more words.
-final _advised = RegExp('^(?:insight|suggest)[A-Z]');
+/// What an insight or a suggestion says is held to more words, whatever the
+/// page its text was written for. Not what the ledger proved (`GRD-007`): that
+/// may say what was saved.
+final _advised = RegExp(
+  '^(?:(?:insight|suggest|usual)[A-Z]|seriesPrice(?:More|Less)|limitIs|'
+  'monthLeft|budgetRunsOut)',
+);
 final _figure = RegExp(r'\d');
 
-/// What is filled in, and the number a plural begins with.
-final _filled = RegExp(r'\{[a-zA-Z]+\}|=\d+(?=\{)');
+/// What is filled in, and the number a plural begins with. A word in braces
+/// right after another one is what a choice says.
+final _filled = RegExp(
+  r'(?<![\p{L}\d])\{[a-zA-Z]+\}|=\d+(?=\{)',
+  unicode: true,
+);
 
 RegExp _words(List<String> words) => RegExp(
   '(?<!\\p{L})(?:${words.join('|')})',
@@ -148,6 +157,7 @@ final RegExp _rates = _words([
   r'rates?(?!\p{L})',
   'reference',
   'exchange',
+  'échang',
 ]);
 final RegExp _timing = _words([
   r'now(?!\p{L})',
@@ -171,6 +181,9 @@ final RegExp _timing = _words([
   'bon moment',
   'profite',
   'bientôt',
+  "aujourd[’']hui",
+  'today',
+  "c[’']est le moment",
 ]);
 
 /// What only an insight or a suggestion is refused: elsewhere these words can
@@ -200,6 +213,7 @@ const _ordinals = {'budgetMonthly'};
 /// Those that say what is not certain, and the word that says so (`GRD-012`).
 final _estimates = RegExp(
   '^(?:insightUnusual|insightUsualHere|suggestOverYear|suggestPutOff|'
+  'seriesPriceMore|seriesPriceLess|'
   r'savingsDoneAbout|savingsEstimate|affordInto|reminderCheckAmount)$',
 );
 final RegExp _about = _words(['environ', 'estim', 'about']);
