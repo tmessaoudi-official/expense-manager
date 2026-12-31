@@ -77,7 +77,9 @@ final class ImportProfileRepository {
           dateFormat: Value(layout.dayOrder?.pattern),
           skipRows: Value(layout.firstRow),
           signConvention: Value(
-            layout.isInverted
+            layout.columns.containsKey(StatementField.direction)
+                ? SignConvention.directionColumn
+                : layout.isInverted
                 ? SignConvention.inverted
                 : layout.columns.containsKey(StatementField.amount)
                 ? SignConvention.signed
@@ -89,6 +91,13 @@ final class ImportProfileRepository {
                 key.key: value,
             }),
           ),
+          typeValues: Value(switch (layout.directions) {
+            (:final debit, :final credit) => jsonEncode({
+              _debit: [debit],
+              _credit: [credit],
+            }),
+            null => null,
+          }),
           updatedAt: Value(change.at),
         );
         final before = await _row(profile.accountId, profile.format);
@@ -111,6 +120,18 @@ final class ImportProfileRepository {
         return id;
       });
 
+  static const _debit = 'debit';
+  static const _credit = 'credit';
+
+  static Directions? _directions(String? json) =>
+      switch (json == null ? null : readWholeJson(json)) {
+        {_debit: [final String debit], _credit: [final String credit]} => (
+          debit: debit,
+          credit: credit,
+        ),
+        _ => null,
+      };
+
   static StatementProfile _read(ImportProfileRow row) {
     final columns = readWholeJson(row.columnMap);
     return StatementProfile(
@@ -131,6 +152,7 @@ final class ImportProfileRepository {
             .firstOrNull,
         decimalMark: row.decimalSep,
         isInverted: row.signConvention == SignConvention.inverted,
+        directions: _directions(row.typeValues),
       ),
     );
   }

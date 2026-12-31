@@ -213,8 +213,8 @@ void main() {
   group('which way the money went', () {
     test('is asked for when no amount of the column is below zero', () {
       final guess = _guess(
-        'Date;Libellé;Montant;Sens\n13/03/2026;Pain;1,20;D\n'
-        '14/03/2026;Paie;2 100,00;C',
+        'Date;Libellé;Montant\n13/03/2026;Pain;1,20\n'
+        '14/03/2026;Paie;2 100,00',
       );
       expect(guess.open, {OpenQuestion.sign});
     });
@@ -284,6 +284,173 @@ void main() {
       [for (final line in reading.lines) line.amount.minor],
       [-120, 210000],
     );
+  });
+
+  group('a column that says which way the money went', () {
+    const head = 'Date;Libellé;Montant;Sens\n';
+
+    List<int> amounts(String text) => [
+      for (final line in _read(text).lines) line.amount.minor,
+    ];
+
+    test('ENG-015 vector 9: gives the amounts their sign', () {
+      const text =
+          '${head}13/03/2026;Pain;12,50;D\n'
+          '14/03/2026;Paie;100,00;C';
+      final (:layout, :open, isOfSeveral: _) = _guess(text);
+      expect(layout.columns[StatementField.direction], 3);
+      expect(layout.directions, (debit: 'D', credit: 'C'));
+      expect(open, isEmpty);
+      expect(amounts(text), [-1250, 10000]);
+      // Another file read the same way, with a cell that is neither.
+      for (final odd in ['X', '', '1']) {
+        final reading = readStatement(
+          _rows('${head}13/03/2026;Pain;12,50;D\n14/03/2026;Paie;1,00;$odd'),
+          layout,
+          currency: _eur,
+          country: 'FR',
+        );
+        expect(reading.lines.single.amount.minor, -1250);
+        expect(reading.unreadable, [
+          (line: 3, reason: UnreadableReason.direction),
+        ], reason: odd);
+      }
+    });
+
+    test('is known by its cells, whatever its name and its place', () {
+      for (final (out, into) in [
+        ('D', 'C'),
+        ('d', 'c'),
+        ('Débit', 'Crédit'),
+        ('DEBIT', 'CREDIT'),
+        ('DB', 'CR'),
+        ('DR', 'CR'),
+        ('-', '+'),
+        ('\u2212', '+'),
+      ]) {
+        for (final name in ['Sens', 'Type', 'Débit/Crédit', 'Nature', '']) {
+          expect(
+            amounts(
+              'Date;$name;Libellé;Montant\n'
+              '13/03/2026;$out;Pain;12,50\n'
+              '14/03/2026; $into ;Paie;100,00',
+            ),
+            [-1250, 10000],
+            reason: '$name: $out, $into',
+          );
+        }
+        // No header at all.
+        expect(
+          amounts('13/03/2026;Pain;12,50;$out\n14/03/2026;Paie;100,00;$into'),
+          [-1250, 10000],
+          reason: '$out, $into',
+        );
+      }
+    });
+
+    test('is no text of the bank', () {
+      final layout = _guess(
+        'Date;Nature;Montant;Détail\n'
+        '13/03/2026;Débit;12,50;a\n14/03/2026;Crédit;100,00;b',
+      ).layout;
+      expect(layout.columns[StatementField.label], 3);
+    });
+
+    test('is known in a file where all the money went one way', () {
+      const text = '${head}13/03/2026;Pain;12,50;DB\n14/03/2026;a;1,00;db';
+      expect(_guess(text).layout.directions, (debit: 'DB', credit: 'CR'));
+      expect(amounts(text), [-1250, -100]);
+      expect(_guess('${head}13/03/2026;Paie;12,50;Crédit').layout.directions, (
+        debit: 'Débit',
+        credit: 'Crédit',
+      ));
+    });
+
+    test('is not made up', () {
+      for (final rows in [
+        // One cell says something else.
+        '13/03/2026;Pain;12,50;D\n14/03/2026;Paie;100,00;X',
+        // One line says nothing.
+        '13/03/2026;Pain;12,50;D\n14/03/2026;Paie;100,00;',
+        // Of two pairs.
+        '13/03/2026;Pain;12,50;D\n14/03/2026;Paie;100,00;Crédit',
+        // Nobody can tell which is which.
+        '13/03/2026;Pain;12,50;A\n14/03/2026;Paie;100,00;B',
+      ]) {
+        final (:layout, :open, isOfSeveral: _) = _guess('$head$rows');
+        expect(layout.columns, isNot(contains(StatementField.direction)));
+        expect(open, {OpenQuestion.sign}, reason: rows);
+      }
+      // What is above and under the lines has no word of it.
+      expect(
+        _guess('${head}13/03/2026;Pain;12,50;D\nTotal;;12,50;\n')
+            .layout
+            .columns,
+        contains(StatementField.direction),
+      );
+    });
+
+    test('is of no use beside amounts that have their sign', () {
+      const text = '${head}13/03/2026;Pain;-12,50;D\n14/03/2026;Paie;100,00;C';
+      expect(
+        _guess(text).layout.columns,
+        isNot(contains(StatementField.direction)),
+      );
+      expect(amounts(text), [-1250, 10000]);
+      expect(
+        amounts(
+          'Date;Libellé;Débit;Crédit;Sens\n'
+          '13/03/2026;Pain;12,50;;D\n14/03/2026;Paie;;100,00;C',
+        ),
+        [-1250, 10000],
+      );
+    });
+
+    test('and an amount below zero do not agree', () {
+      final reading = readStatement(
+        _rows('${head}13/03/2026;Pain;-12,50;D\n14/03/2026;Paie;-1,00;C'),
+        const StatementLayout(
+          columns: {
+            StatementField.day: 0,
+            StatementField.amount: 2,
+            StatementField.direction: 3,
+          },
+          firstRow: 1,
+          dayOrder: DayOrder.dayFirst,
+          decimalMark: ',',
+          directions: (debit: 'D', credit: 'C'),
+        ),
+        currency: _eur,
+        country: 'FR',
+      );
+      expect(reading.lines, isEmpty);
+      expect(
+        [for (final one in reading.unreadable) one.reason],
+        [UnreadableReason.sign, UnreadableReason.sign],
+      );
+    });
+
+    test('is not whole without its two texts', () {
+      const columns = {
+        StatementField.day: 0,
+        StatementField.amount: 1,
+        StatementField.direction: 2,
+      };
+      const layout = StatementLayout(columns: columns);
+      expect(layout.isComplete, isFalse);
+      expect(
+        layout.copyWith(directions: (debit: 'D', credit: 'C')).isComplete,
+        isTrue,
+      );
+    });
+
+    test('says on which side is what was charged abroad', () {
+      final lines = _read(
+        '${head}13/03/2026;CB AMZN 12,50 USD;11,60;D\n'
+        '14/03/2026;AVOIR AMZN 12,50 USD;11,60;C',
+      ).lines;
+      expect([for (final line in lines) line.original?.minor], [-1250, 1250]);
+    });
   });
 
   test('the headers of common exports are known', () {
