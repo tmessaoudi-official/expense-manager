@@ -23,6 +23,13 @@ const someReceipt = [
   'TOTAL 18,00', 'CB 18,00',
 ];
 
+/// A discount under one article, and one that may be of all.
+const someReceiptOfDiscounts = [
+  'CHEZ LEA', '21/12/2026', 'PAIN 5,00', 'VIN ROUGE 15,00', //
+  'REMISE IMMEDIATE -2,00', 'FROMAGE 4,00', 'REMISE FIDELITE -1,00', //
+  'TOTAL 21,00', 'CB 21,00',
+];
+
 /// The same purchase, paid in two ways.
 const someReceiptOfTwo = [
   'CHEZ LEA', '21/12/2026', 'PAIN 5,00', 'VIN ROUGE 15,00', 'REMISE -2,00', //

@@ -531,7 +531,8 @@ later are at feature level: a title, a phase and a short description.
 - **Acceptance:**
   1. The app never splits a receipt by itself. A split exists only for lines the user moved.
   2. The parts always equal the total. The main category keeps the total minus the moved lines, so the stamp
-     duty, the VAT, the discounts and the lines that were not read stay with it.
+     duty, the VAT and the lines that were not read stay with it. A discount that is certainly of one article
+     (`ENG-025` rule 15) goes where the article goes; any other stays with the main category, and the page says so.
   3. Moving lines worth more than the total is refused, and the two figures are shown.
   4. The list says how many printed lines could not be read. It is never presented as complete.
   5. A line the user moved teaches `ENG-026`: on the next receipt the same words arrive already ticked for

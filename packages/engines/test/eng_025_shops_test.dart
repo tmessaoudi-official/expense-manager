@@ -1,0 +1,445 @@
+import 'package:engines/engines.dart';
+import 'package:test/test.dart';
+
+/// ENG-025: the layouts of French shops, as their own apps give them in a PDF.
+/// The articles and the figures are invented, the layouts are not.
+void main() {
+  final euro = Currency.of('EUR');
+
+  ReceiptDraft read(String text) => readReceipt(
+    text.split('\n'),
+    country: 'FR',
+    accountCurrency: euro,
+    payees: PayeeFinder(const []),
+    today: Day(2026, 12, 31),
+  );
+  List<(String, int, int?)> items(ReceiptDraft draft) => [
+    for (final one in draft.items)
+      (one.label, one.amount.minor, one.discountOf),
+  ];
+  List<(String, int)> paid(ReceiptDraft draft) => [
+    for (final one in draft.paidWith) (one.label, one.amount.minor),
+  ];
+
+  const slip = '''
+  CARTE BANCAIRE
+    SANS CONTACT
+A0000000031010
+Visa Debit
+le 04/12/26 a 10:03:16
+''';
+
+  group('a hypermarket that prints its discounts under its total', () {
+    String receipt({
+      String total = '25.00',
+      String off = '4.10',
+      String rest = '20.90',
+      String told = '''
+Lot LOT 2M60PCT YAOURT               2.10
+  2YAOURT DOUX NATURE 500 (X2)
+SHAMPOOING DOUX L2.2X50ML            2.00
+Total Bon immediat                   4.10
+''',
+    }) =>
+        '''
+         BELLEVILLE
+        01 23 45 67 89
+      Ouvert du lundi au
+      samedi de 9h à 21h
+Caisse 024-0121 03 septembre 2026 12:48
+>> EPICERIE
+COQUILLETTES,MARQUE 2+1,3X500G       2.13
+*BIO TARTINADE,ORIGINAL,400G
+         2 X 4.65€                   9.30
+>> CREMERIE
+2YAOURT DOUX NATURE 500G             3.29
+2YAOURT DOUX NATURE 500G             3.29
+>> PARFUMERIE
+SHAMPOOING DOUX L2.2X50ML            6.99
+                               ----------
+Total 6 articles                    $total
+Bon immediat                         $off
+                                ----------
+Reste à payer                       $rest
+CB                                  12.00
+CB                                   8.90
+----------------------------------------
+             BONS DE REDUCTION
+$told----------------------------------------
+    vous cumulez des Tickets
+CUMUL DISPONIBLE AU 04/09/26 : 0.00 €
+            vous avez obtenu 2.97 €
+Solde actuel          :   12 Vignette(s)
+$slip        E.BELMARCHE
+        BELLEVILLE LA GARE
+        95130
+        XXXXXXXXXXXX2656
+        MONTANT = 12,00 EUR
+        DEBIT
+$slip        E.BELMARCHE
+        BELLEVILLE LA GARE
+        95130
+        XXXXXXXXXXXX9329
+        MONTANT = 8,90 EUR
+        DEBIT
+''';
+
+    test('the price is what was left after them, and each follows its '
+        'article', () {
+      final draft = read(receipt());
+      expect(draft.total, Money(2090, euro));
+      expect(draft.proof, TotalProof.proven);
+      expect(draft.shop, 'E.BELMARCHE');
+      expect(draft.day, Day(2026, 9, 3));
+      expect(paid(draft), [('CB', 1200), ('CB', 890)]);
+      expect(items(draft), [
+        ('COQUILLETTES,MARQUE 2+1,3X500G', 213, null),
+        ('BIO TARTINADE,ORIGINAL,400G', 930, null),
+        ('2YAOURT DOUX NATURE 500G', 329, null),
+        ('Lot LOT 2M60PCT YAOURT', -105, 2),
+        ('2YAOURT DOUX NATURE 500G', 329, null),
+        ('Lot LOT 2M60PCT YAOURT', -105, 4),
+        ('SHAMPOOING DOUX L2.2X50ML', 699, null),
+        ('Bon immediat', -200, 6),
+      ]);
+      expect(draft.items[1].quantityMilli, 2000);
+      expect(draft.items.first.quantityMilli, null);
+    });
+
+    test('a discount without its article stays one of the whole receipt', () {
+      final draft = read(
+        receipt(
+          told:
+              'SAVON ROSE                       4.10\n'
+              'Total Bon immediat                4.10\n',
+        ),
+      );
+      expect(draft.total, Money(2090, euro));
+      expect(draft.proof, TotalProof.proven);
+      expect(items(draft).last, ('Bon immediat', -410, null));
+    });
+
+    test('articles that make another discount explain nothing', () {
+      final draft = read(
+        receipt(
+          told:
+              'SHAMPOOING DOUX L2.2X50ML        3.00\n'
+              'Total Bon immediat                4.10\n',
+        ),
+      );
+      expect(items(draft).last, ('Bon immediat', -410, null));
+      expect(draft.total, Money(2090, euro));
+      expect(draft.proof, TotalProof.doubtful);
+    });
+
+    test('what was left after a voucher is not the price', () {
+      final draft = read(
+        receipt().replaceAll('Bon immediat ', "Bon d'achat  "),
+      );
+      expect(draft.proof, isNot(TotalProof.proven));
+      expect(draft.total, isNot(Money(2090, euro)));
+    });
+
+    test('nor is it when the discount does not explain it', () {
+      final draft = read(receipt(off: '4.00', told: ''));
+      expect(draft.proof, isNot(TotalProof.proven));
+    });
+  });
+
+  group('the price of an article may stand under its name', () {
+    test('after how many there were, each with its currency', () {
+      final draft = read('''
+         BELMARCHE
+              SAS BLMCO
+              14 Pl des Arts
+       95240 Belleville en Parisis
+           SIRET 12345678900012
+           BIENVENUE
+    FONTAINE EAU SOUR
+        6 X 1,24 EUR          7,44 EUR A
+       MONTANT DU              7,44 EUR
+      CB SANS CONTACT          7,44 EUR
+Nombre d'articles vendus= 6
+ TOTAL ELIGIBLE TRD           7,44 EUR
+ A RENDRE                       0,00 EUR
+    ESPECES                    0,00 EUR
+          RECAPITULATIF TVA
+CODE TVA   MT. HT   MT. TVA    MT. TTC
+A 5,50%    7,05      0,39      7,44
+CARTE DE FIDELITE    3250390283065634451
+ANCIEN SOLDE                         0,82
+NOUVEAU SOLDE                        0,82
+         16:49:55    12/12/2026
+''');
+      expect(draft.shop, 'BELMARCHE');
+      expect(draft.day, Day(2026, 12, 12));
+      expect(items(draft), [('FONTAINE EAU SOUR', 744, null)]);
+      expect(draft.items.single.quantityMilli, 6000);
+      expect(paid(draft), [('CB SANS CONTACT', 744)]);
+      expect(draft.total, Money(744, euro));
+      expect(draft.proof, TotalProof.proven);
+    });
+
+    test('after its bar code, and "Dt" is a part of it', () {
+      final draft = read('''
+            MARTEAU BLEU 013
+        Belleville-lès-Vignes
+         Tel. : 01 23 45 67 89
+           www.marteaubleu.fr
+                 Vente
+                                     EUR
+ELECTRICITE-PLOMBERIE
+SIPHON LAVABO D32 PRISE M.A LAVER
+H 3309039567600                   11.90
+Dt Ecopart. unit. PMCB              0.04
+TE REPIQUAGE MF12/17 + ROBINET MAL
+H 3369390044000                    9.99
+Dt Ecopart. unit. PMCB             0.04
+                            __________
+TOTAL (EUR)              21.89
+Dt Ecopart. recycl PMCB            0.08
+Carte bancaire               21.89 EUR
+Ancien solde de points        :         62
+            *** TVA EUR ***
+Tva H 20.00% :    3.64    HT :   18.25
+Total    TVA :    3.64    HT :   18.25
+ 013-10000654-048 0041 04/12/2026 10:03
+${slip}MARTEAU BLEU
+BELLEVILLE LES VIGNE
+95370
+MONTANT
+   21,89 EUR
+DEBIT
+''');
+      expect(draft.shop, 'MARTEAU BLEU');
+      expect(items(draft), [
+        ('SIPHON LAVABO D32 PRISE M.A LAVER', 1190, null),
+        ('TE REPIQUAGE MF12/17 + ROBINET MAL', 999, null),
+      ]);
+      expect(draft.total, Money(2189, euro));
+      expect(draft.proof, TotalProof.proven);
+    });
+
+    test('not the title of a shelf, nor a name that has its own', () {
+      final draft = read('''
+CHEZ LEA
+>> EPICERIE
+         2 X 1.00€                   2.00
+SEL 0.90
+         2 X 1.00€                   2.00
+TOTAL 4.90
+CB 4.90
+''');
+      expect(items(draft), [('SEL', 90, null)]);
+    });
+  });
+
+  group('the shop', () {
+    String receipt(String head, String foot) =>
+        '$head\nLe 25 juillet 2026 à 15:58:21\nPAIN 6,15\nTotal 6,15 €\n'
+        'Reçu      CARTE BANCAIRE     6,15\n'
+        'TOT. ARTICLES ELIGIBLES TR  6,15\n$slip$foot';
+
+    test(
+      'is told by the slip of the card when only its town is at the top',
+      () {
+        final draft = read(
+          receipt(
+            'BELLEVILLE\nTéléphone : 01 23 45 67 89',
+            'BELMARCHE BELLEVILLE\n95BELLEVILLE\n4791696\n',
+          ),
+        );
+        expect(draft.shop, 'BELMARCHE');
+        expect(draft.proof, TotalProof.proven);
+        expect(
+          read(
+            receipt('BELLEVILLE', 'E.BELMARCHE\nBELLEVILLE LA GARE\n95130\n'),
+          ).shop,
+          'E.BELMARCHE',
+        );
+      },
+    );
+
+    test('is found though the figures of its town were read as letters', () {
+      expect(
+        read(
+          receipt(
+            'BELLEVILLE',
+            'BELMARCHE BELLEVILLE\n9SBELLEVILLE\n4791696\n',
+          ),
+        ).shop,
+        'BELMARCHE',
+      );
+    });
+
+    test('is neither its opening hours nor its good words', () {
+      final head = [
+        'BELLEVILLE', 'Vous avez été accueilli par I', 'Du lundi au samedi', //
+        'samedi de 9h à 21h', 'Le bon prix chaque jour.',
+      ];
+      expect(
+        read(
+          receipt(head.join('\n'), 'E.BELMARCHE\nBELLEVILLE LA GARE\n95130\n'),
+        ).shop,
+        'E.BELMARCHE',
+      );
+    });
+
+    test('is the name at the top when the slip has another one', () {
+      expect(
+        read(receipt('CHEZ LEA', 'SARL DUPONT\nBELLEVILLE\n95130\n')).shop,
+        'CHEZ LEA',
+      );
+    });
+
+    test('keeps a town that is no other name', () {
+      expect(read(receipt('BELLEVILLE', '')).shop, 'BELLEVILLE');
+    });
+  });
+
+  group('a discount right under an article', () {
+    test('is of that article when others follow', () {
+      final draft = read('''
+CHEZ LEA
+PAIN 2,00
+REMISE -0,50
+LAIT 1,00
+REMISE -0,20
+TOTAL 2,30
+CB 2,30
+''');
+      expect(items(draft), [
+        ('PAIN', 200, null),
+        ('REMISE', -50, 0),
+        ('LAIT', 100, null),
+        // It may be of all that was bought.
+        ('REMISE', -20, null),
+      ]);
+    });
+
+    test('is not when it is more than the article', () {
+      final draft = read(
+        'CHEZ LEA\nPAIN 2,00\nREMISE -2,50\nLAIT 3,00\nTOTAL 2,50\nCB 2,50',
+      );
+      expect(items(draft)[1], ('REMISE', -250, null));
+    });
+  });
+
+  test('the sign of a rate may stand in the head of the table alone', () {
+    ReceiptDraft taxed(String row) => read('''
+Le 25 juillet 2026 à 15:58:21
+THON ENTIER 6,15
+YAOURT A BOIRE 24 3,79
+Total 9,94 €
+TVA% TVA Net Brut
+$row
+Reçu CARTE BANCAIRE 9,94
+''');
+    final draft = taxed('5,50 0,52 9,42 9,94\nBrut 0,52 9,42 9,94');
+    expect(draft.proof, TotalProof.proven);
+    expect(
+      [for (final one in draft.vat) (one.rateBp, one.amount)],
+      [(550, Money(52, euro))],
+    );
+    // Each article was rounded by itself.
+    expect(taxed('5,50 0,54 9,40 9,94').proof, TotalProof.proven);
+    // Those that the rate does not give are something else.
+    expect(taxed('5,50 0,60 9,34 9,94').proof, isNot(TotalProof.proven));
+    expect(taxed('5,50 1,52 8,42 9,94').proof, isNot(TotalProof.proven));
+    expect(taxed('5,50 0,52 9,42 9,95').proof, isNot(TotalProof.proven));
+  });
+
+  group('what meal vouchers could have paid', () {
+    String receipt({String paid = '0,00', String card = '9,94'}) =>
+        '''
+Le 25 juillet 2026 à 15:58:21
+*THON ENTIER.. 6,15
+YAOURT A BOIRE 24.. 3,79
+Total 9,94 €
+TVA% TVA Net Brut
+5,50 0,52 9,42 9,94
+Brut 0,52 9,42 9,94
+Reçu CARTE BANCAIRE $card
+TOT. ARTICLES ELIGIBLES TR 6,15
+TOT. PAIEMENTS PAR TR $paid
+2 Articles
+Votre solde étai..: 0,00
+Nouveau solde : 0,00
+''';
+
+    test('says nothing against a total that was paid', () {
+      expect(read(receipt()).proof, TotalProof.proven);
+      expect(read(receipt(paid: '6,00')).proof, TotalProof.proven);
+    });
+
+    test('leaves the doubt when what was paid is something else', () {
+      expect(
+        read(receipt(paid: '6,00', card: '3,94')).proof,
+        isNot(TotalProof.proven),
+      );
+    });
+  });
+
+  test('eng_025_v_34', () {
+    ReceiptDraft taken(String how) => read('''
+THE BIO 9,30
+PAIN 2,00
+TOTAL 11,30
+$how 3,10
+RESTE A PAYER 8,20
+CB 8,20
+BONS DE REDUCTION
+BON IMMEDIAT 3,10
+THE BIO
+TOTAL BON IMMEDIAT 3,10
+''');
+    final draft = taken('BON IMMEDIAT');
+    expect((draft.total?.minor, draft.proof), (820, TotalProof.proven));
+    expect(items(draft), [
+      ('THE BIO', 930, null),
+      ('BON IMMEDIAT', -310, 0),
+      ('PAIN', 200, null),
+    ]);
+    final voucher = taken("BON D'ACHAT");
+    expect(
+      voucher.total?.minor == 820 && voucher.proof == TotalProof.proven,
+      isFalse,
+    );
+  });
+
+  test('eng_025_v_35', () {
+    final draft = read('''
+FONTAINE EAU
+6 X 1,24 EUR 7,44 EUR
+TOTAL 7,44 EUR
+CB 7,44
+''');
+    expect(items(draft), [('FONTAINE EAU', 744, null)]);
+    expect(draft.items.single.quantityMilli, 6000);
+  });
+
+  test('eng_025_v_36', () {
+    expect(items(read('FROMAGE 1,79\nREMISE -0,36\nPAIN 1,00\nTOTAL 2,43')), [
+      ('FROMAGE', 179, null),
+      ('REMISE', -36, 0),
+      ('PAIN', 100, null),
+    ]);
+    expect(items(read('FROMAGE 1,79\nPAIN 1,00\nREMISE -0,36\nTOTAL 2,43')), [
+      ('FROMAGE', 179, null),
+      ('PAIN', 100, null),
+      ('REMISE', -36, null),
+    ]);
+  });
+
+  test('eng_025_v_37', () {
+    final draft = read('''
+BELLEVILLE
+PAIN 1,20
+TOTAL 1,20
+CB 1,20
+LE 25/07/26 A 16:00:01
+BELMARCHE BELLEVILLE
+''');
+    expect(draft.shop, 'BELMARCHE');
+  });
+}

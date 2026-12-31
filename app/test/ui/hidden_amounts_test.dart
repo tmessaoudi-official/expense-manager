@@ -118,6 +118,8 @@ const _typed = {
   'receipt: read': '18 € | 5,00 € | 15,00 € | -2,00 €',
   'receipt: read, some lines ticked': '18 € | 5,00 € | 15,00 € | -2,00 €',
   'receipt: read, without its shop': '18 €',
+  'receipt: read, with discounts':
+      '21 € | 5,00 € | 15,00 € | -2,00 € | 4,00 € | -1,00 €',
   'receipt: two ways to pay':
       '18 € | « TITRES RESTAURANT » : 8,00 € | « CB » : 10,00 € '
       '| Quel compte pour « TITRES RESTAURANT » (8,00 €) ?',

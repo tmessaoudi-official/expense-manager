@@ -1308,6 +1308,15 @@ final List<ScreenUnderTest> _receiptScreens = [
     then: [_lines, 'VIN ROUGE'],
   ),
   _photographed(
+    'read, with discounts',
+    find.byType(ReceiptTop),
+    lines: someReceiptOfDiscounts,
+    then: [
+      (named: ['4 lignes lues', '4 lines read']),
+      'VIN ROUGE',
+    ],
+  ),
+  _photographed(
     'two ways to pay',
     find.byType(ReceiptTop),
     lines: someReceiptOfTwo,

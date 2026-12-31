@@ -238,14 +238,17 @@ class _ReceiptLinesState extends ConsumerState<ReceiptLines> {
     setState(() => _refusal = null);
     final ReceiptReview(:ticked, :moved, :items) = _review;
     if (isOn) {
-      return widget.onChanged(_review.copyWith(ticked: {...ticked, order}));
+      return widget.onChanged(
+        _review.copyWith(ticked: {...ticked, ...withDiscounts(items, order)}),
+      );
     }
-    final left = {...moved}..remove(order);
+    final own = withDiscounts(items, order);
+    final left = {...moved}..removeWhere((at, _) => own.contains(at));
     final sums = movedSums(items, left, currency: widget.total.currency);
     // A discount comes back with what it was given on.
     left.removeWhere((_, id) => sums[id]!.minor <= 0);
     widget.onChanged(
-      _review.copyWith(ticked: {...ticked}..remove(order), moved: left),
+      _review.copyWith(ticked: ticked.difference(own), moved: left),
     );
   }
 
@@ -275,6 +278,12 @@ class _ReceiptLinesState extends ConsumerState<ReceiptLines> {
     final texts = context.texts;
     final ReceiptReview(:items, :ticked, :hand) = _review;
     final unread = hand.draft!.unread;
+    // A discount of an article is a part of its line.
+    final lines = [
+      for (final (order, item) in items.indexed)
+        if (item.discountOf == null) (order, item),
+    ];
+    final many = ticked.where((it) => items[it].discountOf == null).length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -283,7 +292,7 @@ class _ReceiptLinesState extends ConsumerState<ReceiptLines> {
           child: ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.format_list_bulleted),
-            title: Text(texts.receiptLines(items.length)),
+            title: Text(texts.receiptLines(lines.length)),
             subtitle: Text(
               [
                 if (unread > 0) texts.receiptLinesUnread(unread),
@@ -295,8 +304,11 @@ class _ReceiptLinesState extends ConsumerState<ReceiptLines> {
           ),
         ),
         if (_isOpen) ...[
-          for (final (order, item) in items.indexed)
+          for (final (order, item) in lines) ...[
             _line(context, order, item),
+            for (final one in items)
+              if (one.discountOf == order) _ownDiscount(context, one),
+          ],
           if (_refusal case final refusal?)
             Semantics(
               liveRegion: true,
@@ -311,13 +323,26 @@ class _ReceiptLinesState extends ConsumerState<ReceiptLines> {
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: FilledButton.tonalIcon(
               icon: const Icon(Icons.call_split),
-              label: Text(texts.receiptMove(ticked.length)),
+              label: Text(texts.receiptMove(many)),
               onPressed: _move,
             ),
           ),
       ],
     );
   }
+
+  Widget _ownDiscount(BuildContext context, ReceiptItem item) => ListTile(
+    // Under the text of the line that it is of.
+    contentPadding: const EdgeInsetsDirectional.only(start: 56),
+    title: WholeWords(item.label),
+    subtitle: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        MoneyText(item.amount, isTyped: true, withSign: true),
+        Text(context.texts.receiptDiscountOwn),
+      ],
+    ),
+  );
 
   Widget _line(BuildContext context, int order, ReceiptItem item) {
     final ReceiptReview(:ticked, :moved) = _review;
@@ -339,7 +364,10 @@ class _ReceiptLinesState extends ConsumerState<ReceiptLines> {
             isTyped: true,
             withSign: item.amount.isNegative,
           ),
-          if (category != null) Text(category.nameIn(context.language)),
+          if (category != null)
+            Text(category.nameIn(context.language))
+          else if (item.amount.isNegative)
+            Text(context.texts.receiptDiscountWhole),
         ],
       ),
       secondary: category == null

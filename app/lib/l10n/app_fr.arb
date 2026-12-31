@@ -9919,5 +9919,13 @@
   "receiptNoShop": "Le magasin n’a pas été trouvé. Écrivez-le.",
   "@receiptNoShop": {
     "description": "On the form of a receipt whose shop was not read."
+  },
+  "receiptDiscountOwn": "Suit l’article au-dessus.",
+  "@receiptDiscountOwn": {
+    "description": "Under a discount that is certainly of one article"
+  },
+  "receiptDiscountWhole": "Reste dans la catégorie principale\u00a0: son article n’est pas certain.",
+  "@receiptDiscountWhole": {
+    "description": "Under a discount that may be of the whole receipt"
   }
 }
