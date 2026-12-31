@@ -373,14 +373,12 @@ final class ReminderRepository {
           value.fireAt,
     ].firstOrNull;
     if (had == null) return next;
-    final of = _clock.of(had);
-    // It was for today, and no hour of today is left for it. Or it was moved to
-    // the end of the quiet hours already.
-    final isLate =
-        of.day == today && next.day > today ||
-        of == rules.quiet.after(_clock.of(now)) ||
-        of == rules.quiet.after(_clock.of(now.add(_handing)));
-    return isLate ? _atOnce(had, rules, now) : next;
+    // It was for today, and no hour of today is left for it.
+    if (_clock.of(had).day > today || next.day == today) return next;
+    final late = _atOnce(had, rules, now);
+    // In the quiet hours of the evening: it is of tomorrow, at its hour. The
+    // end of those hours would not say, at the next look, why it was chosen.
+    return late.day > today ? next : late;
   }
 
   /// When a late one comes: at the instant that it [had], or as soon as can be
