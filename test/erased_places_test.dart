@@ -44,7 +44,7 @@ void main() {
         // The folder of the ledger.
         'app/lib/start/start.dart: getApplicationSupportDirectory',
         'app/lib/start/start.dart: support.path',
-        // The folder around it, marked as not for backups. Nothing is put there.
+        // The folder around it: only marked as not for backups.
         'app/ios/Runner/AppDelegate.swift: FileManager',
         // Its key, and the secrets.
         'app/lib/platform/secure_key_vault.dart: FlutterSecureStorage(',
