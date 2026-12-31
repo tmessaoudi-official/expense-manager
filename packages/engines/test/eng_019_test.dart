@@ -183,6 +183,64 @@ void main() {
       expect(after(free).times, 1);
     });
 
+    test('a charge at the price of before or of later is one more', () {
+      final changed = _series([
+        _terms(from, 1349),
+        Terms(
+          from: Day(2026, 4, 5),
+          anchor: Day(2026, 4, 5),
+          recurrence: const Monthly(day: 5),
+          price: _euros(1999),
+          accountId: 'bank',
+          payeeId: 'film',
+        ),
+      ], endedOn: Day(2026, 3, 10));
+      for (final again in [
+        _paid(Day(2026, 4, 3), 1999),
+        _paid(Day(2026, 4, 6), 1349),
+      ]) {
+        expect(
+          _ended(changed, [...before, again], Day(2026, 7, 20))!.state,
+          ProofState.notConfirmed,
+        );
+      }
+    });
+
+    test('each date counts at its own price, in one currency', () {
+      Terms later(Money price, {bool isVariable = false}) => Terms(
+        from: Day(2026, 5, 5),
+        anchor: Day(2026, 5, 5),
+        recurrence: const Monthly(day: 5),
+        price: price,
+        accountId: 'bank',
+        payeeId: 'film',
+        isAmountVariable: isVariable,
+      );
+      Proof after(List<Terms> terms) => _ended(
+        _series(terms, endedOn: Day(2026, 3, 10)),
+        before,
+        Day(2026, 7, 20),
+      )!;
+      final first = _terms(from, 1349);
+      final fixed = after([
+        Terms(
+          from: from,
+          anchor: from,
+          recurrence: const Monthly(day: 5),
+          price: _euros(1349),
+          accountId: 'bank',
+          payeeId: 'film',
+          isAmountVariable: true,
+        ),
+        later(_euros(9000)),
+      ]);
+      expect(fixed.realised, fixed.baseline + _euros(27000));
+      final about = after([first, later(_euros(9000), isVariable: true)]);
+      expect(about.isAbout, isTrue);
+      final dollars = after([first, later(Money(1500, Currency.of('USD')))]);
+      expect((dollars.realised, dollars.times), (_euros(1349), 1));
+    });
+
     test('spares nothing on a date that was skipped', () {
       final skipped = Series(
         id: 's',
