@@ -356,9 +356,9 @@ class Lint:
             for moment, said in zip(MOMENTS, [*cells[1:], *[""] * len(MOMENTS)]):
                 if not re.search(r"\w", said):
                     self.err(name, n, "MOMENTS", f"`{cells[0]}` says nothing of: {moment}")
-                elif said.startswith("Later") and not ID_RE.search(said):
+                elif re.match(r"later\b", said, re.I) and not re.search(r"\bWPK-\d{3}\b", said):
                     self.err(name, n, "MOMENTS", f"`{cells[0]}` says later of: {moment}, and names no package")
-                elif re.fullmatch(r"None\W*", said):
+                elif re.fullmatch(r"none\W*", said, re.I):
                     self.err(name, n, "MOMENTS", f"`{cells[0]}` says none of: {moment}, and not why")
         for it in self.items.values():
             if it.prefix == "WPK" and it.phase == "MVP-1" and it.id not in named:
