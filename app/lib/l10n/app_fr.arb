@@ -1497,7 +1497,7 @@
   "@contactsSends": {
     "description": "Under an address."
   },
-  "contactsWhen": "Quand : si vous utilisez au moins deux devises, les jours où de nouveaux taux paraissent, même quand l’application est fermée, et quand une opération a besoin d’une devise ou d’un jour que le téléphone n’a pas.",
+  "contactsWhen": "Quand : si vous utilisez au moins deux devises, parfois plusieurs fois par jour, même quand l’application est fermée, et quand une opération a besoin d’une devise ou d’un jour que le téléphone n’a pas.",
   "@contactsWhen": {
     "description": "Under it."
   },
@@ -3626,7 +3626,7 @@
   "@driveNotAllowed": {
     "description": "The page of Google was closed, or answered no"
   },
-  "driveNotKept": "Le téléphone n’a pas pu garder l’accès à Google Drive. Réessayez.",
+  "driveNotKept": "La mémoire protégée du téléphone n’a pas répondu. Réessayez.",
   "@driveNotKept": {
     "description": "The secure storage refused"
   },

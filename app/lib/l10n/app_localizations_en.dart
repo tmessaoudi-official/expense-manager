@@ -1073,7 +1073,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get contactsWhen =>
-      'When: if you use two currencies or more, on the days new rates come out, even while the app is closed, and when a transaction needs a currency or a day the phone does not have.';
+      'When: if you use two currencies or more, sometimes several times a day, even while the app is closed, and when a transaction needs a currency or a day the phone does not have.';
 
   @override
   String get contactsWho =>
@@ -2574,7 +2574,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get driveNotKept =>
-      'The phone could not keep the access to Google Drive. Try again.';
+      'The secure storage of the phone did not answer. Try again.';
 
   @override
   String get driveGone => 'This backup is no longer on your Google Drive.';
