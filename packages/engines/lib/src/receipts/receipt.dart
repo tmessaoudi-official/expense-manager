@@ -784,8 +784,9 @@ final class _Reading {
         // Above the first article the head of the receipt stands too, and
         // "REMISE LEA PLUS" is not of it.
         if (rows.isEmpty &&
-            !_cutAmount.hasMatch(line.text) &&
-            (_isHead(line) || line.text.contains(shop ??= _shop() ?? ''))) {
+            (_isHead(line) ||
+                !_cutAmount.hasMatch(line.text) &&
+                    line.text.contains(shop ??= _shop() ?? ''))) {
           unread.clear();
         } else {
           unread.add(
@@ -827,22 +828,21 @@ final class _Reading {
             part,
       };
       // "COCA 1L5" is not "COCA 33CL".
-      final sizes = _sizesOf(row.line);
+      final sizes = _sizesOf(row);
       bool isOther(_Row one) {
-        final own = _sizesOf(one.line);
+        final own = _sizesOf(one);
         return sizes.isNotEmpty && own.isNotEmpty && !sizes.any(own.contains);
       }
 
-      bool isNamed(_Row one) =>
-          words.isNotEmpty &&
-          one.line.namedParts.containsAll(words) &&
-          !isOther(one);
+      bool holdsWords(_Row one) =>
+          words.isNotEmpty && one.line.namedParts.containsAll(words);
+      bool isNamed(_Row one) => holdsWords(one) && !isOther(one);
       final marks = row.line.parts.where(_mark.hasMatch);
       bool isExact(_Row one) =>
           isNamed(one) &&
           (sizes.isEmpty
               ? one.line.namedParts.containsAll(marks)
-              : _sizesOf(one.line).containsAll(sizes));
+              : _sizesOf(one).containsAll(sizes));
       // "YAOURTS" for "YAOURT", "NAT" for "NATURE": enough to doubt.
       bool isNear(_Row one) => words.any(
         (word) => one.line.namedParts.any(
@@ -864,6 +864,10 @@ final class _Reading {
           ? null
           : exact.length == 1
           ? exact.single
+          // Another size of what it names: then it is of no looser name.
+          : exact.isEmpty &&
+                articles.any((one) => holdsWords(one) && isOther(one))
+          ? null
           : named.length == 1
           ? named.single
           : named.isEmpty &&
@@ -951,23 +955,23 @@ final class _Reading {
   static final _mark = RegExp(r'^(?=.*\d)(?=.*[A-Z])[A-Z0-9]+$');
 
   /// "1L5", "1,5L", "33 CL", "500G": in thousandths of a millilitre, or of a
-  /// gram.
-  static Set<(bool, int)> _sizesOf(_Line line) => {
-    for (final it in _size.allMatches(
-      foldName(line.name ?? line.text).toUpperCase(),
-    ))
-      if (_unit[it[3]] case (:final isVolume, :final milli))
-        (
-          isVolume,
-          int.parse(it[1]!) * milli +
-              int.parse((it[2] ?? it[4] ?? '').padRight(3, '0')) *
-                  milli ~/
-                  _milli,
-        ),
+  /// gram. "6X1L" is of 1 litre, and of 6. What was weighed is no size.
+  static Set<(bool, int)> _sizesOf(_Row row) => {
+    for (final it in _size.allMatches(foldName(row.label).toUpperCase()))
+      if (_unit[it[4]] case (:final isVolume, :final milli))
+        for (final many in {1, int.parse(it[1] ?? '1')})
+          (
+            isVolume,
+            many *
+                (int.parse(it[2]!) * milli +
+                    int.parse((it[3] ?? it[5] ?? '').padRight(3, '0')) *
+                        milli ~/
+                        _milli),
+          ),
   };
   static final _size = RegExp(
-    r'(?<![\d.,])(\d{1,4})(?:[.,](\d{1,3}))?\s?(ML|CL|L|KG|G|GR)(\d{1,2})?'
-    '(?![A-Z0-9])',
+    r'(?<![\d.,/])(?:(\d{1,2})\s?X\s?)?(\d{1,4})(?:[.,](\d{1,3}))?\s?'
+    r'(ML|CL|L|KG|G|GR)(\d{1,2})?(?![A-Z0-9])(?!\s?[X*]\s?\d)',
   );
   static const Map<String, ({bool isVolume, int milli})> _unit = {
     'ML': (isVolume: true, milli: 1000), // not money: a size
@@ -1781,7 +1785,7 @@ final class _Reading {
           line,
     ];
     // The company that keeps the shop, unless it has no other name.
-    final shops = all.where((line) => !line.holds(companyWords)).toList();
+    final shops = all.where((line) => !_isOfCompany(line)).toList();
     final names = shops.isEmpty ? all : shops;
     final above = address < 0
         ? const <_Line>[]
@@ -1811,13 +1815,21 @@ final class _Reading {
       line.holds(neverShops) ||
       line.holds(headWords) ||
       line.holds(streetWords) ||
-      line.holds(companyWords) ||
+      _isOfCompany(line) ||
       _whoServed.hasMatch(line.words) ||
       _town.hasMatch(line.text) ||
       _site.hasMatch(line.text) ||
       _hours.hasMatch(line.words) ||
       _sentence.hasMatch(line.text) ||
       _date.hasMatch(line.words);
+
+  /// "SARL DUPONT", "DUPONT S.A.R.L."
+  static bool _isOfCompany(_Line line) =>
+      line.holds(companyWords) || _dottedForm.hasMatch(line.words);
+  static final _dottedForm = RegExp(
+    r'(?<![^\s])(?:S\.A\.(?:R\.L|S\.U|S)?|E\.U\.R\.L|S\.N\.C|S\.U\.A\.R\.L)'
+    r'\.?(?!\S)',
+  );
 
   /// Who served, and who bought. "AU CLIENT ROI" is a shop.
   static final _whoServed = RegExp(
@@ -1834,7 +1846,7 @@ final class _Reading {
   /// Good words of the shop, not its name: "Le bon prix chaque jour."
   /// "S.A.R.L." and "& Cie." end a name.
   static final _sentence = RegExp(
-    r'\S+\s+\S+\s+\S.*(?:[!?…]|(?<![\s.]\p{L}|\s(?:cie|ltd|ste|ets))\.)$',
+    r'\S+\s+\S+\s+\S.*(?:[!?…]|(?<!\.\p{L}|\s(?:cie|ltd|ste|ets))\.)$',
     unicode: true,
     caseSensitive: false,
   );
