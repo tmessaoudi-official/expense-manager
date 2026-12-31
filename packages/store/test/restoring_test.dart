@@ -218,8 +218,8 @@ void main() {
   test('says since when there is something to lose', () async {
     final store = await opened();
     expect(await store.backup.beganAt(), isNull);
-    // By a clock that was ahead.
-    await store.identity.createOwner(owner, changeAt(900));
+    // The app was there long before the first thing was written.
+    await store.identity.createOwner(owner, changeAt(0));
     expect(await store.backup.beganAt(), isNull);
     await store.accounts.save(
       Account(
@@ -232,6 +232,19 @@ void main() {
       changeAt(5),
     );
     expect(await store.backup.beganAt(), changeAt(5).at);
+    // An older one, by a clock that was right.
+    await store.categories.save(
+      const Category(
+        name: 'Plongée',
+        kind: CategoryKind.expense,
+        nature: CategoryNature.discretionary,
+        icon: 'tag',
+        colour: '#336699',
+      ),
+      changeAt(3),
+      language: 'fr',
+    );
+    expect(await store.backup.beganAt(), changeAt(3).at);
   });
 
   test('a category alone, or a limit alone, is something to keep', () async {

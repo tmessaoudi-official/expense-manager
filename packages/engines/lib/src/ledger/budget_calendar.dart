@@ -138,14 +138,16 @@ extension LimitsInCalendar on Limits {
   /// [next], chosen [today] (rule 14). What was said of the period after the
   /// one that is cut holds from the new kind on, in proportion, and what was
   /// said of a later one from the first new period that is not before it.
-  /// Nothing changes before the new kind begins.
+  /// Nothing changes before the new kind begins. [was] is what they said before
+  /// a change that has not begun, where the ledger still knows it.
   Limits changedTo(
     BudgetCycle next, {
     required BudgetCalendar held,
     required Day today,
+    Limits? was,
   }) {
     final settled = held._settled(today);
-    final mine = _without(held.nextAfter(today), settled, today);
+    final mine = was ?? _without(held.nextAfter(today), settled, today);
     final kind = settled.on(today);
     if (next == kind) return mine;
     final from = settled.startOf(next, today: today);
@@ -169,8 +171,9 @@ extension LimitsInCalendar on Limits {
     );
   }
 
-  /// What they would say without a change that has not begun: the amounts of
-  /// before go on. What was said only since then is in proportion.
+  /// What they would say without a change that has not begun. The amount of
+  /// before goes on where the one that came with the change is its proportion.
+  /// Any other is told in proportion: nobody knows what it stood for.
   Limits _without(CycleChange? change, BudgetCalendar settled, Day today) {
     if (change == null) return this;
     final kind = settled.on(today);
@@ -192,7 +195,9 @@ extension LimitsInCalendar on Limits {
       to: kind,
     );
     final since = kind.firstFrom(change.from);
-    return before == null || on(change.from)?.amount == null
+    return before == null ||
+            on(change.from)?.amount !=
+                inProportion(before, from: kind, to: change.cycle)
         ? limits
         : _said([
             for (final one in limits.all)

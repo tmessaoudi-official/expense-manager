@@ -255,37 +255,31 @@ final class BackupRepository {
 
   /// Whether there is more here than what the first run wrote by itself: a
   /// restore replaces it. Deleted rows count, they can still be undone.
-  Future<bool> hasSomething() async {
-    final found = await _db
-        .customSelect(
-          'SELECT EXISTS (SELECT 1 FROM account) '
-          'OR EXISTS (SELECT 1 FROM "transaction") '
-          'OR EXISTS (SELECT 1 FROM budget_line) '
-          "OR EXISTS (SELECT 1 FROM fx_rate WHERE rate_kind = 'user') "
-          'OR EXISTS (SELECT 1 FROM category WHERE updated_at > '
-          '(SELECT min(created_at) FROM household)) AS found',
-        )
-        .getSingle();
-    return found.read<bool>('found');
-  }
+  Future<bool> hasSomething() async => await beganAt() != null;
 
-  /// Since when there is something here that a loss would take, null while
-  /// there is nothing. When a clock was ahead on the first day, it is the first
-  /// of what was written once it was right.
-  Future<DateTime?> beganAt() => _db.transaction(() async {
-    if (!await hasSomething()) return null;
+  /// Since when: the first thing that was written, null while there is nothing.
+  Future<DateTime?> beganAt() async {
     final found = await _db
         .customSelect(
-          'SELECT min(created_at) AS first FROM (SELECT created_at FROM '
-          'household UNION ALL SELECT created_at FROM account UNION ALL '
-          'SELECT created_at FROM "transaction")',
+          'SELECT min(at) AS first FROM (SELECT ' // one for each table
+          'min(created_at) AS at FROM account '
+          'UNION ALL SELECT min(created_at) FROM "transaction" '
+          'UNION ALL SELECT min(created_at) FROM budget_line '
+          'UNION ALL SELECT min(fetched_at) FROM fx_rate '
+          "WHERE rate_kind = 'user' "
+          // The shipped ones came with the household. One that was changed
+          // says when, by its last change.
+          'UNION ALL SELECT min(iif(category.created_at > since, '
+          'category.created_at, category.updated_at)) FROM category, '
+          '(SELECT min(created_at) AS since FROM household) '
+          'WHERE category.updated_at > since)',
         )
         .getSingle();
-    return DateTime.fromMillisecondsSinceEpoch(
-      found.read<int>('first'),
-      isUtc: true,
-    );
-  });
+    return switch (found.read<int?>('first')) {
+      final at? => DateTime.fromMillisecondsSinceEpoch(at, isUtc: true),
+      null => null,
+    };
+  }
 
   /// What the user is told, of an [error] that ended a restore.
   static Object _reasonOf(Object error) {

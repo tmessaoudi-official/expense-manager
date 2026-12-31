@@ -184,6 +184,53 @@ void main() {
     );
   });
 
+  test('what was planned for later comes back with the periods', () async {
+    await _limit(40000, from: '2026-11-01', on: '2026-11-01');
+    await _limit(50000, from: '2027-01-01', on: '2026-12-01');
+    await _limit(60000, from: '2027-04-01', on: '2026-12-01');
+    final before = await _store.budgets.limitsOf(_key('transport'));
+    await _change(const .weekly(), '2026-12-08', others: {0: 12000});
+    // Another one in its place starts from the same.
+    expect(
+      [
+        for (final one in (await _plan(
+          const .weekly(startDay: 7),
+          '2026-12-09',
+        )).amounts)
+          ('${one.from}', one.before!.minor, one.amount.minor),
+      ],
+      [('2026-12-27', 40000, 11500), ('2027-04-04', 11500, 13800)],
+    );
+    await _change(const .weekly(startDay: 7), '2026-12-09');
+    await _change(const .monthly(), '2026-12-10');
+    expect(
+      (await _store.budgets.limitsOf(_key('transport'))).isSameAs(before),
+      isTrue,
+    );
+  });
+
+  test('a limit that changed since is told in months', () async {
+    await _limit(40000, from: '2026-11-01', on: '2026-11-01');
+    await _limit(50000, from: '2027-01-01', on: '2026-12-01');
+    await _change(const .weekly(), '2026-12-08');
+    await _limit(8000, from: '2026-12-28', on: '2026-12-09');
+    expect(
+      [
+        for (final one in (await _plan(const .monthly(), '2026-12-10')).amounts)
+          ('${one.from}', one.before!.minor, one.amount.minor),
+      ],
+      [('2027-01-01', 40000, 34800)],
+    );
+    // One that has ended since does not come back.
+    await _store.budgets.end(
+      _key('transport'),
+      from: _d('2026-12-01'),
+      change: _on(_d('2026-12-10')),
+    );
+    await _change(const .monthly(), '2026-12-11');
+    expect((await _read('2027-01-10', today: '2026-12-11')).lines, isEmpty);
+  });
+
   test('one that runs is changed again', () async {
     await _limit(40000, from: '2026-12-01', on: '2026-12-01');
     await _change(const .weekly(), '2026-12-08');
@@ -244,6 +291,9 @@ void main() {
     );
     await expectLater(change(plan, on: '2026-12-28'), refused);
     await expectLater(change(_with(plan, {0: 0})), throwsArgumentError);
+    // The same line and the same day, from another amount.
+    await _limit(50000, from: '2026-12-01', on: '2026-12-08');
+    await expectLater(change(plan), refused);
     await _limit(
       2000,
       from: '2026-12-01',
