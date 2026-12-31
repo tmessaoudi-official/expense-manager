@@ -22,6 +22,10 @@ case "$*" in
   "shell uiautomator dump "*)
     if [ "$FAULT" = stuck ] && [ "$(grep -c "am start" asked)" -gt 1 ]; then exit 1
     elif [ "$FAULT" = blank ]; then echo "nothing" >screen
+    elif [ "$FAULT" = slowphone ] && ! grep -q "^shell input tap 159 382$" asked; then
+      echo "<node text=\"System UI isn't responding\" $BUTTONS" >screen
+    elif [ "$FAULT" = slowapp ]; then
+      echo "<node text=\"some.app isn't responding\" $BUTTONS" >screen
     elif [ -e keyless ]; then echo "Your data does not open" >screen
     else echo "Add an account to see what you can spend." >screen; fi ;;
   "shell rm -f /sdcard/screen.xml") rm -f screen ;;
@@ -42,6 +46,14 @@ case "$*" in
     fi ;;
 esac
 ''';
+
+/// What Android shows under the name of what does not answer, as it was read
+/// on the build server.
+const _buttons =
+    '/><node index="0" text="Close app" resource-id="android:id/aerr_close" '
+    'bounds="[18,310][301,358]" /><node index="1" text="Wait" '
+    'resource-id="android:id/aerr_wait" clickable="true" '
+    'bounds="[18,358][301,406]" />';
 
 void main() {
   late Directory folder;
@@ -87,6 +99,7 @@ void main() {
         'PHONE': '${folder.path}/phone',
         'LEVEL': level,
         'FAULT': fault,
+        'BUTTONS': _buttons,
         'TMPDIR': folder.path,
       },
     );
@@ -137,6 +150,22 @@ void main() {
     'clear': 'not encrypted',
     'blank': 'The screen never said',
   };
+  for (final level in ['36', '37.0']) {
+    test('Android $level that is slow is waited for, once it asks', () {
+      final (code, said, asked) = start(level, fault: 'slowphone');
+      expect(code, 0, reason: said);
+      expect('input tap'.allMatches(asked), hasLength(1));
+      expect(said, contains("Android's own screen was slow"));
+    });
+  }
+
+  test('the app that is slow is a fault, and nobody waits for it', () {
+    final (code, said, asked) = start('37.0', fault: 'slowapp');
+    expect(code, isNot(0), reason: said);
+    expect(asked, isNot(contains('input tap')));
+    expect(said, contains('The screen never said'));
+  });
+
   test('a second start whose screen cannot be read is red', () {
     final (code, said, asked) = start('36', fault: 'stuck');
     expect(code, isNot(0), reason: said);

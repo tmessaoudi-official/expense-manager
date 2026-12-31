@@ -94,15 +94,28 @@ crashes_in() {
   fi
 }
 
+# A slow server can make Android's own screen late, and its question then covers the app ("System UI isn't responding", once
+# in some forty starts: run 52683729420). It is answered with "Wait". The same question about the app is a fault of the app.
+wait_for_system_ui() {
+  local button
+  [[ $1 == *'text="System UI isn'?'t responding"'* ]] || return 0
+  button=$(grep -oE '"android:id/aerr_wait"[^>]*bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' <<<"$1") || return 0
+  [[ $button =~ \[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\] ]]
+  echo "Android's own screen was slow, and is waited for"
+  "$adb" shell input tap $(((BASH_REMATCH[1] + BASH_REMATCH[3]) / 2)) $(((BASH_REMATCH[2] + BASH_REMATCH[4]) / 2))
+}
+
 # Starts the app from nothing and waits until the screen says $1. The words come from the screen reader's view.
 start_and_expect() {
-  local words=$1
+  local words=$1 screen
   "$adb" shell am force-stop "$name"
   "$adb" shell rm -f /sdcard/screen.xml # or a view that cannot be read would pass for the one before
   "$adb" shell am start -W -n "$name/io.github.tmessaoudiofficial.expense_manager.MainActivity"
   for _ in $(seq 20); do
     "$adb" shell uiautomator dump /sdcard/screen.xml >/dev/null 2>&1 || true # it fails while the screen moves
-    if "$adb" shell cat /sdcard/screen.xml 2>/dev/null | grep -qF "$words"; then return 0; fi
+    screen=$("$adb" shell cat /sdcard/screen.xml 2>/dev/null || true) # none when the view could not be read
+    if [[ $screen == *"$words"* ]]; then return 0; fi
+    wait_for_system_ui "$screen"
     sleep 3
   done
   picture_to "$picture"
