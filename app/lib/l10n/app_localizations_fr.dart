@@ -1078,7 +1078,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get contactsWhen =>
-      'Quand : au moins une fois par jour, même quand l’application est fermée, et quand une opération a besoin d’une devise ou d’un jour que le téléphone n’a pas.';
+      'Quand : si vous utilisez au moins deux devises, les jours où de nouveaux taux paraissent, même quand l’application est fermée, et quand une opération a besoin d’une devise ou d’un jour que le téléphone n’a pas.';
 
   @override
   String get contactsWho =>

@@ -321,15 +321,15 @@ final class DriveBackups {
   ]) async {
     final made = await sharedKeyOf(passphrase, cost: _cost);
     final former = await _secrets.read(.driveKey);
-    if (!await _secrets.write(.driveKey, made.write())) {
-      throw const DriveNotKept();
-    }
-    // The one that will be used is the one the phone gives back.
-    final key = await _key();
-    if (key == null || !await opensWith(key, passphrase)) {
-      throw const DriveNotKept();
-    }
     try {
+      if (!await _secrets.write(.driveKey, made.write())) {
+        throw const DriveNotKept();
+      }
+      // The one that will be used is the one the phone gives back.
+      final key = await _key();
+      if (key == null || !await opensWith(key, passphrase)) {
+        throw const DriveNotKept();
+      }
       await _choose(store, frequency, isAnotherKey: true);
       // The user hears that it was not done: then it was not.
     } catch (_) {
@@ -576,9 +576,10 @@ final class DriveBackups {
     SharedKey key,
     String claim,
   ) async =>
-      await store.settings.read(.driveRun) == claim &&
       await this.account() == account &&
-      listEquals((await _key())?.salt, key.salt);
+      listEquals((await _key())?.salt, key.salt) &&
+      // Last: each choice of the user takes the claim away.
+      await store.settings.read(.driveRun) == claim;
 
   /// What the phone calls itself is of use to the user only.
   Future<String> _phone() async {

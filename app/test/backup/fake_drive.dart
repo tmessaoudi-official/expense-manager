@@ -261,14 +261,23 @@ final class FakeSecrets implements Secrets {
   /// It forgets only once this is done.
   Completer<void>? waits;
 
+  /// It keeps what it is given, and says that it did not.
+  bool isInDoubt = false;
+
+  /// Runs before each answer.
+  Future<void> Function(Secret name)? meanwhile;
+
   @override
-  Future<String?> read(Secret name) async => kept[name];
+  Future<String?> read(Secret name) async {
+    await meanwhile?.call(name);
+    return kept[name];
+  }
 
   @override
   Future<bool> write(Secret name, String value) async {
     if (isStuck) return false;
     kept[name] = value;
-    return true;
+    return !isInDoubt;
   }
 
   @override
