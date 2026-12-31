@@ -9183,5 +9183,19 @@
         "example": "22 déc. 2026"
       }
     }
+  },
+  "reviewAnswerOf": "{name}\u00a0: {answer}",
+  "@reviewAnswerOf": {
+    "description": "The answers of the weekly review, for a screen reader: several on the page have the same words.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Salle Vauban"
+      },
+      "answer": {
+        "type": "String",
+        "example": "Souvent"
+      }
+    }
   }
 }

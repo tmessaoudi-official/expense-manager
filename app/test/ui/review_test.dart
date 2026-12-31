@@ -165,6 +165,22 @@ void main() {
     expect(find.byType(EntryScreen), findsOneWidget);
   });
 
+  testWidgets('names what each answer is about to a screen reader', (
+    tester,
+  ) async {
+    await open(tester);
+    for (final name in [_headset, _tickets]) {
+      expect(find.bySemanticsLabel('$name\u00a0: Oui'), findsOneWidget);
+    }
+    for (final name in [_films, _gym]) {
+      expect(find.bySemanticsLabel('$name\u00a0: Souvent'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('$name\u00a0: Ne plus demander'),
+        findsOneWidget,
+      );
+    }
+  });
+
   testWidgets('says what one use cost, once a number is typed', (tester) async {
     final store = await open(tester);
     expect(tells(_films, '13,49 € par mois'), findsOneWidget);

@@ -623,8 +623,8 @@ Only the user can do these. None of them stops the next package.
 - **`.claude/push-batch`** is still 1; the repository now has a build server.
 - RULED 2026-12-27: a simple one is drawn and shown in the next test APK. (The picture of the app)
 
-Known gap, no code yet: on iPhone the database must be excluded from backups (06 §5.2). Nothing is installed on an
-iPhone before step 1 ends (`DCN-029`).
+On iPhone the folder of the ledger is marked "not in backups" at each start since 2026-12-31 (06 §5.2, `AppDelegate.swift`): built, never
+seen on an iPhone. Nothing is installed on one before step 1 ends (`DCN-029`).
 
 - **Reusable expertise.** The five expertise files belong to this project. "Exact money and exchange rates", "privacy of a
   phone app" and "money screens in French" could become `domain-*` packs for other projects: say yes and they are written.
@@ -783,8 +783,7 @@ and an APK must be signed with the key they have.** A version of the tables that
 in the Status rows. Left, in this order:
 
 1. The panel of milestones B, C and D (three reviewers on a frozen commit, until nothing of weight is found; five rounds at most), then the last APK of it.
-   Four rounds are done: 11 findings in the third and 13 in the fourth, none of which lost, doubled or hid money; all repaired but one of wording:
-   the answers of the weekly review do not name their purchase to a screen reader (each stands under it).
+   Four rounds are done: 11 findings in the third and 13 in the fourth, none of which lost, doubled or hid money; all repaired.
 2. The questions of "Needs input" below, when the user is there; the `ASSUMED (review)` entries of 30 and 31 December are theirs to ratify.
 3. The import screens (`WPK-014` slice 4) with the first real file of a bank; then the history of Money Manager; receipts once there are some. A bank's
    line then takes the place of an amount that was estimated, and must not be counted beside it. Seen on the way: in the histories made at random, seed 123, a line in

@@ -66,6 +66,21 @@ void main() {
     );
   });
 
+  test('refuses a ledger that goes into the backups of an iPhone', () {
+    expect(
+      withChange(
+        appDelegate,
+        'isExcludedFromBackup = true',
+        'isExcludedFromBackup = false',
+      ),
+      contains(contains('backup')),
+    );
+    expect(
+      withChange(appDelegate, 'keepOutOfBackups()', 'later()'),
+      contains(contains('backup')),
+    );
+  });
+
   test('refuses another Gradle, plugin or Kotlin version', () {
     expect(
       withChange(gradleWrapper, 'gradle-9.5.0-', 'gradle-9.4.0-'),

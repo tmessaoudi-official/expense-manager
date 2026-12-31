@@ -1561,5 +1561,6 @@
   "safeCoveredKnown": "What is counted is covered",
   "horizonClearKnown": "Enough for what is counted",
   "zakatRateOf": "Type a rate: {currency}",
-  "forgetSince": "The app has been learning since {day}"
+  "forgetSince": "The app has been learning since {day}",
+  "reviewAnswerOf": "{name}: {answer}"
 }
