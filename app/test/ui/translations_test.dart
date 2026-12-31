@@ -59,6 +59,7 @@ void main() {
       'hijriDate',
       'hijriMonthOf',
       'zakatTitle',
+      'partsCount',
     };
     expect({
       for (final key in french.keys)
