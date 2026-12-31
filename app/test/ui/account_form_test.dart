@@ -62,6 +62,8 @@ void main() {
     await add(' Femme ');
     await add('Femme', isTyped: false);
     await add('moi');
+    // The other language of the app says it too.
+    await add('me');
     final owners = [
       for (final one in await accounts(tester, store))
         if (one.name == 'Banque') (one.owner, one.title),
@@ -70,6 +72,7 @@ void main() {
       (null, 'Banque'),
       ('Femme', 'Banque · Femme'),
       ('Femme', 'Banque · Femme'),
+      (null, 'Banque'),
       (null, 'Banque'),
     ]);
     // Changed later, and given back.
