@@ -42,7 +42,7 @@ final class Horizon {
       // What is late is still to be paid: today, at the earliest.
       final at = one.day < today ? 0 : one.day.daysSince(today);
       moved[at] += switch (one.kind) {
-        .out => -amount,
+        .out || .moveOut => -amount,
         .moveIn || .sureIncome || .toCheck => amount,
         .otherIncome => Money.zero(balance.currency),
       };

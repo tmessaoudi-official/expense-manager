@@ -1209,34 +1209,37 @@ void main() {
       expect(needed.since, december(3));
     });
 
+    const SeriesFacts nuageFacts = (
+      kind: SeriesKind.subscription,
+      name: null,
+      categoryId: null,
+      isAutopay: true,
+      noticeDays: null,
+      commitmentEndsOn: null,
+      plannedEndOn: null,
+      isReminderOn: false,
+      leadDays: 3,
+      isCountedOn: true,
+      isEstimateCounted: true,
+      isUseAsked: true,
+    );
+    Agreed nuageTerms(Day first) => (
+      first: first,
+      recurrence: const Monthly(day: 20),
+      price: Money(1000, usd),
+      accountId: paris,
+      toAccountId: null,
+      payee: 'Nuage',
+      isAmountVariable: false,
+      careful: null,
+      isChargeUnknown: false,
+      trial: null,
+    );
+
     test('needed are those of what is planned too, while it is', () async {
       final (:id, undo: _) = await store.series.create(
-        (
-          kind: SeriesKind.subscription,
-          name: null,
-          categoryId: null,
-          isAutopay: true,
-          noticeDays: null,
-          commitmentEndsOn: null,
-          plannedEndOn: null,
-          isReminderOn: false,
-          leadDays: 3,
-          isCountedOn: true,
-          isEstimateCounted: true,
-          isUseAsked: true,
-        ),
-        (
-          first: today.addDays(3),
-          recurrence: const Monthly(day: 20),
-          price: Money(1000, usd),
-          accountId: paris,
-          toAccountId: null,
-          payee: 'Nuage',
-          isAmountVariable: false,
-          careful: null,
-          isChargeUnknown: false,
-          trial: null,
-        ),
+        nuageFacts,
+        nuageTerms(today.addDays(3)),
         changeAt(1),
       );
       Future<Set<Currency>> asked() async =>
@@ -1244,6 +1247,21 @@ void main() {
       expect(await asked(), {eur, tnd, usd});
       expect((await store.rates.needed(today)).since, today);
       await store.series.end(id, today, changeAt(2));
+      expect(await asked(), {eur, tnd});
+    });
+
+    test('needed are those of a date that is still to be paid once its series '
+        'has ended', () async {
+      final (:id, undo: _) = await store.series.create(
+        nuageFacts,
+        nuageTerms(december(20)),
+        changeAt(1),
+      );
+      await store.series.end(id, today, changeAt(2));
+      Future<Set<Currency>> asked() async =>
+          (await store.rates.needed(today)).currencies;
+      expect(await asked(), {eur, tnd, usd});
+      await store.series.skip(id, december(20), changeAt(3));
       expect(await asked(), {eur, tnd});
     });
 

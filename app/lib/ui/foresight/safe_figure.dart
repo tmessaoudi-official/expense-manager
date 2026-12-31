@@ -75,8 +75,16 @@ class SafeFigure extends ConsumerWidget {
               ),
               style: words,
             ),
-            if (safe.state != SafeState.short)
+            if (safe.state != SafeState.short) ...[
               Text(context.safeDay(safe), style: words),
+              if (safe.isPaceLonger)
+                Text(
+                  texts.safeLasts(
+                    context.dayInside(safe.paceLastDay, today: safe.today),
+                  ),
+                  style: words,
+                ),
+            ],
             if (safe.withoutRate.isNotEmpty)
               Text(texts.safeUnknown(safe.withoutRate.length), style: words),
             if (pocket.spendable != safe.safe)

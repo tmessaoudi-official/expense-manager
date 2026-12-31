@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:engines/engines.dart';
 import 'package:test/test.dart';
 
@@ -140,6 +142,109 @@ void main() {
     expect(safe.income, flows.last);
     expect(safe.counted, [allowance]);
     expect(safe.taken, [flows[1]]);
+  });
+
+  test('eng_009_v_9', () {
+    // Two days leave least, and thirty days ask more care.
+    final flows = [
+      PocketFlow(kind: .sureIncome, day: ahead(2), amount: euros(10000)),
+      out(20, 9000),
+      salary(30),
+    ];
+    final safe = _safe(balance: 50000, buffer: 0, flows: flows);
+    expect((safe.days, safe.safe), (2, euros(50000)));
+    expect((safe.pace.days, safe.pace.left), (30, euros(51000)));
+    expect(safe.isPaceLonger, isTrue);
+    expect(safe.paceLastDay, ahead(29));
+    expect(safe.pace.also, flows.take(2));
+    expect(safe.perDay, euros(1700));
+  });
+
+  test('a day never takes more than any of the windows leaves, and a cent '
+      'more does', () {
+    final random = Random(9);
+    for (var at = 0; at < 2000; at++) {
+      final spent = random.nextInt(3) * random.nextInt(5000);
+      final flows = [
+        for (var one = random.nextInt(8); one > 0; one--)
+          PocketFlow(
+            kind: random.nextBool() ? .sureIncome : .out,
+            day: ahead(random.nextInt(60)),
+            amount: euros(random.nextInt(60000)),
+          ),
+      ];
+      final balance = random.nextInt(150000);
+      final safe = _safe(
+        balance: balance,
+        buffer: 0,
+        spentToday: spent,
+        flows: flows,
+      );
+      final incomes = [
+        for (final one in flows)
+          if (one.kind == .sureIncome) one,
+      ]..sort((a, b) => a.day.compareTo(b.day));
+      // What each window leaves, worked out the slow way.
+      final windows = <(int, int)>[];
+      void add(int days, Day end) => windows.add((
+        days,
+        [
+          balance + spent,
+          for (final one in flows)
+            if (one.day < end)
+              if (one.kind == .out) -one.amount!.minor else one.amount!.minor,
+        ].reduce((a, b) => a + b),
+      ));
+      for (final one in incomes) {
+        final days = one.day.daysSince(today);
+        if (one == incomes.first || days <= 45) {
+          // One of the same day is not there yet: it adds nothing.
+          final before = one.day == today ? ahead(1) : one.day;
+          windows.add((
+            days == 0 ? 1 : days,
+            [
+              balance + spent,
+              for (final flow in flows)
+                if (flow.kind == .out && flow.day < before)
+                  -flow.amount!.minor
+                else if (flow.kind == .sureIncome && flow.day < one.day)
+                  flow.amount!.minor,
+            ].reduce((a, b) => a + b),
+          ));
+        }
+      }
+      if (incomes.isEmpty) add(30, ahead(30));
+      if (incomes.isNotEmpty && incomes.first.day.daysSince(today) <= 45) {
+        add(46, ahead(46));
+      }
+      final day = safe.perDay.minor;
+      if (windows.any((one) => one.$2 < 0)) {
+        expect(day, 0, reason: '$at');
+        continue;
+      }
+      expect(
+        windows.every((one) => day * one.$1 <= one.$2),
+        isTrue,
+        reason: '$at',
+      );
+      expect(
+        windows.any((one) => (day + 1) * one.$1 > one.$2),
+        isTrue,
+        reason: '$at',
+      );
+      expect(safe.leftToday.minor, day - spent);
+      expect(safe.pace.days, greaterThanOrEqualTo(safe.days));
+      // The page can be added up.
+      expect(
+        [
+          safe.safe.minor,
+          for (final one in safe.pace.also)
+            if (one.kind == .out) -one.amount!.minor else one.amount!.minor,
+        ].reduce((a, b) => a + b),
+        safe.pace.left.minor,
+        reason: '$at',
+      );
+    }
   });
 
   test('eng_009_v_8', () {

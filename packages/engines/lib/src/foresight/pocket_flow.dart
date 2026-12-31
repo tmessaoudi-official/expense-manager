@@ -9,6 +9,9 @@ enum FlowKind {
   /// The user's own money comes from there.
   moveIn,
 
+  /// It goes to another account of the pocket, and arrives on a later day.
+  moveOut,
+
   /// The user counts on it.
   sureIncome,
 
@@ -32,6 +35,7 @@ final class PocketFlow {
     this.seriesId,
     this.date,
     this.entryId,
+    this.leavesOn,
   });
 
   final FlowKind kind;
@@ -59,17 +63,20 @@ final class PocketFlow {
   final String? seriesId;
   final DueDate? date;
   final String? entryId;
+
+  /// The day it leaves another account of the same pocket.
+  final Day? leavesOn;
 }
 
 /// An entry that the user dated after today, with what it moves on its account:
 /// null while no rate is known. The other account is the one at the other end
-/// of a transfer, that a balance may hold already.
+/// of a transfer, with its own day there: a balance may hold that end already.
 typedef Dated = ({
   String id,
   Day day,
   String accountId,
   String? other,
-  bool isOtherHeld,
+  Day? otherDay,
   Money? amount,
   bool isOut,
   bool isIncome,
@@ -154,21 +161,23 @@ Map<String, List<PocketFlow>> pocketFlows(
   for (final one in ahead) {
     final code = codeOf(one.accountId);
     if (code == null) continue;
-    // It moves inside the pocket, unless a part of it is on its way.
-    if (one.other case final other?
-        when codeOf(other) == code && !one.isOtherHeld) {
-      continue;
-    }
+    final isInside = switch (one.other) {
+      final other? => codeOf(other) == code,
+      null => false,
+    };
+    // Unless it is on its way for some days, it changes nothing.
+    if (isInside && one.otherDay == one.day) continue;
     (flows[code] ??= []).add(
       PocketFlow(
         kind: one.isOut
-            ? .out
+            ? (isInside ? .moveOut : .out)
             : one.isIncome
             ? .sureIncome
             : .moveIn,
         day: one.day,
         amount: one.amount?.abs(),
         entryId: one.id,
+        leavesOn: isInside && !one.isOut ? one.otherDay : null,
       ),
     );
   }

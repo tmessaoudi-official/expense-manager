@@ -150,7 +150,7 @@ class _Calculation extends ConsumerWidget {
         ),
         LedgerTile(
           title: texts.safeEachDay,
-          subtitle: texts.safeDays(safe.days),
+          subtitle: texts.safeDays(safe.pace.days),
           money: safe.perDay,
           onTap: null,
         ),
@@ -164,6 +164,20 @@ class _Calculation extends ConsumerWidget {
             onTap: null,
           ),
         AffordTile(safe.balance.currency),
+        if (safe.isPaceLonger) ...[
+          FlowsTitle(
+            texts.safeThen(
+              context.dayInside(safe.paceLastDay, today: safe.today),
+            ),
+          ),
+          for (final one in safe.pace.also)
+            FlowTile(one, today: safe.today, isCareful: true),
+          LedgerTile(
+            title: texts.safeThenLeft,
+            money: safe.pace.left,
+            onTap: null,
+          ),
+        ],
         if (safe.withoutRate.isNotEmpty) ...[
           FlowsTitle(texts.safeNoRate),
           for (final one in safe.withoutRate) FlowTile(one, today: safe.today),

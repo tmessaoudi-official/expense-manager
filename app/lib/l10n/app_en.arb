@@ -1542,10 +1542,13 @@
   "safeWholeHorizon": "Counted until {day}, with the income planned by then",
   "safeIncomeAdded": "Income planned before, at its lowest",
   "safeIncomeNoRate": "Income that has no rate, not counted",
-  "safeMoves": "Transfer planned from another account, not counted",
   "homeInsights": "Worth a check",
   "seriesVariableHelp": "Like electricity or a salary: give a usual amount.",
   "reviewAnswered": "Your answers can still be changed this week.",
   "gapAccountName": "Give the account a name",
-  "zakatGapLabel": "Say what it is"
+  "zakatGapLabel": "Say what it is",
+  "safeMoves": "Money expected from elsewhere, not counted",
+  "safeLasts": "Enough to last until {day}",
+  "safeThen": "A day also counts, until {day}",
+  "safeThenLeft": "What is left, to divide by day"
 }

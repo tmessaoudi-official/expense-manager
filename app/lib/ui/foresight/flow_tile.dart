@@ -93,7 +93,9 @@ class FlowTile extends ConsumerWidget {
         ],
         accountId: switch (entry) {
           // A transfer is seen from the pocket.
-          Transfer(:final fromId) when flow.kind == .out => fromId,
+          Transfer(:final fromId)
+              when flow.kind == .out || flow.kind == .moveOut =>
+            fromId,
           Transfer(:final toId) => toId,
           _ => payer,
         },

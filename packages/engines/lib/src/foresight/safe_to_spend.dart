@@ -15,6 +15,19 @@ typedef _Window = ({
   Money safe,
 });
 
+/// How long "a day" lasts, and what it rests on.
+typedef DailyPace = ({
+  /// Today included.
+  int days,
+
+  /// What the pocket leaves until then.
+  Money left,
+
+  /// What counts until then and not in what can be spent: incomes at the least
+  /// that they can be, and what goes out at its most.
+  List<PocketFlow> also,
+});
+
 /// What a pocket leaves until an income (`ENG-009`): the one before which it
 /// leaves least. A small one says nothing of the bills that come after it.
 final class SafeToSpend {
@@ -36,6 +49,7 @@ final class SafeToSpend {
     required this.lateIncome,
     required this.income,
     required this.isWholeHorizon,
+    required this.pace,
   });
 
   /// The [balance] is that of today, all recorded. [spentToday] is what of it
@@ -103,10 +117,16 @@ final class SafeToSpend {
     final least = windows.reduce((a, b) => b.safe < a.safe ? b : a);
 
     final (:days, :income, :isWhole, :due, :inside, :safe) = least;
-    final atStart = safe + spentToday;
+    // What each day may take without any of them going below zero: the most
+    // that lasts until the end of all. A window that comes before the least one
+    // leaves more for fewer days.
+    final slowest = (safe + spentToday).isNegative
+        ? least
+        : windows.reduce((a, b) => _isSlower(b, a, spentToday) ? b : a);
+    final atStart = slowest.safe + spentToday;
     final perDay = atStart.isNegative
         ? Money.zero(atStart.currency)
-        : Money(atStart.minor ~/ days, atStart.currency);
+        : Money(atStart.minor ~/ slowest.days, atStart.currency);
     return ._(
       balance: balance,
       buffer: buffer,
@@ -123,11 +143,13 @@ final class SafeToSpend {
       taken: _known(due),
       counted: _known(inside),
       toCheck: toCheck,
-      withoutRate: _unknown(due),
-      incomeWithoutRate: _unknown(inside),
+      withoutRate: _unknown(slowest.due),
+      incomeWithoutRate: _unknown(slowest.inside),
       moves: [
         for (final one in sorted)
-          if (one.kind == .moveIn && one.day < today.addDays(days)) one,
+          if (one.kind == .moveIn && one.day < today.addDays(slowest.days))
+            // One that has yet to leave changes nothing once it is there.
+            if (one.leavesOn == null || one.leavesOn! <= today) one,
       ],
       lateIncome: [
         for (final one in incomes)
@@ -135,8 +157,24 @@ final class SafeToSpend {
       ],
       income: income,
       isWholeHorizon: isWhole,
+      pace: (
+        days: slowest.days,
+        left: slowest.safe,
+        also: [
+          for (final one in sorted)
+            if (one.amount != null)
+              if (slowest.due.contains(one) && !due.contains(one) ||
+                  slowest.inside.contains(one) && !inside.contains(one))
+                one,
+        ],
+      ),
     );
   }
+
+  /// Whether [one] leaves less for each of its days.
+  static bool _isSlower(_Window one, _Window other, Money spentToday) =>
+      BigInt.from((one.safe + spentToday).minor) * BigInt.from(other.days) <
+      BigInt.from((other.safe + spentToday).minor) * BigInt.from(one.days);
 
   static List<PocketFlow> _known(List<PocketFlow> all) => [
     for (final one in all)
@@ -168,8 +206,12 @@ final class SafeToSpend {
   /// Below zero when it does not suffice.
   final Money safe;
 
+  /// What can go each day so that nothing falls short until the end of [pace].
   /// Never below zero.
   final Money perDay;
+
+  /// It lasts as long as [safe], or longer.
+  final DailyPace pace;
 
   /// Below zero when more was spent today.
   final Money leftToday;
@@ -206,6 +248,11 @@ final class SafeToSpend {
   final bool isWholeHorizon;
 
   Day get lastDay => today.addDays(days - 1);
+
+  /// The last day of [pace].
+  Day get paceLastDay => today.addDays(pace.days - 1);
+
+  bool get isPaceLonger => pace.days > days;
 }
 
 /// Those that do not last, whatever the others hold (rule 7): the money of one

@@ -9033,10 +9033,6 @@
   "@safeIncomeNoRate": {
     "description": "What can be spent: above the incomes in another currency that could not be added."
   },
-  "safeMoves": "Virement prévu d’un autre compte, non compté",
-  "@safeMoves": {
-    "description": "What can be spent: above the money that will come from an account that is not counted in it."
-  },
   "homeInsights": "À regarder",
   "@homeInsights": {
     "description": "Title of the card of the first page with the payments that are not like the others. The amounts to check have a card of their own, with another title."
@@ -9056,5 +9052,33 @@
   "zakatGapLabel": "Indiquez ce que c’est",
   "@zakatGapLabel": {
     "description": "On the button of the form of something that counts for the zakat, while it has no name."
+  },
+  "safeMoves": "Argent attendu d’ailleurs, non compté",
+  "@safeMoves": {
+    "description": "Over the user's own money that comes from an account that is not to be spent, and what is paid back."
+  },
+  "safeLasts": "De quoi tenir jusqu’au {day}",
+  "@safeLasts": {
+    "description": "Under the amount a day of the first page, when it has to last longer than the days that what can be spent counts.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "20 janv."
+      }
+    }
+  },
+  "safeThen": "Par jour, compté aussi jusqu’au {day}",
+  "@safeThen": {
+    "description": "Over what is planned after the days that leave least, and that what goes each day has to last through too.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "20 janv."
+      }
+    }
+  },
+  "safeThenLeft": "Ce qui reste, à répartir par jour",
+  "@safeThenLeft": {
+    "description": "What the accounts leave at the end of those days, before it is divided by day."
   }
 }

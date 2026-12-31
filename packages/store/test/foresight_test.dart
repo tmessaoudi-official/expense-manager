@@ -298,6 +298,29 @@ void main() {
       expect(horizon.days[2].expected, _euros(100000));
     });
 
+    test('that has yet to leave is missed until it arrives', () async {
+      final other = await account(_euros(0), name: 'Autre banque');
+      await store.entries.save([
+        Transfer(
+          fromId: bank,
+          toId: other,
+          day: on(1),
+          arrivalDay: on(3),
+          sent: _euros(80000),
+          received: _euros(80000),
+        ),
+      ], change());
+      await plan(2, _euros(90000));
+      final PocketAhead(safe: found, :horizon) = await pocket();
+      expect(
+        [for (final one in horizon.days.take(4)) one.expected.minor],
+        [100000, 20000, -70000, 10000],
+      );
+      // Once it arrived, nothing changed.
+      expect(found.safe, _euros(10000));
+      expect(found.moves, isEmpty);
+    });
+
     test('that settles a bill is counted once', () async {
       final bill = await plan(5, _euros(30000));
       final id = await pay(5, _euros(-31000), payee: 'Énergie');

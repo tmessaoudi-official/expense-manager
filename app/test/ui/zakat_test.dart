@@ -99,11 +99,14 @@ void main() {
         "BEGIN SELECT RAISE(ABORT, 'no'); END",
       ),
     );
-    await tapAndSettle(tester, find.text('Livret'));
+    // Both fail, and one touch closes what is said of it.
+    await tester.tap(find.text('Livret'));
+    await tester.tap(find.text('Compte à Tunis'));
     await letLedgerWork(tester);
     await tester.pumpAndSettle();
     expect(find.byType(SnackBar), findsNothing);
     await tapAndSettle(tester, find.text('OK'));
+    expect(find.text('OK'), findsNothing);
     expect(find.text('Livret'), findsOneWidget);
   });
 
@@ -155,40 +158,7 @@ void main() {
   testWidgets('a year that rests on a rate says so, and so does its record', (
     tester,
   ) async {
-    await showApp(
-      tester,
-      ledger: (store) async {
-        await fillZakat(store);
-        final (eur, tnd) = (Currency.of('EUR'), Currency.of('TND'));
-        final since = Day(2025, 6, 27);
-        for (final (value, day) in [
-          ('3.3', since),
-          ('3.5', Day(2026, 6, 16)),
-        ]) {
-          await store.rates.keep([
-            DatedRate(
-              day: day,
-              rate: FxRate(
-                base: eur,
-                quote: tnd,
-                value: Decimal.parse(value),
-                day: day,
-                provider: FxProvider.bct,
-              ),
-            ),
-          ], testChange());
-        }
-        await store.zakat.saveItem(
-          ZakatItem(
-            label: 'Prêt',
-            kind: ZakatItemKind.owned,
-            amount: Money(100000, eur),
-            from: since,
-          ),
-          testChange(later: const Duration(minutes: 2)),
-        );
-      },
-    );
+    await showApp(tester, ledger: fillConvertedZakat);
     await openPage(tester);
     expect(says('2,5 % de 48 500,000 TND'), findsOneWidget);
     expect(says('Estimé à 1 € = 3,5000 TND'), findsOneWidget);

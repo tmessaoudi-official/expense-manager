@@ -394,6 +394,59 @@ void main() {
     );
   });
 
+  testWidgets('a day lasts through the bill that a small income precedes', (
+    tester,
+  ) async {
+    await showApp(
+      tester,
+      phone: tall,
+      ledger: (store) async {
+        final account = await bank(store, 50000);
+        for (final (days, minor, payee, kind) in [
+          (2, 10000, 'Remise', SeriesKind.income),
+          (20, 9000, 'Eau', SeriesKind.bill),
+          (30, 210000, 'Employeur', SeriesKind.income),
+        ]) {
+          await plan(
+            store,
+            account,
+            days,
+            _euros(minor),
+            payee: payee,
+            kind: kind,
+          );
+        }
+      },
+    );
+    expect(
+      figure(tester),
+      containsAllInOrder([
+        '500,00 €',
+        'Jusqu’au 24 déc. : Remise',
+        '17,00 € par jour',
+        'De quoi tenir jusqu’au 20 janv. 2027',
+      ]),
+    );
+    await tapAndSettle(tester, find.byType(SafeFigure));
+    expect(
+      linesOf(tester, find.byType(SafeScreen)),
+      containsAllInOrder([
+        'À dépenser',
+        '500,00 €',
+        'Par jour',
+        'Pour 30 jours, aujourd’hui compris',
+        '17,00 €',
+        'Par jour, compté aussi jusqu’au 20 janv. 2027',
+        'Remise',
+        '+100,00 €',
+        'Eau',
+        '-90,00 €',
+        'Ce qui reste, à répartir par jour',
+        '510,00 €',
+      ]),
+    );
+  });
+
   testWidgets('the bill after the only income is counted, and says so', (
     tester,
   ) async {
@@ -478,7 +531,7 @@ void main() {
       containsAllInOrder([
         'Revenu dont le taux manque, non compté',
         'Client',
-        'Virement prévu d’un autre compte, non compté',
+        'Argent attendu d’ailleurs, non compté',
       ]),
     );
   });

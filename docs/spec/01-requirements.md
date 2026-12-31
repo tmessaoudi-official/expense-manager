@@ -982,6 +982,8 @@ later are at feature level: a title, a phase and a short description.
   5. State is shown with a word and an icon, never by colour alone.
   6. A small income that comes before a large bill does not hide the bill: the figure is that of the days that leave
      least, and the screen says until when it counts.
+  7. The amount per day can go every day without any later bill of the next 45 days being short, by what is planned. When it
+     has to last longer than the figure counts, the screen says until when, and lists what it rests on.
 - **Source:** research 04 §2.5, 07 §5.3; milestone review of 2026-12-31
 
 ### FOR-002 — The horizon: the next 45 days with the low point marked

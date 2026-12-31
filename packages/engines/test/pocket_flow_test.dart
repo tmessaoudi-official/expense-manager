@@ -152,7 +152,7 @@ void main() {
       Money? amount, {
       String account = 'bank',
       String? other,
-      bool isOtherHeld = false,
+      int? otherOn,
       bool isOut = false,
       bool isIncome = false,
     }) => [
@@ -167,7 +167,10 @@ void main() {
                     day: ahead(3),
                     accountId: account,
                     other: other,
-                    isOtherHeld: isOtherHeld,
+                    otherDay: switch (otherOn) {
+                      final days? => ahead(days),
+                      null => other == null ? null : ahead(3),
+                    },
                     amount: amount,
                     isOut: isOut,
                     isIncome: isIncome,
@@ -196,7 +199,16 @@ void main() {
       expect(flows(euros(-900), other: 'cash', isOut: true), isEmpty);
       expect(flows(euros(-900), other: 'dinars', isOut: true), hasLength(1));
       // It left before today, and no balance holds it.
-      expect(flows(euros(900), other: 'cash', isOtherHeld: true), [
+      expect(flows(euros(900), other: 'cash', otherOn: 0), [
+        (FlowKind.moveIn, euros(900)),
+      ]);
+    });
+
+    test('is on its way inside a pocket between two days to come', () {
+      expect(flows(euros(-900), other: 'cash', otherOn: 5, isOut: true), [
+        (FlowKind.moveOut, euros(900)),
+      ]);
+      expect(flows(euros(900), other: 'cash', otherOn: 1), [
         (FlowKind.moveIn, euros(900)),
       ]);
     });

@@ -215,11 +215,9 @@ class _AffordScreenState extends ConsumerState<AffordScreen> {
     final (safe, horizon) = (after.safe, after.horizon);
     final low = horizon.lowPoint;
     final lowBefore = before.horizon.lowPoint;
-    // A small one changes no whole cent of a day, and still comes before.
-    final isAfterIncome = safe.safe == before.safe.safe;
-    String without(Money was) => isAfterIncome
-        ? texts.affordSame
-        : texts.affordBefore(context.money(was));
+    String without(Money was, {required bool isSame}) =>
+        isSame ? texts.affordSame : texts.affordBefore(context.money(was));
+    final isLonger = safe.isPaceLonger || before.safe.isPaceLonger;
     final read = switch (_touched) {
       // The date of the phone may have moved, either way.
       final touched?
@@ -275,7 +273,7 @@ class _AffordScreenState extends ConsumerState<AffordScreen> {
             ref.watch(seriesProvider).value ?? const [],
             ref.watch(accountsProvider).value ?? const [],
           ),
-          without(before.safe.safe),
+          without(before.safe.safe, isSame: safe.safe == before.safe.safe),
         ].join('\n'),
         money: safe.safe,
         onTap: null,
@@ -284,7 +282,15 @@ class _AffordScreenState extends ConsumerState<AffordScreen> {
         title: texts.safeEachDay,
         subtitle: [
           if (safe.state == SafeState.careful) texts.safeCareful,
-          without(before.safe.perDay),
+          if (isLonger) texts.safeDays(safe.pace.days),
+          without(
+            before.safe.perDay,
+            // A small one changes no whole cent of a day, and still comes
+            // before.
+            isSame:
+                safe.pace.left == before.safe.pace.left &&
+                safe.pace.days == before.safe.pace.days,
+          ),
         ].join('\n'),
         money: safe.perDay,
         onTap: null,

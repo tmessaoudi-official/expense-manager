@@ -1,8 +1,9 @@
 import 'package:drift/drift.dart';
-import 'package:engines/engines.dart';
+import 'package:engines/engines.dart' hide Series;
 import 'package:store/src/change.dart';
 import 'package:store/src/database.dart';
 import 'package:store/src/repositories/moved.dart';
+import 'package:store/src/repositories/series_repository.dart';
 import 'package:store/src/repositories/setting_repository.dart';
 import 'package:store/src/repositories/settling.dart';
 import 'package:store/src/repositories/zakat_repository.dart';
@@ -43,6 +44,9 @@ final class RateRepository {
               variables: [Variable('$today')],
             )
             .get();
+        final asked = {
+          for (final row in rows) Currency.of(row.read<String>('code')),
+        };
         final first = await _db
             .customSelect(
               'SELECT min(date) AS day FROM (SELECT date FROM "transaction" '
@@ -58,12 +62,39 @@ final class RateRepository {
         final zakat = await ZakatRepository(_db).needed(today);
         return (
           currencies: {
-            for (final row in rows) Currency.of(row.read<String>('code')),
+            ...asked,
+            ...await _stillOwed(asked, today),
             ...?zakat?.currencies,
           },
           since: zakat == null || bought < zakat.since ? bought : zakat.since,
         );
       });
+
+  /// Those of the dates that are not settled once their series has ended, but
+  /// for the ones that are [asked] for already.
+  Future<Set<Currency>> _stillOwed(Set<Currency> asked, Day today) async {
+    final ended = await _db
+        .customSelect(
+          'SELECT DISTINCT t.charge_currency AS code FROM series_terms t '
+          'JOIN series s ON s.id = t.series_id '
+          'WHERE t.deleted_at IS NULL AND s.deleted_at IS NULL '
+          'AND s.ended_on <= ?',
+          variables: [Variable('$today')],
+        )
+        .get();
+    // Its dates are read only when they can add something.
+    if (ended.every(
+      (row) => asked.contains(Currency.of(row.read<String>('code'))),
+    )) {
+      return const {};
+    }
+    return {
+      for (final one in await SeriesRepository(_db).all(today))
+        if (!one.isAccountClosed)
+          for (final date in one.dates)
+            if (date.isOpen && date.day <= today) date.price.currency,
+    };
+  }
 
   /// The day of the oldest purchase, or repayment, that waits for a rate
   /// between the two.

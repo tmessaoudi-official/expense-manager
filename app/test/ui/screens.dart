@@ -57,7 +57,12 @@ Future<void> tapAndSettle(WidgetTester tester, Finder finder) async {
     await tester.ensureVisible(finder);
     await tester.pumpAndSettle();
   }
-  await tester.tap(finder);
+  if (finder.hitTestable().evaluate().isEmpty) {
+    // Too tall for the page: its middle is under the bar.
+    await tester.tapAt(tester.getTopLeft(finder) + const Offset(40, 24));
+  } else {
+    await tester.tap(finder);
+  }
   await letLedgerWork(tester);
   await tester.pumpAndSettle();
 }
@@ -920,6 +925,18 @@ final List<ScreenUnderTest> _ledgerScreens = [
     ('the days ahead, one of them', [HorizonGlance, HorizonChart]),
   ])
     _filled(name, path, ledger: fillAhead),
+  _filled('what can be spent, two incomes', [
+    SafeFigure,
+  ], ledger: fillTwoIncomes),
+  _filled('what can be spent, a day', [
+    SafeFigure,
+    (
+      named: [
+        'Ce qui reste, à répartir par jour',
+        'What is left, to divide by day',
+      ],
+    ),
+  ], ledger: fillSeries),
   for (final (name, path) in <(String, List<Object>)>[
     ('a month and a year to come', []),
     (
@@ -1264,6 +1281,12 @@ final List<ScreenUnderTest> screens = [
     _zakat,
     Icons.inventory_2_outlined,
   ], ledger: fillKeptZakat),
+  _filled('zakat, converted', [_profile, _zakat], ledger: fillConvertedZakat),
+  _filled('zakat, a converted record', [
+    _profile,
+    _zakat,
+    Icons.inventory_2_outlined,
+  ], ledger: fillKeptConvertedZakat),
   _filled('settings, amounts to hide', [
     _profile,
     (named: ['Masquer les montants', 'Hide the amounts']),
