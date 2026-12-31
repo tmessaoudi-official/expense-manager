@@ -17,7 +17,11 @@ void main() {
     expect(schema, contains(from), reason: 'the break must land');
     final changed = schema.replaceAll(from, to);
     return [
-      ...compareTables(described: described, exported: exportedTables(changed)),
+      ...compareTables(
+        described: described,
+        exported: exportedTables(changed),
+        later: laterColumns(chapter),
+      ),
       ...looseTables(changed),
     ];
   }
@@ -29,7 +33,7 @@ void main() {
     expect(member['deleted_at']!.nullable, isTrue);
     expect(described['household']!.keys, isNot(contains('household_id')));
     expect(described['setting']!.keys, ['key', 'value', 'updated_at']);
-    expect(described, hasLength(48));
+    expect(described, hasLength(50));
   });
 
   test('the real tables pass', () {
@@ -44,6 +48,33 @@ void main() {
         startsWith('member.first_day is not in'),
       ]),
     );
+  });
+
+  test('leaves out a column of a package to come, and says when it came', () {
+    const chapter =
+        '### Entity: Pet\n'
+        '| `name` | TEXT | no | |\n'
+        '| `chip` | TEXT | no | Its number. Comes with `WPK-099` |\n';
+    const text = (
+      type: 'TEXT',
+      nullable: false,
+      values: <String>{},
+      isKey: false,
+      link: null,
+    );
+    List<String> problems(Map<String, Column> columns) => compareTables(
+      described: describedTables(chapter),
+      exported: {'pet': columns},
+      later: laterColumns(chapter),
+    );
+    expect(laterColumns(chapter), {
+      'pet': {'chip'},
+    });
+    expect(problems({'name': text}), isEmpty);
+    expect(problems({}), ['pet.name is missing']);
+    expect(problems({'name': text, 'chip': text}), [
+      'pet.chip is said to come later',
+    ]);
   });
 
   // `FND-003` acceptance 4.
@@ -70,7 +101,7 @@ void main() {
   });
 
   test('refuses another key, a lost link and a table that is not strict', () {
-    expect(withChange(') STRICT', ')'), hasLength(25));
+    expect(withChange(') STRICT', ')'), hasLength(29));
     expect(
       withChange(
         r'PRIMARY KEY (\"key\", \"valid_from\")',

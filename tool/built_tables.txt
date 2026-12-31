@@ -24,3 +24,7 @@ import_merge
 budget
 budget_line
 budget_cycle
+series
+series_terms
+occurrence
+series_refusal

@@ -401,37 +401,46 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
 ### ENG-008 — Series schedule and matching
 - **Phase:** MVP-1
 - **Basis:** charge currency
-- **Data:** `Series`, `Occurrence`
-- **Inputs:** `Series`, `Occurrence`, new or changed transactions, `today`.
-- **Outputs:** materialised occurrences with their state; price-change and exchange-rate-effect figures; the
-  cancel-by date of a series.
+- **Data:** `Series`, `SeriesTerms`, `Occurrence`, `SeriesRefusal`, `Transaction`
+- **Inputs:** the series with their terms, what the user said of their dates, the transactions, `today`.
+- **Outputs:** the dates of each series with their state and what settled them; price-change and
+  exchange-rate-effect figures; the cancel-by date of a series.
 - **Rules:**
   1. Supported recurrence: weekly, monthly and yearly, with an interval, a day of month (including "last day") or
      days of the week. A day that does not exist in a month falls on that month's last day. A series may also
      be one-off: a single dated occurrence.
-  2. Occurrences are materialised from the anchor date up to `today` + 90 days. Existing rows are never recreated.
-  3. State: `upcoming` while `due_on` is after `today`; `due` from `due_on` for 5 days if unmatched; `missed`
+  2. The dates of a series are those of its terms, each from its anchor date to the day before the next terms, none
+     after its end, up to `today` + 90 days and the one after that; and each date the user said something of. They are worked out at each
+     read and never kept: a state that is kept would be wrong the next day. A date that costs nothing, in a free
+     trial, expects nothing.
+  3. State: `upcoming` while the date is after `today`; `due` from that day for 5 days if unmatched; `missed`
      after that; `paid` once matched; `skipped` by the user's choice.
-  4. A transaction matches an occurrence when it is on the series' account, its date lies from 5 days before to
-     10 days after `due_on`, the payee matches the series' payee, and the amount is within `amount_tolerance_bp`
-     of the expected amount. The amount test uses the charge currency when the transaction carries an original
-     amount in that currency, and is skipped when the series is flagged `is_amount_variable`.
-  5. When several occurrences could match, the nearest `due_on` wins. One transaction matches one occurrence.
-  6. On a match the occurrence stores both pairs: the charged amount and currency, and the account amount and
-     currency.
-  7. `price_change_bp` = (charged − baseline) ÷ baseline, **in the charge currency**. It is not computed when the
+  4. A transaction matches an occurrence when it is on the account of its terms, its date lies from 5 days before to
+     10 days after the due date, the payee matches (for a transfer, the account it goes to), and the amount is within
+     `amount_tolerance_bp` of the price. The amount test uses the charge currency when the transaction carries an
+     amount in that currency. Otherwise, and when `is_amount_variable` is set, the amount says nothing. A fee, the
+     repayment of a purchase and a payment refused to this series never match.
+  5. One transaction settles one occurrence, over all the series. What the user said comes first. Then, of all that
+     could match: the exact amount before another one, so that two contracts with one company are not taken for each
+     other; then the nearest date; then the oldest.
+  6. New terms hold from the first date after the last one that was settled, never before. The user sees that date
+     and can move it, and says whether the open dates before it stay. What had settled a date by itself keeps
+     settling it. A date that was skipped ahead moves to the nearest new date within 10 days, or is said to be back.
+     Terms that were agreed for later keep what they say otherwise than the ones that are changed.
+  7. `price_change_bp` = (charged − price) ÷ price, **in the charge currency**. It is not computed when the
      charge currency is unknown or the amount is variable.
   8. `fx_effect_bp` = the change of the implied rate (account amount ÷ charged amount) against the previous paid
      occurrence. It is shown as "exchange-rate effect" and never as a price rise.
-  9. A price change is raised to the user when it is at least 200 basis points or at least one major unit of the
-     charge currency. "Keep" sets the baseline to the new price.
+  9. A price change is raised to the user when the last payment is at least 200 basis points or at least one major unit
+     of the charge currency away from the price of its date, and from the price of the next date too, once a
+     payment came at the agreed price. The end of a trial raises nothing. "Keep" gives the terms the new price from
+     the next date on.
   10. Cancel-by date = the next renewal or `commitment_ends_on`, minus `notice_period_days`. Null when the notice
       period is unknown.
-  11. A series in status `trial` has one more date: `trial_ends_on`, after which the expected amount becomes
-      `price_after_trial_minor`.
+  11. Until `trial_ends_on`, that day too, the price is `trial_amount_minor`; after it, `amount_minor`.
 - **Test vectors:**
   1. Monthly on the 31st, anchored 31 January → 28 or 29 February, 31 March, 30 April.
-  2. Subscription 13,49 EUR baseline; charged 15,99 → `price_change_bp` = 1853; raised.
+  2. Subscription at 13,49 EUR; charged 15,99 → `price_change_bp` = 1853; raised.
   3. USD subscription 10,00 paid from a EUR account: 9,20 EUR one month, 9,45 EUR the next, charged amount
      unchanged → `price_change_bp` = 0, `fx_effect_bp` = 272; no price alert.
   4. Bill due on the 5th, unmatched on the 11th → `missed`.
@@ -821,7 +830,7 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   separately, the list of observed changes.
 - **Rules:**
   1. A proof entry is created when a series is ended, by a suggestion or by hand (`series_ended`, baseline = the
-     series' baseline amount); when the price of a series goes down (`price_reduced`, baseline = old price minus
+     price of the series); when the price of a series goes down (`price_reduced`, baseline = old price minus
      new price); or when a charge marked as a duplicate is refunded (`refund_received`, once).
   2. `series_ended` stays `pending` until `check_after_on`: the first due date the series would have had after it
      ended, plus 10 days. If no transaction matching the series (payee and amount tests of `ENG-008` rule 4, on
@@ -951,7 +960,7 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
 ### ENG-023 — Own price index
 - **Phase:** MVP-2
 - **Basis:** charge currency
-- **Data:** `Series`, `Occurrence.charged_amount_minor`, `Occurrence.charged_currency`
+- **Data:** `Series`, `SeriesTerms`, `Transaction`
 - **Inputs:** paid occurrences of active series whose amount is not variable.
 - **Outputs:** per charge currency: the change in the cost of the same basket of recurring charges over 12
   months, in basis points, with each series' contribution.
@@ -976,7 +985,7 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
 - **Phase:** MVP-2
 - **Basis:** pocket
 - **Data:** `Goal`, `Series`, `Occurrence`
-- **Inputs:** a goal; the paid and upcoming occurrences of its `saving` series; `today`.
+- **Inputs:** a goal; the paid and upcoming occurrences of the transfer that feeds it; `today`.
 - **Outputs:** saved so far, remaining, the projected date, the amount per period needed for the target date,
   and a state.
 - **Rules:**
@@ -986,7 +995,7 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   3. Needed per period for a target date = remaining ÷ periods left, rounded up.
   4. State: `reached`; `on track` when the projected date is on or before the target date, or when there is no
      target date; otherwise `behind`.
-  5. A goal's saving series is already subtracted from safe-to-spend by `ENG-009`. A goal subtracts nothing more.
+  5. The transfer that feeds a goal is already subtracted from safe-to-spend by `ENG-009`. A goal subtracts nothing more.
   6. Skipping a saving occurrence moves the projected date and says by how much.
 - **Test vectors:**
   1. Target 1 200,00, starting 200,00, 100,00 a month, 4 paid → saved 600,00, remaining 600,00, reached at the

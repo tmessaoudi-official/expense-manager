@@ -770,7 +770,7 @@ spec. Arithmetic, legal facts and limits of the phones are not listed.
 |---|---|---|---|
 | Occurrences created ahead | 90 days | ENG-008 | Fixed |
 | Payment matches a bill | From 5 days before to 10 days after | ENG-008 | Fixed |
-| Amount may differ by | 30 %, any amount for a variable bill | `Series.amount_tolerance_bp`, ENG-008 | Fixed; "variable" is set per bill |
+| Amount may differ by | 30 %, any amount for a variable bill | `SeriesTerms.amount_tolerance_bp`, ENG-008 | Fixed; "variable" is set per bill |
 | Missed | After 5 days | ENG-008 | Fixed |
 | Price change shown | From 2 % or one unit of its currency | ENG-008 | Fixed |
 | Reminder time, quiet hours | 09:00; 22:00 to 08:00, after which held reminders arrive | ENG-012 | Setting |

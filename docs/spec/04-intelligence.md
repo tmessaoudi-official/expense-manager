@@ -189,10 +189,10 @@ Each guardrail has a test that runs in the build. The tests live in the work pac
 ### INS-004 — Price change on a recurring charge
 - **Phase:** MVP-1
 - **Basis:** charge currency
-- **Data:** `Occurrence.price_change_bp`, `Series.baseline_amount_minor`
+- **Data:** `SeriesTerms`, `Transaction`
 - **Trigger:** `ENG-008` rule 9.
 - **Text:** "{series} went from {old_price} to {new_price} ({change_percent}). Over a year that is {yearly_difference}."
-- **Min data:** One paid occurrence at the baseline and one at the new price, both in the charge currency.
+- **Min data:** One paid occurrence at the agreed price and one at the new price, both in the charge currency.
 - **Cold start:** "Tell us the currency this is billed in to watch its price."
 - **Drill-down:** The two occurrences and their transactions.
 - **Guardrails:** GRD-001, GRD-005
@@ -200,7 +200,7 @@ Each guardrail has a test that runs in the build. The tests live in the work pac
 ### INS-005 — Exchange-rate effect on a foreign charge
 - **Phase:** MVP-1
 - **Basis:** account currency
-- **Data:** `Occurrence.fx_effect_bp`, `Occurrence.account_amount_minor`
+- **Data:** `SeriesTerms`, `Transaction`
 - **Trigger:** A foreign-currency series whose price is unchanged cost at least 3 % more or less on the account
   than last time.
 - **Text:** "{series} is still {charge_price}. It cost {account_amount} this time instead of {previous_account_amount}
@@ -327,7 +327,7 @@ Each guardrail has a test that runs in the build. The tests live in the work pac
 ### INS-015 — Own price index
 - **Phase:** MVP-2
 - **Basis:** charge currency
-- **Data:** `Occurrence.charged_amount_minor`, `Series`
+- **Data:** `SeriesTerms`, `Transaction`
 - **Trigger:** `ENG-023` has a basket of at least 3 series.
 - **Text:** "Your recurring charges in {currency} cost {change_percent} more than a year ago. Most of it:
   {top_series} ({top_difference})."
@@ -355,8 +355,8 @@ exists, and a statement of how it is proved afterwards.
 ### SUG-001 — A trial is about to turn into a paid plan
 - **Phase:** MVP-1
 - **Basis:** charge currency
-- **Data:** `Series.trial_ends_on`, `Series.price_after_trial_minor`, `Payee.cancel_url`
-- **Trigger:** A series in status trial ends its trial within 3 days.
+- **Data:** `SeriesTerms.trial_ends_on`, `SeriesTerms.amount_minor`, `Payee.cancel_url`
+- **Trigger:** The trial of a series ends within 3 days.
 - **Text:** "{series} becomes {price} a {period} on {trial_end}."
 - **Action:** "I cancelled it" ends the series (`end_series`); "Keep it" accepts the price (`accept_price`). A
   saved cancel link is offered beside both.
@@ -385,7 +385,7 @@ exists, and a statement of how it is proved afterwards.
 ### SUG-003 — A price went up
 - **Phase:** MVP-1
 - **Basis:** charge currency
-- **Data:** `Occurrence.price_change_bp`, `Series.baseline_amount_minor`
+- **Data:** `SeriesTerms`, `Transaction`
 - **Trigger:** `INS-004` on a subscription or bill.
 - **Text:** "{series} now costs {new_price} instead of {old_price}: {yearly_difference} more a year."
 - **Action:** "Keep at the new price" (`accept_price`), or "I plan to cancel" (`plan_cancel`).

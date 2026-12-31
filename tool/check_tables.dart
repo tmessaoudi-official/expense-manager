@@ -24,6 +24,9 @@ typedef Column = ({
   String? link,
 });
 
+/// A column that the chapter gives to a package to come.
+final _later = RegExp(r'Comes with `WPK-\d{3}`');
+
 const Map<String, Column> _syncColumns = {
   'id': (type: 'TEXT', nullable: false, values: {}, isKey: true, link: null),
   'household_id': (
@@ -55,6 +58,18 @@ const Column _instant = (
 String tableNameOf(String entity) => entity
     .replaceAllMapped(RegExp('(?<=.)[A-Z]'), (match) => '_${match[0]}')
     .toLowerCase();
+
+/// The columns that a package to come brings, by table.
+Map<String, Set<String>> laterColumns(String markdown) => {
+  for (final section in markdown.split('### Entity: ').skip(1))
+    tableNameOf(section.split('\n').first.trim()): {
+      for (final row in RegExp(
+        r'^\| `(\w+)` \|(.*)$',
+        multiLine: true,
+      ).allMatches(section))
+        if (_later.hasMatch(row[2]!)) row[1]!,
+    },
+};
 
 Map<String, Map<String, Column>> describedTables(String markdown) {
   final tables = <String, Map<String, Column>>{};
@@ -266,6 +281,7 @@ List<String> looseTables(String schema) => [
 List<String> compareTables({
   required Map<String, Map<String, Column>> described,
   required Map<String, Map<String, Column>> exported,
+  Map<String, Set<String>> later = const {},
 }) {
   final problems = <String>[];
   for (final MapEntry(key: table, value: columns) in exported.entries) {
@@ -276,6 +292,10 @@ List<String> compareTables({
     }
     for (final name in {...wanted.keys, ...columns.keys}) {
       final (want, have) = (wanted[name], columns[name]);
+      if (later[table]?.contains(name) ?? false) {
+        if (have != null) problems.add('$table.$name is said to come later');
+        continue;
+      }
       if (want == null) {
         problems.add('$table.$name is not in $spec');
       } else if (have == null) {
@@ -307,7 +327,11 @@ void main() {
   final chapter = File(spec).readAsStringSync();
   final described = describedTables(chapter);
   final problems = [
-    ...compareTables(described: described, exported: exported),
+    ...compareTables(
+      described: described,
+      exported: exported,
+      later: laterColumns(chapter),
+    ),
     ...compareIndexes(
       described: describedIndexes(chapter),
       exported: exportedIndexes(versions[newest]!),
