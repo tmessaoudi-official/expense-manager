@@ -31,6 +31,12 @@ enum SettingKey {
   insightsPutAway('insights.put_away', travels: true),
   insightsOff('insights.off', travels: true),
 
+  /// Whether Hijri dates stand beside the others, on until it is switched off,
+  /// and the starts of months that the user moved, as `HijriCalendar` writes
+  /// them (`SET-006`).
+  hijriDates('dates.hijri', travels: true),
+  hijriStarts('dates.hijri_starts', travels: true),
+
   /// Whether the user wants no more of the first steps (`SET-001`).
   firstStepsPutAway('start.steps_put_away', travels: true),
 

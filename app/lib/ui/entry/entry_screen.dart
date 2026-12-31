@@ -25,6 +25,7 @@ import 'package:expense_manager/ui/entry/shares_tile.dart';
 import 'package:expense_manager/ui/entry/why.dart';
 import 'package:expense_manager/ui/form.dart';
 import 'package:expense_manager/ui/formats.dart';
+import 'package:expense_manager/ui/hijri.dart';
 import 'package:expense_manager/ui/insights/usual_said.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/look.dart';
@@ -1398,6 +1399,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
             _askRates();
           },
         ),
+        HijriText(form.day ?? today),
         if (form.hasLastDayOn(form.kind == EntryKind.transfer ? to : from))
           LastDayChip(
             day: form.lastDayOn(

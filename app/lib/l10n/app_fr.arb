@@ -8330,5 +8330,161 @@
         "example": "4"
       }
     }
+  },
+  "hijriTitle": "Dates hégiriennes",
+  "@hijriTitle": {
+    "description": "The title of a page, and its line in the settings."
+  },
+  "hijriShow": "Les montrer à côté des dates",
+  "@hijriShow": {
+    "description": "A switch."
+  },
+  "hijriNote": "Les dates hégiriennes sont calculées. La lune ou une autorité peuvent dire un autre jour\u00a0: vous pouvez alors déplacer le début d’un mois.",
+  "@hijriNote": {
+    "description": "Under the switch."
+  },
+  "hijriMonths": "Le premier jour de chaque mois",
+  "@hijriMonths": {
+    "description": "The title of the list of months."
+  },
+  "hijriNow": "Mois en cours",
+  "@hijriNow": {
+    "description": "Beside the month that runs."
+  },
+  "hijriDate": "{day}\u00a0{month}\u00a0{year}",
+  "@hijriDate": {
+    "description": "A date: 12 rajab 1448.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "12"
+      },
+      "month": {
+        "type": "String",
+        "example": "rajab"
+      },
+      "year": {
+        "type": "String",
+        "example": "1448"
+      }
+    }
+  },
+  "hijriMonthOf": "{month} {year}",
+  "@hijriMonthOf": {
+    "description": "A month of a year.",
+    "placeholders": {
+      "month": {
+        "type": "String",
+        "example": "rajab"
+      },
+      "year": {
+        "type": "String",
+        "example": "1448"
+      }
+    }
+  },
+  "hijriEarlier": "Mois plus anciens",
+  "@hijriEarlier": {
+    "description": "A button above the list."
+  },
+  "hijriLater": "Mois suivants",
+  "@hijriLater": {
+    "description": "A button under the list."
+  },
+  "hijriSooner": "{days, plural, one{{days} jour plus tôt} other{{days} jours plus tôt}}",
+  "@hijriSooner": {
+    "description": "How far a month is from its calculated start.",
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "example": "1"
+      }
+    }
+  },
+  "hijriAfter": "{days, plural, one{{days} jour plus tard} other{{days} jours plus tard}}",
+  "@hijriAfter": {
+    "description": "The same.",
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "example": "1"
+      }
+    }
+  },
+  "hijriMoved": "{shift}, déplacé par vous",
+  "@hijriMoved": {
+    "description": "Under a month.",
+    "placeholders": {
+      "shift": {
+        "type": "String",
+        "example": "1 jour plus tard"
+      }
+    }
+  },
+  "hijriFollows": "{shift}, à cause d’un mois voisin que vous avez déplacé",
+  "@hijriFollows": {
+    "description": "Under a month.",
+    "placeholders": {
+      "shift": {
+        "type": "String",
+        "example": "1 jour plus tôt"
+      }
+    }
+  },
+  "hijriLeft": "Laissé au calcul",
+  "@hijriLeft": {
+    "description": "A choice in the list of starts."
+  },
+  "hijriNoRoom": "Impossible\u00a0: avec les mois que vous avez déplacés, l’un d’eux n’aurait pas 29 ou 30 jours",
+  "@hijriNoRoom": {
+    "description": "Under a choice that cannot be taken."
+  },
+  "hijri1": "mouharram",
+  "@hijri1": {
+    "description": "A month."
+  },
+  "hijri2": "safar",
+  "@hijri2": {
+    "description": "A month."
+  },
+  "hijri3": "rabia al awal",
+  "@hijri3": {
+    "description": "A month."
+  },
+  "hijri4": "rabia ath-thani",
+  "@hijri4": {
+    "description": "A month."
+  },
+  "hijri5": "joumada al oula",
+  "@hijri5": {
+    "description": "A month."
+  },
+  "hijri6": "joumada ath-thania",
+  "@hijri6": {
+    "description": "A month."
+  },
+  "hijri7": "rajab",
+  "@hijri7": {
+    "description": "A month."
+  },
+  "hijri8": "chaabane",
+  "@hijri8": {
+    "description": "A month."
+  },
+  "hijri9": "ramadan",
+  "@hijri9": {
+    "description": "A month."
+  },
+  "hijri10": "chawwal",
+  "@hijri10": {
+    "description": "A month."
+  },
+  "hijri11": "dhou al qi’da",
+  "@hijri11": {
+    "description": "A month."
+  },
+  "hijri12": "dhou al-hijja",
+  "@hijri12": {
+    "description": "A month."
   }
 }

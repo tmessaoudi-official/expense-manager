@@ -3,6 +3,7 @@ import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/series.dart';
 import 'package:expense_manager/reminders/reminders.dart';
 import 'package:expense_manager/ui/formats.dart';
+import 'package:expense_manager/ui/hijri.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/look.dart';
 import 'package:expense_manager/ui/message.dart';
@@ -267,6 +268,7 @@ class ComingTile extends ConsumerWidget {
           subtitle: [
             ?context.stateOf(of, date),
             context.day(date.day, today: today),
+            ?hijriOf(context, ref, date.day),
             if (date.terms.isAmountVariable) texts.seriesVariableShort,
           ].join(' · '),
           money: of.isIncome || isMove ? price : -price,

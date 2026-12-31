@@ -1,0 +1,181 @@
+import 'dart:async';
+
+import 'package:engines/engines.dart';
+import 'package:expense_manager/ledger/hijri.dart';
+import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/ui/entry/pickers.dart';
+import 'package:expense_manager/ui/form.dart';
+import 'package:expense_manager/ui/formats.dart';
+import 'package:expense_manager/ui/hijri.dart';
+import 'package:expense_manager/ui/ledger_tile.dart';
+import 'package:expense_manager/ui/series/date_actions.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart' hide TextDirection;
+import 'package:material_ui/material_ui.dart';
+
+/// Whether Hijri dates are shown, and when each month starts (`SET-006`).
+class HijriScreen extends ConsumerStatefulWidget {
+  const new({super.key});
+
+  @override
+  ConsumerState<HijriScreen> createState() => _HijriScreenState();
+}
+
+class _HijriScreenState extends ConsumerState<HijriScreen> {
+  static const _step = 12;
+
+  /// How many months are listed before the current one, and after it.
+  int _before = 1;
+  int _after = _step;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = context.texts;
+    final isOn = ref.watch(showsHijriProvider);
+    final calendar = ref.watch(hijriCalendarProvider);
+    final now = calendar.dateOf(ref.watch(todayProvider))!.month;
+    var first = now;
+    for (var i = 0; i < _before; i++) {
+      first = first.before;
+    }
+    final months = [first];
+    while (months.length <= _before + _after) {
+      months.add(months.last.after);
+    }
+    Widget padded(Widget child) => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: child,
+    );
+    Widget more(String name, VoidCallback show) => padded(
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: TextButton(onPressed: show, child: Text(name)),
+      ),
+    );
+    return Scaffold(
+      appBar: AppBar(title: PageTitle(texts.hijriTitle)),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: 24),
+          children: [
+            SwitchListTile(
+              title: Text(texts.hijriShow),
+              value: isOn,
+              onChanged: (isOn) =>
+                  tryToSave(context, () => showHijri(ref, isOn: isOn)),
+            ),
+            padded(Text(texts.hijriNote)),
+            if (isOn) ...[
+              padded(FormTitle(texts.hijriMonths)),
+              more(texts.hijriEarlier, () => setState(() => _before += _step)),
+              for (final month in months)
+                LedgerTile(
+                  key: ValueKey(month),
+                  title: toBeginningOfSentenceCase(context.hijriMonth(month)),
+                  subtitle: [
+                    if (month == now) texts.hijriNow,
+                    context.dayAlone(calendar.startOf(month)),
+                    ?_shift(context, calendar, month),
+                  ].join(' · '),
+                  onTap: () =>
+                      unawaited(showSheet<void>(context, _StartSheet(month))),
+                ),
+              more(texts.hijriLater, () => setState(() => _after += _step)),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Null when the month starts where it is calculated.
+  String? _shift(
+    BuildContext context,
+    HijriCalendar calendar,
+    HijriMonth month,
+  ) {
+    final shift = calendar.shiftOf(month);
+    if (shift == 0) return null;
+    final said = context.shiftOfMonth(shift);
+    return calendar.moveOf(month) == 0
+        ? context.texts.hijriFollows(said)
+        : context.texts.hijriMoved(said);
+  }
+}
+
+extension on BuildContext {
+  /// "lundi 8 février 2027".
+  String dayAlone(Day day) => DateFormat.yMMMMEEEEd(language)
+      .format(DateTime(day.year, day.month, day.day))
+      .replaceFirst(RegExp(r'\b1\b'), day.day == 1 ? texts.firstOfMonth : '1');
+
+  String shiftOfMonth(int days) =>
+      days < 0 ? texts.hijriSooner(-days) : texts.hijriAfter(days);
+}
+
+/// The days on which a month can start.
+class _StartSheet extends ConsumerWidget {
+  const new(this.month);
+
+  final HijriMonth month;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final texts = context.texts;
+    final calendar = ref.watch(hijriCalendarProvider);
+    const plain = HijriCalendar();
+    return ListView(
+      shrinkWrap: true,
+      padding: const EdgeInsets.only(bottom: 16),
+      children: [
+        SheetTitle(
+          toBeginningOfSentenceCase(context.hijriMonth(month)),
+          more: texts.hijriNote,
+        ),
+        RadioGroup<int>(
+          groupValue: calendar.moveOf(month),
+          onChanged: (days) async {
+            final navigator = Navigator.of(context);
+            final isDone = await tryToSave(
+              context,
+              () => moveHijri(ref, month, days!),
+            );
+            if (isDone && navigator.mounted) navigator.pop();
+          },
+          child: Column(
+            children: [
+              for (
+                var days = -HijriCalendar.farthest;
+                days <= HijriCalendar.farthest;
+                days++
+              )
+                if (calendar.moving(month, days) case final moved?)
+                  RadioListTile(
+                    value: days,
+                    title: Text(
+                      toBeginningOfSentenceCase(
+                        context.dayAlone(moved.startOf(month)),
+                      ),
+                    ),
+                    subtitle: Text(
+                      days == 0 ? texts.hijriLeft : context.shiftOfMonth(days),
+                    ),
+                  )
+                else
+                  RadioListTile(
+                    value: days,
+                    enabled: false,
+                    title: Text(
+                      toBeginningOfSentenceCase(
+                        context.dayAlone(plain.startOf(month).addDays(days)),
+                      ),
+                    ),
+                    subtitle: Text(texts.hijriNoRoom),
+                  ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}

@@ -5711,4 +5711,111 @@ class AppLocalizationsFr extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get hijriTitle => 'Dates hégiriennes';
+
+  @override
+  String get hijriShow => 'Les montrer à côté des dates';
+
+  @override
+  String get hijriNote =>
+      'Les dates hégiriennes sont calculées. La lune ou une autorité peuvent dire un autre jour : vous pouvez alors déplacer le début d’un mois.';
+
+  @override
+  String get hijriMonths => 'Le premier jour de chaque mois';
+
+  @override
+  String get hijriNow => 'Mois en cours';
+
+  @override
+  String hijriDate(String day, String month, String year) {
+    return '$day $month $year';
+  }
+
+  @override
+  String hijriMonthOf(String month, String year) {
+    return '$month $year';
+  }
+
+  @override
+  String get hijriEarlier => 'Mois plus anciens';
+
+  @override
+  String get hijriLater => 'Mois suivants';
+
+  @override
+  String hijriSooner(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days jours plus tôt',
+      one: '$days jour plus tôt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String hijriAfter(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days jours plus tard',
+      one: '$days jour plus tard',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String hijriMoved(String shift) {
+    return '$shift, déplacé par vous';
+  }
+
+  @override
+  String hijriFollows(String shift) {
+    return '$shift, à cause d’un mois voisin que vous avez déplacé';
+  }
+
+  @override
+  String get hijriLeft => 'Laissé au calcul';
+
+  @override
+  String get hijriNoRoom =>
+      'Impossible : avec les mois que vous avez déplacés, l’un d’eux n’aurait pas 29 ou 30 jours';
+
+  @override
+  String get hijri1 => 'mouharram';
+
+  @override
+  String get hijri2 => 'safar';
+
+  @override
+  String get hijri3 => 'rabia al awal';
+
+  @override
+  String get hijri4 => 'rabia ath-thani';
+
+  @override
+  String get hijri5 => 'joumada al oula';
+
+  @override
+  String get hijri6 => 'joumada ath-thania';
+
+  @override
+  String get hijri7 => 'rajab';
+
+  @override
+  String get hijri8 => 'chaabane';
+
+  @override
+  String get hijri9 => 'ramadan';
+
+  @override
+  String get hijri10 => 'chawwal';
+
+  @override
+  String get hijri11 => 'dhou al qi’da';
+
+  @override
+  String get hijri12 => 'dhou al-hijja';
 }

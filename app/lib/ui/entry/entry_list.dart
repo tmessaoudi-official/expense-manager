@@ -5,6 +5,7 @@ import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ui/entry/entry_screen.dart';
 import 'package:expense_manager/ui/form.dart';
 import 'package:expense_manager/ui/formats.dart';
+import 'package:expense_manager/ui/hijri.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/look.dart';
 import 'package:expense_manager/ui/message.dart';
@@ -150,12 +151,22 @@ class _EntryListViewState extends ConsumerState<EntryListView> {
         return switch (rows[index]) {
           final Day day => Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-            child: Semantics(
-              header: true,
-              child: Text(
-                context.day(day, today: today),
-                style: Theme.of(context).textTheme.titleSmall
-                    ?.copyWith(color: Theme.of(context).colorScheme.primary),
+            child: MergeSemantics(
+              child: Semantics(
+                header: true,
+                child: Wrap(
+                  spacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      context.day(day, today: today),
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ),
+                    HijriText(day),
+                  ],
+                ),
               ),
             ),
           ),
