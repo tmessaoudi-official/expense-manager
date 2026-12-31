@@ -10435,6 +10435,16 @@
             "dsl_features": []
           },
           {
+            "name": "rates",
+            "getter_name": "rates",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
             "name": "paid_transaction_id",
             "getter_name": "paidTransactionId",
             "moor_type": "string",
@@ -11313,7 +11323,7 @@
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TABLE IF NOT EXISTS \"zakat_record\" (\"household_id\" TEXT NOT NULL REFERENCES household (id), \"id\" TEXT NOT NULL CHECK(LENGTH(\"id\") = 36 AND \"id\" = LOWER(\"id\")), \"created_at\" INTEGER NOT NULL, \"updated_at\" INTEGER NOT NULL, \"deleted_at\" INTEGER NULL, \"started_on\" TEXT NOT NULL CHECK(\"started_on\" LIKE '____-__-__'), \"due_on\" TEXT NOT NULL CHECK(\"due_on\" LIKE '____-__-__'), \"currency\" TEXT NOT NULL REFERENCES currency (code), \"threshold_minor\" INTEGER NOT NULL, \"total_minor\" INTEGER NOT NULL, \"due_minor\" INTEGER NOT NULL, \"paid_transaction_id\" TEXT NULL REFERENCES \"transaction\" (id), PRIMARY KEY (\"id\")) STRICT;"
+          "sql": "CREATE TABLE IF NOT EXISTS \"zakat_record\" (\"household_id\" TEXT NOT NULL REFERENCES household (id), \"id\" TEXT NOT NULL CHECK(LENGTH(\"id\") = 36 AND \"id\" = LOWER(\"id\")), \"created_at\" INTEGER NOT NULL, \"updated_at\" INTEGER NOT NULL, \"deleted_at\" INTEGER NULL, \"started_on\" TEXT NOT NULL CHECK(\"started_on\" LIKE '____-__-__'), \"due_on\" TEXT NOT NULL CHECK(\"due_on\" LIKE '____-__-__'), \"currency\" TEXT NOT NULL REFERENCES currency (code), \"threshold_minor\" INTEGER NOT NULL, \"total_minor\" INTEGER NOT NULL, \"due_minor\" INTEGER NOT NULL, \"rates\" TEXT NULL, \"paid_transaction_id\" TEXT NULL REFERENCES \"transaction\" (id), PRIMARY KEY (\"id\")) STRICT;"
         }
       ]
     },

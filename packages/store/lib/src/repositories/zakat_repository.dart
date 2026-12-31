@@ -63,6 +63,9 @@ final class ZakatItem {
   bool countsOn(Day day) => from <= day && (until == null || day <= until!);
 }
 
+/// What one unit of a currency was worth in that of a record, on a day.
+typedef ZakatRate = ({Currency from, Decimal value, Day day});
+
 /// What was due on a day, as it was kept.
 final class ZakatRecord {
   const new({
@@ -72,6 +75,7 @@ final class ZakatRecord {
     required this.threshold,
     required this.total,
     required this.due,
+    this.rates = const [],
     this.paidId,
     this.paidOn,
   });
@@ -82,6 +86,9 @@ final class ZakatRecord {
   final Money threshold;
   final Money total;
   final Money due;
+
+  /// Those the [total] rests on. Empty: it is no estimate.
+  final List<ZakatRate> rates;
 
   /// The entry that paid it. Null as well once that entry was deleted.
   final String? paidId;
@@ -369,6 +376,7 @@ final class ZakatRepository {
               threshold: Money(row.thresholdMinor, currency),
               total: Money(row.totalMinor, currency),
               due: Money(row.dueMinor, currency),
+              rates: _ratesIn(row.rates),
               paidId: joined.readTableOrNull(_entries)?.id,
               paidOn: joined.readTableOrNull(_entries)?.date,
             ),
@@ -567,6 +575,7 @@ final class ZakatRepository {
             thresholdMinor: year.threshold.minor,
             totalMinor: total.minor,
             dueMinor: due.minor,
+            rates: Value(_written(year.rates)),
             paidTransactionId: Value(paidId),
           ),
         );
@@ -610,6 +619,23 @@ final class ZakatRepository {
     updates: {table},
     updateKind: UpdateKind.update,
   );
+
+  static String? _written(Map<String, AppliedRate> rates) => rates.isEmpty
+      ? null
+      : [
+          for (final MapEntry(:key, :value) in rates.entries)
+            '$key ${value.value} ${value.day}',
+        ].join('\n');
+
+  static List<ZakatRate> _ratesIn(String? written) => [
+    for (final line in written?.split('\n') ?? const <String>[])
+      if (line.split(' ') case [final code, final value, final day])
+        (
+          from: Currency.of(code),
+          value: Decimal.parse(value),
+          day: Day.parse(day),
+        ),
+  ];
 
   static bool _isAmount(Money amount) =>
       amount.minor > 0 && amount.minor <= largestAmount;

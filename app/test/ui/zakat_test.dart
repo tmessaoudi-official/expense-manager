@@ -4,6 +4,7 @@ import 'package:expense_manager/ui/zakat/zakat_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:store/store.dart';
+import 'package:store/testing.dart';
 
 import '../ledger_fixture.dart';
 import '../phone.dart';
@@ -61,6 +62,7 @@ void main() {
     await tapAndSettle(tester, find.text('Saisir le seuil'));
     // No figure is proposed, and nothing can be kept without one.
     expect(find.text('À compléter'), findsOneWidget);
+    expect(find.text('Entrez un montant'), findsOneWidget);
     await tapAndSettle(tester, find.text('Tunisie'));
     await tapAndSettle(tester, find.text('Montant'));
     await answer(tester, '900');
@@ -86,6 +88,53 @@ void main() {
     expect((await kept(tester, store)).counted, hasLength(2));
   });
 
+  testWidgets('what goes wrong in a sheet is said over it', (tester) async {
+    final store = await showApp(tester, ledger: fillLedger);
+    await openPage(tester);
+    await tapAndSettle(tester, find.text('Choisir les comptes'));
+    await tester.runAsync(
+      () => breakLedger(
+        store,
+        'CREATE TRIGGER no BEFORE UPDATE ON account '
+        "BEGIN SELECT RAISE(ABORT, 'no'); END",
+      ),
+    );
+    await tapAndSettle(tester, find.text('Livret'));
+    await letLedgerWork(tester);
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsNothing);
+    await tapAndSettle(tester, find.text('OK'));
+    expect(find.text('Livret'), findsOneWidget);
+  });
+
+  testWidgets('a year that nothing can have paid says so over its sheet', (
+    tester,
+  ) async {
+    await showApp(
+      tester,
+      ledger: (store) async {
+        await fillKeptZakat(store);
+        await breakLedger(store, 'UPDATE "transaction" SET deleted_at = 1');
+      },
+    );
+    await openPage(tester);
+    await seek(tester, find.text('Le 17 juin 2026'));
+    await tapAndSettle(tester, find.text('Le 17 juin 2026'));
+    await tapAndSettle(tester, find.text('Relier un paiement'));
+    await letLedgerWork(tester);
+    await tester.pumpAndSettle();
+    expect(says('Aucune dépense depuis le 27 juin 2025'), findsOneWidget);
+    await tapAndSettle(tester, find.text('OK'));
+    expect(find.text('Relier un paiement'), findsOneWidget);
+  });
+
+  testWidgets('without an account, says what to do first', (tester) async {
+    await showApp(tester, ledger: fillOwner);
+    await openPage(tester);
+    await tapAndSettle(tester, find.text('Choisir les comptes'));
+    expect(says('Ajoutez d’abord un compte'), findsOneWidget);
+  });
+
   testWidgets('says the year that is complete, the one that goes on, and what '
       'counts today', (tester) async {
     await showApp(tester, ledger: fillZakat);
@@ -101,6 +150,57 @@ void main() {
     // An amount in another currency says its own, its rate and that day.
     expect(says('1 500,00 € · 1 € = 3,4000 TND'), findsOneWidget);
     expect(find.text('Dette au garage'), findsOneWidget);
+  });
+
+  testWidgets('a year that rests on a rate says so, and so does its record', (
+    tester,
+  ) async {
+    await showApp(
+      tester,
+      ledger: (store) async {
+        await fillZakat(store);
+        final (eur, tnd) = (Currency.of('EUR'), Currency.of('TND'));
+        final since = Day(2025, 6, 27);
+        for (final (value, day) in [
+          ('3.3', since),
+          ('3.5', Day(2026, 6, 16)),
+        ]) {
+          await store.rates.keep([
+            DatedRate(
+              day: day,
+              rate: FxRate(
+                base: eur,
+                quote: tnd,
+                value: Decimal.parse(value),
+                day: day,
+                provider: FxProvider.bct,
+              ),
+            ),
+          ], testChange());
+        }
+        await store.zakat.saveItem(
+          ZakatItem(
+            label: 'Prêt',
+            kind: ZakatItemKind.owned,
+            amount: Money(100000, eur),
+            from: since,
+          ),
+          testChange(later: const Duration(minutes: 2)),
+        );
+      },
+    );
+    await openPage(tester);
+    expect(says('2,5 % de 48 500,000 TND'), findsOneWidget);
+    expect(says('Estimé à 1 € = 3,5000 TND'), findsOneWidget);
+    expect(says('Banque centrale de Tunisie, 16 juin'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Garder une trace'));
+    await letLedgerWork(tester);
+    await tester.pump(const Duration(seconds: 10));
+    await tester.pumpAndSettle();
+    await seek(tester, find.text('Le 17 juin 2026'));
+    await tapAndSettle(tester, find.text('Le 17 juin 2026'));
+    expect(says('Estimé à 1 € = 3,5000 TND'), findsOneWidget);
+    expect(says('3,5000 TND · 16 juin'), findsOneWidget);
   });
 
   testWidgets('keeps a record of a year, which waits no more, and links what '

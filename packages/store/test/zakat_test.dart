@@ -54,6 +54,20 @@ Future<String> _pay(String account, Money amount, Day day) async =>
       ),
     ], _change(day))).single;
 
+/// One euro in dinars.
+Future<void> _rate(String value, Day day) => _store.rates.keep([
+  DatedRate(
+    day: day,
+    rate: FxRate(
+      base: Currency.of('EUR'),
+      quote: Currency.of('TND'),
+      value: Decimal.parse(value),
+      day: day,
+      provider: FxProvider.bct,
+    ),
+  ),
+], _change());
+
 Future<void> _type(
   Money amount, {
   String country = 'TN',
@@ -307,6 +321,25 @@ void main() {
       expect(record.threshold, _dinars(30000));
       expect(book.zakat!.waiting, isEmpty);
       expect(book.zakat!.startedOn, _due);
+    });
+
+    test('keeps the rates it rests on', () async {
+      final euros = await _open('Euros', Money(100000, Currency.of('EUR')));
+      await _store.zakat.count({_purse, euros}, _change());
+      await _rate('3.4', _start);
+      await _rate('3.5', _due.addDays(-1));
+      final year = (await on(_due))!.waiting.single;
+      await _store.zakat.keep(year, _change(_due.addDays(1)));
+      await _rate('3.9', _due);
+      final record = (await _store.zakat.on(_due.addDays(2))).records.single;
+      expect(record.total, _dinars(35500));
+      expect(record.rates, [
+        (
+          from: Currency.of('EUR'),
+          value: Decimal.parse('3.5'),
+          day: _due.addDays(-1),
+        ),
+      ]);
     });
 
     test('cannot be before its last day is over', () async {

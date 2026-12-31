@@ -216,8 +216,9 @@ class _AccountFormState extends ConsumerState<AccountForm> with SavingForm {
     await dateWhatIsThere(context, ref, id, before: was);
   }
 
-  /// What the limits still need before the account is saved.
+  /// What is still needed before the account is saved.
   String? get _gap => switch (_limits) {
+    _ when _name.text.trim().isEmpty => context.texts.gapAccountName,
     _ when _type == AccountType.loan || !_limits.isOn => null,
     _ when _limits.isEmptyIn(_money) => context.texts.gapLimits,
     LimitsTyped(beyond: .rest, restId: null) => context.texts.gapRest,
@@ -248,7 +249,7 @@ class _AccountFormState extends ConsumerState<AccountForm> with SavingForm {
       ref.read(changeProvider),
     );
     final isDone = await saveAndClose(() async {
-      if (isTouched && _name.text.trim().isNotEmpty && _gap == null) {
+      if (isTouched && _gap == null) {
         await _write();
       }
       await (isArchived
@@ -490,7 +491,7 @@ class _AccountFormState extends ConsumerState<AccountForm> with SavingForm {
                 ),
               ),
               SaveBar(
-                onSave: _name.text.trim().isEmpty || _gap != null || isSaving
+                onSave: _gap != null || isSaving
                     ? null
                     : () => saveAndClose(_write),
                 label: _gap,

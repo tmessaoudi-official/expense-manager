@@ -1478,7 +1478,8 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
      others are enough by themselves and none of the missing ones is a debt; it breaks none, and a year that ends on it has no
      sum: the page names the accounts. A year that was found on a day after one that is not known may be older: the page
      says so, and that its start can be typed. An archived account counts until the day before it was archived.
-  9. A kept record is never worked out again. The next year starts on its due day. A year can be kept once its due day is
+  9. A kept record is never worked out again. When an amount was converted, the year and its record are called an estimate,
+     with each rate and its day. The next year starts on its due day. A year can be kept once its due day is
      over: until then its total can still change.
 - **Test vectors:**
   1. Threshold 30 000,000 TND. Total 32 000,000 from 2025-06-27 (1 Muharram 1447) → due on 2026-06-17 (1 Muharram 1448),

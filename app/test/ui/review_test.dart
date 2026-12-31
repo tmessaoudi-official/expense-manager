@@ -97,6 +97,10 @@ void main() {
     await letLedgerWork(tester);
     await tester.pumpAndSettle();
     expect(find.byType(ReviewCard), findsNothing);
+    // It asks no more, and can be opened again while the week lasts.
+    await tapAndSettle(tester, find.text('Votre semaine'));
+    await give(tester, _films, 'Jamais');
+    expect(isGiven(tester, _films, 'Jamais'), isTrue);
   });
 
   testWidgets('asks about purchases of choice only, the largest first', (

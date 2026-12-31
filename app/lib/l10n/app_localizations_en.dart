@@ -3149,9 +3149,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get insightsBringBack => 'Point them out again';
 
   @override
-  String get homeInsights => 'Worth a check';
-
-  @override
   String get homeInsightsSee => 'See the insights';
 
   @override
@@ -3582,9 +3579,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get seriesVariable => 'The amount changes each time';
 
   @override
-  String get seriesVariableHelp => 'Like electricity: give a usual amount.';
-
-  @override
   String get seriesWhen => 'When?';
 
   @override
@@ -3774,7 +3768,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String reminderMissed(String day) {
-    return 'Expected on $day, not in your entries.';
+    return 'Expected on $day, not in your transactions.';
   }
 
   @override
@@ -3858,7 +3852,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reminderKindDueNote => 'As chosen for each one';
 
   @override
-  String get reminderKindMissed => 'Missing entries';
+  String get reminderKindMissed => 'Missing transactions';
 
   @override
   String get reminderKindMissedNote =>
@@ -4667,7 +4661,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get suggestSeeSeries => 'See the plan';
 
   @override
-  String get suggestSeeEntry => 'See the entry';
+  String get suggestSeeEntry => 'See the transaction';
 
   @override
   String get suggestSeeShortfall => 'See what would be missing';
@@ -4727,7 +4721,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get savingsHelp =>
-      'What you ended or paid less for, checked against your entries.';
+      'What you ended or paid less for, checked against your transactions.';
 
   @override
   String get savingsEmpty =>
@@ -5026,10 +5020,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get checkAgain => 'Asked again tomorrow';
 
   @override
-  String get checkOther => 'It is another entry';
+  String get checkOther => 'It is another transaction';
 
   @override
-  String get checkMaybe => 'Is it this entry?';
+  String get checkMaybe => 'Is it this transaction?';
 
   @override
   String get checkYes => 'Yes, this one';
@@ -5277,7 +5271,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get passedWeek => 'Ask again in a week';
 
   @override
-  String get passedEntry => 'This entry took it off';
+  String get passedEntry => 'This transaction took it off';
 
   @override
   String passedDoneKept(String amount, String day) {
@@ -5295,7 +5289,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get passedDoneEntry => 'Entry recognised';
+  String get passedDoneEntry => 'Transaction recognised';
 
   @override
   String get keptChange => 'Change the day';
@@ -5516,7 +5510,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get insightSeeConversions => 'See the conversions';
 
   @override
-  String get insightSeeEntries => 'See the entries';
+  String get insightSeeEntries => 'See the transactions';
 
   @override
   String get insightsCurrencies => 'Rates and conversions';
@@ -5530,7 +5524,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get insightsMissingHelp =>
-      'Entries without a category, and cash that was not counted for long.';
+      'Transactions without a category, and cash that was not counted for long.';
 
   @override
   String insightConversions(int count, int days) {
@@ -5560,15 +5554,15 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          '$count entries have no category: the limits of a category do not count them.',
+          '$count transactions have no category: the limits of a category do not count them.',
       one:
-          '$count entry has no category: the limits of a category do not count it.',
+          '$count transaction has no category: the limits of a category do not count it.',
     );
     return '$_temp0';
   }
 
   @override
-  String get insightNoCategoryNone => 'All your entries have a category.';
+  String get insightNoCategoryNone => 'All your transactions have a category.';
 
   @override
   String get reviewCostUnknown => 'cost not known yet, for want of a rate';
@@ -6055,7 +6049,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get zakatUnlink => 'Unlink this payment';
 
   @override
-  String get zakatLinkPick => 'Which entry paid it?';
+  String get zakatLinkPick => 'Which transaction paid it?';
 
   @override
   String zakatLinkNone(String day) {
@@ -6115,4 +6109,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get safeMoves => 'Transfer planned from another account, not counted';
+
+  @override
+  String get homeInsights => 'Worth a check';
+
+  @override
+  String get seriesVariableHelp =>
+      'Like electricity or a salary: give a usual amount.';
+
+  @override
+  String get reviewAnswered => 'Your answers can still be changed this week.';
+
+  @override
+  String get gapAccountName => 'Give the account a name';
+
+  @override
+  String get zakatGapLabel => 'Say what it is';
 }

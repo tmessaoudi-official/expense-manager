@@ -3159,9 +3159,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get insightsBringBack => 'Les signaler de nouveau';
 
   @override
-  String get homeInsights => 'À vérifier';
-
-  @override
   String get homeInsightsSee => 'Voir les conseils';
 
   @override
@@ -3598,10 +3595,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get seriesVariable => 'Le montant change à chaque fois';
-
-  @override
-  String get seriesVariableHelp =>
-      'Comme l’électricité : indiquez un montant habituel.';
 
   @override
   String get seriesWhen => 'Quand ?';
@@ -6169,4 +6162,21 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get safeMoves => 'Virement prévu d’un autre compte, non compté';
+
+  @override
+  String get homeInsights => 'À regarder';
+
+  @override
+  String get seriesVariableHelp =>
+      'Comme l’électricité ou un salaire : indiquez un montant habituel.';
+
+  @override
+  String get reviewAnswered =>
+      'Vos réponses peuvent encore changer cette semaine.';
+
+  @override
+  String get gapAccountName => 'Donnez un nom au compte';
+
+  @override
+  String get zakatGapLabel => 'Indiquez ce que c’est';
 }

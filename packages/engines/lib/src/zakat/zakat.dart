@@ -105,6 +105,7 @@ final class ZakatYear {
     required this.threshold,
     required this.total,
     this.doubtedOn,
+    this.rates = const {},
     this.missing = const {},
     this.unknown = const {},
   });
@@ -125,6 +126,10 @@ final class ZakatYear {
   /// [startedOn] when it is the first, if nobody knows whether the total was
   /// below the threshold on the day before: the year may be older.
   final Day? doubtedOn;
+
+  /// What an amount in another currency was converted at on the due day, by
+  /// the code of its currency. Empty: the [total] is no estimate.
+  final Map<String, AppliedRate> rates;
 
   /// The codes of the currencies without a rate on the due day.
   final Set<String> missing;
@@ -318,6 +323,7 @@ Zakat zakatOn(
             threshold: threshold,
             total: isKnown ? total : null,
             doubtedOn: doubtedOn,
+            rates: totals.applied,
             missing: {...totals.missing},
             unknown: {
               for (final one in holdings)
@@ -411,6 +417,11 @@ final class _Totals {
     for (final (one, amount) in _held)
       if (!amount.isZero) (id: one.id, amount: amount, worth: _worth(amount)),
   ];
+
+  Map<String, AppliedRate> get applied => {
+    for (final (id: _, :amount, :worth) in parts)
+      if (worth case Converted(:final rate?)) amount.currency.code: rate,
+  };
 
   void goTo(Day day) {
     if (day == _day) return;

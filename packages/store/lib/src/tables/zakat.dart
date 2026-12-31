@@ -81,6 +81,10 @@ class ZakatRecordTable extends SyncedTable {
   IntColumn get totalMinor => integer()();
   IntColumn get dueMinor => integer()();
 
+  /// What the amounts in another currency were converted at, a line for each:
+  /// its code, what one unit was worth, the day of that rate. Null: none was.
+  TextColumn get rates => text().nullable()();
+
   /// The entry that paid it.
   TextColumn get paidTransactionId =>
       text().nullable().references(TransactionTable, #id)();
