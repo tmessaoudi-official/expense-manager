@@ -12,6 +12,7 @@ import 'package:expense_manager/ui/categories/merge_limits.dart';
 import 'package:expense_manager/ui/entry/entry_list.dart';
 import 'package:expense_manager/ui/entry/keypad.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
+import 'package:expense_manager/ui/lock/pin_pad.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' show Response;
@@ -22,6 +23,7 @@ import 'package:store/testing.dart';
 import '../backup/fake_drive.dart';
 import '../backup/fake_files.dart';
 import '../ledger_fixture.dart';
+import '../lock/fake_lock.dart';
 import '../phone.dart';
 
 /// Every screen and sheet there is, and how to reach it from the start. A new
@@ -164,6 +166,90 @@ ScreenUnderTest _filled(
   List<Object> path, {
   Future<void> Function(Store) ledger = fillLedger,
 }) => (name: name, view: StartView.ready, open: _path(path), ledger: ledger);
+
+/// The app with a lock on it, whose PIN is 2580.
+ScreenUnderTest _locked(
+  String name,
+  List<Object> path, {
+  bool usesFinger = false,
+  bool hasBackup = false,
+  int wrong = 0,
+}) => _filled(
+  name,
+  path,
+  ledger: (store) async {
+    _lock.biometrics.isKnown = usesFinger;
+    await _lock.on(
+      ledger: fillLedger,
+      usesFinger: usesFinger,
+      passphrase: hasBackup ? backupWords : null,
+    )(store);
+    for (var i = 0; i < wrong; i++) {
+      _lock.uptime += const Duration(hours: 1);
+      await _lock.keeper.tryPin(store, '0000');
+    }
+  },
+);
+
+const _pin = ['2', '5', '8', '0'];
+const _wrongPin = ['2', '5', '8', '1'];
+
+/// The lock of the app: closed, forgotten, erased, and its settings.
+final List<ScreenUnderTest> _lockScreens = [
+  _locked('locked', []),
+  _locked('locked, with a finger, some digits', ['2', '5'], usesFinger: true),
+  _locked('locked, a wrong PIN', [..._wrongPin, FilledButton]),
+  _locked('locked, a long wait', [], usesFinger: true, wrong: 9),
+  _locked('forgotten', [(last: TextButton)], usesFinger: true, hasBackup: true),
+  _locked('forgotten, a wait', [(last: TextButton)], hasBackup: true, wrong: 5),
+  _locked('forgotten, no other way', [(last: TextButton)]),
+  _locked('erase the app, a backup', [
+    (last: TextButton),
+    OutlinedButton,
+  ], hasBackup: true),
+  _locked('erase the app, no backup', [(last: TextButton), OutlinedButton]),
+  for (final (name, path) in <(String, List<Object>)>[
+    ('the lock, on', []),
+    ('who is there', [OutlinedButton]),
+    ('another PIN', [OutlinedButton, ..._pin, FilledButton]),
+  ])
+    _locked(name, [
+      ..._pin,
+      FilledButton,
+      _profile,
+      Icons.lock_outline,
+      ...path,
+    ]),
+  _filled('the lock, off', [_profile, Icons.lock_outline]),
+  _filled('a PIN, again', [
+    _profile,
+    Icons.lock_outline,
+    FilledButton,
+    ..._pin,
+    FilledButton,
+  ]),
+  _filled('a PIN, two that differ', [
+    _profile,
+    Icons.lock_outline,
+    FilledButton,
+    ..._pin,
+    FilledButton,
+    ..._wrongPin,
+    FilledButton,
+    (reached: PinPad),
+  ]),
+  (
+    name: 'a backup that came back, no lock',
+    view: StartView.ready,
+    ledger: null,
+    open: (tester) async {
+      ProviderScope.containerOf(tester.element(find.byType(Scaffold).last))
+          .read(restoreNewsProvider.notifier)
+          .tell(const BackupCameBack(12));
+      await tester.pumpAndSettle();
+    },
+  ),
+];
 
 /// The screens of a ledger that holds several currencies.
 final List<ScreenUnderTest> _currencyScreens = [
@@ -575,6 +661,7 @@ final List<ScreenUnderTest> _ledgerScreens = [
 ];
 
 final List<ScreenUnderTest> screens = [
+  ..._lockScreens,
   ..._ledgerScreens,
   ..._currencyScreens,
   (name: 'home', view: StartView.ready, open: _stay, ledger: null),
@@ -637,10 +724,12 @@ Future<void> showScreen(
   _google = FakeDrive();
   _access = FakeAccess();
   _secrets = FakeSecrets();
+  _lock = TestLock();
   await showApp(
     tester,
     network: _google,
     overrides: [
+      ..._lock.overrides,
       ...withFiles(_files),
       ...withDrive(_google, access: _access, secrets: _secrets),
     ],
@@ -659,6 +748,7 @@ final _files = FakeFiles();
 var _google = FakeDrive();
 var _access = FakeAccess();
 var _secrets = FakeSecrets();
+var _lock = TestLock();
 
 Future<DriveBackups> _connect(Store store) async {
   final drive = DriveBackups(

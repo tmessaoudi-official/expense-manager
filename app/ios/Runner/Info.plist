@@ -6,6 +6,8 @@
 	<array>
 		<string>io.github.tmessaoudiofficial.expenseManager.daily</string>
 	</array>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Ouvrir l’application avec votre visage. Open the app with your face.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>

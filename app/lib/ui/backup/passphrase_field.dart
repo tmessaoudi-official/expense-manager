@@ -105,9 +105,12 @@ class WorkProgress extends StatelessWidget {
 
 /// What went wrong, read out when it appears.
 class Trouble extends StatefulWidget {
-  const new(this.sentence, {this.comesIntoView = false, super.key});
+  const new(this.sentence, {this.said, this.comesIntoView = false, super.key});
 
   final String sentence;
+
+  /// What a screen reader says of it, when that must not change with it.
+  final String? said;
 
   /// Moves the page to it: large text can leave it under the button.
   final bool comesIntoView;
@@ -133,6 +136,7 @@ class _TroubleState extends State<Trouble> {
       liveRegion: true,
       child: Text(
         widget.sentence,
+        semanticsLabel: widget.said,
         style: TextStyle(color: Theme.of(context).colorScheme.error),
       ),
     ),

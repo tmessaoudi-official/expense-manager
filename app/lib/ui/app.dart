@@ -4,9 +4,12 @@ import 'package:expense_manager/backup/drive_backups.dart';
 import 'package:expense_manager/l10n/app_localizations.dart';
 import 'package:expense_manager/ledger/health.dart';
 import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/lock/gate.dart';
 import 'package:expense_manager/rates/rates.dart';
 import 'package:expense_manager/start/language.dart';
 import 'package:expense_manager/start/start.dart';
+import 'package:expense_manager/ui/lock/lock_gate.dart';
+import 'package:expense_manager/ui/message.dart';
 import 'package:expense_manager/ui/settings_screen.dart';
 import 'package:expense_manager/ui/shell.dart';
 import 'package:expense_manager/ui/start_screen.dart';
@@ -57,6 +60,33 @@ final supportedLocalesProvider = Provider<List<Locale>>(
 Widget _bars(BuildContext context, Widget? app) =>
     AnnotatedRegion(value: systemBars(Theme.of(context)), child: app!);
 
+Widget _behindGate(BuildContext context, Widget? app) =>
+    _bars(context, LockGate(child: app!));
+
+/// Nobody can tell whether the app has a lock: none of the ledger is shown.
+class _LockNotRead extends ConsumerWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final texts = AppLocalizations.of(context);
+    return Scaffold(
+      body: SafeArea(
+        child: Message(
+          title: texts.recoveryTitle,
+          sentence: texts.recoveryFailed,
+          actions: [
+            FilledButton(
+              onPressed: () => ref.invalidate(settingsProvider),
+              child: Text(texts.tryAgain),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class ExpenseManagerApp extends ConsumerStatefulWidget {
   const new({super.key});
 
@@ -71,6 +101,8 @@ class _ExpenseManagerAppState extends ConsumerState<ExpenseManagerApp> {
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(
+      onHide: () => ref.read(gateProvider.notifier).wasLeft(),
+      onShow: () => ref.read(gateProvider.notifier).cameBack(),
       onResume: () {
         switch (ref.read(startViewProvider)) {
           // Started by the system before the phone was unlocked.
@@ -117,10 +149,11 @@ class _ExpenseManagerAppState extends ConsumerState<ExpenseManagerApp> {
         (_, _) => unawaited(ref.read(rateRefresherProvider).refresh()),
       );
     }
+    final gate = ref.watch(gateProvider);
     final delegates = ref.watch(translationsProvider);
     final locales = ref.watch(supportedLocalesProvider);
     String title(BuildContext context) => AppLocalizations.of(context).appName;
-    if (language == null) {
+    if (language == null || gate == .reading || gate == .notRead) {
       return MaterialApp(
         onGenerateTitle: title,
         debugShowCheckedModeBanner: false,
@@ -130,13 +163,13 @@ class _ExpenseManagerAppState extends ConsumerState<ExpenseManagerApp> {
         localizationsDelegates: delegates,
         supportedLocales: locales,
         localeListResolutionCallback: resolveLocale,
-        home: const StartScreen(),
+        home: gate == .notRead ? const _LockNotRead() : const StartScreen(),
       );
     }
     return MaterialApp.router(
       onGenerateTitle: title,
       debugShowCheckedModeBanner: false,
-      builder: _bars,
+      builder: _behindGate,
       theme: appTheme(Brightness.light),
       darkTheme: appTheme(Brightness.dark),
       localizationsDelegates: delegates,

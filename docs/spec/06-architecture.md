@@ -35,7 +35,7 @@ not that they work together on a phone: that is `VER-001`.
 | Receipts | image_picker 1.2.4, image 4.13.1 | `CAP-007`; see §6.2 | ✓ |
 | Files | file_picker 13.6.3, share_plus 13.3.1, receive_sharing_intent 1.9.0, path_provider 2.1.7 | Import, export, backup, sharing | ✓ |
 | Formats | csv 8.1.0, archive 4.7.1, xml 7.2.0 | CSV and Excel. The Excel packages were last published in 2024 and are not used: an Excel file is a zip of XML | ✓ |
-| Security | flutter_secure_storage 11.2.0, local_auth 3.0.4, cryptography 2.9.0, crypto 3.0.8 | Key, lock, backup file, checksums | ✓ |
+| Security | flutter_secure_storage 11.2.0, local_auth 3.0.4, local_auth_android 2.4.0, local_auth_darwin 2.2.0, cryptography 2.9.0, crypto 3.0.8 | Key, lock, backup file, checksums. The two of the systems are named for their words, which the first gives in English only | ✓ |
 | Values | decimal 3.2.7, intl 0.20.3, uuid 4.7.0, rrule 0.2.18 | Exact arithmetic, dates and words, identifiers, recurrence | ✓ |
 | Charts | fl_chart 1.3.2 | The horizon | ✓ |
 | Network | http 1.7.0 | Rates, and sealed backups to Google Drive (§7) | ✓ |
@@ -191,9 +191,22 @@ tables is a first run to finish when that file is there, and lost content, so th
 Openings wait for each other, so that a double tap never makes two keys.
 
 **The app's own PIN.** `TRU-001` counts wrong PINs, so the PIN belongs to the app and not to the phone. Only a salted
-Argon2id hash of it is kept, in secure storage, beside the number of failures and the time until which to wait:
-closing the app does not reset them. The fingerprint or face check uses the system's prompt without its own code
-fallback.
+Argon2id hash of it is kept, in the ledger itself, beside the number of failures: the ledger is sealed already, a write
+that returned is on the disk, and nothing is left behind when it is erased. A failure is written before the PIN is compared, so
+closing the app takes none back. A wait is measured by the time since the phone started, sleep included, which no
+setting moves; after a restart the whole wait begins again. The fingerprint or face check uses the system's prompt
+without its own code fallback, opens during a wait too, and clears the failures.
+
+A forgotten PIN is replaced after the finger, or the passphrase of the last backup, saved, sent or restored: a mark of
+its key is kept with that backup's date, and opens no backup. The passphrase shares the count and the waits of the
+PIN. So whoever holds the open phone and does not know the PIN is asked for it, or for the finger, before a new passphrase, a
+longer delay, another PIN, the finger, or no lock at all. With neither, all that is left is to erase the app: a file
+says so first, and the app deletes the ledger, its copies and what it keeps for Google Drive before it opens anything, at the
+next start too when it was cut short.
+
+The lock stands above every page, with its own messages and no page of its own to close: what is below stays as it
+was, half typed entries included, unseen, unheard and out of reach. It comes at each start, and when the app was out of
+sight for the delay. If it cannot be read whether there is a lock, the ledger is not shown.
 
 **Receipt photos.** Each is a separate file sealed with XChaCha20-Poly1305 under a key derived from the database key
 (HKDF-SHA256, with its own label), with a fresh random nonce stored in front. There is no second key to lose. The
@@ -434,8 +447,8 @@ A backup that goes to Google Drive has one more field in that line, `"file"`: 16
    because transactions point to its rows. Each key of `Setting` says whether it travels: an entry half typed and the
    result of the last look at the ledger stay. **Left out:** `ScheduledNotification`, `PendingCapture`, `AskHistory`,
    `HorizonCache` and the shipped reference tables, which are rebuilt or belong to one phone. The
-   lock's PIN is never in it: after a restore on another phone the lock is off, and the app offers to set it again. A
-   test lists the tables of the schema and fails when one is named in neither list.
+   lock is never in it: it belongs to the phone. After a restore on another phone it is off, and the app offers to set
+   one; a phone that has one keeps it. A test lists the tables of the schema and fails when one is named in neither list.
 6. The photos are opened on export and sealed again under the new phone's key on restore. Restored without photos, a
    receipt keeps what was read and shows "photo not in this backup".
 7. The passphrase is never stored and cannot be recovered. The backup screen says so before the first backup and asks

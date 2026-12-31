@@ -52,6 +52,7 @@ base class Opening extends AsyncNotifier<StoreOpening> {
   Future<StoreOpening> build() async {
     final folder = await ref.watch(ledgerFolderProvider);
     final opener = ref.watch(openerProvider);
+    final vault = ref.watch(keyVaultProvider);
     if (opener == .app && isErasing(folder)) {
       // Before the ledger: killed in between, the next start does both again.
       final secrets = ref.read(secretsProvider);
@@ -59,12 +60,18 @@ base class Opening extends AsyncNotifier<StoreOpening> {
         if (!await secrets.forget(secret)) throw const NotErased();
       }
     }
-    final opening = await openStore(
-      folder: folder,
-      vault: ref.watch(keyVaultProvider),
-      newKey: _newKey,
-      opener: opener,
-    );
+    final StoreOpening opening;
+    try {
+      opening = await openStore(
+        folder: folder,
+        vault: vault,
+        newKey: _newKey,
+        opener: opener,
+      );
+    } on Exception {
+      if (isErasing(folder)) throw const NotErased();
+      rethrow;
+    }
     if (opening is StoreOpened) ref.onDispose(opening.store.close);
     return opening;
   }
@@ -148,6 +155,9 @@ enum StartView {
   halfRestored,
   keyNotKept,
 
+  /// What was to be erased is not all gone.
+  notErased,
+
   /// Anything else, such as a phone with no space left.
   failed,
 }
@@ -155,7 +165,9 @@ enum StartView {
 final startViewProvider = Provider<StartView>((ref) {
   final opening = ref.watch(openingProvider);
   if (opening.isLoading) return StartView.opening;
-  if (opening.hasError) return StartView.failed;
+  if (opening.hasError) {
+    return opening.error is NotErased ? StartView.notErased : StartView.failed;
+  }
   return switch (opening.requireValue) {
     StoreOpened() => StartView.ready,
     StoreNotReady() => StartView.locked,
