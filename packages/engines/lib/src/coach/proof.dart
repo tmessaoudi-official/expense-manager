@@ -1,0 +1,238 @@
+import 'package:engines/src/insights/typical.dart';
+import 'package:engines/src/money/money.dart';
+import 'package:engines/src/series/expected.dart';
+import 'package:engines/src/series/recurrence.dart';
+import 'package:engines/src/series/series.dart';
+import 'package:engines/src/time/day.dart';
+import 'package:engines/src/time/month.dart';
+
+enum ProofState { pending, verified, notConfirmed, reversed }
+
+/// What the payments say of something the user did (`ENG-019`). It is worked
+/// out from the ledger each time, and kept nowhere.
+final class Proof {
+  const new({
+    required this.state,
+    required this.baseline,
+    required this.startedOn,
+    required this.realised,
+    required this.times,
+    this.isAbout = false,
+    this.checkAfter,
+    this.verifiedOn,
+    this.reversedOn,
+  });
+
+  final ProofState state;
+
+  /// What it cost each time, or the difference of a price that went down.
+  final Money baseline;
+
+  /// The amounts differed: [baseline] is what is usual.
+  final bool isAbout;
+  final Day startedOn;
+
+  /// The last day of the wait.
+  final Day? checkAfter;
+  final Day? verifiedOn;
+
+  /// The day it was charged again.
+  final Day? reversedOn;
+
+  /// What was not paid so far, [times] the [baseline].
+  final Money realised;
+  final int times;
+}
+
+/// How long after a date a charge can still come.
+const daysToProve = 10;
+
+/// How many payments say what a bill that differs costs.
+const paymentsOfBaseline = 6;
+
+/// Whether [series] is over for good since the user ended it (rules 2 to 4).
+/// [dates] are those that [follow] gave, with [payments]: what settles one of
+/// them is no new charge. Null when it goes on, or when nothing was to come.
+Proof? proofOfEnd(
+  Series series,
+  Iterable<DueDate> dates,
+  Iterable<Settlement> payments, {
+  required Day today,
+}) {
+  final endedOn = series.endedOn;
+  if (endedOn == null) return null;
+  final terms = series.termsOn(endedOn);
+  final last = _aYearAfter(endedOn);
+  final dues = [
+    for (final day in terms.recurrence.days(terms.anchor, until: last))
+      if (day > endedOn) day,
+  ];
+  if (dues.isEmpty) return null;
+  final checkAfter = dues.first.addDays(daysToProve);
+  final own = {
+    for (final date in dates)
+      if (date.paidBy case final one?) one.id,
+  };
+  final back = [
+    for (final one in payments)
+      if (one.day > endedOn && one.day <= last && one.day <= today)
+        if (!own.contains(one.id) && _isOneMore(one, series, terms)) one.day,
+  ].fold<Day?>(null, (a, b) => a == null || b < a ? b : a);
+  final usual = terms.isAmountVariable ? _usual(dates, terms) : null;
+  final baseline = usual ?? terms.price;
+  Proof proof(ProofState state, {int times = 0}) => Proof(
+    state: state,
+    baseline: baseline,
+    isAbout: terms.isAmountVariable,
+    startedOn: endedOn,
+    checkAfter: checkAfter,
+    verifiedOn: state == .verified || state == .reversed
+        ? checkAfter.addDays(1)
+        : null,
+    reversedOn: state == .reversed ? back : null,
+    realised: baseline.share(times, 1),
+    times: times,
+  );
+
+  if (back != null && back <= checkAfter) return proof(.notConfirmed);
+  if (today <= checkAfter) return proof(.pending);
+  if (back == null) {
+    return proof(.verified, times: dues.where((day) => day <= today).length);
+  }
+  // The date that this charge pays was not spared.
+  final paid = dues.reduce(
+    (a, b) => b.daysSince(back).abs() < a.daysSince(back).abs() ? b : a,
+  );
+  return proof(.reversed, times: dues.where((day) => day < paid).length);
+}
+
+/// Each time the price of [series] went down, and what the payments since say
+/// (rule 5). A price that was never paid was a slip, not a price.
+List<Proof> proofsOfPrice(
+  Series series,
+  Iterable<DueDate> dates, {
+  required Day today,
+}) {
+  final proofs = <Proof>[];
+  for (final (at, now) in series.terms.indexed.skip(1)) {
+    final before = series.terms[at - 1];
+    if (now.recurrence != before.recurrence ||
+        now.price.currency.code != before.price.currency.code ||
+        [
+          now,
+          before,
+        ].any((one) => one.isAmountVariable || one.isChargeUnknown) ||
+        now.price >= before.price ||
+        !dates.any(
+          (date) => date.terms == before && _isAt(date, before.price),
+        )) {
+      continue;
+    }
+    final later = [
+      for (final one
+          in series.terms
+              .skip(at)
+              .takeWhile(
+                (one) =>
+                    one.price.currency.code == now.price.currency.code &&
+                    one.price <= now.price,
+              ))
+        one,
+    ];
+    final until = _aYearAfter(now.from);
+    final since = [
+      for (final date in dates)
+        if (date.paidBy != null &&
+            date.day >= now.from &&
+            date.day < until &&
+            !date.isInTrial &&
+            later.contains(date.terms))
+          date,
+    ];
+    final lower = [
+      for (final date in since)
+        if (_isAt(date, date.price)) date,
+    ];
+    final baseline = before.price - now.price;
+    proofs.add(
+      Proof(
+        state: lower.isNotEmpty
+            ? .verified
+            : since.isEmpty
+            ? .pending
+            : .notConfirmed,
+        baseline: baseline,
+        startedOn: now.from,
+        verifiedOn: lower.firstOrNull?.paidBy!.day,
+        realised: baseline.share(lower.length, 1),
+        times: lower.length,
+      ),
+    );
+  }
+  return proofs;
+}
+
+/// Money that was charged twice: it counts once, when it is back (rule 6).
+Proof proofOfRefund(Money money, {required Day on, required Day? backOn}) =>
+    Proof(
+      state: backOn == null ? .pending : .verified,
+      baseline: money,
+      startedOn: on,
+      verifiedOn: backOn,
+      realised: backOn == null ? Money.zero(money.currency) : money,
+      times: backOn == null ? 0 : 1,
+    );
+
+/// What is confirmed in all, one sum for each currency.
+List<Money> confirmed(Iterable<Proof> proofs) {
+  final sums = <String, Money>{};
+  for (final one in proofs) {
+    if (one.state != .verified) continue;
+    final code = one.realised.currency.code;
+    final sum = sums[code];
+    sums[code] = sum == null ? one.realised : sum + one.realised;
+  }
+  return [...sums.values];
+}
+
+/// The same day a year later, or the last one of its month.
+Day _aYearAfter(Day day) => dayIn(Month.of(day).plus(12), day.day);
+
+bool _isAt(DueDate date, Money price) => switch (date.charged) {
+  final charged? => !isPriceChange(charged, price),
+  null => false,
+};
+
+/// Whether [one] looks like one more charge of [series], from any account.
+bool _isOneMore(Settlement one, Series series, Terms terms) => settles(
+  one,
+  Expected(
+    id: series.id,
+    dueOn: one.day,
+    amount: terms.price,
+    accountId: one.accountId,
+    toAccountId: terms.toAccountId,
+    payeeId: terms.payeeId,
+    isIncome: series.isIncome,
+    isAmountVariable: terms.isAmountVariable,
+    toleranceBp: terms.toleranceBp,
+    refused: series.refused,
+  ),
+);
+
+Money? _usual(Iterable<DueDate> dates, Terms terms) {
+  final charged = [
+    for (final date in dates)
+      if (date.charged case final one?)
+        if (one.currency.code == terms.price.currency.code) one,
+  ];
+  final last = charged.skip(
+    charged.length > paymentsOfBaseline
+        ? charged.length - paymentsOfBaseline
+        : 0,
+  );
+  return switch (Usual.of(last, enough: 1)) {
+    Typical(:final median) => median,
+    NotEnough() => null,
+  };
+}
