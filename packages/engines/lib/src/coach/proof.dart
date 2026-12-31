@@ -81,17 +81,24 @@ Proof? proofOfEnd(
   if (dues.isEmpty) return null;
   final terms = open.termsOn(dues.first);
   final checkAfter = dues.first.addDays(daysToProve);
-  // One more charge is of the date it pays, or still at the price of before.
-  // Only a price that says something about an amount can tell the second.
-  final before = open.termsOn(endedOn);
+  // One more charge is of the date it pays, or at another price that was
+  // agreed: of before, or for later. Only a price that says something about an
+  // amount can tell the second.
+  final agreed = {
+    open.termsOn(endedOn),
+    for (final day in dues) open.termsOn(day),
+  };
   bool isOneMore(Settlement one) =>
       _isOneMore(one, series, open.termsOn(_nearest(dues, one.day))) ||
-      !before.isAmountVariable &&
-          [
-            one.amount,
-            ?one.charged,
-          ].any((paid) => paid.currency.code == before.price.currency.code) &&
-          _isOneMore(one, series, before);
+      agreed.any(
+        (terms) =>
+            !terms.isAmountVariable &&
+            [
+              one.amount,
+              ?one.charged,
+            ].any((paid) => paid.currency.code == terms.price.currency.code) &&
+            _isOneMore(one, series, terms),
+      );
   final own = {
     for (final date in dates)
       if (date.paidBy case final one?) one.id,
