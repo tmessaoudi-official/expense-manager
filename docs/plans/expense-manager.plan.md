@@ -435,6 +435,13 @@
 - [2026-12-31 02:36] ASSUMED (review): After 'entries without a category' is put away, it comes back at ten more than were counted then, even if all were sorted in between - because this is what INS-011 says; the reviewer proposes to forget it once the count falls under 11, told to the user. Alternatives: that proposal.
 - [2026-12-31 02:55] ASSUMED (review): WPK-035: one page in the settings lists the months from the one before to twelve after, and any other on demand; a month moved to where the calculation puts it is no longer moved; a start that would make a month shorter than 29 days or longer than 30 is shown and cannot be taken - because ENG-031 rule 2 allows no other. Alternatives: a date picker, which lets an impossible day be chosen.
 - [2026-12-31 02:55] ASSUMED (review): WPK-035: no month name is a judgement: the French and English names are those of the public locale data, and the date is worked out from the civil day, not from sunset - because ENG-031 rule 4 says so and the page says that an authority may say another day. Alternatives: names as said in Tunisia (one line each in the texts).
+- [2026-12-31 04:06] ASSUMED (review): The reminder of the end of a lunar year names neither zakat nor an amount, whatever was chosen for the others (NTF-012) — because a locked phone shows it to anyone; one reviewer agreed. Alternatives: name zakat; no reminder.
+- [2026-12-31 04:06] ASSUMED (review): Zakat: on the due day itself a total below the threshold means nothing is due, under both rules; a due day without a rate still ends its year, and only its sum waits (ENG-032 rule 5) — because the record needs the total of that day. Alternatives: carry the total of the day before.
+- [2026-12-31 04:06] ASSUMED (review): Zakat: a year can be kept from the day after its due day (ENG-032 rule 9) — because the total of a day can change until it is over and a record never changes. Alternatives: keep it on the day itself.
+- [2026-12-31 04:06] ASSUMED (review): Zakat: 'already settled' is a start typed on the due day, without a record, and hides the years before it (ENG-032 rule 7) — because the app cannot know what was paid before it was used. Alternatives: a record without an amount.
+- [2026-12-31 04:06] ASSUMED (review): Zakat: a day before an account is known can start a year when the others are enough and no debt is missing, and breaks none (ENG-032 rule 8) — because an unknown balance is not a fall. Alternatives: look at nothing before every account is known.
+- [2026-12-31 04:06] ASSUMED (review): Zakat at a glance: the line of its page among the settings says the day, never a sum; nothing on the first page — because DCN-031 keeps the total on one page. Alternatives: a card on the first page; nothing at all.
+- [2026-12-31 04:06] ASSUMED (review): Zakat: both calendars are always shown on its page, even when Hijri dates are switched off — because the year is counted in that calendar. Alternatives: follow the switch.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -552,8 +559,9 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 | 51 | WPK-027 Money that works in some places, or until a date | L | done | 3dd5bd6 | packages/engines/lib/src/ledger/last_days.dart, app/lib/ui/accounts/last_day.dart, app/lib/ui/entry/** |
 | 52 | WPK-028 Amounts that are to be checked | L | done | 1d04efe | packages/store/**, app/lib/ui/series/** |
 | 53 | WPK-027 The rule of last days | L | done | d9ec496 | packages/engines/lib/src/ledger/expiry_rule.dart, packages/store/lib/src/repositories/expiry_repository.dart, app/lib/ui/accounts/** |
-| 54 | WPK-034 Worth-it | L | doing | - | packages/engines/lib/src/coach/worth.dart, packages/store/lib/src/repositories/rating_repository.dart, app/lib/ledger/worth.dart, app/lib/ui/insights/review_screen.dart |
-| 55 | WPK-035 Hijri dates | M | doing | - | packages/engines/lib/src/time/hijri.dart, app/lib/ledger/hijri.dart, app/lib/ui/hijri.dart, app/lib/ui/hijri_screen.dart |
+| 54 | WPK-034 Worth-it | L | done | 2e57fa2 | packages/engines/lib/src/coach/worth.dart, packages/store/lib/src/repositories/rating_repository.dart, app/lib/ledger/worth.dart, app/lib/ui/insights/review_screen.dart |
+| 55 | WPK-035 Hijri dates | M | done | 2e57fa2 | packages/engines/lib/src/time/hijri.dart, app/lib/ledger/hijri.dart, app/lib/ui/hijri.dart, app/lib/ui/hijri_screen.dart |
+| 56 | WPK-036 Zakat on money | L | doing | - | packages/engines/lib/src/zakat/**, packages/store/lib/src/repositories/zakat_repository.dart, app/lib/ledger/zakat.dart, app/lib/ui/zakat/** |
 <!-- /progress-block -->
 
 Rows 15 to 21 are built and their acceptance tests pass on the build server. Rows 22 to 28 are built in part: what
@@ -849,8 +857,8 @@ In order:
    Google Drive that has begun is not cut by erasing, written in 06 §5.2, and the first point of "Not proven about erasing" below); an unfinished entry whose amount a key replaces while hidden, to ask the user); export (`TRU-003`, `ENG-028`) built
    2026-12-30, without the photos (none are kept yet) and without its way back in, which comes with the import of `CAP-012`: vectors 2 to 5 wait for it. Then, as ruled on 2026-12-30: reminders and
    alerts (`WPK-022`) and what is ahead (`WPK-023`: what can be spent, the 45 days, the warning), both built that day; the end of the month and
-   of the year with the third switch of occasional expenses (`WPK-025`, built that day); "Can I afford it?" (`WPK-033`) and the owner of an account, a label (both built that day); the suggestions with their results (`WPK-032`, built that day but `SUG-004`, which waits for the ratings of `WPK-034`); then `WPK-034`, the rest of `WPK-031` and `WPK-030`; the import screens (`WPK-014` slice 4) once the user has a file from a bank; then the history of Money Manager; receipts
-   once there are some. Then the rest of the notebook without the user's files, milestones B and C, Hijri dates and zakat.
+   of the year with the third switch of occasional expenses (`WPK-025`, built that day); "Can I afford it?" (`WPK-033`) and the owner of an account, a label (both built that day); the suggestions with their results (`WPK-032`, built that day but `SUG-004`, which waits for the ratings of `WPK-034`); then `WPK-034`, the rest of `WPK-031`, Hijri dates and zakat (`WPK-035`, `WPK-036`), all built on 2026-12-31; what `WPK-030` still asks is one question for the user: may the results the engines give, each of its own type, count as the registry it describes; the import screens (`WPK-014` slice 4) once the user has a file from a bank; then the history of Money Manager; receipts
+   once there are some. Then the panels of milestones B, C and D: three reviewers on a commit where all of it stands.
 
 **Seen on 2026-12-31, for the import screens** (`WPK-014` slice 4): a line of which the file gives the amount in another currency is
 created without it, so such a purchase has no conversion cost. `CUR-003` keeps it for a purchase typed by hand; decide with the first real bank file.
