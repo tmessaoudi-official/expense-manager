@@ -14,6 +14,9 @@ enum SettingKey {
   /// The same for the budgets.
   budgetsOccasionalOut('budgets.without_occasional', travels: true),
 
+  /// On until it is switched off.
+  usualOccasionalOut('usual.without_occasional', travels: true),
+
   /// Whether no amount is shown until the user asks (`TRU-004`).
   amountsHidden('screen.amounts_hidden', travels: true),
   lastAccount('entry.account', travels: true),
@@ -129,6 +132,10 @@ final class SettingRepository {
       ..where((row) => row.key.equals(key.key));
     return (await query.getSingleOrNull())?.value;
   }
+
+  /// Whether occasional expenses are out of what is usual (`ENG-016` rule 8).
+  Future<bool> leavesOccasionalOutOfUsual() async =>
+      await read(.usualOccasionalOut) != 'no';
 
   /// All preferences, again after each change.
   Stream<Map<SettingKey, String>> watchAll() => _db

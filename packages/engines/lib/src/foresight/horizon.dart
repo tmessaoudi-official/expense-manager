@@ -1,6 +1,5 @@
 import 'package:engines/src/foresight/pocket_flow.dart';
 import 'package:engines/src/foresight/usual_week.dart';
-import 'package:engines/src/money/exact.dart';
 import 'package:engines/src/money/money.dart';
 import 'package:engines/src/time/day.dart';
 
@@ -52,7 +51,7 @@ final class Horizon {
     for (final (at, change) in moved.indexed) {
       planned += change;
       Money after(Money? week) =>
-          week == null ? planned : planned - _of(week, at);
+          week == null ? planned : planned - week.share(at, 7);
       final usual = week is UsualWeek ? week : null;
       days.add((
         day: today.addDays(at),
@@ -70,7 +69,7 @@ final class Horizon {
       lowPoint: lowPoint,
       week: week,
       usualUntilLow: week is UsualWeek
-          ? _of(week.typical, lowPoint.day.daysSince(today))
+          ? week.typical.share(lowPoint.day.daysSince(today), 7)
           : Money.zero(balance.currency),
       state: lowPoint.expected.isNegative
           ? .shortfall
@@ -79,17 +78,6 @@ final class Horizon {
           : .clear,
     );
   }
-
-  /// What [days] of a [week] cost.
-  static Money _of(Money week, int days) => Money(
-    checkedInt(
-      divideHalfToEven(
-        BigInt.from(week.minor) * BigInt.from(days),
-        BigInt.from(7),
-      ),
-    ),
-    week.currency,
-  );
 
   static const daysShown = 45;
 
@@ -109,6 +97,10 @@ final class Horizon {
 
   /// What is spent as usual until the low point.
   final Money usualUntilLow;
+
+  /// The last day of the month that runs (`ENG-030` rule 1).
+  HorizonDay get endOfMonth =>
+      days.lastWhere((one) => one.day.month == days.first.day.month);
 
   /// The first day that is expected to end below zero. Null when none is.
   Day? get firstShort =>

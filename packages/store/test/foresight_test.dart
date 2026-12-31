@@ -325,6 +325,39 @@ void main() {
       final week = (await pocket()).horizon.week as UsualWeek;
       expect(week.purchases, 24);
       expect(week.high, _euros(21000));
+      expect(week.occasional, _euros(90000));
+    });
+
+    test('holds what is occasional once the user says so', () async {
+      await weeks();
+      await pay(-9, _euros(-90000), isOccasional: true);
+      final seen = <UsualWeek>[];
+      final listening = store.foresight
+          .watch(today)
+          .listen((all) => seen.add(all.single.horizon.week as UsualWeek));
+      addTearDown(listening.cancel);
+      while (seen.isEmpty) {
+        await pumpEventQueue();
+      }
+      expect((seen.last.purchases, seen.last.high), (24, _euros(21000)));
+      await store.settings.write(
+        .usualOccasionalOut,
+        'no',
+        now: DateTime.utc(2026),
+      );
+      while (seen.length < 2) {
+        await pumpEventQueue();
+      }
+      // The week of 2 000 that held it is now the most expensive one.
+      expect((seen.last.purchases, seen.last.high), (25, _euros(24000)));
+      expect(seen.last.occasional, _euros(0));
+    });
+
+    test('of today, an occasional purchase is spent all the same', () async {
+      await weeks();
+      await pay(0, _euros(-5000), isOccasional: true);
+      final safe = (await pocket()).safe;
+      expect(safe.perDay - safe.leftToday, _euros(5000));
     });
   });
 

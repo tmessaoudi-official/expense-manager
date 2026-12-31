@@ -752,6 +752,73 @@ void main() {
       }
     });
 
+    test('does not ring in quiet hours that were chosen since', () async {
+      Future<void> at(int minute, {QuietHours quiet = const QuietHours()}) =>
+          reminders.choose((
+            rules: ReminderRules(minute: minute, quiet: quiet),
+            showsAmounts: false,
+          ), now: now);
+      await rent(8);
+      await at(21 * 60 + 30);
+      goTo(2, 21, 10);
+      expect(
+        [for (final one in await warnings()) sayLine(one)],
+        ['shortfall 2 21h'],
+      );
+      // Quiet begins earlier: its hour of today is inside.
+      await at(21 * 60 + 30, quiet: const QuietHours(from: 21 * 60));
+      expect(
+        [for (final one in await warnings()) wall.of(one.at)],
+        [(day: Day(2026, 3, 3), minute: 8 * 60)],
+      );
+    });
+
+    test('goes to the next morning with an hour that is quiet', () async {
+      await rent(8);
+      await reminders.choose((
+        rules: const ReminderRules(minute: 21 * 60),
+        showsAmounts: false,
+      ), now: now);
+      goTo(2, 20, 30);
+      await warnings();
+      await reminders.choose((
+        rules: const ReminderRules(minute: 23 * 60),
+        showsAmounts: false,
+      ), now: now);
+      expect(
+        [for (final one in await warnings()) wall.of(one.at)],
+        [(day: Day(2026, 3, 3), minute: 8 * 60)],
+      );
+    });
+
+    test('that is late stays so when its day becomes today', () async {
+      const lunch = QuietHours(from: 12 * 60, to: 14 * 60);
+      await rent(8);
+      await reminders.choose((
+        rules: const ReminderRules(minute: 15 * 60, quiet: lunch),
+        showsAmounts: false,
+      ), now: now);
+      goTo(2, 13);
+      await warnings();
+      await reminders.choose((
+        rules: const ReminderRules(minute: 11 * 60, quiet: lunch),
+        showsAmounts: false,
+      ), now: now);
+      expect(
+        [for (final one in await warnings()) wall.of(one.at)],
+        [(day: Day(2026, 3, 2), minute: 14 * 60)],
+      );
+      goTo(2, 13, 20);
+      // A purchase that puts the pocket below zero at once.
+      await earn(-150000);
+      for (var looks = 0; looks < 3; looks++) {
+        expect(
+          [for (final one in await warnings()) (one.about, wall.of(one.at))],
+          [(Day(2026, 3, 2), (day: Day(2026, 3, 2), minute: 14 * 60))],
+        );
+      }
+    });
+
     test('is not said of a day that is further, or not wanted', () async {
       await rent(12);
       expect(await warnings(), isEmpty);

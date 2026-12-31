@@ -485,7 +485,7 @@
   "occasionalExpense": "Occasional expense",
   "settingsOccasional": "Occasional expenses",
   "settingsOccasionalOut": "Leave them out of the result of the month",
-  "settingsOccasionalNote": "The screen then says how much is left out, and can put it back.",
+  "settingsOccasionalNote": "The screen then says how much is left out. That of a month or of the budget can put it back.",
   "monthEmptySoFar": "Nothing so far in {month}",
   "monthWithoutRate": "Transactions without a rate",
   "budgetTitle": "Budgets",
@@ -1116,5 +1116,8 @@
   "reminderKindShortfallNote": "When your accounts are expected to go below zero within 10 days, only once",
   "horizonLearning": "Only what is planned: the app is learning your usual spending ({weeks} of {weeksNeeded} weeks, {purchases} of {purchasesNeeded} purchases)",
   "shortfallTouch": "Touch a payment if it is already made, or to skip it",
-  "pocketGone": "No open account in this currency is used for spending"
+  "pocketGone": "No open account in this currency is used for spending",
+  "settingsUsualOut": "Leave them out of the usual spending",
+  "shortfallConvertStays": "{amount} stays in Tunisia",
+  "shortfallConvertReserve": "Without the reserve of {amount}"
 }

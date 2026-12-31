@@ -195,18 +195,20 @@ final class DueDate {
   ].where((one) => one.currency.code == price.currency.code).firstOrNull;
 }
 
-/// Every date of [all] until [daysAhead] days after [today], and the one after
-/// that, by the identifier of its series. What the user said comes first, then
-/// what was settled before a change; the [payments] that are left settle what
-/// is open. Each one settles a single date (rules 4 and 5).
+/// Every date of [all] until [daysAhead] days after [today], or [until] a later
+/// day, and the one after that, by the identifier of its series. What the user
+/// said comes first, then what was settled before a change; the [payments] that
+/// are left settle what is open. Each one settles a single date (rules 4, 5).
 Map<String, List<DueDate>> follow(
   Iterable<Series> all,
   Iterable<Settlement> payments, {
   required Day today,
+  Day? until,
 }) {
   final left = {for (final one in payments) one.id: one};
   final ids = {...left.keys};
-  final until = today.addDays(daysAhead);
+  final least = today.addDays(daysAhead);
+  final last = until == null || until < least ? least : until;
   // One that the terms do not give any more is there for its payment alone.
   bool isThere(Series series, Day day) => switch (series.said[day]) {
     PaidBy(:final paymentId) || SettledBefore(:final paymentId) =>
@@ -216,9 +218,9 @@ Map<String, List<DueDate>> follow(
   final dates = [
     for (final series in all)
       for (final day in <Day>{
-        ...series.days(until: until),
+        ...series.days(until: last),
         ...series.said.keys,
-        ?series.after(until),
+        ?series.after(last),
       }.toList()..sort())
         if (isThere(series, day)) (series: series, day: day),
   ];

@@ -15,6 +15,7 @@ List<FreeSpend> _weeks(List<int> totals) => [
         id: '$at $part',
         day: _monday.addDays(7 * (at - totals.length) + days),
         amount: euros(total * 100 ~/ 4 * (part == 0 ? 2 : 1)),
+        isOccasional: false,
       ),
 ];
 
@@ -23,12 +24,14 @@ Week _week(
   Day? since,
   int weekStart = 1,
   Day? on,
+  bool isWithoutOccasional = true,
 }) => Week.of(
   variable,
   currency: eur,
   since: since ?? _monday.addDays(-7 * 8),
   today: on ?? today,
   weekStart: weekStart,
+  isWithoutOccasional: isWithoutOccasional,
 );
 
 /// The usual week of a pocket (`ENG-016` rules 3, 4, 6 to 8).
@@ -94,7 +97,12 @@ void main() {
     // This week began on Sunday 1 March: what was bought that day is of it.
     final sunday = [
       for (var at = 0; at < 20; at++)
-        (id: '$at', day: Day(2026, 3, 1), amount: euros(100)),
+        (
+          id: '$at',
+          day: Day(2026, 3, 1),
+          amount: euros(100),
+          isOccasional: false,
+        ),
     ];
     expect(_week(sunday).purchases, 20);
     expect(_week(sunday, weekStart: 7).purchases, 0);
@@ -107,9 +115,36 @@ void main() {
     final week = _week([
       ..._weeks([10, 10, 10, 10, 10, 10, 10, 10]),
       for (final at in [1, 2])
-        (id: 'back $at', day: _monday.addDays(-7 * at), amount: euros(-5000)),
+        (
+          id: 'back $at',
+          day: _monday.addDays(-7 * at),
+          amount: euros(-5000),
+          isOccasional: false,
+        ),
     ]) as UsualWeek;
     expect(week.low, euros(0));
+  });
+
+  test('an occasional one is out while the switch is on, and is said', () {
+    final variable = [
+      ..._weeks([10, 10, 10, 10, 10, 10, 10, 10]),
+      for (final days in [-3, -10, -17, -24, -31, -7 * 8 - 1])
+        (
+          id: 'sofa $days',
+          day: _monday.addDays(days),
+          amount: euros(90000),
+          isOccasional: true,
+        ),
+    ];
+    final without = _week(variable) as UsualWeek;
+    expect((without.typical, without.purchases), (euros(1000), 24));
+    // The one before these weeks is not of them.
+    expect(without.occasional, euros(5 * 90000));
+    final all = _week(variable, isWithoutOccasional: false) as UsualWeek;
+    expect((all.typical, all.purchases), (euros(91000), 29));
+    expect(all.occasional, euros(0));
+    final learning = _week([variable.last], since: _monday.addDays(-7 * 9));
+    expect((learning.purchases, learning.occasional), (0, euros(0)));
   });
 
   group('what is not planned', () {
@@ -144,16 +179,8 @@ void main() {
               withoutRate: const [],
             ),
     );
-    List<(String, int)> told(
-      List<MonthEntry> all, {
-      bool isWithoutOccasional = true,
-    }) => [
-      for (final one in variableOf(
-        all,
-        currency: eur,
-        leftOut: {'bill'},
-        isWithoutOccasional: isWithoutOccasional,
-      ))
+    List<(String, int)> told(List<MonthEntry> all) => [
+      for (final one in variableOf(all, currency: eur, leftOut: {'bill'}))
         (one.id, one.amount.minor),
     ];
 
@@ -175,10 +202,70 @@ void main() {
       expect(told([entry('dinner', -8000, back: 9000)]), [('dinner', 0)]);
     });
 
-    test('an occasional one is out while the switch is on', () {
-      final sofa = entry('sofa', -90000, isOccasional: true);
-      expect(told([sofa]), isEmpty);
-      expect(told([sofa], isWithoutOccasional: false), [('sofa', 90000)]);
+    test('some categories can be left out, part by part', () {
+      MonthPart part(int minor, String? categoryId) => (
+        amount: euros(minor),
+        kind: categoryId == null ? null : CategoryKind.expense,
+        categoryId: categoryId,
+        original: null,
+      );
+      final entries = [
+        MonthEntry(
+          id: 'shop',
+          day: today,
+          currency: eur,
+          parts: [part(-6000, 'food'), part(-3000, 'home')],
+          repaid: (
+            sum: CameBack.of(euros(9000), [
+              (value: Converted(euros(3000), null), isEstimated: false),
+            ]),
+            last: null,
+            withoutRate: const [],
+          ),
+        ),
+        MonthEntry(
+          id: 'what',
+          day: today,
+          currency: eur,
+          parts: [part(-500, null)],
+        ),
+        MonthEntry(
+          id: 'waits',
+          day: today,
+          currency: eur,
+          parts: [part(0, 'food')],
+          isKnown: false,
+        ),
+      ];
+      List<(String, int)> free(Set<String?> without) => [
+        for (final one in variableOf(
+          entries,
+          currency: eur,
+          leftOut: const {},
+          without: without,
+        ))
+          (one.id, one.amount.minor),
+      ];
+      // 60 and 30, of which 30 came back in proportion.
+      expect(free({}), [('shop', 6000), ('what', 500)]);
+      expect(free({'food'}), [('shop', 2000), ('what', 500)]);
+      expect(free({'food', 'home', null}), isEmpty);
+      expect(
+        [
+          for (final one in costsOf(entries, currency: eur))
+            (one.categoryId, one.cost.minor),
+        ],
+        [('food', 4000), ('home', 2000), (null, 500)],
+      );
+    });
+
+    test('says which one is occasional', () {
+      final all = variableOf(
+        [entry('sofa', -90000, isOccasional: true), entry('lunch', -1250)],
+        currency: eur,
+        leftOut: const {},
+      );
+      expect([for (final one in all) one.isOccasional], [true, false]);
     });
   });
 }

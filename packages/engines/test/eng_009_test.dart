@@ -7,13 +7,13 @@ SafeToSpend _safe({
   int balance = 124000,
   int buffer = 10000,
   int spentToday = 0,
-  Week week = learning,
+  Week? week,
   List<PocketFlow> flows = const [],
 }) => SafeToSpend.of(
   balance: euros(balance),
   buffer: euros(buffer),
   spentToday: euros(spentToday),
-  week: week,
+  week: week ?? learning,
   flows: flows,
   today: today,
 );

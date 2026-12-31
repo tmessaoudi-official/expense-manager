@@ -1823,7 +1823,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsOccasionalNote =>
-      'L’écran dit alors combien est laissé de côté, et peut les remettre.';
+      'L’écran dit alors combien est laissé de côté. Celui d’un mois ou du budget peut les remettre.';
 
   @override
   String monthEmptySoFar(String month) {
@@ -4386,4 +4386,17 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get pocketGone =>
       'Aucun compte ouvert dans cette devise ne sert aux dépenses';
+
+  @override
+  String get settingsUsualOut => 'Les laisser hors des dépenses habituelles';
+
+  @override
+  String shortfallConvertStays(String amount) {
+    return '$amount restent en Tunisie';
+  }
+
+  @override
+  String shortfallConvertReserve(String amount) {
+    return 'Sans la réserve de $amount';
+  }
 }

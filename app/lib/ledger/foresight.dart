@@ -1,5 +1,6 @@
 import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/rates/rates.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:store/store.dart';
@@ -10,6 +11,23 @@ final aheadProvider = StreamProvider<List<PocketAhead>>(
   (ref) => ref.watch(storeProvider).foresight.watch(ref.watch(todayProvider)),
   retry: (_, _) => null,
 );
+
+/// Whether occasional expenses are out of what is usual. On until it is
+/// switched off (`LED-013`).
+final usualLeavesOccasionalOutProvider = Provider<bool>(
+  (ref) =>
+      ref.watch(settingsProvider).value?[SettingKey.usualOccasionalOut] != 'no',
+);
+
+Future<void> leaveOccasionalOutOfUsual(WidgetRef ref, {required bool isOn}) =>
+    ref
+        .read(storeProvider)
+        .settings
+        .write(
+          SettingKey.usualOccasionalOut,
+          isOn ? 'yes' : 'no',
+          now: ref.read(clockProvider)().toUtc(),
+        );
 
 /// An entry that is dated in the days to come, as it is now.
 // The type of a family is not exported.

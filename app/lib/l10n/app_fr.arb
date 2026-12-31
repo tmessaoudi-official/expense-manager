@@ -2596,7 +2596,7 @@
   "@settingsOccasionalOut": {
     "description": "Switch of the settings."
   },
-  "settingsOccasionalNote": "L’écran dit alors combien est laissé de côté, et peut les remettre.",
+  "settingsOccasionalNote": "L’écran dit alors combien est laissé de côté. Celui d’un mois ou du budget peut les remettre.",
   "@settingsOccasionalNote": {
     "description": "Under those switches."
   },
@@ -6198,5 +6198,29 @@
   "pocketGone": "Aucun compte ouvert dans cette devise ne sert aux dépenses",
   "@pocketGone": {
     "description": "The page of a currency whose accounts were put away meanwhile."
+  },
+  "settingsUsualOut": "Les laisser hors des dépenses habituelles",
+  "@settingsUsualOut": {
+    "description": "Switch of the settings."
+  },
+  "shortfallConvertStays": "{amount} restent en Tunisie",
+  "@shortfallConvertStays": {
+    "description": "Under the amount that can be converted, when it is less than what the 45 days leave because this part cannot be converted.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "900,000 TND"
+      }
+    }
+  },
+  "shortfallConvertReserve": "Sans la réserve de {amount}",
+  "@shortfallConvertReserve": {
+    "description": "Under the amount that can be converted: the reserve that the user keeps aside is not in it.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "100,000 TND"
+      }
+    }
   }
 }

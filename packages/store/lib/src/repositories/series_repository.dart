@@ -295,12 +295,12 @@ final class SeriesRepository {
   Stream<List<Followed>> watch(Day today) =>
       _watching(() async => [...(await _read(today)).values]);
 
-  /// The same, once.
-  Future<List<Followed>> all(Day today) async => [
-    ...(await _read(today)).values,
+  /// The same, once. The dates go on [until] a later day when it is given.
+  Future<List<Followed>> all(Day today, {Day? until}) async => [
+    ...(await _read(today, until: until)).values,
   ];
 
-  Future<Map<String, Followed>> _read(Day today) async {
+  Future<Map<String, Followed>> _read(Day today, {Day? until}) async {
     if (await _db.householdOrNull() == null) return const {};
     final rows =
         await (_db.select(_series)
@@ -353,7 +353,7 @@ final class SeriesRepository {
             endedOn: _earliest([row.endedOn, ..._closing(its, closed)]),
           ),
     ];
-    final dates = follow(all, await _payments(), today: today);
+    final dates = follow(all, await _payments(), today: today, until: until);
     final payees = {
       for (final row in await (_db.select(
         _db.payeeTable,

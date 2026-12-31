@@ -351,6 +351,24 @@ void main() {
     expect((await _usual()).count, 6);
   });
 
+  test('an occasional one is both once the user says so', () async {
+    await _six();
+    final dear = await _pay(3, 9000, isOccasional: true);
+    final seen = <List<OddCharge>>[];
+    final listening = _store.insights.watchOdd(today).listen(seen.add);
+    addTearDown(listening.cancel);
+    while (seen.isEmpty) {
+      await pumpEventQueue();
+    }
+    await _store.settings.write(.usualOccasionalOut, 'no', now: DateTime(2026));
+    while (seen.length < 2) {
+      await pumpEventQueue();
+    }
+    expect([for (final one in seen) one.length], [0, 1]);
+    expect(seen.last.single.last.id, dear);
+    expect((await _usual()).count, 7);
+  });
+
   test('the same amount twice within two days', () async {
     final first = await _pay(3, 4200);
     final second = await _pay(1, 4200);

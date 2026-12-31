@@ -105,6 +105,49 @@ void main() {
     expect(data.minY, lessThanOrEqualTo(0));
   });
 
+  testWidgets('what is usual says what it leaves out, until it is counted', (
+    tester,
+  ) async {
+    await showApp(
+      tester,
+      phone: tall,
+      ledger: (store) async {
+        await fillAhead(store);
+        final amount = Money(-30000, Currency.of('EUR'));
+        await store.entries.save([
+          Payment(
+            accountId: (await store.accounts.watch().first).single.id!,
+            day: Day(2026, 12, 16),
+            amount: amount,
+            splits: [Split(amount: amount)],
+            isOccasional: true,
+          ),
+        ], testChange());
+      },
+    );
+    const leftOut = 'Dépenses occasionnelles laissées de côté : 300,00 €';
+    String range() => linesOf(
+      tester,
+      page,
+    ).singleWhere((line) => line.contains('par semaine'));
+    await tapAndSettle(tester, glance);
+    expect(linesOf(tester, page), contains(leftOut));
+    final before = range();
+    await tapAndSettle(tester, find.byType(BackButton));
+    await tapAndSettle(tester, find.byIcon(Icons.account_circle_outlined));
+    final choice = find.widgetWithText(
+      SwitchListTile,
+      'Les laisser hors des dépenses habituelles',
+    );
+    expect(tester.widget<SwitchListTile>(choice).value, isTrue);
+    await tapAndSettle(tester, choice);
+    expect(tester.widget<SwitchListTile>(choice).value, isFalse);
+    await tapAndSettle(tester, find.byType(BackButton));
+    await tapAndSettle(tester, glance);
+    expect(linesOf(tester, page), isNot(contains(leftOut)));
+    expect(range(), isNot(before));
+  });
+
   testWidgets('a day that is touched is shown alone, until all are asked for', (
     tester,
   ) async {

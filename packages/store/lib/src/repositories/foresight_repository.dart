@@ -6,6 +6,7 @@ import 'package:store/src/repositories/account_repository.dart';
 import 'package:store/src/repositories/month_repository.dart';
 import 'package:store/src/repositories/rate_repository.dart';
 import 'package:store/src/repositories/series_repository.dart';
+import 'package:store/src/repositories/setting_repository.dart';
 import 'package:store/src/tables/identity.dart';
 
 /// What a pocket leaves until the next income, and what it is expected to hold
@@ -32,6 +33,7 @@ final class ForesightRepository {
     _db.pocketSettingTable,
     _db.memberTable,
     _db.fxRateTable,
+    _db.settingTable,
   };
 
   /// The same, once.
@@ -83,6 +85,8 @@ final class ForesightRepository {
     final since = await _db.firstDay();
     final weekStart = await _weekStart(household);
     final buffers = await _buffers(household);
+    final isWithoutOccasional = await SettingRepository(_db)
+        .leavesOccasionalOutOfUsual();
 
     return byNeed([
       for (final pocket in pocketsOf(spendable.values))
@@ -96,13 +100,13 @@ final class ForesightRepository {
             since: since,
             today: today,
             weekStart: weekStart,
+            isWithoutOccasional: isWithoutOccasional,
           ),
           spentToday: Money.sum(
             variableOf(
               entries.where((one) => one.day == today),
               currency: pocket.currency,
               leftOut: leftOut,
-              isWithoutOccasional: false,
             ).map((one) => one.amount),
             pocket.currency,
           ),

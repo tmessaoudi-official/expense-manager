@@ -96,11 +96,22 @@ class _Shortfall extends ConsumerWidget {
       for (final one in safe.lateIncome) ?coming(one, texts.shortfallLate),
       for (final one in maybe) ?coming(one, texts.shortfallMaybe),
       for (final other in others)
-        if (_toConvert(other, accounts) case final money?)
+        if (_toConvert(other, accounts) case (
+          :final money,
+          :final stays,
+          :final reserve,
+        ))
           LedgerTile(
             leading: const Icon(Icons.currency_exchange),
             title: context.currencyName(money.currency),
-            subtitle: texts.shortfallConvert(context.money(money)),
+            // Why the page that it opens says more.
+            subtitle: [
+              texts.shortfallConvert(context.money(money)),
+              if (stays != null)
+                texts.shortfallConvertStays(context.money(stays)),
+              if (reserve != null)
+                texts.shortfallConvertReserve(context.money(reserve)),
+            ].join('\n'),
             onTap: () => openPage(context, HorizonScreen(money.currency)),
           ),
     ];
@@ -131,7 +142,11 @@ class _Shortfall extends ConsumerWidget {
         if (!horizon.usualUntilLow.isZero)
           LedgerTile(
             title: texts.shortfallUsual,
-            subtitle: texts.shortfallUsualDays(days),
+            subtitle: [
+              texts.shortfallUsualDays(days),
+              if (!horizon.week.occasional.isZero)
+                texts.monthLeftOut(context.money(horizon.week.occasional)),
+            ].join('\n'),
             money: -horizon.usualUntilLow,
             onTap: null,
           ),
@@ -157,8 +172,12 @@ class _Shortfall extends ConsumerWidget {
 
   /// What another pocket can give and still not go under its reserve in all the
   /// days that are looked at, without the money that stays in its country. Null
-  /// when it is nothing.
-  static Money? _toConvert(PocketAhead other, List<AccountBalance> accounts) {
+  /// when it is nothing. What stays or the reserve is told when that is what
+  /// makes it less.
+  static ({Money money, Money? stays, Money? reserve})? _toConvert(
+    PocketAhead other,
+    List<AccountBalance> accounts,
+  ) {
     final spare = other.horizon.lowPoint.expected - other.safe.buffer;
     final free = spare < other.safe.safe ? spare : other.safe.safe;
     final movable = pocketsOf(statesOf(accounts))
@@ -167,7 +186,13 @@ class _Shortfall extends ConsumerWidget {
         ?.movable;
     if (movable == null) return null;
     final money = free < movable ? free : movable;
-    return money.isNegative || money.isZero ? null : money;
+    if (money.isNegative || money.isZero) return null;
+    final Money(isZero: hasNoReserve) = other.safe.buffer;
+    return (
+      money: money,
+      stays: movable < free ? other.safe.balance - movable : null,
+      reserve: movable < free || hasNoReserve ? null : other.safe.buffer,
+    );
   }
 }
 

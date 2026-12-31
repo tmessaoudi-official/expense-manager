@@ -478,7 +478,8 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      once per limit and period, and not at all when the pace is right again, or the limit is passed, before that time.
   4. Reminders fire at the user's reminder time (default 09:00 local). Quiet hours are 22:00 to 08:00 unless
      changed. A reminder falling inside them moves to their end. When that time is moved to an hour that is gone, what
-     was still to come today comes at once, or at the end of the quiet hours.
+     was still to come today comes at once, or at the end of the quiet hours. A shortfall that they bring to the next
+     morning is not said when its day has passed by then: the first page says it.
      "Later" puts a date off to a day, once: its reminders before that day are not wanted any more, and one comes on that
      day, at the reminder time.
   5. Compare the wanted set with `ScheduledNotification`: a row still to come that is no longer wanted is deleted and

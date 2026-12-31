@@ -221,9 +221,7 @@ final class ReminderRepository {
           ))
             one.same: _clock.at(one.at),
           for (final same in standing.keys)
-            same: _isLeftBehind(rows[same], rules, now)
-                ? now
-                : _clock.at(rules.next(_clock.of(now))),
+            same: _clock.at(_momentOf(same, rows, rules, now)),
         },
         plan: {
           for (final MapEntry(:key, value: row) in rows.entries)
@@ -234,10 +232,7 @@ final class ReminderRepository {
           shown: _those(rows, phone.shown),
         ),
         now: now,
-        soonest: _clock.at(
-          // A minute is cut, and handing over takes a moment.
-          rules.quiet.after(_clock.of(now.add(const Duration(minutes: 2)))),
-        ),
+        soonest: _clock.at(rules.quiet.after(_clock.of(now.add(_handing)))),
       );
       final least = now.subtract(kept);
       var number = rows.values.fold(
@@ -359,16 +354,31 @@ final class ReminderRepository {
       if (value.state != .scheduled || !value.fireAt.isAfter(now)) key,
   };
 
-  /// Whether one that has yet to come today would have to wait for tomorrow:
-  /// its hour was moved to one that is gone. It is late, and not forgotten.
-  bool _isLeftBehind(
-    ScheduledNotificationRow? row,
+  /// When one of a limit or of a pocket comes. It has yet to come today, and
+  /// its hour was moved to one that is gone: it is late, and not forgotten. The
+  /// day that it speaks of can have moved since.
+  Moment _momentOf(
+    ReminderKey same,
+    Map<ReminderKey, ScheduledNotificationRow> rows,
     ReminderRules rules,
     DateTime now,
   ) {
-    if (row == null || !_isDueToday(row, now)) return false;
-    return rules.next(_clock.of(now)).day > _clock.of(now).day;
+    final today = _clock.of(now).day;
+    final isGone = !_clock
+        .at(rules.quiet.after((day: today, minute: rules.minute)))
+        .isAfter(now);
+    final due = [
+      for (final MapEntry(:key, :value) in rows.entries)
+        if ((key.$1, key.$2) == (same.$1, same.$2) && _isDueToday(value, now))
+          value.fireAt,
+    ].firstOrNull;
+    if (!isGone || due == null) return rules.next(_clock.of(now));
+    final soon = now.add(_handing);
+    return rules.quiet.after(_clock.of(due.isBefore(soon) ? due : soon));
   }
+
+  /// A minute is cut, and handing over takes a moment.
+  static const _handing = Duration(minutes: 2);
 
   /// Whether it was given to the phone, for an hour of today that is to come.
   bool _isDueToday(ScheduledNotificationRow row, DateTime now) =>
@@ -429,9 +439,7 @@ final class ReminderRepository {
                 id: same.$2,
                 about: same.$3,
                 step: same.$4,
-                at: _isLeftBehind(rows[same], rules, at)
-                    ? _clock.of(rows[same]!.fireAt)
-                    : rules.next(_clock.of(at)),
+                at: _momentOf(same, rows, rules, at),
               ),
         ]..sort();
         return [

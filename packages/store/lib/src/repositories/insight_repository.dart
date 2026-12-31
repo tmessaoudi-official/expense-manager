@@ -8,6 +8,7 @@ import 'package:store/src/database.dart';
 import 'package:store/src/repositories/entry_repository.dart';
 import 'package:store/src/repositories/moved.dart';
 import 'package:store/src/repositories/repayment_repository.dart';
+import 'package:store/src/repositories/setting_repository.dart';
 
 /// What the insights rest on (`COA-004`). Worked out from the rows each time:
 /// what was corrected since is never told again.
@@ -29,13 +30,15 @@ final class InsightRepository {
     required Day day,
     String? without,
   }) => _watching(() async {
+    final isWithout = await _leavesOccasionalOut();
     // One recorded after the entry that is changed is not before it.
     final charges = await _charges(
       // The payee is asked for twice: without it, each payment is looked at.
       't.payee_id = ? AND t.id IN ${_lastOf('b.payee_id = ? AND b.currency = ? '
       'AND b.id IS NOT ? AND (b.date < ? OR b.date = ? AND NOT EXISTS '
       '(SELECT 1 FROM "transaction" w WHERE w.id = ? '
-      'AND (w.created_at, w.id) < (b.created_at, b.id)))')}',
+      'AND (w.created_at, w.id) < (b.created_at, b.id)))', isWithout)}',
+      isWithout,
       [
         Variable(payeeId),
         Variable(payeeId),
@@ -54,18 +57,25 @@ final class InsightRepository {
   /// each currency to hold the last [Usual.mostPayments] that cost something.
   /// One that something came back of may have cost nothing in the end: it is
   /// brought, and takes the place of none. It names them `b`.
-  static String _lastOf(String which) =>
+  /// An occasional one is no ordinary one when [isWithout].
+  static String _lastOf(String which, bool isWithout) =>
       '(SELECT id FROM (SELECT b.id, count(*) FILTER (WHERE '
       'b.amount_minor <> 0 AND NOT EXISTS (SELECT 1 FROM "transaction" r '
       'WHERE r.repays_transaction_id = b.id)) '
       'OVER (PARTITION BY b.payee_id, b.currency '
       'ORDER BY b.date DESC, b.created_at DESC, b.id DESC '
       'ROWS UNBOUNDED PRECEDING) AS place FROM "transaction" b '
-      "WHERE $which AND ${isOutgoing('b')} AND b.is_occasional = 0) "
+      "WHERE $which AND ${isOutgoing('b')}"
+      '${isWithout ? ' AND b.is_occasional = 0' : ''}) '
       'WHERE place <= ${Usual.mostPayments})';
 
-  Stream<T> _watching<T>(Future<T> Function() read) =>
-      _db.watching(EntryRepository(_db).readTables, read);
+  Stream<T> _watching<T>(Future<T> Function() read) => _db.watching({
+    ...EntryRepository(_db).readTables,
+    _db.settingTable,
+  }, read);
+
+  Future<bool> _leavesOccasionalOut() =>
+      SettingRepository(_db).leavesOccasionalOutOfUsual();
 
   Future<List<OddCharge>> _odd(Day today) => _db.transaction(() async {
     final since = today.addDays(1 - daysTold);
@@ -75,10 +85,12 @@ final class InsightRepository {
         'SELECT o.payee_id FROM "transaction" o '
         'WHERE o.payee_id IS NOT NULL AND o.is_history = 0 '
         'AND o.date BETWEEN ? AND ?';
+    final isWithout = await _leavesOccasionalOut();
     // Of what is older, only what [Usual] looks at is brought here.
     final charges = await _charges(
       't.date <= ? AND t.payee_id IN ($recent) AND (t.date >= ? OR t.id IN '
-      '${_lastOf('b.payee_id IN ($recent) AND b.date < ?')})',
+      '${_lastOf('b.payee_id IN ($recent) AND b.date < ?', isWithout)})',
+      isWithout,
       [
         Variable('$today'),
         Variable('$since'), Variable('$today'), //
@@ -94,7 +106,11 @@ final class InsightRepository {
   /// made. It names them `t`. A fee is paid to nobody.
   /// One that waits for its rate cost nothing yet, and nothing is what one that
   /// came back whole did.
-  Future<List<Charge>> _charges(String which, List<Variable> variables) async {
+  Future<List<Charge>> _charges(
+    String which,
+    bool isWithout,
+    List<Variable> variables,
+  ) async {
     final household = await _db.householdOrNull();
     if (household == null) return const [];
     final rows = await _db
@@ -128,7 +144,7 @@ final class InsightRepository {
             payeeId: row.read<String>('payee_id'),
             accountId: row.read<String>('account_id'),
             isHistory: row.read<bool>('is_history'),
-            isOccasional: row.read<bool>('is_occasional'),
+            isOccasional: isWithout && row.read<bool>('is_occasional'),
           ),
     ];
   }

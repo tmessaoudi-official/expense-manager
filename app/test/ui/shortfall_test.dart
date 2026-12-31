@@ -76,8 +76,8 @@ void main() {
         'Mutuelle',
         '19 déc. · attendu, pas encore arrivé',
         'Dinar tunisien',
-        // The other 900 stay in Tunisia.
         'Jusqu’à 340,000 TND à convertir sans manquer dans les 45 jours',
+        '900,000 TND restent en Tunisie',
         'Prochain revenu',
         'Employeur',
       ]),
@@ -85,6 +85,11 @@ void main() {
     // It opens the days that say so.
     await tapAndSettle(tester, find.text('Dinar tunisien'));
     expect(find.byType(HorizonScreen), findsOneWidget);
+    // 340,000 and the 900,000 that stay.
+    expect(
+      linesOf(tester, find.byType(HorizonScreen)),
+      contains(contains('1 240,000 TND')),
+    );
   });
 
   testWidgets('money of another currency that it needs itself is not offered', (
@@ -116,6 +121,27 @@ void main() {
       contains(
         'Jusqu’à 140,000 TND à convertir sans manquer dans les 45 jours',
       ),
+    );
+  });
+
+  testWidgets('the reserve of another currency is not offered', (tester) async {
+    await showApp(
+      tester,
+      phone: tall,
+      ledger: (store) async {
+        await fillShort(store);
+        final tnd = Currency.of('TND');
+        await store.foresight.keepAside(Money(1000000, tnd), testChange());
+      },
+    );
+    await tapAndSettle(tester, button);
+    // 1 240,000 - 1 000,000.
+    expect(
+      linesOf(tester, page),
+      containsAllInOrder([
+        'Jusqu’à 240,000 TND à convertir sans manquer dans les 45 jours',
+        'Sans la réserve de 1 000,000 TND',
+      ]),
     );
   });
 
