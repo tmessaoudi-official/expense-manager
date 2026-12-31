@@ -138,12 +138,12 @@ final class ReceiptDesk {
         return await _read(id, grey, photo, isPhotoKept: kept.isPhotoKept);
       }
     }
-    return await _made(
-      id,
-      await _understood(kept.lines),
-      photo,
-      isPhotoKept: kept.isPhotoKept,
-    );
+    final draft = await _understood(kept.lines);
+    // The account may be another one since: what is shown is what is kept.
+    if (kept.source != ReceiptSource.none) {
+      await _keepRead(id, kept.lines, draft);
+    }
+    return await _made(id, draft, photo, isPhotoKept: kept.isPhotoKept);
   }
 
   /// Reads a receipt again as one in [currency], of a [country]: amounts are
@@ -335,7 +335,6 @@ final class ReceiptDesk {
           last: last,
         ),
         payees: await _store.payees.watch().first,
-        today: _ref.read(todayProvider),
       ),
     );
   }

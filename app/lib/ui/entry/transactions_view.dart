@@ -67,15 +67,26 @@ class _TransactionsViewState extends ConsumerState<TransactionsView> {
   /// What was typed a moment ago is not forgotten.
   EntryFilter _asTyped(EntryFilter filter) => filter.copyWith(text: _text.text);
 
-  /// Without a category that was merged into another one since.
+  /// Without a category that was merged into another one since, or a name that
+  /// was joined to another one or removed.
   EntryFilter _held(EntryFilter filter) {
     final categories = ref.watch(categoriesProvider).value;
-    final id = filter.categoryId;
-    return id == null ||
-            categories == null ||
-            categories.any((category) => category.id == id)
-        ? filter
-        : filter.copyWith(categoryId: () => null);
+    final people = ref.watch(peopleProvider).value;
+    final EntryFilter(:categoryId, :personId) = filter;
+    final isCategoryGone =
+        categoryId != null &&
+        categories != null &&
+        !categories.any((category) => category.id == categoryId);
+    final isPersonGone =
+        personId != null &&
+        people != null &&
+        !people.any((one) => one.id == personId);
+    return isCategoryGone || isPersonGone
+        ? filter.copyWith(
+            categoryId: isCategoryGone ? () => null : null,
+            personId: isPersonGone ? () => null : null,
+          )
+        : filter;
   }
 
   @override

@@ -9907,5 +9907,17 @@
         "example": "Léa"
       }
     }
+  },
+  "paidForPart": "Un achat réparti ne compte ici que pour sa part, sans ce qui a été remboursé.",
+  "@paidForPart": {
+    "description": "Above the expenses noted for someone, which show their whole amounts."
+  },
+  "gapEmptyPart": "Une part n’a pas de montant",
+  "@gapEmptyPart": {
+    "description": "On the button that saves, when a part of a divided expense has no amount."
+  },
+  "receiptNoShop": "Le magasin n’a pas été trouvé. Écrivez-le.",
+  "@receiptNoShop": {
+    "description": "On the form of a receipt whose shop was not read."
   }
 }

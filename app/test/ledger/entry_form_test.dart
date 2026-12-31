@@ -1239,7 +1239,7 @@ void main() {
     expect(EntryForm.of(spent).person, 'Léa');
     expect(drafted(form).person, 'Léa');
     expect(form.duplicate().person, 'Léa');
-    expect(turned(form).person, isNull);
+    expect((entryOf(turned(form)) as Payment).splits.single.person, isNull);
     // Even alone, it was said.
     const empty = EntryForm(kind: EntryKind.expense);
     expect(empty.copyWith(person: () => 'Léa').isEmpty, isFalse);
@@ -1260,7 +1260,15 @@ void main() {
     expect(names(EntryForm.of(entryOf(divided))), ['Léa', 'Sami']);
     expect(names(drafted(divided)), ['Léa', 'Sami']);
     expect(names(divided.duplicate()), ['Léa', 'Sami']);
-    expect(names(turned(divided)), [null, null]);
+    // Seen as an income, the names wait, and are not written.
+    expect(names(turned(divided)), ['Léa', 'Sami']);
+    expect(
+      [
+        for (final part in (entryOf(turned(divided)) as Payment).splits)
+          part.person,
+      ],
+      [null, null],
+    );
     // Another category, another amount: still for the same one.
     final part = divided.parts.last;
     expect(part.withCategory('home').person, 'Sami');

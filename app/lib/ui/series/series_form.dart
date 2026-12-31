@@ -220,7 +220,11 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
         _kind = paid.isNegative ? SeriesKind.bill : SeriesKind.income;
         _payee.text = payee ?? '';
         _accountId = entry.accountId;
-        _categoryId = splits.length == 1 ? splits.single.categoryId : null;
+        // Two names may share it.
+        _categoryId = switch ({for (final part in splits) part.categoryId}) {
+          final all when all.length == 1 => all.single,
+          _ => null,
+        };
         _amount = TypedAmount.of(paid);
         _currency = paid.currency;
       case Transfer(:final fromId, :final toId, :final received):

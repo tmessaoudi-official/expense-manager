@@ -590,7 +590,9 @@ final class SeriesRepository {
           "t.fx_status = 'estimated' AS is_estimated, t.payee_id, "
           'p.account_id AS to_id, p.amount_minor AS arrived, '
           'p.currency AS arrived_currency, '
-          '(SELECT CASE count(*) WHEN 1 THEN max(c.category_id) END '
+          // Two parts may be of one category, each for someone.
+          '(SELECT CASE WHEN count(c.category_id) = count(*) '
+          'AND count(DISTINCT c.category_id) = 1 THEN max(c.category_id) END '
           'FROM transaction_split c WHERE c.transaction_id = t.id '
           'AND c.deleted_at IS NULL) AS category '
           'FROM "transaction" t '

@@ -20,6 +20,7 @@ class ReceiptTop extends StatelessWidget {
     this.review, {
     required this.isTotalTyped,
     required this.isUnderAmount,
+    required this.hasShop,
     super.key,
   });
 
@@ -30,6 +31,9 @@ class ReceiptTop extends StatelessWidget {
 
   /// What it says is about the amount, and stays beside it.
   final bool isUnderAmount;
+
+  /// A shop was found, or typed.
+  final bool hasShop;
 
   @override
   Widget build(BuildContext context) {
@@ -51,6 +55,8 @@ class ReceiptTop extends StatelessWidget {
           ReceiptNote(texts.receiptCheckTotal, isToLookAt: true),
         if (review.isDayMissing)
           ReceiptNote(texts.receiptNoDay, isToLookAt: true),
+        if (draft != null && pays == null && !hasShop)
+          ReceiptNote(texts.receiptNoShop, isToLookAt: true),
         if (pays != null)
           ReceiptNote(texts.receiptCompletes(context.money(pays.amount.abs()))),
         if (photo != null && isUnderAmount) ...[

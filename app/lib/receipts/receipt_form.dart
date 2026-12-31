@@ -84,9 +84,7 @@ EntryForm formOfReceipt(
   ReceiptDraft? draft, {
   required Account? account,
   required List<Payee> payees,
-  required Day today,
 }) {
-  final day = draft?.day;
   final form = EntryForm(
     kind: EntryKind.expense,
     accountId: account?.id,
@@ -103,7 +101,8 @@ EntryForm formOfReceipt(
           _ => null,
         } ??
         '',
-    day: day == today ? null : day,
+    // Even that of today: it is what is printed, whenever it is saved.
+    day: draft?.day,
   );
   if (draft == null || account == null) return form;
   return form.withCurrency(draft.currency, account);

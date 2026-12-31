@@ -10227,6 +10227,24 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Tout ce qui est noté pour {from} le sera pour {into}. C’est définitif.'**
   String personMergeBody(String from, String into);
+
+  /// Above the expenses noted for someone, which show their whole amounts.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un achat réparti ne compte ici que pour sa part, sans ce qui a été remboursé.'**
+  String get paidForPart;
+
+  /// On the button that saves, when a part of a divided expense has no amount.
+  ///
+  /// In fr, this message translates to:
+  /// **'Une part n’a pas de montant'**
+  String get gapEmptyPart;
+
+  /// On the form of a receipt whose shop was not read.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le magasin n’a pas été trouvé. Écrivez-le.'**
+  String get receiptNoShop;
 }
 
 class _AppLocalizationsDelegate

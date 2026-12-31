@@ -318,6 +318,30 @@ void main() {
     expect((await asked(id)).maybe, isNull);
     await spend(9640, category: energy, id: paid);
     expect((await asked(id)).maybe?.id, paid);
+    // Divided between two names, it is all of that category still.
+    Future<void> divide(List<(int, String?, String?)> parts) =>
+        store.entries.save([
+          Payment(
+            id: paid,
+            accountId: bank,
+            day: today,
+            amount: euros(-9640),
+            splits: [
+              for (final (minor, category, person) in parts)
+                Split(
+                  amount: euros(-minor),
+                  categoryId: category,
+                  person: person,
+                ),
+            ],
+          ),
+        ], change());
+    await divide([(5000, energy, 'Léa'), (4640, energy, null)]);
+    expect((await asked(id)).maybe?.id, paid);
+    expect((await asked(id)).estimate, isNull);
+    await divide([(5000, energy, 'Léa'), (4640, null, null)]);
+    expect((await asked(id)).maybe, isNull);
+    await divide([(9640, energy, null)]);
     expect((await asked(id)).estimate, isNull);
     await store.series.refuse(id, paid, change());
     expect((await asked(id)).estimate!.usual, euros(-8000));

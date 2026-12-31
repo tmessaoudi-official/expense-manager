@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:engines/engines.dart';
+import 'package:expense_manager/ui/entry/entry_screen.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Split;
@@ -70,6 +73,8 @@ void main() {
     await tester.enterText(find.byType(TextField).last, 'lea');
     await tester.pumpAndSettle();
     await tapAndSettle(tester, find.text('Choisir ce nom'));
+    // It is written as it was the first time.
+    expect(chip('Pour Léa'), findsOneWidget);
     await save(tester);
     expect(await names(tester, store), ['Léa']);
   });
@@ -107,6 +112,99 @@ void main() {
     await tapAndSettle(tester, find.text('Virement'));
     expect(find.text('Pour qui ?'.shown), findsNothing);
     expect(find.text('Répartir'), findsNothing);
+  });
+
+  testWidgets('a name outlives a look at another kind', (tester) async {
+    final store = await showApp(tester, ledger: fillPeople, phone: _tall);
+    await add(tester);
+    await type(tester, '30');
+    await tapAndSettle(tester, find.text('Pour qui ?'.shown));
+    await tapAndSettle(tester, find.widgetWithText(ChoiceChip, 'Léa'));
+    await tapAndSettle(tester, find.text('Répartir'));
+    await tapAndSettle(tester, find.text('Parts égales'));
+    await tapAndSettle(tester, find.widgetWithText(FilledButton, 'OK'));
+    await tapAndSettle(tester, find.text('Revenu'));
+    // Money that comes in is for nobody.
+    expect(find.text('Pour Léa'), findsNothing);
+    await tapAndSettle(tester, find.text('Dépense'));
+    expect(find.text('Pour Léa'), findsOneWidget);
+    await save(tester);
+    expect(
+      [
+        for (final part in (await newest<Payment>(tester, store)).splits)
+          part.person,
+      ],
+      ['Léa', null],
+    );
+  });
+
+  testWidgets('a part without an amount is not saved', (tester) async {
+    await showApp(tester, ledger: fillPeople, phone: _tall);
+    await add(tester);
+    await type(tester, '30');
+    await tapAndSettle(tester, find.text('Répartir'));
+    await tapAndSettle(tester, find.text('Pour qui ?'.shown).last);
+    await tapAndSettle(tester, find.widgetWithText(ChoiceChip, 'Léa'));
+    // Not through « OK », which waits for the amount.
+    await tapAndSettle(tester, find.byType(BackButton));
+    final button = find.widgetWithText(
+      FilledButton,
+      'Une part n’a pas de montant',
+    );
+    expect(tester.widget<FilledButton>(button).onPressed, isNull);
+  });
+
+  testWidgets('a fee has no name of its own', (tester) async {
+    final store = await showApp(tester, ledger: fillPeople, phone: _tall);
+    await tester.runAsync(() async {
+      final accounts = await store.accounts.watch().first;
+      final bank = accounts.firstWhere((one) => one.name == 'Compte courant');
+      Money euros(int minor) => Money(minor, bank.currency);
+      await store.entries.save([
+        Payment(
+          accountId: bank.id!,
+          day: testChange().today,
+          amount: euros(-4000),
+          payee: 'Distributeur',
+          splits: [Split(amount: euros(-4000))],
+          fees: [Fee(accountId: bank.id!, amount: euros(150))],
+        ),
+      ], testChange());
+    });
+    await letLedgerWork(tester);
+    final fee = (await entries(
+      tester,
+      store,
+    )).whereType<Payment>().singleWhere((one) => one.feeOfId != null);
+    final home = tester.element(find.byType(Scaffold).first);
+    unawaited(openEntry(home, fee));
+    await letLedgerWork(tester);
+    await tester.pumpAndSettle();
+    expect(find.text('Pour qui ?'.shown), findsNothing);
+  });
+
+  testWidgets('a shop that got two names on one line reads each once', (
+    tester,
+  ) async {
+    await showApp(tester, ledger: fillPeople, phone: _tall);
+    await add(tester);
+    await type(tester, '30');
+    await tapAndSettle(tester, find.text('Répartir'));
+    for (final (at, name) in ['Inès', 'ines'].indexed) {
+      await tapAndSettle(
+        tester,
+        at == 0
+            ? find.text('Pour qui ?'.shown).first
+            : find.text('Pour qui ?'.shown),
+      );
+      await tester.enterText(find.byType(TextField).last, name);
+      await tester.pumpAndSettle();
+      await tapAndSettle(tester, find.text('Choisir ce nom'));
+    }
+    expect(find.text('Pour Inès'), findsNWidgets(2));
+    await tapAndSettle(tester, find.text('Parts égales'));
+    await tapAndSettle(tester, find.widgetWithText(FilledButton, 'OK'));
+    expect(find.text('Pour Inès'), findsOneWidget);
   });
 
   testWidgets('one purchase is divided between names', (tester) async {
@@ -159,6 +257,8 @@ void main() {
     expect(find.text('Chausseur'), findsOneWidget);
     expect(find.text('Bazar'), findsOneWidget);
     expect(find.text('Cantine'), findsNothing);
+    // The one that is divided shows its whole amount.
+    expect(says('ne compte ici que pour sa part'), findsOneWidget);
     await tapAndSettle(tester, find.byType(BackButton));
     await tapAndSettle(tester, find.byTooltip('Mois précédent'));
     // Nothing that month: the names stay, to be changed or removed.
@@ -219,6 +319,24 @@ void main() {
     expect(find.text('Chausseur'), findsOneWidget);
     expect(find.text('Cantine'), findsNothing);
     expect(says('Pour Sami'), findsOneWidget);
+  });
+
+  testWidgets('a name that is gone is no filter any more', (tester) async {
+    final store = await showApp(tester, ledger: fillPeople, phone: _tall);
+    await tapAndSettle(tester, find.text('Opérations'));
+    await tapAndSettle(tester, find.byTooltip('Filtrer'));
+    await findAndTap(tester, chip('Sami'));
+    await tapAndSettle(tester, find.byType(FilledButton).last);
+    expect(find.text('Cantine'), findsNothing);
+    final sami = (await readLedger(
+      tester,
+      store.people.watch().first,
+    )).singleWhere((one) => one.name == 'Sami');
+    await tester.runAsync(() => store.people.remove(sami.id, testChange()));
+    await letLedgerWork(tester);
+    await tester.pumpAndSettle();
+    expect(find.byType(InputChip), findsNothing);
+    expect(find.text('Cantine'), findsWidgets);
   });
 }
 
