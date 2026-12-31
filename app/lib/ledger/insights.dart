@@ -252,6 +252,7 @@ final Provider<AsyncValue<List<Insight>>> everyInsightProvider =
             if (one is! SameAgain) OddInsight(one),
           for (final Saving(:kind, :of, :proof) in savings.requireValue)
             if (kind == .ended &&
+                !proof.isBackKnownLate &&
                 (proof.state == .notConfirmed || proof.state == .reversed))
               BackInsight(of!, proof.startedOn),
           if (subscriptions.length >= SubscriptionsInsight.fewest)

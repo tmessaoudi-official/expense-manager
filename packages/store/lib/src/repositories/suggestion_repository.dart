@@ -275,7 +275,19 @@ final class SuggestionRepository {
       }
       // An account that was closed says nothing of what the user cancelled.
       if (of.endedOn != null) {
-        if (proofOfEnd(of.series, of.dates, payments, today: today)
+        // One company may hold two contracts: what pays the other one says
+        // nothing of this one. One made since is the same thing taken again.
+        final others = {
+          for (final other in followed)
+            if (other.id != of.id &&
+                other.series.terms.first.from <= of.endedOn!)
+              for (final date in other.dates)
+                if (date.paidBy case final one?) one.id,
+        };
+        if (proofOfEnd(of.series, of.dates, [
+              for (final one in payments)
+                if (!others.contains(one.id)) one,
+            ], today: today)
             case final one?) {
           all.add(Saving(kind: .ended, proof: one, of: of, estimate: estimate));
         }

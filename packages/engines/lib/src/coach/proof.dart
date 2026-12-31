@@ -21,6 +21,7 @@ final class Proof {
     this.checkAfter,
     this.verifiedOn,
     this.reversedOn,
+    this.isBackKnownLate = false,
   });
 
   final ProofState state;
@@ -39,6 +40,10 @@ final class Proof {
   /// The day it was charged again.
   final Day? reversedOn;
 
+  /// All that was charged again was old already when it was written down: it
+  /// counts, and it is no news (`GRD-016`).
+  final bool isBackKnownLate;
+
   /// What was not paid so far, [times] the [baseline].
   final Money realised;
   final int times;
@@ -52,7 +57,8 @@ const paymentsOfBaseline = 6;
 
 /// Whether [series] is over for good since the user ended it (rules 2 to 4).
 /// [dates] are those that [follow] gave, with [payments]: what settles one of
-/// them is no new charge. Null when it goes on, or when nothing was to come.
+/// them is no new charge. What settles a contract that was there already is not
+/// among [payments]. Null when it goes on, or when nothing was to come.
 Proof? proofOfEnd(
   Series series,
   Iterable<DueDate> dates,
@@ -65,7 +71,8 @@ Proof? proofOfEnd(
   final last = _aYearAfter(endedOn);
   final dues = [
     for (final day in terms.recurrence.days(terms.anchor, until: last))
-      if (day > endedOn) day,
+      // A date of the trial would have cost nothing.
+      if (day > endedOn && !terms.isTrialOn(day)) day,
   ];
   if (dues.isEmpty) return null;
   final checkAfter = dues.first.addDays(daysToProve);
@@ -73,11 +80,14 @@ Proof? proofOfEnd(
     for (final date in dates)
       if (date.paidBy case final one?) one.id,
   };
-  final back = [
+  final again = [
     for (final one in payments)
       if (one.day > endedOn && one.day <= last && one.day <= today)
-        if (!own.contains(one.id) && _isOneMore(one, series, terms)) one.day,
-  ].fold<Day?>(null, (a, b) => a == null || b < a ? b : a);
+        if (!own.contains(one.id) && _isOneMore(one, series, terms)) one,
+  ];
+  final back = again
+      .map((one) => one.day)
+      .fold<Day?>(null, (a, b) => a == null || b < a ? b : a);
   final usual = terms.isAmountVariable ? _usual(dates, terms) : null;
   final baseline = usual ?? terms.price;
   Proof proof(ProofState state, {int times = 0}) => Proof(
@@ -90,6 +100,7 @@ Proof? proofOfEnd(
         ? checkAfter.addDays(1)
         : null,
     reversedOn: state == .reversed ? back : null,
+    isBackKnownLate: again.isNotEmpty && again.every((one) => one.isHistory),
     realised: baseline.share(times, 1),
     times: times,
   );
