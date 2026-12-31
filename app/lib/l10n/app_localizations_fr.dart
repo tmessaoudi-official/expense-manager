@@ -3108,6 +3108,9 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get firstStepsHidden => 'C’est masqué.';
+
+  @override
   String get firstStepsHide => 'Masquer';
 
   @override

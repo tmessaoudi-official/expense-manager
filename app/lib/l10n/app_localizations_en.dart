@@ -1984,7 +1984,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get paydayAdd => 'Add an income';
 
   @override
-  String get paydayGap => 'Choose an income';
+  String get paydayGap => 'Add an income first';
 
   @override
   String get paydayGone => 'Deleted: its dates go on';
@@ -3090,6 +3090,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String firstBillsSome(int count, int most) {
     return '$count of $most recorded';
   }
+
+  @override
+  String get firstStepsHidden => 'It is hidden.';
 
   @override
   String get firstStepsHide => 'Hide';

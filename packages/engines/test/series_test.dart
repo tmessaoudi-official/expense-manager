@@ -880,6 +880,48 @@ void main() {
       });
     });
 
+    test('begin on the day that was picked, whatever came later', () {
+      final late = Day(2026, 11, 18);
+      final all = dates(_series([_terms(nov), _terms(late, day: 18)]));
+      final jan = Day(2027, 1, 5);
+      List<Day> given(Terms next) =>
+          _series(_changeTerms(all, next, today: today, keepsOpen: false).terms)
+              .days(until: Day(2027, 2, 28));
+      expect(given(_terms(jan)), [jan, Day(2027, 2, 5)]);
+      // One of the later days: they go on.
+      expect(given(_terms(Day(2027, 1, 18))), [
+        Day(2027, 1, 18),
+        Day(2027, 2, 18),
+      ]);
+    });
+
+    test('take no trial in another currency than their price', () {
+      final jan = Day(2027, 1, 5);
+      final tnd = Currency.of('TND');
+      final all = dates(_series([_terms(nov), _terms(jan, price: 9000)]));
+      final next = Terms(
+        from: nov,
+        anchor: nov,
+        recurrence: const Monthly(day: 5),
+        price: Money(30000, tnd),
+        accountId: 'bank',
+        payeeId: 'energy',
+        trialEndsOn: Day(2027, 2, 1),
+        trialPrice: Money(5000, tnd),
+      );
+      final terms = _changeTerms(
+        all,
+        next,
+        today: today,
+        keepsOpen: true,
+      ).terms;
+      expect(
+        [for (final one in terms) '${one.price} ${one.trialPrice}'],
+        ['${Money(30000, tnd)} ${Money(5000, tnd)}', '${_euros(9000)} null'],
+      );
+      expect(terms.last.trialEndsOn, isNull);
+    });
+
     test('leave alone a schedule that was agreed for later', () {
       final jan = Day(2027, 1, 5);
       final gap = _terms(jan, anchor: Day(2027, 1, 20), day: 20);

@@ -73,6 +73,9 @@ Future<void> Function(WidgetTester) _path(List<Object> steps) =>
               (widget) => widget is Text && names.contains(widget.data),
             ),
           ),
+          (named: final List<String> names) => find.byWidgetPredicate(
+            (widget) => widget is Text && names.contains(widget.data),
+          ),
           (reached: final Type type) => find.byType(type),
           (lastText: final String text) => find.text(text).last,
           (series: final String name) => find.widgetWithText(SeriesTile, name),
@@ -734,7 +737,7 @@ final List<ScreenUnderTest> _ledgerScreens = [
     _plan,
     (series: 'Atelier Moreau'),
     Icons.edit_outlined,
-    (nth: 3, of: ChoiceChip),
+    (named: ['Une semaine sur deux', 'Every two weeks']),
   ], ledger: fillPaydays),
   _filled('periods, first day', [
     _plan,

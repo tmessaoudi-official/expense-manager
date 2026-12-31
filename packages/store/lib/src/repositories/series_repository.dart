@@ -88,6 +88,7 @@ final class Followed {
     required this.today,
     required this.series,
     required this.isAccountClosed,
+    this.keepsPast = false,
     this.endedOn,
     this.payee,
     this.cancelUrl,
@@ -107,6 +108,9 @@ final class Followed {
 
   /// Nothing is expected of an account that is closed.
   final bool isAccountClosed;
+
+  /// Its dates begin the periods of a budget: those that are over stay.
+  final bool keepsPast;
 
   /// Who is paid now, with what the user keeps to cancel.
   final String? payee;
@@ -178,6 +182,7 @@ final class Followed {
     _termsOf(next, payeeId, toleranceBp: terms.toleranceBp),
     today: today,
     keepsOpen: keepsOpen,
+    keepsPast: keepsPast,
     // What fell due after the account was closed was not to be paid.
     overSince:
         isAccountClosed &&
@@ -268,6 +273,8 @@ final class SeriesRepository {
     _occurrences,
     _refusals,
     _db.accountTable,
+    _db.budgetTable,
+    _db.budgetCycleTable,
   }, read);
 
   /// Every series with its dates, in the order they were made, now and after
@@ -336,6 +343,7 @@ final class SeriesRepository {
         row.id: row,
     };
     final series = {for (final one in all) one.id: one};
+    final followed = await _db.followedIncomes();
     return {
       for (final row in rows)
         if (series[row.id] case final one?)
@@ -346,6 +354,9 @@ final class SeriesRepository {
             today,
             payees,
             isAccountClosed: _closing(terms[row.id]!, closed).isNotEmpty,
+            // What was typed wrong a moment ago is put right everywhere.
+            keepsPast:
+                followed.contains(row.id) && _dayOf(row.createdAt) != today,
           ),
     };
   }
@@ -357,6 +368,7 @@ final class SeriesRepository {
     Day today,
     Map<String, PayeeRow> payees, {
     required bool isAccountClosed,
+    required bool keepsPast,
   }) {
     final next = firstOpen(dates, today: today)?.day ?? today;
     final payee = payees[series.termsOn(next).payeeId];
@@ -375,6 +387,7 @@ final class SeriesRepository {
       today: today,
       endedOn: row.endedOn,
       isAccountClosed: isAccountClosed,
+      keepsPast: keepsPast,
       payee: payee?.displayName,
       cancelUrl: payee?.cancelUrl,
       cancelNotes: payee?.cancelNotes,
@@ -392,7 +405,9 @@ final class SeriesRepository {
     return [?closed[last.accountId], ?closed[last.toAccountId]];
   }
 
-  static Day _dayOf(DateTime at) => Day(at.year, at.month, at.day);
+  static Day _dayOf(DateTime at) => switch (at.toLocal()) {
+    DateTime(:final year, :final month, :final day) => Day(year, month, day),
+  };
 
   static Day? _earliest(Iterable<Day?> days) => days.nonNulls.fold(
     null,
@@ -526,6 +541,12 @@ final class SeriesRepository {
       change,
     );
     await _writeTerms(id, next.terms, change);
+    for (final day in next.dropped) {
+      await _forget(id, day, change);
+    }
+    for (final day in next.passed) {
+      await _say(id, day, .skipped, null, change);
+    }
     for (final MapEntry(key: was, value: becomes) in next.skips.entries) {
       await _forget(id, was, change);
       if (becomes != null) await _say(id, becomes, .skipped, null, change);
@@ -692,6 +713,11 @@ final class SeriesRepository {
       }
       for (final MapEntry(:key, :value) in touched.entries) {
         final before = undo._before[key];
+        // As when a series is deleted: a budget can rest on what was agreed.
+        if (value.row case SeriesTermsRow(:final seriesId)
+            when !undo._before.containsKey(seriesId)) {
+          continue;
+        }
         await (before ?? value).putBack(_db, change.at, isGone: before == null);
       }
       await _oneDateEach(change);
@@ -1064,4 +1090,16 @@ extension SeriesTermsRead on StoreDatabase {
       ..where((row) => row.seriesId.equals(id) & row.deletedAt.isNull());
     return [...(await query.get()).map(termsOfRow)];
   }
+
+  /// The incomes whose days begin the periods of the budget, or are to.
+  Future<Set<String>> followedIncomes() async => {
+    for (final row in await customSelect(
+      'SELECT b.income_series_id AS id FROM budget b '
+      'WHERE b.deleted_at IS NULL AND b.is_active '
+      'UNION SELECT c.income_series_id FROM budget_cycle c '
+      'JOIN budget b ON b.id = c.budget_id '
+      'WHERE c.deleted_at IS NULL AND b.deleted_at IS NULL AND b.is_active',
+    ).get())
+      ?row.read<String?>('id'),
+  };
 }

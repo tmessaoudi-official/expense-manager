@@ -4296,6 +4296,10 @@
       }
     }
   },
+  "firstStepsHidden": "C’est masqué.",
+  "@firstStepsHidden": {
+    "description": "After that card was hidden. An undo stands beside it."
+  },
   "firstStepsHide": "Masquer",
   "@firstStepsHide": {
     "description": "The button that hides that card for good"

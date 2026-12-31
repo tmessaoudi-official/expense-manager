@@ -12,31 +12,54 @@ typedef CycleChange = ({Day from, BudgetCycle cycle});
 final class BudgetCalendar implements Periods {
   /// The [first] kind holds until the oldest of the [changes].
   new(this.first, [Iterable<CycleChange> changes = const []])
-    : changes = [...changes]..sort((a, b) => a.from.compareTo(b.from));
+    : changes = [...changes]..sort((a, b) => a.from.compareTo(b.from)) {
+    for (final one in this.changes.reversed) {
+      final begins = _begins(one);
+      if (_held.isEmpty || begins < _held.first.from) {
+        _held.insert(0, (from: begins, cycle: one.cycle));
+      }
+    }
+  }
 
   final BudgetCycle first;
+
+  /// The [changes], from the day each of them holds.
+  final List<CycleChange> _held = [];
+
+  /// A payday can have moved since the change was chosen. It waits for one that
+  /// is a little later: what is before it is no period.
+  static Day _begins(CycleChange change) {
+    final (:from, :cycle) = change;
+    if (cycle.paydays == null) return from;
+    final period = cycle.holding(from);
+    final left = period.last.daysSince(from) + 1;
+    return left * 2 < period.days ? period.last.addDays(1) : from;
+  }
 
   /// The oldest first.
   final List<CycleChange> changes;
 
   /// The kind of the period that holds [day].
   BudgetCycle on(Day day) =>
-      changes.where((one) => one.from <= day).lastOrNull?.cycle ?? first;
+      _held.where((one) => one.from <= day).lastOrNull?.cycle ?? first;
 
-  /// The first change after [day]. After today, it is one that can still be
-  /// chosen again.
+  /// The day that the change [one] begins on, as the paydays are now.
+  Day beginOf(CycleChange one) => _begins(one);
+
+  /// The first change that begins after [day]. After today, it is one that can
+  /// still be chosen again.
   CycleChange? nextAfter(Day day) =>
-      changes.where((one) => one.from > day).firstOrNull;
+      changes.where((one) => _begins(one) > day).firstOrNull;
 
   @override
   Period holding(Day day) {
     var period = on(day).holding(day);
     // The payday it began on can have moved since.
-    final since = changes.where((one) => one.from <= day).lastOrNull?.from;
+    final since = _held.where((one) => one.from <= day).lastOrNull?.from;
     if (since != null && since > period.first) {
       period = Period(since, period.last);
     }
-    return switch (nextAfter(day)) {
+    return switch (_held.where((one) => one.from > day).firstOrNull) {
       (:final from, cycle: _) when from <= period.last => Period(
         period.first,
         from.addDays(-1),
@@ -82,7 +105,7 @@ final class BudgetCalendar implements Periods {
 
   /// Without what has not begun.
   BudgetCalendar _settled(Day today) =>
-      BudgetCalendar(first, changes.where((one) => one.from <= today));
+      BudgetCalendar(first, changes.where((one) => _begins(one) <= today));
 
   @override
   bool operator ==(Object other) =>
