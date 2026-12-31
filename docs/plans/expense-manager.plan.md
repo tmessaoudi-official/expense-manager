@@ -600,6 +600,11 @@ Only the user can do these. None of them stops the next package.
   holds the result of its engine, the text is filled from it, and its page asks the ledger again. Nine guard tests prove it (no figure typed
   in a text, enough data, one currency, a page behind each card, history silent). A list of keys on top would show nothing new and cost about
   as much as a feature. Recommended: yes, and `ENG-017` is reworded. Until the answer, `ENG-017`, its three vectors and `WPK-030` stay open.
+- **Three questions on "what can be spent"** (2026-12-31, asked by the reviewers). (1) A bill noted as one only after weeks of ordinary
+  entries counts twice for a while: in the usual spending and as a bill; the days ahead can then look too short. Recommended: leave it, and
+  say so on the page of the new bill. (2) An account set to "stop" says at most its balance as what is left today, yet accepts a purchase
+  above it. Recommended: keep it, a purchase that happened must be recordable. (3) An open bill is taken off even when a payment that looks
+  like it is recorded, until the user says it is the one. Recommended: keep it, the mistake is on the careful side.
 - **"Entries without a category", put away** (2026-12-31): it comes back at ten more than were counted that day, even when all were sorted in
   between, so it can stay silent for long. Recommended: forget it once fewer than 11 are left.
 - **Budgets, for information** (2026-12-29): merged at the user's word. No reviewer has read the last two repairs (a limit that begins
