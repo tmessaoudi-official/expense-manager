@@ -424,6 +424,11 @@
 - [2026-12-31 01:37] ASSUMED (review): On the card of an unused subscription the main button is I plan to cancel, It is cancelled comes before it — because nobody has cancelled yet when it appears. Alternatives: the order of the trial card.
 - [2026-12-31 01:51] ASSUMED (review): WTH-002: a subscription whose first date is less than one period after the day it was typed is taken for one that runs already, since that day at the latest (a yearly one that renews in June is asked about from the month after it was typed); one whose first date is further away has not begun, nor has a trial — because a yearly subscription would otherwise wait up to a year before its first question, and a wrong question can be passed. Alternatives: only from the first date on; ask the user when it began
 - [2026-12-31 01:51] ASSUMED (review): SUG-002/SUG-004: with the weekly review off, an old answer of never leads to nothing; when the last-day kind is off or paused, the not-used card takes its place — because a switch must stop everything it feeds (GRD-010). Alternatives: keep the last-day card
+- [2026-12-31 01:59] ASSUMED (review): A subscription that was over and began again is asked about from its new first date on, when the gap is longer than one of its periods; a date that only moved leaves no gap - because the second review showed months nobody could use it in (ENG-036 rule 5). Alternatives: its first date ever (asks about months it was over).
+- [2026-12-31 01:59] ASSUMED (review): For 90 days after the user answered the last day to cancel of a subscription, the card that says it is not used stays away too - because it would ask the same in other words (SUG-004 says so). Alternatives: ask again once the date is over.
+- [2026-12-31 01:59] ASSUMED (review): Suggestions of a kind that is switched off or paused wait as they are instead of expiring - because one put off to a day was lost when the pause was undone (ENG-018 rule 7). Alternatives: expire them.
+- [2026-12-31 01:59] ASSUMED (review): INS-006 is one card for the last 30 days, a sum per currency with every fee, unknown costs counted apart; INS-005 and INS-006 share one switch - because a PICK reviewer agreed with both, with corrections that were taken. Alternatives: one card per conversion, a switch each.
+- [2026-12-31 01:59] ASSUMED (review): INS-011 comes in two parts now (entries without a category, cash not counted) and stays open for the coverage of bank files, which waits for WPK-014 - because a PICK reviewer agreed. Alternatives: wait for all three.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -540,7 +545,7 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 | 50 | WPK-026 Limits of an account | L | done | ed39857 | packages/engines/lib/src/ledger/account_limits.dart, packages/store/lib/src/repositories/covering.dart, app/lib/ledger/shares.dart, app/lib/ui/accounts/** |
 | 51 | WPK-027 Money that works in some places, or until a date | L | done | 3dd5bd6 | packages/engines/lib/src/ledger/last_days.dart, app/lib/ui/accounts/last_day.dart, app/lib/ui/entry/** |
 | 52 | WPK-028 Amounts that are to be checked | L | done | 1d04efe | packages/store/**, app/lib/ui/series/** |
-| 53 | WPK-027 The rule of last days | L | doing | - | packages/engines/lib/src/ledger/expiry_rule.dart, packages/store/lib/src/repositories/expiry_repository.dart, app/lib/ui/accounts/** |
+| 53 | WPK-027 The rule of last days | L | done | d9ec496 | packages/engines/lib/src/ledger/expiry_rule.dart, packages/store/lib/src/repositories/expiry_repository.dart, app/lib/ui/accounts/** |
 | 54 | WPK-034 Worth-it | L | doing | - | packages/engines/lib/src/coach/worth.dart, packages/store/lib/src/repositories/rating_repository.dart, app/lib/ledger/worth.dart, app/lib/ui/insights/review_screen.dart |
 <!-- /progress-block -->
 

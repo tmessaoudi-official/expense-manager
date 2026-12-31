@@ -125,6 +125,32 @@ void main() {
   });
 
   // What one time cost.
+  test('one that begins again is not used in between, and one whose date only '
+      'moved is', () {
+    Terms from(Day day, Day anchor) => Terms(
+      from: day,
+      anchor: anchor,
+      recurrence: Monthly(day: anchor.day),
+      price: Money(999, Currency.of('EUR')),
+      payeeId: 'gym',
+      accountId: 'bank',
+    );
+    final first = from(Day(2026, 1, 5), Day(2026, 1, 5));
+    Day since(Month month, List<Terms> terms) =>
+        usableSince(terms, month: month, recordedOn: Day(2026, 1, 5));
+    final again = [first, from(Day(2026, 7, 5), Day(2027, 1, 10))];
+    expect(since(const Month(2026, 6), again), Day(2026, 1, 5));
+    for (final month in const [Month(2026, 11), Month(2027, 1)]) {
+      expect(since(month, again), Day(2027, 1, 10));
+    }
+    // A price changed since: it is still the same run.
+    final later = [...again, from(Day(2027, 3, 10), Day(2027, 3, 10))];
+    expect(since(const Month(2027, 4), later), Day(2027, 1, 10));
+    // The payment of 5 July was moved to the 20th.
+    final moved = [first, from(Day(2026, 7, 5), Day(2026, 7, 20))];
+    expect(since(const Month(2026, 7), moved), Day(2026, 1, 5));
+  });
+
   test('eng_036_v_6', () {
     final month = Money(1349, Currency.of('EUR'));
     expect(const Use.times(4).costEach(month), Money(337, Currency.of('EUR')));

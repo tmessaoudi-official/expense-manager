@@ -124,17 +124,16 @@ bool isUseAsked(
   required Month month,
 }) =>
     _isStillAsked(of, categories) &&
-    wasUsable(month, startedOn: _usableFrom(of), endedOn: of.series.endedOn);
-
-Day _usableFrom(Followed of) {
-  final terms = of.series.terms.first;
-  return usableFrom(
-    first: terms.anchor,
-    recurrence: terms.recurrence,
-    recordedOn: of.recordedOn,
-    isTrial: terms.trialEndsOn != null,
-  );
-}
+    !of.isAccountClosed &&
+    wasUsable(
+      month,
+      startedOn: usableSince(
+        of.series.terms,
+        month: month,
+        recordedOn: of.recordedOn,
+      ),
+      endedOn: of.series.endedOn,
+    );
 
 /// What it cost in the [month] that is asked about, a year being twelve of
 /// them.

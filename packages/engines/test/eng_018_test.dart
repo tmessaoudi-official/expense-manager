@@ -320,4 +320,36 @@ void main() {
     // It would be there again if it was switched on.
     expect(all.over, isEmpty);
   });
+
+  test('a kind that is quiet leaves its open ones where they are, though '
+      'nobody looks for them', () {
+    final kept = [
+      _kept('1', _of('a')),
+      _kept('2', _of('b'), state: .snoozed, until: Day(2026, 12, 30)),
+    ];
+    expect(_suggest([], kept: kept).over, ['1', '2']);
+    expect(_suggest([], kept: kept, off: {SuggestionKind.price}).over, isEmpty);
+    final refused = [
+      for (final name in ['x', 'y', 'z'])
+        _kept(name, _of(name), state: .dismissed, decidedOn: _today),
+    ];
+    expect(_suggest([], kept: [...refused, ...kept]).over, isEmpty);
+  });
+
+  test('what was answered of a kind is known for 90 days', () {
+    final kept = [
+      _kept('1', _of('a'), state: .dismissed, decidedOn: _today),
+      _kept('2', _of('b'), state: .accepted, decidedOn: _today),
+      _kept('3', _of('c')),
+      _kept(
+        '4',
+        _of('d', kind: .trial),
+        state: .accepted,
+        decidedOn: _today,
+      ),
+    ];
+    Set<String> on(Day day) => answeredOf(.price, kept, today: day);
+    expect(on(_today.addDays(89)), {'a', 'b'});
+    expect(on(_today.addDays(90)), isEmpty);
+  });
 }
