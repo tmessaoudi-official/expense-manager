@@ -81,12 +81,17 @@ Proof? proofOfEnd(
   if (dues.isEmpty) return null;
   final terms = open.termsOn(dues.first);
   final checkAfter = dues.first.addDays(daysToProve);
-  // One that still takes the price of before counts as much as one that takes
-  // the price that was agreed for later.
-  final agreed = {
-    open.termsOn(endedOn),
-    for (final day in dues) open.termsOn(day),
-  };
+  // One more charge is of the date it pays, or still at the price of before.
+  // Only a price that says something about an amount can tell the second.
+  final before = open.termsOn(endedOn);
+  bool isOneMore(Settlement one) =>
+      _isOneMore(one, series, open.termsOn(_nearest(dues, one.day))) ||
+      !before.isAmountVariable &&
+          [
+            one.amount,
+            ?one.charged,
+          ].any((paid) => paid.currency.code == before.price.currency.code) &&
+          _isOneMore(one, series, before);
   final own = {
     for (final date in dates)
       if (date.paidBy case final one?) one.id,
@@ -94,9 +99,7 @@ Proof? proofOfEnd(
   final again = [
     for (final one in payments)
       if (one.day > endedOn && one.day <= last && one.day <= today)
-        if (!own.contains(one.id) &&
-            agreed.any((terms) => _isOneMore(one, series, terms)))
-          one,
+        if (!own.contains(one.id) && isOneMore(one)) one,
   ];
   final back = again
       .map((one) => one.day)
@@ -134,9 +137,7 @@ Proof? proofOfEnd(
   if (today <= checkAfter) return proof(.pending);
   if (back == null) return proof(.verified, (day) => day <= today);
   // The date that this charge pays was not spared.
-  final paid = dues.reduce(
-    (a, b) => b.daysSince(back).abs() < a.daysSince(back).abs() ? b : a,
-  );
+  final paid = _nearest(dues, back);
   return proof(.reversed, (day) => day < paid);
 }
 
@@ -229,6 +230,11 @@ List<Money> confirmed(Iterable<Proof> proofs) {
   return [...sums.values];
 }
 
+/// The one of [days] that is nearest to [day], the first of two.
+Day _nearest(List<Day> days, Day day) => days.reduce(
+  (a, b) => b.daysSince(day).abs() < a.daysSince(day).abs() ? b : a,
+);
+
 /// The same day a year later, or the last one of its month.
 Day _aYearAfter(Day day) => dayIn(Month.of(day).plus(12), day.day);
 
@@ -257,7 +263,8 @@ bool _isOneMore(Settlement one, Series series, Terms terms) => settles(
 Money? _usual(Iterable<DueDate> dates, Terms terms) {
   final charged = [
     for (final date in dates)
-      if (date.charged case final one?)
+      // What a fixed price took says nothing of one that varies.
+      if (date.charged case final one? when date.terms.isAmountVariable)
         if (one.currency.code == terms.price.currency.code) one,
   ];
   final last = charged.skip(
