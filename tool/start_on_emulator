@@ -114,8 +114,11 @@ trailer <</Root 1 0 R>>
 PDF
 "$adb" shell "chown -R shell:shell $reports && chmod 644 $reports/bugreports/receipt.pdf && restorecon -R $reports"
 share() {
-  "$adb" shell su shell am start -W -a android.intent.action.SEND -t application/pdf \
-    --eu android.intent.extra.STREAM content://com.android.shell/bugreports/receipt.pdf --grant-read-uri-permission -p "$name"
+  # The address is given twice: "am" grants the right to read the data of an intent, and what an app shares is an extra. An app
+  # that shares has it granted by the system, which "am" goes round (run 53041139572).
+  local file=content://com.android.shell/bugreports/receipt.pdf
+  "$adb" shell su shell am start -W -a android.intent.action.SEND -d "$file" -t application/pdf \
+    --eu android.intent.extra.STREAM "$file" --grant-read-uri-permission -p "$name"
 }
 "$adb" shell am force-stop "$name"
 share

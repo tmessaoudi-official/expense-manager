@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -74,7 +75,7 @@ final class ReceiptPhotos {
       final id = await receipts.begin((
         path: name,
         mime: isPdf(photo) ? pdfType : 'image/jpeg',
-        sha256: '${crypto.sha256.convert(photo)}',
+        sha256: await _sumOf(photo),
         size: sealed.length,
       ), now);
       isKept = true;
@@ -97,21 +98,7 @@ final class ReceiptPhotos {
       return null;
     }
     if (sealed.length < _nonce + _seal) return null;
-    try {
-      return Uint8List.fromList(
-        _cipher.decryptSync(
-          SecretBox(
-            Uint8List.sublistView(sealed, _nonce, sealed.length - _seal),
-            nonce: Uint8List.sublistView(sealed, 0, _nonce),
-            mac: Mac(Uint8List.sublistView(sealed, sealed.length - _seal)),
-          ),
-          secretKey: await _key(),
-          aad: utf8.encode(photo.path),
-        ),
-      );
-    } on SecretBoxAuthenticationError {
-      return null;
-    }
+    return await _openedWith(await _key(), sealed, photo.path);
   }
 
   /// Whether one of [paths] is on this phone: a backup brings the receipts
@@ -148,32 +135,74 @@ final class ReceiptPhotos {
   }
 
   Future<Uint8List> _sealed(Uint8List photo, String name) async {
-    final box = _cipher.encryptSync(
-      photo,
-      secretKey: await _key(),
-      nonce: [for (var i = 0; i < _nonce; i++) _chance.nextInt(256)],
-      aad: utf8.encode(name),
-    );
-    return (BytesBuilder(copy: false)
-          ..add(box.nonce)
-          ..add(box.cipherText)
-          ..add(box.mac.bytes))
-        .takeBytes();
+    final key = await _key();
+    final nonce = [for (var i = 0; i < _nonce; i++) _chance.nextInt(256)];
+    return await _sealedWith(key, photo, name, nonce);
   }
 
   /// Worked out from the key of the ledger: there is no second key to lose.
-  Future<SecretKeyData> _key() async {
+  Future<Uint8List> _key() async {
     final reading = await vault.read();
     if (reading is! KeyFound) throw const PhotosLocked();
-    return await DartHkdf(
-      hmac: DartHmac.sha256(),
-      outputLength: keyLength,
-    ).deriveKey(
-      secretKey: SecretKeyData(reading.key),
-      info: utf8.encode(_label),
-    );
+    final own = await DartHkdf(hmac: DartHmac.sha256(), outputLength: keyLength)
+        .deriveKey(
+          secretKey: SecretKeyData(reading.key),
+          info: utf8.encode(_label),
+        );
+    return Uint8List.fromList(own.bytes);
   }
 }
+
+/// So many bytes take a slow phone a part of a second, and a PDF is far larger:
+/// that is not done on the thread that draws.
+const int _large = 1024 * 1024;
+
+/// Does a [work] of [size] bytes here, or away when that is much. It is given
+/// by a function that stands alone: a method would send its object along.
+Future<T> _near<T>(int size, T Function() work) async =>
+    size < _large ? work() : await Isolate.run(work);
+
+Future<String> _sumOf(Uint8List photo) =>
+    _near(photo.length, () => '${crypto.sha256.convert(photo)}');
+
+Future<Uint8List> _sealedWith(
+  Uint8List key,
+  Uint8List photo,
+  String name,
+  List<int> nonce,
+) => _near(photo.length, () {
+  final box = _cipher.encryptSync(
+    photo,
+    secretKey: SecretKeyData(key),
+    nonce: nonce,
+    aad: utf8.encode(name),
+  );
+  return (BytesBuilder(copy: false)
+        ..add(box.nonce)
+        ..add(box.cipherText)
+        ..add(box.mac.bytes))
+      .takeBytes();
+});
+
+/// Null when it is not what was sealed under [name].
+Future<Uint8List?> _openedWith(Uint8List key, Uint8List sealed, String name) =>
+    _near(sealed.length, () {
+      try {
+        return Uint8List.fromList(
+          _cipher.decryptSync(
+            SecretBox(
+              Uint8List.sublistView(sealed, _nonce, sealed.length - _seal),
+              nonce: Uint8List.sublistView(sealed, 0, _nonce),
+              mac: Mac(Uint8List.sublistView(sealed, sealed.length - _seal)),
+            ),
+            secretKey: SecretKeyData(key),
+            aad: utf8.encode(name),
+          ),
+        );
+      } on SecretBoxAuthenticationError {
+        return null;
+      }
+    });
 
 /// Deletes the photos that nothing names, once for each ledger that opens.
 final photosTidiedProvider = FutureProvider<void>((ref) async {

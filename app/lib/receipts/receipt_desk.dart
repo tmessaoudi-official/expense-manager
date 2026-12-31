@@ -136,25 +136,33 @@ final class ReceiptDesk {
     Set<String> instead = const {},
   }) async {
     final photos = await _ref.read(receiptPhotosProvider.future);
+    // One that closes the app as it is drawn would do so at each opening.
+    final pages = await _pagesOf(file, words);
     final id = await photos.begin(file);
     onBegun(id);
     for (final one in instead) {
       await discard(one);
     }
-    return await _readPdf(id, file, words);
+    return await _readPdf(id, file, words, pages);
   }
+
+  /// Those to read as photos: none when its [words] say the total.
+  Future<List<GreyPaper>> _pagesOf(Uint8List file, List<String> words) async =>
+      (await _understood(words)).total == null
+      ? await _ref.read(receiptPdfsProvider).forReader(file)
+      : const [];
 
   Future<ReceiptAtHand> _readPdf(
     String id,
     Uint8List file,
-    List<String> words, {
+    List<String> words,
+    List<GreyPaper> pages, {
     bool isPhotoKept = false,
   }) async {
     var (lines, source) = (words, ReceiptSource.pdf);
     var draft = await _understood(words);
     if (draft.total == null) {
       List<String>? seen;
-      final pages = await _ref.read(receiptPdfsProvider).forReader(file);
       for (final page in pages) {
         final read = await _ref
             .read(receiptReaderProvider)
@@ -187,11 +195,13 @@ final class ReceiptDesk {
     };
     if (kept.source == ReceiptSource.none && photo != null) {
       if (isPdf(photo)) {
-        final words = await _ref.read(receiptPdfsProvider).text(photo);
+        final words =
+            await _ref.read(receiptPdfsProvider).text(photo) ?? const [];
         return await _readPdf(
           id,
           photo,
-          words ?? const [],
+          words,
+          await _pagesOf(photo, words),
           isPhotoKept: kept.isPhotoKept,
         );
       }
@@ -460,7 +470,7 @@ final receiptPhotoProvider = FutureProvider.autoDispose
 // The type of a family is not exported.
 // ignore: specify_nonobvious_property_types
 final pdfPicturesProvider = FutureProvider.autoDispose
-    .family<List<Uint8List>, Uint8List>(
+    .family<List<PdfPicture>, Uint8List>(
       (ref, file) => ref.watch(receiptPdfsProvider).pictures(file),
       retry: (_, _) => null,
     );

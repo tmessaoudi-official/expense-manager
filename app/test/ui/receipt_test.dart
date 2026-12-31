@@ -484,7 +484,8 @@ void main() {
       await photograph(tester, find.text('Réessayer'));
       receipts.isIll = false;
       await tapAndSettle(tester, find.text('Reprendre la photo'));
-      await tapAndSettle(tester, find.text('Photographier le ticket'));
+      // It is read at once, and a bar moves for as long as that lasts.
+      await tester.tap(find.text('Photographier le ticket'));
       await waitFor(tester, form);
       expect(await drafts(tester, store), hasLength(1));
     });
@@ -1462,6 +1463,55 @@ void main() {
       expect(hand!.draft!.total!.minor, 1800);
       expect(hand.isOfPdf, isTrue);
       expect(hand.opened, isNull);
+    });
+
+    testWidgets('that fails at each opening can be thrown away', (
+      tester,
+    ) async {
+      receipts
+        ..words = const []
+        ..lines = null;
+      final store = await show(tester);
+      await pick(tester, form);
+      await tapAndSettle(tester, find.byType(CloseButton));
+      receipts
+        ..lines = someReceipt
+        ..isIll = true;
+      await add(tester);
+      await tapAndSettle(tester, find.byTooltip('Ajouter un ticket'));
+      await tester.tap(find.textContaining('Ajouté'));
+      await tester.pump();
+      await waitFor(tester, find.text('Jeter ce ticket'));
+      expect(find.text('Réessayer'), findsOneWidget);
+      await tapAndSettle(tester, find.text('Jeter ce ticket'));
+      await tapAndSettle(tester, find.text('Jeter ce ticket').last);
+      await letLedgerWork(tester);
+      expect(await drafts(tester, store), isEmpty);
+      expect(receipts.files, isEmpty);
+    });
+
+    testWidgets('of many pages draws only those that are looked at', (
+      tester,
+    ) async {
+      receipts.pages = 40;
+      await show(tester);
+      await pick(tester, form);
+      await tapAndSettle(tester, find.byType(ReceiptStrip));
+      final drawn = find.descendant(
+        of: find.byType(InteractiveViewer),
+        matching: find.byType(Image),
+      );
+      final atFirst = drawn.evaluate().length;
+      // Three times this very tall screen, at the most.
+      expect(atFirst, inInclusiveRange(1, 11));
+      await tester.fling(
+        find.byType(InteractiveViewer),
+        const Offset(0, -500),
+        3000,
+      );
+      await tester.pumpAndSettle();
+      expect(drawn.evaluate().length, inInclusiveRange(1, 11));
+      expect(find.bySemanticsLabel('PDF du ticket'), findsWidgets);
     });
 
     testWidgets('that asks for a password says what to do', (tester) async {

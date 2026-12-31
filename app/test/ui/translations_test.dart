@@ -46,6 +46,7 @@ void main() {
       'colourIndigo',
       'rateIs',
       'filterDays',
+      'wordAndDate',
       'autoCategory',
       'budgetTitle',
       'driveTitle',

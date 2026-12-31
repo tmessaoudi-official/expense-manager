@@ -54,7 +54,7 @@ void main() {
       ),
     ]);
     expect(await pdfs.text(file), ['PAIN  5,00', 'VIN']);
-    final picture = image.decodeJpg((await pdfs.pictures(file)).single)!;
+    final picture = image.decodeJpg((await pdfs.pictures(file)).single.jpeg)!;
     expect(picture.width / picture.height, closeTo(2.26, 0.01));
   });
 
@@ -92,7 +92,9 @@ void main() {
   test('a long one is drawn in pieces, all of them as wide', () async {
     final file = pdfOf([for (var at = 0; at < 100; at++) 'ARTICLE $at']);
     final pictures = [
-      for (final one in await pdfs.pictures(file)) image.decodeJpg(one)!,
+      for (final (:jpeg, :width, :height) in await pdfs.pictures(file))
+        if (image.decodeJpg(jpeg) case final one?)
+          if (one.width == width && one.height == height) one,
     ];
     expect(pictures.length, greaterThan(3));
     expect({for (final one in pictures) one.width}, hasLength(1));
@@ -129,6 +131,48 @@ void main() {
     expect(isPdf(somePhoto), isFalse);
     // Some have a few bytes before their first line.
     expect(isPdf(Uint8List.fromList('\n\n%PDF-1.7'.codeUnits)), isTrue);
+  });
+
+  test('a page that no paper is as thin as is not drawn', () async {
+    // It would be a hundred thousand lines long, and could be a million.
+    final file = somePdf([
+      (width: 1, height: 100000, words: const []),
+      (width: 226, height: 200, words: const []),
+    ]);
+    expect(await pdfs.forReader(file), hasLength(1));
+    expect(await pdfs.pictures(file), hasLength(1));
+    // One that is as long as a receipt can be has all its lines.
+    final long = somePdf([(width: 226, height: 9000, words: const [])]);
+    final (:grey, :width, :height) = (await pdfs.forReader(long)).single;
+    expect(grey, hasLength(width * height));
+    expect(height, lessThanOrEqualTo(PhonePdfs.longestRead));
+    expect(width, greaterThan(300));
+  });
+
+  test('a page that is missing takes no other with it', () async {
+    final file = Uint8List.fromList(
+      latin1.encode(
+        latin1
+            .decode(pdfOf(const ['PAIN 5,00']))
+            .replaceFirst('/Count 1', '/Count 2'),
+      ),
+    );
+    expect(await pdfs.text(file), ['PAIN 5,00']);
+    expect(await pdfs.forReader(file), hasLength(1));
+    expect(await pdfs.pictures(file), hasLength(1));
+  });
+
+  test('one that never ends is given up, and so is what follows', () async {
+    const hurried = PhonePdfs(patience: Duration.zero);
+    final file = pdfOf(const ['PAIN 5,00']);
+    final slow = hurried.text(file);
+    expect(await slow, isNull);
+    // The first one still runs: nothing waits behind it.
+    expect(await pdfs.text(file), isNull);
+    expect(await pdfs.pictures(file), isEmpty);
+    // Once it ended, the next one is read.
+    await Future<void>.delayed(const Duration(seconds: 1));
+    expect(await pdfs.text(file), ['PAIN 5,00']);
   });
 
   test('two at the same time wait for each other', () async {

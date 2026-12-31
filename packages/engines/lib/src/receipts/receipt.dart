@@ -755,6 +755,7 @@ final class _Reading {
     int? above;
     // The article that a discount right under it is of.
     _Row? last;
+    final unread = <_Row>[];
     for (final line in lines.take(end)) {
       final own = _quantity(line);
       if (line.kind != _Kind.item) {
@@ -776,11 +777,20 @@ final class _Reading {
           row.under = last;
         }
         rows.add(row);
+      } else {
+        // Its amount was not read: what is under it is of nothing above it.
+        last = null;
+        // The name of the shop stands above the first article.
+        if (rows.isNotEmpty || _cutAmount.hasMatch(line.text)) {
+          unread.add(
+            _Row(line, label: _labelOf(line), amount: Money.zero(currency)),
+          );
+        }
       }
       above = null;
     }
-    _tie(rows);
-    _spread(rows);
+    _tie(rows, unread);
+    _spread(rows, unread);
     return [
       for (final row in rows)
         (
@@ -797,8 +807,8 @@ final class _Reading {
 
   /// A discount is of the article that it names, or else of the one just above
   /// it when others follow: under the last one it may be of all. It never takes
-  /// more than the article cost.
-  void _tie(List<_Row> rows) {
+  /// more than the article cost. One that names an [unread] article is of none.
+  void _tie(List<_Row> rows, List<_Row> unread) {
     final articles = rows.where((row) => !row.amount.isNegative).toList();
     for (final row in rows) {
       if (!row.amount.isNegative || _taken.contains(row.line)) continue;
@@ -816,6 +826,8 @@ final class _Reading {
       final under = row.under;
       final of = under != null && isNamed(under)
           ? under
+          : unread.any(isNamed)
+          ? null
           : named.length == 1
           ? named.single
           : named.isEmpty && under != articles.lastOrNull
@@ -830,7 +842,7 @@ final class _Reading {
 
   /// What was taken off under the total goes to the articles that are told
   /// under what was paid, the same to each of those with one name.
-  void _spread(List<_Row> rows) {
+  void _spread(List<_Row> rows, List<_Row> unread) {
     final whole = [
       for (final row in rows)
         if (_taken.contains(row.line)) row,
@@ -838,10 +850,10 @@ final class _Reading {
     if (whole.isEmpty) return;
     var rest = _sum([for (final row in whole) row.amount]);
     for (final (:line, :under) in _details) {
-      final own = _namesakes(rows, _labelOf(line));
+      final own = _namesakes(rows, unread, _labelOf(line));
       final some = own.isNotEmpty || under == null || under.amount != null
           ? own
-          : _namesakes(rows, under.text);
+          : _namesakes(rows, unread, under.text);
       final off = -line.amount!.abs();
       if (some.isEmpty || (_leftOf(some) + off).isNegative) continue;
       final parts = off.split(some.length);
@@ -872,18 +884,23 @@ final class _Reading {
 
   /// The articles that a [label] names, whole or cut: none when it can be two
   /// that differ.
-  static List<_Row> _namesakes(List<_Row> rows, String label) {
+  static List<_Row> _namesakes(
+    List<_Row> rows,
+    List<_Row> unread,
+    String label,
+  ) {
     final name = _bareName(label);
     if (name.length < _shortest) return const [];
     final some = [
-      for (final row in rows)
+      for (final row in [...rows, ...unread])
         if (!row.amount.isNegative)
           if (_bareName(row.label) case final other
               when other.length >= _shortest &&
                   (other.startsWith(name) || name.startsWith(other)))
             row,
     ];
-    return {for (final row in some) _bareName(row.label)}.length == 1
+    return !some.any(unread.contains) &&
+            {for (final row in some) _bareName(row.label)}.length == 1
         ? some
         : const [];
   }
@@ -1672,7 +1689,9 @@ final class _Reading {
         slip != null &&
             slip.words != line.words &&
             ('${slip.town} '.startsWith('${_lettersOf(line.words)} ') ||
-                slip.words.endsWith(' ${line.words}'));
+                // The figures before it may have been read as letters.
+                slip.words.endsWith(' ${line.words}') &&
+                    slip.town.endsWith(line.words));
     final all = [
       for (final line in head)
         if (_latin.allMatches(line.words).length >= 3 &&
@@ -1703,6 +1722,7 @@ final class _Reading {
     if (slip != null) {
       // "BELMARCHE LYON", under a head that only says "LYON".
       final town = head
+          .where(isTown)
           .map((line) => ' ${line.words}')
           .where(slip.words.endsWith)
           .firstOrNull;
@@ -1713,8 +1733,11 @@ final class _Reading {
     return sites.length == 1 ? sites.single : null;
   }
 
-  /// "Ouvert de 9h à 21h".
-  static final _hours = RegExp(r'\b\d{1,2} ?H(?:\d{2})?\b|^DU LUNDI');
+  /// "Ouvert de 9h à 21h". A shop may be called "EPICERIE 24H".
+  static final _hours = RegExp(
+    r'\b\d{1,2} ?H(?:\d{2})?\b.*\b\d{1,2} ?H(?:\d{2})?\b|'
+    r'^OUVERT\b.*\d|^DU LUNDI',
+  );
 
   /// Good words of the shop, not its name: "Le bon prix chaque jour."
   static final _sentence = RegExp(r'\S+\s+\S+\s+\S.*[.!?…]$');

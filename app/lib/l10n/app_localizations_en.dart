@@ -6685,7 +6685,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get receiptFileHint => 'The receipt from the shop’s app';
 
   @override
-  String get receiptFileNotOpened => 'This file could not be opened.';
+  String get receiptFileNotOpened =>
+      'This file could not be opened. Try with a photo or a screenshot.';
 
   @override
   String get receiptFileTooLarge =>
@@ -6739,4 +6740,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String weekdayAndDate(String weekday, String date) {
     return '$weekday, $date';
   }
+
+  @override
+  String get receiptPdfNotShown => 'This PDF cannot be shown.';
 }

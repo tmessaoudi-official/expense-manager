@@ -5738,7 +5738,7 @@ abstract class AppLocalizations {
   /// **'Se paie tout seul'**
   String get seriesAutopay;
 
-  /// Under the choice of the dates that are shown.
+  /// Under the switch.
   ///
   /// In fr, this message translates to:
   /// **'Par prélèvement : rien à faire le jour venu.'**
@@ -5756,7 +5756,7 @@ abstract class AppLocalizations {
   /// **'Facturé dans une autre devise, inconnue'**
   String get seriesUnknownCharge;
 
-  /// Under the choice of the dates that are shown.
+  /// Under the switch.
   ///
   /// In fr, this message translates to:
   /// **'Le prix ne sera pas surveillé.'**
@@ -9353,7 +9353,7 @@ abstract class AppLocalizations {
   /// **'À regarder'**
   String get homeInsights;
 
-  /// Under the choice of the dates that are shown.
+  /// Under the switch.
   ///
   /// In fr, this message translates to:
   /// **'Comme l’électricité ou un salaire : indiquez un montant habituel.'**
@@ -10261,7 +10261,7 @@ abstract class AppLocalizations {
   /// A PDF or another file that is no receipt
   ///
   /// In fr, this message translates to:
-  /// **'Ce fichier n’a pas pu être ouvert.'**
+  /// **'Ce fichier n’a pas pu être ouvert. Essayez avec une photo ou une capture d’écran.'**
   String get receiptFileNotOpened;
 
   /// A file that is not read
@@ -10353,6 +10353,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'{weekday} {date}'**
   String weekdayAndDate(String weekday, String date);
+
+  /// In the page of a PDF that is kept
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce PDF ne peut pas être affiché.'**
+  String get receiptPdfNotShown;
 }
 
 class _AppLocalizationsDelegate

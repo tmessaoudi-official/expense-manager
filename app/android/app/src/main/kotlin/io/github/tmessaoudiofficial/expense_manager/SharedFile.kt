@@ -11,23 +11,26 @@ import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.StandardMethodCodec
 import java.io.ByteArrayOutputStream
 import java.io.IOException
-import java.util.concurrent.atomic.AtomicReference
+import java.util.concurrent.ConcurrentLinkedQueue
+import kotlin.concurrent.thread
 
 /**
  * A picture or a PDF that the user shares with this app (docs/spec/06-architecture.md §6.3). Any app of the phone can send
  * anything here: what comes is read in memory up to a limit, written down nowhere, and the name it was given is not used.
  */
 internal class SharedFile(private val context: Context) : MethodChannel.MethodCallHandler {
-    /** Only the last one: nobody shares two at a time. */
-    private val waiting = AtomicReference<Uri?>()
+    /** One that is refused waits too, without its address: the user is told that it was not read. */
+    private class Shared(val file: Uri?)
+
+    private val waiting = ConcurrentLinkedQueue<Shared>()
     private var channel: MethodChannel? = null
 
     fun offer(intent: Intent) {
-        waiting.set(fileOf(intent) ?: return)
+        if (intent.action != Intent.ACTION_SEND) return
+        waiting.add(Shared(fileOf(intent)))
         channel?.invokeMethod("came", null)
     }
 
-    /** Never on the thread that draws: the other app can take its time to give it. */
     fun listen(messenger: BinaryMessenger) {
         val queue = messenger.makeBackgroundTaskQueue()
         channel = MethodChannel(messenger, "expense_manager/shared", StandardMethodCodec.INSTANCE, queue)
@@ -36,9 +39,16 @@ internal class SharedFile(private val context: Context) : MethodChannel.MethodCa
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         if (call.method != "take") return result.notImplemented()
-        val file = waiting.getAndSet(null) ?: return result.success(null)
+        val shared = waiting.poll() ?: return result.success(null)
+        val file = shared.file ?: return result.error("notRead", null, null)
+        val largest = call.arguments<Int>()!!
+        // A thread for each: the other app can take its time to give it, or never do, and the next one is read all the same.
+        thread(name = "shared file") { give(file, largest, result) }
+    }
+
+    private fun give(file: Uri, largest: Int, result: MethodChannel.Result) {
         try {
-            val bytes = read(file, call.arguments<Int>()!!)
+            val bytes = read(file, largest)
             if (bytes == null) result.error("tooLarge", null, null) else result.success(bytes)
         } catch (_: IOException) {
             result.error("notRead", null, null)
@@ -67,7 +77,6 @@ internal class SharedFile(private val context: Context) : MethodChannel.MethodCa
     }
 
     private fun fileOf(intent: Intent): Uri? {
-        if (intent.action != Intent.ACTION_SEND) return null
         val type = intent.type ?: return null
         if (type != "application/pdf" && !type.startsWith("image/")) return null
         val file = try {

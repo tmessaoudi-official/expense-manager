@@ -1236,11 +1236,13 @@ them uses a model, a network request or a paid service.
       parsed adds one to the unread count.
   14. The engine writes no transaction. The draft goes to the review screen, and saving passes through
       `ENG-006`.
-  15. A discount is of one article when that is certain: the article that it names, or the one just above it when
-      another follows (under the last one it may be of all). The discounts of a hypermarket under its total are told
-      again under what was paid, one by one, each with the name of its article: when those lines add up to them, each
-      takes its place under its article, and the same part of it under each of those that bear the same name. A
-      discount never takes more than the article cost. In every other case it is of the whole receipt.
+  15. A discount is of one article when that is certain: the article that it names (when several bear that name, only
+      the one just above it), or the one just above it when another follows (under the last one it may be of all). An
+      article whose amount was not read counts too: a discount that names it, or stands just under it, is of no other.
+      The discounts of a hypermarket under its total are told again under what was paid, one by one, each with the
+      name of its article: when those lines add up to them, each takes its place under its article, and the same part
+      of it under each of those that bear the same name. A discount never takes more than the article cost. In every
+      other case it is of the whole receipt.
 - **Test vectors:** (a `/` separates two lines of the receipt)
   1. `CARREFOUR CITY / 12/03/2026 14:02 / PAIN 1,20 / LAIT 0,95 / TOTAL TTC 2,15 / CB 2,15`, alias `CARREFOUR`,
      EUR account → shop Carrefour, date 2026-03-12, total 215, confidence 9500, 2 item lines.
@@ -1307,8 +1309,8 @@ them uses a model, a network request or a paid service.
       quantity 6000.
   36. `FROMAGE 1,79 / REMISE -0,36 / PAIN 1,00 / TOTAL 2,43` → the discount is of `FROMAGE`. `FROMAGE 1,79 / PAIN 1,00 /
       REMISE -0,36 / TOTAL 2,43` → it is of the whole receipt.
-  37. `BELLEVILLE / PAIN 1,20 / TOTAL 1,20 / CB 1,20 / LE 25/07/26 A 16:00:01 / BELMARCHE BELLEVILLE` → the shop is
-      `BELMARCHE`.
+  37. `BELLEVILLE / PAIN 1,20 / TOTAL 1,20 / CB 1,20 / LE 25/07/26 A 16:00:01 / BELMARCHE BELLEVILLE /
+      95130 BELLEVILLE` → the shop is `BELMARCHE`. Without the last line nothing says that it is a town: `BELLEVILLE`.
 - **Source:** DCN-022, DCN-024; research 02 §5.3, 03 §4.3, 07b §5. The word lists and the confidence figures are
   defaults, listed in [07-delivery.md](07-delivery.md), and are checked on real receipts [VERIFY: VER-013]
 

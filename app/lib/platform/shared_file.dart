@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:expense_manager/platform/receipt_pictures.dart';
@@ -33,15 +34,25 @@ final class PhoneShared implements SharedFile {
   Future<Uint8List?> receive() async =>
       Platform.isAndroid ? await takeFrom(channel) : null;
 
-  static Future<Uint8List?> takeFrom(MethodChannel channel) async {
+  /// The app that shares it may never give it.
+  static const _patience = Duration(minutes: 1);
+
+  static Future<Uint8List?> takeFrom(
+    MethodChannel channel, {
+    Duration patience = _patience,
+  }) async {
     try {
-      final file = await channel.invokeMethod<Uint8List>('take', largestFile);
+      final file = await channel
+          .invokeMethod<Uint8List>('take', largestFile)
+          .timeout(patience);
       if (file != null) refuseLarge(file);
       return file;
     } on PlatformException catch (failure) {
       throw failure.code == 'tooLarge'
           ? const FileTooLarge()
           : const PhotoNotRead();
+    } on TimeoutException {
+      throw const PhotoNotRead();
     }
   }
 }
