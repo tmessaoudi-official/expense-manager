@@ -475,6 +475,17 @@
 - [2026-12-31 11:07] AGREED: A payment that looks like an open bill: the bill counts as to be paid until the user says it is the one, as today. Alternatives: count it as paid at once.
 - [2026-12-31 11:08] AGREED: 'Entries without a category', put away: once 10 or fewer are left the app forgets that it was put away, so the card comes back at 11; while nothing is sorted it still waits for 10 more. Replaces the ASSUMED entry of 2026-12-31 02:36. Alternatives: keep it silent until ten more; never again.
 - [2026-12-31 11:08] AGREED: The changes these answers ask for are built after the user has landed the branch, first thing in the next session. Alternatives: build them now.
+- [2026-12-31 13:25] AGREED: A receipt that prints two ways to pay proposes the split between two accounts, filled in as 'Take the rest from'; the accounts are chosen the first time and remembered; nothing is saved before the user confirms (CAP-007).
+- [2026-12-31 13:25] AGREED: A receipt shared as a PDF is read too, after photos: its own text when it holds one, else as a photo (CAP-007).
+- [2026-12-31 14:25] AGREED: Calendar of the month: a List / Calendar switch in Operations; past days show what was spent and received, coming days what is planned, in another style; a day opens its entries below; the list stays.
+- [2026-12-31 14:25] AGREED: What can be gathered: one page, by a date or for an amount, always a range, up to 12 months, with a 'what if I spend less' line; it can be kept as a goal.
+- [2026-12-31 14:25] AGREED: New ideas to build: Seasons (Ramadan, Aid, back to school, summer, by the Hijri year where it applies), Prices of products read on tickets, Warranty and return dates on a ticket.
+- [2026-12-31 14:25] AGREED: Order: ticket photos, then the calendar, then what can be gathered, then PDF tickets and the new ideas; an APK after each.
+- [2026-12-31 14:35] AGREED: Envelope for any event (trip, wedding, move): a name, dates, an amount if wanted; new expenses in its dates are proposed and can be left out, planned bills never fall in it; one total in two currencies and a daily pace. After the calendar.
+- [2026-12-31 14:35] AGREED: More ideas to build: lent and borrowed (no expense, no income), which card now (own accounts only), paid in 3 or 4 times, sent to family, why this month differs, yearly costs put aside. Not chosen now: the home-screen widget, the list of tickets against bank lines.
+- [2026-12-31 14:35] AGREED: Pictures of every page of the final app, without exception, with invented figures, for the user to look at and comment on while the work goes on.
+- [2026-12-31 15:42] ASSUMED (review): The reader of receipts on Android is Tesseract4Android 4.9.0, taken from JitPack for that one group, pinned by its checksum, through a small channel of our own — because 06-architecture §6.2 already names that library and that channel, and it is published nowhere else. Alternatives: tesseract_ocr 0.6.0 (takes the same library from the same place), the reader of Google (sends usage figures).
+- [2026-12-31 15:42] ASSUMED (review): The page that asks where the paper is shows only when the paper was not found in the photo, or when the user asks to cut it again — because CAP-007 allows two taps after the photo. The pictures of the final app show it each time. Alternatives: always show it.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -801,9 +812,16 @@ one of every year. Repaired (the test alone). At 12:00 the user asked to go on, 
 - `INS-011`: at a look with 10 or fewer entries without a category, forget that the card was put away. No table changed.
 - `ENG-017`: a named test for each of its three vectors, and its line in `tool/built_engines.txt`; `WPK-030` is built.
 
-Then one app for the user. The first receipt came the same day, on paper and from the app of the shop: `samples/receipts/` of the
-session, never in git. The same purchase has another number and another second on each: two receipts are never told apart, or judged
-the same, by the exact time. A bank file is still to come: it begins point 3 below.
+Then one app for the user, of `0865b0d`. **Receipts (`WPK-017`) are begun: the engine alone, `ENG-025`, built the same day** from two real
+purchases, each on paper and from the app of the shop: `samples/receipts/` of the session, never in git. What they taught is in the rules:
+a total is certain only when what was bought, or what was paid under it, adds up to it; one purchase may be paid by two cards. The same
+purchase has another number and another second on each copy: two receipts are never told apart, or judged the same, by the exact time.
+A file that a shop gives (PDF) holds its text: it needs no photo and no reader. On paper, Tesseract read every item and the total once the
+photo was straightened and slightly blurred, 900 pixels wide, with its more exact French file (4 MB). The user asked for
+receipts first (14:20), so they are built before `VER-010` is complete (6 receipts of the 20, none of Tunisia yet; the six totals were read
+right). Built the same day: the tables (version 22, not in any app sent yet), the sealed photos, the search for the paper in the photo, and
+the search for the payment that a receipt goes with. Still to do: the reader on Android, the pages. A bank file is still to come: it begins
+point 3 below.
 
 **Start here (written 2026-12-31, in the cloud session).** The work is on the branch `claude/zealous-euler-tfx4hk`; `master` is still where
 it was on 2026-12-29. The user has used the app with real money since 2026-12-30: **the ledger they hold must open in every later version,

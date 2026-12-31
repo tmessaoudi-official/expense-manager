@@ -259,7 +259,7 @@ it) or **Open** (needs a ruling; the spec says what it assumes meanwhile).
 - **Ruling:** 2026-11-29. A photo of a shop receipt gives the shop, the date, the total, its currency, the VAT
   lines and the Tunisian stamp duty, as one expense with a proposed category, for the user to confirm. The
   printed lines the reader could make out are listed, and the user may move some of them to another category.
-  The app never splits a receipt by itself (`CAP-007`, `CAP-011`).
+  The app never splits a receipt by itself: it proposes, the user confirms (`CAP-007`, `CAP-011`).
 
 ### DCN-023 — Moving in from another money manager
 - **Status:** Ruled
