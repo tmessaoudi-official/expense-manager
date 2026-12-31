@@ -6,25 +6,29 @@ import 'package:test/test.dart';
 void main() {
   final day = Day(2026, 12, 23);
 
-  test('a purchase made in Tunisia is never offered what is only French', () {
+  test('guard_jurisdiction_scope: a purchase made in Tunisia is never offered '
+      'what is only French', () {
     expect(rulesApply('FR', spentIn: 'FR', on: day), isTrue);
     expect(rulesApply('FR', spentIn: 'TN', on: day), isFalse);
     expect(rulesApply('FR', spentIn: otherCountry, on: day), isFalse);
   });
 
-  test('the rules of Tunisia say nothing, there or elsewhere', () {
+  test('guard_jurisdiction_scope: the rules of Tunisia say nothing, there or '
+      'elsewhere', () {
     for (final country in ['TN', 'FR', otherCountry]) {
       expect(rulesApply('TN', spentIn: country, on: day), isFalse);
     }
   });
 
-  test('a country without a pack has no rules', () {
+  test('guard_jurisdiction_scope: a country without a pack has no '
+      'rules', () {
     for (final country in [otherCountry, 'DE', '']) {
       expect(rulesApply(country, spentIn: country, on: day), isFalse);
     }
   });
 
-  test('a pack that is off, or not in force yet, says nothing', () {
+  test('guard_jurisdiction_scope: a pack that is off, or not in force yet, '
+      'says nothing', () {
     RulePack pack({bool isEnabled = true, int from = 23}) => RulePack(
       country: 'FR',
       version: 2,

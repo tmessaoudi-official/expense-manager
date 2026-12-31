@@ -44,7 +44,7 @@ class ShortfallScreen extends ConsumerWidget {
             : all == null
             ? const SizedBox.shrink()
             : ahead == null || ahead.horizon.state != .shortfall
-            ? Message(sentence: texts.shortfallClear)
+            ? Message(sentence: texts.shortfallClear(Horizon.daysShown))
             : _Shortfall(ahead, [
                 for (final one in all)
                   if (one != ahead) one,
@@ -117,7 +117,7 @@ class _Shortfall extends ConsumerWidget {
             title: context.currencyName(money.currency),
             // Why the page that it opens says more.
             subtitle: [
-              texts.shortfallConvert(context.money(money)),
+              texts.shortfallConvert(context.money(money), Horizon.daysShown),
               if (stays != null)
                 texts.shortfallConvertStays(context.money(stays)),
               if (reserve != null)

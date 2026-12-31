@@ -320,8 +320,8 @@ ConversionsInsight? conversionsOf(List<Entry> all) {
   if (all.isEmpty) return null;
   final cost = costTogether([
     for (final one in all)
-      // A fee that waits for its rate is a cost that nobody knows yet.
-      if (one.fees.any((fee) => fee.isWaiting))
+      // A fee without a rate, or a guess of one, is a cost nobody knows yet.
+      if (one.fees.any((fee) => !fee.isKnown))
         const UnknownCost(otherFees: [])
       else
         ?costOfEntry(one),

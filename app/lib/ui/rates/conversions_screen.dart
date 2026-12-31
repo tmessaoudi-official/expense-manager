@@ -22,8 +22,9 @@ class ConversionsScreen extends ConsumerStatefulWidget {
   final bool opensEntries;
 
   /// Only those of the last days that an insight adds up, under what it says
-  /// of them. It is told null once there is nothing to say.
-  final String Function(ConversionsInsight? now)? header;
+  /// of them. It is told null once there is nothing to say, and words it for
+  /// the page: the eye of the page hides its amounts.
+  final String Function(BuildContext context, ConversionsInsight? now)? header;
 
   @override
   ConsumerState<ConversionsScreen> createState() => _ConversionsScreenState();
@@ -53,7 +54,7 @@ class _ConversionsScreenState extends ConsumerState<ConversionsScreen> {
       ),
       body: switch (all) {
         AsyncValue(:final value?) when value.isEmpty => Message(
-          sentence: header?.call(null) ?? texts.conversionsEmpty,
+          sentence: header?.call(context, null) ?? texts.conversionsEmpty,
         ),
         AsyncValue(:final value?) => ListView.builder(
           padding: const EdgeInsets.only(bottom: 24),
@@ -72,7 +73,7 @@ class _ConversionsScreenState extends ConsumerState<ConversionsScreen> {
                     child: header == null
                         ? Text(texts.conversionsHelp)
                         : Text(
-                            header(conversionsOf(value)),
+                            header(context, conversionsOf(value)),
                             style: Theme.of(context).textTheme.bodyLarge,
                           ),
                   )
@@ -99,9 +100,9 @@ class _ConversionTile extends ConsumerWidget {
     final today = ref.watch(todayProvider);
     final fees = [
       for (final fee in entry.fees)
-        if (!fee.isWaiting) fee.amount,
+        if (fee.isKnown) fee.amount,
     ];
-    final waiting = entry.fees.length - fees.length;
+    final waiting = entry.fees.where((fee) => fee.isWaiting).length;
     final (title, lines) = switch (entry) {
       Transfer(:final sent, :final received, :final method) => (
         texts.exchanged(context.money(sent), context.money(received)),
@@ -164,6 +165,9 @@ class _ConversionTile extends ConsumerWidget {
         [
           context.day(entry.day, today: today),
           ...lines,
+          for (final fee in entry.fees)
+            if (fee.isEstimated && !fee.isWaiting)
+              '${texts.feesAre(context.money(fee.amount))}, ${texts.estimated}',
           if (waiting > 0) texts.feesWaiting(waiting),
         ].join('\n'),
       ),

@@ -29,7 +29,9 @@ class HorizonScreen extends ConsumerWidget {
         .firstOrNull;
     return Scaffold(
       appBar: AppBar(
-        title: PageTitle(texts.horizonTitle(context.currencyName(currency))),
+        title: PageTitle(
+          texts.horizonTitle(context.currencyName(currency), Horizon.daysShown),
+        ),
         actions: const [AmountsEye()],
       ),
       body: SafeArea(
@@ -148,7 +150,8 @@ class _DaysState extends ConsumerState<_Days> {
             ),
           ),
         if (chosen == null) AffordTile(widget.ahead.balance.currency),
-        if (days.isEmpty) _Padded(child: Text(texts.horizonNothing)),
+        if (days.isEmpty)
+          _Padded(child: Text(texts.horizonNothing(Horizon.daysShown))),
         for (final day in days) ...[
           FlowsTitle(
             context.shortDay(day, today: today),
@@ -237,7 +240,7 @@ class HorizonGlance extends ConsumerWidget {
         Semantics(
           container: true,
           button: true,
-          onTapHint: context.texts.horizonSee,
+          onTapHint: context.texts.horizonSee(Horizon.daysShown),
           child: InkWell(
             onTap: () => openPage(context, HorizonScreen(currency)),
             child: Padding(

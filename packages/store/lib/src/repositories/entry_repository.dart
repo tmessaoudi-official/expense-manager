@@ -124,22 +124,33 @@ final class EntryRepository {
   /// The first [limit] entries of the [filter], newest first, with what all of
   /// them come to.
   Stream<Found> watchFound(EntryFilter filter, {required int limit}) =>
-      _db.watching({...readTables, _db.categoryTable}, () async {
-        final (:ids, :count, :totals) = await _db.search(filter, limit: limit);
-        final rows = {
-          for (final row in await _in(
-            ids,
-            (some) =>
-                (_db.select(_rows)..where((row) => row.id.isIn(some))).get(),
-          ))
-            row.id: row,
-        };
-        return Found(
-          entries: await _entries([for (final id in ids) rows[id]!]),
-          count: count,
-          totals: totals,
-        );
-      });
+      _db.watching(
+        {
+          ...readTables,
+          _db.categoryTable,
+          // One that is closed has nothing left to sort.
+          _db.accountTable,
+        },
+        () async {
+          final (:ids, :count, :totals) = await _db.search(
+            filter,
+            limit: limit,
+          );
+          final rows = {
+            for (final row in await _in(
+              ids,
+              (some) =>
+                  (_db.select(_rows)..where((row) => row.id.isIn(some))).get(),
+            ))
+              row.id: row,
+          };
+          return Found(
+            entries: await _entries([for (final id in ids) rows[id]!]),
+            count: count,
+            totals: totals,
+          );
+        },
+      );
 
   /// What no statement confirmed on an account [until] a closing day, and what
   /// is dated in the week after it, both newest first (`LED-010`). What the
@@ -549,6 +560,7 @@ final class EntryRepository {
               accountId: row.accountId,
               amount: -Money(row.amountMinor, Currency.of(row.currency)),
               read: -Money(row.amountMinor, Currency.of(row.currency)),
+              isEstimated: row.fxStatus == FxStatus.estimated,
             ),
           );
     }

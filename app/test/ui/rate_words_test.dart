@@ -83,7 +83,7 @@ void main() {
         .first
         .replaceAll('\u00a0', ' ');
     expect(said(-50), 'Coût : 0,50 €');
-    expect(said(50), '0,50 € de mieux que la référence');
+    expect(said(50), '0,50 € de moins qu’au taux de référence');
   });
 
   testWidgets('a rate made of two names both banks or none', (tester) async {
@@ -153,8 +153,11 @@ void main() {
     expect(said(299), ['Au taux de référence : aucun coût']);
     expect(said(250), ['Coût : 0,49 € (16,39 %)']);
     expect(said(250, fee: 10).last, 'Avec les frais : 0,59 €');
-    expect(said(400).single, startsWith('1,01 € de mieux que la référence'));
-    expect(said(400, fee: 10).last, 'Avec les frais : 0,91 € de mieux');
+    expect(
+      said(400).single,
+      startsWith('1,01 € de moins qu’au taux de référence'),
+    );
+    expect(said(400, fee: 10).last, 'Avec les frais : 0,91 € de moins');
     expect(said(400, fee: 101).last, 'Avec les frais : aucun coût');
     expect(said(400, fee: 111).last, 'Avec les frais : 0,10 €');
   });

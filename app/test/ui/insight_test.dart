@@ -10,6 +10,7 @@ import 'package:expense_manager/ui/budget/budget_screen.dart';
 import 'package:expense_manager/ui/entry/entry_list.dart';
 import 'package:expense_manager/ui/entry/entry_screen.dart';
 import 'package:expense_manager/ui/formats.dart';
+import 'package:expense_manager/ui/insights/advice_card.dart';
 import 'package:expense_manager/ui/insights/insight_open.dart';
 import 'package:expense_manager/ui/insights/insights_card.dart';
 import 'package:expense_manager/ui/insights/usual_said.dart';
@@ -821,6 +822,85 @@ void main() {
       memory.pointOut(.again, isOn: false),
     ]);
     expect(await store.settings.read(.insightsOff), 'limits,again');
+  });
+
+  group('guard_no_free_digits: each card is filled in, and opens onto what it '
+      'rests on', () {
+    void expectFilled(WidgetTester tester) {
+      for (final text in tester.widgetList<Text>(find.byType(Text))) {
+        expect(text.data ?? text.textSpan!.toPlainText(), isNot(contains('{')));
+      }
+    }
+
+    for (final (name, ledger, fewest) in [
+      ('what is odd', fillInsights, 3),
+      ('what is missing', fillMissing, 4),
+      ('what is bought again', fillSeries, 1),
+    ]) {
+      testWidgets(name, (tester) async {
+        await open(tester, ledger: ledger);
+        final cards = find.byWidgetPredicate(
+          (one) => one is AdviceCard && one.menu == null,
+        );
+        final count = cards.evaluate().length;
+        expect(count, greaterThanOrEqualTo(fewest));
+        for (var i = 0; i < count; i++) {
+          expectFilled(tester);
+          // The last button is the one that shows.
+          await tapAndSettle(
+            tester,
+            find
+                .descendant(
+                  of: cards.at(i),
+                  matching: find.bySubtype<ButtonStyleButton>(),
+                )
+                .last,
+          );
+          expect(cards, findsNothing);
+          expectFilled(tester);
+          if (find.byType(CountScreen).evaluate().isEmpty) {
+            expect(find.byType(ListTile), findsWidgets);
+          }
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+        }
+      });
+    }
+
+    testWidgets('what is proposed', (tester) async {
+      await open(tester, ledger: fillSuggestions);
+      final cards = find.byWidgetPredicate(
+        (one) => one is AdviceCard && one.menu != null,
+      );
+      final count = cards.evaluate().length;
+      expect(count, greaterThanOrEqualTo(3));
+      for (var i = 0; i < count; i++) {
+        expectFilled(tester);
+        await tapAndSettle(
+          tester,
+          find.descendant(
+            of: cards.at(i),
+            matching: find.bySubtype<PopupMenuButton<Object?>>(),
+          ),
+        );
+        await tapAndSettle(tester, find.text(AppLocalizationsFr().suggestWhy));
+        expectFilled(tester);
+        // It names what it opens.
+        await tapAndSettle(
+          tester,
+          find
+              .descendant(
+                of: find.byType(BottomSheet),
+                matching: find.bySubtype<ButtonStyleButton>(),
+              )
+              .last,
+        );
+        expect(find.byType(ListTile), findsWidgets);
+        expectFilled(tester);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+      }
+    });
   });
 
   group('what is missing', () {

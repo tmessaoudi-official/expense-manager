@@ -1,8 +1,8 @@
 /// Holds the texts of the app to the translation files (`FND-008`
 /// acceptance 1): no text is written in a file that builds widgets, no
 /// sentence and no sign of a currency anywhere in the app, and the generated
-/// code matches the translations. `--write` regenerates that code. What an
-/// insight says is looked at too.
+/// code matches the translations. `--write` regenerates that code. What is
+/// said of the user's money is looked at too.
 library;
 
 import 'dart:convert';
@@ -66,41 +66,178 @@ List<String> checkSpaces(String path, String arb) => [
       '$path: "$key" has a space that breaks. Write \\u00a0',
 ];
 
-/// What an insight or a suggestion says is a fact, never a judgement or an
-/// advice, and each of its figures comes from the ledger (`GRD-001`,
-/// `GRD-004`, `GRD-012`, `GRD-013`).
-final _saidByInsights = RegExp('^(?:insight|suggest)[A-Z]');
+/// What the app says about the money of the user: the insights, the
+/// suggestions, the reminders, and the pages that work something out.
+final _facts = RegExp(
+  '^(?:insight|suggest|reminder|saving|review|afford|horizon|shortfall|'
+  'usual|cost|budget|use(?:Times|Count))',
+);
+
+/// What an insight or a suggestion says is held to more words.
+final _advised = RegExp('^(?:insight|suggest)[A-Z]');
 final _figure = RegExp(r'\d');
-final _filled = RegExp(r'\{[a-zA-Z]+\}');
-final _unwanted = RegExp(
-  '!|'
-  r'(?<!\p{L})(?:'
-  r'should|recommend|suitable|probab|chance|confiden|sure(?!\p{L})|overspen|'
-  'bad|fail|streak|score|other users|better|cheaper|saved|'
-  'devrai|devrie|recommand|il faut|vous devez|tu dois|conseil|adapté|'
-  r'sûr|excès|trop|mauvais|mal(?!\p{L})|échec|échou|série|'
-  'autres utilisateurs|mieux|moins cher|économis'
-  ')',
+
+/// What is filled in, and the number a plural begins with.
+final _filled = RegExp(r'\{[a-zA-Z]+\}|=\d+(?=\{)');
+
+RegExp _words(List<String> words) => RegExp(
+  '(?<!\\p{L})(?:${words.join('|')})',
   caseSensitive: false,
   unicode: true,
 );
 
-/// What is wrong in the insights of a translation file, [arb]. A translation
-/// without any is read wrong.
+/// What tells the user what to do (`GRD-004`).
+final RegExp _advice = _words([
+  'you should',
+  'you must',
+  'we recommend',
+  'we advise',
+  'recommend',
+  'suitable',
+  'devrais',
+  'devriez',
+  'recommand',
+  'vous devez',
+  'tu dois',
+  'il faut',
+  'adaptée?s? à',
+  'nous conseill',
+  'je conseill',
+]);
+
+/// What blames or alarms (`GRD-013`).
+final _blame = RegExp(
+  '!|'
+  r'(?<!\p{L})(?:'
+  r'overspen|streak|score|other users|bad(?!\p{L})|danger|alert|'
+  r'excès|mauvais choix|série(?!\p{L})|autres utilisateurs|alerte|'
+  'attention)',
+  caseSensitive: false,
+  unicode: true,
+);
+
+/// What gives a range the look of a certainty (`GRD-012`).
+final RegExp _certainty = _words([
+  'probab',
+  r'chances?(?!\p{L})',
+  'confiden',
+  r'sure(?!\p{L})',
+  r'sûrs?(?!\p{L})',
+  r'sûres?(?!\p{L})',
+  'vraisembl',
+  'likely',
+]);
+
+/// The names of who sells money, and of what they sell (`GRD-002`). A loan is
+/// a kind of account that the user has, never one that is offered.
+final _providers = RegExp(
+  r'(?<!\p{L})(?:BNP|Crédit (?:Agricole|Mutuel|Lyonnais)|Société Générale|'
+  "Caisse d[’']Épargne|Banque Postale|Boursorama|BoursoBank|Fortuneo|"
+  'Hello bank|Revolut|N26|Monzo|Wise|Western Union|MoneyGram|Remitly|PayPal|'
+  'Lydia|BIAT|Attijari|Zitouna|Amen Bank|UIB|Mastercard|Visa|Edenred|Swile|'
+  r'Pluxee|assurance[- ]vie|livret A|crypto)(?!\p{L})',
+  unicode: true,
+);
+
+/// What speaks of a rate, and what says when to use one (`GRD-003`).
+final RegExp _rates = _words([
+  'taux',
+  'référence',
+  'conver',
+  r'chang(?:e|er|é)(?!\p{L})',
+  r'rates?(?!\p{L})',
+  'reference',
+  'exchange',
+]);
+final RegExp _timing = _words([
+  r'now(?!\p{L})',
+  'wait(?!ing for)',
+  'good rate',
+  'bad rate',
+  'better',
+  r'best(?!\p{L})',
+  'cheap',
+  'good time',
+  'when to',
+  'hurry',
+  'soon',
+  'maintenant',
+  'attend(?:ez|re)',
+  'bon taux',
+  'mieux',
+  'meilleur',
+  'moins cher',
+  'avantageux',
+  'bon moment',
+  'profite',
+  'bientôt',
+]);
+
+/// What only an insight or a suggestion is refused: elsewhere these words can
+/// speak of the phone, or of what the ledger proved (`GRD-007`).
+final RegExp _judging = _words([
+  'should',
+  'fail',
+  'better',
+  'cheaper',
+  'saved',
+  'chance',
+  'devrai',
+  'devrie',
+  'conseil',
+  'trop',
+  r'mal(?!\p{L})',
+  'échec',
+  'échou',
+  'mieux',
+  'moins cher',
+  'économis',
+]);
+
+/// "The 1st", under the plural that means the first day.
+const _ordinals = {'budgetMonthly'};
+
+/// Those that say what is not certain, and the word that says so (`GRD-012`).
+final _estimates = RegExp(
+  '^(?:insightUnusual|insightUsualHere|suggestOverYear|suggestPutOff|'
+  r'savingsDoneAbout|savingsEstimate|affordInto|reminderCheckAmount)$',
+);
+final RegExp _about = _words(['environ', 'estim', 'about']);
+
+/// What is wrong in the texts of a translation file, [arb]: a figure that does
+/// not come from the ledger or from the code (`GRD-001`), a name (`GRD-002`), a
+/// word that judges, advises or promises.
 List<String> checkInsights(String path, String arb) {
   final texts = {
     for (final MapEntry(:key, :value)
         in (jsonDecode(arb) as Map<String, dynamic>).entries)
-      if (_saidByInsights.hasMatch(key)) key: '$value',
+      if (!key.startsWith('@')) key: '$value',
   };
   return [
-    if (texts.isEmpty) '$path: no insight is found in it',
-    for (final MapEntry(:key, value: text) in texts.entries) ...[
-      if (_figure.hasMatch(text.replaceAll(_filled, '')))
-        '$path: "$key" says a figure that is not from the ledger',
-      if (_unwanted.firstMatch(text)?.group(0) case final word?)
-        '$path: "$key" says "$word", which judges or advises',
-    ],
+    if (!texts.keys.any(_advised.hasMatch)) '$path: no insight is found in it',
+    for (final MapEntry(:key, :value) in texts.entries)
+      if (value.replaceAll(_filled, '') case final text) ...[
+        if (_facts.hasMatch(key) &&
+            !_ordinals.contains(key) &&
+            _figure.hasMatch(text))
+          '$path: "$key" says a figure that is written in it',
+        if (_providers.firstMatch(text)?.group(0) case final name?)
+          '$path: "$key" names "$name", which sells or is sold',
+        if (_rates.hasMatch(text))
+          if (_timing.firstMatch(text)?.group(0) case final word?)
+            '$path: "$key" says "$word" of a rate',
+        if ((_advice.firstMatch(text) ??
+                    _blame.firstMatch(text) ??
+                    (_facts.hasMatch(key)
+                        ? _certainty.firstMatch(text)
+                        : null) ??
+                    (_advised.hasMatch(key) ? _judging.firstMatch(text) : null))
+                ?.group(0)
+            case final word?)
+          '$path: "$key" says "$word", which judges or advises',
+        if (_estimates.hasMatch(key) && !_about.hasMatch(text))
+          '$path: "$key" does not say that it is an estimate',
+      ],
   ];
 }
 

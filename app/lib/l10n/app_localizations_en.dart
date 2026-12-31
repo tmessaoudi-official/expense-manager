@@ -831,18 +831,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String costBetter(String amount, String percent) {
-    return '$amount better than the reference ($percent%)';
-  }
-
-  @override
   String costIsAlone(String amount) {
     return 'Cost: $amount';
-  }
-
-  @override
-  String costBetterAlone(String amount) {
-    return '$amount better than the reference';
   }
 
   @override
@@ -865,11 +855,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String costWithFees(String amount) {
     return 'With the fees: $amount';
-  }
-
-  @override
-  String costWithFeesBetter(String amount) {
-    return 'With the fees: $amount better';
   }
 
   @override
@@ -1964,11 +1949,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String budgetCarried(String amount) {
     return 'Carried over: $amount';
-  }
-
-  @override
-  String budgetCarriedLess(String amount) {
-    return 'Overspent before, taken off: $amount';
   }
 
   @override
@@ -4161,11 +4141,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String horizonTitle(String currency) {
-    return '$currency: the next 45 days';
-  }
-
-  @override
   String horizonOn(String day) {
     return 'on $day';
   }
@@ -4222,9 +4197,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get horizonAllDays => 'See all days';
 
   @override
-  String get horizonNothing => 'Nothing planned in the next 45 days';
-
-  @override
   String get horizonNothingThen => 'Nothing planned on that day';
 
   @override
@@ -4253,9 +4225,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get horizonClear => 'Enough for all that is planned';
-
-  @override
-  String get horizonSee => 'see the next 45 days';
 
   @override
   String shortfallTitle(String currency) {
@@ -4311,15 +4280,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String shortfallConvert(String amount) {
-    return 'Up to $amount to convert without running short in the 45 days';
-  }
-
-  @override
   String get shortfallThen => 'Next income';
-
-  @override
-  String get shortfallClear => 'Nothing will be missing in the next 45 days';
 
   @override
   String get shortfallSee => 'See what to do';
@@ -4331,10 +4292,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reminderKindShortfall => 'Not enough money';
-
-  @override
-  String get reminderKindShortfallNote =>
-      'When your accounts are expected to go below zero within 10 days, only once';
 
   @override
   String horizonLearning(
@@ -5146,11 +5103,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get usualKept => 'Usual amount changed';
 
   @override
-  String usualWhy(int count) {
-    return 'It is the middle one of the last $count amounts. The app says so from three on, when it is at least 3% away from the one you count on.';
-  }
-
-  @override
   String get safeAdded => 'Added, to check';
 
   @override
@@ -5433,17 +5385,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reviewTitle => 'Your week';
 
   @override
-  String reviewWaits(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count questions about your purchases and subscriptions',
-      one: '1 question about your purchases or subscriptions',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get reviewOpen => 'Answer';
 
   @override
@@ -5482,17 +5423,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String reviewAMonth(String amount) {
     return '$amount a month';
-  }
-
-  @override
-  String reviewEach(int count, String amount) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count times: $amount each time',
-      one: 'Once: $amount',
-    );
-    return '$_temp0';
   }
 
   @override
@@ -5540,18 +5470,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get suggestWhyUnused =>
       'The app proposes it when you answer “Never”, or zero, two months in a row.';
-
-  @override
-  String useTimes(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count times',
-      one: 'Just once',
-      zero: 'Not once',
-    );
-    return '$_temp0';
-  }
 
   @override
   String get worthOkay => 'Okay';
@@ -5654,4 +5572,93 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reviewCostUnknown => 'cost not known yet, for want of a rate';
+
+  @override
+  String costBetter(String amount, String percent) {
+    return '$amount less than at the reference rate ($percent%)';
+  }
+
+  @override
+  String costBetterAlone(String amount) {
+    return '$amount less than at the reference rate';
+  }
+
+  @override
+  String costWithFeesBetter(String amount) {
+    return 'With the fees: $amount less';
+  }
+
+  @override
+  String budgetCarriedLess(String amount) {
+    return 'Over the limit before, taken off: $amount';
+  }
+
+  @override
+  String horizonTitle(String currency, int days) {
+    return '$currency: the next $days days';
+  }
+
+  @override
+  String horizonNothing(int days) {
+    return 'Nothing planned in the next $days days';
+  }
+
+  @override
+  String horizonSee(int days) {
+    return 'see the next $days days';
+  }
+
+  @override
+  String shortfallConvert(String amount, int days) {
+    return 'Up to $amount to convert without running short in the $days days';
+  }
+
+  @override
+  String shortfallClear(int days) {
+    return 'Nothing will be missing in the next $days days';
+  }
+
+  @override
+  String reminderKindShortfallNote(int days) {
+    return 'When your accounts are expected to go below zero within $days days, only once';
+  }
+
+  @override
+  String usualWhy(int count, int percent) {
+    return 'It is the middle one of the last $count amounts. The app says so from three on, when it is at least $percent% away from the one you count on.';
+  }
+
+  @override
+  String reviewWaits(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count questions about your purchases and subscriptions',
+      one: '$count question about your purchases or subscriptions',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reviewEach(int count, String amount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count times: $amount each time',
+      one: 'Once: $amount',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String useTimes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count times',
+      one: 'Just once',
+      zero: 'Not once',
+    );
+    return '$_temp0';
+  }
 }

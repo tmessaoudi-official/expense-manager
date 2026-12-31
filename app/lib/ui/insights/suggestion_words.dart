@@ -103,6 +103,9 @@ String whyOf(BuildContext context, Proposal of) {
     DoubledProposal() => texts.suggestWhyDoubled,
     AwaitedProposal() => texts.suggestWhyAwaited(AwaitedProposal.days),
     YearlyProposal() => texts.suggestWhyYearly,
-    UsualProposal(:final better) => texts.usualWhy(better.of.length),
+    UsualProposal(:final better) => texts.usualWhy(
+      better.of.length,
+      leastAwayBp ~/ 100,
+    ),
   };
 }

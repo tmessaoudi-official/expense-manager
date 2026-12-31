@@ -429,6 +429,10 @@
 - [2026-12-31 01:59] ASSUMED (review): Suggestions of a kind that is switched off or paused wait as they are instead of expiring - because one put off to a day was lost when the pause was undone (ENG-018 rule 7). Alternatives: expire them.
 - [2026-12-31 01:59] ASSUMED (review): INS-006 is one card for the last 30 days, a sum per currency with every fee, unknown costs counted apart; INS-005 and INS-006 share one switch - because a PICK reviewer agreed with both, with corrections that were taken. Alternatives: one card per conversion, a switch each.
 - [2026-12-31 01:59] ASSUMED (review): INS-011 comes in two parts now (entries without a category, cash not counted) and stays open for the coverage of bank files, which waits for WPK-014 - because a PICK reviewer agreed. Alternatives: wait for all three.
+- [2026-12-31 02:36] ASSUMED (review): A fee estimated from the reference rate is no known cost: the conversion that has one is counted among those whose cost is not known yet (INS-006, ENG-003) - because comparing an estimate made with the reference to the reference says nothing. Found by the reviewer of 3eac482. Alternatives: add it as if it were sure.
+- [2026-12-31 02:36] ASSUMED (review): The texts that said 'better than the reference' and 'overspent' now say a difference and a limit, and days and counts are filled in by the engines - because the guards of GRD-001, GRD-003 and GRD-013 refuse the old ones. Alternatives: exempt them.
+- [2026-12-31 02:36] ASSUMED (review): WPK-034 and the three new insight cards are sent in one APK - because one review and one check read them together. Alternatives: two APKs.
+- [2026-12-31 02:36] ASSUMED (review): After 'entries without a category' is put away, it comes back at ten more than were counted then, even if all were sorted in between - because this is what INS-011 says; the reviewer proposes to forget it once the count falls under 11, told to the user. Alternatives: that proposal.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -557,6 +561,13 @@ package done only when the user has used it on a real phone, and because of what
 ### Needs input
 Only the user can do these. None of them stops the next package.
 
+- **May the results of the engines count as the "fact registry"?** (2026-12-31, `ENG-017`, `WPK-030`) `DCN-006` rules that each figure of a text
+  comes from one list of facts, each with its key, its basis and the entries behind it. What is built does the same with types: an insight
+  holds the result of its engine, the text is filled from it, and its page asks the ledger again. Nine guard tests prove it (no figure typed
+  in a text, enough data, one currency, a page behind each card, history silent). A list of keys on top would show nothing new and cost about
+  as much as a feature. Recommended: yes, and `ENG-017` is reworded. Until the answer, `ENG-017`, its three vectors and `WPK-030` stay open.
+- **"Entries without a category", put away** (2026-12-31): it comes back at ten more than were counted that day, even when all were sorted in
+  between, so it can stay silent for long. Recommended: forget it once fewer than 11 are left.
 - **Budgets, for information** (2026-12-29): merged at the user's word. No reviewer has read the last two repairs (a limit that begins
   again; a later choice that was not said); each has a test seen red first. `BUD-004` acceptance 2 was reworded on the way: a choice
   of "what is left carries over" counts from the period after the one it is said of.

@@ -95,6 +95,7 @@ final class Fee {
     required this.amount,
     this.id,
     this.read,
+    this.isEstimated = false,
   });
 
   /// Null until it is saved.
@@ -110,6 +111,13 @@ final class Fee {
 
   /// It is in another currency and has no rate yet: it comes to nothing so far.
   bool get isWaiting => amount.isZero && read == amount;
+
+  /// It is in another currency, and the reference rate says what it comes to
+  /// until the bank does.
+  final bool isEstimated;
+
+  /// What was taken, and no guess.
+  bool get isKnown => !isWaiting && !isEstimated;
 }
 
 /// One part of a payment, in one category.

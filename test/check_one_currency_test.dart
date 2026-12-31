@@ -6,7 +6,8 @@ List<String> _check(String line, {String path = 'app/lib/a.dart'}) =>
     checkOneCurrency(path, 'void f() {\n$line\n}');
 
 void main() {
-  test('refuses adding amounts without their currency', () {
+  test('guard_basis_declared: refuses adding amounts without their '
+      'currency', () {
     for (final line in [
       'final total = coffee.minor + taxi.minor;',
       'final total = coffee.minor - 5;',
@@ -33,7 +34,7 @@ void main() {
     }
   });
 
-  test('refuses a sum made by the database', () {
+  test('guard_basis_declared: refuses a sum made by the database', () {
     for (final line in [
       'final sum = table.amountMinor.sum();',
       'final sum = table.amountMinor.total();',

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:test/test.dart';
 
@@ -123,53 +124,130 @@ Two words
     }
   });
 
-  group('an insight', () {
-    List<String> check(String key, String text) =>
-        checkInsights('app_fr.arb', jsonEncode({key: text}));
+  group('what is said of the money of the user', () {
+    List<String> check(String key, String text) => checkInsights(
+      'app_fr.arb',
+      jsonEncode({'insightAny': 'Rien', key: text, '@$key': '3 !'}),
+    );
 
-    test('says a fact', () {
-      for (final text in [
+    void refuses(String key, List<String> texts) {
+      for (final text in texts) {
+        expect(check(key, text), hasLength(1), reason: text);
+      }
+    }
+
+    void accepts(String key, List<String> texts) {
+      for (final text in texts) {
+        expect(check(key, text), isEmpty, reason: text);
+      }
+    }
+
+    test('is a fact', () {
+      accepts('insightA', [
         'D’habitude, vous y payez environ {amount}.',
         '{amount} on {day}. You usually pay about {usual} there.',
         'C’est normal',
         'Un paiement a peut-être été saisi ou débité en double.',
-      ]) {
-        expect(check('insightA', text), isEmpty, reason: text);
-      }
+      ]);
     });
 
-    test('has no figure of its own', () {
-      for (final text in ['Plus de 3 paiements', '{amount}, 25 % de plus']) {
-        expect(check('insightA', text), hasLength(1), reason: text);
+    test('guard_no_free_digits: a figure comes from the ledger or the '
+        'code', () {
+      for (final key in ['insightA', 'reminderA', 'horizonA', 'reviewA']) {
+        refuses(key, [
+          'Plus de 3 paiements',
+          '{amount}, 25 % de plus',
+          '{count, plural, =1{1 paiement} other{{count} paiements}}',
+        ]);
+        accepts(key, [
+          '{count, plural, =0{Aucun} one{{count} fois} other{{count} fois}}',
+        ]);
       }
+      // What is no figure of the ledger.
+      accepts('lockChooseHelp', ['De 4 à 12 chiffres']);
     });
 
-    test('neither advises nor judges', () {
-      for (final text in [
+    test('guard_no_provider_names: names nobody that sells money, or what '
+        'they sell', () {
+      refuses('note', [
+        'Moins de frais chez Revolut',
+        'Ouvrez un livret A',
+        'Send it with Western Union',
+        'Une assurance-vie',
+      ]);
+      accepts('note', ['Votre visage', 'Emprunt', 'Otherwise']);
+    });
+
+    test('guard_no_fx_timing: a rate is neither good nor bad, now or '
+        'later', () {
+      refuses('note', [
+        'Convertissez maintenant',
+        'A good rate',
+        'Le taux est meilleur que hier',
+        'Attendez un autre taux',
+        '{amount} better than the reference',
+        'It is cheaper to exchange there',
+      ]);
+      accepts('note', [
+        'Sauvegarder maintenant',
+        '{now} contre {before}, à cause du taux',
+        'Au taux de référence du {day}',
+      ]);
+    });
+
+    test('guard_wording: tells nobody what to do', () {
+      refuses('note', [
         'You should spend less',
+        'We recommend this account',
+        'Tu devrais payer moins',
         'Vous devriez payer moins',
         'Il faut comparer',
-        'Un conseil',
+        'Nous conseillons ce compte',
+        'This account is suitable for you',
+        'Un compte adapté à vos besoins',
+      ]);
+      refuses('insightA', ['Un conseil', 'A better shop', 'Trop cher']);
+      refuses('suggestPrice', ['Moins cher ailleurs']);
+      accepts('note', ['Trop d’essais', 'Les conseils arrivent bientôt']);
+    });
+
+    test('guard_tone: blames nobody, and stays calm', () {
+      refuses('note', [
         'You overspent',
-        'Trop cher',
-        'A better shop',
+        'A bad month',
+        'A streak of {count} days',
+        'Your score',
+        'More than other users',
         'Un excès',
+        'Attention, limite proche',
         'C’est beaucoup !',
-      ]) {
-        expect(check('insightA', text), hasLength(1), reason: text);
-      }
+      ]);
+    });
+
+    test('guard_estimate_labels: an estimate says so, and promises '
+        'nothing', () {
+      refuses('horizonA', [
+        'Il manquera sûrement {amount}, c’est sûr',
+        'The probability is low',
+        'Vous avez une chance de tenir',
+        'With confidence',
+      ]);
+      refuses('suggestOverYear', ['{amount} sur un an.']);
+      accepts('suggestOverYear', ['Environ {amount} sur un an.']);
     });
 
     test('is looked for by its name, and must be there', () {
-      expect(check('insightsHidden', 'Un conseil'), hasLength(1));
-      expect(check('suggestPrice', 'Moins cher ailleurs'), hasLength(1));
       expect(
-        checkInsights(
-          'app_fr.arb',
-          jsonEncode({'insightA': 'Bien', 'budget': '3 !'}),
-        ),
-        isEmpty,
+        checkInsights('app_fr.arb', jsonEncode({'insightsHidden': 'Bien'})),
+        hasLength(1),
       );
+    });
+
+    test('the texts of the app keep to all of it', () {
+      for (final language in ['fr', 'en']) {
+        final path = 'app/lib/l10n/app_$language.arb';
+        expect(checkInsights(path, File(path).readAsStringSync()), isEmpty);
+      }
     });
   });
 }

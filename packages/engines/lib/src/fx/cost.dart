@@ -48,12 +48,12 @@ final class UnknownCost extends ConversionCost {
   const new({required super.otherFees});
 }
 
-/// The cost of [of], with its fees that have a rate. Null when it is no
+/// The cost of [of], with its fees that are known. Null when it is no
 /// conversion, or has no cost yet: an estimate is made with the reference.
 ConversionCost? costOfEntry(Entry of) {
   final fees = [
     for (final fee in of.fees)
-      if (!fee.isWaiting) fee.amount,
+      if (fee.isKnown) fee.amount,
   ];
   return switch (of) {
     Transfer(:final sent, :final received)

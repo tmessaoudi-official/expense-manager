@@ -462,6 +462,9 @@ void main() {
         ], changeAt(3));
         await change(foreign: dinars(FxStatus.estimated));
         expect(await held(), (-250, FxStatus.estimated, december(18)));
+        // A guess made with the reference is no cost that is known.
+        final guessed = (await store.entries.read(id))!.fees.single;
+        expect((guessed.isEstimated, guessed.isKnown), (true, false));
         Future<void> moveTo(int day) async {
           final fees = (await store.entries.read(id))!.fees;
           await save(transfer(id: id, day: day, fees: fees));
@@ -511,6 +514,7 @@ void main() {
         ], changeAt(3));
         await change(foreign: dinars(FxStatus.realised));
         expect(await held(), (-250, FxStatus.realised, december(18)));
+        expect((await store.entries.read(id))!.fees.single.isKnown, isTrue);
         final fees = (await store.entries.read(id))!.fees;
         await save(transfer(id: id, day: 12, fees: fees));
         expect(await held(), (-250, FxStatus.realised, december(10)));

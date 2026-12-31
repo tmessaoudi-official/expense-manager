@@ -220,7 +220,7 @@ Each guardrail has a test that runs in the build. The tests live in the work pac
 - **Text:** On the entry: "Against the reference rate of {rate_date} ({rate_source}), this cost {cost_amount}
   ({cost_percent}), plus {fee_amount} in fees." On the card: "{count} conversions in {days} days, fees included:
   {cost_amount} more than at the reference rate", with one sum for each currency, and "Cost not known yet for {unknown}
-  others" for those without a rate, or with a fee that waits for one: they are in no sum.
+  others" for those without a rate, or with a fee that has none or is still an estimate: they are in no sum.
 - **Min data:** A reference rate on or before the date.
 - **Cold start:** "Cost unknown: no reference rate for that date."
 - **Drill-down:** The two legs, the fee rows and the rate used. Of the card: the conversions of the same 30 days, under
