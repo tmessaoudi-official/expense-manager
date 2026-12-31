@@ -371,6 +371,24 @@ final List<ScreenUnderTest> _currencyScreens = [
     _filled(name, path, ledger: fillTravels),
 ];
 
+const IconData _calendar = Icons.calendar_month_outlined;
+
+/// The month as a calendar (`FOR-008`).
+final List<ScreenUnderTest> _calendarScreens = [
+  for (final (name, path, ledger)
+      in <(String, List<Object>, Future<void> Function(Store))>[
+        ('calendar', [], fillAhead),
+        ('calendar, two currencies', [], fillTravels),
+        ('calendar, a day', ['21'], fillLedger),
+        ('calendar, today', ['22'], fillSeries),
+        ('calendar, a day to come', ['23'], fillSeries),
+        ('calendar, a day with nothing', ['2'], fillLedger),
+        ('calendar, the next month', [Icons.chevron_right], fillAhead),
+        ('calendar, an empty month', [Icons.chevron_left], fillLedger),
+      ])
+    _filled(name, [_transactions, _calendar, ...path], ledger: ledger),
+];
+
 /// The screens of a ledger with something in it.
 final List<ScreenUnderTest> _ledgerScreens = [
   _filled('home, filled', []),
@@ -1381,6 +1399,7 @@ final List<ScreenUnderTest> screens = [
   ..._lockScreens,
   ..._ledgerScreens,
   ..._currencyScreens,
+  ..._calendarScreens,
   (name: 'home', view: StartView.ready, open: _stay, ledger: null),
   (
     name: 'transactions',

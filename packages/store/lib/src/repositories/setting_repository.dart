@@ -19,6 +19,9 @@ enum SettingKey {
 
   /// Whether no amount is shown until the user asks (`TRU-004`).
   amountsHidden('screen.amounts_hidden', travels: true),
+
+  /// Whether the transactions are seen as a calendar (`FOR-008`).
+  transactionsCalendar('transactions.calendar', travels: true),
   lastAccount('entry.account', travels: true),
   lastCurrency('entry.currency', travels: true),
 

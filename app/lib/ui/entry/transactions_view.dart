@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/ledger/months.dart';
+import 'package:expense_manager/ui/entry/calendar_view.dart';
 import 'package:expense_manager/ui/entry/entry_list.dart';
 import 'package:expense_manager/ui/entry/filter_form.dart';
 import 'package:expense_manager/ui/entry/to_confirm_screen.dart';
@@ -92,15 +94,22 @@ class _TransactionsViewState extends ConsumerState<TransactionsView> {
   @override
   Widget build(BuildContext context) {
     final texts = context.texts;
+    final seesCalendar = ref.watch(seesCalendarProvider);
+    if (seesCalendar == null) return const SizedBox.shrink();
+    final views = _Views(
+      isCalendar: seesCalendar,
+      onChosen: (isOn) => unawaited(seeCalendar(ref, isOn: isOn)),
+    );
+    if (seesCalendar) {
+      return CalendarView(
+        above: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [views, const _ToConfirm()],
+        ),
+      );
+    }
     _filter = _held(_filter);
     final chosen = filterWords(context, ref, _filter);
-    final isWhole = _filter.isEmpty;
-    final waiting = isWhole ? ref.watch(waitingProvider).value ?? 0 : 0;
-    final pairs = isWhole ? ref.watch(pairsCountProvider).value ?? 0 : 0;
-    final toConfirm = [
-      if (waiting > 0) texts.toConfirmCount(waiting),
-      if (pairs > 0) texts.pairsCount(pairs),
-    ];
     final search = Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 8, 8),
       child: Column(
@@ -160,17 +169,8 @@ class _TransactionsViewState extends ConsumerState<TransactionsView> {
       // The field stays where it is in the tree when the banner comes and goes:
       // it would lose the keyboard.
       header: Column(
-        children: [
-          search,
-          if (toConfirm.isNotEmpty)
-            LedgerTile(
-              leading: const Icon(Icons.auto_awesome_outlined),
-              leadingWidth: 24,
-              title: toConfirm.first,
-              subtitle: toConfirm.length > 1 ? toConfirm.last : null,
-              onTap: () => openPage(context, const ToConfirmScreen()),
-            ),
-        ],
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [views, search, if (_filter.isEmpty) const _ToConfirm()],
       ),
       whenNoneFound: Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
@@ -195,4 +195,57 @@ class _TransactionsViewState extends ConsumerState<TransactionsView> {
       ),
     );
   }
+}
+
+/// What waits for a word of the user, while something does.
+class _ToConfirm extends ConsumerWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final texts = context.texts;
+    final waiting = ref.watch(waitingProvider).value ?? 0;
+    final pairs = ref.watch(pairsCountProvider).value ?? 0;
+    final lines = [
+      if (waiting > 0) texts.toConfirmCount(waiting),
+      if (pairs > 0) texts.pairsCount(pairs),
+    ];
+    return lines.isEmpty
+        ? const SizedBox.shrink()
+        : LedgerTile(
+            leading: const Icon(Icons.auto_awesome_outlined),
+            leadingWidth: 24,
+            title: lines.first,
+            subtitle: lines.length > 1 ? lines.last : null,
+            onTap: () => openPage(context, const ToConfirmScreen()),
+          );
+  }
+}
+
+/// The two ways to look at the transactions.
+class _Views extends StatelessWidget {
+  const new({required this.isCalendar, required this.onChosen});
+
+  final bool isCalendar;
+  final ValueChanged<bool> onChosen;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+    child: Chips(
+      children: [
+        for (final (isOn, icon, words) in [
+          (false, Icons.format_list_bulleted, context.texts.viewList),
+          (true, Icons.calendar_month_outlined, context.texts.viewCalendar),
+        ])
+          ChoiceChip(
+            avatar: Icon(icon),
+            showCheckmark: false,
+            label: ChipText(words),
+            selected: isOn == isCalendar,
+            onSelected: (_) => onChosen(isOn),
+          ),
+      ],
+    ),
+  );
 }

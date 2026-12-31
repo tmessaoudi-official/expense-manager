@@ -10015,5 +10015,124 @@
   "receiptPdfNotShown": "Ce PDF ne peut pas être affiché.",
   "@receiptPdfNotShown": {
     "description": "In the page of a PDF that is kept"
+  },
+  "viewList": "Liste",
+  "@viewList": {
+    "description": "The transactions one under the other"
+  },
+  "viewCalendar": "Calendrier",
+  "@viewCalendar": {
+    "description": "The transactions day by day"
+  },
+  "calendarPast": "Jusqu’à aujourd’hui",
+  "@calendarPast": {
+    "description": "What a filled day of the calendar is"
+  },
+  "calendarComing": "À venir",
+  "@calendarComing": {
+    "description": "What a day with a dashed edge is"
+  },
+  "calendarOther": "Autre chose ce jour-là",
+  "@calendarOther": {
+    "description": "What a dot on a day of the calendar is: a transfer, another currency"
+  },
+  "calendarRounded": "Arrondi, en {currency}",
+  "@calendarRounded": {
+    "description": "Under the calendar. The currency is written in full",
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "calendarUntil": "Ce qui est prévu est connu jusqu’au {day}.",
+  "@calendarUntil": {
+    "description": "Under the last month of the calendar",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "calendarAdd": "Ajouter une dépense ce jour-là",
+  "@calendarAdd": {
+    "description": "Button under a day of the calendar"
+  },
+  "calendarNoneThen": "Rien n’est noté ce jour-là",
+  "@calendarNoneThen": {
+    "description": "In the place of the entries of a day"
+  },
+  "calendarPlanned": "Prévu\u00a0: {day}",
+  "@calendarPlanned": {
+    "description": "Over what is expected on a day. The day can be: today, December 22",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "calendarToPay": "Encore à payer",
+  "@calendarToPay": {
+    "description": "The bills that are planned in the month"
+  },
+  "calendarToCome": "Encore attendu",
+  "@calendarToCome": {
+    "description": "The income that is planned in the month"
+  },
+  "calendarLaterOut": "Sorties déjà notées pour plus tard",
+  "@calendarLaterOut": {
+    "description": "What the user dated after today"
+  },
+  "calendarLaterIn": "Entrées déjà notées pour plus tard",
+  "@calendarLaterIn": {
+    "description": "What the user dated after today"
+  },
+  "calendarSaidOut": "sorties {amount}",
+  "@calendarSaidOut": {
+    "description": "Read aloud for a day of the calendar, after its date",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "calendarSaidIn": "entrées {amount}",
+  "@calendarSaidIn": {
+    "description": "Read aloud for a day of the calendar, after its date",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "calendarSaidToPay": "à payer {amount}",
+  "@calendarSaidToPay": {
+    "description": "Read aloud for a day of the calendar, after its date",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "calendarSaidToCome": "attendu {amount}",
+  "@calendarSaidToCome": {
+    "description": "Read aloud for a day of the calendar, after its date",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "calendarSaidOther": "et autre chose",
+  "@calendarSaidOther": {
+    "description": "Read aloud for a day that holds a transfer, or another currency"
+  },
+  "calendarSaidNothing": "rien",
+  "@calendarSaidNothing": {
+    "description": "Read aloud for a day of the calendar, after its date"
+  },
+  "calendarItalic": "En italique\u00a0: prévu",
+  "@calendarItalic": {
+    "description": "Under the calendar of a month: the figures in italics are what is planned that day, not what was paid."
   }
 }

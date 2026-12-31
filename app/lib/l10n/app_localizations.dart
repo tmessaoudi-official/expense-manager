@@ -10359,6 +10359,132 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Ce PDF ne peut pas être affiché.'**
   String get receiptPdfNotShown;
+
+  /// The transactions one under the other
+  ///
+  /// In fr, this message translates to:
+  /// **'Liste'**
+  String get viewList;
+
+  /// The transactions day by day
+  ///
+  /// In fr, this message translates to:
+  /// **'Calendrier'**
+  String get viewCalendar;
+
+  /// What a filled day of the calendar is
+  ///
+  /// In fr, this message translates to:
+  /// **'Jusqu’à aujourd’hui'**
+  String get calendarPast;
+
+  /// What a day with a dashed edge is
+  ///
+  /// In fr, this message translates to:
+  /// **'À venir'**
+  String get calendarComing;
+
+  /// What a dot on a day of the calendar is: a transfer, another currency
+  ///
+  /// In fr, this message translates to:
+  /// **'Autre chose ce jour-là'**
+  String get calendarOther;
+
+  /// Under the calendar. The currency is written in full
+  ///
+  /// In fr, this message translates to:
+  /// **'Arrondi, en {currency}'**
+  String calendarRounded(String currency);
+
+  /// Under the last month of the calendar
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce qui est prévu est connu jusqu’au {day}.'**
+  String calendarUntil(String day);
+
+  /// Button under a day of the calendar
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter une dépense ce jour-là'**
+  String get calendarAdd;
+
+  /// In the place of the entries of a day
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien n’est noté ce jour-là'**
+  String get calendarNoneThen;
+
+  /// Over what is expected on a day. The day can be: today, December 22
+  ///
+  /// In fr, this message translates to:
+  /// **'Prévu : {day}'**
+  String calendarPlanned(String day);
+
+  /// The bills that are planned in the month
+  ///
+  /// In fr, this message translates to:
+  /// **'Encore à payer'**
+  String get calendarToPay;
+
+  /// The income that is planned in the month
+  ///
+  /// In fr, this message translates to:
+  /// **'Encore attendu'**
+  String get calendarToCome;
+
+  /// What the user dated after today
+  ///
+  /// In fr, this message translates to:
+  /// **'Sorties déjà notées pour plus tard'**
+  String get calendarLaterOut;
+
+  /// What the user dated after today
+  ///
+  /// In fr, this message translates to:
+  /// **'Entrées déjà notées pour plus tard'**
+  String get calendarLaterIn;
+
+  /// Read aloud for a day of the calendar, after its date
+  ///
+  /// In fr, this message translates to:
+  /// **'sorties {amount}'**
+  String calendarSaidOut(String amount);
+
+  /// Read aloud for a day of the calendar, after its date
+  ///
+  /// In fr, this message translates to:
+  /// **'entrées {amount}'**
+  String calendarSaidIn(String amount);
+
+  /// Read aloud for a day of the calendar, after its date
+  ///
+  /// In fr, this message translates to:
+  /// **'à payer {amount}'**
+  String calendarSaidToPay(String amount);
+
+  /// Read aloud for a day of the calendar, after its date
+  ///
+  /// In fr, this message translates to:
+  /// **'attendu {amount}'**
+  String calendarSaidToCome(String amount);
+
+  /// Read aloud for a day that holds a transfer, or another currency
+  ///
+  /// In fr, this message translates to:
+  /// **'et autre chose'**
+  String get calendarSaidOther;
+
+  /// Read aloud for a day of the calendar, after its date
+  ///
+  /// In fr, this message translates to:
+  /// **'rien'**
+  String get calendarSaidNothing;
+
+  /// Under the calendar of a month: the figures in italics are what is planned that day, not what was paid.
+  ///
+  /// In fr, this message translates to:
+  /// **'En italique : prévu'**
+  String get calendarItalic;
 }
 
 class _AppLocalizationsDelegate

@@ -6743,4 +6743,81 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get receiptPdfNotShown => 'This PDF cannot be shown.';
+
+  @override
+  String get viewList => 'List';
+
+  @override
+  String get viewCalendar => 'Calendar';
+
+  @override
+  String get calendarPast => 'Until today';
+
+  @override
+  String get calendarComing => 'To come';
+
+  @override
+  String get calendarOther => 'Something else that day';
+
+  @override
+  String calendarRounded(String currency) {
+    return 'Rounded, in $currency';
+  }
+
+  @override
+  String calendarUntil(String day) {
+    return 'What is planned is known until $day.';
+  }
+
+  @override
+  String get calendarAdd => 'Add an expense on that day';
+
+  @override
+  String get calendarNoneThen => 'Nothing is recorded on that day';
+
+  @override
+  String calendarPlanned(String day) {
+    return 'Planned: $day';
+  }
+
+  @override
+  String get calendarToPay => 'Still to pay';
+
+  @override
+  String get calendarToCome => 'Still expected';
+
+  @override
+  String get calendarLaterOut => 'Money out already recorded for later';
+
+  @override
+  String get calendarLaterIn => 'Money in already recorded for later';
+
+  @override
+  String calendarSaidOut(String amount) {
+    return 'money out $amount';
+  }
+
+  @override
+  String calendarSaidIn(String amount) {
+    return 'money in $amount';
+  }
+
+  @override
+  String calendarSaidToPay(String amount) {
+    return 'to pay $amount';
+  }
+
+  @override
+  String calendarSaidToCome(String amount) {
+    return 'expected $amount';
+  }
+
+  @override
+  String get calendarSaidOther => 'and something else';
+
+  @override
+  String get calendarSaidNothing => 'nothing';
+
+  @override
+  String get calendarItalic => 'In italics: planned';
 }
