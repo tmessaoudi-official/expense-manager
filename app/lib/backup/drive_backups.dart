@@ -413,9 +413,7 @@ final class DriveBackups {
       account,
       (drive) => drive.download(
         file.id,
-        onProgress: file.bytes == 0
-            ? null
-            : (bytes) => onProgress?.call(bytes / file.bytes),
+        onProgress: (bytes) => onProgress?.call(shareOf(bytes, file.bytes)),
       ),
     );
   }

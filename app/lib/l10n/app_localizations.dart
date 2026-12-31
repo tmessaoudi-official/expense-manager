@@ -4105,7 +4105,7 @@ abstract class AppLocalizations {
   /// The secure storage refused
   ///
   /// In fr, this message translates to:
-  /// **'Le téléphone a refusé de garder ce qu’il faut. Réessayez.'**
+  /// **'Le téléphone n’a pas pu garder l’accès à Google Drive. Réessayez.'**
   String get driveNotKept;
 
   /// It was deleted meanwhile
@@ -4255,7 +4255,7 @@ abstract class AppLocalizations {
   /// Why Google Drive cannot be connected
   ///
   /// In fr, this message translates to:
-  /// **'Il faut les services Google Play à jour sur ce téléphone pour utiliser Google Drive ici.'**
+  /// **'Google Drive ne s’utilise ici qu’avec les services Google Play à jour sur ce téléphone.'**
   String get driveNoServices;
 
   /// The phone or the ledger refused something that has to do with Google Drive

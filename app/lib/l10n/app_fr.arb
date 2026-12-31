@@ -3626,7 +3626,7 @@
   "@driveNotAllowed": {
     "description": "The page of Google was closed, or answered no"
   },
-  "driveNotKept": "Le téléphone a refusé de garder ce qu’il faut. Réessayez.",
+  "driveNotKept": "Le téléphone n’a pas pu garder l’accès à Google Drive. Réessayez.",
   "@driveNotKept": {
     "description": "The secure storage refused"
   },
@@ -3744,7 +3744,7 @@
   "@driveWorking": {
     "description": "While something short is done with Google Drive"
   },
-  "driveNoServices": "Il faut les services Google Play à jour sur ce téléphone pour utiliser Google Drive ici.",
+  "driveNoServices": "Google Drive ne s’utilise ici qu’avec les services Google Play à jour sur ce téléphone.",
   "@driveNoServices": {
     "description": "Why Google Drive cannot be connected"
   },

@@ -2581,7 +2581,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get driveNotKept =>
-      'Le téléphone a refusé de garder ce qu’il faut. Réessayez.';
+      'Le téléphone n’a pas pu garder l’accès à Google Drive. Réessayez.';
 
   @override
   String get driveGone => 'Cette sauvegarde n’est plus sur votre Google Drive.';
@@ -2671,7 +2671,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get driveNoServices =>
-      'Il faut les services Google Play à jour sur ce téléphone pour utiliser Google Drive ici.';
+      'Google Drive ne s’utilise ici qu’avec les services Google Play à jour sur ce téléphone.';
 
   @override
   String get driveNotDone =>

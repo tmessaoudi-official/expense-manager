@@ -2574,7 +2574,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get driveNotKept =>
-      'The phone refused to keep what is needed. Try again.';
+      'The phone could not keep the access to Google Drive. Try again.';
 
   @override
   String get driveGone => 'This backup is no longer on your Google Drive.';

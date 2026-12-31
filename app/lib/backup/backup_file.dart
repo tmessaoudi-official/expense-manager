@@ -16,6 +16,9 @@ import 'package:store/store.dart';
 /// nothing is told then.
 typedef Progress = void Function(double done);
 
+/// Nothing is all of nothing.
+double shareOf(int done, int all) => all == 0 ? 1 : done / all;
+
 /// What a backup gives back: the rows, and the instant they were read: null in
 /// a file of before that was written down.
 typedef Backup = ({LedgerRows rows, DateTime? madeAt});
