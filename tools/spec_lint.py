@@ -42,6 +42,7 @@ BASES = {
     "rate of the day",
     "none",
 }
+MOMENTS = ["when one writes", "at a glance", "over time", "as advice", "after a new install"]
 DECISION_STATES = {"Ruled", "Default", "Open"}
 
 # Fields an item must carry, by (file, prefix). "*" = every prefix in that file
@@ -346,6 +347,36 @@ class Lint:
             for ph in sorted(BUILD_PHASES - seen):
                 self.err(name, 0, "BUDGET", f"phase {ph} has no row in the phase budget table")
 
+    def check_moments(self) -> None:
+        """Each feature answers its five moments (DCN-033), and each package of step 1 is in a row of that table."""
+        name = "07-delivery.md"
+        named: set[str] = set()
+        for n, cells in self._moments(name):
+            named.update(found.group(0) for found in ID_RE.finditer(cells[0]))
+            for moment, said in zip(MOMENTS, [*cells[1:], *[""] * len(MOMENTS)]):
+                if not re.search(r"\w", said):
+                    self.err(name, n, "MOMENTS", f"`{cells[0]}` says nothing of: {moment}")
+                elif said.startswith("Later") and not ID_RE.search(said):
+                    self.err(name, n, "MOMENTS", f"`{cells[0]}` says later of: {moment}, and names no package")
+                elif re.fullmatch(r"None\W*", said):
+                    self.err(name, n, "MOMENTS", f"`{cells[0]}` says none of: {moment}, and not why")
+        for it in self.items.values():
+            if it.prefix == "WPK" and it.phase == "MVP-1" and it.id not in named:
+                self.err(name, it.line, "MOMENTS", f"{it.id} is in no row of the five moments")
+
+    def _moments(self, name: str) -> list[tuple[int, list[str]]]:
+        rows: list[tuple[int, list[str]]] = []
+        inside = False
+        for n, text in self.lines.get(name, []):
+            cells = [c.strip() for c in text.strip().strip("|").split("|")] if text.startswith("|") else []
+            if cells and [c.lower() for c in cells] == ["feature", *MOMENTS]:
+                inside = True
+            elif not cells:
+                inside = False
+            elif inside and not re.fullmatch(r"[-: ]+", cells[0]):
+                rows.append((n, cells))
+        return rows
+
     # ------------------------------------------------------------------ report
     def check(self) -> None:
         self.check_items()
@@ -354,6 +385,7 @@ class Lint:
         self.check_refs()
         self.check_trace()
         self.check_budget()
+        self.check_moments()
 
     def run(self) -> int:
         self.load()

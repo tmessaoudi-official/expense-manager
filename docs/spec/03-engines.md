@@ -583,14 +583,19 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   7. State: `over` when `remaining` is below zero; `runs out` when a run-out date exists at least 3 days before
      the period ends; otherwise `on track`.
   8. No pace state other than `over` is reported before a quarter of the period has passed.
-  9. A change of state is shown inside the app, once per line, per period, per change. Going back to
-     `on track` is silent. A push notification for pace exists only as an opt-in setting (`DCN-012`).
+  9. A limit is crossed by the expense that takes `remaining` from zero or more to below zero. What was left before it is
+     `remaining` with its own amount put back, so an expense that is corrected is not counted twice. It is said once, right
+     after the save (`BUD-009`). Coming back under the limit is silent. A push notification for pace exists only as an
+     opt-in setting (`DCN-012`).
   10. A line in TND is never marked `over` because the exchange rate moved: nothing in rules 2 to 7 converts. Two
      estimates can enter, and the line then says "estimated": what an account paid for a price in another currency, until
      the bank gives the amount, and a repayment in another currency.
   11. A yearly line runs from 1 January to 31 December and follows rules 2 to 10 with these differences: nothing is
      carried; the typical daily spend of rule 5 is that of the last 12 complete months, from 3 on; it says nothing but
      `over` before 1 April; and `runs out` needs a date at least 30 days before the end of the year.
+  12. The total over the limits of a period is one figure per currency, over the lines of the period only. For a group with a
+     limit it is the larger of what the group is over and of the sum of what its categories are over, and what is left is
+     what the group has left. Without a limit on the group, its categories are added.
 - **Test vectors:**
   1. Limit 400,00, 30-day period, day 10, spent 200,00, no history → rate 20,00 a day; projected 600,00; runs out
      in 10 days (day 20); state `runs out`.
@@ -603,6 +608,11 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   6. Yearly limit 1 200,00; 700,00 spent on 1 May, day 121 of 365, no earlier month → rate 5,79 a day; projected
      2 111,57; runs out in 86 days; state `runs out`. The monthly line of the same category is not touched.
   7. A purchase of 50,00 in March, 35,00 of it paid back in April → March counts 15,00, April nothing.
+  8. Limit 100,00, 90,00 spent. A new expense of 10,00 leaves 0,00 and crosses nothing; one of 10,01 crosses, 0,01 over; a
+     second one of 5,00 crosses nothing, 5,01 over. The one of 10,01 corrected to 12,00 leaves the limit 7,00 over, and
+     crosses nothing.
+  9. A group over by 50,00 holds a category over by 30,00 and one with 20,00 left → 50,00 over, nothing left. The same group
+     with 40,00 left → 30,00 over, 40,00 left.
 - **Source:** research 04 §2.3, 07 §5.2
 
 ## 5. Shared machinery

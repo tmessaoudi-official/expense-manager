@@ -336,3 +336,10 @@ it) or **Open** (needs a ruling; the spec says what it assumes meanwhile).
 - **Ruling:** 2026-12-27. The user ruled that a purchase can have several repayments. The author's pick for the figures:
   a purchase counts for what it cost less what came back, on the day of the purchase, and never for less than zero. What
   came back beyond it counts as money in, on its own day. `LED-011` has the cases.
+
+### DCN-033 — Every feature speaks at five moments
+- **Status:** Ruled
+- **Ruling:** 2026-12-29. A feature is finished when it answers five moments, or says why one does not apply: when one
+  writes, at a glance, over time, as advice, and after a new install. The table is in 07 §1.4. A budget is the first to
+  follow it. Its warnings are seen: a colour, an icon and a figure, both under the amount while one types and after the
+  save. They stay facts: never blame, never a refusal to save, a sound or a notification nobody asked for.

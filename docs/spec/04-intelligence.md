@@ -117,7 +117,8 @@ Each guardrail has a test that runs in the build. The tests live in the work pac
 
 ### GRD-013 — Calm tone
 - **Rule:** No blame, no alarm, no streaks, no scores, no comparison with other people. A problem is stated with
-  what can be done about it.
+  what can be done about it. A warning may be seen, by a colour, an icon and a figure (`DCN-033`): it says what is so, and
+  never judges it.
 - **Check:** `guard_tone` checks every template against a list of forbidden terms ("overspent", "bad", "fail",
   "streak", "score", "other users", and their French forms) and for exclamation marks.
 
@@ -139,7 +140,8 @@ Each guardrail has a test that runs in the build. The tests live in the work pac
 ### GRD-016 — History is not news
 - **Rule:** A transaction recorded more than 14 days after its own date counts in balances, budgets, matching,
   duplicate detection, typical values and category learning. It is never the subject of a prompt, an insight,
-  a suggestion, a reminder or a notification (`DCN-027`).
+  a suggestion, a reminder or a notification (`DCN-027`). What a limit of the running period has left is said for any
+  expense the user types into that period (`BUD-009`): that is about now. A file that is brought in says nothing of the kind.
 - **Check:** `guard_history_inert` imports a fixture of 2,000 history rows that holds a doubled charge, an
   unusual amount, a price rise on a recurring charge and discretionary purchases. It requires no prompt, no
   insight, no suggestion and no scheduled notification, and it requires that typical values and category words
