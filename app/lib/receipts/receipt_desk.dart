@@ -7,6 +7,7 @@ import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/rates/rates.dart';
 import 'package:expense_manager/receipts/receipt_form.dart';
 import 'package:expense_manager/receipts/receipt_image.dart';
+import 'package:expense_manager/receipts/receipt_pdf.dart';
 import 'package:expense_manager/receipts/receipt_photos.dart';
 import 'package:expense_manager/receipts/receipt_reader.dart';
 import 'package:expense_manager/receipts/receipt_review.dart';
@@ -35,8 +36,11 @@ final class ReceiptAtHand {
   /// What was read, as the form of an entry.
   final EntryForm form;
 
-  /// The copy that is kept. Null when it is not there any more.
+  /// The copy that is kept, a picture or a PDF. Null when it is not there any
+  /// more.
   final Uint8List? photo;
+
+  bool get isOfPdf => isPdf(photo ?? Uint8List(0));
 
   /// Null when nothing could be read.
   final ReceiptDraft? draft;
@@ -122,6 +126,55 @@ final class ReceiptDesk {
     return await _read(id, paper.forReader, paper.kept, opened: opened);
   }
 
+  /// Keeps a PDF as it is, then reads its [words], or its pages when they say
+  /// no total: it may hold a picture only (`CAP-007` acceptance 12). As
+  /// [read] does.
+  Future<ReceiptAtHand> readPdf(
+    Uint8List file,
+    List<String> words, {
+    required void Function(String id) onBegun,
+    Set<String> instead = const {},
+  }) async {
+    final photos = await _ref.read(receiptPhotosProvider.future);
+    final id = await photos.begin(file);
+    onBegun(id);
+    for (final one in instead) {
+      await discard(one);
+    }
+    return await _readPdf(id, file, words);
+  }
+
+  Future<ReceiptAtHand> _readPdf(
+    String id,
+    Uint8List file,
+    List<String> words, {
+    bool isPhotoKept = false,
+  }) async {
+    var (lines, source) = (words, ReceiptSource.pdf);
+    var draft = await _understood(words);
+    if (draft.total == null) {
+      List<String>? seen;
+      final pages = await _ref.read(receiptPdfsProvider).forReader(file);
+      for (final page in pages) {
+        final read = await _ref
+            .read(receiptReaderProvider)
+            .read(page.grey, width: page.width, height: page.height);
+        if (read != null) (seen ??= []).addAll(read);
+      }
+      if (seen != null) {
+        final other = await _understood(seen);
+        if (other.total != null || words.isEmpty) {
+          (lines, source, draft) = (seen, ReceiptSource.tesseract, other);
+        }
+      }
+    }
+    // A phone that cannot read pictures leaves it for later.
+    if (lines.isNotEmpty || source == ReceiptSource.tesseract) {
+      await _keepRead(id, lines, draft, source);
+    }
+    return await _made(id, draft, file, isPhotoKept: isPhotoKept);
+  }
+
   /// Opens a draft again. One that the app was closed on before it was read is
   /// read now. Null when it is no draft any more.
   Future<ReceiptAtHand?> open(String id) async {
@@ -133,6 +186,15 @@ final class ReceiptDesk {
       null => null,
     };
     if (kept.source == ReceiptSource.none && photo != null) {
+      if (isPdf(photo)) {
+        final words = await _ref.read(receiptPdfsProvider).text(photo);
+        return await _readPdf(
+          id,
+          photo,
+          words ?? const [],
+          isPhotoKept: kept.isPhotoKept,
+        );
+      }
       final grey = await _ref.read(receiptImagesProvider).again(photo);
       if (grey != null) {
         return await _read(id, grey, photo, isPhotoKept: kept.isPhotoKept);
@@ -141,7 +203,7 @@ final class ReceiptDesk {
     final draft = await _understood(kept.lines);
     // The account may be another one since: what is shown is what is kept.
     if (kept.source != ReceiptSource.none) {
-      await _keepRead(id, kept.lines, draft);
+      await _keepRead(id, kept.lines, draft, kept.source);
     }
     return await _made(id, draft, photo, isPhotoKept: kept.isPhotoKept);
   }
@@ -164,7 +226,7 @@ final class ReceiptDesk {
       return null;
     }
     final draft = await _readAs(kept.lines, currency, country);
-    await _keepRead(hand.id, kept.lines, draft);
+    await _keepRead(hand.id, kept.lines, draft, kept.source);
     return await _made(
       hand.id,
       draft,
@@ -236,7 +298,9 @@ final class ReceiptDesk {
         .read(receiptReaderProvider)
         .read(grey, width: width, height: height);
     final draft = await _understood(lines ?? const []);
-    if (lines != null) await _keepRead(id, lines, draft);
+    if (lines != null) {
+      await _keepRead(id, lines, draft, ReceiptSource.tesseract);
+    }
     return await _made(
       id,
       draft,
@@ -246,15 +310,19 @@ final class ReceiptDesk {
     );
   }
 
-  Future<void> _keepRead(String id, List<String> lines, ReceiptDraft draft) =>
-      _store.receipts.keepRead(
-        id,
-        lines: lines,
-        draft: draft,
-        source: ReceiptSource.tesseract,
-        languages: 'fra',
-        change: _ref.read(changeProvider)(),
-      );
+  Future<void> _keepRead(
+    String id,
+    List<String> lines,
+    ReceiptDraft draft,
+    ReceiptSource source,
+  ) => _store.receipts.keepRead(
+    id,
+    lines: lines,
+    draft: draft,
+    source: source,
+    languages: source == ReceiptSource.tesseract ? 'fra' : null,
+    change: _ref.read(changeProvider)(),
+  );
 
   /// The account of the last entry, whose country says how amounts are written.
   Future<(List<Account>, String?)> _accounts() async {
@@ -385,6 +453,15 @@ final receiptPhotoProvider = FutureProvider.autoDispose
     .family<Uint8List?, ReceiptPhoto>(
       (ref, photo) async =>
           await (await ref.watch(receiptPhotosProvider.future)).open(photo),
+      retry: (_, _) => null,
+    );
+
+/// The pages of a PDF that is held, as pictures. None when it cannot be opened.
+// The type of a family is not exported.
+// ignore: specify_nonobvious_property_types
+final pdfPicturesProvider = FutureProvider.autoDispose
+    .family<List<Uint8List>, Uint8List>(
+      (ref, file) => ref.watch(receiptPdfsProvider).pictures(file),
       retry: (_, _) => null,
     );
 

@@ -6,6 +6,7 @@ import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/receipts/paper.dart';
 import 'package:expense_manager/receipts/receipt_desk.dart';
 import 'package:expense_manager/receipts/receipt_image.dart';
+import 'package:expense_manager/receipts/receipt_pdf.dart';
 import 'package:expense_manager/receipts/receipt_photos.dart';
 import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/entry/entry_screen.dart';
@@ -24,7 +25,8 @@ typedef ReceiptOf = ({Payment entry, void Function(String sentence) told});
 
 /// Finds the paper in the photo of a receipt and has it read, then opens the
 /// form with what was read (`SCR-005`). The user is asked where the paper is
-/// only when it does not stand out, or when they come back to say it.
+/// only when it does not stand out, or when they come back to say it. A PDF has
+/// no paper to find.
 class ReceiptScreen extends ConsumerStatefulWidget {
   const new(Uint8List this.photo, {this.instead = const {}, this.of, super.key})
     : id = null,
@@ -46,6 +48,7 @@ class ReceiptScreen extends ConsumerStatefulWidget {
   }) : photo = null,
        id = null;
 
+  /// Or a PDF.
   final Uint8List? photo;
   final String? id;
   final OpenedPhoto? opened;
@@ -58,7 +61,7 @@ class ReceiptScreen extends ConsumerStatefulWidget {
   ConsumerState<ReceiptScreen> createState() => _ReceiptScreenState();
 }
 
-enum _Trouble { notOpened, tooLarge, locked, failed }
+enum _Trouble { notOpened, tooLarge, locked, failed, noPdf, password }
 
 class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
   late OpenedPhoto? _opened = widget.opened;
@@ -99,6 +102,16 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
         hand = read;
       } else if (widget.id case final id?) {
         hand = await desk.open(id);
+      } else if (widget.photo case final file? when isPdf(file)) {
+        final words = await ref.read(receiptPdfsProvider).text(file);
+        if (_isClosed) return;
+        if (words == null) return setState(() => _trouble = _Trouble.noPdf);
+        hand = await desk.readPdf(
+          file,
+          words,
+          onBegun: _begun.add,
+          instead: {...widget.instead, ..._begun},
+        );
       } else {
         final images = ref.read(receiptImagesProvider);
         if (_opened == null) {
@@ -146,6 +159,8 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
       await _review(hand);
     } on PictureTooLarge {
       if (mounted) setState(() => _trouble = _Trouble.tooLarge);
+    } on PdfLocked {
+      if (mounted) setState(() => _trouble = _Trouble.password);
     } on PhotosLocked {
       if (mounted) setState(() => _trouble = _Trouble.locked);
       // The photo is still here: what went wrong is told, and can be tried
@@ -248,9 +263,11 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
               _Trouble.tooLarge => texts.receiptTooLarge,
               _Trouble.locked => texts.receiptLocked,
               _Trouble.failed => texts.receiptFailed,
+              _Trouble.noPdf => texts.receiptFileNotOpened,
+              _Trouble.password => texts.receiptPdfLocked,
             },
             actions: [
-              if (trouble != _Trouble.notOpened && trouble != _Trouble.tooLarge)
+              if (trouble == _Trouble.locked || trouble == _Trouble.failed)
                 FilledButton(
                   onPressed: () => unawaited(_work()),
                   child: Text(texts.receiptAgain),
@@ -263,7 +280,11 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
                     instead: {...widget.instead, ..._begun},
                     of: widget.of,
                   ),
-                  child: Text(texts.receiptRetake),
+                  child: Text(
+                    isPdf(widget.photo ?? Uint8List(0))
+                        ? texts.receiptAnother
+                        : texts.receiptRetake,
+                  ),
                 ),
             ],
           ),

@@ -7,9 +7,12 @@ import 'package:crypto/crypto.dart' as crypto;
 import 'package:cryptography/cryptography.dart';
 import 'package:cryptography/dart.dart';
 import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/receipts/receipt_pdf.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:store/store.dart';
+
+const pdfType = 'application/pdf';
 
 /// Another purpose of the same key would have another label.
 const _label = 'expense-manager/receipt-photo/1';
@@ -57,8 +60,8 @@ final class ReceiptPhotos {
     return mine;
   }
 
-  /// Keeps [photo], a JPEG that was reduced, with a draft of its own, and gives
-  /// the draft. Throws [PhotosLocked]: nothing is kept then.
+  /// Keeps [photo], a JPEG that was reduced or a PDF as it is, with a draft of
+  /// its own, and gives the draft. Throws [PhotosLocked]: nothing is kept then.
   Future<String> begin(Uint8List photo) => _inTurn(() async {
     final now = change();
     final name = '${now.newId()}.photo';
@@ -70,7 +73,7 @@ final class ReceiptPhotos {
       await file.writeAsBytes(sealed, flush: true);
       final id = await receipts.begin((
         path: name,
-        mime: 'image/jpeg',
+        mime: isPdf(photo) ? pdfType : 'image/jpeg',
         sha256: '${crypto.sha256.convert(photo)}',
         size: sealed.length,
       ), now);

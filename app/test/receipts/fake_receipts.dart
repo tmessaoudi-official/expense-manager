@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
@@ -7,6 +8,7 @@ import 'package:engines/engines.dart' show Currency, Payment, readReceipt;
 import 'package:expense_manager/platform/receipt_pictures.dart';
 import 'package:expense_manager/receipts/paper.dart';
 import 'package:expense_manager/receipts/receipt_image.dart';
+import 'package:expense_manager/receipts/receipt_pdf.dart';
 import 'package:expense_manager/receipts/receipt_photos.dart';
 import 'package:expense_manager/receipts/receipt_reader.dart';
 import 'package:expense_manager/start/start.dart';
@@ -66,15 +68,25 @@ final image.Image _drawn = drawnReceipt(someReceipt);
 /// What the camera gives: [FakeReceipts] plays what is made of it.
 final Uint8List somePhoto = image.encodeJpg(_drawn);
 
+/// What the app of a shop gives: [FakeReceipts] says what is in it.
+final Uint8List somePdfFile = ascii.encode('%PDF-1.4');
+
 /// The camera, the pictures of the phone, and the reader, as a test wants them.
 final class FakeReceipts
-    implements ReceiptPictures, ReceiptImages, ReceiptReader {
+    implements ReceiptPictures, ReceiptImages, ReceiptReader, ReceiptPdfs {
   new(this.folder, {this.lines, this.photo});
 
   final Directory folder;
 
   /// What the reader finds. Null when the phone has none.
   List<String>? lines;
+
+  /// The words of a PDF. None when it holds pictures, null when it cannot be
+  /// opened.
+  List<String>? words = someReceipt;
+
+  /// The PDF asks for a password.
+  bool isPdfLocked = false;
 
   /// Null when the user comes back without one.
   Uint8List? photo;
@@ -111,6 +123,7 @@ final class FakeReceipts
     receiptPicturesProvider.overrideWithValue(this),
     receiptImagesProvider.overrideWithValue(this),
     receiptReaderProvider.overrideWithValue(this),
+    receiptPdfsProvider.overrideWithValue(this),
     // Not the folder of the ledger: it would be opened for true, and the turn
     // that openings take outlives the time of a test.
     receiptPhotosProvider.overrideWith(
@@ -173,6 +186,25 @@ final class FakeReceipts
 
   @override
   Future<bool> isAsking() async => false;
+
+  /// From the files of the phone.
+  @override
+  Future<Uint8List?> file() async => isAway
+      ? throw const PhotoNotRead()
+      : isTooLarge
+      ? throw const FileTooLarge()
+      : photo;
+
+  @override
+  Future<List<String>?> text(Uint8List file) async =>
+      isPdfLocked ? throw const PdfLocked() : words;
+
+  @override
+  Future<List<GreyPaper>> forReader(Uint8List file) async => [_grey];
+
+  @override
+  Future<List<Uint8List>> pictures(Uint8List file) async =>
+      words == null ? const [] : [somePhoto];
 
   bool isTooLarge = false;
 

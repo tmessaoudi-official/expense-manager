@@ -391,8 +391,8 @@ a key derived from the database key, and is unreadable when copied off the phone
 | `transaction_id` | TEXT | yes | References `Transaction.id`. Null while its receipt is a draft |
 | `file_path` | TEXT | no | Relative to the app's private attachments folder. The file is stored encrypted |
 | `mime` | TEXT | no | |
-| `sha256` | TEXT | no | Of the reduced photo, before it is sealed |
-| `byte_size` | INTEGER | no | Size of the stored, reduced file. Above zero |
+| `sha256` | TEXT | no | Of the reduced photo, or of the PDF as it was given, before it is sealed |
+| `byte_size` | INTEGER | no | Size of the stored file: a reduced photo, or a PDF as it was given. Above zero |
 | `kind` | TEXT | no | `receipt`, `invoice`, `exchange_slip`, `statement`, `other`. A plain document type; no meaning is attached to it. Only `receipt` is written in step 1 |
 
 Index: `(transaction_id)`.

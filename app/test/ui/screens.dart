@@ -21,6 +21,7 @@ import 'package:expense_manager/ui/foresight/safe_figure.dart';
 import 'package:expense_manager/ui/insights/insights_card.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/lock/pin_pad.dart';
+import 'package:expense_manager/ui/message.dart';
 import 'package:expense_manager/ui/receipts/already_paid.dart';
 import 'package:expense_manager/ui/receipts/paper_outline.dart';
 import 'package:expense_manager/ui/receipts/receipt_parts.dart';
@@ -1268,6 +1269,8 @@ ScreenUnderTest _photographed(
   Finder page, {
   List<String>? lines = someReceipt,
   bool isPaperFound = true,
+  bool isOfPdf = false,
+  bool isPdfLocked = false,
   Future<void> Function(Store) ledger = fillLedger,
   List<Object> then = const [],
 }) => (
@@ -1277,9 +1280,16 @@ ScreenUnderTest _photographed(
   open: (tester) async {
     _receipts
       ..lines = lines
+      ..photo = isOfPdf ? somePdfFile : somePhoto
+      ..isPdfLocked = isPdfLocked
       ..isPaperFound = isPaperFound;
     await _path([Icons.add, (inAppBar: Icons.photo_camera_outlined)])(tester);
-    await tester.tap(find.byIcon(Icons.image_outlined));
+    final way = find.byIcon(
+      isOfPdf ? Icons.picture_as_pdf_outlined : Icons.image_outlined,
+    );
+    await tester.ensureVisible(way);
+    await tester.pumpAndSettle();
+    await tester.tap(way);
     await tester.pump();
     await waitFor(tester, page, isOnce: false);
     await tester.pumpAndSettle();
@@ -1346,6 +1356,19 @@ final List<ScreenUnderTest> _receiptScreens = [
     ledger: fillReceiptPaid,
   ),
   _photographed('its photo', find.byType(ReceiptTop), then: [ReceiptStrip]),
+  _photographed('of a PDF', find.byType(ReceiptTop), isOfPdf: true),
+  _photographed(
+    'the pages of its PDF',
+    find.byType(ReceiptTop),
+    isOfPdf: true,
+    then: [ReceiptStrip],
+  ),
+  _photographed(
+    'a PDF that asks for a password',
+    find.byType(Message),
+    isOfPdf: true,
+    isPdfLocked: true,
+  ),
   _filled('receipt: of an entry', [
     _transactions,
     'Chez Lea',

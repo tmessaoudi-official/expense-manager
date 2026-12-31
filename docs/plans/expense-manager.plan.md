@@ -497,6 +497,19 @@
 - [2026-12-31 20:26] AGREED: A discount follows the article it is printed for, when that is certain; otherwise it stays in the main category and the page says so. This changes CAP-011 acceptance 2.
 - [2026-12-31 20:26] AGREED: Of a PDF receipt the app keeps the real PDF, sealed on the phone, with a size limit; the setting to keep receipt photos covers it; photos and PDFs join the backup together. A PDF with a password, Word files and e-mails are not taken: a screenshot is.
 - [2026-12-31 20:52] ASSUMED (review): A receipt PDF is read with PDFium (packages pdfium_flutter 0.4.4 and pdfium_dart 0.4.5, MIT; PDFium BSD), on every phone - because CAP-007 acceptance 12 asks for the text of the file itself, Android gives it only from version 15 and the app starts at 7; measured on three real shop PDFs: every shop, day, total, article, discount and tax right, against damaged names and a lost shop when the page is drawn and read. The files are pinned by SHA-256. Cost: 3.4 MB more to download. Alternatives: Android's own page drawing plus the receipt reader (nothing added, names damaged); the version published 2 days ago (too young)
+- [2026-12-31 21:33] AGREED: Money Manager: the history is imported once every tool it needs exists (Lent and borrowed first), before « What can be gathered », Seasons and Prices. From the .mmbak backup, a fresh one sent on that day. Replaces « after the bank files » of 2026-12-30
+- [2026-12-31 21:33] AGREED: Money Manager: the 220 categories are regrouped to about 40, proposed by the app and confirmed on one page before anything is written; the old name stays readable on each entry
+- [2026-12-31 21:33] AGREED: Money Manager: a « Différence » entry is a correction the user wrote when the app and the bank did not agree, cause unknown: not a purchase
+- [2026-12-31 21:33] AGREED: Money Manager: a category that bears the name of a person is money given to that person, not something bought
+- [2026-12-31 21:41] AGREED: Money Manager, order: PDF receipts, calendar, Lent and borrowed, events, the import, then What can be gathered, Seasons, Prices
+- [2026-12-31 21:41] AGREED: Money Manager: money given to a named person is spending, not a transfer; what they bought is not known
+- [2026-12-31 21:41] AGREED: Money Manager, loans: one page with one line per person (given, came back) and « settled », « still owed », « it was a gift »; everything starts as settled, gifts for a birth as gifts, the largest first. What was lent and given back cancels out only when it is certain, and both entries stay readable and can be separated again
+- [2026-12-31 21:41] AGREED: Money Manager stays the source of truth until the import: the user types in both, and what is in this app until then is a test. A fresh backup is given on the day of the import
+- [2026-12-31 21:46] AGREED: New tools chosen from the habits seen in Money Manager: a « to check » mark with its list; an account that is free only if its card pays at least once in the month, with a reminder; a monthly check of the accounts; a stay abroad that is noticed and offers an event; the price history of a bill, filled from notes; the costs of the car from pump tickets
+- [2026-12-31 21:46] AGREED: Money Manager: money given to a named person goes to a category of its own, with « for whom »; what the user paid and described goes to the right category
+- [2026-12-31 21:47] AGREED: Order after PDF receipts: calendar; one payment a month + « to check »; Lent and borrowed; events + a stay that is noticed; the import of Money Manager; monthly check + price history of a bill; What can be gathered; Seasons + Prices; then the rest (which card now is built with one payment a month), the costs of the car last. The list before the import is closed: a new idea goes after it unless the user says otherwise. Each reminder has its own switch
+- [2026-12-31 21:47] AGREED: Day of the import: Money Manager wins. The test entries of this app are removed, after a backup and a yes of the user on that day; accounts, limits, budgets, repeating entries and names stay; a receipt and « for whom » go to the matching entry
+- [2026-12-31 21:47] AGREED: The switch to this app alone: two weeks with both after the import, with an end of month inside; the balances of the accounts must be equal in both apps for 14 days, else the cause is found and the two weeks start again
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -838,13 +851,13 @@ reader itself has only run on a computer: the user's phone is its first real one
 each): photos in the backup and in the export, PDF receipts and what another app shares, what is learnt from moved lines, the purge after
 90 days. **For whom an expense was paid (`WPK-029`, `DCN-039`) is built, 2026-12-31**, asked for that evening: a name on a part
 of an expense, one page that divides by category and by name, the list filtered by a name, what each month noted for each, and a name changed,
-joined or removed. Tables version 23, apart from the receipts so that their app goes out with version 22. Then, in the order agreed with
-the user: the calendar of the month (`FOR-008`), what can be gathered by a date or for an amount, then the ideas chosen on 2026-12-31 (Decisions Log). A bank file is still to come: it begins point 3 below.
+joined or removed. Tables version 23; its app is sent. Then the order agreed on 2026-12-31 at 21:47 (Decisions Log): the calendar of the
+month (`FOR-008`), one payment a month with « to check », Lent and borrowed, events, and the import of Money Manager. A bank file is still to come: it begins point 3 below.
 
 **Start here (written 2026-12-31, in the cloud session).** The work is on the branch `claude/zealous-euler-tfx4hk`; `master` is still where
 it was on 2026-12-29. The user has used the app with real money since 2026-12-30: **the ledger they hold must open in every later version,
 and an APK must be signed with the key they have.** A version of the tables that was in an app sent to them never changes any more: the newest
-is 22, in the app of `dd3b885` (receipts), sent on 2026-12-31 at 20:04; the names of `WPK-029` are version 23. Nothing is left that needs
+is 23, in the app of `749d9f2` (« for whom »), sent on 2026-12-31 at 21:36: the next change of a table is version 24. Nothing is left that needs
 neither the user, nor a file of theirs, nor their phone: `WPK-019` was the last one (three rounds of review, the third clean). The packages of
 step 2, the month in review and the goals, wait for a month of real data (`DCN-005`). Left, in this order:
 
@@ -997,6 +1010,11 @@ Ruled: nothing of the ledger is decided from this format. The app's own model co
 - *What decides between them*: a transfer between two currencies has one amount in the Excel and both in the backup. From the Excel alone some accounts end with
   a wrong balance, and `ENG-027` rule 8 asks for each of those rows. So the backup is the better source; `CAP-013` acceptance 5 leaves it out of
   the first build: to be asked when the import is built.
+
+- *Two backups, a day apart* (2026-12-31): the same tables; every `uid` is kept and no older row changed, so an entry is recognised by its `uid`
+  (`CAP-012` acceptance 7). An edited repeating entry is a new row and the former one goes. A row can be dated after the day of the backup: it is planned, not recorded.
+- *Rows that count*: `IS_DEL` is empty on the oldest rows and 0 on the others; both are alive. The Excel has one row for each transfer and none for 7 and 8:
+  with that, both files hold the same number. Accounts that were closed end at exactly zero, so balances can be rebuilt from the rows alone.
 
 For the user when reached: the script for the signing key, the page of starter words. The GitHub rule on `master` is in place since
 2026-12-28 (ruleset 30723944; what it cannot refuse is in `CLAUDE.md`). Their files are asked for one by one, only once they say so. The ASSUMED entries of earlier sessions stay to review.

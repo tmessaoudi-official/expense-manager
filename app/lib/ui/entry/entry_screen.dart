@@ -1356,7 +1356,9 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
               },
       ),
     IconButton(
-      tooltip: context.texts.receiptRetake,
+      tooltip: hand.isOfPdf
+          ? context.texts.receiptAnother
+          : context.texts.receiptRetake,
       icon: const Icon(Icons.photo_camera_outlined),
       onPressed: isSaving
           ? null

@@ -472,7 +472,7 @@ later are at feature level: a title, a phase and a short description.
 - **Phase:** MVP-1
 - **Depends:** CAP-001, CAP-003, RUL-001
 - **Data:** `Receipt`, `Attachment`, `Transaction.source`
-- **Android:** From the add button: take a photo, pick one from the gallery, or share an image to the app. A
+- **Android:** From the add button: take a photo, pick one from the gallery or a PDF from the files, or share either to the app. A
   reader that runs on the phone finds the shop, the date, the total, its currency, the VAT lines and the stamp
   duty. A review screen shows them with a proposed category, ready to confirm [VERIFY: VER-010].
 - **iOS:** Same, from inside the app; sharing an image to the app arrives in v1. Which reader runs on
@@ -505,8 +505,11 @@ later are at feature level: a title, a phase and a short description.
       between two accounts: what each one paid is filled in. The user says which account each printed name is; it is
       remembered with that name and proposed the next time. Two cards that print the same name are two all the same: the
      amount tells them apart, and nothing is remembered of them. The shop counts once in what was spent.
-  12. A receipt shared as a PDF is read as well. When the PDF holds its text, those lines go to `ENG-025` and no reader
-      is used; when it holds only a picture, it is read as a photo. Built after the photos.
+  12. A receipt that is a PDF is read as well, picked from the files of the phone or shared to the app. When the PDF holds its text,
+      those lines go to `ENG-025` and no reader is used; when it holds only a picture, that picture is read as a photo. The PDF is
+      kept as the shop gave it, sealed as a photo is and under the same setting, and its pages can be looked at, ten at most.
+      A PDF of more than 10 MB, a picture of more than 40 MB, a PDF with a password and a file that is neither are refused, each
+      with its reason and what to do instead.
 - **Source:** DCN-022, DCN-024; research 02 §5.3, 07b §5; acceptance 11 and 12: the user, 2026-12-31
 
 ### CAP-008 — OFX, QIF and PDF statement import

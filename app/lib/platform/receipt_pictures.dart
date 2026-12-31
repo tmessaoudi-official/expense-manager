@@ -1,5 +1,8 @@
 import 'dart:io';
+import 'dart:typed_data';
 
+import 'package:expense_manager/receipts/receipt_pdf.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,6 +18,10 @@ abstract interface class ReceiptPictures {
 
   /// Null when the user picked none. Throws [PhotoNotRead].
   Future<Uint8List?> pick();
+
+  /// A PDF or a picture from the files of the phone. Null when the user picked
+  /// none. Throws [PhotoNotRead], or [FileTooLarge].
+  Future<Uint8List?> file();
 
   /// The one that was taken while the phone closed the app to make room for the
   /// camera. Asked for once, when the app starts. Throws [PhotoNotRead] when
@@ -121,6 +128,14 @@ final class PhotoNotRead implements Exception {
   String toString() => 'PhotoNotRead';
 }
 
+/// No receipt is as large: it is not read.
+final class FileTooLarge implements Exception {
+  const new();
+
+  @override
+  String toString() => 'FileTooLarge';
+}
+
 /// The phone has no more of the photo that was asked for.
 final class PhotoGone implements Exception {
   const new();
@@ -156,6 +171,42 @@ final class PhonePictures implements ReceiptPictures {
       // It is on a server, say, and there is no network.
     } on PlatformException {
       throw const PhotoNotRead();
+    }
+  }
+
+  /// A PDF is kept as it is; a picture is made smaller.
+  static const int _largestPdf = 10 * 1024 * 1024;
+  static const int _largest = 40 * 1024 * 1024;
+
+  /// Those of the pictures that the phone can open, and the PDF.
+  static const _kinds = ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'heic', 'heif'];
+
+  @override
+  Future<Uint8List?> file() async {
+    try {
+      final file = await FilePicker.pickFile(
+        type: FileType.custom,
+        allowedExtensions: _kinds,
+      );
+      if (file == null) return null;
+      if ((file.lengthSync() ?? 0) > _largest) throw const FileTooLarge();
+      final read = BytesBuilder(copy: false);
+      await for (final piece in file.readAsByteStream()) {
+        read.add(piece);
+        if (read.length > _largest) throw const FileTooLarge();
+      }
+      final bytes = read.takeBytes();
+      if (bytes.length > _largestPdf && isPdf(bytes)) {
+        throw const FileTooLarge();
+      }
+      return bytes;
+    } on PlatformException {
+      throw const PhotoNotRead();
+    } on FileSystemException {
+      throw const PhotoNotRead();
+    } finally {
+      // Android copies what is picked into the folder of the app first.
+      await FilePicker.clearTemporaryFiles();
     }
   }
 

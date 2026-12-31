@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:android_file_picker/android_file_picker.dart';
 import 'package:expense_manager/platform/receipt_pictures.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -186,6 +188,58 @@ void main() {
       times = 0;
       expect(await pictures.lost(), isNull);
       expect(times, 1);
+    });
+  });
+
+  group('from the files of the phone', () {
+    late FilePickerPlatform before;
+    late List<String> asks;
+    late File picked;
+
+    setUp(() {
+      before = FilePickerPlatform.instance;
+      asks = [];
+      picked = File('${folder.path}/one.pdf')..writeAsStringSync('%PDF-1.4');
+      final picker = FilePickerAndroid();
+      FilePickerPlatform.instance = picker;
+      phone.setMockMethodCallHandler(picker.methodChannel, (call) async {
+        asks.add(call.method);
+        if (call.method == 'clear') return true;
+        return [
+          {'path': picked.path, 'name': 'one.pdf', 'size': picked.lengthSync()},
+        ];
+      });
+      addTearDown(() {
+        phone.setMockMethodCallHandler(picker.methodChannel, null);
+        FilePickerPlatform.instance = before;
+      });
+    });
+
+    test('a PDF is given as it is, and its copy is cleared', () async {
+      expect(await pictures.file(), picked.readAsBytesSync());
+      expect(asks.last, 'clear');
+    });
+
+    test('one that is too large is not read', () async {
+      const large = 10 * 1024 * 1024 + 1;
+      picked.writeAsBytesSync(Uint8List(large)..setAll(0, '%PDF-'.codeUnits));
+      await expectLater(pictures.file(), throwsA(isA<FileTooLarge>()));
+      expect(asks.last, 'clear');
+      // A picture is made smaller: it may be larger than that.
+      picked.writeAsBytesSync(Uint8List(large));
+      expect(await pictures.file(), hasLength(large));
+      picked.writeAsBytesSync(Uint8List(40 * 1024 * 1024 + 1));
+      await expectLater(pictures.file(), throwsA(isA<FileTooLarge>()));
+    });
+
+    test('one that does not come is said', () async {
+      phone.setMockMethodCallHandler(
+        (FilePickerPlatform.instance as FilePickerAndroid).methodChannel,
+        (call) async => call.method == 'clear'
+            ? true
+            : throw PlatformException(code: 'unknown_path'),
+      );
+      await expectLater(pictures.file(), throwsA(isA<PhotoNotRead>()));
     });
   });
 }

@@ -6382,7 +6382,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String receiptOf(String day) {
-    return 'Photographié : $day';
+    return 'Ajouté : $day';
   }
 
   @override
@@ -6438,7 +6438,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get receiptLocked =>
-      'Le téléphone n’a pas donné la clé qui protège vos photos. Réessayez.';
+      'Le téléphone n’a pas donné la clé qui protège vos tickets. Réessayez.';
 
   @override
   String get receiptFailed => 'Le ticket n’a pas pu être gardé. Réessayez.';
@@ -6454,7 +6454,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get receiptNoPhoto =>
-      'La photo n’a pas pu être ouverte. Ce qui a été lu est là.';
+      'Le ticket n’a pas pu être ouvert. Ce qui a été lu est là.';
 
   @override
   String get receiptUnread => 'Ce ticket n’a pas pu être lu. Écrivez le total.';
@@ -6604,26 +6604,26 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get receiptDiscardBody =>
-      'Sa photo et ce qui a été lu seront supprimés.';
+      'Le ticket et ce qui a été lu seront supprimés.';
 
   @override
   String get hasReceipt => 'avec ticket';
 
   @override
-  String get settingsPhotos => 'Garder les photos des tickets';
+  String get settingsPhotos => 'Garder les photos et les PDF des tickets';
 
   @override
   String get settingsPhotosNote =>
-      'Chiffrées, sur ce téléphone. Sinon, chaque photo est supprimée une fois la dépense enregistrée.';
+      'Chiffrés, sur ce téléphone. Sinon, chacun est supprimé une fois la dépense enregistrée.';
 
   @override
   String get receiptOne => 'Ticket';
 
   @override
-  String get receiptSee => 'Voir la photo et les lignes';
+  String get receiptSee => 'Voir le ticket et ses lignes';
 
   @override
-  String get receiptPhotoGone => 'La photo n’a pas été gardée.';
+  String get receiptPhotoGone => 'La photo ou le PDF n’a pas été gardé.';
 
   @override
   String get receiptNoLines => 'Aucune ligne n’a été lue.';
@@ -6643,7 +6643,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get photosStay =>
-      'Les photos des tickets ne sont pas dans le fichier : elles restent sur ce téléphone.';
+      'Les photos et les PDF des tickets ne sont pas dans le fichier : ils restent sur ce téléphone.';
 
   @override
   String budgetIn(String currency, String pace) {
@@ -6763,4 +6763,40 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get receiptDiscountWhole =>
       'Reste dans la catégorie principale : son article n’est pas certain.';
+
+  @override
+  String get receiptFile => 'Un fichier PDF ou une image';
+
+  @override
+  String get receiptFileHint => 'Le ticket de l’application du magasin';
+
+  @override
+  String get receiptFileNotOpened => 'Ce fichier n’a pas pu être ouvert.';
+
+  @override
+  String get receiptFileTooLarge =>
+      'Ce fichier est trop lourd : 10 Mo au plus pour un PDF, 40 Mo pour une image.';
+
+  @override
+  String get receiptPdfLocked =>
+      'Ce PDF demande un mot de passe. Faites-en une capture d’écran, puis choisissez-la ici.';
+
+  @override
+  String get receiptAnother => 'Choisir un autre ticket';
+
+  @override
+  String get receiptPdf => 'PDF du ticket';
+
+  @override
+  String get receiptKeepPdf => 'Garder le PDF';
+
+  @override
+  String get receiptNotKeptPdf =>
+      'Le PDF sera supprimé une fois la dépense enregistrée.';
+
+  @override
+  String get receiptPdfAway => 'Le PDF n’est pas sur ce téléphone.';
+
+  @override
+  String get receiptKeptPdf => 'Chiffré, sur ce téléphone.';
 }
