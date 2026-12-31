@@ -54,9 +54,8 @@ Iterable<({String? categoryId, CategoryKind? kind, Money cost})> _costs(
   final paid = [for (final part in entry.parts) part.amount];
   final back = entry.repaid?.sum?.back;
   final cost = back == null || paid.isEmpty ? paid : lessBack(paid, back);
-  for (final (index, (amount: _, :kind, :categoryId, original: _))
-      in entry.parts.indexed) {
-    yield (categoryId: categoryId, kind: kind, cost: -cost[index]);
+  for (final (index, part) in entry.parts.indexed) {
+    yield (categoryId: part.categoryId, kind: part.kind, cost: -cost[index]);
   }
 }
 

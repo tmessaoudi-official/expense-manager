@@ -53,6 +53,12 @@ final tagNamesProvider = StreamProvider<List<String>>(
   retry: _never,
 );
 
+/// Whom expenses were paid for (`LED-016`), by name.
+final peopleProvider = StreamProvider<List<PaidFor>>(
+  (ref) => ref.watch(storeProvider).people.watch(),
+  retry: _never,
+);
+
 /// Null until the first account is made.
 final ownerProvider = StreamProvider<Person?>(
   (ref) => ref.watch(storeProvider).identity.watchOwner(),

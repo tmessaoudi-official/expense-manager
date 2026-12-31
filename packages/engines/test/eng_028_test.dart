@@ -112,12 +112,12 @@ void main() {
 date | account | account_currency | type | amount | currency |
 original_amount | original_currency | payee | category | subcategory |
 note | tags | transfer_account | transfer_amount | transfer_currency | transfer_date |
-status | transaction_id | split_index'''),
+status | transaction_id | split_index | paid_for'''),
       _line('''
 2026-03-13 | Compte courant | EUR | expense | 12.30 | EUR |  |  |
-Fournil | Alimentation | Pain |  |  |  |  |  |  | pending | one | 0'''),
+Fournil | Alimentation | Pain |  |  |  |  |  |  | pending | one | 0 |'''),
     ]);
-    expect(utf8.decode(bytes), endsWith('one,0\r\n'));
+    expect(utf8.decode(bytes), endsWith('one,0,\r\n'));
   });
 
   test('one row for each part, with the same identifier', () {
@@ -126,7 +126,7 @@ Fournil | Alimentation | Pain |  |  |  |  |  |  | pending | one | 0'''),
         -3000,
         splits: [
           Split(amount: _m(-1800, 'EUR'), categoryId: 'food'),
-          Split(amount: _m(-1200, 'EUR')),
+          Split(amount: _m(-1200, 'EUR'), person: 'Léa'),
         ],
       ),
     ]);
@@ -134,10 +134,10 @@ Fournil | Alimentation | Pain |  |  |  |  |  |  | pending | one | 0'''),
     expect(lines, [
       _line('''
 2026-03-13 | Compte courant | EUR | expense | 18.00 | EUR |  |  |  |
-Alimentation |  |  |  |  |  |  |  | pending | one | 0'''),
+Alimentation |  |  |  |  |  |  |  | pending | one | 0 |'''),
       _line('''
 2026-03-13 | Compte courant | EUR | expense | 12.00 | EUR |  |  |  |  |
- |  |  |  |  |  |  | pending | one | 1'''),
+ |  |  |  |  |  |  | pending | one | 1 | Léa'''),
     ]);
   });
 
@@ -156,7 +156,7 @@ Alimentation |  |  |  |  |  |  |  | pending | one | 0'''),
       const LineSplitter().convert(_csv(rows)).last,
       _line('''
 2026-03-14 | Compte courant | EUR | transfer | 100.00 | EUR |  |  |  |
- |  |  |  | Compte à Tunis | 335.000 | TND | 2026-03-14 |  | two | 0'''),
+ |  |  |  | Compte à Tunis | 335.000 | TND | 2026-03-14 |  | two | 0 |'''),
     );
   });
 
@@ -189,7 +189,7 @@ Alimentation |  |  |  |  |  |  |  | pending | one | 0'''),
       expect(const LineSplitter().convert(_csv(rows)).skip(1), [
         _line('''
 2026-01-01 | Carte | EUR | opening | -500.00 | EUR |  |  |  |  |  |  |
- |  |  |  |  |  |  |'''),
+ |  |  |  |  |  |  |  |'''),
       ]);
     },
   );

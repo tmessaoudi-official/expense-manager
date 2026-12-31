@@ -543,6 +543,7 @@ void main() {
               !key.startsWith('zakat_') &&
               !const {
                 'attachment', 'receipt', 'receipt_line', 'payment_name', //
+                'person',
               }.contains(key))
             key: value,
         'account': without('account', [
@@ -556,6 +557,7 @@ void main() {
           'is_use_asked',
         ]),
         'series_terms': without('series_terms', ['careful_minor']),
+        'transaction_split': without('transaction_split', ['person_id']),
       },
     );
     await store.backup.restore(

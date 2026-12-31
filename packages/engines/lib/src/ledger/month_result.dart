@@ -1,4 +1,5 @@
 import 'package:engines/src/ledger/kinds.dart';
+import 'package:engines/src/ledger/names.dart';
 import 'package:engines/src/ledger/repayment.dart';
 import 'package:engines/src/money/currency.dart';
 import 'package:engines/src/money/money.dart';
@@ -6,12 +7,14 @@ import 'package:engines/src/time/day.dart';
 import 'package:engines/src/time/month.dart';
 
 /// One part of an entry, below zero when the money left. It has no kind without
-/// a category. The original is in the currency of the price, when that is
+/// a category, and no person unless it was noted for one (`LED-016`). The
+/// original is in the currency of the price, when that is
 /// another one and the part has its own.
 typedef MonthPart = ({
   Money amount,
   CategoryKind? kind,
   String? categoryId,
+  String? personId,
   Money? original,
 });
 
@@ -87,6 +90,7 @@ final class MonthEntry {
             amount: amounts[index],
             kind: part.kind,
             categoryId: part.categoryId,
+            personId: part.personId,
             original: null,
           ),
       ],
@@ -166,7 +170,15 @@ final class MonthFigures {
 }
 
 /// The figures of a month that open their entries.
-enum MonthSide { moneyIn, moneyOut, occasional, wentTo, cameFrom, unknown }
+enum MonthSide {
+  moneyIn,
+  moneyOut,
+  occasional,
+  paidFor,
+  wentTo,
+  cameFrom,
+  unknown,
+}
 
 /// One figure of a month: what the list it opens is asked for.
 final class MonthFigure {
@@ -176,6 +188,7 @@ final class MonthFigure {
     required this.currency,
     required this.side,
     this.other,
+    this.personId,
     this.isWithoutOccasional = false,
   });
 
@@ -189,6 +202,9 @@ final class MonthFigure {
   /// The other currency of what went or came.
   final Currency? other;
 
+  /// Whom it was paid for. Null for what has no name.
+  final String? personId;
+
   /// The money out of a view that leaves the occasional expenses out.
   final bool isWithoutOccasional;
 
@@ -199,11 +215,13 @@ final class MonthFigure {
     currency: currency,
     side: side,
     other: other,
+    personId: personId,
     isWithoutOccasional: isWithoutOccasional,
   );
 
   Object get _all => (
-    month, until, currency.code, side, other?.code, isWithoutOccasional, //
+    month, until, currency.code, side, other?.code, personId, //
+    isWithoutOccasional,
   );
 
   @override
@@ -228,8 +246,10 @@ final class MonthResult {
     required this.beyond,
     required this.wentTo,
     required this.cameFrom,
+    required this._paidFor,
     required this._estimated,
     required this._ids,
+    required this._idsFor,
   });
 
   final Month month;
@@ -253,9 +273,13 @@ final class MonthResult {
   final List<MonthMoved> wentTo;
   final List<MonthMoved> cameFrom;
 
+  /// The money out by whom it was paid for (`ENG-038`).
+  final Map<String?, Money> _paidFor;
+
   final Set<String> _estimated;
 
   final Map<MonthSide, Set<String>> _ids;
+  final Map<String?, Set<String>> _idsFor;
 
   /// The figures as they would be without the occasional expenses.
   MonthFigures get withoutOccasional => MonthFigures(
@@ -263,6 +287,9 @@ final class MonthResult {
     all.moneyOut - occasional,
     isWhole: all.isWhole,
   );
+
+  /// What was noted for one person, or for nobody.
+  Money outFor(String? personId) => _paidFor[personId] ?? Money.zero(currency);
 
   /// How many entries may still move with a rate.
   int get estimated => _estimated.length;
@@ -291,6 +318,9 @@ final class MonthResult {
 
   /// The entries behind a [figure] of this month.
   Set<String> behind(MonthFigure figure) {
+    if (figure.side == MonthSide.paidFor) {
+      return _idsFor[figure.personId] ?? const {};
+    }
     final ids = _idsOf(figure.side, figure.other);
     return figure.side == MonthSide.moneyOut && figure.isWithoutOccasional
         ? ids.difference(_idsOf(MonthSide.occasional, null))
@@ -304,6 +334,28 @@ final class MonthResult {
     },
     _ => _ids[side] ?? const {},
   };
+}
+
+/// What was noted for each of the [names], even nothing, the largest first,
+/// then what has no name (`ENG-038`). The sums add up to the money out.
+List<({String? personId, Money paid})> paidFor(
+  MonthResult? result,
+  Map<String, String> names,
+  Currency currency,
+) {
+  final paid = {...?result?._paidFor};
+  final rest = paid.remove(null);
+  return [
+      for (final id in {...names.keys, ...paid.keys})
+        (personId: id, paid: paid[id] ?? Money.zero(currency)),
+    ]
+    ..sort((a, b) {
+      final bySum = b.paid.minor.compareTo(a.paid.minor);
+      if (bySum != 0) return bySum;
+      String name(String? id) => foldName(names[id] ?? '');
+      return name(a.personId).compareTo(name(b.personId));
+    })
+    ..add((personId: null, paid: rest ?? Money.zero(currency)));
 }
 
 /// The results of the months [from] a day [until] another, both included, by
@@ -354,6 +406,8 @@ final class _Sums {
   late Money _paidBack = _none;
   late Money _beyond = _none;
   final _ids = <MonthSide, Set<String>>{};
+  final _paidFor = <String?, Money>{};
+  final _idsFor = <String?, Set<String>>{};
   final _estimated = <String>{};
   final _moved = <(MonthSide, String), MonthMoved>{};
 
@@ -369,7 +423,7 @@ final class _Sums {
     final cost = repaid == null ? paid : lessBack(paid, repaid.back);
     var isCounted = false;
     for (final (index, part) in entry.parts.indexed) {
-      final MonthPart(:amount, :kind) = part;
+      final MonthPart(:amount, :kind, :personId) = part;
       switch (kind ??
           (entry.isOut ? CategoryKind.expense : CategoryKind.income)) {
         case CategoryKind.income:
@@ -379,6 +433,8 @@ final class _Sums {
           _out -= cost[index];
           _paidBack += cost[index] - amount;
           _behind(MonthSide.moneyOut, entry.id);
+          _paidFor[personId] = (_paidFor[personId] ?? _none) - cost[index];
+          (_idsFor[personId] ??= {}).add(entry.id);
           if (entry.isOccasional) {
             _occasional -= cost[index];
             _occasionalBack += cost[index] - amount;
@@ -436,8 +492,10 @@ final class _Sums {
     beyond: _beyond,
     wentTo: _of(MonthSide.wentTo),
     cameFrom: _of(MonthSide.cameFrom),
+    paidFor: _paidFor,
     estimated: _estimated,
     ids: _ids,
+    idsFor: _idsFor,
   );
 }
 

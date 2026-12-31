@@ -1116,6 +1116,8 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
             _partsTile(context, current, typedIn),
           const SizedBox(height: 8),
           _payeeField(context, current),
+          if (current.kind == EntryKind.expense && current.parts.isEmpty)
+            _forWhom(context, current, typedIn),
           if (review != null) ...[
             const SizedBox(height: 8),
             if (review.hasLines(current, typedIn))
@@ -1904,9 +1906,72 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
         contentPadding: EdgeInsets.zero,
         leading: const Icon(Icons.call_split),
         title: Text(context.texts.partsCount(form.parts.length)),
+        subtitle: switch ({for (final part in form.parts) ?part.person}) {
+          final names when names.isNotEmpty => Text(
+            context.texts.forName(names.join(', ')),
+          ),
+          _ => null,
+        },
         trailing: const Icon(Icons.chevron_right),
         onTap: () => _divide(form, currency),
       );
+
+  Widget _divideChip(EntryForm form, Currency currency) => ActionChip(
+    avatar: const Icon(Icons.call_split, size: 18),
+    label: ChipText(context.texts.divide),
+    onPressed: form.amount.money(currency).isZero
+        ? null
+        : () => _divide(form, currency),
+  );
+
+  /// Whom the whole expense is for: nothing fills it in, a tap says it
+  /// (`LED-016`). Or its parts, each for someone.
+  Widget _forWhom(BuildContext context, EntryForm form, Currency currency) {
+    // The payees are read to know who is offered here.
+    ref
+      ..watch(peopleProvider)
+      ..watch(payeesProvider);
+    final texts = context.texts;
+    void say(String? name) => _change(_form!.copyWith(person: () => name));
+    Future<void> pick() async {
+      final picked = await pickPerson(
+        context,
+        ref,
+        payee: _form!.payee,
+        chosen: _form!.person,
+      );
+      if (picked != null && mounted) say(picked.name);
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Chips(
+        children: [
+          if (form.person case final name?)
+            InputChip(
+              avatar: const Icon(Icons.person_outline, size: 18),
+              label: ChipText(texts.forName(name)),
+              deleteButtonTooltipMessage: texts.removeTag(name),
+              onDeleted: () => say(null),
+              onPressed: pick,
+            )
+          else ...[
+            ActionChip(
+              avatar: const Icon(Icons.person_outline, size: 18),
+              label: ChipText(texts.forWhom),
+              onPressed: pick,
+            ),
+            for (final one in peopleAt(ref, form.payee).take(2))
+              ActionChip(
+                label: ChipText(texts.forName(one.name)),
+                onPressed: () => say(one.name),
+              ),
+          ],
+          _divideChip(form, currency),
+        ],
+      ),
+    );
+  }
 
   Future<void> _divide(EntryForm form, Currency currency) async {
     _unask();
@@ -2099,14 +2164,9 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
                 }
               },
             ),
-            if (form.kind != EntryKind.transfer && form.parts.isEmpty)
-              ActionChip(
-                avatar: const Icon(Icons.call_split, size: 18),
-                label: ChipText(texts.divide),
-                onPressed: form.amount.money(currency).isZero
-                    ? null
-                    : () => _divide(form, currency),
-              ),
+            // An expense has it beside its name.
+            if (form.kind == EntryKind.income && form.parts.isEmpty)
+              _divideChip(form, currency),
           ],
         ),
       ],

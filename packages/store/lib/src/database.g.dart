@@ -10609,6 +10609,429 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
   }
 }
 
+class $PersonTableTable extends PersonTable
+    with TableInfo<$PersonTableTable, PersonRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PersonTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _householdIdMeta = const VerificationMeta(
+    'householdId',
+  );
+  @override
+  late final GeneratedColumn<String> householdId = GeneratedColumn<String>(
+    'household_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES household (id)',
+    ),
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    check: () => isIdentifier(id),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> createdAt =
+      GeneratedColumn<int>(
+        'created_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($PersonTableTable.$convertercreatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> updatedAt =
+      GeneratedColumn<int>(
+        'updated_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($PersonTableTable.$converterupdatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime?, int> deletedAt =
+      GeneratedColumn<int>(
+        'deleted_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>($PersonTableTable.$converterdeletedAtn);
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    name,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'person';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PersonRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('household_id')) {
+      context.handle(
+        _householdIdMeta,
+        householdId.isAcceptableOrUnknown(
+          data['household_id']!,
+          _householdIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_householdIdMeta);
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PersonRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PersonRow(
+      householdId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}household_id'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: $PersonTableTable.$convertercreatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}created_at'],
+        )!,
+      ),
+      updatedAt: $PersonTableTable.$converterupdatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}updated_at'],
+        )!,
+      ),
+      deletedAt: $PersonTableTable.$converterdeletedAtn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}deleted_at'],
+        ),
+      ),
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+    );
+  }
+
+  @override
+  $PersonTableTable createAlias(String alias) {
+    return $PersonTableTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $convertercreatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterupdatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterdeletedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime?, int?> $converterdeletedAtn =
+      NullAwareTypeConverter.wrap($converterdeletedAt);
+  @override
+  bool get isStrict => true;
+}
+
+class PersonRow extends DataClass implements Insertable<PersonRow> {
+  final String householdId;
+  final String id;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String name;
+  const PersonRow({
+    required this.householdId,
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.name,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['household_id'] = Variable<String>(householdId);
+    map['id'] = Variable<String>(id);
+    {
+      map['created_at'] = Variable<int>(
+        $PersonTableTable.$convertercreatedAt.toSql(createdAt),
+      );
+    }
+    {
+      map['updated_at'] = Variable<int>(
+        $PersonTableTable.$converterupdatedAt.toSql(updatedAt),
+      );
+    }
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<int>(
+        $PersonTableTable.$converterdeletedAtn.toSql(deletedAt),
+      );
+    }
+    map['name'] = Variable<String>(name);
+    return map;
+  }
+
+  PersonTableCompanion toCompanion(bool nullToAbsent) {
+    return PersonTableCompanion(
+      householdId: Value(householdId),
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      name: Value(name),
+    );
+  }
+
+  factory PersonRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PersonRow(
+      householdId: serializer.fromJson<String>(json['householdId']),
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      name: serializer.fromJson<String>(json['name']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'householdId': serializer.toJson<String>(householdId),
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'name': serializer.toJson<String>(name),
+    };
+  }
+
+  PersonRow copyWith({
+    String? householdId,
+    String? id,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? name,
+  }) => PersonRow(
+    householdId: householdId ?? this.householdId,
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    name: name ?? this.name,
+  );
+  PersonRow copyWithCompanion(PersonTableCompanion data) {
+    return PersonRow(
+      householdId: data.householdId.present
+          ? data.householdId.value
+          : this.householdId,
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      name: data.name.present ? data.name.value : this.name,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PersonRow(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('name: $name')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(householdId, id, createdAt, updatedAt, deletedAt, name);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PersonRow &&
+          other.householdId == this.householdId &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.name == this.name);
+}
+
+class PersonTableCompanion extends UpdateCompanion<PersonRow> {
+  final Value<String> householdId;
+  final Value<String> id;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> name;
+  final Value<int> rowid;
+  const PersonTableCompanion({
+    this.householdId = const Value.absent(),
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.name = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PersonTableCompanion.insert({
+    required String householdId,
+    required String id,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String name,
+    this.rowid = const Value.absent(),
+  }) : householdId = Value(householdId),
+       id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       name = Value(name);
+  static Insertable<PersonRow> custom({
+    Expression<String>? householdId,
+    Expression<String>? id,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? deletedAt,
+    Expression<String>? name,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (householdId != null) 'household_id': householdId,
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (name != null) 'name': name,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PersonTableCompanion copyWith({
+    Value<String>? householdId,
+    Value<String>? id,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? name,
+    Value<int>? rowid,
+  }) {
+    return PersonTableCompanion(
+      householdId: householdId ?? this.householdId,
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      name: name ?? this.name,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (householdId.present) {
+      map['household_id'] = Variable<String>(householdId.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(
+        $PersonTableTable.$convertercreatedAt.toSql(createdAt.value),
+      );
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(
+        $PersonTableTable.$converterupdatedAt.toSql(updatedAt.value),
+      );
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(
+        $PersonTableTable.$converterdeletedAtn.toSql(deletedAt.value),
+      );
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PersonTableCompanion(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('name: $name, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $TransactionSplitTableTable extends TransactionSplitTable
     with TableInfo<$TransactionSplitTableTable, TransactionSplitRow> {
   @override
@@ -10811,6 +11234,20 @@ class $TransactionSplitTableTable extends TransactionSplitTable
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _personIdMeta = const VerificationMeta(
+    'personId',
+  );
+  @override
+  late final GeneratedColumn<String> personId = GeneratedColumn<String>(
+    'person_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES person (id)',
+    ),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     householdId,
@@ -10829,6 +11266,7 @@ class $TransactionSplitTableTable extends TransactionSplitTable
     sortOrder,
     proposedCategoryId,
     evidence,
+    personId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -10933,6 +11371,12 @@ class $TransactionSplitTableTable extends TransactionSplitTable
         evidence.isAcceptableOrUnknown(data['evidence']!, _evidenceMeta),
       );
     }
+    if (data.containsKey('person_id')) {
+      context.handle(
+        _personIdMeta,
+        personId.isAcceptableOrUnknown(data['person_id']!, _personIdMeta),
+      );
+    }
     return context;
   }
 
@@ -11017,6 +11461,10 @@ class $TransactionSplitTableTable extends TransactionSplitTable
         DriftSqlType.string,
         data['${effectivePrefix}evidence'],
       ),
+      personId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}person_id'],
+      ),
     );
   }
 
@@ -11061,6 +11509,9 @@ class TransactionSplitRow extends DataClass
   final int sortOrder;
   final String? proposedCategoryId;
   final String? evidence;
+
+  /// For whom it was paid (`LED-016`).
+  final String? personId;
   const TransactionSplitRow({
     required this.householdId,
     required this.id,
@@ -11078,6 +11529,7 @@ class TransactionSplitRow extends DataClass
     required this.sortOrder,
     this.proposedCategoryId,
     this.evidence,
+    this.personId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -11132,6 +11584,9 @@ class TransactionSplitRow extends DataClass
     if (!nullToAbsent || evidence != null) {
       map['evidence'] = Variable<String>(evidence);
     }
+    if (!nullToAbsent || personId != null) {
+      map['person_id'] = Variable<String>(personId);
+    }
     return map;
   }
 
@@ -11167,6 +11622,9 @@ class TransactionSplitRow extends DataClass
       evidence: evidence == null && nullToAbsent
           ? const Value.absent()
           : Value(evidence),
+      personId: personId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(personId),
     );
   }
 
@@ -11198,6 +11656,7 @@ class TransactionSplitRow extends DataClass
         json['proposedCategoryId'],
       ),
       evidence: serializer.fromJson<String?>(json['evidence']),
+      personId: serializer.fromJson<String?>(json['personId']),
     );
   }
   @override
@@ -11220,6 +11679,7 @@ class TransactionSplitRow extends DataClass
       'sortOrder': serializer.toJson<int>(sortOrder),
       'proposedCategoryId': serializer.toJson<String?>(proposedCategoryId),
       'evidence': serializer.toJson<String?>(evidence),
+      'personId': serializer.toJson<String?>(personId),
     };
   }
 
@@ -11240,6 +11700,7 @@ class TransactionSplitRow extends DataClass
     int? sortOrder,
     Value<String?> proposedCategoryId = const Value.absent(),
     Value<String?> evidence = const Value.absent(),
+    Value<String?> personId = const Value.absent(),
   }) => TransactionSplitRow(
     householdId: householdId ?? this.householdId,
     id: id ?? this.id,
@@ -11261,6 +11722,7 @@ class TransactionSplitRow extends DataClass
         ? proposedCategoryId.value
         : this.proposedCategoryId,
     evidence: evidence.present ? evidence.value : this.evidence,
+    personId: personId.present ? personId.value : this.personId,
   );
   TransactionSplitRow copyWithCompanion(TransactionSplitTableCompanion data) {
     return TransactionSplitRow(
@@ -11298,6 +11760,7 @@ class TransactionSplitRow extends DataClass
           ? data.proposedCategoryId.value
           : this.proposedCategoryId,
       evidence: data.evidence.present ? data.evidence.value : this.evidence,
+      personId: data.personId.present ? data.personId.value : this.personId,
     );
   }
 
@@ -11319,7 +11782,8 @@ class TransactionSplitRow extends DataClass
           ..write('confirmedAt: $confirmedAt, ')
           ..write('sortOrder: $sortOrder, ')
           ..write('proposedCategoryId: $proposedCategoryId, ')
-          ..write('evidence: $evidence')
+          ..write('evidence: $evidence, ')
+          ..write('personId: $personId')
           ..write(')'))
         .toString();
   }
@@ -11342,6 +11806,7 @@ class TransactionSplitRow extends DataClass
     sortOrder,
     proposedCategoryId,
     evidence,
+    personId,
   );
   @override
   bool operator ==(Object other) =>
@@ -11362,7 +11827,8 @@ class TransactionSplitRow extends DataClass
           other.confirmedAt == this.confirmedAt &&
           other.sortOrder == this.sortOrder &&
           other.proposedCategoryId == this.proposedCategoryId &&
-          other.evidence == this.evidence);
+          other.evidence == this.evidence &&
+          other.personId == this.personId);
 }
 
 class TransactionSplitTableCompanion
@@ -11383,6 +11849,7 @@ class TransactionSplitTableCompanion
   final Value<int> sortOrder;
   final Value<String?> proposedCategoryId;
   final Value<String?> evidence;
+  final Value<String?> personId;
   final Value<int> rowid;
   const TransactionSplitTableCompanion({
     this.householdId = const Value.absent(),
@@ -11401,6 +11868,7 @@ class TransactionSplitTableCompanion
     this.sortOrder = const Value.absent(),
     this.proposedCategoryId = const Value.absent(),
     this.evidence = const Value.absent(),
+    this.personId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   TransactionSplitTableCompanion.insert({
@@ -11420,6 +11888,7 @@ class TransactionSplitTableCompanion
     required int sortOrder,
     this.proposedCategoryId = const Value.absent(),
     this.evidence = const Value.absent(),
+    this.personId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : householdId = Value(householdId),
        id = Value(id),
@@ -11446,6 +11915,7 @@ class TransactionSplitTableCompanion
     Expression<int>? sortOrder,
     Expression<String>? proposedCategoryId,
     Expression<String>? evidence,
+    Expression<String>? personId,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -11467,6 +11937,7 @@ class TransactionSplitTableCompanion
       if (proposedCategoryId != null)
         'proposed_category_id': proposedCategoryId,
       if (evidence != null) 'evidence': evidence,
+      if (personId != null) 'person_id': personId,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -11488,6 +11959,7 @@ class TransactionSplitTableCompanion
     Value<int>? sortOrder,
     Value<String?>? proposedCategoryId,
     Value<String?>? evidence,
+    Value<String?>? personId,
     Value<int>? rowid,
   }) {
     return TransactionSplitTableCompanion(
@@ -11507,6 +11979,7 @@ class TransactionSplitTableCompanion
       sortOrder: sortOrder ?? this.sortOrder,
       proposedCategoryId: proposedCategoryId ?? this.proposedCategoryId,
       evidence: evidence ?? this.evidence,
+      personId: personId ?? this.personId,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -11576,6 +12049,9 @@ class TransactionSplitTableCompanion
     if (evidence.present) {
       map['evidence'] = Variable<String>(evidence.value);
     }
+    if (personId.present) {
+      map['person_id'] = Variable<String>(personId.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -11601,6 +12077,7 @@ class TransactionSplitTableCompanion
           ..write('sortOrder: $sortOrder, ')
           ..write('proposedCategoryId: $proposedCategoryId, ')
           ..write('evidence: $evidence, ')
+          ..write('personId: $personId, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -32818,6 +33295,7 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
   late final $TransactionTableTable transactionTable = $TransactionTableTable(
     this,
   );
+  late final $PersonTableTable personTable = $PersonTableTable(this);
   late final $TransactionSplitTableTable transactionSplitTable =
       $TransactionSplitTableTable(this);
   late final $TagTableTable tagTable = $TagTableTable(this);
@@ -32940,6 +33418,10 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
     'split_category',
     'CREATE INDEX split_category ON transaction_split (category_id)',
   );
+  late final Index splitPerson = Index(
+    'split_person',
+    'CREATE INDEX split_person ON transaction_split (person_id) WHERE person_id IS NOT NULL',
+  );
   late final Index conversionOut = Index(
     'conversion_out',
     'CREATE INDEX conversion_out ON conversion (leg_out_id)',
@@ -33026,6 +33508,7 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
     payeeTable,
     payeeAliasTable,
     transactionTable,
+    personTable,
     transactionSplitTable,
     tagTable,
     transactionTagTable,
@@ -33070,6 +33553,7 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
     transactionRepays,
     splitTransaction,
     splitCategory,
+    splitPerson,
     conversionOut,
     conversionIn,
     fxRatePublished,

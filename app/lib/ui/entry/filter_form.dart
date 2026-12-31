@@ -73,6 +73,14 @@ List<({String words, EntryFilter without})> filterWords(
         ].join(),
         without: filter.copyWith(categoryId: () => null),
       ),
+    if (filter.personId case final id?)
+      (
+        words: [
+          for (final one in ref.watch(peopleProvider).value ?? <PaidFor>[])
+            if (one.id == id) texts.forName(one.name),
+        ].join(),
+        without: filter.copyWith(personId: () => null),
+      ),
     if (filter.tag case final tag?)
       (words: tag, without: filter.copyWith(tag: () => null)),
     if (filter.status case final status?)
@@ -158,6 +166,7 @@ class _FilterFormState extends ConsumerState<FilterForm> {
   Widget build(BuildContext context) {
     final texts = context.texts;
     final tags = ref.watch(tagNamesProvider).value ?? const [];
+    final people = ref.watch(peopleProvider).value ?? const [];
     final accounts = ref.watch(accountsProvider).value ?? const [];
     // The one that is chosen is offered, even once nothing is in it.
     final currencies = {
@@ -191,6 +200,14 @@ class _FilterFormState extends ConsumerState<FilterForm> {
           ),
           FormTitle(texts.filterCategory),
           _category(texts),
+          if (people.isNotEmpty) ...[
+            FormTitle(texts.peopleTitle),
+            _choices(
+              {for (final one in people) one.id: one.name},
+              _filter.personId,
+              (id) => _filter.copyWith(personId: () => id),
+            ),
+          ],
           if (tags.isNotEmpty) ...[
             FormTitle(texts.tagName),
             _choices(

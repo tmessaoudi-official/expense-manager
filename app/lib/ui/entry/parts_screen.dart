@@ -11,8 +11,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:store/store.dart';
 
-/// Divides one purchase between several categories (`LED-004`). It answers with
-/// the parts once nothing is left to assign.
+/// Divides one purchase in parts, each with its category (`LED-004`) and, for
+/// an expense, its name (`LED-016`). It answers with the parts once nothing is
+/// left to assign.
 class PartsScreen extends ConsumerStatefulWidget {
   const new({
     required this.form,
@@ -39,6 +40,7 @@ class _PartsScreenState extends ConsumerState<PartsScreen> {
             categoryId: widget.form.categoryId,
             isGuess: widget.form.isGuess,
             proposal: widget.form.proposal,
+            person: widget.form.person,
           ),
           const FormPart(),
         ]
@@ -97,8 +99,23 @@ class _PartsScreenState extends ConsumerState<PartsScreen> {
     _set(index, part.withCategory(picked));
   }
 
+  Future<void> _pickPerson(int index) async {
+    final picked = await pickPerson(
+      context,
+      ref,
+      payee: widget.form.payee,
+      chosen: _parts[index].person,
+    );
+    if (picked == null || !mounted) return;
+    _set(index, _parts[index].withPerson(picked.name));
+  }
+
   @override
   Widget build(BuildContext context) {
+    // Read when a name is asked for.
+    ref
+      ..watch(peopleProvider)
+      ..watch(payeesProvider);
     final texts = context.texts;
     final theme = Theme.of(context);
     final names = {
@@ -160,6 +177,16 @@ class _PartsScreenState extends ConsumerState<PartsScreen> {
                                       when widget.form.saved != null ||
                                           why.source != CategorySource.user)
                                     WhyLine(why),
+                                  if (widget.form.kind == EntryKind.expense)
+                                    TextButton(
+                                      style: _flat,
+                                      onPressed: () => _pickPerson(index),
+                                      child: Text(
+                                        part.person == null
+                                            ? texts.forWhom
+                                            : texts.forName(part.person!),
+                                      ),
+                                    ),
                                 ],
                               ),
                             ),

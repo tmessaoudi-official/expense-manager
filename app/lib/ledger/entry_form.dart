@@ -69,6 +69,7 @@ final class FormPart {
   const new({
     this.amount = const TypedAmount(),
     this.categoryId,
+    this.person,
     this.memo,
     this.isGuess = false,
     this.proposal,
@@ -80,6 +81,7 @@ final class FormPart {
       // As it was typed, whatever the bank took.
       amount: TypedAmount.of(split.original ?? split.amount),
       categoryId: split.categoryId,
+      person: split.person,
       memo: split.memo,
       isGuess: proposal != null && !split.isConfirmed,
       proposal: proposal,
@@ -88,6 +90,9 @@ final class FormPart {
 
   final TypedAmount amount;
   final String? categoryId;
+
+  /// The name of whom it is for (`LED-016`).
+  final String? person;
   final String? memo;
 
   /// The category was filled in, not picked.
@@ -99,13 +104,28 @@ final class FormPart {
   FormPart withAmount(TypedAmount amount) => FormPart(
     amount: amount,
     categoryId: categoryId,
+    person: person,
     memo: memo,
     isGuess: isGuess,
     proposal: proposal,
   );
 
-  FormPart withCategory(String? id) =>
-      FormPart(amount: amount, categoryId: id, memo: memo, proposal: proposal);
+  FormPart withCategory(String? id) => FormPart(
+    amount: amount,
+    categoryId: id,
+    person: person,
+    memo: memo,
+    proposal: proposal,
+  );
+
+  FormPart withPerson(String? person) => FormPart(
+    amount: amount,
+    categoryId: categoryId,
+    person: person,
+    memo: memo,
+    isGuess: isGuess,
+    proposal: proposal,
+  );
 
   FormPart _withOnly(bool Function(String) isKept) {
     final (id, found) = (categoryId, proposal);
@@ -115,6 +135,7 @@ final class FormPart {
     return FormPart(
       amount: amount,
       categoryId: isHere ? id : null,
+      person: person,
       memo: memo,
       isGuess: isGuess && isHere,
       proposal: isFoundHere ? found : null,
@@ -124,7 +145,12 @@ final class FormPart {
   /// In a copy, what was picked is the user's own: nothing was found for it.
   FormPart _copy() => isGuess
       ? this
-      : FormPart(amount: amount, categoryId: categoryId, memo: memo);
+      : FormPart(
+          amount: amount,
+          categoryId: categoryId,
+          person: person,
+          memo: memo,
+        );
 }
 
 /// What the user said an income is linked to: the purchase it repays. None is
@@ -157,6 +183,7 @@ final class EntryForm {
     this.categoryId,
     this.isGuess = false,
     this.proposal,
+    this.person,
     this.parts = const [],
     this.payee = '',
     this.day,
@@ -216,6 +243,7 @@ final class EntryForm {
     categoryId: parts.length == 1 ? parts.single.categoryId : null,
     isGuess: parts.length == 1 && parts.single.isGuess,
     proposal: parts.length == 1 ? parts.single.proposal : null,
+    person: parts.length == 1 ? parts.single.person : null,
     parts: parts.length == 1 ? const [] : parts,
     payee: entry.payee ?? '',
     country: entry.country,
@@ -250,6 +278,7 @@ final class EntryForm {
         categoryId: json['category'] as String?,
         isGuess: json['guess'] == true,
         proposal: Proposal._read(json['found']),
+        person: json['for'] as String?,
         parts: [
           for (final part in (json['parts']! as List).cast<List<Object?>>())
             FormPart(
@@ -257,6 +286,7 @@ final class EntryForm {
               categoryId: part[1] as String?,
               isGuess: part[2]! as bool,
               proposal: Proposal._read(part.elementAtOrNull(3)),
+              person: part.elementAtOrNull(4) as String?,
             ),
         ],
         payee: json['payee']! as String,
@@ -333,6 +363,9 @@ final class EntryForm {
   /// is only what the user had for them before.
   final Proposal? proposal;
 
+  /// The name of whom it is for (`LED-016`), when it is not divided.
+  final String? person;
+
   /// Empty unless the purchase is divided.
   final List<FormPart> parts;
   final String payee;
@@ -380,6 +413,7 @@ final class EntryForm {
       fee.isEmpty &&
       method.trim().isEmpty &&
       (categoryId == null || isGuess) &&
+      person == null &&
       parts.isEmpty &&
       payee.trim().isEmpty &&
       note.trim().isEmpty &&
@@ -420,6 +454,7 @@ final class EntryForm {
     'category': categoryId,
     'guess': isGuess,
     'found': proposal?._draft,
+    'for': person,
     'parts': [
       for (final part in parts)
         [
@@ -427,6 +462,7 @@ final class EntryForm {
           part.categoryId,
           part.isGuess,
           part.proposal?._draft,
+          part.person,
         ],
     ],
     'payee': payee,
@@ -688,6 +724,7 @@ final class EntryForm {
             FormPart(
               amount: amount,
               categoryId: categoryId,
+              person: person,
               isGuess: isGuess,
               proposal: proposal,
               memo: before?.splits.length == 1
@@ -769,12 +806,13 @@ final class EntryForm {
     required Money amount,
     required Money? original,
   }) {
-    final FormPart(:categoryId, :memo, :isGuess, :proposal) = part;
+    final FormPart(:categoryId, :person, :memo, :isGuess, :proposal) = part;
     final isFound = proposal != null && proposal.categoryId == categoryId;
     return Split(
       amount: amount,
       original: original,
       categoryId: categoryId,
+      person: person,
       memo: memo,
       source: _sourceOf(part, before),
       confidence: isFound ? proposal.confidence : null,
@@ -862,9 +900,15 @@ final class EntryForm {
               repaid: const {},
             );
     final own = form._withoutGuesses().copyWith(kind: kind);
-    if (kind != EntryKind.expense) return own;
+    if (kind != EntryKind.expense) return own._withoutPeople();
     return own._withCategories((id) => !incomeCategories.contains(id));
   }
+
+  /// Only what is paid is for someone.
+  EntryForm _withoutPeople() => copyWith(
+    person: () => null,
+    parts: [for (final part in parts) part.withPerson(null)],
+  );
 
   /// What was filled in was for money that goes one way (`ENG-005` rule 7).
   EntryForm _withoutGuesses() => copyWith(
@@ -873,7 +917,7 @@ final class EntryForm {
     parts: [
       for (final part in parts)
         if (part.isGuess)
-          FormPart(amount: part.amount, memo: part.memo)
+          FormPart(amount: part.amount, person: part.person, memo: part.memo)
         else
           part,
     ],
@@ -924,8 +968,14 @@ final class EntryForm {
           categoryId: () => parts.single.categoryId,
           isGuess: parts.single.isGuess,
           proposal: () => parts.single.proposal,
+          person: () => parts.single.person,
         )
-      : copyWith(parts: parts, categoryId: () => null, proposal: () => null);
+      : copyWith(
+          parts: parts,
+          categoryId: () => null,
+          proposal: () => null,
+          person: () => null,
+        );
 
   /// Without the categories that are gone since it was typed.
   EntryForm withOnly(Set<String> categories) =>
@@ -966,6 +1016,7 @@ final class EntryForm {
     String? Function()? categoryId,
     bool isGuess = false,
     Proposal? Function()? proposal,
+    String? Function()? person,
     List<FormPart>? parts,
     String? payee,
     Day? Function()? day,
@@ -990,6 +1041,7 @@ final class EntryForm {
     categoryId: categoryId == null ? this.categoryId : categoryId(),
     isGuess: categoryId == null ? this.isGuess : isGuess,
     proposal: proposal == null ? this.proposal : proposal(),
+    person: person == null ? this.person : person(),
     parts: parts ?? this.parts,
     payee: payee ?? this.payee,
     day: day == null ? this.day : day(),
@@ -1033,6 +1085,7 @@ final class EntryForm {
     categoryId: categoryId,
     isGuess: isGuess,
     proposal: isGuess ? proposal : null,
+    person: person,
     parts: [for (final part in parts) part._copy()],
     payee: payee,
     note: note,

@@ -394,7 +394,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String partsCount(int count) {
-    return '$count categories';
+    return '$count parts';
   }
 
   @override
@@ -6601,4 +6601,69 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get receiptTooLarge =>
       'This picture is too large to be read. Take a photo of the receipt with the app.';
+
+  @override
+  String get forWhom => 'For whom?';
+
+  @override
+  String forName(String name) {
+    return 'For $name';
+  }
+
+  @override
+  String get forNobody => 'Nobody in particular';
+
+  @override
+  String get personName => 'Name';
+
+  @override
+  String get addPerson => 'Choose this name';
+
+  @override
+  String get peopleTitle => 'For whom';
+
+  @override
+  String get peopleHelp =>
+      'What you noted for each one. It does not say who owes money to whom.';
+
+  @override
+  String get peopleEmpty =>
+      'No name yet. In an expense, tap “For whom?”: a child, a friend, yourself. You will see here what you paid for each one.';
+
+  @override
+  String get withoutName => 'No name';
+
+  @override
+  String changePerson(String name) {
+    return 'Change $name';
+  }
+
+  @override
+  String get removePerson => 'Remove this name';
+
+  @override
+  String removePersonTitle(String name) {
+    return 'Remove $name?';
+  }
+
+  @override
+  String removePersonBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count transactions will no longer have this name. They stay in your spending.',
+      one: '1 transaction will no longer have this name. It stays in your spending.',
+      zero: 'No transaction has this name.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get removeAction => 'Remove';
+
+  @override
+  String personMergeBody(String from, String into) {
+    return 'Everything noted for $from will be for $into. This cannot be undone.';
+  }
 }

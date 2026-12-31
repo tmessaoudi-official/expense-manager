@@ -58,8 +58,8 @@ ORDER BY date DESC, created_at DESC, id DESC LIMIT ?''',
   }
 
   Future<List<FilterTotal>> _totals(EntryFilter filter, _Condition hits) async {
-    // Of a divided purchase, only the parts of the category that is asked for.
-    final parts = filter.categoryId == null ? null : _isIn(filter.categoryId!);
+    // Of a divided purchase, only the parts that are asked for.
+    final parts = _partOf(filter);
     final sum = parts == null
         ? 'amount'
         : '(SELECT sum(s.amount_minor) ' // one currency: that of its row
@@ -199,7 +199,7 @@ FROM hit GROUP BY currency ORDER BY currency""",
         _Condition('t.id IN (SELECT value FROM json_each(?))', [
           Variable(jsonEncode([...await countedIn(line)])),
         ]),
-      if (filter.categoryId case final id?) _hasPartIn(_isIn(id)),
+      if (_partOf(filter) case final part?) _hasPartIn(part),
       ?_amount(filter),
     ];
     return _Condition(
@@ -223,10 +223,24 @@ FROM hit GROUP BY currency ORDER BY currency""",
     ]);
   }
 
-  _Condition _hasPartIn(_Condition category) => _Condition(
+  /// What one part must be: of the category, and for the person.
+  _Condition? _partOf(EntryFilter filter) {
+    final asked = [
+      if (filter.categoryId case final id?) _isIn(id),
+      if (filter.personId case final id?)
+        _Condition('IFNULL(s.person_id = ?, 0)', [Variable(id)]),
+    ];
+    return asked.isEmpty
+        ? null
+        : _Condition(asked.map((one) => one.sql).join(' AND '), [
+            for (final one in asked) ...one.values,
+          ]);
+  }
+
+  _Condition _hasPartIn(_Condition part) => _Condition(
     't.id IN (SELECT s.transaction_id FROM transaction_split s '
-    'WHERE s.deleted_at IS NULL AND ${category.sql})',
-    category.values,
+    'WHERE s.deleted_at IS NULL AND ${part.sql})',
+    part.values,
   );
 
   /// A part without a category belongs to the one that says so, and to its

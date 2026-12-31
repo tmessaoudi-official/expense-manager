@@ -401,6 +401,34 @@ Future<void> fillPaidBack(Store store) async {
   }
 }
 
+/// The same life, with a canteen for Léa twice, shoes for Sami, and one shop
+/// for both of them and for nobody.
+Future<void> fillPeople(Store store) async {
+  await fillLedger(store);
+  final eur = Currency.of('EUR');
+  final current = (await store.accounts.watch().first).singleWhere(
+    (account) => account.name == 'Compte courant',
+  );
+  await store.entries.save([
+    for (final (day, payee, parts) in [
+      (3, 'Cantine', [(-4000, 'Léa')]),
+      (10, 'Cantine', [(-4200, 'Léa')]),
+      (12, 'Chausseur', [(-6000, 'Sami')]),
+      (14, 'Bazar', [(-1000, 'Léa'), (-500, 'Sami'), (-250, null)]),
+    ])
+      Payment(
+        accountId: current.id!,
+        day: Day(2026, 12, day),
+        amount: Money(parts.fold(0, (sum, part) => sum + part.$1), eur),
+        payee: payee,
+        splits: [
+          for (final (minor, person) in parts)
+            Split(amount: Money(minor, eur), person: person),
+        ],
+      ),
+  ], testChange());
+}
+
 /// The same life since June, a month of each kind: about even in June, nothing
 /// in July, only a transfer in August, nothing that came in in September, a
 /// repair in October that cost more than the rest, money saved in November.

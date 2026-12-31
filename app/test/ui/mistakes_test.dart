@@ -226,7 +226,7 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
       await showApp(tester, store: store);
       await tapAndSettle(tester, find.byTooltip('Ajouter'));
-      expect(find.text('3 catégories'), findsOneWidget);
+      expect(find.text('3 parts'), findsOneWidget);
     });
 
     testWidgets('in a form is not dropped by the back key', (tester) async {

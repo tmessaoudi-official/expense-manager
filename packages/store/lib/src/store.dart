@@ -16,6 +16,7 @@ import 'package:store/src/repositories/import_repository.dart';
 import 'package:store/src/repositories/insight_repository.dart';
 import 'package:store/src/repositories/month_repository.dart';
 import 'package:store/src/repositories/payee_repository.dart';
+import 'package:store/src/repositories/people_repository.dart';
 import 'package:store/src/repositories/rate_repository.dart';
 import 'package:store/src/repositories/rating_repository.dart';
 import 'package:store/src/repositories/receipt_repository.dart';
@@ -44,6 +45,7 @@ final class Store {
   late final PayeeRepository payees = PayeeRepository(_db);
   late final GuessRepository guesses = GuessRepository(_db);
   late final TagRepository tags = TagRepository(_db);
+  late final PeopleRepository people = PeopleRepository(_db);
   late final ExpiryRepository expiries = ExpiryRepository(_db);
   late final EntryRepository entries = EntryRepository(_db);
   late final RepaymentRepository repayments = RepaymentRepository(_db);

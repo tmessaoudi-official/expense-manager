@@ -12,6 +12,8 @@ import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/message.dart';
 import 'package:expense_manager/ui/month/month_bars.dart';
 import 'package:expense_manager/ui/month/month_entries_screen.dart';
+import 'package:expense_manager/ui/month/month_picker.dart';
+import 'package:expense_manager/ui/month/people_screen.dart';
 import 'package:expense_manager/ui/month/year_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -79,7 +81,7 @@ class _MonthScreenState extends ConsumerState<MonthScreen> {
                 controller: _scroll,
                 padding: const EdgeInsets.only(bottom: 24),
                 children: [
-                  _MonthPicker(
+                  MonthPicker(
                     month,
                     onPrevious: () => _show(month.previous, running),
                     onNext: month < running
@@ -230,54 +232,6 @@ class _MonthScreenState extends ConsumerState<MonthScreen> {
   }
 }
 
-class _MonthPicker extends StatelessWidget {
-  const new(this.month, {required this.onPrevious, required this.onNext});
-
-  final Month month;
-  final VoidCallback onPrevious;
-
-  /// Null in the month that runs: no month comes after it.
-  final VoidCallback? onNext;
-
-  @override
-  Widget build(BuildContext context) {
-    final texts = context.texts;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: Row(
-        children: [
-          IconButton(
-            tooltip: texts.monthPrevious,
-            icon: const Icon(Icons.chevron_left),
-            onPressed: onPrevious,
-          ),
-          Expanded(
-            child: Semantics(
-              header: true,
-              liveRegion: true,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  context.month(month),
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-              ),
-            ),
-          ),
-          if (onNext case final onNext?)
-            IconButton(
-              tooltip: texts.monthNext,
-              icon: const Icon(Icons.chevron_right),
-              onPressed: onNext,
-            )
-          else
-            const SizedBox(width: 48),
-        ],
-      ),
-    );
-  }
-}
-
 /// One currency of the month: what it comes to in words, then its figures,
 /// each onto its entries.
 class _Result extends ConsumerWidget {
@@ -410,6 +364,15 @@ class _Result extends ConsumerWidget {
             side,
             other: moved.other,
           ),
+        LedgerTile(
+          title: texts.peopleTitle,
+          onTap: () => unawaited(
+            openPage(
+              context,
+              PeopleScreen(month: result.month, currency: result.currency),
+            ),
+          ),
+        ),
         if (unknown > 0)
           LedgerTile(
             title: texts.holdsUnconverted(unknown),

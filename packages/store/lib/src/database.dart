@@ -32,6 +32,7 @@ part 'database.g.dart';
     PayeeTable,
     PayeeAliasTable,
     TransactionTable,
+    PersonTable,
     TransactionSplitTable,
     TagTable,
     TransactionTagTable,
@@ -67,11 +68,11 @@ class StoreDatabase extends _$StoreDatabase {
   new(super.e);
 
   /// The same number, for whoever needs it before a database is open.
-  static const newestVersion = 22;
+  static const newestVersion = 23;
 
   /// Raised with every change of a table; `tool/check_store.dart` holds that.
   @override
-  int get schemaVersion => 22;
+  int get schemaVersion => 23;
 
   /// What brings version `n` to version `n + 1`, by `n`.
   ///
@@ -785,6 +786,23 @@ CHECK("expiry_unit" IN ('date', 'day', 'month', 'year'))''',
       await customStatement(
         'CREATE UNIQUE INDEX payment_name_key ON payment_name '
         '(household_id, name_key) WHERE deleted_at IS NULL',
+      );
+    },
+    22: (_) async {
+      await customStatement(
+        'CREATE TABLE "person" ("household_id" TEXT NOT NULL '
+        'REFERENCES household (id), "id" TEXT NOT NULL CHECK(LENGTH("id")'
+        ' = 36 AND "id" = LOWER("id")), "created_at" INTEGER NOT NULL, '
+        '"updated_at" INTEGER NOT NULL, "deleted_at" INTEGER NULL, '
+        '"name" TEXT NOT NULL, PRIMARY KEY ("id")) STRICT',
+      );
+      await customStatement(
+        'ALTER TABLE "transaction_split" ADD COLUMN "person_id" TEXT NULL '
+        'REFERENCES person (id)',
+      );
+      await customStatement(
+        'CREATE INDEX split_person ON transaction_split (person_id) '
+        'WHERE person_id IS NOT NULL',
       );
     },
   };

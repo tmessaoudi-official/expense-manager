@@ -25,6 +25,7 @@ class MonthEntriesScreen extends ConsumerWidget {
           (figure.isWithoutOccasional ? result.withoutOccasional : result.all)
               .moneyOut,
         MonthSide.occasional => result.occasional,
+        MonthSide.paidFor => result.outFor(figure.personId),
         MonthSide.wentTo || MonthSide.cameFrom => [
           for (final moved
               in figure.side == MonthSide.wentTo

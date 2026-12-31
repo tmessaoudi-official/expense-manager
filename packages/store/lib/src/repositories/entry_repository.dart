@@ -239,6 +239,7 @@ final class EntryRepository {
     _rows,
     _splits,
     _db.tagTable,
+    _db.personTable,
     _db.transactionTagTable,
     _db.payeeTable,
     _db.conversionTable,
@@ -472,6 +473,18 @@ final class EntryRepository {
       ))
         row.id: row.displayName,
     };
+    final people = {
+      for (final row in await _in(
+        {
+          for (final parts in splits.values)
+            for (final part in parts) ?part.personId,
+        }.toList(),
+        (some) => (_db.select(
+          _db.personTable,
+        )..where((row) => row.id.isIn(some))).get(),
+      ))
+        row.id: row.name,
+    };
     final tags = await _tagsOf(ids);
     final fees = await _feesOf([...ids, ...peers.keys]);
     final conversions = {
@@ -508,6 +521,7 @@ final class EntryRepository {
             row,
             splits[row.id] ?? const [],
             payees,
+            people,
             tags,
             fees[row.id] ?? const [],
             rates[row.referenceRateId],
@@ -604,6 +618,7 @@ final class EntryRepository {
     TransactionRow row,
     List<TransactionSplitRow> splits,
     Map<String, String> payees,
+    Map<String, String> people,
     Map<String, Set<String>> tags,
     List<Fee> fees,
     FxRate? reference,
@@ -627,6 +642,7 @@ final class EntryRepository {
                 ? null
                 : Money(split.originalAmountMinor!, typed!),
             categoryId: split.categoryId,
+            person: people[split.personId],
             memo: split.memo,
             source: split.categorySource,
             confidence: split.confidenceBp,
@@ -712,6 +728,7 @@ final class _Writer {
   final _rates = <Day, List<FxRate>>{};
   late final Map<String, String> _payees;
   late final Map<String, String> _tags;
+  late final Map<String, String> _people;
 
   // New rows are sent together at the end: one trip to the database instead of
   // one for each row.
@@ -785,6 +802,11 @@ final class _Writer {
     final tags = _db.select(_db.tagTable)
       ..where((row) => row.deletedAt.isNull());
     _tags = {for (final row in await tags.get()) foldName(row.name): row.id};
+    final people = _db.select(_db.personTable)
+      ..where((row) => row.deletedAt.isNull());
+    _people = {
+      for (final row in await people.get()) foldName(row.name): row.id,
+    };
   }
 
   Future<String> payment(Payment entry) async {
@@ -840,7 +862,12 @@ final class _Writer {
         isAlone ? values.copyWith(transferPeerId: const Value(null)) : values,
       );
     }
-    await _writeSplits(id, entry.splits, isNew: entry.id == null);
+    await _writeSplits(
+      id,
+      entry.splits,
+      isNew: entry.id == null,
+      isPurchase: isPurchase,
+    );
     await _writeTags(id, entry.tags, isNew: entry.id == null);
     await _writeFees(id, entry, [if (entry.id != null) id]);
     await _writeCover(id, entry);
@@ -1277,6 +1304,7 @@ final class _Writer {
     String transaction,
     List<Split> splits, {
     required bool isNew,
+    bool isPurchase = false,
   }) async {
     final table = _db.transactionSplitTable;
     final query = _db.select(table)
@@ -1285,7 +1313,11 @@ final class _Writer {
       )
       ..orderBy([(row) => OrderingTerm(expression: row.sortOrder)]);
     final before = isNew ? const <TransactionSplitRow>[] : await query.get();
-    final known = _pair(before, splits);
+    final people = [
+      for (final split in splits)
+        if (isPurchase) await _person(split.person) else null,
+    ];
+    final known = _pair(before, splits, people);
     final spare = [...before.where((row) => !known.contains(row))];
     for (final (index, split) in splits.indexed) {
       final source = split.categoryId == null
@@ -1295,6 +1327,7 @@ final class _Writer {
         categoryId: Value(split.categoryId),
         amountMinor: Value(split.amount.minor),
         originalAmountMinor: Value(split.original?.minor),
+        personId: Value(people[index]),
         memo: Value(_text(split.memo)),
         categorySource: Value(source),
         // Not said is not changed: a form knows neither.
@@ -1362,14 +1395,25 @@ final class _Writer {
   }
 
   /// The row that each of [splits] was before, null when it is a new part. A
-  /// part that moved is known by its category. The others are the corrected
-  /// ones, when there are as many parts as there were.
+  /// part that moved is known by its category, and by its name among [people].
+  /// The others are the corrected ones, when there are as many parts as there
+  /// were.
   static List<TransactionSplitRow?> _pair(
     List<TransactionSplitRow> before,
     List<Split> splits,
+    List<String?> people,
   ) {
     final found = List<TransactionSplitRow?>.filled(splits.length, null);
     for (final isSame in <bool Function(int, int)>[
+      (index, at) =>
+          index == at &&
+          before[at].personId == people[index] &&
+          before[at].categoryId == splits[index].categoryId &&
+          before[at].categorySource == splits[index].source,
+      (index, at) =>
+          before[at].personId == people[index] &&
+          before[at].categoryId == splits[index].categoryId &&
+          before[at].categorySource == splits[index].source,
       (index, at) =>
           index == at &&
           before[at].categoryId == splits[index].categoryId &&
@@ -1449,6 +1493,25 @@ final class _Writer {
           ),
         );
     return _tags[foldName(name)] = id;
+  }
+
+  Future<String?> _person(String? name) async {
+    final clean = _text(name);
+    if (clean == null) return null;
+    if (_people[foldName(clean)] case final known?) return known;
+    final id = _change.newId();
+    await _db
+        .into(_db.personTable)
+        .insert(
+          PersonRow(
+            id: id,
+            householdId: _household,
+            createdAt: _change.at,
+            updatedAt: _change.at,
+            name: clean,
+          ),
+        );
+    return _people[foldName(clean)] = id;
   }
 
   Future<String?> _payee(String? name) async {

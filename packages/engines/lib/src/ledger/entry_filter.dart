@@ -18,6 +18,7 @@ final class EntryFilter {
     this.most,
     this.accountId,
     this.categoryId,
+    this.personId,
     this.tag,
     this.status,
     this.currency,
@@ -42,6 +43,9 @@ final class EntryFilter {
 
   /// The categories inside it are looked at too.
   final String? categoryId;
+
+  /// Only the parts that were paid for this one (`LED-016`).
+  final String? personId;
 
   final String? tag;
   final EntryStatus? status;
@@ -79,6 +83,7 @@ final class EntryFilter {
     Decimal? Function()? most,
     String? Function()? accountId,
     String? Function()? categoryId,
+    String? Function()? personId,
     String? Function()? tag,
     EntryStatus? Function()? status,
     Currency? Function()? currency,
@@ -94,6 +99,7 @@ final class EntryFilter {
     most: most == null ? this.most : most(),
     accountId: accountId == null ? this.accountId : accountId(),
     categoryId: categoryId == null ? this.categoryId : categoryId(),
+    personId: personId == null ? this.personId : personId(),
     tag: tag == null ? this.tag : tag(),
     status: status == null ? this.status : status(),
     currency: currency == null ? this.currency : currency(),
@@ -107,8 +113,8 @@ final class EntryFilter {
   bool get isEmpty => words.isEmpty && _others == const EntryFilter()._others;
 
   Object get _others => (
-    from, to, least, most, accountId, categoryId, tag, //
-    status, currency?.code, isAwaited, figure, line, ids?.join(' '), //
+    from, to, least, most, accountId, categoryId, personId, //
+    tag, status, currency?.code, isAwaited, figure, line, ids?.join(' '), //
     isUncategorised,
   );
 
