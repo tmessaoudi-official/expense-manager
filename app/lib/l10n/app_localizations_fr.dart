@@ -3736,8 +3736,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get exportJson => 'JSON';
 
   @override
-  String get exportRowsNote =>
-      'Une ligne par opération, ou par partie d’une opération divisée. Pour changer de téléphone, faites plutôt une sauvegarde.';
+  String get exportExcelNote =>
+      'À ouvrir dans un tableur. Une ligne par opération, ou par partie d’une opération divisée. Pour changer de téléphone, faites plutôt une sauvegarde.';
+
+  @override
+  String get exportCsvNote =>
+      'Pour un autre programme. Une ligne par opération, ou par partie d’une opération divisée. Pour changer de téléphone, faites plutôt une sauvegarde.';
 
   @override
   String get exportJsonNote =>
@@ -3752,10 +3756,17 @@ class AppLocalizationsFr extends AppLocalizations {
       'Les virements n’ont pas de catégorie : ils ne seront pas dans le fichier.';
 
   @override
+  String get exportNoOpenings =>
+      'Les soldes de départ ne seront pas dans le fichier.';
+
+  @override
   String get exportWorking => 'Préparation du fichier…';
 
   @override
   String get exportNothing => 'Aucune opération ne correspond à ces choix.';
+
+  @override
+  String get exportNotMade => 'Le fichier n’a pas pu être préparé. Réessayez.';
 
   @override
   String get exportFailed =>

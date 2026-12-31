@@ -99,6 +99,8 @@ void main() {
     final text = _csv(_rows([_spent(-100, payee: '=SUM(A1)')]));
     expect(text, contains(",'=SUM(A1),"));
     expect(readFormulaText("'=SUM(A1)"), '=SUM(A1)');
+    expect(_csv(_rows([_spent(-100, note: 'a;=1')])), contains("\"a;'=1\""));
+    expect(readFormulaText("a;'=1"), 'a;=1');
   });
 
   test('a header, a mark that Excel needs, and lines that end as it wants', () {
@@ -108,11 +110,11 @@ void main() {
       _line('''
 date | account | account_currency | type | amount | currency |
 original_amount | original_currency | payee | category | subcategory |
-note | tags | transfer_account | transfer_amount | transfer_currency |
+note | tags | transfer_account | transfer_amount | transfer_currency | transfer_date |
 status | transaction_id | split_index'''),
       _line('''
 2026-03-13 | Compte courant | EUR | expense | 12.30 | EUR |  |  |
-Fournil | Alimentation | Pain |  |  |  |  |  | pending | one | 0'''),
+Fournil | Alimentation | Pain |  |  |  |  |  |  | pending | one | 0'''),
     ]);
     expect(utf8.decode(bytes), endsWith('one,0\r\n'));
   });
@@ -131,10 +133,10 @@ Fournil | Alimentation | Pain |  |  |  |  |  | pending | one | 0'''),
     expect(lines, [
       _line('''
 2026-03-13 | Compte courant | EUR | expense | 18.00 | EUR |  |  |  |
-Alimentation |  |  |  |  |  |  | pending | one | 0'''),
+Alimentation |  |  |  |  |  |  |  | pending | one | 0'''),
       _line('''
 2026-03-13 | Compte courant | EUR | expense | 12.00 | EUR |  |  |  |  |
- |  |  |  |  |  | pending | one | 1'''),
+ |  |  |  |  |  |  | pending | one | 1'''),
     ]);
   });
 
@@ -153,8 +155,27 @@ Alimentation |  |  |  |  |  |  | pending | one | 0'''),
       const LineSplitter().convert(_csv(rows)).last,
       _line('''
 2026-03-14 | Compte courant | EUR | transfer | 100.00 | EUR |  |  |  |
- |  |  |  | Compte à Tunis | 335.000 | TND |  | two | 0'''),
+ |  |  |  | Compte à Tunis | 335.000 | TND | 2026-03-14 |  | two | 0'''),
     );
+  });
+
+  test('one leg that lost the other still has its row', () {
+    final row = _rows([_spent(-1000, splits: const [])]).single;
+    expect((row[ExportColumn.amount]! as ExportedAmount).written, '10.00');
+    expect((row[ExportColumn.splitIndex]! as ExportedText).text, '0');
+  });
+
+  test('what the bank wrote stands for a name nobody gave', () {
+    Payment paid({String? payee}) => Payment(
+      accountId: 'bank',
+      day: _d(13),
+      amount: _m(-100, 'EUR'),
+      splits: [Split(amount: _m(-100, 'EUR'))],
+      payee: payee,
+      rawText: 'CB FOURNIL 1303',
+    );
+    expect(_cell(paid(), ExportColumn.payee), 'CB FOURNIL 1303');
+    expect(_cell(paid(payee: 'Fournil'), ExportColumn.payee), 'Fournil');
   });
 
   test(
@@ -167,7 +188,7 @@ Alimentation |  |  |  |  |  |  | pending | one | 0'''),
       expect(const LineSplitter().convert(_csv(rows)).skip(1), [
         _line('''
 2026-01-01 | Carte | EUR | opening | -500.00 | EUR |  |  |  |  |  |  |
- |  |  |  |  |  |'''),
+ |  |  |  |  |  |  |'''),
       ]);
     },
   );
@@ -288,6 +309,39 @@ Alimentation |  |  |  |  |  |  | pending | one | 0'''),
       }
     });
 
+    test('of no category has the parts without one, and no transfer', () {
+      final rows = _rows(
+        [
+          _spent(-500, splits: [Split(amount: _m(-500, 'EUR'))]),
+          ...entries,
+        ],
+        accounts,
+        const ExportScope(categoryIds: {'none', null}),
+      );
+      expect(rows, hasLength(1));
+      expect(rows.single[ExportColumn.category], isNull);
+    });
+
+    test('of a day has a transfer that arrived then, for that account', () {
+      final late = Transfer(
+        id: 'late',
+        fromId: 'bank',
+        toId: 'tunis',
+        day: _d(28, 2),
+        arrivalDay: _d(2),
+        sent: _m(10000, 'EUR'),
+        received: _m(335000, 'TND'),
+      );
+      int count(String account) => _rows(
+        [late],
+        accounts,
+        ExportScope(from: _d(1), to: _d(31), accountIds: {account}),
+      ).length;
+      expect(count('tunis'), 1);
+      expect(count('bank'), 0);
+      expect(_csv(_rows([late])), contains(',TND,2026-03-02,'));
+    });
+
     test('and all of it has everything', () {
       expect(found(const ExportScope()), hasLength(2 + 5 * 2 + 1));
     });
@@ -311,9 +365,36 @@ Alimentation |  |  |  |  |  |  | pending | one | 0'''),
       expect(withoutFormula(text), "'$text");
       expect(readFormulaText(withoutFormula(text)), text, reason: text);
     }
-    for (final text in ['', 'pain', "'pain", "l'eau", 'a=b', "'"]) {
+    for (final text in ['', 'pain', "'pain", "l'eau", 'a=b', "'", 'a; b']) {
       expect(withoutFormula(text), text);
       expect(readFormulaText(text), text);
     }
+  });
+
+  test('nor where a spreadsheet cuts a text, or skips what is before', () {
+    for (final (text, written) in [
+      ('a;=1', "a;'=1"),
+      ('a\t=1', "a\t'=1"),
+      ('a\n=1\r\n+2', "a\n'=1\r\n'+2"),
+      ('  =1', "  '=1"),
+      ('a;"=1"', "a;\"'=1\""),
+      ("a;'=1;-2", "a;''=1;'-2"),
+      ('\n\n;;@a', "\n\n;;'@a"),
+      ('＝1', "'＝1"),
+      ('Mer; -5', "Mer; '-5"),
+    ]) {
+      expect(withoutFormula(text), written);
+      expect(readFormulaText(written), text);
+    }
+    // Quoted, for one that cuts at each semicolon or tab.
+    final csv = _csv(_rows([_spent(-100, note: 'a;=1', payee: 'b\tc')]));
+    expect(csv, contains(',"a;\'=1",'));
+    expect(csv, contains(',"b\tc",'));
+  });
+
+  test('a space at an end is kept by quotes', () {
+    final csv = _csv(_rows([_spent(-100, note: 'pain ', payee: ' ici')]));
+    expect(csv, contains(',"pain ",'));
+    expect(csv, contains(',"\u0020ici",'));
   });
 }

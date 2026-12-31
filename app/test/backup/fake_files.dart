@@ -45,6 +45,12 @@ final class FakeFiles implements BackupFiles {
     return true;
   }
 
+  /// How many times the copies of what was saved were erased.
+  int tidied = 0;
+
+  @override
+  Future<void> tidy() async => tidied++;
+
   /// How many times all that the dialogs left behind was erased.
   int forgotten = 0;
 

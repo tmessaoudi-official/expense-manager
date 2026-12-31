@@ -48,6 +48,31 @@ void main() {
     expect(asked, containsAll(['clear', 'retrieveLostData']));
   });
 
+  group('a file that was saved leaves no copy on the phone', () {
+    void answer(Object? Function() answer) {
+      final picker = FilePickerPlatform.instance as FilePickerAndroid;
+      phone.setMockMethodCallHandler(picker.methodChannel, (call) async {
+        if (call.method == 'clear') return null;
+        File('${temporary.path}/save1.tmp').writeAsStringSync('x');
+        return answer();
+      });
+    }
+
+    test('nor when the phone refused', () async {
+      answer(() => throw PlatformException(code: 'full'));
+      await expectLater(
+        const PhoneBackupFiles().save('a.csv', Uint8List(3)),
+        throwsA(isA<Exception>()),
+      );
+      expect(temporary.listSync(), isEmpty);
+    });
+
+    test('and what cannot be erased yet stops nothing', () async {
+      temporary.deleteSync();
+      await const PhoneBackupFiles().tidy();
+    });
+  });
+
   test('is not there', () async {
     temporary.deleteSync();
     await const PhoneBackupFiles().forget();

@@ -5912,11 +5912,17 @@ abstract class AppLocalizations {
   /// **'JSON'**
   String get exportJson;
 
-  /// Under the formats Excel and CSV
+  /// Under the format Excel
   ///
   /// In fr, this message translates to:
-  /// **'Une ligne par opération, ou par partie d’une opération divisée. Pour changer de téléphone, faites plutôt une sauvegarde.'**
-  String get exportRowsNote;
+  /// **'À ouvrir dans un tableur. Une ligne par opération, ou par partie d’une opération divisée. Pour changer de téléphone, faites plutôt une sauvegarde.'**
+  String get exportExcelNote;
+
+  /// Under the format CSV
+  ///
+  /// In fr, this message translates to:
+  /// **'Pour un autre programme. Une ligne par opération, ou par partie d’une opération divisée. Pour changer de téléphone, faites plutôt une sauvegarde.'**
+  String get exportCsvNote;
 
   /// Under the format JSON
   ///
@@ -5936,7 +5942,13 @@ abstract class AppLocalizations {
   /// **'Les virements n’ont pas de catégorie : ils ne seront pas dans le fichier.'**
   String get exportNoTransfers;
 
-  /// On the button, while the file is made
+  /// Shown once days or a category are chosen: the opening balances are left out
+  ///
+  /// In fr, this message translates to:
+  /// **'Les soldes de départ ne seront pas dans le fichier.'**
+  String get exportNoOpenings;
+
+  /// In place of the button, while the file is made
   ///
   /// In fr, this message translates to:
   /// **'Préparation du fichier…'**
@@ -5948,7 +5960,13 @@ abstract class AppLocalizations {
   /// **'Aucune opération ne correspond à ces choix.'**
   String get exportNothing;
 
-  /// The export did not succeed
+  /// The export did not succeed, before the user was asked for a place
+  ///
+  /// In fr, this message translates to:
+  /// **'Le fichier n’a pas pu être préparé. Réessayez.'**
+  String get exportNotMade;
+
+  /// The file was ready and could not be written where the user said
   ///
   /// In fr, this message translates to:
   /// **'Le fichier n’a pas pu être enregistré. Réessayez, ou choisissez un autre endroit.'**

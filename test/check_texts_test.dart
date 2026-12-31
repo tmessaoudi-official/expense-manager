@@ -33,6 +33,15 @@ void main() {
     );
   });
 
+  test('a line with a text of its own does not speak for the next one', () {
+    const source = '''
+const a = 'k'; // not shown: a key
+const b = """
+Two words
+""";''';
+    expect(checkTexts('app/lib/a.dart', source), hasLength(1));
+  });
+
   test('names the line', () {
     expect(_check("Text('Home');").single, startsWith('app/lib/a.dart:3: '));
   });

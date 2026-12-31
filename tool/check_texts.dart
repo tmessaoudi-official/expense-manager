@@ -40,11 +40,19 @@ List<String> checkTexts(String path, String source) {
       if (parsed.lineInfo.getLocation(offset).lineNumber case final line
           when !lines[line - 1].contains(exemption) &&
               (whole == null ||
-                  !lines[parsed.lineInfo.getLocation(whole).lineNumber - 2]
-                      .contains(exemption)))
+                  !_isExempt(
+                    lines[parsed.lineInfo.getLocation(whole).lineNumber - 2],
+                  )))
         '$path:$line: "$text" is written here. Move it to $translations',
   ];
 }
+
+/// Whether [line] speaks for the text that begins under it, and not for one of
+/// its own.
+bool _isExempt(String line) => switch (line.indexOf(exemption)) {
+  -1 => false,
+  final at => !line.substring(0, at).contains(RegExp('[\'"]')),
+};
 
 /// What an insight says is a fact, never a judgement or an advice, and each of
 /// its figures comes from the ledger (`GRD-001`, `GRD-004`, `GRD-012`,

@@ -343,6 +343,7 @@
 - [2026-12-30 11:16] ASSUMED (review): Export: the page always says that the file is not encrypted and asks for the PIN or the finger when there is a lock — because the file has no lock of its own (the spec said once). Alternatives: say it the first time only; no question.
 - [2026-12-30 11:16] ASSUMED (review): Export: JSON is the whole ledger without deleted rows and without the settings of this phone, and has no filter — because rules 8 and 9 of ENG-028 say so. Alternatives: deleted rows with their date; a filter.
 - [2026-12-30 11:18] ASSUMED (review): While amounts are hidden, the first key on an unfinished entry that came back replaces its amount too, and the former one is lost (the fifth review of hidden amounts found it; the loop is at its limit of five rounds) — because what the page shows is what is kept, and the eye shows the amount first at one touch. TO ASK THE USER. Alternatives: keep the former amount until the new one is confirmed; show the amount of an unfinished entry.
+- [2026-12-30 11:35] ASSUMED (review): Export: a column transfer_date for the day a transfer arrived, and a transfer is in the file of the account it reached on that day — because TRU-003 acceptance 2 wants the same transfers back, and the day of arrival is a part of one. Alternatives: leave the day out; write a second row.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.

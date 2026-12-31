@@ -82,27 +82,38 @@ final class EntryRepository {
       });
 
   /// Every entry [from] a day and until [to] another, oldest first. A transfer
-  /// is there once, on the day it left.
+  /// is there once, when it left or arrived on one of these days.
   Future<List<Entry>> readAll({Day? from, Day? to}) =>
       _db.transaction(() async {
+        final other = _db.alias(_rows, 'other');
+        Expression<bool> hasOther(
+          $TransactionTableTable row, [
+          Expression<bool> which = const Constant(true),
+        ]) => existsQuery(
+          _db.select(other)..where(
+            (one) =>
+                one.id.equalsExp(row.transferPeerId) &
+                one.deletedAt.isNull() &
+                which,
+          ),
+        );
+        Expression<bool> isIn($TransactionTableTable row) => Expression.and([
+          if (from != null) row.date.isBiggerOrEqualValue('$from'),
+          if (to != null) row.date.isSmallerOrEqualValue('$to'),
+        ]);
         final query = _db.select(_rows)
           ..where(
             (row) =>
                 row.deletedAt.isNull() &
-                (row.transferPeerId.isNull() |
-                    row.amountMinor.isSmallerThanValue(0)),
+                // A leg that lost the other stands alone.
+                (row.amountMinor.isSmallerThanValue(0) | hasOther(row).not()) &
+                (isIn(row) | hasOther(row, isIn(other))),
           )
           ..orderBy([
             (row) => OrderingTerm.asc(row.date),
             (row) => OrderingTerm.asc(row.createdAt),
             (row) => OrderingTerm.asc(row.id),
           ]);
-        if (from != null) {
-          query.where((row) => row.date.isBiggerOrEqualValue('$from'));
-        }
-        if (to != null) {
-          query.where((row) => row.date.isSmallerOrEqualValue('$to'));
-        }
         return await _entries(await query.get());
       });
 

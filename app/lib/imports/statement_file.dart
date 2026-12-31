@@ -232,13 +232,21 @@ int? _columnOf(String? cell) {
 
 /// A text may be cut in runs of one look each. How it is pronounced (`rPh`) is
 /// no part of it.
-String _text(XmlElement holder) => [
-  for (final child in holder.childElements)
-    if (child.localName == 't')
-      child.innerText
-    else if (child.localName == 'r')
-      child.child('t')?.innerText ?? '',
-].join();
+String _text(XmlElement holder) => _said(
+  [
+    for (final child in holder.childElements)
+      if (child.localName == 't')
+        child.innerText
+      else if (child.localName == 'r')
+        child.child('t')?.innerText ?? '',
+  ].join(),
+);
+
+/// Excel writes some characters by their number: `_x000D_`.
+String _said(String text) => text.replaceAllMapped(
+  RegExp('_x([0-9A-Fa-f]{4})_'),
+  (found) => String.fromCharCode(int.parse(found[1]!, radix: 16)),
+);
 
 bool _isTrue(String? value) => value == '1' || value == 'true';
 

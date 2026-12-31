@@ -25,6 +25,7 @@ enum ExportColumn {
   transferAccount('transfer_account'),
   transferAmount('transfer_amount'),
   transferCurrency('transfer_currency'),
+  transferDate('transfer_date'),
   status('status'),
   transactionId('transaction_id'),
   splitIndex('split_index');
@@ -96,28 +97,31 @@ final class ExportScope {
   final Day? to;
   final Set<String>? accountIds;
 
-  /// The categories inside a group are not in it by themselves.
-  final Set<String>? categoryIds;
+  /// The categories inside a group are not in it by themselves. Null among them
+  /// is for what has none.
+  final Set<String?>? categoryIds;
 
   /// An opening balance is of no category, and makes sense only when nothing
   /// that came after it is left out.
   bool get _hasOpenings => from == null && to == null && categoryIds == null;
 
-  bool _holds(Entry entry) =>
-      (from == null || entry.day >= from!) &&
-      (to == null || entry.day <= to!) &&
-      switch (entry) {
-        Payment() => _touches(entry.accountId),
-        // Of no category. It is a row of the account it left and of the one
-        // where it arrived.
-        Transfer() =>
-          categoryIds == null &&
-              (_touches(entry.fromId) || _touches(entry.toId)),
-      };
+  bool _holds(Entry entry) => switch (entry) {
+    Payment() => _touches(entry.accountId) && _isIn(entry.day),
+    // Of no category. It is a row of the account it left, and of the one where
+    // it arrived, each on its own day.
+    Transfer() =>
+      categoryIds == null &&
+          (_touches(entry.fromId) && _isIn(entry.day) ||
+              _touches(entry.toId) && _isIn(entry.arrivalDay ?? entry.day)),
+  };
+
+  bool _isIn(Day day) =>
+      (from == null || day >= from!) && (to == null || day <= to!);
 
   bool _touches(String accountId) => accountIds?.contains(accountId) ?? true;
 
-  bool _hasPart(Split split) => categoryIds?.contains(split.categoryId) ?? true;
+  bool _hasPart(String? categoryId) =>
+      categoryIds?.contains(categoryId) ?? true;
 }
 
 /// The rows of a file: the opening balances first, then one row for each part
@@ -173,10 +177,13 @@ Iterable<ExportRow> _payment(
   final whole = entry.foreign?.original;
   // A purchase that waits for a rate comes to nothing so far.
   final isOut = entry.amount.isNegative || (whole?.isNegative ?? false);
-  for (final (index, split) in entry.splits.indexed) {
-    if (!scope._hasPart(split)) continue;
-    final original =
-        split.original ?? (entry.splits.length == 1 ? whole : null);
+  // One leg of a transfer that lost the other has no part.
+  final splits = entry.splits.isEmpty
+      ? [Split(amount: entry.amount)]
+      : entry.splits;
+  for (final (index, split) in splits.indexed) {
+    if (!scope._hasPart(split.categoryId)) continue;
+    final original = split.original ?? (splits.length == 1 ? whole : null);
     final category = categories[split.categoryId];
     yield {
       ExportColumn.date: ExportedDay(entry.day),
@@ -212,6 +219,7 @@ ExportRow _transfer(Transfer entry, Map<String, ExportedAccount> accounts) => {
     ExportColumn.transferAccount: ExportedText(to.name),
   ExportColumn.transferAmount: ExportedAmount(entry.received),
   ExportColumn.transferCurrency: ExportedText(entry.received.currency.code),
+  ExportColumn.transferDate: ExportedDay(entry.arrivalDay ?? entry.day),
   ExportColumn.splitIndex: const ExportedText('0'),
 };
 
@@ -241,13 +249,19 @@ String _quoted(String text) =>
     text.contains(_special) ? '"${text.replaceAll('"', '""')}"' : text;
 
 /// Spaces at an end too: some readers take them off.
-final _special = RegExp(r'[",\r\n]|^\s|\s$');
+final _special = RegExp(r'[",;\t\r\n]|^\s|\s$');
+
+/// What a spreadsheet can take for the start of a cell, then for a formula. In
+/// French, Excel cuts at each semicolon, and it cuts at the end of a line.
+final _formula = RegExp(r"""((?:^|[;\t\r\n])[\s"]*)('*)(?=[=+@\-＝＋＠－])""");
 
 /// Rule 6: a spreadsheet runs what starts like a formula. One apostrophe more
 /// also for what has some already, so that it can be told from ours.
 String withoutFormula(String text) =>
-    text.startsWith(RegExp("'*[=+@-]")) ? "'$text" : text;
+    text.replaceAllMapped(_formula, (found) => "${found[1]}'${found[2]}");
 
 /// What was written [withoutFormula], as it was before.
-String readFormulaText(String text) =>
-    text.startsWith(RegExp("'+[=+@-]")) ? text.substring(1) : text;
+String readFormulaText(String text) => text.replaceAllMapped(
+  _formula,
+  (found) => '${found[1]}${found[2]!.isEmpty ? '' : found[2]!.substring(1)}',
+);

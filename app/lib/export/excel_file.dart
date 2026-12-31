@@ -157,7 +157,7 @@ void _write(StringBuffer text, int line, ExportRow row) {
         '<c r="$at" s="${_amount(money.currency)}"><v>$written</v></c>',
       ExportedText(text: final said) =>
         '<c r="$at" s="$_text" t="inlineStr"><is><t xml:space="preserve">'
-            '${XmlText(said.replaceAll(_notXml, ''))}</t></is></c>',
+            '${XmlText(_cell(said))}</t></is></c>',
     });
   }
   text.write('</row>');
@@ -167,6 +167,21 @@ void _write(StringBuffer text, int line, ExportRow row) {
 final Day _dayZero = Day(1899, 12, 30);
 
 /// What no XML may hold: a file with one does not open at all.
-final _notXml = RegExp(
-  '[\u0000-\u0008\u000b\u000c\u000d\u000e-\u001f\ufffe\uffff]',
-);
+final _notXml = RegExp('[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]');
+
+/// What Excel would read as a character by its number.
+final _escape = RegExp('_(?=x[0-9A-Fa-f]{4}_)');
+
+/// With more in a cell, Excel says that the file is damaged.
+const _longest = 32767;
+
+/// [text] as a cell can hold it.
+String _cell(String text) {
+  var said = text.replaceAll(RegExp(r'\r\n?'), '\n').replaceAll(_notXml, '');
+  if (said.length > _longest) {
+    // Never half of a character.
+    final isHalf = said.codeUnitAt(_longest - 2) & 0xfc00 == 0xd800;
+    said = '${said.substring(0, _longest - (isHalf ? 2 : 1))}…';
+  }
+  return said.replaceAll(_escape, '_x005F_');
+}

@@ -53,30 +53,34 @@ final class Exports {
     final accounts = await _store.accounts.watch().first;
     final categories = await _store.categories.watch().first;
     final names = {for (final one in categories) one.id: one.nameIn(language)};
-    final rows = exportedRows(
-      scope: scope,
-      entries: await _store.entries.readAll(from: scope.from, to: scope.to),
-      accounts: {
-        for (final one in accounts)
-          one.id!: (
-            name: one.name,
-            currency: one.currency,
-            opening: one.isOpeningKnown ? one.opening : null,
-            openingDay: one.openingDay,
-          ),
-      },
-      categories: {
-        for (final one in categories)
-          one.id!: (name: one.nameIn(language), group: names[one.parentId]),
-      },
+    final entries = await _store.entries.readAll(
+      from: scope.from,
+      to: scope.to,
     );
-    if (rows.isEmpty) return null;
-    return _file(
-      format,
-      await Isolate.run(
-        () => format == .csv ? exportedCsv(rows) : exportedExcel(rows),
-      ),
-    );
+    final named = {
+      for (final one in accounts)
+        one.id!: (
+          name: one.name,
+          currency: one.currency,
+          opening: one.isOpeningKnown ? one.opening : null,
+          openingDay: one.openingDay,
+        ),
+    };
+    final grouped = {
+      for (final one in categories)
+        one.id!: (name: one.nameIn(language), group: names[one.parentId]),
+    };
+    final bytes = await Isolate.run(() {
+      final rows = exportedRows(
+        scope: scope,
+        entries: entries,
+        accounts: named,
+        categories: grouped,
+      );
+      if (rows.isEmpty) return null;
+      return format == .csv ? exportedCsv(rows) : exportedExcel(rows);
+    });
+    return bytes == null ? null : _file(format, bytes);
   }
 
   ExportedFile _file(ExportFormat format, Uint8List bytes) =>

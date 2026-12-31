@@ -3716,8 +3716,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exportJson => 'JSON';
 
   @override
-  String get exportRowsNote =>
-      'One line for each transaction, or for each part of one that is split. To change phones, make a backup instead.';
+  String get exportExcelNote =>
+      'To open in a spreadsheet. One line for each transaction, or for each part of one that is split. To change phones, make a backup instead.';
+
+  @override
+  String get exportCsvNote =>
+      'For another program. One line for each transaction, or for each part of one that is split. To change phones, make a backup instead.';
 
   @override
   String get exportJsonNote =>
@@ -3732,10 +3736,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'Transfers have no category: they will not be in the file.';
 
   @override
+  String get exportNoOpenings =>
+      'The opening balances will not be in the file.';
+
+  @override
   String get exportWorking => 'Preparing the file…';
 
   @override
   String get exportNothing => 'No transaction matches these choices.';
+
+  @override
+  String get exportNotMade => 'The file could not be prepared. Try again.';
 
   @override
   String get exportFailed =>

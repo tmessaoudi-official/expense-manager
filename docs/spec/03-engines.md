@@ -1226,11 +1226,12 @@ them uses a model, a network request or a paid service.
 - **Rules:**
   1. Columns, in this order: `date`, `account`, `account_currency`, `type`, `amount`, `currency`,
      `original_amount`, `original_currency`, `payee`, `category`, `subcategory`, `note`, `tags`,
-     `transfer_account`, `transfer_amount`, `transfer_currency`, `status`, `transaction_id`, `split_index`. The
-     header names are the same in every interface language.
+     `transfer_account`, `transfer_amount`, `transfer_currency`, `transfer_date`, `status`, `transaction_id`,
+     `split_index`. The header names are the same in every interface language.
   2. `type` is `expense`, `income`, `transfer` or `opening`. A transfer is one row: `account` is where the money
      left, `transfer_account` where it arrived, `amount` what left, `transfer_amount` and `transfer_currency`
-     what arrived. An account's opening balance is one row of type `opening` on its opening date, when nothing but
+     what arrived, `transfer_date` the day it did. One leg that lost the other (`ENG-014`) is an `expense` or an
+     `income` row without a category. An account's opening balance is one row of type `opening` on its opening date, when nothing but
      accounts was chosen; it is the one amount with a sign, for a debt.
   3. The other amounts are unsigned, in major units, with a dot as decimal separator, no thousands separator and exactly
      the currency's number of decimals. The direction is in `type`. A refund is an `income` row in an expense
@@ -1239,10 +1240,14 @@ them uses a model, a network request or a paid service.
      dates as date cells, amounts as number cells with the currency's decimals, everything else as text cells.
   5. A transaction with several splits gives one row per split with the same `transaction_id`; `amount` is the
      split's amount.
-  6. A text that starts with `=`, `+`, `-` or `@` is written so that a spreadsheet cannot run it as a formula:
-     with a leading apostrophe in CSV, as a text cell in Excel. The import removes that apostrophe only in front
-     of one of those four characters. A text that already has apostrophes before such a character gets one more, so
-     that it comes back as it was. Characters that no Excel file may hold are left out of it.
+  6. A text that starts with `=`, `+`, `-`, `@` or one of their full-width forms is written so that a spreadsheet
+     cannot run it as a formula: with an apostrophe before that character in CSV, as a text cell in Excel. The start
+     of a text is also what follows a semicolon, a tab or the end of a line, where a spreadsheet may cut it, and
+     blanks and double quotes in between change nothing. The import removes one apostrophe in the same places only. A
+     text that already has apostrophes there gets one more, so that it comes back as it was. A text with a comma, a
+     semicolon, a tab, a quote, the end of a line, or a space at an end is quoted. In Excel, characters that no such
+     file may hold are left out, `_x0041_` is written so that it stays that text, and a text of more than 32,767 units
+     of UTF-16, all that a cell can hold, is cut there and ends with `…`.
   7. The app's own layout ships as an `ImportPreset` with the key `expense_manager`, already verified, so an
      export is recognised when it comes back.
   8. Soft-deleted rows are not exported, nor what is a part of one, in JSON as well. Archived accounts are.
@@ -1253,20 +1258,24 @@ them uses a model, a network request or a paid service.
      with the columns of 02-data-model.md, amounts in minor units and instants in milliseconds. It has no filter.
   10. When photos are asked for, the export is a zip file holding the data file and a `receipts` folder with
       the photos, decrypted, named by `transaction_id`.
-  11. The file is written where the user picks. The app keeps no copy. With a lock on, it asks who is there first.
-  12. A transfer is in the file of either of its accounts, and in none when categories were chosen: it has none. A
-      chosen category lets through the parts that have it, not the whole transaction; a group stands for all that is
-      in it. What the bank wrote stands for a payee without a name. Tags are joined by `; `.
+  11. The file is written where the user picks. The app keeps no copy: what the phone needed meanwhile is erased once
+      the file is saved or refused, and each time the app starts. With a lock on, it asks who is there first, and opens
+      no dialog once the app has locked.
+  12. A transfer is in the file of either of its accounts, on the day it left the one or reached the other, and in
+      none when categories were chosen: it has none. A chosen category lets through the parts that have it, not the
+      whole transaction; a group stands for all that is in it, and the parts without a category are in the one that
+      says so. What the bank wrote stands for a payee without a name. Tags are joined by `; `.
 - **Test vectors:**
   1. An expense of 14,500 DT → `14.500` with `TND`. An expense of 12,30 € → `12.30` with `EUR`.
   2. A split of 30,00 € into 18,00 and 12,00 → two rows with the same `transaction_id` and `split_index` 0 and
      1. Imported into an empty install → one transaction of −3000 with two splits.
   3. A transfer of 100,00 € received as 335,000 DT → one row of type `transfer` with `100.00`, `EUR`, `335.000`,
-     `TND`. Imported into an empty install → two legs and one `Conversion`.
+     `TND`, and the day it arrived. Imported into an empty install → two legs and one `Conversion`.
   4. Everything exported, then imported into an empty install → every account has the same balance.
   5. Everything exported, then imported into the same install → 0 created.
   6. A note holding a comma, a double quote and a line break comes back unchanged from CSV.
-  7. A payee named `=SUM(A1)` → written as `'=SUM(A1)` in CSV, read back as `=SUM(A1)`.
+  7. A payee named `=SUM(A1)` → written as `'=SUM(A1)` in CSV, read back as `=SUM(A1)`. A note `a;=1` →
+     `"a;'=1"`, read back as `a;=1`.
   8. A filter on March and one account → only rows of that account dated in March, and no `opening` row.
 - **Source:** DCN-023; research 05 §3
 
