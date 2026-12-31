@@ -1485,7 +1485,7 @@
   "@contactsIntro": {
     "description": "Above the list."
   },
-  "contactsSends": "Ce qui est envoyé : les codes de vos devises et celui de l’euro, la source du taux et les jours demandés.",
+  "contactsSends": "Ce qui est envoyé : les codes de vos devises, de celle que vous essayez pour un achat et de l’euro, la source du taux et les jours demandés.",
   "@contactsSends": {
     "description": "Under an address."
   },

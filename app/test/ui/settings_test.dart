@@ -1,4 +1,6 @@
+import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/worth.dart';
+import 'package:expense_manager/ui/calendar.dart';
 import 'package:expense_manager/ui/form.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -94,6 +96,60 @@ void main() {
     await tapAndSettle(tester, find.text('Chaque mois'));
     await tapAndSettle(tester, find.text('Chaque semaine'));
     expect(says('à partir du lundi'), findsOneWidget);
+  });
+
+  testWidgets('a budget that runs or is to run finds its day again', (
+    tester,
+  ) async {
+    await showApp(
+      tester,
+      phone: tall,
+      ledger: (store) async {
+        await fillWeeks(store);
+        const months = BudgetCycle.monthly(startDay: 25);
+        final plan = await store.budgets.planCycle(months, today: testDay);
+        await store.budgets.changeCycle(plan, months, testChange());
+        await store.identity.startWeeksOn(DateTime.sunday, testChange());
+      },
+    );
+    await tapAndSettle(tester, find.byIcon(Icons.event_note_outlined));
+    await tapAndSettle(tester, find.byIcon(Icons.speed));
+    await tapAndSettle(tester, find.text('Périodes'));
+    expect(says('à partir du 25'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Chaque semaine'));
+    expect(says('à partir du lundi'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Chaque mois'));
+    expect(says('à partir du 25'), findsOneWidget);
+  });
+
+  testWidgets('a date is typed as large as the phone writes', (tester) async {
+    await showApp(tester, ledger: fillLedger, textScale: 2);
+    await tapAndSettle(tester, find.byIcon(Icons.add));
+    await tapAndSettle(tester, find.byIcon(Icons.event_outlined));
+    double sizeIn(Finder part) =>
+        MediaQuery.textScalerOf(tester.element(part)).scale(10);
+    final dialog = find.byType(DatePickerDialog);
+    expect(sizeIn(find.byType(CalendarDatePicker)), 13);
+    await tapAndSettle(tester, find.byIcon(Icons.edit_outlined));
+    final field = find.descendant(of: dialog, matching: find.byType(TextField));
+    expect(sizeIn(field), 20);
+    await tester.enterText(field, '19/12/2026');
+    await tapAndSettle(tester, find.text('OK'));
+    expect(dialog, findsNothing);
+    expect(says('19 déc.'), findsOneWidget);
+  });
+
+  testWidgets('a clock that went back still opens a calendar', (tester) async {
+    await showApp(tester, ledger: fillLedger);
+    final picked = pickDay(
+      tester.element(find.byType(Scaffold).first),
+      start: testDay,
+      first: Day(2027, 1, 5),
+      last: testDay,
+    );
+    await tester.pumpAndSettle();
+    await tapAndSettle(tester, find.text('OK'));
+    expect(await picked, testDay);
   });
 
   for (final language in [TestLanguage.french, TestLanguage.english]) {

@@ -16,7 +16,10 @@ Future<Day?> pickDay(
   Day? first,
 }) async {
   DateTime date(Day day) => DateTime(day.year, day.month, day.day);
-  final from = first ?? Day(1990, 1, 1);
+  final wanted = first ?? Day(1990, 1, 1);
+  // The clock may have been ahead when the first day was written.
+  final from = wanted > last ? last : wanted;
+  final mode = ValueNotifier(DatePickerEntryMode.calendar);
   final picked = await showDatePicker(
     context: context,
     initialDate: date(
@@ -29,15 +32,19 @@ Future<Day?> pickDay(
     firstDate: date(from),
     lastDate: date(last),
     helpText: context.texts.calendarTitle,
-    builder: (_, calendar) => _OwnWeeks(calendar!),
+    onDatePickerModeChange: (now) => mode.value = now,
+    builder: (_, calendar) => _OwnWeeks(calendar!, mode: mode),
   );
   return picked == null ? null : dayOf(picked);
 }
 
 class _OwnWeeks extends ConsumerWidget {
-  const new(this.calendar);
+  const new(this.calendar, {required this.mode});
 
   final Widget calendar;
+
+  /// The pencil on the calendar changes it: a date can be typed too.
+  final ValueListenable<DatePickerEntryMode> mode;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Localizations.override(
@@ -52,10 +59,23 @@ class _OwnWeeks extends ConsumerWidget {
             ?.copyWith(height: 1.3),
         dayStyle: Theme.of(context).textTheme.bodyLarge?.copyWith(height: 1.3),
       ),
-      // A row of the calendar has room for no more: beyond that, only the
-      // first figure of a day would be seen.
-      child: MediaQuery.withClampedTextScaling(
-        maxScaleFactor: 1.3,
+      child: ValueListenableBuilder(
+        valueListenable: mode,
+        // A row of the calendar has room for no more: beyond that, only the
+        // first figure of a day would be seen. What is typed has its room.
+        builder: (_, now, calendar) => MediaQuery.withClampedTextScaling(
+          maxScaleFactor: now == .calendar ? 1.3 : double.infinity,
+          // The style of the title beside a date that is typed, on a phone held
+          // sideways: there is room for one line.
+          child: Theme(
+            data: Theme.of(context).copyWith(
+              textTheme: Theme.of(context).textTheme.copyWith(
+                headlineSmall: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
+            child: calendar!,
+          ),
+        ),
         child: calendar,
       ),
     ),

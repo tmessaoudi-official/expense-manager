@@ -116,12 +116,14 @@ class _CycleFormState extends ConsumerState<CycleForm> with SavingForm {
     });
   }
 
-  /// Going back to the kind that is saved finds its day again.
-  int _firstDayOf(_Kind kind) => kind == .of(_before)
-      ? _before.startDay
-      : kind == .week
-      ? ref.read(firstWeekdayProvider)
-      : 1;
+  /// Going back to the kind that is planned, or to the one that runs, finds its
+  /// day again.
+  int _firstDayOf(_Kind kind) =>
+      [
+        _before,
+        _running,
+      ].where((cycle) => kind == .of(cycle)).firstOrNull?.startDay ??
+      (kind == .week ? ref.read(firstWeekdayProvider) : 1);
 
   void _keepRunning() => _choose(
     .of(_running),
