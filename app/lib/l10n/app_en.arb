@@ -1562,5 +1562,9 @@
   "horizonClearKnown": "Enough for what is counted",
   "zakatRateOf": "Type a rate: {currency}",
   "forgetSince": "The app has been learning since {day}",
-  "reviewAnswerOf": "{name}: {answer}"
+  "reviewAnswerOf": "{name}: {answer}",
+  "homeSoonLate": "{count, plural, =0{Nothing due these days.} one{Nothing else these days. One payment is still open.} other{Nothing else these days. {count} payments are still open.}}",
+  "horizonDearWeekKnown": "Enough for what is counted if you spend as usual, not if you spend more",
+  "budgetKeptKnown": "Limits kept for what is counted",
+  "savingsNotYetLower": "Not confirmed: no payment came at this price yet."
 }

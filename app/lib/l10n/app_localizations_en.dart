@@ -6192,4 +6192,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String reviewAnswerOf(String name, String answer) {
     return '$name: $answer';
   }
+
+  @override
+  String homeSoonLate(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Nothing else these days. $count payments are still open.',
+      one: 'Nothing else these days. One payment is still open.',
+      zero: 'Nothing due these days.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get horizonDearWeekKnown =>
+      'Enough for what is counted if you spend as usual, not if you spend more';
+
+  @override
+  String get budgetKeptKnown => 'Limits kept for what is counted';
+
+  @override
+  String get savingsNotYetLower =>
+      'Not confirmed: no payment came at this price yet.';
 }

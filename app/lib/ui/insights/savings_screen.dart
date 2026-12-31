@@ -120,6 +120,7 @@ class _Row extends ConsumerWidget {
           .verified when of.kind == .refund => texts.savingsRefunded(amount),
           .verified when proof.isAbout => texts.savingsDoneAbout(amount),
           .verified => texts.savingsDone(amount),
+          .notConfirmed when of.kind == .price => texts.savingsNotYetLower,
           .notConfirmed => texts.savingsNotConfirmed,
           .reversed => texts.savingsReversed(day(proof.reversedOn!), amount),
         },

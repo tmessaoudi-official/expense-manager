@@ -1604,6 +1604,30 @@ Future<void> fillYearly(Store store) async {
   );
 }
 
+/// One bill, whose day was the day before yesterday.
+Future<void> fillLate(Store store) async {
+  await fillOwner(store);
+  final eur = Currency.of('EUR');
+  final current = await store.accounts.save(
+    Account(
+      name: 'Compte courant',
+      type: AccountType.current,
+      country: 'FR',
+      opening: Money(100000, eur),
+      openingDay: Day(2026, 1, 1),
+    ),
+    testChange(),
+  );
+  await comesBack(
+    store,
+    accountId: current,
+    payee: 'Énergie du Port',
+    kind: SeriesKind.bill,
+    price: Money(8500, eur),
+    first: testDay.addDays(-2),
+  );
+}
+
 /// Subscriptions that the user ended: one that stopped, one that came back
 /// after a month, one that never stopped, and one that nobody can tell yet.
 Future<void> fillSavings(Store store) async {

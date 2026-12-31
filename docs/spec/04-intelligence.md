@@ -279,7 +279,8 @@ Each guardrail has a test that runs in the build. The tests live in the work pac
   accounts, is left out, and so is an amount that is to be checked: it has its own card. An amount charged in another currency stands beside the others, never added.
 - **Text:** "{count} payments this week, {total} in all. Next: {next_name} on {next_date}." One line per pocket.
 - **Min data:** One upcoming occurrence.
-- **Cold start:** "Nothing due this week."
+- **Cold start:** "Nothing due this week.", or, when a payment of before today is still open, that nothing else is due
+  and how many are open.
 - **Drill-down:** The occurrences of the week.
 - **Guardrails:** GRD-001, GRD-005
 

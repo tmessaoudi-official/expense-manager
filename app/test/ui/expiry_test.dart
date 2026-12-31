@@ -3,6 +3,7 @@ import 'package:expense_manager/ui/accounts/passed.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Split;
 import 'package:store/store.dart';
+import 'package:store/testing.dart';
 
 import '../ledger_fixture.dart';
 import '../phone.dart';
@@ -117,6 +118,42 @@ void main() {
       await letLedgerWork(tester);
       expect(find.text('Compte archivé · Dates ajoutées'), findsOneWidget);
       expect((await saved(tester, store, 'Compte courant')).isArchived, isTrue);
+      await tapAndSettle(tester, find.text('Annuler'));
+      await letLedgerWork(tester);
+      final now = await limited(tester, store, 'Compte courant');
+      expect(now.account.isArchived, isFalse);
+      expect(now.days.arrived.where((one) => one.until != null), isEmpty);
+    });
+
+    testWidgets('dated, and not put away on a full phone, it can be put away '
+        'again', (tester) async {
+      final store = await showApp(tester, ledger: fillLedger, phone: _tall);
+      await openForm(tester, 'Compte courant');
+      await tapAndSettle(tester, limits());
+      await pickRule(tester, 'Fin février, l’année suivante');
+      await tapAndSettle(tester, find.text('Choisir'));
+      await tester.runAsync(
+        () => breakLedger(
+          store,
+          'CREATE TRIGGER full BEFORE UPDATE OF archived_at ON account '
+          'WHEN NEW.archived_at IS NOT NULL '
+          "BEGIN SELECT RAISE(ABORT, 'full'); END",
+        ),
+      );
+      await findAndTap(tester, find.text('Archiver'));
+      await tapAndSettle(tester, find.text('Dater').last);
+      await letLedgerWork(tester);
+      await tester.pumpAndSettle();
+      expect(
+        (await saved(tester, store, 'Compte courant')).isArchived,
+        isFalse,
+      );
+      await tester.runAsync(() => breakLedger(store, 'DROP TRIGGER full'));
+      await findAndTap(tester, find.text('Archiver'));
+      await letLedgerWork(tester);
+      await tester.pumpAndSettle();
+      expect((await saved(tester, store, 'Compte courant')).isArchived, isTrue);
+      expect(find.text('Compte archivé · Dates ajoutées'), findsOneWidget);
       await tapAndSettle(tester, find.text('Annuler'));
       await letLedgerWork(tester);
       final now = await limited(tester, store, 'Compte courant');

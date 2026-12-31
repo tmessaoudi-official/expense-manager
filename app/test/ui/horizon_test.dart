@@ -178,6 +178,36 @@ void main() {
     expect(find.text('Ce qui est compté est couvert'), findsOneWidget);
   });
 
+  testWidgets('what has no rate is no part of what may suffice', (
+    tester,
+  ) async {
+    await showApp(
+      tester,
+      phone: tall,
+      ledger: (store) async {
+        // 7,00 are left after the usual weeks, and nothing after dear ones.
+        await fillAhead(store, bank: 167500);
+        final eur = Currency.of('EUR');
+        await store.foresight.keepAside(Money.zero(eur), testChange());
+        await remindedBill(
+          store,
+          (await store.accounts.watch().first).single.id!,
+          testDay.addDays(5),
+          price: Money(90000, Currency.of('USD')),
+        );
+      },
+    );
+    await tapAndSettle(tester, glance);
+    const usual =
+        'Assez pour ce qui est compté si vos dépenses restent habituelles, '
+        'pas si elles sont élevées';
+    final lines = linesOf(tester, page);
+    expect(
+      lines,
+      containsAllInOrder([usual, 'Sans 1 paiement dont le taux manque']),
+    );
+  });
+
   testWidgets('a day that is touched is shown alone, until all are asked for', (
     tester,
   ) async {

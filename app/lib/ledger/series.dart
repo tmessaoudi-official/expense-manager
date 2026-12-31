@@ -125,6 +125,22 @@ List<Coming> dueSoon(
         coming,
 ];
 
+/// How many payments from one of the accounts [from] have not come, and were to
+/// before today. What is asked for has its own list here too.
+int lateFrom(
+  List<Followed> all, {
+  required Day today,
+  required Set<String> from,
+}) => [
+  for (final of in all)
+    if (of.isContract)
+      for (final date in of.waiting)
+        if (date.day < today &&
+            from.contains(date.terms.accountId) &&
+            !of.toCheck.any((one) => one.date.day == date.day))
+          date,
+].length;
+
 /// What [rows] come to, one total for each currency.
 List<Money> totalsOf(List<Coming> rows) =>
     _byCurrency(rows.map((row) => row.date.price));

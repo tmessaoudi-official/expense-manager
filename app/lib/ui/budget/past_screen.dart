@@ -63,7 +63,15 @@ class PastBudgetsScreen extends ConsumerWidget {
                           context.periodName(budget.period, today: today),
                         ),
                         if (budget.over.every((one) => one.over.isZero))
-                          Text(texts.budgetAllKept)
+                          Text(
+                            budget.lines.every(
+                                  (one) =>
+                                      one.key.span == LimitSpan.year ||
+                                      one.state.withoutRate.isEmpty,
+                                )
+                                ? texts.budgetAllKept
+                                : texts.budgetKeptKnown,
+                          )
                         else
                           TotalOver(budget.over),
                       ],

@@ -19,12 +19,32 @@ List<Coming> soonFrom(
 }) => dueSoon(
   all,
   today: ref.watch(todayProvider),
-  from: {
-    for (final held
-        in ref.watch(accountsProvider).value ?? const <AccountBalance>[])
-      if (held.balance.currency.code == currency) held.account.id!,
-  },
+  from: _pocketOf(ref, currency),
 );
+
+Set<String> _pocketOf(WidgetRef ref, String currency) => {
+  for (final held
+      in ref.watch(accountsProvider).value ?? const <AccountBalance>[])
+    if (held.balance.currency.code == currency) held.account.id!,
+};
+
+/// What is said when nothing is due in the days to come: what waits since
+/// before today is still to be paid, and counted as such.
+String _noneSoon(
+  BuildContext context,
+  WidgetRef ref,
+  List<Followed> all, {
+  required String currency,
+}) {
+  final late = lateFrom(
+    all,
+    today: ref.watch(todayProvider),
+    from: _pocketOf(ref, currency),
+  );
+  return late == 0
+      ? context.texts.homeSoonNone
+      : context.texts.homeSoonLate(late);
+}
 
 /// In the card of a pocket: how much is to be paid soon, and what comes first
 /// (`INS-010`). Nothing for a pocket that pays no bill.
@@ -65,7 +85,7 @@ class DueSoonTile extends ConsumerWidget {
       leading: const Icon(Icons.event_outlined),
       title: texts.homeSoon(soonDays),
       subtitle: rows.isEmpty
-          ? texts.homeSoonNone
+          ? _noneSoon(context, ref, all, currency: currency)
           : [
               if (totals.length > 1) context.allOf(totals),
               texts.homeSoonNext(
@@ -110,7 +130,9 @@ class DueSoonScreen extends ConsumerWidget {
             : all == null
             ? const SizedBox.shrink()
             : rows.isEmpty
-            ? Message(sentence: texts.homeSoonNone)
+            ? Message(
+                sentence: _noneSoon(context, ref, all, currency: currency),
+              )
             : ListView(
                 padding: const EdgeInsets.only(bottom: 24),
                 children: [

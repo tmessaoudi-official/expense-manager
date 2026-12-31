@@ -23,7 +23,9 @@ Said proposedWords(BuildContext context, WidgetRef ref, Proposal of) {
       title: name(series),
       sentence: [
         texts.suggestTrial(day(endsOn), context.money(price)),
-        '${context.scheduleName(series.agreed.recurrence)}. ${overYear()}',
+        // A short month ends with a full stop of its own.
+        context.scheduleName(series.agreed.recurrence),
+        overYear(),
       ].join('\n'),
     ),
     CancelByProposal(of: final series, :final before) => (
@@ -41,7 +43,8 @@ Said proposedWords(BuildContext context, WidgetRef ref, Proposal of) {
           context.monthInside(last),
           context.money(series.terms.price),
         ),
-        '${context.scheduleName(series.terms.recurrence)}. ${overYear()}',
+        context.scheduleName(series.terms.recurrence),
+        overYear(),
       ].join('\n'),
     ),
     PriceProposal(of: final series, :final price) => (

@@ -438,6 +438,24 @@ void main() {
       }
     });
 
+    testWidgets('a bill that waits is not nothing to pay', (tester) async {
+      await open(tester, isTab: false, ledger: fillLate);
+      final tile = find.widgetWithText(LedgerTile, 'À payer dans les 7 jours');
+      expect(
+        find.descendant(
+          of: tile,
+          matching: says('Rien d’autre ces jours-ci. Un paiement attend.'),
+        ),
+        findsOneWidget,
+      );
+      expect(says('Rien à payer ces jours-ci'), findsNothing);
+      // Nothing opens, and no arrow says so.
+      expect(
+        find.descendant(of: tile, matching: find.byIcon(Icons.chevron_right)),
+        findsNothing,
+      );
+    });
+
     testWidgets('each pocket says what it pays soon', (tester) async {
       await open(tester, ledger: fillSeries, isTab: false);
       List<(String?, Money?)> told() => [
@@ -456,9 +474,11 @@ void main() {
       // Once it is settled, the page has nothing more to show.
       await tapAndSettle(tester, find.text('Énergie du Port'));
       await tapAndSettle(tester, find.text('Sauter cette fois'));
-      expect(says('Rien à payer ces jours-ci'), findsOneWidget);
+      // One of before today still waits.
+      const others = 'Rien d’autre ces jours-ci. Un paiement attend.';
+      expect(says(others), findsOneWidget);
       await tapAndSettle(tester, find.byType(BackButton));
-      expect(told().first, ('Rien à payer ces jours-ci.', null));
+      expect(told().first, (others, null));
     });
 
     testWidgets('unless the user does not want it', (tester) async {

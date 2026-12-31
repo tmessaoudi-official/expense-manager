@@ -462,6 +462,8 @@
 - [2026-12-31 07:57] ASSUMED (review): When a payment has no rate, only what is counted is said to be covered, with the number of payments beside it (round 4, screens 2; basis: ENG-009 rule 3, the screen says so). Alternatives: hide the sentence.
 - [2026-12-31 07:57] ASSUMED (review): The zakat page says how many amounts to check its total leaves out, and only those of the days of a year for that year (round 4, money 2; basis: ENG-035 rule 4). Alternatives: count the estimates in the total.
 - [2026-12-31 07:57] ASSUMED (review): Archiving an account and dating what is there are one action with one undo, offered once the form is closed (round 4, app). Alternatives: two messages, of which the second hides the undo of the first.
+- [2026-12-31 08:30] ASSUMED (review): When nothing is due in the next seven days but a payment of before today is still open, the first page says so and how many, in place of nothing to pay; the figure of the seven days still leaves them out — because the amount to spend above already takes them off, and INS-010 counts from today. Alternatives: add them to the figure; leave the sentence.
+- [2026-12-31 08:30] ASSUMED (review): A balance typed from a statement is taken above zero while the first balance of the account was never given (below zero for a loan), and its sign no longer moves when lines are ticked — because a missing first balance made the purchases alone look like a debt. Alternatives: ask the sign each time.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -783,7 +785,8 @@ and an APK must be signed with the key they have.** A version of the tables that
 in the Status rows. Left, in this order:
 
 1. The panel of milestones B, C and D (three reviewers on a frozen commit, until nothing of weight is found; five rounds at most), then the last APK of it.
-   Four rounds are done: 11 findings in the third and 13 in the fourth, none of which lost, doubled or hid money; all repaired.
+   The five rounds are done: 11 findings in the third, 13 in the fourth and 9 in the fifth, none of which lost, doubled or hid money; all
+   repaired. Nobody but their own tests, each seen red first, has read the repairs of the fifth: the cap is five.
 2. The questions of "Needs input" below, when the user is there; the `ASSUMED (review)` entries of 30 and 31 December are theirs to ratify.
 3. The import screens (`WPK-014` slice 4) with the first real file of a bank; then the history of Money Manager; receipts once there are some. A bank's
    line then takes the place of an amount that was estimated, and must not be counted beside it. Seen on the way: in the histories made at random, seed 123, a line in
