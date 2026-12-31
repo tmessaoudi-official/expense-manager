@@ -9,6 +9,7 @@ import 'package:expense_manager/ledger/health.dart';
 import 'package:expense_manager/ledger/hidden_amounts.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/months.dart';
+import 'package:expense_manager/ledger/zakat.dart';
 import 'package:expense_manager/rates/rates.dart';
 import 'package:expense_manager/start/language.dart';
 import 'package:expense_manager/start/start.dart';
@@ -29,6 +30,8 @@ import 'package:expense_manager/ui/rates/contacts_screen.dart';
 import 'package:expense_manager/ui/rates/conversions_screen.dart';
 import 'package:expense_manager/ui/rates/rates_screen.dart';
 import 'package:expense_manager/ui/reminders/reminders_screen.dart';
+import 'package:expense_manager/ui/zakat/zakat_screen.dart';
+import 'package:expense_manager/ui/zakat/zakat_words.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:store/store.dart';
@@ -140,6 +143,11 @@ class SettingsScreen extends ConsumerWidget {
               const RemindersScreen(),
             ),
             (Icons.dark_mode_outlined, texts.hijriTitle, const HijriScreen()),
+            (
+              Icons.volunteer_activism_outlined,
+              texts.zakatTitle,
+              const ZakatScreen(),
+            ),
             (Icons.public, texts.contactsTitle, const ContactsScreen()),
             (
               Icons.fact_check_outlined,
@@ -152,6 +160,14 @@ class SettingsScreen extends ConsumerWidget {
             LedgerTile(
               leading: Icon(icon),
               title: name,
+              // The day only: its sums are on its page and nowhere else.
+              subtitle: switch (page) {
+                ZakatScreen() => switch (ref.watch(zakatEndProvider)) {
+                  final day? => texts.zakatComplete(context.wholeDay(day)),
+                  null => null,
+                },
+                _ => null,
+              },
               onTap: () => openPage(context, page),
             ),
           if (ref.watch(keptProvider).value case (:final kept, :final all)

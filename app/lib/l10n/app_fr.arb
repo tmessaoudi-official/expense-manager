@@ -8496,5 +8496,479 @@
         "example": "1,50 €"
       }
     }
+  },
+  "reminderLunar": "Une année lunaire est complète",
+  "@reminderLunar": {
+    "description": "The title of a reminder on the locked screen. It says nothing of what the year is for."
+  },
+  "reminderLunarBody": "Elle s’achève le {day}. Le détail est dans l’application.",
+  "@reminderLunarBody": {
+    "description": "Under reminderLunar. It says nothing of what the year is for.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "dimanche 14 mars"
+      }
+    }
+  },
+  "reminderKindLunar": "Fin de l’année lunaire",
+  "@reminderKindLunar": {
+    "description": "A kind of reminder, in the settings: the day the year of zakat is complete."
+  },
+  "reminderKindLunarNote": "Pour la zakat, une fois choisis les comptes et le seuil. Le rappel ne dit ni son nom ni aucun montant.",
+  "@reminderKindLunarNote": {
+    "description": "Under reminderKindLunar."
+  },
+  "zakatTitle": "Zakat",
+  "@zakatTitle": {
+    "description": "The page about zakat on money."
+  },
+  "zakatNote": "L’application calcule à partir de ce que vous choisissez et saisissez. Elle ne donne aucun avis religieux\u00a0: les écoles ne comptent pas toutes la même chose.",
+  "@zakatNote": {
+    "description": "Always on the page about zakat."
+  },
+  "zakatStep": "Étape {number} sur 2",
+  "@zakatStep": {
+    "description": "Above what is to be done first on the page about zakat.",
+    "placeholders": {
+      "number": {
+        "type": "int",
+        "example": "1"
+      }
+    }
+  },
+  "zakatStepAccounts": "Choisissez les comptes qui comptent pour la zakat.",
+  "@zakatStepAccounts": {
+    "description": "The first step."
+  },
+  "zakatStepThreshold": "Saisissez le seuil (nisab) donné par l’autorité que vous suivez. L’application n’en propose aucun.",
+  "@zakatStepThreshold": {
+    "description": "The second step."
+  },
+  "zakatChooseAccounts": "Choisir les comptes",
+  "@zakatChooseAccounts": {
+    "description": "A button of the first step, and the title of the list it opens."
+  },
+  "zakatTypeThreshold": "Saisir le seuil",
+  "@zakatTypeThreshold": {
+    "description": "A button of the second step."
+  },
+  "zakatStarted": "Année commencée le {day}",
+  "@zakatStarted": {
+    "description": "The first day of the lunar year that goes on, with its Hijri date.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "25 mars 2026 (6 chawwal 1447)"
+      }
+    }
+  },
+  "zakatEnds": "Elle est complète le {day}, {left}.",
+  "@zakatEnds": {
+    "description": "The last day of the lunar year, and how far it is (zakatLeft).",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "14 mars 2027 (6 chawwal 1448)"
+      },
+      "left": {
+        "type": "String",
+        "example": "dans 73 jours"
+      }
+    }
+  },
+  "zakatLeft": "{days, plural, one{dans {days} jour} other{dans {days} jours}}",
+  "@zakatLeft": {
+    "description": "How far the end of the year is, inside zakatEnds.",
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "zakatBelow": "Sous le seuil",
+  "@zakatBelow": {
+    "description": "The total of today is below the nisab, and no year goes on."
+  },
+  "zakatBelowBy": "Il manque {amount} pour l’atteindre. Une année commence ce jour-là.",
+  "@zakatBelowBy": {
+    "description": "Under zakatBelow.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "800,000 DT"
+      }
+    }
+  },
+  "zakatFell": "Le {day}, le total était sous le seuil, et l’année qui courait s’est arrêtée.",
+  "@zakatFell": {
+    "description": "Under zakatBelow: what the last fall did.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "14 mars 2027"
+      }
+    }
+  },
+  "zakatBelowGoesOn": "Aujourd’hui, il manque {amount} pour atteindre le seuil. Vous avez choisi que l’année continue\u00a0: seuls le premier jour et le dernier comptent.",
+  "@zakatBelowGoesOn": {
+    "description": "While a year goes on and the total is below.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "800,000 DT"
+      }
+    }
+  },
+  "zakatUnknown": "Total inconnu",
+  "@zakatUnknown": {
+    "description": "A rate is missing, and no year goes on."
+  },
+  "zakatNoRate": "Aucun taux connu pour {currencies}\u00a0: ce total n’est pas calculé.",
+  "@zakatNoRate": {
+    "description": "A rate is missing today.",
+    "placeholders": {
+      "currencies": {
+        "type": "String",
+        "example": "euro"
+      }
+    }
+  },
+  "zakatComplete": "Année complète le {day}",
+  "@zakatComplete": {
+    "description": "A lunar year that is over and of which no trace was kept.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "14 mars 2026 (25 ramadan 1447)"
+      }
+    }
+  },
+  "zakatCompleteFrom": "Elle avait commencé le {day}.",
+  "@zakatCompleteFrom": {
+    "description": "Under zakatComplete.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "25 mars 2025 (25 ramadan 1446)"
+      }
+    }
+  },
+  "zakatDue": "2,5\u00a0% de {total}",
+  "@zakatDue": {
+    "description": "Where the amount due comes from.",
+    "placeholders": {
+      "total": {
+        "type": "String",
+        "example": "32 000,000 DT"
+      }
+    }
+  },
+  "zakatDueNoRate": "Montant inconnu\u00a0: aucun taux ce jour-là pour {currencies}.",
+  "@zakatDueNoRate": {
+    "description": "In place of the amount due.",
+    "placeholders": {
+      "currencies": {
+        "type": "String",
+        "example": "euro"
+      }
+    }
+  },
+  "zakatDueUnknown": "Montant inconnu\u00a0: le solde de ce jour-là n’est pas connu pour {accounts}.",
+  "@zakatDueUnknown": {
+    "description": "In place of the amount due.",
+    "placeholders": {
+      "accounts": {
+        "type": "String",
+        "example": "Livret"
+      }
+    }
+  },
+  "zakatDayNotOver": "La journée n’est pas finie\u00a0: ce montant peut encore changer. La trace se garde à partir de demain.",
+  "@zakatDayNotOver": {
+    "description": "On the last day of the year."
+  },
+  "zakatKeep": "Garder une trace",
+  "@zakatKeep": {
+    "description": "A button: the year, its total and what was due are kept, and never worked out again."
+  },
+  "zakatKept": "Trace gardée. Elle ne changera plus.",
+  "@zakatKept": {
+    "description": "After zakatKeep."
+  },
+  "zakatSettled": "Déjà réglée",
+  "@zakatSettled": {
+    "description": "A button: that year was settled outside the app."
+  },
+  "zakatSettledDone": "L’année repart du {day}, sans trace de la précédente.",
+  "@zakatSettledDone": {
+    "description": "After zakatSettled.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "14 mars 2027"
+      }
+    }
+  },
+  "zakatToday": "Aujourd’hui, estimé",
+  "@zakatToday": {
+    "description": "Above the total of today."
+  },
+  "zakatTotal": "Total de ce qui compte",
+  "@zakatTotal": {
+    "description": "The total of today."
+  },
+  "zakatIfToday": "Si c’était aujourd’hui\u00a0: 2,5\u00a0%",
+  "@zakatIfToday": {
+    "description": "What would be due if the year were complete today."
+  },
+  "zakatThresholdNow": "Seuil du jour",
+  "@zakatThresholdNow": {
+    "description": "The nisab that applies today."
+  },
+  "zakatEarlier": "Avant le {day}, tous les soldes ne sont pas connus.",
+  "@zakatEarlier": {
+    "description": "Since when the balances are known.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "14 mars 2027"
+      }
+    }
+  },
+  "zakatDaysUnknown": "{days, plural, one{{days} jour n’a pas de taux\u00a0: il ne commence ni n’arrête une année.} other{{days} jours n’ont pas de taux\u00a0: ils ne commencent ni n’arrêtent une année.}}",
+  "@zakatDaysUnknown": {
+    "description": "How many days could not be counted.",
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "zakatFirstThreshold": "Les jours avant le {day} sont comparés au premier seuil saisi.",
+  "@zakatFirstThreshold": {
+    "description": "No threshold was typed for those days.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "14 mars 2027"
+      }
+    }
+  },
+  "zakatNoOpening": "Solde de départ non donné, compté à partir de zéro\u00a0: {accounts}.",
+  "@zakatNoOpening": {
+    "description": "Accounts that count and whose first balance nobody typed.",
+    "placeholders": {
+      "accounts": {
+        "type": "String",
+        "example": "Portefeuille"
+      }
+    }
+  },
+  "zakatCounts": "Ce qui compte",
+  "@zakatCounts": {
+    "description": "Above the accounts and what is outside them."
+  },
+  "zakatAdd": "Ajouter hors des comptes",
+  "@zakatAdd": {
+    "description": "A button: gold, cash kept elsewhere, money lent, a debt that is due."
+  },
+  "zakatAddNote": "Or, espèces gardées ailleurs, argent prêté, dette à payer.",
+  "@zakatAddNote": {
+    "description": "Under zakatAdd."
+  },
+  "zakatSince": "Depuis le {day}",
+  "@zakatSince": {
+    "description": "The first day something counts.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "14 mars 2027"
+      }
+    }
+  },
+  "zakatUntil": "Du {from} au {until}",
+  "@zakatUntil": {
+    "description": "The first day and the last one something counts.",
+    "placeholders": {
+      "from": {
+        "type": "String",
+        "example": "1er mars 2026"
+      },
+      "until": {
+        "type": "String",
+        "example": "14 mars 2026"
+      }
+    }
+  },
+  "zakatOwed": "À déduire",
+  "@zakatOwed": {
+    "description": "A debt: it lowers the total."
+  },
+  "zakatOwned": "S’ajoute au total",
+  "@zakatOwned": {
+    "description": "Something owned: it adds to the total."
+  },
+  "zakatSettings": "Votre choix",
+  "@zakatSettings": {
+    "description": "Above the threshold, the rule and the start of the year."
+  },
+  "zakatCountry": "Pays du seuil",
+  "@zakatCountry": {
+    "description": "Which country's nisab applies."
+  },
+  "zakatThresholdFrom": "Seuil à partir du {day}",
+  "@zakatThresholdFrom": {
+    "description": "The first day a nisab applies.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "14 mars 2027"
+      }
+    }
+  },
+  "zakatAddThreshold": "Ajouter un seuil",
+  "@zakatAddThreshold": {
+    "description": "A button: the nisab of another year."
+  },
+  "zakatFirstDay": "Premier jour",
+  "@zakatFirstDay": {
+    "description": "The first day a threshold or an item counts, in its form."
+  },
+  "zakatSource": "Son origine",
+  "@zakatSource": {
+    "description": "In the form of a threshold: where the figure was read. A short label."
+  },
+  "zakatItem": "Hors des comptes",
+  "@zakatItem": {
+    "description": "The title of the form of something that is in no account."
+  },
+  "zakatNewFrom": "Ce montant compte à partir du",
+  "@zakatNewFrom": {
+    "description": "In the form of an item whose amount was changed."
+  },
+  "zakatNewFromNote": "Les jours d’avant gardent l’ancien montant.",
+  "@zakatNewFromNote": {
+    "description": "Under zakatNewFrom."
+  },
+  "zakatStop": "Ne compte plus",
+  "@zakatStop": {
+    "description": "A button: an item counted until yesterday."
+  },
+  "zakatStopped": "«\u00a0{name}\u00a0» comptait jusqu’à hier.",
+  "@zakatStopped": {
+    "description": "After zakatStop.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Or"
+      }
+    }
+  },
+  "zakatDeleted": "Supprimé, pour les jours passés aussi.",
+  "@zakatDeleted": {
+    "description": "After a threshold or an item was deleted."
+  },
+  "zakatRule": "Sous le seuil en cours d’année",
+  "@zakatRule": {
+    "description": "What a fall below the threshold does."
+  },
+  "zakatRuleAgain": "L’année s’arrête",
+  "@zakatRuleAgain": {
+    "description": "One of the two rules."
+  },
+  "zakatRuleAgainNote": "Une autre commence quand le total est de retour.",
+  "@zakatRuleAgainNote": {
+    "description": "Under zakatRuleAgain."
+  },
+  "zakatRuleEnds": "L’année continue",
+  "@zakatRuleEnds": {
+    "description": "The other rule."
+  },
+  "zakatRuleEndsNote": "Seuls le premier jour et le dernier comptent.",
+  "@zakatRuleEndsNote": {
+    "description": "Under zakatRuleEnds."
+  },
+  "zakatStart": "Début de l’année",
+  "@zakatStart": {
+    "description": "The day the lunar year starts."
+  },
+  "zakatStartFound": "Trouvé par le calcul",
+  "@zakatStartFound": {
+    "description": "The user typed no day."
+  },
+  "zakatStartTyped": "{day}, indiqué par vous",
+  "@zakatStartTyped": {
+    "description": "The user typed the day.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "14 mars 2027"
+      }
+    }
+  },
+  "zakatStartClear": "Laisser le calcul le trouver",
+  "@zakatStartClear": {
+    "description": "A button that takes away the day that was typed."
+  },
+  "zakatRecords": "Traces gardées",
+  "@zakatRecords": {
+    "description": "Above the years that were kept."
+  },
+  "zakatRecordOf": "Le {day}",
+  "@zakatRecordOf": {
+    "description": "The last day of a year that was kept.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "14 mars 2027"
+      }
+    }
+  },
+  "zakatPaid": "Payée le {day}",
+  "@zakatPaid": {
+    "description": "The day of the entry that paid it.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "14 mars 2027"
+      }
+    }
+  },
+  "zakatNotLinked": "Aucun paiement relié",
+  "@zakatNotLinked": {
+    "description": "No entry is said to have paid it."
+  },
+  "zakatLink": "Relier un paiement",
+  "@zakatLink": {
+    "description": "A button of a year that was kept."
+  },
+  "zakatUnlink": "Ne plus relier ce paiement",
+  "@zakatUnlink": {
+    "description": "A button of a year that was kept."
+  },
+  "zakatLinkPick": "Quelle opération l’a payée\u202f?",
+  "@zakatLinkPick": {
+    "description": "Above the entries to pick from."
+  },
+  "zakatLinkNone": "Aucune dépense depuis le {day}.",
+  "@zakatLinkNone": {
+    "description": "No entry can have paid it.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "14 mars 2027"
+      }
+    }
+  },
+  "zakatRecordDelete": "Supprimer cette trace",
+  "@zakatRecordDelete": {
+    "description": "A button. The year is worked out again then."
+  },
+  "zakatRecordDeleted": "Trace supprimée\u00a0: l’année est calculée à nouveau.",
+  "@zakatRecordDeleted": {
+    "description": "After zakatRecordDelete."
   }
 }

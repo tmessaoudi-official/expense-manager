@@ -8872,6 +8872,462 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Avec les frais, coût : {amount}'**
   String costWithFeesMore(String amount);
+
+  /// The title of a reminder on the locked screen. It says nothing of what the year is for.
+  ///
+  /// In fr, this message translates to:
+  /// **'Une année lunaire est complète'**
+  String get reminderLunar;
+
+  /// Under reminderLunar. It says nothing of what the year is for.
+  ///
+  /// In fr, this message translates to:
+  /// **'Elle s’achève le {day}. Le détail est dans l’application.'**
+  String reminderLunarBody(String day);
+
+  /// A kind of reminder, in the settings: the day the year of zakat is complete.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fin de l’année lunaire'**
+  String get reminderKindLunar;
+
+  /// Under reminderKindLunar.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pour la zakat, une fois choisis les comptes et le seuil. Le rappel ne dit ni son nom ni aucun montant.'**
+  String get reminderKindLunarNote;
+
+  /// The page about zakat on money.
+  ///
+  /// In fr, this message translates to:
+  /// **'Zakat'**
+  String get zakatTitle;
+
+  /// Always on the page about zakat.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’application calcule à partir de ce que vous choisissez et saisissez. Elle ne donne aucun avis religieux : les écoles ne comptent pas toutes la même chose.'**
+  String get zakatNote;
+
+  /// Above what is to be done first on the page about zakat.
+  ///
+  /// In fr, this message translates to:
+  /// **'Étape {number} sur 2'**
+  String zakatStep(int number);
+
+  /// The first step.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisissez les comptes qui comptent pour la zakat.'**
+  String get zakatStepAccounts;
+
+  /// The second step.
+  ///
+  /// In fr, this message translates to:
+  /// **'Saisissez le seuil (nisab) donné par l’autorité que vous suivez. L’application n’en propose aucun.'**
+  String get zakatStepThreshold;
+
+  /// A button of the first step, and the title of the list it opens.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir les comptes'**
+  String get zakatChooseAccounts;
+
+  /// A button of the second step.
+  ///
+  /// In fr, this message translates to:
+  /// **'Saisir le seuil'**
+  String get zakatTypeThreshold;
+
+  /// The first day of the lunar year that goes on, with its Hijri date.
+  ///
+  /// In fr, this message translates to:
+  /// **'Année commencée le {day}'**
+  String zakatStarted(String day);
+
+  /// The last day of the lunar year, and how far it is (zakatLeft).
+  ///
+  /// In fr, this message translates to:
+  /// **'Elle est complète le {day}, {left}.'**
+  String zakatEnds(String day, String left);
+
+  /// How far the end of the year is, inside zakatEnds.
+  ///
+  /// In fr, this message translates to:
+  /// **'{days, plural, one{dans {days} jour} other{dans {days} jours}}'**
+  String zakatLeft(int days);
+
+  /// The total of today is below the nisab, and no year goes on.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sous le seuil'**
+  String get zakatBelow;
+
+  /// Under zakatBelow.
+  ///
+  /// In fr, this message translates to:
+  /// **'Il manque {amount} pour l’atteindre. Une année commence ce jour-là.'**
+  String zakatBelowBy(String amount);
+
+  /// Under zakatBelow: what the last fall did.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le {day}, le total était sous le seuil, et l’année qui courait s’est arrêtée.'**
+  String zakatFell(String day);
+
+  /// While a year goes on and the total is below.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aujourd’hui, il manque {amount} pour atteindre le seuil. Vous avez choisi que l’année continue : seuls le premier jour et le dernier comptent.'**
+  String zakatBelowGoesOn(String amount);
+
+  /// A rate is missing, and no year goes on.
+  ///
+  /// In fr, this message translates to:
+  /// **'Total inconnu'**
+  String get zakatUnknown;
+
+  /// A rate is missing today.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun taux connu pour {currencies} : ce total n’est pas calculé.'**
+  String zakatNoRate(String currencies);
+
+  /// A lunar year that is over and of which no trace was kept.
+  ///
+  /// In fr, this message translates to:
+  /// **'Année complète le {day}'**
+  String zakatComplete(String day);
+
+  /// Under zakatComplete.
+  ///
+  /// In fr, this message translates to:
+  /// **'Elle avait commencé le {day}.'**
+  String zakatCompleteFrom(String day);
+
+  /// Where the amount due comes from.
+  ///
+  /// In fr, this message translates to:
+  /// **'2,5 % de {total}'**
+  String zakatDue(String total);
+
+  /// In place of the amount due.
+  ///
+  /// In fr, this message translates to:
+  /// **'Montant inconnu : aucun taux ce jour-là pour {currencies}.'**
+  String zakatDueNoRate(String currencies);
+
+  /// In place of the amount due.
+  ///
+  /// In fr, this message translates to:
+  /// **'Montant inconnu : le solde de ce jour-là n’est pas connu pour {accounts}.'**
+  String zakatDueUnknown(String accounts);
+
+  /// On the last day of the year.
+  ///
+  /// In fr, this message translates to:
+  /// **'La journée n’est pas finie : ce montant peut encore changer. La trace se garde à partir de demain.'**
+  String get zakatDayNotOver;
+
+  /// A button: the year, its total and what was due are kept, and never worked out again.
+  ///
+  /// In fr, this message translates to:
+  /// **'Garder une trace'**
+  String get zakatKeep;
+
+  /// After zakatKeep.
+  ///
+  /// In fr, this message translates to:
+  /// **'Trace gardée. Elle ne changera plus.'**
+  String get zakatKept;
+
+  /// A button: that year was settled outside the app.
+  ///
+  /// In fr, this message translates to:
+  /// **'Déjà réglée'**
+  String get zakatSettled;
+
+  /// After zakatSettled.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’année repart du {day}, sans trace de la précédente.'**
+  String zakatSettledDone(String day);
+
+  /// Above the total of today.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aujourd’hui, estimé'**
+  String get zakatToday;
+
+  /// The total of today.
+  ///
+  /// In fr, this message translates to:
+  /// **'Total de ce qui compte'**
+  String get zakatTotal;
+
+  /// What would be due if the year were complete today.
+  ///
+  /// In fr, this message translates to:
+  /// **'Si c’était aujourd’hui : 2,5 %'**
+  String get zakatIfToday;
+
+  /// The nisab that applies today.
+  ///
+  /// In fr, this message translates to:
+  /// **'Seuil du jour'**
+  String get zakatThresholdNow;
+
+  /// Since when the balances are known.
+  ///
+  /// In fr, this message translates to:
+  /// **'Avant le {day}, tous les soldes ne sont pas connus.'**
+  String zakatEarlier(String day);
+
+  /// How many days could not be counted.
+  ///
+  /// In fr, this message translates to:
+  /// **'{days, plural, one{{days} jour n’a pas de taux : il ne commence ni n’arrête une année.} other{{days} jours n’ont pas de taux : ils ne commencent ni n’arrêtent une année.}}'**
+  String zakatDaysUnknown(int days);
+
+  /// No threshold was typed for those days.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les jours avant le {day} sont comparés au premier seuil saisi.'**
+  String zakatFirstThreshold(String day);
+
+  /// Accounts that count and whose first balance nobody typed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Solde de départ non donné, compté à partir de zéro : {accounts}.'**
+  String zakatNoOpening(String accounts);
+
+  /// Above the accounts and what is outside them.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce qui compte'**
+  String get zakatCounts;
+
+  /// A button: gold, cash kept elsewhere, money lent, a debt that is due.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter hors des comptes'**
+  String get zakatAdd;
+
+  /// Under zakatAdd.
+  ///
+  /// In fr, this message translates to:
+  /// **'Or, espèces gardées ailleurs, argent prêté, dette à payer.'**
+  String get zakatAddNote;
+
+  /// The first day something counts.
+  ///
+  /// In fr, this message translates to:
+  /// **'Depuis le {day}'**
+  String zakatSince(String day);
+
+  /// The first day and the last one something counts.
+  ///
+  /// In fr, this message translates to:
+  /// **'Du {from} au {until}'**
+  String zakatUntil(String from, String until);
+
+  /// A debt: it lowers the total.
+  ///
+  /// In fr, this message translates to:
+  /// **'À déduire'**
+  String get zakatOwed;
+
+  /// Something owned: it adds to the total.
+  ///
+  /// In fr, this message translates to:
+  /// **'S’ajoute au total'**
+  String get zakatOwned;
+
+  /// Above the threshold, the rule and the start of the year.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre choix'**
+  String get zakatSettings;
+
+  /// Which country's nisab applies.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pays du seuil'**
+  String get zakatCountry;
+
+  /// The first day a nisab applies.
+  ///
+  /// In fr, this message translates to:
+  /// **'Seuil à partir du {day}'**
+  String zakatThresholdFrom(String day);
+
+  /// A button: the nisab of another year.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter un seuil'**
+  String get zakatAddThreshold;
+
+  /// The first day a threshold or an item counts, in its form.
+  ///
+  /// In fr, this message translates to:
+  /// **'Premier jour'**
+  String get zakatFirstDay;
+
+  /// In the form of a threshold: where the figure was read. A short label.
+  ///
+  /// In fr, this message translates to:
+  /// **'Son origine'**
+  String get zakatSource;
+
+  /// The title of the form of something that is in no account.
+  ///
+  /// In fr, this message translates to:
+  /// **'Hors des comptes'**
+  String get zakatItem;
+
+  /// In the form of an item whose amount was changed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce montant compte à partir du'**
+  String get zakatNewFrom;
+
+  /// Under zakatNewFrom.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les jours d’avant gardent l’ancien montant.'**
+  String get zakatNewFromNote;
+
+  /// A button: an item counted until yesterday.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ne compte plus'**
+  String get zakatStop;
+
+  /// After zakatStop.
+  ///
+  /// In fr, this message translates to:
+  /// **'« {name} » comptait jusqu’à hier.'**
+  String zakatStopped(String name);
+
+  /// After a threshold or an item was deleted.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimé, pour les jours passés aussi.'**
+  String get zakatDeleted;
+
+  /// What a fall below the threshold does.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sous le seuil en cours d’année'**
+  String get zakatRule;
+
+  /// One of the two rules.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’année s’arrête'**
+  String get zakatRuleAgain;
+
+  /// Under zakatRuleAgain.
+  ///
+  /// In fr, this message translates to:
+  /// **'Une autre commence quand le total est de retour.'**
+  String get zakatRuleAgainNote;
+
+  /// The other rule.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’année continue'**
+  String get zakatRuleEnds;
+
+  /// Under zakatRuleEnds.
+  ///
+  /// In fr, this message translates to:
+  /// **'Seuls le premier jour et le dernier comptent.'**
+  String get zakatRuleEndsNote;
+
+  /// The day the lunar year starts.
+  ///
+  /// In fr, this message translates to:
+  /// **'Début de l’année'**
+  String get zakatStart;
+
+  /// The user typed no day.
+  ///
+  /// In fr, this message translates to:
+  /// **'Trouvé par le calcul'**
+  String get zakatStartFound;
+
+  /// The user typed the day.
+  ///
+  /// In fr, this message translates to:
+  /// **'{day}, indiqué par vous'**
+  String zakatStartTyped(String day);
+
+  /// A button that takes away the day that was typed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Laisser le calcul le trouver'**
+  String get zakatStartClear;
+
+  /// Above the years that were kept.
+  ///
+  /// In fr, this message translates to:
+  /// **'Traces gardées'**
+  String get zakatRecords;
+
+  /// The last day of a year that was kept.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le {day}'**
+  String zakatRecordOf(String day);
+
+  /// The day of the entry that paid it.
+  ///
+  /// In fr, this message translates to:
+  /// **'Payée le {day}'**
+  String zakatPaid(String day);
+
+  /// No entry is said to have paid it.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun paiement relié'**
+  String get zakatNotLinked;
+
+  /// A button of a year that was kept.
+  ///
+  /// In fr, this message translates to:
+  /// **'Relier un paiement'**
+  String get zakatLink;
+
+  /// A button of a year that was kept.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ne plus relier ce paiement'**
+  String get zakatUnlink;
+
+  /// Above the entries to pick from.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quelle opération l’a payée ?'**
+  String get zakatLinkPick;
+
+  /// No entry can have paid it.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune dépense depuis le {day}.'**
+  String zakatLinkNone(String day);
+
+  /// A button. The year is worked out again then.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer cette trace'**
+  String get zakatRecordDelete;
+
+  /// After zakatRecordDelete.
+  ///
+  /// In fr, this message translates to:
+  /// **'Trace supprimée : l’année est calculée à nouveau.'**
+  String get zakatRecordDeleted;
 }
 
 class _AppLocalizationsDelegate

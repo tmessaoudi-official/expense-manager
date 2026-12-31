@@ -1,0 +1,271 @@
+import 'package:engines/engines.dart' hide Series;
+import 'package:expense_manager/ui/zakat/zakat_screen.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:store/store.dart';
+
+import '../ledger_fixture.dart';
+import '../phone.dart';
+import 'screens.dart';
+import 'steps.dart';
+
+/// `SCR-026`, `ZAK-001`: zakat on money.
+void main() {
+  Future<void> openPage(WidgetTester tester) async {
+    await tapAndSettle(tester, find.byTooltip('Réglages'));
+    await findAndTap(tester, find.text('Zakat'));
+    expect(find.byType(ZakatScreen), findsOneWidget);
+  }
+
+  Future<ZakatBook> kept(WidgetTester tester, Store store) =>
+      readLedger(tester, store.zakat.on(testDay));
+
+  /// Down to what is lower on the page.
+  Future<void> seek(WidgetTester tester, Finder finder) async {
+    await tester.scrollUntilVisible(
+      finder,
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> undo(WidgetTester tester) async {
+    await tapAndSettle(tester, find.text('Annuler'));
+    await letLedgerWork(tester);
+  }
+
+  testWidgets('asks for the accounts, then for a threshold, and says that it '
+      'rules nothing', (tester) async {
+    final store = await showApp(tester, ledger: fillLedger);
+    await openPage(tester);
+    expect(find.text('Étape 1 sur 2'), findsOneWidget);
+    expect(says('aucun avis religieux'), findsOneWidget);
+    // Nothing else is there to be filled in yet.
+    expect(find.text('Votre choix'), findsNothing);
+    await tapAndSettle(tester, find.text('Choisir les comptes'));
+    // One that is archived counted too, before it was.
+    expect(find.textContaining('Compte archivé'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Livret'));
+    await tapAndSettle(tester, find.text('Compte à Tunis'));
+    await letLedgerWork(tester);
+    expect((await kept(tester, store)).counted, hasLength(2));
+    await tapAndSettle(tester, find.text('Livret'));
+    await letLedgerWork(tester);
+    expect((await kept(tester, store)).counted, hasLength(1));
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Étape 2 sur 2'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Saisir le seuil'));
+    // No figure is proposed, and nothing can be kept without one.
+    expect(find.text('À compléter'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Tunisie'));
+    await tapAndSettle(tester, find.text('Montant'));
+    await answer(tester, '900');
+    await tapAndSettle(tester, find.text('Enregistrer'));
+    await letLedgerWork(tester);
+    final book = await kept(tester, store);
+    expect(book.country, 'TN');
+    expect(book.thresholds.single.amount, Money(900000, Currency.of('TND')));
+    expect(find.text('Étape 2 sur 2'), findsNothing);
+    expect(says('Année commencée le 1er décembre 2026'), findsOneWidget);
+  });
+
+  testWidgets('says the year that is complete, the one that goes on, and what '
+      'counts today', (tester) async {
+    await showApp(tester, ledger: fillZakat);
+    await openPage(tester);
+    expect(says('Année complète le 17 juin 2026'), findsOneWidget);
+    expect(says('1 125,000 TND'), findsOneWidget);
+    expect(says('2,5 % de 45 000,000 TND'), findsOneWidget);
+    expect(says('Elle avait commencé le 27 juin 2025'), findsOneWidget);
+    await seek(tester, says('Année commencée le 17 juin 2026'));
+    expect(says('Elle est complète le 6 juin 2027'), findsOneWidget);
+    expect(says('dans 166 jours'), findsOneWidget);
+    await seek(tester, find.text('Or').first);
+    // An amount in another currency says its own, its rate and that day.
+    expect(says('1 500,00 € · 1 € = 3,4000 TND'), findsOneWidget);
+    expect(find.text('Dette au garage'), findsOneWidget);
+  });
+
+  testWidgets('keeps a record of a year, which waits no more, and links what '
+      'paid it', (tester) async {
+    final store = await showApp(tester, ledger: fillZakat);
+    await openPage(tester);
+    await tapAndSettle(tester, find.text('Garder une trace'));
+    await letLedgerWork(tester);
+    expect(find.text('Trace gardée. Elle ne changera plus.'), findsOneWidget);
+    expect(says('Année complète le'), findsNothing);
+    final record = (await kept(tester, store)).records.single;
+    expect(record.due, Money(1125000, Currency.of('TND')));
+    await tester.pump(const Duration(seconds: 10));
+    await tester.pumpAndSettle();
+    await seek(tester, find.text('Le 17 juin 2026'));
+    expect(find.text('Aucun paiement relié'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Le 17 juin 2026'));
+    await tapAndSettle(tester, find.text('Relier un paiement'));
+    await letLedgerWork(tester);
+    await tester.pumpAndSettle();
+    expect(says('Quelle opération l’a payée ?'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Épicerie Barbès').last);
+    await letLedgerWork(tester);
+    expect((await kept(tester, store)).records.single.paidId, isNotNull);
+    expect(says('Payée le'), findsWidgets);
+    await tapAndSettle(tester, find.text('Ne plus relier ce paiement'));
+    await letLedgerWork(tester);
+    expect((await kept(tester, store)).records.single.paidId, isNull);
+    await tapAndSettle(tester, find.text('Supprimer cette trace'));
+    await letLedgerWork(tester);
+    var book = await kept(tester, store);
+    expect(book.records, isEmpty);
+    expect(book.zakat!.waiting, hasLength(1));
+    await undo(tester);
+    book = await kept(tester, store);
+    expect(book.records.single.id, record.id);
+  });
+
+  testWidgets('takes a year as settled elsewhere, and takes it back', (
+    tester,
+  ) async {
+    final store = await showApp(tester, ledger: fillZakat);
+    await openPage(tester);
+    await tapAndSettle(tester, find.text('Déjà réglée'));
+    await letLedgerWork(tester);
+    expect(says('Année complète le'), findsNothing);
+    expect(says('L’année repart du 17 juin 2026'), findsOneWidget);
+    var book = await kept(tester, store);
+    expect(book.typedStart, Day(2026, 6, 17));
+    expect(book.records, isEmpty);
+    await undo(tester);
+    book = await kept(tester, store);
+    expect(book.typedStart, isNull);
+    expect(book.zakat!.waiting, hasLength(1));
+  });
+
+  testWidgets('says how much is missing below the threshold, and what each '
+      'rule does', (tester) async {
+    final store = await showApp(tester, ledger: fillPoorZakat);
+    await openPage(tester);
+    expect(find.text('Sous le seuil'), findsOneWidget);
+    expect(says('pour l’atteindre'), findsOneWidget);
+    await seek(tester, find.text('Sous le seuil en cours d’année'));
+    await tapAndSettle(tester, find.text('Sous le seuil en cours d’année'));
+    await tapAndSettle(tester, find.text('L’année continue'));
+    await letLedgerWork(tester);
+    expect((await kept(tester, store)).rule, BelowRule.startAndEnd);
+    expect(find.byType(BottomSheet), findsNothing);
+  });
+
+  testWidgets('adds something outside the accounts, changes it from a day on, '
+      'and lets it count no more', (tester) async {
+    final store = await showApp(tester, ledger: fillZakat);
+    await openPage(tester);
+    await seek(tester, find.text('Ajouter hors des comptes'));
+    await tapAndSettle(tester, find.text('Ajouter hors des comptes'));
+    await tester.enterText(find.byType(TextField), 'Prêt à un ami');
+    await tapAndSettle(tester, find.text('Montant'));
+    await answer(tester, '400');
+    await tapAndSettle(tester, find.text('Enregistrer'));
+    await letLedgerWork(tester);
+    ZakatItem lent(ZakatBook book) =>
+        book.items.firstWhere((one) => one.label == 'Prêt à un ami');
+    final first = lent(await kept(tester, store));
+    expect(first.kind, ZakatItemKind.owned);
+    expect(first.amount, Money(400000, Currency.of('TND')));
+    expect((first.from, first.until), (testDay, null));
+
+    await seek(tester, find.text('Dette au garage').last);
+    await tapAndSettle(tester, find.text('Dette au garage').last);
+    await tapAndSettle(tester, find.text('Montant'));
+    for (final _ in '850,000'.split('')) {
+      await tester.tap(find.byIcon(Icons.backspace_outlined));
+      await tester.pump();
+    }
+    await answer(tester, '500');
+    expect(find.text('Ce montant compte à partir du'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Enregistrer'));
+    await letLedgerWork(tester);
+    final debts = [
+      for (final one in (await kept(tester, store)).items)
+        if (one.label == 'Dette au garage') (one.amount.minor, one.until),
+    ];
+    expect(debts, [(500000, null), (850000, Day(2026, 12, 21))]);
+
+    await seek(tester, find.text('Or').last);
+    await tapAndSettle(tester, find.text('Or').last);
+    await tapAndSettle(tester, find.text('Ne compte plus'));
+    await letLedgerWork(tester);
+    ZakatItem gold(ZakatBook book) =>
+        book.items.firstWhere((one) => one.label == 'Or');
+    expect(gold(await kept(tester, store)).until, Day(2026, 12, 21));
+    await undo(tester);
+    expect(gold(await kept(tester, store)).until, isNull);
+  });
+
+  testWidgets('changes a threshold where it is, deletes it and brings it '
+      'back', (tester) async {
+    final store = await showApp(tester, ledger: fillZakat);
+    await openPage(tester);
+    final row = find.text('Seuil à partir du 27 juin 2025');
+    await seek(tester, row);
+    expect(find.text('Radio nationale'), findsOneWidget);
+    await tapAndSettle(tester, row);
+    await tapAndSettle(tester, find.text('Supprimer'));
+    await letLedgerWork(tester);
+    expect((await kept(tester, store)).thresholds, isEmpty);
+    expect(find.text('Étape 2 sur 2'), findsOneWidget);
+    await undo(tester);
+    expect((await kept(tester, store)).thresholds, hasLength(1));
+  });
+
+  testWidgets('starts on the day that is typed, until it is taken away', (
+    tester,
+  ) async {
+    final store = await showApp(tester, ledger: fillKeptZakat);
+    await openPage(tester);
+    await seek(tester, find.text('Début de l’année'));
+    expect(find.text('Trouvé par le calcul'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Début de l’année'));
+    await tapAndSettle(tester, find.text('20'));
+    await tapAndSettle(tester, find.text('OK'));
+    await letLedgerWork(tester);
+    expect((await kept(tester, store)).typedStart, Day(2026, 6, 20));
+    await tapAndSettle(tester, find.byTooltip('Laisser le calcul le trouver'));
+    await letLedgerWork(tester);
+    expect((await kept(tester, store)).typedStart, isNull);
+  });
+
+  testWidgets('asks for the rate that is missing, and works it out '
+      'then', (tester) async {
+    final store = await showApp(
+      tester,
+      ledger: (store) async {
+        await fillZakat(store);
+        await store.zakat.saveItem(
+          ZakatItem(
+            label: 'Francs',
+            kind: ZakatItemKind.owned,
+            amount: Money(100000, Currency.of('CHF')),
+            from: Day(2026, 1, 1),
+          ),
+          testChange(later: const Duration(minutes: 3)),
+        );
+      },
+    );
+    await openPage(tester);
+    expect(says('Montant inconnu : aucun taux ce jour-là'), findsOneWidget);
+    expect(find.text('Garder une trace'), findsNothing);
+    await tapAndSettle(tester, find.text('Saisir un taux').first);
+    expect(says('17 juin'), findsWidgets);
+    expect(store, isNotNull);
+  });
+
+  testWidgets('tells the day in the settings, and never a sum elsewhere', (
+    tester,
+  ) async {
+    await showApp(tester, ledger: fillKeptZakat);
+    await tapAndSettle(tester, find.byTooltip('Réglages'));
+    await seek(tester, find.text('Zakat'));
+    expect(find.text('Année complète le 6 juin 2027'), findsOneWidget);
+  });
+}

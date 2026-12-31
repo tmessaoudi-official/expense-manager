@@ -12,6 +12,7 @@ import 'package:expense_manager/ui/foresight/shortfall_screen.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/series/date_actions.dart';
 import 'package:expense_manager/ui/series/series_screen.dart';
+import 'package:expense_manager/ui/zakat/zakat_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:store/store.dart';
@@ -76,6 +77,10 @@ class _ArrivalDeskState extends ConsumerState<ArrivalDesk> {
     }
     if (accountId != null) {
       unawaited(openPage(context, AccountScreen(accountId)));
+      return;
+    }
+    if (kind == .lunarYear) {
+      unawaited(openPage(context, const ZakatScreen()));
       return;
     }
     if (kind == .pace) {

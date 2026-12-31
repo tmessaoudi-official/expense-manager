@@ -9,6 +9,7 @@ import 'package:store/src/repositories/foresight_repository.dart';
 import 'package:store/src/repositories/running_limits.dart';
 import 'package:store/src/repositories/series_repository.dart';
 import 'package:store/src/repositories/setting_repository.dart';
+import 'package:store/src/repositories/zakat_repository.dart';
 
 /// The hours of the wall, where the phone is now.
 class WallClock {
@@ -71,6 +72,11 @@ final class AboutLastDay extends ReminderSubject {
   ].firstOrNull;
 }
 
+/// The lunar year of what is saved is complete (`ZAK-001`).
+final class AboutLunarYear extends ReminderSubject {
+  const new();
+}
+
 /// One that the phone is to show, with what it speaks of.
 final class HandedReminder {
   const new({
@@ -105,7 +111,7 @@ typedef MissedReminder = ({
 });
 
 /// What a reminder was about: a series, an account, or the currency of a
-/// pocket. None of them when it was a limit.
+/// pocket. None of them when it was a limit, or the lunar year.
 typedef RemindedOf = ({
   ReminderKind kind,
   String? seriesId,
@@ -126,8 +132,10 @@ typedef HandedOver = ({
 /// What the phone tells, by the rows it was given: see [OnPhone].
 typedef PhoneTells = ({Set<String> waiting, Set<String> shown});
 
+typedef _AllReminded = Map<String, (Reminded, ReminderSubject)>;
+
 /// The reminders of bills, trials, dates to cancel by, limits, pockets that run
-/// short and money to use before a date (`ENG-012`).
+/// short, money to use before a date and the lunar year (`ENG-012`).
 /// They are worked out from the ledger each time; what this phone was given is
 /// kept.
 final class ReminderRepository {
@@ -143,6 +151,7 @@ final class ReminderRepository {
   static const _line = 'budget_line';
   static const _pocket = 'pocket';
   static const _account = 'account';
+  static const _zakat = 'zakat';
   static const _occurrence = 'occurrence';
   static const _lastDay = 'last_day';
 
@@ -158,6 +167,7 @@ final class ReminderRepository {
     .expires: 'NTF-009',
     .check: 'NTF-010',
     .expired: 'NTF-011',
+    .lunarYear: 'NTF-012',
   };
 
   static final Map<String, ReminderKind> _kinds = {
@@ -369,6 +379,7 @@ final class ReminderRepository {
     .expires || .expired => _account,
     .due || .trialEnds || .lastDay || .missed || .plannedEnd => _series,
     .check => _series,
+    .lunarYear => _zakat,
   };
 
   /// Those that the phone has shown, or should have. One whose hour has passed
@@ -618,6 +629,7 @@ final class ReminderRepository {
     // The names of the limits, and what they are.
     _db.categoryTable,
     _db.budgetLineTable,
+    ...ZakatRepository(_db).readTables,
   };
 
   Stream<T> _watching<T>(Future<T> Function() read) =>
@@ -702,23 +714,35 @@ final class ReminderRepository {
   static String _targetOf(LineKey key) =>
       '${key.categoryId}/${key.currency.code}/${key.span.name}';
 
-  /// Every series, and every account whose money has a last day, as what can
-  /// remind of itself, by its identifier.
-  Future<Map<String, (Reminded, ReminderSubject)>> _reminded(Day today) async =>
-      {
-        for (final of in await SeriesRepository(_db).all(today))
-          of.id: (_remindedOf(of), AboutSeries(of)),
-        for (final of in await AccountRepository(_db).limitedOn(today))
-          of.account.id!: (
-            Reminded(
-              id: of.account.id!,
-              lastDays: [for (final one in of.days.open) one.on],
-              passed: [for (final one in of.days.passed) one.on],
-              snoozed: of.putOff,
-            ),
-            AboutLastDay(of),
+  /// Every series, every account whose money has a last day, and the lunar
+  /// year, as what can remind of itself, by its identifier.
+  Future<_AllReminded> _reminded(Day today) async {
+    return {
+      for (final of in await SeriesRepository(_db).all(today))
+        of.id: (_remindedOf(of), AboutSeries(of)),
+      for (final of in await AccountRepository(_db).limitedOn(today))
+        of.account.id!: (
+          Reminded(
+            id: of.account.id!,
+            lastDays: [for (final one in of.days.open) one.on],
+            passed: [for (final one in of.days.passed) one.on],
+            snoozed: of.putOff,
           ),
-      };
+          AboutLastDay(of),
+        ),
+      if ((await ZakatRepository(_db).on(today)).zakat case final zakat?)
+        _zakat: (
+          Reminded(
+            id: _zakat,
+            yearEnds: [
+              ?zakat.endsOn,
+              for (final year in zakat.waiting) year.dueOn,
+            ],
+          ),
+          const AboutLunarYear(),
+        ),
+    };
+  }
 
   static Reminded _remindedOf(Followed of) {
     // Nothing is paid from an account that is closed.

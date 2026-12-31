@@ -81,3 +81,4 @@ export 'src/time/day.dart';
 export 'src/time/hijri.dart';
 export 'src/time/holidays.dart';
 export 'src/time/month.dart';
+export 'src/zakat/zakat.dart';

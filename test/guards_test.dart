@@ -20,6 +20,7 @@ void main() {
         for (final file in Directory(folder).listSync(recursive: true))
           if (file is File &&
               file.path.endsWith('.dart') &&
+              !file.path.endsWith('.g.dart') &&
               country.hasMatch(file.readAsStringSync()))
             file.path,
     };
@@ -37,6 +38,28 @@ void main() {
       'packages/engines/lib/src/series/recurrence.dart',
       // Said of an account only when the user asked for it.
       'packages/engines/lib/src/time/holidays.dart',
+      // The one whose threshold the user typed.
+      'packages/store/lib/src/repositories/zakat_repository.dart',
+      'packages/store/lib/src/tables/zakat.dart',
     });
+  });
+
+  // Its sums mix currencies, as estimates, and are nobody else's business.
+  test('guard_no_implicit_conversion: zakat is read by its own page only', () {
+    expect(
+      {
+        for (final file in Directory('app/lib').listSync(recursive: true))
+          if (file is File &&
+              file.path.endsWith('.dart') &&
+              RegExp(r'\bzakatProvider\b|\.zakat\b')
+                  .hasMatch(file.readAsStringSync()))
+            file.path,
+      },
+      {
+        'app/lib/ledger/zakat.dart',
+        'app/lib/ui/zakat/zakat_forms.dart',
+        'app/lib/ui/zakat/zakat_screen.dart',
+      },
+    );
   });
 }

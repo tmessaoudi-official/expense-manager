@@ -5,6 +5,7 @@ import 'package:expense_manager/ui/accounts/accounts_screen.dart';
 import 'package:expense_manager/ui/budget/budget_screen.dart';
 import 'package:expense_manager/ui/entry/entry_screen.dart';
 import 'package:expense_manager/ui/series/series_screen.dart';
+import 'package:expense_manager/ui/zakat/zakat_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:store/store.dart';
 
@@ -181,6 +182,12 @@ void main() {
     );
     await touch(tester, 'la limite sera atteinte');
     expect(find.byType(BudgetScreen), findsOneWidget);
+  });
+
+  testWidgets('a lunar year that ends opens zakat', (tester) async {
+    await open(tester, bills: (store, _) => lunarYear(store));
+    await touch(tester, 'Elle s’achève le samedi 26 décembre');
+    expect(find.byType(ZakatScreen), findsOneWidget);
   });
 
   testWidgets('a bill that is gone is said to be gone', (tester) async {

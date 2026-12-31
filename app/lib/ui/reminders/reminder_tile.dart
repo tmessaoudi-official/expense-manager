@@ -11,6 +11,7 @@ import 'package:expense_manager/ui/look.dart';
 import 'package:expense_manager/ui/series/date_actions.dart';
 import 'package:expense_manager/ui/series/series_screen.dart';
 import 'package:expense_manager/ui/series/series_words.dart';
+import 'package:expense_manager/ui/zakat/zakat_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:store/store.dart';
@@ -55,6 +56,12 @@ class ReminderTile extends ConsumerWidget {
       title: context.currencyName(currency),
       subtitle: ReminderWords.onScreen(context.texts).bodyOf(kind, about, of),
       onTap: () => openPage(context, ShortfallScreen(currency)),
+    ),
+    AboutLunarYear() => LedgerTile(
+      leading: const Icon(Icons.dark_mode_outlined),
+      title: context.texts.reminderLunar,
+      subtitle: ReminderWords.onScreen(context.texts).bodyOf(kind, about, of),
+      onTap: () => openPage(context, const ZakatScreen()),
     ),
   };
 

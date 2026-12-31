@@ -5,6 +5,7 @@ import 'package:store/src/database.dart';
 import 'package:store/src/repositories/moved.dart';
 import 'package:store/src/repositories/setting_repository.dart';
 import 'package:store/src/repositories/settling.dart';
+import 'package:store/src/repositories/zakat_repository.dart';
 
 /// The rates that were fetched, and which ledger they are in: null until one
 /// took the place of another.
@@ -44,12 +45,17 @@ final class RateRepository {
               'UNION ALL SELECT r.date $_repaidAbroad)',
             )
             .getSingle();
-        final day = first.read<String?>('day');
+        final bought = switch (first.read<String?>('day')) {
+          final day? => Day.parse(day),
+          null => today,
+        };
+        final zakat = await ZakatRepository(_db).needed(today);
         return (
           currencies: {
             for (final row in rows) Currency.of(row.read<String>('code')),
+            ...?zakat?.currencies,
           },
-          since: day == null ? today : Day.parse(day),
+          since: zakat == null || bought < zakat.since ? bought : zakat.since,
         );
       });
 

@@ -109,6 +109,9 @@ final class BackupRepository {
     'snooze',
     'suggestion',
     'rating',
+    'zakat_threshold',
+    'zakat_item',
+    'zakat_record',
   };
 
   /// The version that brought a table, when backups are older than it is.
@@ -120,6 +123,7 @@ final class BackupRepository {
     'suggestion': 15,
     'kept_amount': 19,
     'rating': 20,
+    'zakat_threshold': 21, 'zakat_item': 21, 'zakat_record': 21, //
   };
 
   /// The tables that a backup of a [version] has.
@@ -556,6 +560,8 @@ final class BackupRepository {
     17: _fromSeventeen,
     18: _fromEighteen,
     19: _fromNineteen,
+    // New tables.
+    20: _asItWas,
   };
 
   static _Step _asItWas(LedgerRows _) =>

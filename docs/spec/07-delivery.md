@@ -93,7 +93,7 @@ answer. The checker refuses an empty cell, and a package of step 1 that no row n
 | Amounts to check: WPK-028 | "It is right", or the real amount | How many are to be checked, on the balance and on the first page | A better usual amount, after three | One on the day | In the backup |
 | Keeping and leaving: WPK-018, WPK-019 | None: writing changes nothing here | A line on the settings when a backup is due, or when Google Drive needs the user | The date of the last backup, and the list on Google Drive | It says when a backup is due | The backup itself, and the page that brings it back |
 | Facts and suggestions: WPK-030, WPK-031, WPK-032, WPK-034 | While it is typed: what the user usually pays there | What is odd among the last payments, the newest three | What became of each choice, checked in the payments | The insights, what one can do about them, and each week what was worth it | What was put away, answered or switched off, in the backup |
-| Hijri dates and zakat: WPK-035, WPK-036 | None: an entry keeps its own date | Later: the day the year is complete, WPK-036 | Later: one sum for each year, WPK-036 | None: the app calculates and gives no ruling (`DCN-031`) | Later: in the backup, WPK-036 |
+| Hijri dates and zakat: WPK-035, WPK-036 | The Hijri date beside the day | The day the year is complete, on the line of its page and in a reminder | One sum for each year that was kept | None: the app calculates and gives no ruling (`DCN-031`) | In the backup: the months that were moved, the accounts, thresholds, items and records |
 | For all of them: WPK-040, WPK-041 | None: tests, no feature | None: tests, no feature | None: tests, no feature | None: tests, no feature | None: tests, no feature |
 
 ## 2. Work packages
@@ -890,6 +890,7 @@ spec. Arithmetic, legal facts and limits of the phones are not listed.
 | Hijri dates (ruled 2026-12-27) | On; the arithmetic calendar; a month moves by 2 days at most | SET-006, ENG-031 | Setting |
 | Zakat, a fall below the threshold (ruled 2026-12-27) | The year starts again | ZAK-001, ENG-032 | Setting |
 | Zakat, a day before the first threshold typed (added 2026-12-27) | Uses that first one, and says so | ENG-032 | Fixed |
+| The day a lunar year is complete (added 2026-12-31) | A reminder that names neither zakat nor an amount | NTF-012 | Setting |
 | Photos | In a backup, yes; in an export, no | TRU-002, TRU-003 | Setting, asked each time |
 | Deleted rows | Purged after 90 days | 02 §12 | Fixed |
 | Language, theme | The phone's | FND-008 | Language is a setting; the theme follows the phone |

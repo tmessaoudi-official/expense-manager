@@ -163,6 +163,11 @@ class RemindersScreen extends ConsumerWidget {
             texts.reminderKindExpiresNote,
           ),
           (
+            ReminderKind.lunarYear,
+            texts.reminderKindLunar,
+            texts.reminderKindLunarNote,
+          ),
+          (
             ReminderKind.pace,
             texts.reminderKindPace,
             texts.reminderKindPaceNote,

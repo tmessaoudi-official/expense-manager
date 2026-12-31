@@ -202,6 +202,7 @@ void main() {
       cancelBefore: _d(20),
       plannedEndOn: _d(20),
       lastDays: [_d(20)],
+      yearEnds: [_d(20)],
     );
     final all = wantedReminders([one], today: _d(1));
     expect(

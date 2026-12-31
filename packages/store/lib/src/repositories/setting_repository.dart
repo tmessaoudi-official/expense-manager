@@ -37,6 +37,12 @@ enum SettingKey {
   hijriDates('dates.hijri', travels: true),
   hijriStarts('dates.hijri_starts', travels: true),
 
+  /// Whose threshold zakat follows, what a fall below it does when it is not
+  /// what ships, and the day the year starts as the user knows it (`ZAK-001`).
+  zakatCountry('zakat.country', travels: true),
+  zakatRule('zakat.rule', travels: true),
+  zakatStart('zakat.start', travels: true),
+
   /// Whether the user wants no more of the first steps (`SET-001`).
   firstStepsPutAway('start.steps_put_away', travels: true),
 

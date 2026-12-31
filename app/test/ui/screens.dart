@@ -210,6 +210,7 @@ List<Object> _keys(String amount) => [
 ];
 
 const IconData _profile = Icons.account_circle_outlined;
+const Object _zakat = (named: ['Zakat', 'Zakat']);
 const IconData _transactions = Icons.receipt_long_outlined;
 const IconData _plan = Icons.event_note_outlined;
 const IconData _advice = Icons.lightbulb_outline;
@@ -1213,6 +1214,50 @@ final List<ScreenUnderTest> screens = [
     Icons.dark_mode_outlined,
     (named: ['Ramadan 1448', 'Ramadan 1448']),
   ]),
+  _filled('zakat, first step', [_profile, _zakat]),
+  _filled('zakat', [_profile, _zakat], ledger: fillZakat),
+  _filled('zakat, kept', [_profile, _zakat], ledger: fillKeptZakat),
+  _filled('zakat, below', [_profile, _zakat], ledger: fillPoorZakat),
+  _filled('zakat, accounts', [
+    _profile,
+    _zakat,
+    (named: ['Choisir les comptes', 'Choose the accounts']),
+  ]),
+  _filled('zakat, threshold', [
+    _profile,
+    _zakat,
+    (named: ['Ajouter un seuil', 'Add a threshold']),
+  ], ledger: fillZakat),
+  _filled('zakat, outside the accounts', [
+    _profile,
+    _zakat,
+    (named: ['Ajouter hors des comptes', 'Add from outside the accounts']),
+  ], ledger: fillZakat),
+  _filled('zakat, an item', [
+    _profile,
+    _zakat,
+    Icons.remove_circle_outline,
+  ], ledger: fillZakat),
+  _filled('zakat, country', [
+    _profile,
+    _zakat,
+    (named: ['Pays du seuil', 'Country of the threshold']),
+  ], ledger: fillZakat),
+  _filled('zakat, rule', [
+    _profile,
+    _zakat,
+    (
+      named: [
+        'Sous le seuil en cours d’année',
+        'Below the threshold during the year',
+      ],
+    ),
+  ], ledger: fillZakat),
+  _filled('zakat, a record', [
+    _profile,
+    _zakat,
+    Icons.inventory_2_outlined,
+  ], ledger: fillKeptZakat),
   _filled('settings, amounts to hide', [
     _profile,
     (named: ['Masquer les montants', 'Hide the amounts']),

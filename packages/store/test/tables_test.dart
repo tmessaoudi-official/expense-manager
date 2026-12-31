@@ -33,6 +33,8 @@ void main() {
       'series_refusal.transaction_id',
       'declined_transfer.outgoing_id',
       'declined_transfer.incoming_id',
+      // One a year.
+      'zakat_record.paid_transaction_id',
     };
     final followed = <String, List<Object?>>{};
     for (final table in db.allTables) {
