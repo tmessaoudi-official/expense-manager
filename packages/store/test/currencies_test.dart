@@ -975,6 +975,26 @@ void main() {
       final listed = await store.entries.watchConversions(limit: 100).first;
       expect(listed, hasLength(2));
     });
+
+    test('is among those of the last days, unless it was written down '
+        'late', () async {
+      final id = await save(abroad(status: FxStatus.realised));
+      Future<List<String?>> on(Day today, int days) async => [
+        for (final one
+            in await store.entries
+                .watchConversions(limit: 100, last: (today: today, days: days))
+                .first)
+          one.id,
+      ];
+      expect(await on(december(18), 1), [id]);
+      expect(await on(december(17), 9), isEmpty);
+      expect(await on(december(19), 1), isEmpty);
+      final late = changeAt(9);
+      await store.entries.save([
+        abroad(status: FxStatus.realised),
+      ], Change(at: late.at, today: Day(2027, 1, 2), newId: late.newId));
+      expect(await on(december(31), 30), [id]);
+    });
   });
 
   group('the rates', () {

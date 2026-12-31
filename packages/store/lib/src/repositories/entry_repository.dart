@@ -236,26 +236,41 @@ final class EntryRepository {
 
   /// The transfers between two currencies and the purchases in another one,
   /// newest first (`CUR-005`).
-  Stream<List<Entry>> watchConversions({required int limit}) =>
-      _db.watching(readTables, () async {
-        final out = _db.conversionTable;
-        final legs = _db.selectOnly(out)
-          ..addColumns([out.legOutId])
-          ..where(out.deletedAt.isNull());
-        final query = _db.select(_rows)
-          ..where((row) => row.deletedAt.isNull())
-          ..where(
-            (row) =>
-                row.fxStatus.equalsValue(FxStatus.none).not() |
-                row.id.isInQuery(legs),
-          )
-          ..orderBy([
-            (row) => OrderingTerm.desc(row.date),
-            (row) => OrderingTerm.desc(row.createdAt),
-          ])
-          ..limit(limit);
-        return await _entries(await query.get());
-      });
+  ///
+  /// The [last] days are those of an insight: what was written
+  /// down late is no news (`GRD-016`).
+  Stream<List<Entry>> watchConversions({
+    required int limit,
+    ({Day today, int days})? last,
+  }) => _db.watching(readTables, () async {
+    final out = _db.conversionTable;
+    final legs = _db.selectOnly(out)
+      ..addColumns([out.legOutId])
+      ..where(out.deletedAt.isNull());
+    final query = _db.select(_rows)
+      ..where((row) => row.deletedAt.isNull())
+      ..where(
+        (row) =>
+            row.fxStatus.equalsValue(FxStatus.none).not() |
+            row.id.isInQuery(legs),
+      )
+      ..where(
+        (row) => last == null
+            ? const Constant(true)
+            : row.isHistory.not() &
+                  row.date.isBetweenValues(
+                    // A day is kept as text, in the order of time.
+                    '${last.today.addDays(1 - last.days)}',
+                    '${last.today}',
+                  ),
+      )
+      ..orderBy([
+        (row) => OrderingTerm.desc(row.date),
+        (row) => OrderingTerm.desc(row.createdAt),
+      ])
+      ..limit(limit);
+    return await _entries(await query.get());
+  });
 
   /// Null when there is no such entry or it was deleted.
   Future<Entry?> read(String id) => _db.transaction(() async {

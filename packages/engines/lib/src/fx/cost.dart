@@ -46,6 +46,37 @@ final class UnknownCost extends ConversionCost {
   const new({required super.otherFees});
 }
 
+/// What several conversions cost, fees included (`INS-006`). One currency is
+/// never added to another. How many of them nobody knows the cost of stands
+/// apart: they are in no sum.
+typedef CostTogether = ({List<Money> costs, int known, int unknown});
+
+CostTogether costTogether(Iterable<ConversionCost> all) {
+  final costs = <String, Money>{};
+  void add(Money money) => costs[money.currency.code] =
+      (costs[money.currency.code] ?? Money.zero(money.currency)) + money;
+  var known = 0;
+  var unknown = 0;
+  for (final one in all) {
+    switch (one) {
+      case KnownCost(:final total, :final otherFees):
+        known++;
+        add(total);
+        otherFees.forEach(add);
+      case UnknownCost():
+        unknown++;
+    }
+  }
+  return (
+    costs: [
+      for (final money in costs.values)
+        if (!money.isZero) money,
+    ],
+    known: known,
+    unknown: unknown,
+  );
+}
+
 /// The cost of a transfer, in the currency that arrived.
 ConversionCost costOfTransfer({
   required Money sent,
