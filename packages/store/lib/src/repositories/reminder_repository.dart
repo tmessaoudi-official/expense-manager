@@ -307,7 +307,8 @@ final class ReminderRepository {
         };
       });
 
-  /// All that is to come, the nearest first, now and after each change.
+  /// All that is to come, the nearest first, now and after each change. That a
+  /// payment is absent is said once its date is behind: it may still be made.
   Stream<List<ComingReminder>> watchComing(DateTime Function() now) =>
       _watching(() async {
         final at = now();
@@ -319,7 +320,8 @@ final class ReminderRepository {
             today: today,
             rules: (await choices()).rules,
           ))
-            if (_clock.at(one.at).isAfter(at))
+            if (_clock.at(one.at).isAfter(at) &&
+                (one.kind != .missed || one.about < today))
               (reminder: one, of: all[one.id]!.$2),
         ];
       });
@@ -341,15 +343,19 @@ final class ReminderRepository {
             .get();
     if (rows.isEmpty) return const [];
     final all = await _reminded(today);
+    // Due, then absent: the same payment, and the last word holds.
+    final kinds = <(ReminderKind, String, Day), ReminderKind>{};
     final ids = <(ReminderKind, String, Day), List<String>>{};
     for (final row in rows) {
       if (_keyOf(row) case (final kind, final id, final about, _)?) {
-        (ids[(kind, id, about)] ??= []).add(row.id);
+        final same = (kind == .missed ? ReminderKind.due : kind, id, about);
+        (ids[same] ??= []).add(row.id);
+        if (kinds[same] != .missed) kinds[same] = kind;
       }
     }
     return [
-      for (final MapEntry(key: (kind, id, about), :value) in ids.entries)
-        if (all[id] case (final one, final of)?)
+      for (final MapEntry(key: (_, id, about) && same, :value) in ids.entries)
+        if ((kinds[same]!, all[id]) case (final kind, (final one, final of)?))
           if (isStillOpen(one, kind: kind, about: about, today: today))
             (ids: value, kind: kind, about: about, of: of),
     ];

@@ -44,6 +44,9 @@ enum SettingKey {
   /// then was not shown.
   remindersRefused('reminders.refused', travels: false),
 
+  /// The user was told why the phone asks for them, once.
+  remindersAsked('reminders.asked', travels: false),
+
   /// An entry half typed.
   draft('entry.draft', travels: false),
 

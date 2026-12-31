@@ -26,6 +26,7 @@ import 'package:expense_manager/ui/lock/lock_settings.dart';
 import 'package:expense_manager/ui/rates/contacts_screen.dart';
 import 'package:expense_manager/ui/rates/conversions_screen.dart';
 import 'package:expense_manager/ui/rates/rates_screen.dart';
+import 'package:expense_manager/ui/reminders/reminders_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:store/store.dart';
@@ -131,6 +132,11 @@ class SettingsScreen extends ConsumerWidget {
             ),
             (Icons.currency_exchange, texts.ratesTitle, const RatesScreen()),
             (Icons.sync_alt, texts.conversionsTitle, const ConversionsScreen()),
+            (
+              Icons.notifications_outlined,
+              texts.remindersTitle,
+              const RemindersScreen(),
+            ),
             (Icons.public, texts.contactsTitle, const ContactsScreen()),
             (
               Icons.fact_check_outlined,

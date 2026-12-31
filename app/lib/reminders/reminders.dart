@@ -238,6 +238,46 @@ base class ReminderKeeper extends Notifier<bool> {
   };
 }
 
+/// What the phone lets the app do. Asked again when the user comes back: they
+/// may have changed it there.
+final remindersAllowedProvider = FutureProvider<Allowed>(
+  (ref) => ref.watch(phoneRemindersProvider).allowed(),
+  retry: (_, _) => null,
+);
+
+// The type of a provider that goes away is not exported.
+// ignore: specify_nonobvious_property_types
+final reminderChoicesProvider = FutureProvider.autoDispose<ReminderChoices>((
+  ref,
+) {
+  ref.watch(settingsProvider);
+  return ref.watch(storeProvider).reminders.choices();
+}, retry: (_, _) => null);
+
+/// Those to come, the nearest first.
+// The type of a provider that goes away is not exported.
+// ignore: specify_nonobvious_property_types
+final comingRemindersProvider =
+    StreamProvider.autoDispose<List<ComingReminder>>((ref) {
+      ref.watch(todayProvider);
+      return ref
+          .watch(storeProvider)
+          .reminders
+          .watchComing(ref.watch(clockProvider));
+    }, retry: (_, _) => null);
+
+/// Those that may never have been seen, and that still matter.
+// The type of a provider that goes away is not exported.
+// ignore: specify_nonobvious_property_types
+final missedRemindersProvider =
+    StreamProvider.autoDispose<List<MissedReminder>>(
+      (ref) => ref
+          .watch(storeProvider)
+          .reminders
+          .watchMissed(ref.watch(todayProvider)),
+      retry: (_, _) => null,
+    );
+
 /// Keeps the phone right for as long as the ledger is open.
 final remindersFollowedProvider = Provider<void>((ref) {
   final keeper = ref.watch(reminderKeeperProvider.notifier);

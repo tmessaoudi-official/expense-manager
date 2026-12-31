@@ -1,10 +1,12 @@
 import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/series.dart';
+import 'package:expense_manager/reminders/reminders.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/look.dart';
 import 'package:expense_manager/ui/message.dart';
+import 'package:expense_manager/ui/reminders/reminders_screen.dart';
 import 'package:expense_manager/ui/series/date_actions.dart';
 import 'package:expense_manager/ui/series/series_form.dart';
 import 'package:expense_manager/ui/series/series_screen.dart';
@@ -69,6 +71,13 @@ class _UpcomingViewState extends ConsumerState<UpcomingView> {
       padding: const EdgeInsets.only(bottom: 24),
       children: [
         ...widget.above,
+        if (!(ref.watch(remindersAllowedProvider).value?.toShow ?? true) &&
+            (ref.watch(comingRemindersProvider).value ?? const []).isNotEmpty)
+          LedgerTile(
+            leading: const Icon(Icons.notifications_off_outlined),
+            title: texts.remindersRefused,
+            onTap: () => openPage(context, const RemindersScreen()),
+          ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
           child: Wrap(
@@ -337,6 +346,7 @@ class SeriesTile extends ConsumerWidget {
           context.scheduleName(of.terms.recurrence),
         if (next != null) ...[
           texts.seriesNext(said(next.day)),
+          if (of.isReminded) texts.seriesReminded,
           if (of.trialEnd case final day?) texts.seriesTrialUntil(said(day)),
           if (of.facts.plannedEndOn case final day?)
             texts.seriesPlanned(said(day))

@@ -5383,5 +5383,209 @@
   "reminderGone": "Ce rappel ne correspond plus à rien\u00a0: l’opération prévue a été supprimée.",
   "@reminderGone": {
     "description": "Said when the user comes from a reminder whose bill is no more."
+  },
+  "reminderHour": "Heure des rappels",
+  "@reminderHour": {
+    "description": "Setting: when the reminders come"
+  },
+  "reminderHourQuiet": "Cette heure est calme\u00a0: ils arrivent à {time}.",
+  "@reminderHourQuiet": {
+    "description": "Under the time of the reminders, when it falls inside the quiet hours",
+    "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "08:00"
+      }
+    }
+  },
+  "quietHours": "Heures calmes",
+  "@quietHours": {
+    "description": "Setting: no reminder rings between two times"
+  },
+  "quietHoursNote": "Un rappel qui tombe entre ces deux heures attend la fin.",
+  "@quietHoursNote": {
+    "description": "Under the switch of the quiet hours"
+  },
+  "quietFrom": "Début",
+  "@quietFrom": {
+    "description": "The time the quiet hours begin"
+  },
+  "quietTo": "Fin",
+  "@quietTo": {
+    "description": "The time the quiet hours end"
+  },
+  "reminderAmounts": "Montrer les montants",
+  "@reminderAmounts": {
+    "description": "Setting: reminders say the amount"
+  },
+  "reminderAmountsNote": "Un rappel peut se lire sans ouvrir l’application.",
+  "@reminderAmountsNote": {
+    "description": "Under the switch of the amounts in reminders"
+  },
+  "reminderAmountsHidden": "Tant que les montants sont masqués dans l’application, les rappels n’en montrent pas.",
+  "@reminderAmountsHidden": {
+    "description": "Under the switch of the amounts in reminders, when the app hides amounts"
+  },
+  "reminderKinds": "Ce qui est rappelé",
+  "@reminderKinds": {
+    "description": "Title of the switches, one for each kind of reminder"
+  },
+  "reminderKindDue": "Paiements prévus",
+  "@reminderKindDue": {
+    "description": "A kind of reminder: what is due"
+  },
+  "reminderKindDueNote": "Selon le choix fait pour chacun",
+  "@reminderKindDueNote": {
+    "description": "Under the kind of reminder about what is due"
+  },
+  "reminderKindMissed": "Opérations absentes",
+  "@reminderKindMissed": {
+    "description": "A kind of reminder: what was expected and is not there"
+  },
+  "reminderKindMissedNote": "Quand une opération prévue n’est toujours pas là",
+  "@reminderKindMissedNote": {
+    "description": "Under the kind of reminder about what is missing"
+  },
+  "reminderKindTrial": "Fins d’essai",
+  "@reminderKindTrial": {
+    "description": "A kind of reminder"
+  },
+  "reminderKindTrialNote": "Trois jours avant, puis la veille",
+  "@reminderKindTrialNote": {
+    "description": "When the end of a trial is announced"
+  },
+  "reminderKindLastDay": "Derniers jours pour résilier",
+  "@reminderKindLastDay": {
+    "description": "A kind of reminder"
+  },
+  "reminderKindLastDayNote": "Une semaine avant, puis la veille",
+  "@reminderKindLastDayNote": {
+    "description": "When the last day to cancel is announced"
+  },
+  "reminderKindPlanned": "Résiliations prévues",
+  "@reminderKindPlanned": {
+    "description": "A kind of reminder: the user meant to cancel by a date"
+  },
+  "reminderKindPlannedNote": "Trois jours avant la date choisie",
+  "@reminderKindPlannedNote": {
+    "description": "When a planned cancellation is announced"
+  },
+  "remindersNext": "Prochains rappels",
+  "@remindersNext": {
+    "description": "Title of the list of the reminders to come"
+  },
+  "remindersNone": "{days, plural, one{Aucun rappel n’est prévu d’ici demain.} other{Aucun rappel n’est prévu dans les {days} prochains jours.}}",
+  "@remindersNone": {
+    "description": "Said in place of the list of the reminders to come",
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "example": "60"
+      }
+    }
+  },
+  "reminderAt": "Le {day} à {time}",
+  "@reminderAt": {
+    "description": "When a reminder comes",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "3 janvier"
+      },
+      "time": {
+        "type": "String",
+        "example": "09:00"
+      }
+    }
+  },
+  "remindersRefused": "Les rappels ne s’affichent pas",
+  "@remindersRefused": {
+    "description": "The phone does not let the app show notifications"
+  },
+  "remindersRefusedWhy": "Le téléphone ne laisse pas l’application afficher de notifications. Les prochains rappels restent listés sur cette page.",
+  "@remindersRefusedWhy": {
+    "description": "Under: reminders are not shown"
+  },
+  "remindersAllow": "Autoriser",
+  "@remindersAllow": {
+    "description": "Button: opens the question of the phone, or its settings"
+  },
+  "remindersLate": "Un rappel peut arriver en retard",
+  "@remindersLate": {
+    "description": "The phone does not let the app use exact alarms"
+  },
+  "remindersLateWhy": "Le téléphone choisit le moment. Pour l’heure exacte, autorisez les alarmes.",
+  "@remindersLateWhy": {
+    "description": "Under: a reminder can come late"
+  },
+  "remindersAsk": "Afficher les rappels\u00a0?",
+  "@remindersAsk": {
+    "description": "Title of the question asked before the one of the phone"
+  },
+  "remindersAskBody": "Le téléphone va demander si l’application peut afficher des notifications. Elles ne servent qu’à vos rappels.",
+  "@remindersAskBody": {
+    "description": "The question asked before the one of the phone"
+  },
+  "remindersAskYes": "Continuer",
+  "@remindersAskYes": {
+    "description": "Goes on to the question of the phone"
+  },
+  "remindersAskLater": "Plus tard",
+  "@remindersAskLater": {
+    "description": "No question from the phone now"
+  },
+  "seriesRemind": "Me le rappeler",
+  "@seriesRemind": {
+    "description": "Switch in the form of what comes back"
+  },
+  "seriesRemindCharge": "La veille du prélèvement",
+  "@seriesRemindCharge": {
+    "description": "When what is charged by itself is announced"
+  },
+  "seriesRemindAgain": "Et de nouveau le jour même, si rien n’est fait.",
+  "@seriesRemindAgain": {
+    "description": "Under how long before a payment is announced"
+  },
+  "seriesLead": "{days, plural, =0{Le jour même} =1{La veille} other{{days} jours avant}}",
+  "@seriesLead": {
+    "description": "How long before a payment is announced: a choice",
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "seriesReminder": "{days, plural, =0{Rappel le jour même} =1{Rappel la veille} other{Rappel {days} jours avant}}",
+  "@seriesReminder": {
+    "description": "On the page of what comes back",
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "seriesReminded": "avec rappel",
+  "@seriesReminded": {
+    "description": "In the line of what comes back, after its next date"
+  },
+  "missedTitle": "Vous avez peut-être manqué",
+  "@missedTitle": {
+    "description": "Title of a card: reminders that may not have been seen"
+  },
+  "missedClose": "C’est vu",
+  "@missedClose": {
+    "description": "Button: closes the card of the reminders that may not have been seen"
+  },
+  "missedOthers": "{count, plural, one{Afficher 1 autre} other{Afficher {count} autres}}",
+  "@missedOthers": {
+    "description": "Button: shows the rest of the card",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "4"
+      }
+    }
   }
 }

@@ -346,6 +346,14 @@
 - [2026-12-30 11:35] ASSUMED (review): Export: a column transfer_date for the day a transfer arrived, and a transfer is in the file of the account it reached on that day — because TRU-003 acceptance 2 wants the same transfers back, and the day of arrival is a part of one. Alternatives: leave the day out; write a second row.
 - [2026-12-30 12:01] ASSUMED (review): « Plus tard » sur un rappel remet la date à un autre jour, à l'heure des rappels, et non à un instant. — because the user chooses one hour for all reminders, and an instant drifts with the time zone. Alternatives: an instant 24 h later.
 - [2026-12-30 12:01] ASSUMED (review): A reminder still to come that is no longer wanted is deleted, not kept as cancelled. — because nothing reads such a row. Alternatives: a state cancelled.
+- [2026-12-30 12:57] ASSUMED (review): reminders, permission: asked once, when the first thing that announces itself is saved, after a question of the app that says why; never at the first start - because a phone asks its own question only so often. Alternatives: at the first start, only on the page of the reminders
+- [2026-12-30 12:57] ASSUMED (review): reminders, choices of a bill: same day, 1, 3, 7 or 14 days before, and again on the day; on when paid by hand, off for an automatic charge, which is announced the day before - because ENG-012 fixes the rest. Alternatives: a free number of days
+- [2026-12-30 12:57] ASSUMED (review): reminders, 'You may have missed': one line for a payment, 'Seen' closes it without undo - because all of it stays in the list of what is due. Alternatives: undo
+- [2026-12-30 12:57] ASSUMED (review): reminders, page: 'absent' is not listed before the date is behind, and the next ones are grouped by their moment, ten first - because a payment that is ahead cannot be absent yet. Alternatives: list all that the phone holds
+- [2026-12-30 12:57] ASSUMED (review): reminders, clock: above 1.3 times the text size the hour is typed instead of picked on the clock - because its figures lie over each other there, seen on a picture. Alternatives: a clock of our own
+- [2026-12-30 12:57] ASSUMED (review): reminders, columns about_on and step on scheduled_notification: what a reminder is about and which of its turns it is - because the key of a row must say both without reading its text. Alternatives: parse the identifier
+- [2026-12-30 12:57] ASSUMED (review): reminders, buttons of a notification all open the app - because the encrypted ledger cannot be written safely by a second engine while the app is closed. Alternatives: a background write
+- [2026-12-30 12:57] ASSUMED (review): export: it stops and says so when the app was left before its end - because a half file must never look whole. Alternatives: go on in the background
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.

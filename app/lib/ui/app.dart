@@ -134,6 +134,7 @@ class _ExpenseManagerAppState extends ConsumerState<ExpenseManagerApp> {
             ref.read(storeProvider).refresh();
             unawaited(ref.read(rateRefresherProvider).refresh());
             // The rights of the app may have changed, and the time zone.
+            ref.invalidate(remindersAllowedProvider);
             unawaited(ref.read(reminderKeeperProvider.notifier).settle());
             _sendWhenDue();
           case _:

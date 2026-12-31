@@ -6091,6 +6091,252 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Ce rappel ne correspond plus à rien : l’opération prévue a été supprimée.'**
   String get reminderGone;
+
+  /// Setting: when the reminders come
+  ///
+  /// In fr, this message translates to:
+  /// **'Heure des rappels'**
+  String get reminderHour;
+
+  /// Under the time of the reminders, when it falls inside the quiet hours
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette heure est calme : ils arrivent à {time}.'**
+  String reminderHourQuiet(String time);
+
+  /// Setting: no reminder rings between two times
+  ///
+  /// In fr, this message translates to:
+  /// **'Heures calmes'**
+  String get quietHours;
+
+  /// Under the switch of the quiet hours
+  ///
+  /// In fr, this message translates to:
+  /// **'Un rappel qui tombe entre ces deux heures attend la fin.'**
+  String get quietHoursNote;
+
+  /// The time the quiet hours begin
+  ///
+  /// In fr, this message translates to:
+  /// **'Début'**
+  String get quietFrom;
+
+  /// The time the quiet hours end
+  ///
+  /// In fr, this message translates to:
+  /// **'Fin'**
+  String get quietTo;
+
+  /// Setting: reminders say the amount
+  ///
+  /// In fr, this message translates to:
+  /// **'Montrer les montants'**
+  String get reminderAmounts;
+
+  /// Under the switch of the amounts in reminders
+  ///
+  /// In fr, this message translates to:
+  /// **'Un rappel peut se lire sans ouvrir l’application.'**
+  String get reminderAmountsNote;
+
+  /// Under the switch of the amounts in reminders, when the app hides amounts
+  ///
+  /// In fr, this message translates to:
+  /// **'Tant que les montants sont masqués dans l’application, les rappels n’en montrent pas.'**
+  String get reminderAmountsHidden;
+
+  /// Title of the switches, one for each kind of reminder
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce qui est rappelé'**
+  String get reminderKinds;
+
+  /// A kind of reminder: what is due
+  ///
+  /// In fr, this message translates to:
+  /// **'Paiements prévus'**
+  String get reminderKindDue;
+
+  /// Under the kind of reminder about what is due
+  ///
+  /// In fr, this message translates to:
+  /// **'Selon le choix fait pour chacun'**
+  String get reminderKindDueNote;
+
+  /// A kind of reminder: what was expected and is not there
+  ///
+  /// In fr, this message translates to:
+  /// **'Opérations absentes'**
+  String get reminderKindMissed;
+
+  /// Under the kind of reminder about what is missing
+  ///
+  /// In fr, this message translates to:
+  /// **'Quand une opération prévue n’est toujours pas là'**
+  String get reminderKindMissedNote;
+
+  /// A kind of reminder
+  ///
+  /// In fr, this message translates to:
+  /// **'Fins d’essai'**
+  String get reminderKindTrial;
+
+  /// When the end of a trial is announced
+  ///
+  /// In fr, this message translates to:
+  /// **'Trois jours avant, puis la veille'**
+  String get reminderKindTrialNote;
+
+  /// A kind of reminder
+  ///
+  /// In fr, this message translates to:
+  /// **'Derniers jours pour résilier'**
+  String get reminderKindLastDay;
+
+  /// When the last day to cancel is announced
+  ///
+  /// In fr, this message translates to:
+  /// **'Une semaine avant, puis la veille'**
+  String get reminderKindLastDayNote;
+
+  /// A kind of reminder: the user meant to cancel by a date
+  ///
+  /// In fr, this message translates to:
+  /// **'Résiliations prévues'**
+  String get reminderKindPlanned;
+
+  /// When a planned cancellation is announced
+  ///
+  /// In fr, this message translates to:
+  /// **'Trois jours avant la date choisie'**
+  String get reminderKindPlannedNote;
+
+  /// Title of the list of the reminders to come
+  ///
+  /// In fr, this message translates to:
+  /// **'Prochains rappels'**
+  String get remindersNext;
+
+  /// Said in place of the list of the reminders to come
+  ///
+  /// In fr, this message translates to:
+  /// **'{days, plural, one{Aucun rappel n’est prévu d’ici demain.} other{Aucun rappel n’est prévu dans les {days} prochains jours.}}'**
+  String remindersNone(int days);
+
+  /// When a reminder comes
+  ///
+  /// In fr, this message translates to:
+  /// **'Le {day} à {time}'**
+  String reminderAt(String day, String time);
+
+  /// The phone does not let the app show notifications
+  ///
+  /// In fr, this message translates to:
+  /// **'Les rappels ne s’affichent pas'**
+  String get remindersRefused;
+
+  /// Under: reminders are not shown
+  ///
+  /// In fr, this message translates to:
+  /// **'Le téléphone ne laisse pas l’application afficher de notifications. Les prochains rappels restent listés sur cette page.'**
+  String get remindersRefusedWhy;
+
+  /// Button: opens the question of the phone, or its settings
+  ///
+  /// In fr, this message translates to:
+  /// **'Autoriser'**
+  String get remindersAllow;
+
+  /// The phone does not let the app use exact alarms
+  ///
+  /// In fr, this message translates to:
+  /// **'Un rappel peut arriver en retard'**
+  String get remindersLate;
+
+  /// Under: a reminder can come late
+  ///
+  /// In fr, this message translates to:
+  /// **'Le téléphone choisit le moment. Pour l’heure exacte, autorisez les alarmes.'**
+  String get remindersLateWhy;
+
+  /// Title of the question asked before the one of the phone
+  ///
+  /// In fr, this message translates to:
+  /// **'Afficher les rappels ?'**
+  String get remindersAsk;
+
+  /// The question asked before the one of the phone
+  ///
+  /// In fr, this message translates to:
+  /// **'Le téléphone va demander si l’application peut afficher des notifications. Elles ne servent qu’à vos rappels.'**
+  String get remindersAskBody;
+
+  /// Goes on to the question of the phone
+  ///
+  /// In fr, this message translates to:
+  /// **'Continuer'**
+  String get remindersAskYes;
+
+  /// No question from the phone now
+  ///
+  /// In fr, this message translates to:
+  /// **'Plus tard'**
+  String get remindersAskLater;
+
+  /// Switch in the form of what comes back
+  ///
+  /// In fr, this message translates to:
+  /// **'Me le rappeler'**
+  String get seriesRemind;
+
+  /// When what is charged by itself is announced
+  ///
+  /// In fr, this message translates to:
+  /// **'La veille du prélèvement'**
+  String get seriesRemindCharge;
+
+  /// Under how long before a payment is announced
+  ///
+  /// In fr, this message translates to:
+  /// **'Et de nouveau le jour même, si rien n’est fait.'**
+  String get seriesRemindAgain;
+
+  /// How long before a payment is announced: a choice
+  ///
+  /// In fr, this message translates to:
+  /// **'{days, plural, =0{Le jour même} =1{La veille} other{{days} jours avant}}'**
+  String seriesLead(int days);
+
+  /// On the page of what comes back
+  ///
+  /// In fr, this message translates to:
+  /// **'{days, plural, =0{Rappel le jour même} =1{Rappel la veille} other{Rappel {days} jours avant}}'**
+  String seriesReminder(int days);
+
+  /// In the line of what comes back, after its next date
+  ///
+  /// In fr, this message translates to:
+  /// **'avec rappel'**
+  String get seriesReminded;
+
+  /// Title of a card: reminders that may not have been seen
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous avez peut-être manqué'**
+  String get missedTitle;
+
+  /// Button: closes the card of the reminders that may not have been seen
+  ///
+  /// In fr, this message translates to:
+  /// **'C’est vu'**
+  String get missedClose;
+
+  /// Button: shows the rest of the card
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{Afficher 1 autre} other{Afficher {count} autres}}'**
+  String missedOthers(int count);
 }
 
 class _AppLocalizationsDelegate

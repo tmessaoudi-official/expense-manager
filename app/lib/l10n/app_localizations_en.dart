@@ -3835,4 +3835,173 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get reminderGone =>
       'This reminder is about nothing any more: what was expected is deleted.';
+
+  @override
+  String get reminderHour => 'Time of the reminders';
+
+  @override
+  String reminderHourQuiet(String time) {
+    return 'That is a quiet hour: they come at $time.';
+  }
+
+  @override
+  String get quietHours => 'Quiet hours';
+
+  @override
+  String get quietHoursNote =>
+      'A reminder that falls between these two times waits for the end.';
+
+  @override
+  String get quietFrom => 'From';
+
+  @override
+  String get quietTo => 'To';
+
+  @override
+  String get reminderAmounts => 'Show amounts';
+
+  @override
+  String get reminderAmountsNote =>
+      'A reminder can be read without opening the app.';
+
+  @override
+  String get reminderAmountsHidden =>
+      'As long as amounts are hidden in the app, reminders show none.';
+
+  @override
+  String get reminderKinds => 'What is announced';
+
+  @override
+  String get reminderKindDue => 'Expected payments';
+
+  @override
+  String get reminderKindDueNote => 'As chosen for each one';
+
+  @override
+  String get reminderKindMissed => 'Missing entries';
+
+  @override
+  String get reminderKindMissedNote =>
+      'When something expected is still not there';
+
+  @override
+  String get reminderKindTrial => 'Ends of trials';
+
+  @override
+  String get reminderKindTrialNote => 'Three days before, then the day before';
+
+  @override
+  String get reminderKindLastDay => 'Last days to cancel';
+
+  @override
+  String get reminderKindLastDayNote => 'A week before, then the day before';
+
+  @override
+  String get reminderKindPlanned => 'Planned cancellations';
+
+  @override
+  String get reminderKindPlannedNote => 'Three days before the day you chose';
+
+  @override
+  String get remindersNext => 'Next reminders';
+
+  @override
+  String remindersNone(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'No reminder is planned in the next $days days.',
+      one: 'No reminder is planned before tomorrow.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reminderAt(String day, String time) {
+    return 'On $day at $time';
+  }
+
+  @override
+  String get remindersRefused => 'Reminders are not shown';
+
+  @override
+  String get remindersRefusedWhy =>
+      'The phone does not let the app show notifications. The next reminders are still listed on this page.';
+
+  @override
+  String get remindersAllow => 'Allow';
+
+  @override
+  String get remindersLate => 'A reminder can come late';
+
+  @override
+  String get remindersLateWhy =>
+      'The phone picks the moment. For the exact time, allow alarms.';
+
+  @override
+  String get remindersAsk => 'Show the reminders?';
+
+  @override
+  String get remindersAskBody =>
+      'The phone will ask whether the app can show notifications. They are only used for your reminders.';
+
+  @override
+  String get remindersAskYes => 'Continue';
+
+  @override
+  String get remindersAskLater => 'Later';
+
+  @override
+  String get seriesRemind => 'Remind me';
+
+  @override
+  String get seriesRemindCharge => 'The day before the charge';
+
+  @override
+  String get seriesRemindAgain =>
+      'And again on the day itself, if nothing is done.';
+
+  @override
+  String seriesLead(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days before',
+      one: 'The day before',
+      zero: 'The same day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String seriesReminder(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Reminder $days days before',
+      one: 'Reminder the day before',
+      zero: 'Reminder on the day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get seriesReminded => 'with a reminder';
+
+  @override
+  String get missedTitle => 'You may have missed';
+
+  @override
+  String get missedClose => 'Seen';
+
+  @override
+  String missedOthers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Show $count more',
+      one: 'Show 1 more',
+    );
+    return '$_temp0';
+  }
 }

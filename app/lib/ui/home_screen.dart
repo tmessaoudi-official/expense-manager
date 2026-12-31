@@ -14,6 +14,7 @@ import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/message.dart';
 import 'package:expense_manager/ui/month/month_screen.dart';
 import 'package:expense_manager/ui/rates/rate_words.dart';
+import 'package:expense_manager/ui/reminders/missed_card.dart';
 import 'package:expense_manager/ui/series/first_steps_card.dart';
 import 'package:expense_manager/ui/series/series_lists.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -53,6 +54,7 @@ class HomeView extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [
+        const MissedCard(),
         const LimitsCard(),
         for (final pocket in pockets)
           Card.filled(

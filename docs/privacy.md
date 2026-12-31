@@ -1,6 +1,6 @@
 # Expense Manager : confidentialité
 
-*[In English below](#expense-manager-privacy).* Mis à jour le 29 décembre 2026.
+*[In English below](#expense-manager-privacy).* Mis à jour le 30 décembre 2026.
 
 Expense Manager est une application de comptes personnels pour téléphone, faite par une personne, gratuite et sans
 publicité. Elle n'a pas de serveur : son auteur ne reçoit rien de ce que vous y écrivez, et ne peut rien en voir.
@@ -9,6 +9,9 @@ publicité. Elle n'a pas de serveur : son auteur ne reçoit rien de ce que vous 
 
 Vos comptes, vos opérations, vos budgets et vos réglages sont dans un fichier chiffré sur votre téléphone. L'application n'a
 ni compte à créer, ni mesure d'audience, ni publicité, ni rapport d'erreur envoyé à quelqu'un.
+
+Un rappel qui attend son heure est confié au téléphone, en dehors de ce fichier : le nom de l'échéance et sa date. Le montant
+n'y est que si vous demandez à le montrer.
 
 ## Ce que l'application contacte
 
@@ -54,7 +57,7 @@ de personnel.
 
 # Expense Manager: privacy
 
-Updated on 29 December 2026.
+Updated on 30 December 2026.
 
 Expense Manager is a personal finance app for phones, made by one person, free and without advertising. It has no server: its
 author receives nothing of what you write in it, and can see none of it.
@@ -63,6 +66,9 @@ author receives nothing of what you write in it, and can see none of it.
 
 Your accounts, transactions, budgets and settings are in an encrypted file on your phone. The app has no account to create,
 no analytics, no advertising and no crash report sent to anyone.
+
+A reminder that waits for its hour is handed to the phone, outside that file: the name of what is due and its date. The amount
+is there only if you ask to show it.
 
 ## What the app contacts
 

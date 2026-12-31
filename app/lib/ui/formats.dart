@@ -27,6 +27,12 @@ String dayAlone(AppLocalizations texts, Day day) {
 }
 
 extension Formats on BuildContext {
+  /// "09:00", or as the phone shows its own hours.
+  String timeOf(int minute) => MaterialLocalizations.of(this).formatTimeOfDay(
+    TimeOfDay(hour: minute ~/ 60, minute: minute % 60),
+    alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(this),
+  );
+
   String placeName(Place place) => switch (place) {
     Place.france => texts.countryFrance,
     Place.tunisia => texts.countryTunisia,

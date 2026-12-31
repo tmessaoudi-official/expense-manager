@@ -28,6 +28,9 @@ final candidatesProvider = StreamProvider.autoDispose
     );
 
 extension FollowedToday on Followed {
+  /// Whether its dates are announced. What comes in never is.
+  bool get isReminded => facts.isReminderOn && !isIncome;
+
   /// The end of the trial that runs. Null when there is none.
   Day? get trialEnd => switch (series.termsOn(today).trialEndsOn) {
     final end? when end >= today => end,
