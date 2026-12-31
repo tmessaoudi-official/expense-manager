@@ -104,6 +104,7 @@ final class ZakatYear {
     required this.dueOn,
     required this.threshold,
     required this.total,
+    this.mayBeOlder = false,
     this.missing = const {},
     this.unknown = const {},
   });
@@ -119,6 +120,10 @@ final class ZakatYear {
   /// Of the due day. Null while the rate of one of the [missing] is not known,
   /// or when the balance of one of the [unknown] is not.
   final Money? total;
+
+  /// Nobody knows whether the total was below the threshold on the day before
+  /// [startedOn], or before the first of the years that led to it.
+  final bool mayBeOlder;
 
   /// The codes of the currencies without a rate on the due day.
   final Set<String> missing;
@@ -151,6 +156,7 @@ final class Zakat {
     required this.lookedFrom,
     required this.startedOn,
     required this.endsOn,
+    required this.mayBeOlder,
     required this.fellOn,
     required this.waiting,
     required this.daysUnknown,
@@ -180,6 +186,9 @@ final class Zakat {
   /// The year that goes on, and the day it is complete. Null when none does.
   final Day? startedOn;
   final Day? endsOn;
+
+  /// As that of a [ZakatYear], for the one that goes on.
+  final bool mayBeOlder;
 
   /// The last day that ended a year before its time, or on which nothing was
   /// due.
@@ -265,24 +274,33 @@ Zakat zakatOn(
   Day? startedOn;
   Day? endsOn;
   Day? fellOn;
+  var mayBeOlder = false;
   var daysUnknown = 0;
   final waiting = <ZakatYear>[];
-  void start(Day day) {
+  void start(Day day, {bool isOlder = false}) {
     startedOn = day;
+    mayBeOlder = isOlder;
     endsOn = calendar.yearAfter(day);
   }
 
   void fall(Day day) {
     startedOn = null;
     endsOn = null;
+    mayBeOlder = false;
     fellOn = day;
   }
 
+  // Whether the day before the one looked at is known: a year that is found
+  // after one that is not may be older.
+  var wasKnown = isKnownOn(from.addDays(-1)) && totals.total != null;
+
   for (var day = from; day <= today; day = day.addDays(1)) {
+    final isAfterUnknown = !wasKnown;
     totals.goTo(day);
     final total = totals.total;
     final threshold = thresholdOn(day);
     final isKnown = isKnownOn(day);
+    wasKnown = isKnown && total != null;
     final isBelow = isKnown && total != null && total < threshold;
     final isKept = kept.any((one) => one.startedOn <= day && day < one.dueOn);
     if ((startedOn, endsOn) case (final first?, final end?)
@@ -298,6 +316,7 @@ Zakat zakatOn(
             dueOn: day,
             threshold: threshold,
             total: isKnown ? total : null,
+            mayBeOlder: mayBeOlder,
             missing: {...totals.missing},
             unknown: {
               for (final one in holdings)
@@ -305,12 +324,13 @@ Zakat zakatOn(
             },
           ),
         );
-        start(day);
+        start(day, isOlder: mayBeOlder);
       }
     }
     if (isKept) {
       startedOn = null;
       endsOn = null;
+      mayBeOlder = false;
       continue;
     }
     if (day == typedStart || ends.contains(day)) start(day);
@@ -318,7 +338,7 @@ Zakat zakatOn(
       if (isKnown) daysUnknown++;
     } else if (startedOn == null) {
       final isEnough = noDebtSince == null || noDebtSince <= day;
-      if (isEnough && total >= threshold) start(day);
+      if (isEnough && total >= threshold) start(day, isOlder: isAfterUnknown);
     } else if (rule == .startAgain && isBelow) {
       fall(day);
     }
@@ -340,6 +360,7 @@ Zakat zakatOn(
     lookedFrom: from,
     startedOn: startedOn,
     endsOn: endsOn,
+    mayBeOlder: mayBeOlder,
     fellOn: fellOn,
     waiting: waiting,
     daysUnknown: daysUnknown,

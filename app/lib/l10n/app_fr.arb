@@ -8957,16 +8957,6 @@
   "@zakatRecordDelete": {
     "description": "A button. The year is worked out again then."
   },
-  "zakatMaybeEarlier": "Vos soldes ne sont connus que depuis le {day}\u00a0: l’année a pu commencer avant. Si vous savez quand, le jour se change plus bas, dans «\u00a0Début de l’année\u00a0».",
-  "@zakatMaybeEarlier": {
-    "description": "Under the oldest lunar year of zakat, when the total was already above the threshold on the first day the app knows anything.",
-    "placeholders": {
-      "day": {
-        "type": "String",
-        "example": "December 1, 2026"
-      }
-    }
-  },
   "zakatSettledDone": "L’année repart du {day}, sans trace de ce qui précède.",
   "@zakatSettledDone": {
     "description": "Said once a lunar year of zakat was told to be settled.",
@@ -9022,5 +9012,15 @@
   "zakatRecordDeleted": "Trace supprimée.",
   "@zakatRecordDeleted": {
     "description": "Said once the record of a lunar year of zakat is deleted."
+  },
+  "zakatMaybeEarlier": "L’application ne sait pas si le seuil était déjà atteint avant le {day}\u00a0: l’année a pu commencer plus tôt. Si vous savez quand, le jour se change plus bas, dans «\u00a0Début de l’année\u00a0».",
+  "@zakatMaybeEarlier": {
+    "description": "Zakat: under a year that was found, when the day before its first one is not known.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "December 1, 2026"
+      }
+    }
   }
 }

@@ -556,4 +556,68 @@ void main() {
     expect(watch.elapsedMilliseconds, lessThan(3000));
     printOnFailure('${watch.elapsedMilliseconds} ms');
   });
+
+  group('a year may be older than the day it is found on', () {
+    Day june(int day) => Day(2025, 6, day);
+
+    test('when the day before is not known', () {
+      final zakat = _on(_due, [_account(_dinars(32000))]);
+      expect(zakat.waiting.single.mayBeOlder, isTrue);
+      // The next one starts when that one ends.
+      expect(zakat.mayBeOlder, isTrue);
+      expect(_on(_start, [_account(_dinars(32000))]).mayBeOlder, isTrue);
+    });
+
+    test('when another account was not known on it', () {
+      final zakat = _on(june(30), [
+        _account(_dinars(10000), since: june(1), moves: [(june(10), 25000000)]),
+        _account(_dinars(1), since: june(20)),
+      ]);
+      expect(zakat.startedOn, june(10));
+      expect(zakat.mayBeOlder, isTrue);
+    });
+
+    test('when the day before had no rate', () {
+      final zakat = _on(
+        june(30),
+        [
+          _account(Money(0, _eur), since: june(1), moves: [(june(2), 2000000)]),
+        ],
+        rates: [_rate('3.4', june(10))],
+      );
+      expect(zakat.startedOn, june(10));
+      expect(zakat.mayBeOlder, isTrue);
+    });
+
+    test('and not when the total was below the day before', () {
+      final opened = _on(june(30), [
+        _account(Money(0, _tnd), since: june(1), moves: [(june(1), 40000000)]),
+      ]);
+      expect(opened.startedOn, june(1));
+      expect(opened.mayBeOlder, isFalse);
+      final crossed = _on(june(30), [
+        _account(_dinars(10000), since: june(1), moves: [(june(10), 25000000)]),
+      ]);
+      expect(crossed.startedOn, june(10));
+      expect(crossed.mayBeOlder, isFalse);
+      final item = ZakatHolding.item('or', _dinars(40000), from: june(5));
+      expect(_on(june(30), [item]).mayBeOlder, isFalse);
+    });
+
+    test('nor when the user said when it started, or kept one', () {
+      final all = [_account(_dinars(32000))];
+      final typed = _on(_due, all, typedStart: _start);
+      expect(typed.waiting.single.mayBeOlder, isFalse);
+      expect(typed.mayBeOlder, isFalse);
+      final kept = _on(_due, all, kept: [(startedOn: _start, dueOn: _due)]);
+      expect(kept.startedOn, _due);
+      expect(kept.mayBeOlder, isFalse);
+    });
+
+    test('nor when it began again after a day below', () {
+      final zakat = _on(_due, [dipped]);
+      expect(zakat.startedOn, Day(2026, 1, 11));
+      expect(zakat.mayBeOlder, isFalse);
+    });
+  });
 }

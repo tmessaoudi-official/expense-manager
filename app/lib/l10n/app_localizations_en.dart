@@ -6066,11 +6066,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get zakatRecordDelete => 'Delete this record';
 
   @override
-  String zakatMaybeEarlier(String day) {
-    return 'Your balances are only known since $day: the year may have started before. If you know when, the day can be changed further down, in “Start of the year”.';
-  }
-
-  @override
   String zakatSettledDone(String day) {
     return 'The year starts again from $day, with no record of what came before.';
   }
@@ -6101,4 +6096,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get zakatRecordDeleted => 'Record deleted.';
+
+  @override
+  String zakatMaybeEarlier(String day) {
+    return 'The app does not know whether the threshold was already reached before $day: the year may have started earlier. If you know when, the day can be changed further down, in “Start of the year”.';
+  }
 }

@@ -1532,7 +1532,6 @@
   "zakatLinkPick": "Which entry paid it?",
   "zakatLinkNone": "No expense since {day}.",
   "zakatRecordDelete": "Delete this record",
-  "zakatMaybeEarlier": "Your balances are only known since {day}: the year may have started before. If you know when, the day can be changed further down, in “Start of the year”.",
   "zakatSettledDone": "The year starts again from {day}, with no record of what came before.",
   "zakatSettleAll": "The years before it too?",
   "zakatSettleAllBody": "The year starts again from {day}. The complete years before it, which are still waiting, will not be shown any more either.",
@@ -1540,5 +1539,6 @@
   "zakatThresholdTaken": "Replace the other threshold?",
   "zakatThresholdTakenBody": "A threshold of this country already starts on {day}. This one takes its place.",
   "zakatThresholdReplace": "Replace",
-  "zakatRecordDeleted": "Record deleted."
+  "zakatRecordDeleted": "Record deleted.",
+  "zakatMaybeEarlier": "The app does not know whether the threshold was already reached before {day}: the year may have started earlier. If you know when, the day can be changed further down, in “Start of the year”."
 }

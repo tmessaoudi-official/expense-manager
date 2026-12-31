@@ -69,16 +69,12 @@ class _Page extends ConsumerWidget {
 
   final ZakatBook book;
 
-  /// The first year, when it starts as soon as anything is known: it may be
-  /// older. Null once the user said when it started, or kept one.
-  Day? get _maybeEarlier {
-    final zakat = book.zakat;
-    if (zakat == null || book.typedStart != null || book.records.isNotEmpty) {
-      return null;
-    }
-    final first = zakat.waiting.firstOrNull?.startedOn ?? zakat.startedOn;
-    return first != null && first <= zakat.knownSince ? first : null;
-  }
+  /// The start of the first year that is told, when it may be older.
+  Day? get _maybeEarlier => switch (book.zakat) {
+    Zakat(waiting: [ZakatYear(:final startedOn, mayBeOlder: true), ...]) ||
+    Zakat(waiting: [], :final startedOn?, mayBeOlder: true) => startedOn,
+    _ => null,
+  };
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -261,13 +257,16 @@ class _Page extends ConsumerWidget {
           key: ValueKey(one.id),
           leading: const Icon(Icons.horizontal_rule),
           title: texts.zakatThresholdFrom(context.wholeDay(one.from)),
-          subtitle: [
+          subtitle: switch ([
             if (one.country != country)
               texts.zakatThresholdUnused(
                 context.placeName(Place.of(one.country)),
               ),
             ?one.note,
-          ].join(' · '),
+          ]) {
+            [] => null,
+            final notes => notes.join(' · '),
+          },
           money: one.amount,
           onTap: () => openPage(context, ThresholdForm(one), isForm: true),
         ),
