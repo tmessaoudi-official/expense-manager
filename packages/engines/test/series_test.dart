@@ -96,9 +96,10 @@ void main() {
   });
 
   test('what was paid stays paid when the terms change', () {
+    // In whatever order they are read.
     final series = _series([
-      _terms(sep),
       _terms(nov, price: 9500, account: 'joint'),
+      _terms(sep),
     ]);
     expect(
       _told(
@@ -297,7 +298,7 @@ void main() {
       final kept = [_terms(sep, price: 1349), _terms(dec, price: 1599)];
       expect(told(kept, [...agreed, risen]), isNull);
       // Said ahead: the last payment was still at the old one.
-      expect(told(kept, agreed), isNull);
+      expect(told(kept, [...agreed, _paid('c', nov, minor: 1349)]), isNull);
       expect(
         told(kept, [...agreed, risen, _paid('d', dec, minor: 1599)]),
         isNull,
@@ -330,6 +331,62 @@ void main() {
         told(terms, [...trial, _paid('c', nov, minor: 1199)])!.before,
         _euros(999),
       );
+    });
+
+    test('is not looked for at the end of a trial that cost more', () {
+      final terms = [_terms(sep, price: 999, trial: (oct, 500))];
+      final trial = [_paid('a', sep, minor: 500), _paid('b', oct, minor: 600)];
+      expect(told(terms, trial), isNull);
+      // While it lasts, it is.
+      final long = [_terms(sep, price: 999, trial: (dec, 500))];
+      expect(told(long, trial)!.before, _euros(500));
+    });
+
+    test('is not looked for once nothing comes any more', () {
+      final risen = [...agreed, _paid('c', nov, minor: 1599)];
+      final ended = _series([_terms(sep, price: 1349)], endedOn: nov);
+      final dates = follow([ended], risen, today: dec)['series']!;
+      expect(dates.last.paidBy, isNotNull);
+      expect(newPrice(dates), isNull);
+    });
+
+    test('is not told in another currency, nor for what one puts aside', () {
+      final risen = [...agreed, _paid('c', nov, minor: 1599)];
+      final dollars = Terms(
+        from: dec,
+        anchor: dec,
+        recurrence: const Monthly(day: 5),
+        price: Money(1349, Currency.of('USD')),
+        accountId: 'bank',
+        payeeId: 'energy',
+      );
+      expect(told([_terms(sep, price: 1349), dollars], risen), isNull);
+      final aside = [
+        for (final one in risen)
+          _paid(one.id, one.day, minor: one.amount.minor, to: 'savings'),
+      ];
+      final savings = [_terms(sep, price: 1349, to: 'savings')];
+      final dates = follow([_series(savings)], aside, today: dec)['series']!;
+      expect(dates[2].paidBy, isNotNull);
+      expect(newPrice(dates), isNull);
+      // What was charged is not known in dollars: nothing is said of it.
+      final abroad = Terms(
+        from: sep,
+        anchor: sep,
+        recurrence: const Monthly(day: 5),
+        price: Money(1349, Currency.of('USD')),
+        accountId: 'bank',
+        payeeId: 'energy',
+      );
+      final paid = follow(
+        [
+          _series([abroad]),
+        ],
+        risen,
+        today: dec,
+      )['series']!;
+      expect(paid[2].paidBy, isNotNull);
+      expect(paid[2].charged, isNull);
     });
 
     test('is not looked for where the amount says nothing', () {
@@ -553,10 +610,106 @@ void main() {
         feb: Day(2027, 2, 6),
       });
       expect(change(_terms(Day(2026, 11, 20), day: 20)).skips, {feb: null});
-      // One that is skipped and gone is settled.
+      // One that is skipped and gone is settled, and stays where it is.
       final gone = dates(_series([_terms(oct)], said: {nov: const Skipped()}));
       expect(lastSettled(gone, today: today), nov);
       expect(firstOpen(gone, today: today)!.day, Day(2026, 12, 5));
+      expect(
+        changeTerms(
+          gone,
+          _terms(Day(2026, 12, 6), day: 6),
+          today: today,
+          keepsOpen: false,
+        ).skips,
+        isEmpty,
+      );
+    });
+
+    test('move each date that was skipped to the nearest that is free', () {
+      final monday = Day(2026, 11, 30);
+      final weekly = _series(
+        [
+          _terms(monday, recurrence: Weekly(weekdays: [1])),
+        ],
+        said: {
+          monday.addDays(7): const Skipped(),
+          monday.addDays(14): const Skipped(),
+        },
+      );
+      TermsChange change(Recurrence recurrence, Day first) => changeTerms(
+        dates(weekly),
+        _terms(first, recurrence: recurrence),
+        today: today,
+        keepsOpen: false,
+      );
+      expect(change(Weekly(weekdays: [2]), monday.addDays(1)).skips, {
+        monday.addDays(7): monday.addDays(8),
+        monday.addDays(14): monday.addDays(15),
+      });
+      // Half as many dates: the second one finds the next that is left.
+      expect(change(Weekly(weekdays: [2], every: 2), monday.addDays(1)).skips, {
+        monday.addDays(7): monday.addDays(1),
+        monday.addDays(14): monday.addDays(15),
+      });
+      expect(change(const Monthly(day: 10), Day(2026, 12, 10)).skips, {
+        monday.addDays(7): Day(2026, 12, 10),
+        monday.addDays(14): null,
+      });
+    });
+
+    test('leave alone a schedule that was agreed for later', () {
+      final jan = Day(2027, 1, 5);
+      final gap = _terms(jan, anchor: Day(2027, 1, 20), day: 20);
+      final all = dates(_series([_terms(nov), gap]));
+      final once = changeTerms(
+        all,
+        _terms(nov, recurrence: const Once()),
+        today: today,
+        keepsOpen: false,
+      );
+      expect(told(once), [
+        '2026-11-05, first 2026-11-05: 8000 bank FREQ=DAILY;COUNT=1',
+        '2027-01-05, first 2027-01-20: 8000 bank FREQ=MONTHLY;BYMONTHDAY=20',
+      ]);
+      // One of the same schedule ends with it, the other does not.
+      final both = dates(
+        _series([_terms(nov), _terms(Day(2026, 12, 5), price: 9000), gap]),
+      );
+      expect(
+        told(
+          changeTerms(
+            both,
+            _terms(nov, recurrence: const Once()),
+            today: today,
+            keepsOpen: false,
+          ),
+        ),
+        told(once),
+      );
+    });
+
+    test('keep the matches that they could take, and no word of the user', () {
+      final all = follow(
+        [
+          _series([_terms(sep)], said: {oct: const PaidBy('b')}),
+          _series([_terms(sep, payee: 'water')], id: 'water'),
+        ],
+        [
+          _paid('a', sep),
+          _paid('b', nov.addDays(-1)),
+          _paid('c', nov.addDays(1)),
+          _paid('w', nov.addDays(-1), payee: 'water'),
+          _paid('v', oct, payee: 'water'),
+        ],
+        today: today,
+      );
+      expect(matchesToKeep(all, from: nov.addDays(4)), [
+        (seriesId: 'series', day: nov, paymentId: 'c'),
+        (seriesId: 'water', day: nov, paymentId: 'w'),
+      ]);
+      expect(matchesToKeep(all, from: nov.addDays(5)), [
+        (seriesId: 'series', day: nov, paymentId: 'c'),
+      ]);
     });
 
     test('do not take the payment of a date before them', () {
@@ -689,5 +842,17 @@ void main() {
     expect(() => _terms(nov, anchor: oct), throwsArgumentError);
     expect(() => _terms(nov, payee: null), throwsArgumentError);
     expect(() => _series(const []), throwsArgumentError);
+    expect(
+      () => Terms(
+        from: nov,
+        anchor: nov,
+        recurrence: const Monthly(day: 5),
+        price: _euros(8000),
+        accountId: 'bank',
+        payeeId: 'energy',
+        trialEndsOn: nov,
+      ),
+      throwsArgumentError,
+    );
   });
 }
