@@ -30,7 +30,10 @@ enum InsightKind {
   putOff('putOff'),
   awaited('awaited'),
   yearly('yearly'),
-  usual('usual');
+  usual('usual'),
+
+  /// Never pushed: it waits in its page.
+  review('review');
 
   new(this.key);
 

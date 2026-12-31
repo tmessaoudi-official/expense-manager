@@ -71,6 +71,16 @@ List<({String label, Future<bool> Function() act})> actionsOf(
           act: () => _end(context, ref, of, series, endsOn),
         ),
       ],
+      UnusedProposal(of: final series) => [
+        (
+          label: texts.suggestCancelled,
+          act: () => _end(context, ref, of, series, today),
+        ),
+        (
+          label: texts.seriesPlanToLeave,
+          act: () => _planToLeave(context, ref, of, series),
+        ),
+      ],
       PriceProposal(of: final series) => [
         (
           label: texts.seriesPlanToLeave,

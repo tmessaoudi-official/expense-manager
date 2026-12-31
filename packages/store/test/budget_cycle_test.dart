@@ -557,6 +557,7 @@ void main() {
       leadDays: 3,
       isCountedOn: true,
       isEstimateCounted: true,
+      isUseAsked: true,
     );
 
     Future<String> income(String first, {Recurrence? every}) async =>
@@ -1068,6 +1069,7 @@ Future<String> _income(Day first, Recurrence recurrence) async =>
         leadDays: 3,
         isCountedOn: true,
         isEstimateCounted: true,
+        isUseAsked: true,
       ),
       (
         first: first,

@@ -111,6 +111,7 @@ void main() {
       leadDays: 3,
       isCountedOn: true,
       isEstimateCounted: true,
+      isUseAsked: true,
     ),
     agreed(day, payee: payee, trial: trial, isVariable: isVariable),
     change(),
@@ -769,6 +770,7 @@ void main() {
         leadDays: 3,
         isCountedOn: true,
         isEstimateCounted: true,
+        isUseAsked: true,
       ),
       (
         first: Day(2026, 3, day),

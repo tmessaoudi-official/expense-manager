@@ -25,6 +25,7 @@ export 'src/repositories/insight_repository.dart';
 export 'src/repositories/month_repository.dart' show MonthRepository, Months;
 export 'src/repositories/payee_repository.dart';
 export 'src/repositories/rate_repository.dart' show KnownRates, RateRepository;
+export 'src/repositories/rating_repository.dart';
 export 'src/repositories/reminder_repository.dart';
 export 'src/repositories/repayment_repository.dart'
     show CameIn, Owed, RepaymentRepository, StillOwed;

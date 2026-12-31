@@ -57,6 +57,10 @@ class SeriesTable extends SyncedTable {
   BoolColumn get isEstimateCounted =>
       boolean().withDefault(const Constant(true))();
 
+  /// Whether the app asks once a month how much a subscription is used
+  /// (`WTH-002`).
+  BoolColumn get isUseAsked => boolean().withDefault(const Constant(true))();
+
   /// No amount is asked for before this day. Null when it is not known: then
   /// none is.
   TextColumn get askedFrom =>

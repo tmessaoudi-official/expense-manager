@@ -21,6 +21,7 @@ Widget pictureOfProposal(BuildContext context, Proposal of) =>
     Icon(switch (of) {
       TrialProposal() => Icons.hourglass_bottom,
       CancelByProposal() => Icons.event_busy_outlined,
+      UnusedProposal() => Icons.do_not_disturb_on_outlined,
       PriceProposal() => Icons.sell_outlined,
       PutOffProposal() => Icons.savings_outlined,
       DoubledProposal() => Icons.content_copy,
@@ -59,6 +60,7 @@ class _SuggestionCardState extends ConsumerState<SuggestionCard> {
   String? get _link => switch (widget.of) {
     TrialProposal(:final of) ||
     CancelByProposal(:final of) ||
+    UnusedProposal(:final of) ||
     PriceProposal(:final of) => of.cancelUrl,
     _ => null,
   };
@@ -81,6 +83,7 @@ class _SuggestionCardState extends ConsumerState<SuggestionCard> {
   void _openEvidence() => unawaited(switch (widget.of) {
     TrialProposal(:final of) ||
     CancelByProposal(:final of) ||
+    UnusedProposal(:final of) ||
     PriceProposal(:final of) ||
     UsualProposal(:final of) => openPage(context, SeriesScreen(of.id)),
     YearlyProposal(:final coming) => openPage(
@@ -162,6 +165,7 @@ class _Why extends ConsumerWidget {
                 child: Text(switch (of) {
                   TrialProposal() ||
                   CancelByProposal() ||
+                  UnusedProposal() ||
                   PriceProposal() ||
                   UsualProposal() ||
                   YearlyProposal() => texts.suggestSeeSeries,

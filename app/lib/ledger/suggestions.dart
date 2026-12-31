@@ -3,6 +3,7 @@ import 'package:expense_manager/ledger/foresight.dart';
 import 'package:expense_manager/ledger/insights.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/series.dart';
+import 'package:expense_manager/ledger/worth.dart';
 import 'package:expense_manager/rates/rates.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -78,6 +79,24 @@ final class CancelByProposal extends Proposal {
   Money get impact => of.yearly;
   @override
   Day get urgentOn => before;
+}
+
+/// Two months without any use (`SUG-004`).
+final class UnusedProposal extends Proposal {
+  const new(this.of, {required this.first, required this.last});
+
+  final Followed of;
+  final Month first;
+  final Month last;
+
+  @override
+  SuggestionKind get kind => .unused;
+  @override
+  String get target => of.id;
+  @override
+  Currency get pocket => of.terms.price.currency;
+  @override
+  Money get impact => of.yearly;
 }
 
 /// Money goes to savings just before some is missing (`SUG-005`).
@@ -203,8 +222,7 @@ extension SuggestionSwitch on SuggestionKind {
     .cancelBy => .cancelBy,
     .putOff => .putOff,
     .price => .prices,
-    // Nothing asks how much something is used yet.
-    .unused => .subscriptions,
+    .unused => .review,
     .doubled => .again,
     .awaited => .awaited,
     .yearly => .yearly,
@@ -224,6 +242,8 @@ List<Proposal> proposalsOf({
   required List<OddCharge> odd,
   required List<StillOwed> open,
   required List<AccountBalance> accounts,
+  required Map<String, Map<Month, Used>> uses,
+  required List<Category> categories,
   required Day today,
 }) => [
   for (final of in series)
@@ -234,10 +254,15 @@ List<Proposal> proposalsOf({
               of.agreed.recurrence is! Once)
         TrialProposal(of, end),
       if (of.cancelBefore case final before?
-          when of.facts.plannedEndOn != null &&
+          when (of.facts.plannedEndOn != null ||
+                  isLastNever(of, uses, categories, today: today)) &&
               before >= today &&
               before <= today.addDays(cancelDays))
-        CancelByProposal(of, before),
+        CancelByProposal(of, before)
+      // Who means to leave has decided already.
+      else if (unusedIn(of, uses, categories, today: today)
+          case (:final first, :final last)? when of.facts.plannedEndOn == null)
+        UnusedProposal(of, first: first, last: last),
       if (of.newPrice case final price? when price.now > price.before)
         PriceProposal(of, price),
     ],
@@ -402,7 +427,12 @@ final Provider<AsyncValue<Proposed>> proposedProvider =
       final open = ref.watch(openRefundsProvider);
       final accounts = ref.watch(accountsProvider);
       final kept = ref.watch(keptSuggestionsProvider);
-      final parts = [settings, series, ahead, odd, open, accounts, kept];
+      final uses = ref.watch(usesProvider);
+      final categories = ref.watch(categoriesProvider);
+      final parts = [
+        settings, series, ahead, odd, open, accounts, kept, uses, //
+        categories,
+      ];
       for (final part in parts) {
         if (part.hasError) return AsyncError(part.error!, part.stackTrace!);
       }
@@ -415,6 +445,8 @@ final Provider<AsyncValue<Proposed>> proposedProvider =
             odd: odd.requireValue,
             open: open.requireValue,
             accounts: accounts.requireValue,
+            uses: uses.requireValue,
+            categories: categories.requireValue,
             today: today,
           ),
           kept.requireValue,
@@ -476,6 +508,7 @@ List<Proposal> _stillAsked(
       AwaitedProposal() => state == null && !awaited.add(one.pocket.code),
       TrialProposal() ||
       CancelByProposal() ||
+      UnusedProposal() ||
       YearlyProposal() ||
       UsualProposal() => false,
     };

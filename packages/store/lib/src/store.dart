@@ -17,6 +17,7 @@ import 'package:store/src/repositories/insight_repository.dart';
 import 'package:store/src/repositories/month_repository.dart';
 import 'package:store/src/repositories/payee_repository.dart';
 import 'package:store/src/repositories/rate_repository.dart';
+import 'package:store/src/repositories/rating_repository.dart';
 import 'package:store/src/repositories/reminder_repository.dart';
 import 'package:store/src/repositories/repayment_repository.dart';
 import 'package:store/src/repositories/series_repository.dart';
@@ -56,6 +57,7 @@ final class Store {
   late final ForesightRepository foresight = ForesightRepository(_db);
   late final YearRepository year = YearRepository(_db);
   late final SuggestionRepository suggestions = SuggestionRepository(_db);
+  late final RatingRepository ratings = RatingRepository(_db);
   late final HealthRepository health = HealthRepository(_db);
   late final BackupRepository backup = BackupRepository(_db);
 

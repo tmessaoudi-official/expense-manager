@@ -7974,5 +7974,187 @@
         "example": "20"
       }
     }
+  },
+  "reviewTitle": "Votre semaine",
+  "@reviewTitle": {
+    "description": "The page that asks about last week's purchases and the use of subscriptions."
+  },
+  "reviewWaits": "{count, plural, =1{1 question sur vos achats ou vos abonnements} other{{count} questions sur vos achats et vos abonnements}}",
+  "@reviewWaits": {
+    "description": "How many questions have no answer.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "reviewOpen": "Répondre",
+  "@reviewOpen": {
+    "description": "Opens the page of the questions."
+  },
+  "reviewNone": "Aucune question cette semaine.",
+  "@reviewNone": {
+    "description": "Shown when there is nothing to ask about."
+  },
+  "reviewPurchases": "Ça valait le coup\u202f?",
+  "@reviewPurchases": {
+    "description": "Above the purchases that are asked about."
+  },
+  "reviewPurchasesOf": "Vos plus gros achats, du {from} au {to}",
+  "@reviewPurchasesOf": {
+    "description": "The days of the purchases that are asked about.",
+    "placeholders": {
+      "from": {
+        "type": "String",
+        "example": "14 déc."
+      },
+      "to": {
+        "type": "String",
+        "example": "20 déc."
+      }
+    }
+  },
+  "reviewUses": "Vous vous en servez\u202f?",
+  "@reviewUses": {
+    "description": "Above the subscriptions whose use is asked about."
+  },
+  "reviewUsesOf": "Vos abonnements en {month}",
+  "@reviewUsesOf": {
+    "description": "The month whose use is asked about.",
+    "placeholders": {
+      "month": {
+        "type": "String",
+        "example": "novembre"
+      }
+    }
+  },
+  "reviewHelp": "Vos réponses restent dans l’application. Vous pouvez passer une question\u00a0: cela ne change rien.",
+  "@reviewHelp": {
+    "description": "Under the questions."
+  },
+  "reviewPass": "Passer",
+  "@reviewPass": {
+    "description": "Gives no answer to a question."
+  },
+  "reviewStop": "Ne plus demander",
+  "@reviewStop": {
+    "description": "Stops the question about the use of one subscription."
+  },
+  "reviewNotAsked": "L’application ne demandera plus pour cet abonnement",
+  "@reviewNotAsked": {
+    "description": "Said once the question is stopped for one subscription."
+  },
+  "reviewAMonth": "{amount} par mois",
+  "@reviewAMonth": {
+    "description": "What a subscription comes to in a month.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "13,49 €"
+      }
+    }
+  },
+  "reviewEach": "{count, plural, =1{1 fois\u00a0: {amount}} other{{count} fois\u00a0: {amount} à chaque fois}}",
+  "@reviewEach": {
+    "description": "What one use of a subscription cost.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "4"
+      },
+      "amount": {
+        "type": "String",
+        "example": "3,37 €"
+      }
+    }
+  },
+  "worthIt": "Oui",
+  "@worthIt": {
+    "description": "A purchase was worth it."
+  },
+  "worthRegret": "Je regrette",
+  "@worthRegret": {
+    "description": "A purchase is regretted."
+  },
+  "useOften": "Souvent",
+  "@useOften": {
+    "description": "A subscription is used often."
+  },
+  "useSometimes": "Parfois",
+  "@useSometimes": {
+    "description": "A subscription is used sometimes."
+  },
+  "useNever": "Jamais",
+  "@useNever": {
+    "description": "A subscription is never used."
+  },
+  "useCount": "Un nombre de fois",
+  "@useCount": {
+    "description": "Opens the field for how many times a subscription was used."
+  },
+  "useCountTitle": "Combien de fois\u202f?",
+  "@useCountTitle": {
+    "description": "Title of the sheet where the number of uses is typed."
+  },
+  "useCountField": "Nombre",
+  "@useCountField": {
+    "description": "The field where the number of uses is typed."
+  },
+  "insightsReview": "Votre semaine",
+  "@insightsReview": {
+    "description": "The switch of the weekly review."
+  },
+  "insightsReviewHelp": "Chaque semaine, vos plus gros achats\u202f; chaque mois, l’usage de vos abonnements. Jamais de notification",
+  "@insightsReviewHelp": {
+    "description": "What the switch of the weekly review does."
+  },
+  "insightsUnused": "Abonnements non utilisés",
+  "@insightsUnused": {
+    "description": "Not used."
+  },
+  "seriesAskUse": "Demander si vous l’utilisez",
+  "@seriesAskUse": {
+    "description": "A switch in the form of a subscription."
+  },
+  "seriesAskUseHelp": "Une fois par mois, dans «\u00a0Votre semaine\u00a0».",
+  "@seriesAskUseHelp": {
+    "description": "What the switch does."
+  },
+  "suggestUnused": "Vous avez répondu ne pas l’avoir utilisé en {first} ni en {last}. Prix\u00a0: {price}.",
+  "@suggestUnused": {
+    "description": "A subscription that was not used for two months.",
+    "placeholders": {
+      "first": {
+        "type": "String",
+        "example": "octobre"
+      },
+      "last": {
+        "type": "String",
+        "example": "novembre"
+      },
+      "price": {
+        "type": "String",
+        "example": "13,49 €"
+      }
+    }
+  },
+  "suggestWhyUnused": "L’application le propose quand vous répondez «\u00a0Jamais\u00a0», ou zéro, deux mois de suite.",
+  "@suggestWhyUnused": {
+    "description": "Why an unused subscription is proposed."
+  },
+  "useTimes": "{count, plural, =0{Aucune fois} =1{1 fois} other{{count} fois}}",
+  "@useTimes": {
+    "description": "How many times a subscription was used.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "4"
+      }
+    }
+  },
+  "worthOkay": "Ça va",
+  "@worthOkay": {
+    "description": "A purchase was okay."
   }
 }

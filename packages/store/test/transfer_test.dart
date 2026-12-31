@@ -108,6 +108,7 @@ const SeriesFacts _bill = (
   leadDays: 3,
   isCountedOn: true,
   isEstimateCounted: true,
+  isUseAsked: true,
 );
 
 Agreed _terms(String payee) => (
@@ -236,6 +237,7 @@ void main() {
           leadDays: 3,
           isCountedOn: true,
           isEstimateCounted: true,
+          isUseAsked: true,
         ),
         (
           first: _day(20),

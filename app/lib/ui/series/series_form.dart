@@ -125,6 +125,7 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
   Currency? _currency;
   bool _isVariable = false;
   bool _isEstimateCounted = true;
+  bool _isUseAsked = true;
 
   /// The least of an income, or the most of a bill. Empty when it is not said.
   TypedAmount _careful = const TypedAmount();
@@ -186,6 +187,7 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
     _currency = was.price.currency;
     _isVariable = was.isAmountVariable;
     _isEstimateCounted = facts.isEstimateCounted;
+    _isUseAsked = facts.isUseAsked;
     if (was.careful case final careful?) _careful = TypedAmount.of(careful);
     _isCountedOn = facts.isCountedOn;
     _isChargeUnknown = was.isChargeUnknown;
@@ -323,6 +325,7 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
     leadDays: _leadDays,
     isCountedOn: _isCountedOn,
     isEstimateCounted: _isEstimateCounted,
+    isUseAsked: _isUseAsked,
   );
 
   /// An amount that varies is asked for. What the user moves themselves is
@@ -722,6 +725,14 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
                   onChanged: (isOn) => touch(() => _isAutopay = isOn),
                 ),
               if (!_isIncome) ..._reminder(texts),
+              if (_kind == .subscription)
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(texts.seriesAskUse),
+                  subtitle: Text(texts.seriesAskUseHelp),
+                  value: _isUseAsked,
+                  onChanged: (isOn) => touch(() => _isUseAsked = isOn),
+                ),
               if (_isIncome)
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,

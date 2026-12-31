@@ -108,6 +108,7 @@ final class BackupRepository {
     'kept_amount',
     'snooze',
     'suggestion',
+    'rating',
   };
 
   /// The version that brought a table, when backups are older than it is.
@@ -118,6 +119,7 @@ final class BackupRepository {
     'snooze': 11,
     'suggestion': 15,
     'kept_amount': 19,
+    'rating': 20,
   };
 
   /// The tables that a backup of a [version] has.
@@ -553,10 +555,20 @@ final class BackupRepository {
     16: _fromSixteen,
     17: _fromSeventeen,
     18: _fromEighteen,
+    19: _fromNineteen,
   };
 
   static _Step _asItWas(LedgerRows _) =>
       (row: (_, row) => row, isWhole: () => true);
+
+  /// Nobody was asked whether a subscription is used.
+  static _Step _fromNineteen(LedgerRows _) => (
+    row: (table, row) => switch (table) {
+      'series' => {...row, 'is_use_asked': 1},
+      _ => row,
+    },
+    isWhole: () => true,
+  );
 
   /// What arrived on an account had no rule for its last day.
   static _Step _fromEighteen(LedgerRows _) => (

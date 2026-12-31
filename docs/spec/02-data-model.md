@@ -689,6 +689,7 @@ in `SeriesTerms`.* Source: research 04 §6, 07 §3.b.
 | `planned_end_on` | TEXT | yes | The user intends to cancel by this date. Drives a reminder; changes no forecast until the series is ended |
 | `ended_on` | TEXT | yes | Nothing is expected after it |
 | `is_estimate_counted` | INTEGER | no | 1 by default: when the amount varies, the usual one counts in the balance from its day on, to be checked (`ENG-035`). Says nothing of a transfer, of a fixed price, nor of an income the user does not count on |
+| `is_use_asked` | INTEGER | no | 1 by default: once a month the app asks how much it is used (`WTH-002`). Says nothing of anything but a subscription |
 | `asked_from` | TEXT | yes | The day the series was made, or the day the version of the app that asks first opened the ledger, whether the amount varies or not: no date before it is asked about (`ENG-035`). Never changed after. Null when it is not known: nothing is asked |
 | `is_income_guaranteed` | INTEGER | no | The user counts on this income: only such income begins a window of `ENG-009` and is in the line of `ENG-010`. 1 unless they say otherwise; read for an income only |
 | `is_reminder_on` | INTEGER | no | 1 by default when the user pays by hand, 0 when `is_autopay` = 1. |
@@ -829,16 +830,20 @@ the payments and the accepted suggestions each time: none of the two has a table
 
 | Column | Type | Null | Notes |
 |---|---|---|---|
-| `target_type` | TEXT | no | `transaction` or `series` |
+| `target_type` | TEXT | no | `transaction`, `series`. |
 | `target_id` | TEXT | no | |
 | `period_start` | TEXT | yes | For a series: the first day of the month the answer is about. Unique with the target |
-| `value` | TEXT | yes | `worth_it`, `okay`, `regret`. Null until answered |
-| `use_level` | TEXT | yes | For a series: `often`, `sometimes`, `never` |
+| `value` | TEXT | yes | `worth_it`, `okay`, `regret`. For a purchase. Null when the user passed |
+| `use_level` | TEXT | yes | `often`, `sometimes`, `never`. For a series, when the user gives no number. Null too when they passed |
 | `use_count` | INTEGER | yes | For a series: uses in the period, when the user gives a number |
-| `prompt_on` | TEXT | no | The date the question becomes due |
-| `rated_at` | INTEGER | yes | |
+| `prompt_on` | TEXT | no | The date the question became due |
+| `rated_at` | INTEGER | no | When the user answered or passed |
 
-Index: `(prompt_on, rated_at)`.
+A row is an answer: what could be asked is worked out (`ENG-036`), never kept.
+
+Unique: `(target_type, target_id, period_start)`. Among the rows that are not deleted only.
+
+Unique: `(target_id)`. The same, among those of a purchase, which have no period.
 
 ### Entity: Goal
 

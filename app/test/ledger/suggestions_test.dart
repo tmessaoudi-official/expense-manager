@@ -44,6 +44,8 @@ void main() {
       odd: const [],
       open: await store.repayments.watchOpen().first,
       accounts: await store.accounts.watchBalances(today).first,
+      uses: await store.ratings.watchUses().first,
+      categories: await store.categories.watch().first,
       today: today,
     );
   }
@@ -122,6 +124,111 @@ void main() {
           .where((one) => one.before <= last),
       isEmpty,
     );
+  });
+
+  group('a subscription that is not used', () {
+    late String category;
+
+    setUp(() async {
+      category = await store.categories.save(
+        const Category(
+          name: 'Loisirs',
+          kind: CategoryKind.expense,
+          nature: CategoryNature.discretionary,
+          colour: '#AA5500',
+          icon: 'ticket',
+        ),
+        testChange(),
+        language: 'fr',
+      );
+    });
+
+    Future<String> films({Day? plannedEndOn, int? noticeDays}) => comesBack(
+      store,
+      accountId: current,
+      price: Money(1349, eur),
+      first: Day(2026, 10, 5),
+      categoryId: category,
+      plannedEndOn: plannedEndOn,
+      noticeDays: noticeDays,
+    );
+
+    Future<void> says(String id, List<(int, UseLevel?)> months) async {
+      for (final (month, level) in months) {
+        await store.ratings.tellUse(
+          id,
+          Month(2026, month),
+          level == null ? null : Use.level(level),
+          testChange(),
+        );
+      }
+    }
+
+    test(
+      'is told after two months of never, with the price of a year',
+      () async {
+        final id = await films();
+        await says(id, [(10, .never)]);
+        expect(await kinds(), isNot(contains(SuggestionKind.unused)));
+        await says(id, [(11, .never)]);
+        final told = (await on()).whereType<UnusedProposal>().single;
+        expect(
+          (told.first, told.last),
+          (const Month(2026, 10), const Month(2026, 11)),
+        );
+        expect(told.impact, Money(16188, eur));
+        await says(id, [(11, null)]);
+        expect(await kinds(), isNot(contains(SuggestionKind.unused)));
+      },
+    );
+
+    test('is not told of what the user means to leave, nor once it is not '
+        'asked about', () async {
+      await says(await films(plannedEndOn: Day(2027, 2, 5)), [
+        (10, .never),
+        (11, .never),
+      ]);
+      expect(await kinds(), isNot(contains(SuggestionKind.unused)));
+      final id = await films();
+      await says(id, [(10, .never), (11, .never)]);
+      expect(await kinds(), contains(SuggestionKind.unused));
+      await store.series.askUse(id, testChange(), isOn: false);
+      expect(await kinds(), isNot(contains(SuggestionKind.unused)));
+    });
+
+    test('is never told of what is no choice', () async {
+      final id = await films();
+      await says(id, [(10, .never), (11, .never)]);
+      for (final nature in [CategoryNature.fixed, CategoryNature.essential]) {
+        await store.categories.save(
+          Category(
+            id: category,
+            name: 'Santé',
+            kind: CategoryKind.expense,
+            nature: nature,
+            colour: '#AA5500',
+            icon: 'ticket',
+          ),
+          testChange(),
+          language: 'fr',
+        );
+        expect(await kinds(), isNot(contains(SuggestionKind.unused)));
+      }
+    });
+
+    test('has its last day to cancel told instead, once that is near, also '
+        'after one month', () async {
+      // It renews on 5 January, and that is told 10 days before.
+      final id = await films(noticeDays: 10);
+      expect(await kinds(), isNot(contains(SuggestionKind.cancelBy)));
+      await says(id, [(11, .never)]);
+      expect(await kinds(), contains(SuggestionKind.cancelBy));
+      await says(id, [(10, .never)]);
+      expect(await kinds(), contains(SuggestionKind.cancelBy));
+      expect(await kinds(), isNot(contains(SuggestionKind.unused)));
+      await says(id, [(11, .often)]);
+      expect(await kinds(), isNot(contains(SuggestionKind.cancelBy)));
+    });
   });
 
   group('before a shortfall', () {

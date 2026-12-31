@@ -417,6 +417,11 @@
 - [2026-12-31 00:05] ASSUMED (review): Removed writes one expense at once, with an undo, on the day after the last day, or later when a statement or a count already confirmed that day - because the bank books the loss then, and its file will match it. Alternatives: on the day of the answer; a form to fill in as before
 - [2026-12-31 00:05] ASSUMED (review): When a purchase typed late shows that too much was taken off, the page of the account says how much and offers to correct it - because the entry was written by the app (finding of the reviewer). Alternatives: say nothing
 - [2026-12-31 00:05] ASSUMED (review): It asks in the card of the amounts to check and on the page of the account, with a reminder the day after; one switch holds the reminders before and after - because it is one subject (reviewer agreed). Alternatives: a card and a switch of its own
+- [2026-12-31 01:37] ASSUMED (review): The purchases and subscriptions the weekly review asks about are worked out from the ledger at each read; only answers are stored, and passing is stored as an answer that says nothing — because an app that was closed for a week must not owe questions. Alternatives: rows written ahead with prompt dates.
+- [2026-12-31 01:37] ASSUMED (review): A large purchase that settles a date of a series is not asked about, only the use of that subscription is — because the user decided it once, not that week (ENG-036 rule 2). Alternatives: ask about both.
+- [2026-12-31 01:37] ASSUMED (review): A subscription without a category is taken for a choice, and asked about; one in a fixed or essential category never is (GRD-008) — because the user called it a subscription and not a bill. Alternatives: ask only of a discretionary category.
+- [2026-12-31 01:37] ASSUMED (review): The last day to cancel is also announced after one month of never, and then takes the place of the proposal about two months without use — because the spec named a low rating and the two cards would say the same. Alternatives: both cards.
+- [2026-12-31 01:37] ASSUMED (review): On the card of an unused subscription the main button is I plan to cancel, It is cancelled comes before it — because nobody has cancelled yet when it appears. Alternatives: the order of the trial card.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -534,6 +539,7 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 | 51 | WPK-027 Money that works in some places, or until a date | L | done | 3dd5bd6 | packages/engines/lib/src/ledger/last_days.dart, app/lib/ui/accounts/last_day.dart, app/lib/ui/entry/** |
 | 52 | WPK-028 Amounts that are to be checked | L | done | 1d04efe | packages/store/**, app/lib/ui/series/** |
 | 53 | WPK-027 The rule of last days | L | doing | - | packages/engines/lib/src/ledger/expiry_rule.dart, packages/store/lib/src/repositories/expiry_repository.dart, app/lib/ui/accounts/** |
+| 54 | WPK-034 Worth-it | L | doing | - | packages/engines/lib/src/coach/worth.dart, packages/store/lib/src/repositories/rating_repository.dart, app/lib/ledger/worth.dart, app/lib/ui/insights/review_screen.dart |
 <!-- /progress-block -->
 
 Rows 15 to 21 are built and their acceptance tests pass on the build server. Rows 22 to 28 are built in part: what

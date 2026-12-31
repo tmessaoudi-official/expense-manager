@@ -213,6 +213,7 @@ const IconData _profile = Icons.account_circle_outlined;
 const IconData _transactions = Icons.receipt_long_outlined;
 const IconData _plan = Icons.event_note_outlined;
 const IconData _advice = Icons.lightbulb_outline;
+const ({List<String> named}) _answer = (named: ['Répondre', 'Answer']);
 const IconData _bell = Icons.notifications_outlined;
 
 ScreenUnderTest _filled(
@@ -1007,6 +1008,22 @@ final List<ScreenUnderTest> _ledgerScreens = [
     (series: 'Bureau'),
   ], ledger: fillUsual),
   _filled('suggestions, a usual amount', [_advice], ledger: fillUsual),
+  for (final (name, path) in <(String, List<Object>)>[
+    ('insights, with the weekly review', [_advice]),
+    ('the weekly review', [_advice, _answer]),
+    (
+      'the weekly review, how many times',
+      [
+        _advice,
+        _answer,
+        (named: ['Un nombre de fois', 'A number of times']),
+      ],
+    ),
+  ])
+    _filled(name, path, ledger: fillReview),
+  _filled('suggestions, a subscription that is not used', [
+    _advice,
+  ], ledger: fillUnused),
   _filled('a new bill', [_plan, FilledButton]),
   for (final (name, ledger) in [
     ('reminders, the next ones', fillSeries),
