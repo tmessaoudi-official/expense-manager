@@ -59,8 +59,8 @@ void main() {
     final other = _safe(flows: planned);
     expect(other.safe, euros(47001));
     // The two are told apart, whatever they are worth together.
-    expect(shortOf([other, safe]), [safe]);
-    expect(shortOf([other]), isEmpty);
+    expect(shortPockets([other, safe]), [safe]);
+    expect(shortPockets([other]), isEmpty);
   });
 
   test('eng_009_v_4', () {

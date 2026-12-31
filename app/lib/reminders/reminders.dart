@@ -11,27 +11,39 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:store/store.dart';
 
-/// What the user came by: what it was about, and the button they touched.
-typedef Arrival = ({RemindedOf of, ReminderButton? button});
+/// The one that the user touched, as the ledger names it, and the button.
+typedef Arrival = ({String id, ReminderButton? button});
 
-/// The reminder that the app was opened from, until a page answers it.
-final arrivalProvider = NotifierProvider<Arrivals, Arrival?>(Arrivals.new);
+/// The reminders that were touched, until a page answers them. One that waits
+/// behind the lock is not answered yet: the ledger learns of it then.
+final arrivalsProvider = NotifierProvider<Arrivals, List<Arrival>>(
+  Arrivals.new,
+);
 
-final class Arrivals extends Notifier<Arrival?> {
+final class Arrivals extends Notifier<List<Arrival>> {
   @override
-  Arrival? build() => null;
+  List<Arrival> build() => const [];
 
-  // It is what happened, and not a value of theirs.
-  // ignore: use_setters_to_change_properties
-  void came(Arrival arrival) => state = arrival;
+  void came(ReminderTap tap) {
+    if (_idOf(tap.mark) case final id?) {
+      state = [...state, (id: id, button: tap.button)];
+    }
+  }
 
-  /// Whoever takes it is alone to answer it.
-  Arrival? take() {
-    final arrival = state;
-    state = null;
-    return arrival;
+  /// Whoever takes them is alone to answer them.
+  List<Arrival> take() {
+    final all = state;
+    if (all.isNotEmpty) state = const [];
+    return all;
   }
 }
+
+/// How the ledger names the one that carries this [mark]. Null for what is of
+/// another version of the app.
+String? _idOf(String? mark) => switch (mark?.split('|')) {
+  [final id, _, ...] => id,
+  _ => null,
+};
 
 /// The languages of the phone, the first one first.
 final phoneLocalesProvider = Provider<List<Locale> Function()>(
@@ -58,8 +70,6 @@ base class ReminderKeeper extends Notifier<bool> {
 
   /// The language in which the phone was told the names of the buttons.
   String? _toldIn;
-
-  final List<ReminderTap> _taps = [];
 
   @override
   bool build() => false;
@@ -113,17 +123,16 @@ base class ReminderKeeper extends Notifier<bool> {
       showsAmounts: showsAmounts && settings[SettingKey.amountsHidden] != 'yes',
     );
     if (_toldIn != words.texts.localeName) {
-      await phone.begin(words.names, (tap) {
-        _taps.add(tap);
-        unawaited(settle());
-      });
+      final arrivals = ref.read(arrivalsProvider.notifier);
+      await phone.begin(words.names, arrivals.came);
       _toldIn = words.texts.localeName;
     }
     if (!_isStartKnown) {
-      if (await phone.startedBy() case final tap?) _taps.add(tap);
+      if (await phone.startedBy() case final tap?) {
+        ref.read(arrivalsProvider.notifier).came(tap);
+      }
       _isStartKnown = true;
     }
-    await _answer(store);
 
     // In that order: one that comes meanwhile is in sight before it stops
     // waiting.
@@ -172,13 +181,12 @@ base class ReminderKeeper extends Notifier<bool> {
       }
     }
     for (final one in next.waiting) {
-      // Its hour is past, and the phone may still be about to show it.
-      if (!one.at.isAfter(change.at)) {
-        if (held[one.number] case final late? when saysTooMuch(late)) {
-          await each(() => phone.drop(late));
-        }
-        continue;
+      // Before another is given, which the phone may refuse.
+      if (held[one.number] case final before? when saysTooMuch(before)) {
+        await each(() => phone.drop(before));
       }
+      // Its hour is past, and the phone may still be about to show it.
+      if (!one.at.isAfter(change.at)) continue;
       final given = _phoneOf(one, words, isExact: allowed.isExact);
       if (isFirst || !_isSame(held[one.number], given)) {
         await each(() => phone.hold(given));
@@ -186,20 +194,6 @@ base class ReminderKeeper extends Notifier<bool> {
     }
     if (isWhole) _isFirst = false;
     return (didSomething: didSomething, isWhole: isWhole);
-  }
-
-  Future<void> _answer(Store store) async {
-    while (_taps.isNotEmpty) {
-      final tap = _taps.removeAt(0);
-      final id = _idOf(tap.mark);
-      if (id == null) continue;
-      final of = await store.reminders.open(
-        id,
-        now: ref.read(changeProvider)().at,
-      );
-      if (of == null || !ref.mounted) continue;
-      ref.read(arrivalProvider.notifier).came((of: of, button: tap.button));
-    }
   }
 
   static PhoneReminder _phoneOf(
@@ -235,13 +229,6 @@ base class ReminderKeeper extends Notifier<bool> {
       held.mark == wanted.mark &&
       held.title == wanted.title &&
       held.body == wanted.body;
-
-  /// The row that a reminder of the phone is of. Null for what is of another
-  /// version of the app.
-  static String? _idOf(String? mark) => switch (mark?.split('|')) {
-    [final id, _, ...] => id,
-    _ => null,
-  };
 
   static Set<String> _idsOf(List<HeldReminder> held) => {
     for (final one in held) ?_idOf(one.mark),

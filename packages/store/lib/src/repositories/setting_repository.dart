@@ -40,9 +40,6 @@ enum SettingKey {
   /// Whether they say how much.
   reminderAmounts('reminders.amounts', travels: true),
 
-  /// The phone let the app show none, when it was last asked: what it was given
-  /// then was not shown.
-
   /// The user was told why the phone asks for them, once.
   remindersAsked('reminders.asked', travels: false),
 

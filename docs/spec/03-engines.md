@@ -483,12 +483,15 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   6. Only the nearest 48 are handed to the system at once; the rest follow at the next recompute
      [VERIFY: VER-006].
   7. On app open, a row whose time has passed is `opened` when the user tapped it and `delivered` when it is still
-     in the notification tray or when the system reported that it was swiped away. Any other is marked `missed`:
+     in the notification tray or when the system reported that it was swiped away. Any other is marked `missed`, one
+     that was seen in the tray before and is not there any more too:
      that report can be absent, so the lack of a trace does not prove that the reminder never fired. The "You may have
      missed" card lists the `missed` rows whose bill, trial or date is still open (a limit is not there: the first page
      says by itself which ones will not last), until it is settled or the user closes
      the card (`acknowledged_at`). A payment is one line there, however many of its reminders passed: "absent" once it was said.
      A reminder that the phone still holds as waiting is given two hours after its time before it counts as passed.
+     One that is tapped while the app is locked is `opened` once the lock is, when it is answered; each one is, when
+     several were tapped.
   8. Amounts are left out of the notification text unless the user turned them on. When amounts are hidden in the app,
      a reminder that says one is taken back from the phone, also one that is already shown.
   9. On Android the scheduler uses exact alarms where the system allows them and tells the user when it does not

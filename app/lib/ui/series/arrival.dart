@@ -12,8 +12,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:store/store.dart';
 
-/// Answers the reminder that the app was opened from, once the lock is open:
-/// a button does what it says, and the rest of it shows what it is about.
+/// Answers the reminders that were touched, once the lock is open: a button
+/// does what it says, and the rest of one shows what it is about.
 class ArrivalDesk extends ConsumerStatefulWidget {
   const new({required this.child, super.key});
 
@@ -23,37 +23,50 @@ class ArrivalDesk extends ConsumerStatefulWidget {
   ConsumerState<ArrivalDesk> createState() => _ArrivalDeskState();
 }
 
-/// Null while the lock stands before it.
-final _toAnswerProvider = Provider<Arrival?>(
-  (ref) => ref.watch(gateProvider) == .open ? ref.watch(arrivalProvider) : null,
+/// None while the lock stands before them.
+final _toAnswerProvider = Provider<List<Arrival>>(
+  (ref) =>
+      ref.watch(gateProvider) == .open ? ref.watch(arrivalsProvider) : const [],
 );
 
 class _ArrivalDeskState extends ConsumerState<ArrivalDesk> {
   @override
   void initState() {
     super.initState();
-    ref.listenManual(_toAnswerProvider, (_, arrival) {
-      if (arrival == null) return;
+    ref.listenManual(_toAnswerProvider, (_, waiting) {
+      if (waiting.isEmpty) return;
       // Once the page is there: it opens others over itself.
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        final taken = ref.read(arrivalProvider.notifier).take();
-        if (taken != null) unawaited(_answer(taken));
+        if (mounted) unawaited(_answerAll());
       });
       WidgetsBinding.instance.ensureVisualUpdate();
     }, fireImmediately: true);
   }
 
+  /// One after the other: each may ask something.
+  Future<void> _answerAll() async {
+    for (final one in ref.read(arrivalsProvider.notifier).take()) {
+      if (mounted) await _answer(one);
+    }
+  }
+
   Future<void> _answer(Arrival arrival) async {
-    final (:kind, :seriesId, :about) = arrival.of;
+    final RemindedOf? touched;
+    try {
+      touched = await ref
+          .read(storeProvider)
+          .reminders
+          .open(arrival.id, now: ref.read(changeProvider)().at);
+    } on StoreFailure {
+      if (mounted) _say(context.texts.notRead);
+      return;
+    }
+    if (touched == null || !mounted) return;
+    final (:kind, :seriesId, :about) = touched;
     if (kind == .pace) {
       unawaited(openPage(context, const BudgetScreen()));
       return;
     }
-    final messenger = undoMessenger(context);
-    void say(String sentence) => messenger
-      ..clearSnackBars()
-      ..showSnackBar(SnackBar(content: Text(sentence)));
     final texts = context.texts;
     // The app may have been open since yesterday.
     final today = ref.refresh(todayProvider);
@@ -61,11 +74,11 @@ class _ArrivalDeskState extends ConsumerState<ArrivalDesk> {
     try {
       all = await ref.read(storeProvider).series.watch(today).first;
     } on StoreFailure {
-      return say(texts.notRead);
+      return mounted ? _say(texts.notRead) : null;
     }
     if (!mounted) return;
     final of = all.where((one) => one.id == seriesId).firstOrNull;
-    if (of == null) return say(texts.reminderGone);
+    if (of == null) return _say(texts.reminderGone);
 
     final date = switch (kind) {
       .due || .missed => of.dates.where((one) => one.day == about).firstOrNull,
@@ -95,6 +108,10 @@ class _ArrivalDeskState extends ConsumerState<ArrivalDesk> {
         await openDate(context, ref, coming);
     }
   }
+
+  void _say(String sentence) => undoMessenger(context)
+    ..clearSnackBars()
+    ..showSnackBar(SnackBar(content: Text(sentence)));
 
   @override
   Widget build(BuildContext context) => widget.child;

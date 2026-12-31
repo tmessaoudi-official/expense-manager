@@ -12,7 +12,7 @@ enum PlannedState {
   /// The phone has it, or should.
   scheduled,
 
-  /// It was seen in sight.
+  /// It is in sight.
   delivered,
 
   /// The user came by it.
@@ -61,7 +61,9 @@ Map<ReminderKey, Planned> planReminders({
   };
   for (final MapEntry(:key, value: one) in plan.entries) {
     if (one.state != .scheduled) {
-      next[key] = one;
+      // Out of sight, and the user never came by it: they may not have seen it.
+      final isGone = one.state == .delivered && !phone.shown.contains(key);
+      next[key] = isGone ? (at: one.at, state: .missed) : one;
       // Told once, also when its hour was moved since.
       ahead.remove(key);
     } else if (!one.at.isAfter(now)) {

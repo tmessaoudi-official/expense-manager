@@ -8,7 +8,7 @@ final Day _monday = Day(2026, 3, 2);
 
 /// Weekly totals in euros, the last one just before this week, each in three
 /// purchases.
-List<Variable> _weeks(List<int> totals) => [
+List<FreeSpend> _weeks(List<int> totals) => [
   for (final (at, total) in totals.indexed)
     for (final (part, days) in const [(0, 0), (1, 3), (2, 6)])
       (
@@ -18,14 +18,18 @@ List<Variable> _weeks(List<int> totals) => [
       ),
 ];
 
-Week _week(List<Variable> variable, {Day? since, int weekStart = 1, Day? on}) =>
-    Week.of(
-      variable,
-      currency: eur,
-      since: since ?? _monday.addDays(-7 * 8),
-      today: on ?? today,
-      weekStart: weekStart,
-    );
+Week _week(
+  List<FreeSpend> variable, {
+  Day? since,
+  int weekStart = 1,
+  Day? on,
+}) => Week.of(
+  variable,
+  currency: eur,
+  since: since ?? _monday.addDays(-7 * 8),
+  today: on ?? today,
+  weekStart: weekStart,
+);
 
 /// The usual week of a pocket (`ENG-016` rules 3, 4, 6 to 8).
 void main() {
