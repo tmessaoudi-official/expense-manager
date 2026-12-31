@@ -671,3 +671,140 @@ Future<void> fillTunis(Store store) async {
     );
   }
 }
+
+/// The same life with what comes back: a rent that is paid, a phone that is
+/// not, a price that rose, a trial, a bill in dinars, a salary, what goes to
+/// the savings, and what is over.
+Future<void> fillSeries(Store store) async {
+  await fillLedger(store);
+  final (eur, tnd, usd) = (
+    Currency.of('EUR'),
+    Currency.of('TND'),
+    Currency.of('USD'),
+  );
+  final accounts = {
+    for (final account in await store.accounts.watch().first)
+      account.name: account.id!,
+  };
+  final categories = {
+    for (final category in await store.categories.watch().first)
+      ?category.nameKey: category.id!,
+  };
+  Future<void> paid(String payee, int minor, List<(int month, int day)> days) =>
+      store.entries.save([
+        for (final (month, day) in days)
+          Payment(
+            accountId: accounts['Compte courant']!,
+            day: Day(2026, month, day),
+            amount: Money(-minor, eur),
+            splits: [Split(amount: Money(-minor, eur))],
+            payee: payee,
+          ),
+      ], testChange());
+  await paid('Agence des Lilas', 75000, [(10, 3), (11, 4), (12, 3)]);
+  await paid('Ciné+', 1599, [(10, 10), (11, 10)]);
+  await paid('Ciné+', 1799, [(12, 10)]);
+  await paid('Mobile Nord', 1299, [(10, 12), (11, 12)]);
+  await paid('Salle Vauban', 2990, [(10, 1), (11, 1)]);
+  Future<String> add(
+    String? payee,
+    Money price,
+    Day first, {
+    SeriesKind kind = SeriesKind.bill,
+    Recurrence? recurrence,
+    String account = 'Compte courant',
+    String? to,
+    String? name,
+    String? category,
+    bool isAutopay = false,
+    bool isVariable = false,
+    bool isUnknown = false,
+    int? noticeDays,
+    Trial? trial,
+  }) async => (await store.series.create(
+    (
+      kind: kind,
+      name: name,
+      categoryId: categories[category],
+      isAutopay: isAutopay,
+      noticeDays: noticeDays,
+      commitmentEndsOn: null,
+      plannedEndOn: null,
+    ),
+    (
+      first: first,
+      recurrence: recurrence ?? Monthly(day: first.day),
+      price: price,
+      accountId: accounts[account]!,
+      toAccountId: accounts[to],
+      payee: payee,
+      isAmountVariable: isVariable,
+      isChargeUnknown: isUnknown,
+      trial: trial,
+    ),
+    testChange(),
+  )).id;
+  await add(
+    'Agence des Lilas',
+    Money(75000, eur),
+    Day(2026, 10, 3),
+    name: 'Loyer',
+    category: 'housing.rent_or_mortgage',
+  );
+  await add('Mobile Nord', Money(1299, eur), Day(2026, 10, 12));
+  await add(
+    'Énergie du Port',
+    Money(8500, eur),
+    Day(2026, 12, 23),
+    recurrence: const Monthly(day: 23, every: 2),
+    isAutopay: true,
+    isVariable: true,
+  );
+  await add(
+    'Réseau Carthage',
+    Money(45000, tnd),
+    Day(2026, 12, 26),
+    account: 'Compte à Tunis',
+  );
+  await add(
+    'Ciné+',
+    Money(1599, eur),
+    Day(2026, 10, 10),
+    kind: SeriesKind.subscription,
+    isAutopay: true,
+    noticeDays: 10,
+  );
+  await add(
+    'Dessins en ligne',
+    Money(1200, usd),
+    Day(2026, 12, 29),
+    kind: SeriesKind.subscription,
+    isAutopay: true,
+    trial: (endsOn: Day(2027, 1, 15), price: Money(0, usd)),
+  );
+  await add(
+    'Nuage',
+    Money(299, eur),
+    Day(2027, 1, 7),
+    kind: SeriesKind.subscription,
+    isUnknown: true,
+  );
+  await add(
+    'Atelier Moreau',
+    Money(231400, eur),
+    Day(2026, 12, 31),
+    kind: SeriesKind.income,
+    recurrence: const Monthly(day: lastDayOfMonth),
+    category: 'income.salary',
+  );
+  await add(
+    null,
+    Money(20000, eur),
+    Day(2027, 1, 5),
+    kind: SeriesKind.transfer,
+    to: 'Livret',
+    isAutopay: true,
+  );
+  final over = await add('Salle Vauban', Money(2990, eur), Day(2026, 10, 1));
+  await store.series.end(over, Day(2026, 11, 30), testChange());
+}

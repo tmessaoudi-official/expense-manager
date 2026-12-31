@@ -56,7 +56,7 @@
   "@transactionsEmptyAction": {
     "description": "The one button of the empty list."
   },
-  "planEmpty": "Votre loyer, vos abonnements et votre salaire apparaîtront ici avant leur date.",
+  "planEmpty": "Ajoutez votre loyer, un abonnement ou votre salaire pour voir ce qui arrive.",
   "@planEmpty": {
     "description": "Plan without any bill."
   },
@@ -4130,5 +4130,688 @@
         "type": "String"
       }
     }
+  },
+  "seriesAdd": "Ajouter une échéance",
+  "@seriesAdd": {
+    "description": "Button of the Plan tab."
+  },
+  "seriesNew": "Nouvelle échéance",
+  "@seriesNew": {
+    "description": "Title of the form."
+  },
+  "seriesEdit": "Modifier",
+  "@seriesEdit": {
+    "description": "Title of the form, and its button."
+  },
+  "seriesBill": "Facture",
+  "@seriesBill": {
+    "description": "What comes back: rent, electricity."
+  },
+  "seriesSubscription": "Abonnement",
+  "@seriesSubscription": {
+    "description": "What comes back: a streaming service."
+  },
+  "seriesBills": "Factures",
+  "@seriesBills": {
+    "description": "Title of a list."
+  },
+  "seriesSubscriptions": "Abonnements",
+  "@seriesSubscriptions": {
+    "description": "Title of a list."
+  },
+  "seriesOver": "Terminés",
+  "@seriesOver": {
+    "description": "Title of the list of what nothing is expected of any more."
+  },
+  "seriesUpcoming": "À venir",
+  "@seriesUpcoming": {
+    "description": "Title of what is due next."
+  },
+  "seriesHistory": "Dates passées",
+  "@seriesHistory": {
+    "description": "Title of the dates of one bill."
+  },
+  "seriesNothingDue": "Rien à payer dans les prochaines semaines.",
+  "@seriesNothingDue": {
+    "description": "When there are bills and none is near."
+  },
+  "seriesMoreWeeks": "Voir trois mois",
+  "@seriesMoreWeeks": {
+    "description": "Button under the coming weeks."
+  },
+  "seriesMoreDates": "Voir plus de dates",
+  "@seriesMoreDates": {
+    "description": "Button under the past dates."
+  },
+  "seriesWaiting": "En attente",
+  "@seriesWaiting": {
+    "description": "Title of what was due before today."
+  },
+  "seriesThisWeek": "Cette semaine",
+  "@seriesThisWeek": {
+    "description": "Title of a week."
+  },
+  "seriesNextWeek": "La semaine prochaine",
+  "@seriesNextWeek": {
+    "description": "Title of a week."
+  },
+  "seriesWeekOf": "Semaine du {day}",
+  "@seriesWeekOf": {
+    "description": "Title of a week.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "seriesToPay": "À payer : {amounts}",
+  "@seriesToPay": {
+    "description": "Under the name of a week, with a total for each currency.",
+    "placeholders": {
+      "amounts": {
+        "type": "String"
+      }
+    }
+  },
+  "seriesToGet": "À recevoir : {amounts}",
+  "@seriesToGet": {
+    "description": "Under the name of a week, with a total for each currency.",
+    "placeholders": {
+      "amounts": {
+        "type": "String"
+      }
+    }
+  },
+  "seriesOnce": "Une seule fois",
+  "@seriesOnce": {
+    "description": "How often it comes back."
+  },
+  "seriesTwoWeeks": "Une semaine sur deux",
+  "@seriesTwoWeeks": {
+    "description": "How often it comes back."
+  },
+  "seriesMonths": "Tous les {count} mois",
+  "@seriesMonths": {
+    "description": "How often it comes back.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "seriesEveryYear": "Chaque année",
+  "@seriesEveryYear": {
+    "description": "How often it comes back."
+  },
+  "seriesWeekly": "{count, plural, =1{Chaque semaine, le {days}} =2{Une semaine sur deux, le {days}} other{Toutes les {count} semaines, le {days}}}",
+  "@seriesWeekly": {
+    "description": "How often it comes back, with the days of the week.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "seriesMonthly": "{count, plural, =1{Chaque mois, le {day}} other{Tous les {count} mois, le {day}}}",
+  "@seriesMonthly": {
+    "description": "How often it comes back, with the day of the month.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "seriesLastDay": "{count, plural, =1{Chaque mois, le dernier jour} other{Tous les {count} mois, le dernier jour}}",
+  "@seriesLastDay": {
+    "description": "How often it comes back.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "seriesYearly": "{count, plural, =1{Chaque année, le {day}} other{Tous les {count} ans, le {day}}}",
+  "@seriesYearly": {
+    "description": "How often it comes back, with the day of the year.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "seriesPaid": "Payé",
+  "@seriesPaid": {
+    "description": "What became of a date, and the button that says so."
+  },
+  "seriesReceived": "Reçu",
+  "@seriesReceived": {
+    "description": "The same for an income."
+  },
+  "seriesMoved": "Fait",
+  "@seriesMoved": {
+    "description": "The same for a transfer."
+  },
+  "seriesMissed": "Non payé",
+  "@seriesMissed": {
+    "description": "A date that nothing paid after five days."
+  },
+  "seriesNotReceived": "Non reçu",
+  "@seriesNotReceived": {
+    "description": "The same for an income."
+  },
+  "seriesSkipped": "Sauté",
+  "@seriesSkipped": {
+    "description": "What became of a date."
+  },
+  "seriesSkip": "Sauter cette fois",
+  "@seriesSkip": {
+    "description": "Button: nothing is to be paid that time."
+  },
+  "seriesUnskip": "Ne plus sauter",
+  "@seriesUnskip": {
+    "description": "Button: it is to be paid after all."
+  },
+  "seriesUnskipped": "De nouveau attendu",
+  "@seriesUnskipped": {
+    "description": "Said after the button, with an undo."
+  },
+  "seriesLink": "Choisir l’opération",
+  "@seriesLink": {
+    "description": "Button: an entry that is there paid it."
+  },
+  "seriesLinked": "Opération associée",
+  "@seriesLinked": {
+    "description": "Said after the choice, with an undo."
+  },
+  "seriesRefuse": "Ce n’est pas ce paiement",
+  "@seriesRefuse": {
+    "description": "Button: the entry that was found did not pay it."
+  },
+  "seriesRefused": "Paiement écarté",
+  "@seriesRefused": {
+    "description": "Said after the button, with an undo."
+  },
+  "seriesSeeEntry": "Voir l’opération",
+  "@seriesSeeEntry": {
+    "description": "Button of a date that was paid."
+  },
+  "seriesSee": "Voir toutes les dates",
+  "@seriesSee": {
+    "description": "Button of a date: opens the page of the bill."
+  },
+  "seriesWhich": "Quelle opération ?",
+  "@seriesWhich": {
+    "description": "Title of the entries to choose from."
+  },
+  "seriesNoneNear": "Aucune opération libre autour de cette date.",
+  "@seriesNoneNear": {
+    "description": "When there is nothing to choose from."
+  },
+  "seriesWhenPaid": "Payé quel jour ?",
+  "@seriesWhenPaid": {
+    "description": "Title of a choice of days."
+  },
+  "seriesWhenReceived": "Reçu quel jour ?",
+  "@seriesWhenReceived": {
+    "description": "Title of a choice of days."
+  },
+  "anotherDay": "Un autre jour…",
+  "@anotherDay": {
+    "description": "Opens a calendar."
+  },
+  "seriesStateOn": "{state} le {day}",
+  "@seriesStateOn": {
+    "description": "A date that was paid on another day: Paid on Dec 7.",
+    "placeholders": {
+      "state": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "seriesVariableShort": "montant variable",
+  "@seriesVariableShort": {
+    "description": "After the date or the schedule."
+  },
+  "seriesAutopayShort": "prélevé automatiquement",
+  "@seriesAutopayShort": {
+    "description": "After the account."
+  },
+  "seriesNext": "prochaine le {day}",
+  "@seriesNext": {
+    "description": "After the schedule.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "seriesTrialUntil": "essai jusqu’au {day}",
+  "@seriesTrialUntil": {
+    "description": "After the next date.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "seriesTrialThen": "Essai jusqu’au {day}, puis {price}",
+  "@seriesTrialThen": {
+    "description": "On the page of a subscription.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "seriesCancelBefore": "à résilier au plus tard le {day}",
+  "@seriesCancelBefore": {
+    "description": "After the next date.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "seriesCancelBeforeFull": "Dernier jour pour résilier : {day}",
+  "@seriesCancelBeforeFull": {
+    "description": "On the page of a subscription.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "seriesNoNotice": "Le préavis n’est pas renseigné : le dernier jour pour résilier est inconnu.",
+  "@seriesNoNotice": {
+    "description": "On the page of a subscription."
+  },
+  "seriesPlanned": "résiliation prévue le {day}",
+  "@seriesPlanned": {
+    "description": "After the next date.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "seriesPlannedFull": "Résiliation prévue : {day}",
+  "@seriesPlannedFull": {
+    "description": "On the page of a subscription.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "seriesCommitted": "Engagement jusqu’au {day}",
+  "@seriesCommitted": {
+    "description": "On the page of a subscription.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "seriesEnded": "Terminé le {day}",
+  "@seriesEnded": {
+    "description": "In the place of the schedule.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "seriesAccountClosed": "Compte archivé : plus rien n’est attendu",
+  "@seriesAccountClosed": {
+    "description": "In the place of the schedule."
+  },
+  "seriesLater": "À partir du {day} : {price}",
+  "@seriesLater": {
+    "description": "A price that is agreed for later.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "seriesNewPrice": "Le prix a changé",
+  "@seriesNewPrice": {
+    "description": "Title of a card."
+  },
+  "seriesPriceMore": "{before} avant, {now} maintenant ({share}). Sur un an, {amount} de plus.",
+  "@seriesPriceMore": {
+    "description": "Text of the card.",
+    "placeholders": {
+      "before": {
+        "type": "String"
+      },
+      "now": {
+        "type": "String"
+      },
+      "share": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "seriesPriceLess": "{before} avant, {now} maintenant ({share}). Sur un an, {amount} de moins.",
+  "@seriesPriceLess": {
+    "description": "Text of the card.",
+    "placeholders": {
+      "before": {
+        "type": "String"
+      },
+      "now": {
+        "type": "String"
+      },
+      "share": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "percent": "{number} %",
+  "@percent": {
+    "description": "A share with its sign.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "seriesKeepPrice": "Garder ce prix",
+  "@seriesKeepPrice": {
+    "description": "Button of the card."
+  },
+  "seriesPriceKept": "Nouveau prix enregistré",
+  "@seriesPriceKept": {
+    "description": "Said after the button, with an undo."
+  },
+  "seriesPriceUnwatched": "Le prix n’est pas surveillé",
+  "@seriesPriceUnwatched": {
+    "description": "Title of a card."
+  },
+  "seriesPriceUnwatchedWhy": "La devise de facturation n’est pas connue : un écart peut venir du taux de change. Indiquez-la avec son prix pour être prévenu d’une hausse.",
+  "@seriesPriceUnwatchedWhy": {
+    "description": "Text of the card."
+  },
+  "seriesRateEffect": "taux de change : {share}",
+  "@seriesRateEffect": {
+    "description": "What the rate alone changed since the payment before.",
+    "placeholders": {
+      "share": {
+        "type": "String"
+      }
+    }
+  },
+  "seriesLeaving": "Résilier",
+  "@seriesLeaving": {
+    "description": "Title of a part of the page and of a form."
+  },
+  "seriesLeavingHelp": "Gardez ici de quoi résilier le moment venu. L’application ne connaît aucun lien : c’est le vôtre.",
+  "@seriesLeavingHelp": {
+    "description": "On top of the form."
+  },
+  "seriesLeavingLink": "Lien",
+  "@seriesLeavingLink": {
+    "description": "Label of a field."
+  },
+  "seriesLeavingNotesHelp": "Numéro de client, démarche à suivre.",
+  "@seriesLeavingNotesHelp": {
+    "description": "Under the field of the notes."
+  },
+  "seriesLeavingNotes": "Notes",
+  "@seriesLeavingNotes": {
+    "description": "Label of a field."
+  },
+  "seriesLeavingEdit": "Lien et notes",
+  "@seriesLeavingEdit": {
+    "description": "Button that opens the form."
+  },
+  "seriesCopyLink": "Copier le lien",
+  "@seriesCopyLink": {
+    "description": "Line with the link of the user."
+  },
+  "seriesLinkCopied": "Lien copié",
+  "@seriesLinkCopied": {
+    "description": "Said after the touch."
+  },
+  "seriesPlanToLeave": "Je compte résilier",
+  "@seriesPlanToLeave": {
+    "description": "Button: asks for a day."
+  },
+  "seriesPlanKept": "Résiliation prévue",
+  "@seriesPlanKept": {
+    "description": "Said after the choice, with an undo."
+  },
+  "seriesPlanNoMore": "Je ne compte plus résilier",
+  "@seriesPlanNoMore": {
+    "description": "Button."
+  },
+  "seriesPlanGone": "Résiliation oubliée",
+  "@seriesPlanGone": {
+    "description": "Said after the button, with an undo."
+  },
+  "seriesEnd": "C’est terminé",
+  "@seriesEnd": {
+    "description": "Button: nothing more is expected."
+  },
+  "seriesLastDate": "Plus rien après quel jour ?",
+  "@seriesLastDate": {
+    "description": "Title of a choice of days."
+  },
+  "seriesEndKept": "Terminé",
+  "@seriesEndKept": {
+    "description": "Said after the choice, with an undo."
+  },
+  "seriesResume": "Reprendre",
+  "@seriesResume": {
+    "description": "Button of what was ended: opens the form."
+  },
+  "seriesDelete": "Supprimer cette échéance",
+  "@seriesDelete": {
+    "description": "Button. The payments stay."
+  },
+  "seriesDeleted": "Supprimé. Les paiements restent.",
+  "@seriesDeleted": {
+    "description": "Said after the button, with an undo."
+  },
+  "seriesAdded": "Échéance ajoutée",
+  "@seriesAdded": {
+    "description": "Said after the form, with an undo."
+  },
+  "seriesChanged": "Échéance modifiée",
+  "@seriesChanged": {
+    "description": "Said after the form, with an undo."
+  },
+  "seriesMovedOn": "Rien n’a été enregistré : cette échéance a changé entre-temps. Fermez, puis recommencez.",
+  "@seriesMovedOn": {
+    "description": "The ledger refused a change of a bill."
+  },
+  "undoTooLate": "Trop tard pour annuler : quelque chose a changé depuis.",
+  "@undoTooLate": {
+    "description": "An undo was refused."
+  },
+  "seriesWhoHelp": "Un nom suffit, par exemple « Loyer ».",
+  "@seriesWhoHelp": {
+    "description": "Under the field of the payee."
+  },
+  "seriesGapWho": "Indiquez qui est payé",
+  "@seriesGapWho": {
+    "description": "On the button that saves."
+  },
+  "seriesGapFrom": "Indiquez qui paie",
+  "@seriesGapFrom": {
+    "description": "On the button that saves."
+  },
+  "seriesGapDay": "Choisissez la prochaine date",
+  "@seriesGapDay": {
+    "description": "On the button that saves, and in the place of the date."
+  },
+  "seriesChargedIn": "Facturé en",
+  "@seriesChargedIn": {
+    "description": "Label of the currency."
+  },
+  "seriesPaidIn": "Versé en",
+  "@seriesPaidIn": {
+    "description": "Label of the currency of an income."
+  },
+  "seriesVariable": "Le montant change à chaque fois",
+  "@seriesVariable": {
+    "description": "A switch."
+  },
+  "seriesVariableHelp": "Comme l’électricité : indiquez un montant habituel.",
+  "@seriesVariableHelp": {
+    "description": "Under the switch."
+  },
+  "seriesWhen": "Quand ?",
+  "@seriesWhen": {
+    "description": "Title of a part of the form."
+  },
+  "seriesWhere": "Sur quel compte ?",
+  "@seriesWhere": {
+    "description": "Title of a part of the form."
+  },
+  "seriesFromWhere": "Du compte",
+  "@seriesFromWhere": {
+    "description": "Label of an account."
+  },
+  "seriesToWhere": "Vers le compte",
+  "@seriesToWhere": {
+    "description": "Label of an account."
+  },
+  "seriesNextDate": "Prochaine échéance",
+  "@seriesNextDate": {
+    "description": "Label of a day."
+  },
+  "seriesNextIn": "Prochain versement",
+  "@seriesNextIn": {
+    "description": "Label of a day, for an income."
+  },
+  "seriesFromEntry": "Commence avec ce paiement du {day}",
+  "@seriesFromEntry": {
+    "description": "When the form was opened from an entry.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "seriesFromLater": "Première date attendue : {day}",
+  "@seriesFromLater": {
+    "description": "When the entry is too old to begin with.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "seriesLastDaySwitch": "Toujours le dernier jour du mois",
+  "@seriesLastDaySwitch": {
+    "description": "A switch."
+  },
+  "seriesKeepOpen": "Garder les dates non réglées d’avant",
+  "@seriesKeepOpen": {
+    "description": "A switch, with the dates under it."
+  },
+  "seriesSkipsLost": "De nouveau attendu, alors que vous l’aviez sauté : {days}",
+  "@seriesSkipsLost": {
+    "description": "In the form: dates that were skipped and that have no place in the new schedule.",
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "seriesWho": "Qui est payé ?",
+  "@seriesWho": {
+    "description": "Label of the field for the payee of a bill."
+  },
+  "seriesAutopay": "Se paie tout seul",
+  "@seriesAutopay": {
+    "description": "A switch."
+  },
+  "seriesAutopayHelp": "Par prélèvement : rien à faire le jour venu.",
+  "@seriesAutopayHelp": {
+    "description": "Under the switch."
+  },
+  "seriesNameHelp": "Pour distinguer deux contrats chez le même.",
+  "@seriesNameHelp": {
+    "description": "Under the field of the name."
+  },
+  "seriesUnknownCharge": "Facturé dans une autre devise, inconnue",
+  "@seriesUnknownCharge": {
+    "description": "A switch."
+  },
+  "seriesUnknownChargeHelp": "Le prix ne sera pas surveillé.",
+  "@seriesUnknownChargeHelp": {
+    "description": "Under the switch."
+  },
+  "seriesTrial": "Période d’essai",
+  "@seriesTrial": {
+    "description": "Title of a part of the form."
+  },
+  "seriesTrialEnd": "Fin de l’essai",
+  "@seriesTrialEnd": {
+    "description": "Label of a day."
+  },
+  "seriesTrialPrice": "Prix pendant l’essai",
+  "@seriesTrialPrice": {
+    "description": "Label of an amount."
+  },
+  "seriesTrialFree": "Gratuit",
+  "@seriesTrialFree": {
+    "description": "In the place of the amount."
+  },
+  "seriesNotice": "Préavis, en jours",
+  "@seriesNotice": {
+    "description": "Label of a field."
+  },
+  "seriesNoticeHelp": "Laissez vide si vous ne savez pas.",
+  "@seriesNoticeHelp": {
+    "description": "Under the field."
+  },
+  "seriesCommitment": "Fin de l’engagement",
+  "@seriesCommitment": {
+    "description": "Label of a day."
+  },
+  "seriesNoDay": "Aucune",
+  "@seriesNoDay": {
+    "description": "In the place of a day."
+  },
+  "seriesTakeAway": "Enlever : {what}",
+  "@seriesTakeAway": {
+    "description": "Name of a button with a cross.",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "seriesRepeat": "Se répète",
+  "@seriesRepeat": {
+    "description": "Button of an entry: makes a bill of it."
   }
 }

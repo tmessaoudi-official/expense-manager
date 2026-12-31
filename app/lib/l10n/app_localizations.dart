@@ -170,7 +170,7 @@ abstract class AppLocalizations {
   /// Plan without any bill.
   ///
   /// In fr, this message translates to:
-  /// **'Votre loyer, vos abonnements et votre salaire apparaîtront ici avant leur date.'**
+  /// **'Ajoutez votre loyer, un abonnement ou votre salaire pour voir ce qui arrive.'**
   String get planEmpty;
 
   /// Insights while the app is learning.
@@ -4713,6 +4713,784 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'D’habitude, vous y payez environ {amount}.'**
   String insightUsualHere(String amount);
+
+  /// Button of the Plan tab.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter une échéance'**
+  String get seriesAdd;
+
+  /// Title of the form.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouvelle échéance'**
+  String get seriesNew;
+
+  /// Title of the form, and its button.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier'**
+  String get seriesEdit;
+
+  /// What comes back: rent, electricity.
+  ///
+  /// In fr, this message translates to:
+  /// **'Facture'**
+  String get seriesBill;
+
+  /// What comes back: a streaming service.
+  ///
+  /// In fr, this message translates to:
+  /// **'Abonnement'**
+  String get seriesSubscription;
+
+  /// Title of a list.
+  ///
+  /// In fr, this message translates to:
+  /// **'Factures'**
+  String get seriesBills;
+
+  /// Title of a list.
+  ///
+  /// In fr, this message translates to:
+  /// **'Abonnements'**
+  String get seriesSubscriptions;
+
+  /// Title of the list of what nothing is expected of any more.
+  ///
+  /// In fr, this message translates to:
+  /// **'Terminés'**
+  String get seriesOver;
+
+  /// Title of what is due next.
+  ///
+  /// In fr, this message translates to:
+  /// **'À venir'**
+  String get seriesUpcoming;
+
+  /// Title of the dates of one bill.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dates passées'**
+  String get seriesHistory;
+
+  /// When there are bills and none is near.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien à payer dans les prochaines semaines.'**
+  String get seriesNothingDue;
+
+  /// Button under the coming weeks.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir trois mois'**
+  String get seriesMoreWeeks;
+
+  /// Button under the past dates.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir plus de dates'**
+  String get seriesMoreDates;
+
+  /// Title of what was due before today.
+  ///
+  /// In fr, this message translates to:
+  /// **'En attente'**
+  String get seriesWaiting;
+
+  /// Title of a week.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette semaine'**
+  String get seriesThisWeek;
+
+  /// Title of a week.
+  ///
+  /// In fr, this message translates to:
+  /// **'La semaine prochaine'**
+  String get seriesNextWeek;
+
+  /// Title of a week.
+  ///
+  /// In fr, this message translates to:
+  /// **'Semaine du {day}'**
+  String seriesWeekOf(String day);
+
+  /// Under the name of a week, with a total for each currency.
+  ///
+  /// In fr, this message translates to:
+  /// **'À payer : {amounts}'**
+  String seriesToPay(String amounts);
+
+  /// Under the name of a week, with a total for each currency.
+  ///
+  /// In fr, this message translates to:
+  /// **'À recevoir : {amounts}'**
+  String seriesToGet(String amounts);
+
+  /// How often it comes back.
+  ///
+  /// In fr, this message translates to:
+  /// **'Une seule fois'**
+  String get seriesOnce;
+
+  /// How often it comes back.
+  ///
+  /// In fr, this message translates to:
+  /// **'Une semaine sur deux'**
+  String get seriesTwoWeeks;
+
+  /// How often it comes back.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tous les {count} mois'**
+  String seriesMonths(int count);
+
+  /// How often it comes back.
+  ///
+  /// In fr, this message translates to:
+  /// **'Chaque année'**
+  String get seriesEveryYear;
+
+  /// How often it comes back, with the days of the week.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{Chaque semaine, le {days}} =2{Une semaine sur deux, le {days}} other{Toutes les {count} semaines, le {days}}}'**
+  String seriesWeekly(int count, String days);
+
+  /// How often it comes back, with the day of the month.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{Chaque mois, le {day}} other{Tous les {count} mois, le {day}}}'**
+  String seriesMonthly(int count, String day);
+
+  /// How often it comes back.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{Chaque mois, le dernier jour} other{Tous les {count} mois, le dernier jour}}'**
+  String seriesLastDay(int count);
+
+  /// How often it comes back, with the day of the year.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{Chaque année, le {day}} other{Tous les {count} ans, le {day}}}'**
+  String seriesYearly(int count, String day);
+
+  /// What became of a date, and the button that says so.
+  ///
+  /// In fr, this message translates to:
+  /// **'Payé'**
+  String get seriesPaid;
+
+  /// The same for an income.
+  ///
+  /// In fr, this message translates to:
+  /// **'Reçu'**
+  String get seriesReceived;
+
+  /// The same for a transfer.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fait'**
+  String get seriesMoved;
+
+  /// A date that nothing paid after five days.
+  ///
+  /// In fr, this message translates to:
+  /// **'Non payé'**
+  String get seriesMissed;
+
+  /// The same for an income.
+  ///
+  /// In fr, this message translates to:
+  /// **'Non reçu'**
+  String get seriesNotReceived;
+
+  /// What became of a date.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sauté'**
+  String get seriesSkipped;
+
+  /// Button: nothing is to be paid that time.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sauter cette fois'**
+  String get seriesSkip;
+
+  /// Button: it is to be paid after all.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ne plus sauter'**
+  String get seriesUnskip;
+
+  /// Said after the button, with an undo.
+  ///
+  /// In fr, this message translates to:
+  /// **'De nouveau attendu'**
+  String get seriesUnskipped;
+
+  /// Button: an entry that is there paid it.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir l’opération'**
+  String get seriesLink;
+
+  /// Said after the choice, with an undo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Opération associée'**
+  String get seriesLinked;
+
+  /// Button: the entry that was found did not pay it.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce n’est pas ce paiement'**
+  String get seriesRefuse;
+
+  /// Said after the button, with an undo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Paiement écarté'**
+  String get seriesRefused;
+
+  /// Button of a date that was paid.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir l’opération'**
+  String get seriesSeeEntry;
+
+  /// Button of a date: opens the page of the bill.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir toutes les dates'**
+  String get seriesSee;
+
+  /// Title of the entries to choose from.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quelle opération ?'**
+  String get seriesWhich;
+
+  /// When there is nothing to choose from.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune opération libre autour de cette date.'**
+  String get seriesNoneNear;
+
+  /// Title of a choice of days.
+  ///
+  /// In fr, this message translates to:
+  /// **'Payé quel jour ?'**
+  String get seriesWhenPaid;
+
+  /// Title of a choice of days.
+  ///
+  /// In fr, this message translates to:
+  /// **'Reçu quel jour ?'**
+  String get seriesWhenReceived;
+
+  /// Opens a calendar.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un autre jour…'**
+  String get anotherDay;
+
+  /// A date that was paid on another day: Paid on Dec 7.
+  ///
+  /// In fr, this message translates to:
+  /// **'{state} le {day}'**
+  String seriesStateOn(String state, String day);
+
+  /// After the date or the schedule.
+  ///
+  /// In fr, this message translates to:
+  /// **'montant variable'**
+  String get seriesVariableShort;
+
+  /// After the account.
+  ///
+  /// In fr, this message translates to:
+  /// **'prélevé automatiquement'**
+  String get seriesAutopayShort;
+
+  /// After the schedule.
+  ///
+  /// In fr, this message translates to:
+  /// **'prochaine le {day}'**
+  String seriesNext(String day);
+
+  /// After the next date.
+  ///
+  /// In fr, this message translates to:
+  /// **'essai jusqu’au {day}'**
+  String seriesTrialUntil(String day);
+
+  /// On the page of a subscription.
+  ///
+  /// In fr, this message translates to:
+  /// **'Essai jusqu’au {day}, puis {price}'**
+  String seriesTrialThen(String day, String price);
+
+  /// After the next date.
+  ///
+  /// In fr, this message translates to:
+  /// **'à résilier au plus tard le {day}'**
+  String seriesCancelBefore(String day);
+
+  /// On the page of a subscription.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dernier jour pour résilier : {day}'**
+  String seriesCancelBeforeFull(String day);
+
+  /// On the page of a subscription.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le préavis n’est pas renseigné : le dernier jour pour résilier est inconnu.'**
+  String get seriesNoNotice;
+
+  /// After the next date.
+  ///
+  /// In fr, this message translates to:
+  /// **'résiliation prévue le {day}'**
+  String seriesPlanned(String day);
+
+  /// On the page of a subscription.
+  ///
+  /// In fr, this message translates to:
+  /// **'Résiliation prévue : {day}'**
+  String seriesPlannedFull(String day);
+
+  /// On the page of a subscription.
+  ///
+  /// In fr, this message translates to:
+  /// **'Engagement jusqu’au {day}'**
+  String seriesCommitted(String day);
+
+  /// In the place of the schedule.
+  ///
+  /// In fr, this message translates to:
+  /// **'Terminé le {day}'**
+  String seriesEnded(String day);
+
+  /// In the place of the schedule.
+  ///
+  /// In fr, this message translates to:
+  /// **'Compte archivé : plus rien n’est attendu'**
+  String get seriesAccountClosed;
+
+  /// A price that is agreed for later.
+  ///
+  /// In fr, this message translates to:
+  /// **'À partir du {day} : {price}'**
+  String seriesLater(String day, String price);
+
+  /// Title of a card.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le prix a changé'**
+  String get seriesNewPrice;
+
+  /// Text of the card.
+  ///
+  /// In fr, this message translates to:
+  /// **'{before} avant, {now} maintenant ({share}). Sur un an, {amount} de plus.'**
+  String seriesPriceMore(
+    String before,
+    String now,
+    String share,
+    String amount,
+  );
+
+  /// Text of the card.
+  ///
+  /// In fr, this message translates to:
+  /// **'{before} avant, {now} maintenant ({share}). Sur un an, {amount} de moins.'**
+  String seriesPriceLess(
+    String before,
+    String now,
+    String share,
+    String amount,
+  );
+
+  /// A share with its sign.
+  ///
+  /// In fr, this message translates to:
+  /// **'{number} %'**
+  String percent(String number);
+
+  /// Button of the card.
+  ///
+  /// In fr, this message translates to:
+  /// **'Garder ce prix'**
+  String get seriesKeepPrice;
+
+  /// Said after the button, with an undo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouveau prix enregistré'**
+  String get seriesPriceKept;
+
+  /// Title of a card.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le prix n’est pas surveillé'**
+  String get seriesPriceUnwatched;
+
+  /// Text of the card.
+  ///
+  /// In fr, this message translates to:
+  /// **'La devise de facturation n’est pas connue : un écart peut venir du taux de change. Indiquez-la avec son prix pour être prévenu d’une hausse.'**
+  String get seriesPriceUnwatchedWhy;
+
+  /// What the rate alone changed since the payment before.
+  ///
+  /// In fr, this message translates to:
+  /// **'taux de change : {share}'**
+  String seriesRateEffect(String share);
+
+  /// Title of a part of the page and of a form.
+  ///
+  /// In fr, this message translates to:
+  /// **'Résilier'**
+  String get seriesLeaving;
+
+  /// On top of the form.
+  ///
+  /// In fr, this message translates to:
+  /// **'Gardez ici de quoi résilier le moment venu. L’application ne connaît aucun lien : c’est le vôtre.'**
+  String get seriesLeavingHelp;
+
+  /// Label of a field.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lien'**
+  String get seriesLeavingLink;
+
+  /// Under the field of the notes.
+  ///
+  /// In fr, this message translates to:
+  /// **'Numéro de client, démarche à suivre.'**
+  String get seriesLeavingNotesHelp;
+
+  /// Label of a field.
+  ///
+  /// In fr, this message translates to:
+  /// **'Notes'**
+  String get seriesLeavingNotes;
+
+  /// Button that opens the form.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lien et notes'**
+  String get seriesLeavingEdit;
+
+  /// Line with the link of the user.
+  ///
+  /// In fr, this message translates to:
+  /// **'Copier le lien'**
+  String get seriesCopyLink;
+
+  /// Said after the touch.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lien copié'**
+  String get seriesLinkCopied;
+
+  /// Button: asks for a day.
+  ///
+  /// In fr, this message translates to:
+  /// **'Je compte résilier'**
+  String get seriesPlanToLeave;
+
+  /// Said after the choice, with an undo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Résiliation prévue'**
+  String get seriesPlanKept;
+
+  /// Button.
+  ///
+  /// In fr, this message translates to:
+  /// **'Je ne compte plus résilier'**
+  String get seriesPlanNoMore;
+
+  /// Said after the button, with an undo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Résiliation oubliée'**
+  String get seriesPlanGone;
+
+  /// Button: nothing more is expected.
+  ///
+  /// In fr, this message translates to:
+  /// **'C’est terminé'**
+  String get seriesEnd;
+
+  /// Title of a choice of days.
+  ///
+  /// In fr, this message translates to:
+  /// **'Plus rien après quel jour ?'**
+  String get seriesLastDate;
+
+  /// Said after the choice, with an undo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Terminé'**
+  String get seriesEndKept;
+
+  /// Button of what was ended: opens the form.
+  ///
+  /// In fr, this message translates to:
+  /// **'Reprendre'**
+  String get seriesResume;
+
+  /// Button. The payments stay.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer cette échéance'**
+  String get seriesDelete;
+
+  /// Said after the button, with an undo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimé. Les paiements restent.'**
+  String get seriesDeleted;
+
+  /// Said after the form, with an undo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Échéance ajoutée'**
+  String get seriesAdded;
+
+  /// Said after the form, with an undo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Échéance modifiée'**
+  String get seriesChanged;
+
+  /// The ledger refused a change of a bill.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien n’a été enregistré : cette échéance a changé entre-temps. Fermez, puis recommencez.'**
+  String get seriesMovedOn;
+
+  /// An undo was refused.
+  ///
+  /// In fr, this message translates to:
+  /// **'Trop tard pour annuler : quelque chose a changé depuis.'**
+  String get undoTooLate;
+
+  /// Under the field of the payee.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un nom suffit, par exemple « Loyer ».'**
+  String get seriesWhoHelp;
+
+  /// On the button that saves.
+  ///
+  /// In fr, this message translates to:
+  /// **'Indiquez qui est payé'**
+  String get seriesGapWho;
+
+  /// On the button that saves.
+  ///
+  /// In fr, this message translates to:
+  /// **'Indiquez qui paie'**
+  String get seriesGapFrom;
+
+  /// On the button that saves, and in the place of the date.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisissez la prochaine date'**
+  String get seriesGapDay;
+
+  /// Label of the currency.
+  ///
+  /// In fr, this message translates to:
+  /// **'Facturé en'**
+  String get seriesChargedIn;
+
+  /// Label of the currency of an income.
+  ///
+  /// In fr, this message translates to:
+  /// **'Versé en'**
+  String get seriesPaidIn;
+
+  /// A switch.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le montant change à chaque fois'**
+  String get seriesVariable;
+
+  /// Under the switch.
+  ///
+  /// In fr, this message translates to:
+  /// **'Comme l’électricité : indiquez un montant habituel.'**
+  String get seriesVariableHelp;
+
+  /// Title of a part of the form.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quand ?'**
+  String get seriesWhen;
+
+  /// Title of a part of the form.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sur quel compte ?'**
+  String get seriesWhere;
+
+  /// Label of an account.
+  ///
+  /// In fr, this message translates to:
+  /// **'Du compte'**
+  String get seriesFromWhere;
+
+  /// Label of an account.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vers le compte'**
+  String get seriesToWhere;
+
+  /// Label of a day.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prochaine échéance'**
+  String get seriesNextDate;
+
+  /// Label of a day, for an income.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prochain versement'**
+  String get seriesNextIn;
+
+  /// When the form was opened from an entry.
+  ///
+  /// In fr, this message translates to:
+  /// **'Commence avec ce paiement du {day}'**
+  String seriesFromEntry(String day);
+
+  /// When the entry is too old to begin with.
+  ///
+  /// In fr, this message translates to:
+  /// **'Première date attendue : {day}'**
+  String seriesFromLater(String day);
+
+  /// A switch.
+  ///
+  /// In fr, this message translates to:
+  /// **'Toujours le dernier jour du mois'**
+  String get seriesLastDaySwitch;
+
+  /// A switch, with the dates under it.
+  ///
+  /// In fr, this message translates to:
+  /// **'Garder les dates non réglées d’avant'**
+  String get seriesKeepOpen;
+
+  /// In the form: dates that were skipped and that have no place in the new schedule.
+  ///
+  /// In fr, this message translates to:
+  /// **'De nouveau attendu, alors que vous l’aviez sauté : {days}'**
+  String seriesSkipsLost(String days);
+
+  /// Label of the field for the payee of a bill.
+  ///
+  /// In fr, this message translates to:
+  /// **'Qui est payé ?'**
+  String get seriesWho;
+
+  /// A switch.
+  ///
+  /// In fr, this message translates to:
+  /// **'Se paie tout seul'**
+  String get seriesAutopay;
+
+  /// Under the switch.
+  ///
+  /// In fr, this message translates to:
+  /// **'Par prélèvement : rien à faire le jour venu.'**
+  String get seriesAutopayHelp;
+
+  /// Under the field of the name.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pour distinguer deux contrats chez le même.'**
+  String get seriesNameHelp;
+
+  /// A switch.
+  ///
+  /// In fr, this message translates to:
+  /// **'Facturé dans une autre devise, inconnue'**
+  String get seriesUnknownCharge;
+
+  /// Under the switch.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le prix ne sera pas surveillé.'**
+  String get seriesUnknownChargeHelp;
+
+  /// Title of a part of the form.
+  ///
+  /// In fr, this message translates to:
+  /// **'Période d’essai'**
+  String get seriesTrial;
+
+  /// Label of a day.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fin de l’essai'**
+  String get seriesTrialEnd;
+
+  /// Label of an amount.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prix pendant l’essai'**
+  String get seriesTrialPrice;
+
+  /// In the place of the amount.
+  ///
+  /// In fr, this message translates to:
+  /// **'Gratuit'**
+  String get seriesTrialFree;
+
+  /// Label of a field.
+  ///
+  /// In fr, this message translates to:
+  /// **'Préavis, en jours'**
+  String get seriesNotice;
+
+  /// Under the field.
+  ///
+  /// In fr, this message translates to:
+  /// **'Laissez vide si vous ne savez pas.'**
+  String get seriesNoticeHelp;
+
+  /// Label of a day.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fin de l’engagement'**
+  String get seriesCommitment;
+
+  /// In the place of a day.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune'**
+  String get seriesNoDay;
+
+  /// Name of a button with a cross.
+  ///
+  /// In fr, this message translates to:
+  /// **'Enlever : {what}'**
+  String seriesTakeAway(String what);
+
+  /// Button of an entry: makes a bill of it.
+  ///
+  /// In fr, this message translates to:
+  /// **'Se répète'**
+  String get seriesRepeat;
 }
 
 class _AppLocalizationsDelegate

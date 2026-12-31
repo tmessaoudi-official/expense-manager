@@ -189,6 +189,7 @@ Future<bool> tryToSave(
         SnackBar(
           content: Text(switch (error) {
             EntryRefused() => texts.notAccepted,
+            SeriesRefused() => texts.seriesMovedOn,
             BalanceMoved() => texts.balanceMoved,
             _ => texts.notSaved,
           }),
@@ -227,8 +228,15 @@ void offerUndo(
       await onUndo!();
       // Every failure of the storage ends the same way for the user.
       // ignore: avoid_catches_without_on_clauses
-    } catch (_) {
-      messenger.showSnackBar(SnackBar(content: Text(texts.notSaved)));
+    } catch (error) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(switch (error) {
+            SeriesRefused() => texts.undoTooLate,
+            _ => texts.notSaved,
+          }),
+        ),
+      );
     }
   }
 

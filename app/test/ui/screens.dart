@@ -13,6 +13,8 @@ import 'package:expense_manager/ui/entry/entry_list.dart';
 import 'package:expense_manager/ui/entry/keypad.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/lock/pin_pad.dart';
+import 'package:expense_manager/ui/series/series_screen.dart';
+import 'package:expense_manager/ui/series/upcoming_view.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' show Response;
@@ -73,6 +75,7 @@ Future<void> Function(WidgetTester) _path(List<Object> steps) =>
           ),
           (reached: final Type type) => find.byType(type),
           (lastText: final String text) => find.text(text).last,
+          (series: final String name) => find.widgetWithText(SeriesTile, name),
           (nth: final int nth, of: final Type type) =>
             find.byType(type).at(nth),
           (key: final String key) => find.descendant(
@@ -93,7 +96,7 @@ Future<void> Function(WidgetTester) _path(List<Object> steps) =>
             find.byType(type).evaluate().length <= nth,
           _ => finder.evaluate().isEmpty,
         };
-        for (var tries = 0; tries < 30 && isMissing(); tries++) {
+        for (var tries = 0; tries < 90 && isMissing(); tries++) {
           await tester.drag(
             find
                 .byElementPredicate(
@@ -642,6 +645,30 @@ final List<ScreenUnderTest> _ledgerScreens = [
     ledger: fillInsights,
     keys: '300',
   ),
+  for (final (name, path) in <(String, List<Object>)>[
+    ('what is upcoming', []),
+    ('what comes back', [(series: 'Salle Vauban'), BackButton]),
+    ('a date that is open', ['Mobile Nord']),
+    ('a date paid on which day', ['Mobile Nord', Icons.check]),
+    ('a date and its payments', ['Mobile Nord', Icons.link]),
+    ('a bill', [(series: 'Loyer')]),
+    ('a date that is paid', [(series: 'Loyer'), (nth: 1, of: DateTile)]),
+    ('a price that rose', [(series: 'Ciné+')]),
+    ('how to cancel', [(series: 'Ciné+'), Icons.edit_note]),
+    ('a trial', [(series: 'Dessins en ligne')]),
+    ('a price that is not watched', [(series: 'Nuage')]),
+    ('a bill that is over', [(series: 'Salle Vauban')]),
+    ('a bill changed', [(series: 'Loyer'), Icons.edit_outlined]),
+    ('a trial changed', [(series: 'Dessins en ligne'), Icons.edit_outlined]),
+  ])
+    _filled(name, [_plan, ...path], ledger: fillSeries),
+  _filled('a new bill', [_plan, FilledButton]),
+  _filled('a new bill, more', [_plan, FilledButton, Icons.expand_more]),
+  _filled('a bill from a purchase', [
+    _transactions,
+    'Épicerie Barbès',
+    Icons.event_repeat_outlined,
+  ]),
   _filled('no limit yet', [_plan, Icons.speed]),
   for (final (name, path) in <(String, List<Object>)>[
     ('the budget', []),

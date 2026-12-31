@@ -6,6 +6,7 @@ import 'package:expense_manager/ledger/entry_form.dart';
 import 'package:expense_manager/ledger/entry_memory.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/places.dart';
+import 'package:expense_manager/ledger/series.dart';
 import 'package:expense_manager/rates/rates.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/accounts/account_form.dart';
@@ -27,6 +28,8 @@ import 'package:expense_manager/ui/message.dart';
 import 'package:expense_manager/ui/rates/conversions_screen.dart';
 import 'package:expense_manager/ui/rates/rate_field.dart';
 import 'package:expense_manager/ui/rates/rate_words.dart';
+import 'package:expense_manager/ui/series/series_form.dart';
+import 'package:expense_manager/ui/series/series_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:store/store.dart';
@@ -44,10 +47,13 @@ Future<void> _open(BuildContext context, EntryForm? form) =>
     openPage(context, EntryScreen(form: form), isForm: true);
 
 class EntryScreen extends ConsumerStatefulWidget {
-  const new({this.form, this.day, super.key});
+  const new({this.form, this.day, this.after, super.key});
 
   /// Null for a new entry: it starts from the draft when there is one.
   final EntryForm? form;
+
+  /// What is written with the entry, in the same write.
+  final Future<void> Function(Store store, String id, Change change)? after;
 
   /// The day a new entry starts with. A draft keeps its own.
   final Day? day;
@@ -417,7 +423,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
           )
         : null;
     late final String id;
-    final (isNew, hasDraft) = (_isNew, _hasDraft);
+    final (isNew, hasDraft, after) = (_isNew, _hasDraft, widget.after);
     var evenReconciled = false;
     var explained = <ExplainedCount>[];
     final isSaved = await saveAndClose(
@@ -448,6 +454,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
         for (final count in explained) {
           await store.counts.explain(count, change());
         }
+        await after?.call(store, id, change());
         if (!hasDraft) return;
         try {
           await memory.forget();
@@ -846,6 +853,22 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
   }
 
   List<Widget> _actions(BuildContext context, EntryForm form) => [
+    if (form.saved case final entry?
+        when entry is! Payment || entry.feeOfId == null)
+      if (seriesPaidBy(ref, entry.id!) case final of?)
+        IconButton(
+          tooltip: context.texts.seriesSee,
+          icon: const Icon(Icons.event_repeat),
+          onPressed: isSaving
+              ? null
+              : () => openPage(context, SeriesScreen(of.id)),
+        )
+      else
+        IconButton(
+          tooltip: context.texts.seriesRepeat,
+          icon: const Icon(Icons.event_repeat_outlined),
+          onPressed: isSaving ? null : () => _repeat(entry),
+        ),
     IconButton(
       tooltip: context.texts.duplicate,
       icon: const Icon(Icons.copy_outlined),
@@ -858,6 +881,12 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     ),
     const SizedBox(width: 8),
   ];
+
+  /// Makes something that comes back of it, as it was saved (`OBL-001`).
+  Future<void> _repeat(Entry entry) async {
+    if (!await mayLeave() || !mounted) return;
+    await replaceForm(context, SeriesForm(from: entry));
+  }
 
   /// The copy takes what was changed with it, and the entry itself does not.
   Future<void> _duplicate(EntryForm form) async {

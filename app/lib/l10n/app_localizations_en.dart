@@ -49,7 +49,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get planEmpty =>
-      'Your rent, your subscriptions and your salary will appear here before their date.';
+      'Add your rent, a subscription or your salary to see what is coming.';
 
   @override
   String get insightsEmpty =>
@@ -2969,4 +2969,480 @@ class AppLocalizationsEn extends AppLocalizations {
   String insightUsualHere(String amount) {
     return 'You usually pay about $amount there.';
   }
+
+  @override
+  String get seriesAdd => 'Add something that comes back';
+
+  @override
+  String get seriesNew => 'New bill or income';
+
+  @override
+  String get seriesEdit => 'Edit';
+
+  @override
+  String get seriesBill => 'Bill';
+
+  @override
+  String get seriesSubscription => 'Subscription';
+
+  @override
+  String get seriesBills => 'Bills';
+
+  @override
+  String get seriesSubscriptions => 'Subscriptions';
+
+  @override
+  String get seriesOver => 'Over';
+
+  @override
+  String get seriesUpcoming => 'Upcoming';
+
+  @override
+  String get seriesHistory => 'Past dates';
+
+  @override
+  String get seriesNothingDue => 'Nothing due in the coming weeks.';
+
+  @override
+  String get seriesMoreWeeks => 'See three months';
+
+  @override
+  String get seriesMoreDates => 'See more dates';
+
+  @override
+  String get seriesWaiting => 'Still open';
+
+  @override
+  String get seriesThisWeek => 'This week';
+
+  @override
+  String get seriesNextWeek => 'Next week';
+
+  @override
+  String seriesWeekOf(String day) {
+    return 'Week of $day';
+  }
+
+  @override
+  String seriesToPay(String amounts) {
+    return 'To pay: $amounts';
+  }
+
+  @override
+  String seriesToGet(String amounts) {
+    return 'To receive: $amounts';
+  }
+
+  @override
+  String get seriesOnce => 'Only once';
+
+  @override
+  String get seriesTwoWeeks => 'Every two weeks';
+
+  @override
+  String seriesMonths(int count) {
+    return 'Every $count months';
+  }
+
+  @override
+  String get seriesEveryYear => 'Every year';
+
+  @override
+  String seriesWeekly(int count, String days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Every $count weeks, on $days',
+      one: 'Every week, on $days',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String seriesMonthly(int count, String day) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Every $count months, on day $day',
+      one: 'Every month, on day $day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String seriesLastDay(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Every $count months, on the last day',
+      one: 'Every month, on the last day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String seriesYearly(int count, String day) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Every $count years, on $day',
+      one: 'Every year, on $day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get seriesPaid => 'Paid';
+
+  @override
+  String get seriesReceived => 'Received';
+
+  @override
+  String get seriesMoved => 'Done';
+
+  @override
+  String get seriesMissed => 'Missed';
+
+  @override
+  String get seriesNotReceived => 'Not received';
+
+  @override
+  String get seriesSkipped => 'Skipped';
+
+  @override
+  String get seriesSkip => 'Skip this one';
+
+  @override
+  String get seriesUnskip => 'Do not skip';
+
+  @override
+  String get seriesUnskipped => 'Expected again';
+
+  @override
+  String get seriesLink => 'Choose the transaction';
+
+  @override
+  String get seriesLinked => 'Transaction linked';
+
+  @override
+  String get seriesRefuse => 'It is not this payment';
+
+  @override
+  String get seriesRefused => 'Payment set aside';
+
+  @override
+  String get seriesSeeEntry => 'See the transaction';
+
+  @override
+  String get seriesSee => 'See all its dates';
+
+  @override
+  String get seriesWhich => 'Which transaction?';
+
+  @override
+  String get seriesNoneNear => 'No free transaction around that day.';
+
+  @override
+  String get seriesWhenPaid => 'Paid on which day?';
+
+  @override
+  String get seriesWhenReceived => 'Received on which day?';
+
+  @override
+  String get anotherDay => 'Another day…';
+
+  @override
+  String seriesStateOn(String state, String day) {
+    return '$state on $day';
+  }
+
+  @override
+  String get seriesVariableShort => 'amount varies';
+
+  @override
+  String get seriesAutopayShort => 'charged automatically';
+
+  @override
+  String seriesNext(String day) {
+    return 'next on $day';
+  }
+
+  @override
+  String seriesTrialUntil(String day) {
+    return 'trial until $day';
+  }
+
+  @override
+  String seriesTrialThen(String day, String price) {
+    return 'Trial until $day, then $price';
+  }
+
+  @override
+  String seriesCancelBefore(String day) {
+    return 'cancel by $day';
+  }
+
+  @override
+  String seriesCancelBeforeFull(String day) {
+    return 'Last day to cancel: $day';
+  }
+
+  @override
+  String get seriesNoNotice =>
+      'The notice period is not filled in: the last day to cancel is unknown.';
+
+  @override
+  String seriesPlanned(String day) {
+    return 'to be cancelled on $day';
+  }
+
+  @override
+  String seriesPlannedFull(String day) {
+    return 'You plan to cancel on: $day';
+  }
+
+  @override
+  String seriesCommitted(String day) {
+    return 'Committed until $day';
+  }
+
+  @override
+  String seriesEnded(String day) {
+    return 'Ended on $day';
+  }
+
+  @override
+  String get seriesAccountClosed => 'Account archived: nothing is expected';
+
+  @override
+  String seriesLater(String day, String price) {
+    return 'From $day: $price';
+  }
+
+  @override
+  String get seriesNewPrice => 'The price has changed';
+
+  @override
+  String seriesPriceMore(
+    String before,
+    String now,
+    String share,
+    String amount,
+  ) {
+    return '$before before, $now now ($share). Over a year, $amount more.';
+  }
+
+  @override
+  String seriesPriceLess(
+    String before,
+    String now,
+    String share,
+    String amount,
+  ) {
+    return '$before before, $now now ($share). Over a year, $amount less.';
+  }
+
+  @override
+  String percent(String number) {
+    return '$number%';
+  }
+
+  @override
+  String get seriesKeepPrice => 'Keep this price';
+
+  @override
+  String get seriesPriceKept => 'New price saved';
+
+  @override
+  String get seriesPriceUnwatched => 'The price is not watched';
+
+  @override
+  String get seriesPriceUnwatchedWhy =>
+      'The currency it is billed in is not known: a difference can come from the exchange rate. Fill it in with its price to be told of a rise.';
+
+  @override
+  String seriesRateEffect(String share) {
+    return 'exchange rate: $share';
+  }
+
+  @override
+  String get seriesLeaving => 'Cancelling';
+
+  @override
+  String get seriesLeavingHelp =>
+      'Keep here what you need to cancel when the time comes. The app knows no link: this one is yours.';
+
+  @override
+  String get seriesLeavingLink => 'Link';
+
+  @override
+  String get seriesLeavingNotesHelp => 'Customer number, steps to follow.';
+
+  @override
+  String get seriesLeavingNotes => 'Notes';
+
+  @override
+  String get seriesLeavingEdit => 'Link and notes';
+
+  @override
+  String get seriesCopyLink => 'Copy the link';
+
+  @override
+  String get seriesLinkCopied => 'Link copied';
+
+  @override
+  String get seriesPlanToLeave => 'I plan to cancel';
+
+  @override
+  String get seriesPlanKept => 'Plan saved';
+
+  @override
+  String get seriesPlanNoMore => 'I no longer plan to cancel';
+
+  @override
+  String get seriesPlanGone => 'Plan removed';
+
+  @override
+  String get seriesEnd => 'It is over';
+
+  @override
+  String get seriesLastDate => 'Nothing more after which day?';
+
+  @override
+  String get seriesEndKept => 'Ended';
+
+  @override
+  String get seriesResume => 'Start again';
+
+  @override
+  String get seriesDelete => 'Delete it';
+
+  @override
+  String get seriesDeleted => 'Deleted. The payments stay.';
+
+  @override
+  String get seriesAdded => 'Added';
+
+  @override
+  String get seriesChanged => 'Changed';
+
+  @override
+  String get seriesMovedOn =>
+      'Nothing was saved: it has changed meanwhile. Close, then start again.';
+
+  @override
+  String get undoTooLate => 'Too late to undo: something has changed since.';
+
+  @override
+  String get seriesWhoHelp => 'A name is enough, such as “Rent”.';
+
+  @override
+  String get seriesGapWho => 'Say who is paid';
+
+  @override
+  String get seriesGapFrom => 'Say who pays';
+
+  @override
+  String get seriesGapDay => 'Choose the next date';
+
+  @override
+  String get seriesChargedIn => 'Billed in';
+
+  @override
+  String get seriesPaidIn => 'Paid in';
+
+  @override
+  String get seriesVariable => 'The amount changes each time';
+
+  @override
+  String get seriesVariableHelp => 'Like electricity: give a usual amount.';
+
+  @override
+  String get seriesWhen => 'When?';
+
+  @override
+  String get seriesWhere => 'On which account?';
+
+  @override
+  String get seriesFromWhere => 'From';
+
+  @override
+  String get seriesToWhere => 'To';
+
+  @override
+  String get seriesNextDate => 'Next due date';
+
+  @override
+  String get seriesNextIn => 'Next payment';
+
+  @override
+  String seriesFromEntry(String day) {
+    return 'Begins with this payment of $day';
+  }
+
+  @override
+  String seriesFromLater(String day) {
+    return 'First date expected: $day';
+  }
+
+  @override
+  String get seriesLastDaySwitch => 'Always the last day of the month';
+
+  @override
+  String get seriesKeepOpen => 'Keep the open dates before it';
+
+  @override
+  String seriesSkipsLost(String days) {
+    return 'Expected again, though you had skipped it: $days';
+  }
+
+  @override
+  String get seriesWho => 'Who is paid?';
+
+  @override
+  String get seriesAutopay => 'Pays itself';
+
+  @override
+  String get seriesAutopayHelp => 'By direct debit: nothing to do on the day.';
+
+  @override
+  String get seriesNameHelp => 'To tell two contracts with the same one apart.';
+
+  @override
+  String get seriesUnknownCharge => 'Billed in another currency, unknown';
+
+  @override
+  String get seriesUnknownChargeHelp => 'The price will not be watched.';
+
+  @override
+  String get seriesTrial => 'Trial';
+
+  @override
+  String get seriesTrialEnd => 'End of the trial';
+
+  @override
+  String get seriesTrialPrice => 'Price during the trial';
+
+  @override
+  String get seriesTrialFree => 'Free';
+
+  @override
+  String get seriesNotice => 'Notice, in days';
+
+  @override
+  String get seriesNoticeHelp => 'Leave empty when you do not know.';
+
+  @override
+  String get seriesCommitment => 'End of the commitment';
+
+  @override
+  String get seriesNoDay => 'None';
+
+  @override
+  String seriesTakeAway(String what) {
+    return 'Take away: $what';
+  }
+
+  @override
+  String get seriesRepeat => 'It comes back';
 }

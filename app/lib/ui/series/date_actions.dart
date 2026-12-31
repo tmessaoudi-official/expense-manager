@@ -1,0 +1,402 @@
+import 'package:engines/engines.dart';
+import 'package:expense_manager/ledger/entry_form.dart';
+import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/ledger/series.dart';
+import 'package:expense_manager/start/start.dart';
+import 'package:expense_manager/ui/entry/entry_list.dart';
+import 'package:expense_manager/ui/entry/entry_screen.dart';
+import 'package:expense_manager/ui/entry/pickers.dart';
+import 'package:expense_manager/ui/formats.dart';
+import 'package:expense_manager/ui/message.dart';
+import 'package:expense_manager/ui/series/series_screen.dart';
+import 'package:expense_manager/ui/series/series_words.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:store/store.dart';
+
+/// Changes something of a series, and offers to take it back. False when it was
+/// not done.
+Future<bool> changeSeries(
+  BuildContext context,
+  WidgetRef ref, {
+  required String done,
+  required Future<SeriesUndo> Function(SeriesRepository, Change) change,
+}) async {
+  final messenger = undoMessenger(context);
+  final texts = context.texts;
+  // Read now: the row that asked may be gone when the user changes their mind.
+  final (series, newChange) = (
+    ref.read(storeProvider).series,
+    ref.read(changeProvider),
+  );
+  late final SeriesUndo undo;
+  final isDone = await tryToSave(context, () async {
+    undo = await change(series, newChange());
+  });
+  if (!isDone) return false;
+  offerUndo(
+    messenger,
+    texts,
+    done: done,
+    entryId: undo.entryId,
+    onUndo: () => series.undo(undo, newChange()),
+  );
+  return true;
+}
+
+/// Says that a date was paid (`OBL-006`). What was paid is written when
+/// everything of it is known, and typed otherwise.
+Future<void> payDate(BuildContext context, WidgetRef ref, Coming coming) async {
+  final (:of, :date) = coming;
+  final texts = context.texts;
+  final today = ref.read(todayProvider);
+  final accounts = ref.read(accountsProvider).value ?? const <AccountBalance>[];
+  final terms = date.terms;
+  final from = accountOf(accounts, terms.accountId);
+  final to = accountOf(accounts, terms.toAccountId);
+  final code = date.price.currency.code;
+  final isKnown =
+      !terms.isAmountVariable &&
+      from?.currency.code == code &&
+      (terms.toAccountId == null || to?.currency.code == code);
+  if (!isKnown) {
+    return await openPage(
+      context,
+      EntryScreen(
+        form: _formOf(coming, from, to, today: today),
+        after: (store, entryId, change) async =>
+            await store.series.link(of.id, date.day, entryId, change),
+      ),
+      isForm: true,
+    );
+  }
+  final done = context.settleName(of);
+  final Day? on;
+  if (date.day >= today) {
+    on = today;
+  } else if (of.facts.isAutopay) {
+    on = date.day;
+  } else {
+    on = await askDay(
+      context,
+      title: of.isIncome ? texts.seriesWhenReceived : texts.seriesWhenPaid,
+      days: [date.day, today],
+      today: today,
+    );
+  }
+  if (on == null || !context.mounted) return;
+  await changeSeries(
+    context,
+    ref,
+    done: done,
+    change: (series, change) =>
+        series.pay(of.id, date.day, on: on!, change: change),
+  );
+}
+
+EntryForm _formOf(
+  Coming coming,
+  Account? from,
+  Account? to, {
+  required Day today,
+}) {
+  final (:of, :date) = coming;
+  final terms = date.terms;
+  final price = date.price;
+  final typed = TypedAmount.of(price);
+  final day = date.day < today ? date.day : null;
+  if (terms.toAccountId != null) {
+    // What is sent and what arrives are not in the same currency.
+    final isSent = from?.currency.code == price.currency.code;
+    final arrives = to?.currency.code == price.currency.code;
+    return EntryForm(
+      kind: EntryKind.transfer,
+      accountId: terms.accountId,
+      toAccountId: terms.toAccountId,
+      amount: isSent ? typed : const TypedAmount(),
+      other: !isSent && arrives ? typed : const TypedAmount(),
+      day: day,
+    );
+  }
+  return EntryForm(
+    kind: of.isIncome ? EntryKind.income : EntryKind.expense,
+    accountId: terms.accountId,
+    amount: typed,
+    currency: from?.currency.code == price.currency.code
+        ? null
+        : price.currency,
+    categoryId: of.facts.categoryId,
+    payee: of.payee ?? '',
+    day: day,
+  );
+}
+
+Future<void> skipDate(BuildContext context, WidgetRef ref, Coming coming) =>
+    changeSeries(
+      context,
+      ref,
+      done: context.texts.seriesSkipped,
+      change: (series, change) =>
+          series.skip(coming.of.id, coming.date.day, change),
+    );
+
+/// Asks for one of the [days], or for another one.
+Future<Day?> askDay(
+  BuildContext context, {
+  required String title,
+  required List<Day> days,
+  required Day today,
+  Day? first,
+  Day? last,
+}) async {
+  final texts = context.texts;
+  final picked = await showSheet<Day?>(
+    context,
+    Builder(
+      builder: (context) => ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.only(bottom: 16),
+        children: [
+          SheetTitle(title),
+          for (final day in days)
+            ListTile(
+              title: Text(context.day(day, today: today)),
+              onTap: () => Navigator.of(context).pop(day),
+            ),
+          ListTile(
+            title: Text(texts.anotherDay),
+            trailing: const Icon(Icons.event_outlined),
+            onTap: () async {
+              final navigator = Navigator.of(context);
+              final day = await pickDay(
+                context,
+                start: days.first,
+                first: first ?? Day(1990, 1, 1),
+                last: last ?? today,
+              );
+              if (day != null) navigator.pop(day);
+            },
+          ),
+        ],
+      ),
+    ),
+  );
+  return picked;
+}
+
+/// A day of the calendar, or null.
+Future<Day?> pickDay(
+  BuildContext context, {
+  required Day start,
+  required Day first,
+  required Day last,
+}) async {
+  DateTime date(Day day) => DateTime(day.year, day.month, day.day);
+  final picked = await showDatePicker(
+    context: context,
+    initialDate: date(
+      start < first
+          ? first
+          : start > last
+          ? last
+          : start,
+    ),
+    firstDate: date(first),
+    lastDate: date(last),
+  );
+  return picked == null ? null : dayOf(picked);
+}
+
+/// What a sheet is about.
+class SheetTitle extends StatelessWidget {
+  const new(this.title, {this.more, super.key});
+
+  final String title;
+  final String? more;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(title, style: theme.textTheme.titleMedium),
+          ),
+          if (more case final more?) Text(more),
+        ],
+      ),
+    );
+  }
+}
+
+/// All that can be said of one date, each with its own button. [withSeries] is
+/// for where the series itself is not in view.
+Future<void> openDate(
+  BuildContext context,
+  WidgetRef ref,
+  Coming coming, {
+  bool withSeries = false,
+}) async {
+  final (:of, :date) = coming;
+  final chosen = await showSheet<Future<void> Function()>(
+    context,
+    _DateSheet(
+      coming,
+      withSeries: withSeries,
+      // What is chosen runs once the sheet is gone, over the page under it.
+      onPay: () => payDate(context, ref, coming),
+      onSkip: () => skipDate(context, ref, coming),
+      onLink: () => _link(context, ref, coming),
+      onRefuse: () => changeSeries(
+        context,
+        ref,
+        done: context.texts.seriesRefused,
+        change: (series, change) =>
+            series.refuse(of.id, date.paidBy!.id, change),
+      ),
+      onUnskip: () => changeSeries(
+        context,
+        ref,
+        done: context.texts.seriesUnskipped,
+        change: (series, change) => series.unsay(of.id, date.day, change),
+      ),
+      onEntry: () => _openPayment(context, ref, date.paidBy!.id),
+      onSeries: () => openPage(context, SeriesScreen(of.id)),
+    ),
+  );
+  if (chosen != null && context.mounted) await chosen();
+}
+
+Future<void> _openPayment(
+  BuildContext context,
+  WidgetRef ref,
+  String id,
+) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final texts = context.texts;
+  try {
+    final entry = await ref.read(storeProvider).entries.read(id);
+    if (entry != null && context.mounted) await openEntry(context, entry);
+  } on StoreFailure {
+    messenger.showSnackBar(SnackBar(content: Text(texts.notRead)));
+  }
+}
+
+class _DateSheet extends ConsumerWidget {
+  const new(
+    this.coming, {
+    required this.withSeries,
+    required this.onPay,
+    required this.onSkip,
+    required this.onLink,
+    required this.onRefuse,
+    required this.onUnskip,
+    required this.onEntry,
+    required this.onSeries,
+  });
+
+  final Coming coming;
+  final bool withSeries;
+  final Future<void> Function() onPay;
+  final Future<void> Function() onSkip;
+  final Future<void> Function() onLink;
+  final Future<void> Function() onRefuse;
+  final Future<void> Function() onUnskip;
+  final Future<void> Function() onEntry;
+  final Future<void> Function() onSeries;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final texts = context.texts;
+    final (:of, :date) = coming;
+    final name = context.seriesName(
+      of,
+      ref.watch(accountsProvider).value ?? const [],
+    );
+    return ListView(
+      shrinkWrap: true,
+      padding: const EdgeInsets.only(bottom: 16),
+      children: [
+        SheetTitle(
+          name,
+          more: [
+            context.day(date.day, today: ref.watch(todayProvider)),
+            context.money(date.price),
+            ?context.stateOf(of, date),
+          ].join(' · '),
+        ),
+        for (final (icon, label, action) in [
+          if (date.isOpen) ...[
+            (Icons.check, context.settleName(of), onPay),
+            (Icons.link, texts.seriesLink, onLink),
+            (Icons.redo, texts.seriesSkip, onSkip),
+          ] else if (date.paidBy != null) ...[
+            (Icons.receipt_long_outlined, texts.seriesSeeEntry, onEntry),
+            (Icons.link_off, texts.seriesRefuse, onRefuse),
+          ] else
+            (Icons.undo, texts.seriesUnskip, onUnskip),
+          if (withSeries)
+            (Icons.event_repeat_outlined, texts.seriesSee, onSeries),
+        ])
+          ListTile(
+            leading: Icon(icon),
+            title: Text(label),
+            onTap: () => Navigator.of(context).pop(action),
+          ),
+      ],
+    );
+  }
+}
+
+Future<void> _link(BuildContext context, WidgetRef ref, Coming coming) async {
+  final (:of, :date) = coming;
+  final texts = context.texts;
+  final id = await showSheet<String>(
+    context,
+    _Candidates((id: of.id, day: date.day)),
+  );
+  if (id == null || !context.mounted) return;
+  await changeSeries(
+    context,
+    ref,
+    done: texts.seriesLinked,
+    change: (series, change) => series.link(of.id, date.day, id, change),
+  );
+}
+
+class _Candidates extends ConsumerWidget {
+  const new(this.of);
+
+  final OfSeries of;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final texts = context.texts;
+    final read = ref.watch(candidatesProvider(of));
+    final today = ref.watch(todayProvider);
+    if (read.hasError) return Message(sentence: texts.notRead);
+    final entries = read.value;
+    return ListView(
+      shrinkWrap: true,
+      padding: const EdgeInsets.only(bottom: 16),
+      children: [
+        SheetTitle(
+          texts.seriesWhich,
+          more: entries != null && entries.isEmpty
+              ? texts.seriesNoneNear
+              : null,
+        ),
+        for (final entry in entries ?? const <Entry>[])
+          EntryTile(
+            entry,
+            first: [context.dayInside(entry.day, today: today)],
+            onTap: () => Navigator.of(context).pop(entry.id),
+          ),
+      ],
+    );
+  }
+}
