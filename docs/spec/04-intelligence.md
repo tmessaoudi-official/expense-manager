@@ -236,7 +236,7 @@ Each guardrail has a test that runs in the build. The tests live in the work pac
 - **Min data:** Six earlier payments to that payee in the same currency.
 - **Cold start:** Absent.
 - **Drill-down:** The payment and the earlier ones its typical value rests on. They follow the ledger: once a
-  correction makes the payment ordinary, the page says that these payments changed.
+  correction makes the payment ordinary, the page says that nothing is left to point out.
 - **Guardrails:** GRD-001, GRD-005, GRD-006, GRD-013
 
 ### INS-008 — Possible double charge

@@ -57,6 +57,9 @@ class AppLocalizationsFr extends AppLocalizations {
       'Rien à signaler pour l’instant. Les conseils arrivent quand l’application connaît votre mois habituel.';
 
   @override
+  String get insightsNone => 'Rien d’autre à signaler pour l’instant.';
+
+  @override
   String get insightsEmptyAction => 'Ajouter une dépense';
 
   @override
@@ -2926,7 +2929,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get insightHidden => 'Ce ne sera plus signalé.';
 
   @override
-  String get insightGone => 'Ces paiements ont changé depuis.';
+  String get insightGone => 'Il n’y a plus rien à signaler sur ces paiements.';
 
   @override
   String get insightsChoose => 'Ce qui est signalé';

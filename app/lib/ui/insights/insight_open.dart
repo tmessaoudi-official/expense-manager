@@ -63,7 +63,7 @@ class InsightEntriesScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // The user may correct one of these payments and come back here.
-    final all = ref.watch(everyInsightProvider).value;
+    final all = ref.watch(oddProvider).value;
     final now = all == null ? insight : insight.among(all);
     final said = wordsOf(context, ref, now ?? insight);
     return Scaffold(

@@ -178,6 +178,80 @@ void main() {
     expect((usual.count, (usual as Typical).median.minor), (50, 3024));
   });
 
+  for (final (what, payee, account) in [
+    ('in dinars', 'Marché', () => _dinars),
+    ('to somebody else', 'Boulanger', () => _bank),
+  ]) {
+    test('many payments $what do not crowd the others out', () async {
+      for (var i = 0; i < 50; i++) {
+        await _pay(100 - i, 30000 + i, payee: payee, account: account());
+      }
+      // Of these days too: its payments are read.
+      await _pay(3, 30000, payee: payee, account: account());
+      await _six();
+      final dear = await _pay(2, 9000);
+      expect(await _oddIds(), [dear]);
+    });
+  }
+
+  test(
+    'two of one file on one day are in the order they are kept in',
+    () async {
+      await _six();
+      final day = today.addDays(-2);
+      final ids =
+          await _store.entries.save([
+              for (final minor in [3000, 9000])
+                Payment(
+                  accountId: _bank,
+                  day: day,
+                  amount: Money(-minor, _eur),
+                  splits: [Split(amount: Money(-minor, _eur))],
+                  payee: 'Marché',
+                ),
+            ], _change())
+            ..sort();
+      expect((await _usual(day: day, without: ids.first)).count, 6);
+      expect((await _usual(day: day, without: ids.last)).count, 7);
+    },
+  );
+
+  test('what came back whole takes the place of no other', () async {
+    for (var i = 0; i < 50; i++) {
+      await _pay(200 - i, 3000 + i);
+    }
+    for (var i = 0; i < 50; i++) {
+      final lent = await _pay(100 - i, 5000);
+      if (i > 45) continue;
+      final back = (await _store.entries.save([
+        Payment(
+          accountId: _bank,
+          day: today,
+          amount: Money(5000, _eur),
+          splits: [Split(amount: Money(5000, _eur))],
+        ),
+      ], _change())).single;
+      await _store.repayments.link(lent, back, _change());
+    }
+    final dear = await _pay(2, 9000);
+    final one = (await _odd()).single as UnusualAmount;
+    expect(one.last.id, dear);
+    expect((one.typical.count, one.typical.median.minor), (50, 3029));
+    final usual = await _usual(without: dear) as Typical;
+    expect((usual.count, usual.median.minor), (50, 3029));
+  });
+
+  test('a habit is known from occasional payments too', () async {
+    await _pay(33, 4000, isOccasional: true);
+    await _pay(31, 4000, isOccasional: true);
+    await _pay(29, 4000);
+    await _pay(28, 4000);
+    expect(await _odd(), isEmpty);
+    await _pay(5, 4000);
+    await _pay(4, 4000);
+    expect(await _odd(), hasLength(1), reason: 'three weeks later it is not');
+  });
+
   test('of one day, those recorded before are the ones before', () async {
     for (var i = 0; i < 5; i++) {
       await _pay(100 - i * 7, 2900 + i * 50);
@@ -343,13 +417,47 @@ void main() {
       final of = {for (final one in paid) one.id: one};
       for (final odd in told.whereType<SameAgain>()) {
         final all = [for (final charge in odd.charges) of[charge.id]!];
-        twice.addAll([for (final one in all) one.id]);
+        twice.add([for (final one in all) one.id].join('+'));
         expect({for (final one in all) (one.payee, one.minor)}, hasLength(1));
         expect(all.any((one) => one.old || one.ago >= daysTold), isFalse);
         for (var i = 1; i < all.length; i++) {
           expect(all[i - 1].ago - all[i].ago, inInclusiveRange(0, 2));
         }
       }
+      // And none is left out.
+      final naive = <String>{};
+      final alike = <(String, int), List<({String id, int ago, bool old})>>{};
+      for (final (_, one) in order) {
+        (alike[(one.payee, one.minor)] ??= []).add((
+          id: one.id,
+          ago: one.ago,
+          old: one.old,
+        ));
+      }
+      for (final same in alike.values) {
+        for (var from = 0; from < same.length;) {
+          var to = from + 1;
+          while (to < same.length && same[to - 1].ago - same[to].ago <= 2) {
+            to++;
+          }
+          final group = same.sublist(from, to);
+          from = to;
+          if (group.length < 2 ||
+              group.any((one) => one.old || one.ago >= daysTold)) {
+            continue;
+          }
+          final last = group.last.ago;
+          final pair = {last, group[group.length - 2].ago};
+          final others = {
+            for (final one in same)
+              if (one.ago >= last && one.ago - last <= 14) one.ago,
+          }.difference(pair);
+          if (others.length < 2) {
+            naive.add([for (final one in group) one.id].join('+'));
+          }
+        }
+      }
+      expect(twice, naive);
       expect(twice.length + unusual.length, isPositive);
     });
   }

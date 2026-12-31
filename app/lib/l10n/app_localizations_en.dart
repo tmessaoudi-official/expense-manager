@@ -56,6 +56,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Nothing to point out yet. Insights appear as the app learns your usual month.';
 
   @override
+  String get insightsNone => 'Nothing else to point out for now.';
+
+  @override
   String get insightsEmptyAction => 'Add an expense';
 
   @override
@@ -2915,7 +2918,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get insightHidden => 'This will not be pointed out again.';
 
   @override
-  String get insightGone => 'These payments have changed since.';
+  String get insightGone =>
+      'There is nothing left to point out about these payments.';
 
   @override
   String get insightsChoose => 'What is pointed out';

@@ -28,11 +28,14 @@ class InsightsView extends ConsumerWidget {
       onTap: () => openPage(context, const InsightSettings()),
     );
     if (insights.isEmpty) {
+      final isLearning =
+          ref.watch(quietKindsProvider).isEmpty &&
+          ref.watch(putAwayProvider).isEmpty;
       return Column(
         children: [
           Expanded(
             child: Message(
-              sentence: texts.insightsEmpty,
+              sentence: isLearning ? texts.insightsEmpty : texts.insightsNone,
               actions: [
                 FilledButton(
                   onPressed: () => addEntry(context),
