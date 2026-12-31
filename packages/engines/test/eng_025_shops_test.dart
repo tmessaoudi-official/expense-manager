@@ -499,6 +499,42 @@ CB 4.90
         ], '8,00'),
         isNull,
       );
+      // Nor when the amount of the one that has another size was not read.
+      expect(
+        of([
+          'PAIN DE MIE 1,00', 'LAIT ENTIER 1L 1,2', 'RIZ AU LAIT 2,00', //
+          'PAIN 1,00', 'REMISE LAIT 2L -0,20',
+        ], '5,00'),
+        isNull,
+      );
+      // A size may be written as a price is.
+      for (final (lines, article) in [
+        (['COCA 0,50L 1,20', 'COCA 2L 2,00', 'REMISE COCA 1,50L -0,20'], null),
+        (['COCA 0,50L 1,20', 'EAU 2,00', 'REMISE COCA 1L5 -0,20'], null),
+        (
+          ['COCA 1L5 2,20', 'COCA 0,50L 1,00', 'REMISE COCA 1,50L -0,20'],
+          'COCA 1L5',
+        ),
+        (
+          [
+            'VIN ROUGE 0,75L 2,00',
+            'VIN BLANC 75CL 1,20',
+            'REMISE VIN 1L -0,20',
+          ],
+          null,
+        ),
+        (
+          ['VIN ROUGE 0,75L 2,20', 'PAIN 1,00', 'REMISE VIN 75CL -0,20'],
+          'VIN ROUGE',
+        ),
+        // What was weighed is not its size.
+        (
+          ['TOMATES 0,732 KG 2,19', 'PAIN 1,01', 'REMISE TOMATES 500G -0,20'],
+          'TOMATES 0,732 KG',
+        ),
+      ]) {
+        expect(of(lines, '3,00'), article, reason: '$lines');
+      }
       // No article has the size that it says.
       for (final some in [
         ['COCA 1L5 3,00', 'PAIN 2,00', 'REMISE COCA 33CL -0,50'],
@@ -545,6 +581,27 @@ CB 4.90
           'REMISE BEURRE -0,50', 'LAIT 0,95',
         ], '4,15'),
         isNull,
+      );
+      // Nor is a line of the head when it ends as a price does.
+      for (final lines in [
+        ['10234 COCA COLA 2,3', '10235 COCA ZERO 2,00', 'PAIN 1,00'],
+        ['COCA COLA 2,3', 'TICKET BUS 1,7', 'COCA ZERO 2,00', 'PAIN 1,00'],
+        ['COCA COLA 2,3', 'Caisse 3', 'COCA ZERO 2,00', 'PAIN 1,00'],
+        ['COCA COLA VANILLE 1.', 'COCA ZERO 2,00', 'PAIN 1,00'],
+      ]) {
+        expect(
+          of([...lines, 'REMISE COCA -0,20'], '5,10'),
+          isNull,
+          reason: '$lines',
+        );
+      }
+      // The title of a shelf is no article.
+      expect(
+        of([
+          '>> BEURRE', 'BEURRE DOUX 2,00', 'PAIN 1,00', //
+          'REMISE BEURRE -0,20',
+        ], '2,80'),
+        'BEURRE DOUX',
       );
     });
 
