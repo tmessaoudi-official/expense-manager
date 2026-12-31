@@ -377,10 +377,11 @@ void main() {
         phone: _tall,
         ledger: (store) async {
           await fillCovered(store);
-          final current = (await store.accounts.watch().first).firstWhere(
-            (one) => one.name == 'Compte courant',
-          );
-          await store.accounts.archive(current.id!, testChange());
+          for (final one in await store.accounts.watch().first) {
+            if (const ['Compte courant', 'Livret'].contains(one.name)) {
+              await store.accounts.archive(one.id!, testChange());
+            }
+          }
         },
       );
       await tapAndSettle(tester, find.byIcon(Icons.receipt_long_outlined));
