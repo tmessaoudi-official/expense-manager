@@ -1,5 +1,8 @@
 import 'dart:async';
 
+import 'package:engines/engines.dart';
+import 'package:expense_manager/l10n/app_localizations.dart';
+import 'package:expense_manager/ledger/foresight.dart';
 import 'package:expense_manager/ledger/insights.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/suggestions.dart';
@@ -59,6 +62,23 @@ class _InsightsViewState extends ConsumerState<InsightsView> {
     });
   }
 
+  /// What is said when nothing is odd, with how far the app is in learning what
+  /// is usual (`SET-003`). The currency it knows best speaks for all.
+  String _quiet(AppLocalizations texts) {
+    final read = ref.watch(aheadProvider).value;
+    if (read == null) return texts.insightsQuiet;
+    final weeks = [for (final one in read) one.horizon.week];
+    if (weeks.isEmpty) return texts.insightsEmpty;
+    if (weeks.any((week) => week is! Learning)) return texts.insightsQuiet;
+    final best = weeks.reduce((a, b) => b.purchases > a.purchases ? b : a);
+    return texts.insightsLearning(
+      best.weeks.clamp(0, Week.enoughWeeks),
+      Week.enoughWeeks,
+      best.purchases.clamp(0, Week.enoughPurchases),
+      Week.enoughPurchases,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final texts = context.texts;
@@ -95,12 +115,12 @@ class _InsightsViewState extends ConsumerState<InsightsView> {
       _ => null,
     };
     if (insights.isEmpty && proposed.shown.isEmpty) {
-      final isLearning =
+      final isUntouched =
           ref.watch(quietKindsProvider).isEmpty &&
           (ref.watch(keptSuggestionsProvider).value ?? const []).isEmpty &&
           ref.watch(putAwayProvider).isEmpty;
       final message = Message(
-        sentence: isLearning ? texts.insightsEmpty : texts.insightsNone,
+        sentence: isUntouched ? _quiet(texts) : texts.insightsNone,
         actions: [
           FilledButton(
             onPressed: () => addEntry(context),

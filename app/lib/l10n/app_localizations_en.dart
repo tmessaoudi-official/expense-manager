@@ -2759,9 +2759,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'This passphrase will close the next backups.';
 
   @override
-  String get amountsPrivacy => 'Amounts on the screen';
-
-  @override
   String get hideAmounts => 'Hide the amounts';
 
   @override
@@ -6215,4 +6212,43 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get savingsNotYetLower =>
       'Not confirmed: no payment came at this price yet.';
+
+  @override
+  String get settingsMoney => 'Your money';
+
+  @override
+  String get settingsCurrencies => 'Currencies';
+
+  @override
+  String get settingsDates => 'Reminders and dates';
+
+  @override
+  String get settingsLearned => 'What the app learns';
+
+  @override
+  String get settingsPrivacy => 'Privacy';
+
+  @override
+  String get settingsData => 'Your data';
+
+  @override
+  String get settingsWeekStart => 'First day of the week';
+
+  @override
+  String settingsWeekStartNote(String day) {
+    return '$day\nA weekly budget keeps its own.';
+  }
+
+  @override
+  String get insightsQuiet => 'Nothing to point out for now.';
+
+  @override
+  String insightsLearning(
+    int weeks,
+    int weeksNeeded,
+    int purchases,
+    int purchasesNeeded,
+  ) {
+    return 'Nothing to point out yet. The app is learning your usual spending: $weeks of $weeksNeeded weeks, $purchases of $purchasesNeeded purchases.';
+  }
 }

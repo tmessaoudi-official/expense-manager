@@ -1,0 +1,90 @@
+import 'package:expense_manager/ledger/worth.dart';
+import 'package:expense_manager/ui/form.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../ledger_fixture.dart';
+import '../phone.dart';
+import 'screens.dart';
+import 'steps.dart';
+
+/// The page of the settings (`SCR-022`, `SET-002`).
+void main() {
+  const tall = Size(412, 6000);
+  const first = 'Premier jour de la semaine';
+
+  Future<void> open(WidgetTester tester) =>
+      tapAndSettle(tester, find.byTooltip('Réglages'));
+
+  Future<void> choose(WidgetTester tester, String day) async {
+    await tapAndSettle(tester, find.text(first));
+    await tapAndSettle(
+      tester,
+      find.descendant(of: find.byType(BottomSheet), matching: find.text(day)),
+    );
+  }
+
+  testWidgets('each section has its name, in the order of use', (tester) async {
+    await showApp(tester, ledger: fillLedger, phone: tall);
+    await open(tester);
+    expect(
+      [
+        for (final title in tester.widgetList<FormTitle>(
+          find.byType(FormTitle),
+        ))
+          title.text,
+      ],
+      [
+        'Votre argent', 'Devises', 'Rappels et dates', //
+        'Dépenses occasionnelles', 'Ce que l’application apprend',
+        'Confidentialité', 'Vos données', 'Langue', 'Repartir de zéro',
+      ],
+    );
+  });
+
+  testWidgets('a week begins on the day the user says, at once', (
+    tester,
+  ) async {
+    final store = await showApp(tester, ledger: fillSeries, phone: tall);
+    await tapAndSettle(tester, find.text('Prévoir').last);
+    expect(find.text('Semaine du 4 janv. 2027'), findsOneWidget);
+    await open(tester);
+    expect(says('Lundi'), findsOneWidget);
+    await choose(tester, 'Dimanche');
+    expect(says('Dimanche'), findsOneWidget);
+    await tapAndSettle(tester, find.byType(BackButton));
+    await tapAndSettle(tester, find.text('Prévoir').last);
+    // The 22nd is a Tuesday: this week began on the 20th.
+    expect(find.text('Semaine du 4 janv. 2027'), findsNothing);
+    expect(find.text('Semaine du 3 janv. 2027'), findsOneWidget);
+    expect(find.text('Cette semaine'), findsOneWidget);
+    expect(find.text('La semaine prochaine'), findsOneWidget);
+    final container = ProviderScope.containerOf(
+      tester.element(find.text('Cette semaine')),
+    );
+    expect('${container.read(weekStartProvider)}', '2026-12-20');
+    final owner = await readLedger(tester, store.identity.watchOwner().first);
+    expect(owner!.weekStart, DateTime.sunday);
+  });
+
+  testWidgets('a budget of a week begins on that day too', (tester) async {
+    await showApp(tester, ledger: fillLedger, phone: tall);
+    await open(tester);
+    await choose(tester, 'Samedi');
+    await tapAndSettle(tester, find.byType(BackButton));
+    await tapAndSettle(tester, find.byIcon(Icons.event_note_outlined));
+    await tapAndSettle(tester, find.byIcon(Icons.speed));
+    await tapAndSettle(tester, find.text('Périodes'));
+    await tapAndSettle(tester, find.text('Chaque semaine'));
+    expect(says('à partir du samedi'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Chaque mois'));
+    expect(says('samedi'), findsNothing);
+  });
+
+  testWidgets('without an account there is no week to change', (tester) async {
+    await showApp(tester, phone: tall);
+    await open(tester);
+    expect(find.text(first), findsNothing);
+  });
+}

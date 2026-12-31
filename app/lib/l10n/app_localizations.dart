@@ -4414,12 +4414,6 @@ abstract class AppLocalizations {
   /// **'Cette phrase secrète fermera les prochaines sauvegardes.'**
   String get drivePassphraseKept;
 
-  /// Title in the settings, above the switch that hides the amounts.
-  ///
-  /// In fr, this message translates to:
-  /// **'Montants à l’écran'**
-  String get amountsPrivacy;
-
   /// Switch in the settings, and name of the button with an eye once the amounts are shown.
   ///
   /// In fr, this message translates to:
@@ -9526,6 +9520,71 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Pas confirmé : aucun paiement n’est encore arrivé à ce prix.'**
   String get savingsNotYetLower;
+
+  /// Section of the settings: accounts, categories, payees, zakat.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre argent'**
+  String get settingsMoney;
+
+  /// Section of the settings: rates and what conversions cost.
+  ///
+  /// In fr, this message translates to:
+  /// **'Devises'**
+  String get settingsCurrencies;
+
+  /// Section of the settings: reminders, first day of the week, Hijri dates.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rappels et dates'**
+  String get settingsDates;
+
+  /// Section of the settings: the categories it proposes.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce que l’application apprend'**
+  String get settingsLearned;
+
+  /// Section of the settings: hidden amounts, lock, what is contacted.
+  ///
+  /// In fr, this message translates to:
+  /// **'Confidentialité'**
+  String get settingsPrivacy;
+
+  /// Section of the settings: backup and data health.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos données'**
+  String get settingsData;
+
+  /// Setting: which day weeks are counted from.
+  ///
+  /// In fr, this message translates to:
+  /// **'Premier jour de la semaine'**
+  String get settingsWeekStart;
+
+  /// The day that was chosen, and what does not follow it.
+  ///
+  /// In fr, this message translates to:
+  /// **'{day}\nUn budget à la semaine garde le sien.'**
+  String settingsWeekStartNote(String day);
+
+  /// Insights, when there is enough to know what is usual and nothing is odd.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien à signaler pour l’instant.'**
+  String get insightsQuiet;
+
+  /// Insights while the app is learning: what is missing, and how far it is.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien à signaler pour l’instant. L’application apprend vos dépenses habituelles : {weeks, plural, one{{weeks} semaine} other{{weeks} semaines}} sur {weeksNeeded}, {purchases, plural, one{{purchases} achat} other{{purchases} achats}} sur {purchasesNeeded}.'**
+  String insightsLearning(
+    int weeks,
+    int weeksNeeded,
+    int purchases,
+    int purchasesNeeded,
+  );
 }
 
 class _AppLocalizationsDelegate

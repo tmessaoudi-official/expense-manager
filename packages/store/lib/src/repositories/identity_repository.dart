@@ -92,17 +92,27 @@ final class IdentityRepository {
 
   /// Everything can be seen in [currency] from now on (`CUR-004`). No amount
   /// changes.
-  Future<void> reportIn(Currency currency, Change change) =>
+  Future<void> reportIn(Currency currency, Change change) => _ofOwner(
+    MemberTableCompanion(
+      reportingCurrency: Value(currency.code),
+      updatedAt: Value(change.at),
+    ),
+  );
+
+  /// Weeks are counted from [weekday] on, 1 for Monday (`SET-002`).
+  Future<void> startWeeksOn(int weekday, Change change) => _ofOwner(
+    MemberTableCompanion(
+      weekStart: Value(weekday),
+      updatedAt: Value(change.at),
+    ),
+  );
+
+  Future<void> _ofOwner(MemberTableCompanion what) =>
       (_db.update(_db.memberTable)..where(
             (row) =>
                 row.role.equalsValue(MemberRole.owner) & row.deletedAt.isNull(),
           ))
-          .write(
-            MemberTableCompanion(
-              reportingCurrency: Value(currency.code),
-              updatedAt: Value(change.at),
-            ),
-          );
+          .write(what);
 
   Person _of(MemberRow row) => Person(
     id: row.id,

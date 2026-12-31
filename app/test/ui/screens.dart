@@ -481,6 +481,10 @@ final List<ScreenUnderTest> _ledgerScreens = [
       await tester.pumpAndSettle();
     },
   ),
+  _filled('first day of the week', [
+    _profile,
+    Icons.calendar_view_week_outlined,
+  ]),
   _filled('settings, an old backup', [_profile], ledger: _fillSaved),
   _filled('settings, never a backup', [_profile], ledger: _fillLastYear),
   _filled(

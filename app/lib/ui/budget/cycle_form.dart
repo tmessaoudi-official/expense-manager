@@ -2,6 +2,7 @@ import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/budgets.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/series.dart';
+import 'package:expense_manager/ledger/worth.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/budget/budget_words.dart';
@@ -259,8 +260,14 @@ class _CycleFormState extends ConsumerState<CycleForm> with SavingForm {
                             label: ChipText(name),
                             selected: kind == _kind,
                             // The 25th is not a day of the week.
-                            onSelected: (_) =>
-                                kind == _kind ? null : _choose(kind),
+                            onSelected: (_) => kind == _kind
+                                ? null
+                                : _choose(
+                                    kind,
+                                    startDay: kind == .week
+                                        ? ref.read(firstWeekdayProvider)
+                                        : 1,
+                                  ),
                           ),
                       ],
                     ),

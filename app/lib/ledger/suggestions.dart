@@ -431,6 +431,7 @@ typedef Proposed = ({
 final Provider<AsyncValue<Proposed>>
 proposedProvider = Provider.autoDispose<AsyncValue<Proposed>>((ref) {
   final today = ref.watch(todayProvider);
+  final weekStart = ref.watch(weekStartProvider);
   final quiet = ref.watch(quietKindsProvider);
   final putAway = ref.watch(putAwayProvider).toSet();
   final settings = ref.watch(settingsProvider);
@@ -481,7 +482,7 @@ proposedProvider = Provider.autoDispose<AsyncValue<Proposed>>((ref) {
     [for (final one in all.values) one.candidate],
     kept: kept.requireValue,
     today: today,
-    weekStart: today.addDays(1 - today.weekday),
+    weekStart: weekStart,
     off: off,
   );
   return AsyncData((

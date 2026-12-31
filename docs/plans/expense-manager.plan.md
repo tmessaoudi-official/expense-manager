@@ -464,6 +464,9 @@
 - [2026-12-31 07:57] ASSUMED (review): Archiving an account and dating what is there are one action with one undo, offered once the form is closed (round 4, app). Alternatives: two messages, of which the second hides the undo of the first.
 - [2026-12-31 08:30] ASSUMED (review): When nothing is due in the next seven days but a payment of before today is still open, the first page says so and how many, in place of nothing to pay; the figure of the seven days still leaves them out — because the amount to spend above already takes them off, and INS-010 counts from today. Alternatives: add them to the figure; leave the sentence.
 - [2026-12-31 08:30] ASSUMED (review): A balance typed from a statement is taken above zero while the first balance of the account was never given (below zero for a loan), and its sign no longer moves when lines are ticked — because a missing first balance made the purchases alone look like a debt. Alternatives: ask the sign each time.
+- [2026-12-31 09:19] ASSUMED (review): First day of the week: one setting, kept with the owner; it moves the weeks of the days ahead, of the usual week and of the suggestions. A weekly budget keeps its own day and only a new one starts on it — because moving the periods of a budget would rewrite its past ones. Alternatives: move the budgets too; no setting.
+- [2026-12-31 09:19] ASSUMED (review): Settings are grouped under nine titles in the order of 05-ux SCR-022 — because the page had grown to one list of fourteen lines. Alternatives: leave the list; pages in pages.
+- [2026-12-31 09:19] ASSUMED (review): Insights with nothing to show says how far the learning is (weeks of 4, purchases of 20), for the currency known best — because SET-003 asks a learning state to say what is missing. Alternatives: one line for each currency.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -585,6 +588,7 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 | 55 | WPK-035 Hijri dates | M | done | 2e57fa2 | packages/engines/lib/src/time/hijri.dart, app/lib/ledger/hijri.dart, app/lib/ui/hijri.dart, app/lib/ui/hijri_screen.dart |
 | 56 | WPK-036 Zakat on money | L | done | 3137c6d | packages/engines/lib/src/zakat/**, packages/store/lib/src/repositories/zakat_repository.dart, app/lib/ledger/zakat.dart, app/lib/ui/zakat/** |
 | 57 | WPK-040 The simulated household, speed, a killed import | M | done | 3c2b579 | app/test/household/**, packages/store/test/import_killed_test.dart, .github/workflows/household.yml |
+| 58 | WPK-019 Settings by section, first day of the week, what is still being learned | M | doing | - | app/lib/ui/settings_screen.dart, app/lib/ui/insights/insights_view.dart, app/lib/ledger/series.dart |
 <!-- /progress-block -->
 
 Rows 15 to 21 are built and their acceptance tests pass on the build server. Rows 22 to 28 are built in part: what
