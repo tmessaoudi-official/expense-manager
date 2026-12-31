@@ -2749,7 +2749,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String lockForgottenPassphrase(String when) {
-    return 'La phrase secrète de votre dernière sauvegarde, celle du $when, permet aussi d’en choisir un autre.';
+    return 'La phrase secrète de votre dernière sauvegarde, celle du $when, permet d’en choisir un autre.';
   }
 
   @override
@@ -2811,11 +2811,19 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get lockForgottenSay =>
+      'Code oublié : la phrase secrète de votre dernière sauvegarde permet d’en choisir un autre. Sans elle, la seule issue est d’effacer l’application, puis de restaurer une sauvegarde.';
+
+  @override
+  String get lockForgottenSayFinger =>
       'Code oublié : votre empreinte ou votre visage, ou la phrase secrète de votre dernière sauvegarde, permet d’en choisir un autre. Sans l’un ni l’autre, la seule issue est d’effacer l’application, puis de restaurer une sauvegarde.';
 
   @override
   String get lockNoBackup =>
       'Vous n’avez pas encore de sauvegarde. Mieux vaut commencer par là.';
+
+  @override
+  String get lockOldBackup =>
+      'Votre dernière sauvegarde ne permet pas encore de remplacer un code oublié. Une nouvelle le permettra.';
 
   @override
   String get lockFingerAsk =>
@@ -2830,6 +2838,10 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get lockFingerLater => 'Le code suffit';
+
+  @override
+  String get lockFingerNotAsked =>
+      'Le téléphone ne lit plus d’empreinte ni de visage pour l’instant. Le code, lui, fonctionne.';
 
   @override
   String get lockFingerNot =>

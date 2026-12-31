@@ -4351,7 +4351,7 @@ abstract class AppLocalizations {
   /// On the page of the forgotten PIN, above the field for the passphrase
   ///
   /// In fr, this message translates to:
-  /// **'La phrase secrète de votre dernière sauvegarde, celle du {when}, permet aussi d’en choisir un autre.'**
+  /// **'La phrase secrète de votre dernière sauvegarde, celle du {when}, permet d’en choisir un autre.'**
   String lockForgottenPassphrase(String when);
 
   /// After a wrong passphrase on the page of the forgotten PIN
@@ -4450,17 +4450,29 @@ abstract class AppLocalizations {
   /// **'L’application demande votre empreinte, votre visage ou un code quand vous revenez. Ce verrou ferme l’écran. Vos données, elles, sont toujours chiffrées, avec ou sans lui.'**
   String get lockWhat;
 
-  /// What happens when the PIN is forgotten, said before the lock is switched on
+  /// What happens when the PIN is forgotten, on the page of the lock, while no finger opens the app
+  ///
+  /// In fr, this message translates to:
+  /// **'Code oublié : la phrase secrète de votre dernière sauvegarde permet d’en choisir un autre. Sans elle, la seule issue est d’effacer l’application, puis de restaurer une sauvegarde.'**
+  String get lockForgottenSay;
+
+  /// What happens when the PIN is forgotten, on the page of the lock, while a finger or a face opens the app too
   ///
   /// In fr, this message translates to:
   /// **'Code oublié : votre empreinte ou votre visage, ou la phrase secrète de votre dernière sauvegarde, permet d’en choisir un autre. Sans l’un ni l’autre, la seule issue est d’effacer l’application, puis de restaurer une sauvegarde.'**
-  String get lockForgottenSay;
+  String get lockForgottenSayFinger;
 
-  /// Before the lock is switched on, when no passphrase is known
+  /// On the page of the lock, when there is no backup
   ///
   /// In fr, this message translates to:
   /// **'Vous n’avez pas encore de sauvegarde. Mieux vaut commencer par là.'**
   String get lockNoBackup;
+
+  /// On the page of the lock, when the last backup was made by a version that kept no mark of its passphrase
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre dernière sauvegarde ne permet pas encore de remplacer un code oublié. Une nouvelle le permettra.'**
+  String get lockOldBackup;
 
   /// Asked once the PIN is chosen
   ///
@@ -4485,6 +4497,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Le code suffit'**
   String get lockFingerLater;
+
+  /// On the locked screen, when the phone refuses to read a finger or a face: too many tries, for instance
+  ///
+  /// In fr, this message translates to:
+  /// **'Le téléphone ne lit plus d’empreinte ni de visage pour l’instant. Le code, lui, fonctionne.'**
+  String get lockFingerNotAsked;
 
   /// The finger was to be allowed, and was not recognised
   ///

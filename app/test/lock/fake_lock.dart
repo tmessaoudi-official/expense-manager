@@ -20,7 +20,10 @@ final class FakeBiometrics implements Biometrics {
   /// How many times the phone asked, and how many times it was taken away.
   int asked = 0;
   int stopped = 0;
-  Completer<bool>? _question;
+  Completer<Recognised>? _question;
+
+  /// The phone does not ask any more: too many tries.
+  bool isBlocked = false;
 
   bool get isUp => _question != null;
 
@@ -28,16 +31,19 @@ final class FakeBiometrics implements Biometrics {
   void answer({required bool isRight}) {
     final question = _question!;
     _question = null;
-    question.complete(isRight);
+    question.complete(isRight ? .yes : .no);
   }
 
   @override
   Future<bool> isThere() async => isKnown;
 
   @override
-  Future<bool> recognise(BiometricWords words) {
+  Future<Recognised> recognise(BiometricWords words) async {
+    // As a phone does: the second question is refused, and the first one stays.
+    if (isUp) return .no;
+    if (isBlocked) return .notAsked;
     asked++;
-    return (_question = Completer<bool>()).future;
+    return await (_question = Completer()).future;
   }
 
   @override

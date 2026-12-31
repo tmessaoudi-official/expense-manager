@@ -3823,7 +3823,7 @@
   "@lockForgottenFinger": {
     "description": "On the page of the forgotten PIN, above the button for a finger"
   },
-  "lockForgottenPassphrase": "La phrase secrète de votre dernière sauvegarde, celle du {when}, permet aussi d’en choisir un autre.",
+  "lockForgottenPassphrase": "La phrase secrète de votre dernière sauvegarde, celle du {when}, permet d’en choisir un autre.",
   "@lockForgottenPassphrase": {
     "description": "On the page of the forgotten PIN, above the field for the passphrase",
     "placeholders": {
@@ -3901,13 +3901,21 @@
   "@lockWhat": {
     "description": "What the lock does, on its page in the settings"
   },
-  "lockForgottenSay": "Code oublié\u00a0: votre empreinte ou votre visage, ou la phrase secrète de votre dernière sauvegarde, permet d’en choisir un autre. Sans l’un ni l’autre, la seule issue est d’effacer l’application, puis de restaurer une sauvegarde.",
+  "lockForgottenSay": "Code oublié\u00a0: la phrase secrète de votre dernière sauvegarde permet d’en choisir un autre. Sans elle, la seule issue est d’effacer l’application, puis de restaurer une sauvegarde.",
   "@lockForgottenSay": {
-    "description": "What happens when the PIN is forgotten, said before the lock is switched on"
+    "description": "What happens when the PIN is forgotten, on the page of the lock, while no finger opens the app"
+  },
+  "lockForgottenSayFinger": "Code oublié\u00a0: votre empreinte ou votre visage, ou la phrase secrète de votre dernière sauvegarde, permet d’en choisir un autre. Sans l’un ni l’autre, la seule issue est d’effacer l’application, puis de restaurer une sauvegarde.",
+  "@lockForgottenSayFinger": {
+    "description": "What happens when the PIN is forgotten, on the page of the lock, while a finger or a face opens the app too"
   },
   "lockNoBackup": "Vous n’avez pas encore de sauvegarde. Mieux vaut commencer par là.",
   "@lockNoBackup": {
-    "description": "Before the lock is switched on, when no passphrase is known"
+    "description": "On the page of the lock, when there is no backup"
+  },
+  "lockOldBackup": "Votre dernière sauvegarde ne permet pas encore de remplacer un code oublié. Une nouvelle le permettra.",
+  "@lockOldBackup": {
+    "description": "On the page of the lock, when the last backup was made by a version that kept no mark of its passphrase"
   },
   "lockFingerAsk": "Ouvrir aussi avec votre empreinte ou votre visage\u00a0?",
   "@lockFingerAsk": {
@@ -3924,6 +3932,10 @@
   "lockFingerLater": "Le code suffit",
   "@lockFingerLater": {
     "description": "Answers that question"
+  },
+  "lockFingerNotAsked": "Le téléphone ne lit plus d’empreinte ni de visage pour l’instant. Le code, lui, fonctionne.",
+  "@lockFingerNotAsked": {
+    "description": "On the locked screen, when the phone refuses to read a finger or a face: too many tries, for instance"
   },
   "lockFingerNot": "Le téléphone ne vous a pas reconnu\u00a0: rien n’a changé.",
   "@lockFingerNot": {

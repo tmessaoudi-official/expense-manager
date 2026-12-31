@@ -6,13 +6,23 @@ import 'package:local_auth_darwin/local_auth_darwin.dart';
 /// What the question of the phone says.
 typedef BiometricWords = ({String title, String reason, String cancel});
 
+/// What came of the question.
+enum Recognised {
+  yes,
+
+  /// Someone else, or the user closed it.
+  no,
+
+  /// The phone does not ask: too many tries, or nothing to ask with any more.
+  notAsked,
+}
+
 /// Recognises the user by a finger or a face that the phone knows.
 abstract interface class Biometrics {
   /// Whether the phone can, and knows one.
   Future<bool> isThere();
 
-  /// Asks. False for any other end than a finger or a face that is known.
-  Future<bool> recognise(BiometricWords words);
+  Future<Recognised> recognise(BiometricWords words);
 
   /// Takes the question away, if there is one.
   Future<void> stop();
@@ -37,9 +47,9 @@ final class PhoneBiometrics implements Biometrics {
   }
 
   @override
-  Future<bool> recognise(BiometricWords words) async {
+  Future<Recognised> recognise(BiometricWords words) async {
     try {
-      return await _phone.authenticate(
+      final isKnown = await _phone.authenticate(
         localizedReason: words.reason,
         authMessages: [
           AndroidAuthMessages(
@@ -55,10 +65,19 @@ final class PhoneBiometrics implements Biometrics {
         // A face is enough as it is: nothing is paid here.
         sensitiveTransaction: false,
       );
+      return isKnown ? .yes : .no;
+    } on LocalAuthException catch (error) {
+      return switch (error.code) {
+        .temporaryLockout ||
+        .biometricLockout ||
+        .noCredentialsSet ||
+        .noBiometricsEnrolled ||
+        .noBiometricHardware ||
+        .biometricHardwareTemporarilyUnavailable => .notAsked,
+        _ => .no,
+      };
     } on Exception {
-      // Too many tries, a sensor that is busy, no finger any more: the PIN is
-      // there.
-      return false;
+      return .no;
     }
   }
 
