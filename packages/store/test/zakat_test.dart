@@ -206,6 +206,18 @@ void main() {
       expect((await on(_start))!.missing, {'TND'});
     });
 
+    test('of the other country applies once the chosen one has none', () async {
+      await _type(_dinars(100));
+      await _type(Money(500000, _eur), country: 'FR');
+      expect((await _store.zakat.on(today)).country, 'TN');
+      final book = await _store.zakat.on(today);
+      for (final one in book.thresholds) {
+        await _store.zakat.deleteThreshold(one.id!, _change());
+      }
+      await _type(Money(500000, _eur), country: 'FR');
+      expect((await _store.zakat.on(today)).country, 'FR');
+    });
+
     test('is refused in the money of another country, or at zero', () async {
       await expectLater(_type(Money(700000, _eur)), throwsArgumentError);
       await expectLater(_type(_dinars(0)), throwsArgumentError);

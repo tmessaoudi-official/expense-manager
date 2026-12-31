@@ -5951,11 +5951,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get zakatSettled => 'Déjà réglée';
 
   @override
-  String zakatSettledDone(String day) {
-    return 'L’année repart du $day, sans trace de la précédente.';
-  }
-
-  @override
   String get zakatToday => 'Aujourd’hui, estimé';
 
   @override
@@ -6125,6 +6120,39 @@ class AppLocalizationsFr extends AppLocalizations {
   String get zakatRecordDelete => 'Supprimer cette trace';
 
   @override
-  String get zakatRecordDeleted =>
-      'Trace supprimée : l’année est calculée à nouveau.';
+  String zakatMaybeEarlier(String day) {
+    return 'Vos soldes ne sont connus que depuis le $day : l’année a pu commencer avant. Si vous savez quand, le jour se change plus bas, dans « Début de l’année ».';
+  }
+
+  @override
+  String zakatSettledDone(String day) {
+    return 'L’année repart du $day, sans trace de ce qui précède.';
+  }
+
+  @override
+  String get zakatSettleAll => 'Les années d’avant aussi ?';
+
+  @override
+  String zakatSettleAllBody(String day) {
+    return 'L’année repart du $day. Les années complètes d’avant, qui attendent encore, ne seront plus affichées non plus.';
+  }
+
+  @override
+  String zakatThresholdUnused(String country) {
+    return '$country : ne s’applique pas';
+  }
+
+  @override
+  String get zakatThresholdTaken => 'Remplacer l’autre seuil ?';
+
+  @override
+  String zakatThresholdTakenBody(String day) {
+    return 'Pour ce pays, un seuil commence déjà le $day. Celui-ci prend sa place.';
+  }
+
+  @override
+  String get zakatThresholdReplace => 'Remplacer';
+
+  @override
+  String get zakatRecordDeleted => 'Trace supprimée.';
 }

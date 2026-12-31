@@ -1487,7 +1487,6 @@
   "zakatKeep": "Keep a record",
   "zakatKept": "Record kept. It will not change any more.",
   "zakatSettled": "Already settled",
-  "zakatSettledDone": "The year starts again from {day}, with no record of the one before.",
   "zakatToday": "Today, estimated",
   "zakatTotal": "Total of what counts",
   "zakatIfToday": "If it were today: 2.5%",
@@ -1533,5 +1532,13 @@
   "zakatLinkPick": "Which entry paid it?",
   "zakatLinkNone": "No expense since {day}.",
   "zakatRecordDelete": "Delete this record",
-  "zakatRecordDeleted": "Record deleted: the year is worked out again."
+  "zakatMaybeEarlier": "Your balances are only known since {day}: the year may have started before. If you know when, the day can be changed further down, in “Start of the year”.",
+  "zakatSettledDone": "The year starts again from {day}, with no record of what came before.",
+  "zakatSettleAll": "The years before it too?",
+  "zakatSettleAllBody": "The year starts again from {day}. The complete years before it, which are still waiting, will not be shown any more either.",
+  "zakatThresholdUnused": "{country}: does not apply",
+  "zakatThresholdTaken": "Replace the other threshold?",
+  "zakatThresholdTakenBody": "A threshold of this country already starts on {day}. This one takes its place.",
+  "zakatThresholdReplace": "Replace",
+  "zakatRecordDeleted": "Record deleted."
 }

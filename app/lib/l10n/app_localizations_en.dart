@@ -5900,11 +5900,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get zakatSettled => 'Already settled';
 
   @override
-  String zakatSettledDone(String day) {
-    return 'The year starts again from $day, with no record of the one before.';
-  }
-
-  @override
   String get zakatToday => 'Today, estimated';
 
   @override
@@ -6071,6 +6066,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String get zakatRecordDelete => 'Delete this record';
 
   @override
-  String get zakatRecordDeleted =>
-      'Record deleted: the year is worked out again.';
+  String zakatMaybeEarlier(String day) {
+    return 'Your balances are only known since $day: the year may have started before. If you know when, the day can be changed further down, in “Start of the year”.';
+  }
+
+  @override
+  String zakatSettledDone(String day) {
+    return 'The year starts again from $day, with no record of what came before.';
+  }
+
+  @override
+  String get zakatSettleAll => 'The years before it too?';
+
+  @override
+  String zakatSettleAllBody(String day) {
+    return 'The year starts again from $day. The complete years before it, which are still waiting, will not be shown any more either.';
+  }
+
+  @override
+  String zakatThresholdUnused(String country) {
+    return '$country: does not apply';
+  }
+
+  @override
+  String get zakatThresholdTaken => 'Replace the other threshold?';
+
+  @override
+  String zakatThresholdTakenBody(String day) {
+    return 'A threshold of this country already starts on $day. This one takes its place.';
+  }
+
+  @override
+  String get zakatThresholdReplace => 'Replace';
+
+  @override
+  String get zakatRecordDeleted => 'Record deleted.';
 }

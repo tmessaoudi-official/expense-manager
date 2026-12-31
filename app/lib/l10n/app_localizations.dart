@@ -9047,12 +9047,6 @@ abstract class AppLocalizations {
   /// **'Déjà réglée'**
   String get zakatSettled;
 
-  /// After zakatSettled.
-  ///
-  /// In fr, this message translates to:
-  /// **'L’année repart du {day}, sans trace de la précédente.'**
-  String zakatSettledDone(String day);
-
   /// Above the total of today.
   ///
   /// In fr, this message translates to:
@@ -9323,10 +9317,58 @@ abstract class AppLocalizations {
   /// **'Supprimer cette trace'**
   String get zakatRecordDelete;
 
-  /// After zakatRecordDelete.
+  /// Under the oldest lunar year of zakat, when the total was already above the threshold on the first day the app knows anything.
   ///
   /// In fr, this message translates to:
-  /// **'Trace supprimée : l’année est calculée à nouveau.'**
+  /// **'Vos soldes ne sont connus que depuis le {day} : l’année a pu commencer avant. Si vous savez quand, le jour se change plus bas, dans « Début de l’année ».'**
+  String zakatMaybeEarlier(String day);
+
+  /// Said once a lunar year of zakat was told to be settled.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’année repart du {day}, sans trace de ce qui précède.'**
+  String zakatSettledDone(String day);
+
+  /// Title of the question asked when several lunar years wait and one that is not the oldest is told to be settled.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les années d’avant aussi ?'**
+  String get zakatSettleAll;
+
+  /// Body of that question.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’année repart du {day}. Les années complètes d’avant, qui attendent encore, ne seront plus affichées non plus.'**
+  String zakatSettleAllBody(String day);
+
+  /// Under a threshold of zakat typed for the country that is not the chosen one.
+  ///
+  /// In fr, this message translates to:
+  /// **'{country} : ne s’applique pas'**
+  String zakatThresholdUnused(String country);
+
+  /// Title of the question asked when a threshold of the same country already starts on that day.
+  ///
+  /// In fr, this message translates to:
+  /// **'Remplacer l’autre seuil ?'**
+  String get zakatThresholdTaken;
+
+  /// Body of that question.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pour ce pays, un seuil commence déjà le {day}. Celui-ci prend sa place.'**
+  String zakatThresholdTakenBody(String day);
+
+  /// The button that agrees to it.
+  ///
+  /// In fr, this message translates to:
+  /// **'Remplacer'**
+  String get zakatThresholdReplace;
+
+  /// Said once the record of a lunar year of zakat is deleted.
+  ///
+  /// In fr, this message translates to:
+  /// **'Trace supprimée.'**
   String get zakatRecordDeleted;
 }
 
