@@ -64,12 +64,13 @@ void main() {
       ]) ...[
         line(last.addDays(-28 * month), gym, 'SALLE VAUBAN'),
         line(last.addDays(-28 * month), power, 'ENERGIE'),
+        line(last.addDays(-28 * month), 1290, 'REVUE LUNE'),
       ],
       for (var month = 1; month < 20; month++)
         line(last.addDays(-28 * month), 1599, 'CINE PLUS'),
       for (var week = 0; week < 90; week++)
         line(last.addDays(-7 * week), 6400 + 13 * week, 'ZENITH BILLETS'),
-      for (var i = 0; i < 1881; i++)
+      for (var i = 0; i < 1878; i++)
         line(
           last.addDays(-2 - i ~/ 3),
           1800 + 7 * (i % 89) + i % 3,
@@ -137,6 +138,7 @@ void main() {
       ('Ciné+', 'CINE PLUS', fun),
       ('Salle Vauban', 'SALLE VAUBAN', null),
       ('Énergie', 'ENERGIE', null),
+      ('Revue Lune', 'REVUE LUNE', null),
     ]) {
       await store.entries.save([
         Payment(
@@ -212,6 +214,16 @@ void main() {
         isAmountVariable: payee == 'Énergie',
       );
     }
+    // One that was over, and took the amount once more.
+    final over = await comesBack(
+      store,
+      accountId: bank,
+      payee: 'Revue Lune',
+      price: Money(1290, _eur),
+      first: testDay.addDays(-ago - 56),
+      recurrence: Weekly(weekdays: [testDay.addDays(-ago).weekday], every: 4),
+    );
+    await store.series.end(over, testDay.addDays(-ago - 14), testChange());
   }
 
   test('guard_history_inert: it says nothing by itself, and teaches what is '
@@ -224,6 +236,14 @@ void main() {
     // The bill it holds is followed from now on: what it cost is no news.
     await follow(ago: 15);
     expect(await said(), isEmpty);
+    // What took money again after its end is seen, and known too late to say.
+    final saving = (await store.suggestions.watchSavings(testDay).first).single;
+    expect(saving.kind, SavingKind.ended);
+    expect(
+      saving.proof.state,
+      anyOf(ProofState.notConfirmed, ProofState.reversed),
+    );
+    expect(saving.proof.isBackKnownLate, isTrue);
 
     final usual = await store.insights
         .watchUsual(await payeeOf('Épicerie du port'), _eur, day: testDay)
@@ -278,6 +298,7 @@ void main() {
       'prices|',
       'rate|',
       'conversions|',
+      'back|',
       'Zénith',
     ]) {
       expect(all, contains(one));

@@ -170,7 +170,12 @@ class _StartSheet extends ConsumerWidget {
                         context.dayAlone(plain.startOf(month).addDays(days)),
                       ),
                     ),
-                    subtitle: Text(texts.hijriNoRoom),
+                    subtitle: Text(
+                      texts.hijriNoRoom,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
                   ),
             ],
           ),

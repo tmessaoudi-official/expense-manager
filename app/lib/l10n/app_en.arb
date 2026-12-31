@@ -1456,5 +1456,6 @@
   "hijri9": "Ramadan",
   "hijri10": "Shawwal",
   "hijri11": "Dhu al-Qadah",
-  "hijri12": "Dhu al-Hijjah"
+  "hijri12": "Dhu al-Hijjah",
+  "costWithFeesMore": "With the fees, cost: {amount}"
 }

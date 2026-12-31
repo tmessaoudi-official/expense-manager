@@ -156,7 +156,7 @@ void main() {
     expect(said(400).single, startsWith('Gain : 1,01 €'));
     expect(said(400, fee: 10).last, 'Avec les frais, gain : 0,91 €');
     expect(said(400, fee: 101).last, 'Avec les frais : aucun coût');
-    expect(said(400, fee: 111).last, 'Avec les frais : 0,10 €');
+    expect(said(400, fee: 111).last, 'Avec les frais, coût : 0,10 €');
   });
 
   testWidgets('a fee that was worked out says so', (tester) async {

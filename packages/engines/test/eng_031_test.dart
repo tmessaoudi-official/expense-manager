@@ -194,5 +194,7 @@ void main() {
       throwsArgumentError,
     );
     expect(() => plain.yearAfter(Day(600, 1, 1)), throwsArgumentError);
+    expect(() => const HijriMonth(1, 1).before, throwsStateError);
+    expect(const HijriMonth(2, 1).before, const HijriMonth(1, 12));
   });
 }

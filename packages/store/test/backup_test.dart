@@ -271,6 +271,8 @@ void main() {
       SettingKey.learnsSince,
       SettingKey.insightsPutAway,
       SettingKey.insightsOff,
+      SettingKey.hijriDates,
+      SettingKey.hijriStarts,
       SettingKey.firstStepsPutAway,
       SettingKey.reminderMinute,
       SettingKey.reminderQuiet,
