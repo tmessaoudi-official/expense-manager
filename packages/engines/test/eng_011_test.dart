@@ -824,4 +824,145 @@ void main() {
       expect(perDay('2027-06-01'), _e(152));
     });
   });
+
+  group('what an expense does to a limit', () {
+    LimitEffect effect(List<MonthEntry> before, List<MonthEntry> after) {
+      final limits = _limits([('2027-04-01', 10000)]);
+      return LimitEffect(
+        stood: _state(limits, before)!,
+        after: _state(limits, after)!,
+      );
+    }
+
+    test('eng_011_v_8', () {
+      final ninety = _entry(_e(-9000));
+      final just = effect([ninety], [ninety, _entry(_e(-1000))]);
+      expect(just.after.remaining, _e(0));
+      expect((just.isOver, just.crosses), (false, false));
+
+      final beyond = _entry(_e(-1001), id: 'beyond');
+      final crossing = effect([ninety], [ninety, beyond]);
+      expect(crossing.after.remaining, _e(-1));
+      expect((crossing.isOver, crossing.crosses), (true, true));
+
+      final next = _entry(_e(-500));
+      final second = effect([ninety, beyond], [ninety, beyond, next]);
+      expect(second.after.remaining, _e(-501));
+      expect((second.isOver, second.crosses), (true, false));
+
+      final corrected = effect(
+        [ninety, beyond, next],
+        [ninety, _entry(_e(-1200), id: 'beyond'), next],
+      );
+      expect(corrected.after.remaining, _e(-700));
+      expect((corrected.isOver, corrected.crosses), (true, false));
+    });
+
+    test('one that is crossed comes first, then one that is over, then the '
+        'one with the smallest share left', () {
+      LineState at(int limit, int spent) =>
+          _state(_limits([('2027-04-01', limit)]), [_entry(_e(-spent))])!;
+      final crossed = LimitEffect(stood: at(100, 0), after: at(100, 101));
+      final over = LimitEffect(stood: at(100, 200), after: at(100, 300));
+      final little = LimitEffect(stood: at(1000, 0), after: at(1000, 950));
+      // A smaller amount is left of it, and yet a larger share.
+      final much = LimitEffect(stood: at(50, 0), after: at(50, 10));
+      expect(mostTelling([much, little, over, crossed]), [
+        crossed,
+        over,
+        little,
+        much,
+      ]);
+      expect(mostTelling([crossed, over, little, much]), [
+        crossed,
+        over,
+        little,
+        much,
+      ]);
+    });
+
+    test('a limit with nothing to spend in it has the smallest share', () {
+      LineState at(int limit, {required int march, int april = 0}) =>
+          _state(_limits([('2027-03-01', limit)], carry: .carryBoth), [
+            _entry(_e(-march), day: '2027-03-10'),
+            _entry(_e(-april), day: '2027-04-02'),
+          ])!;
+      // 25 of 50, 1 of 10, and nothing of nothing.
+      final half = at(100, march: 150, april: 25);
+      final tenth = at(100, march: 190, april: 9);
+      final none = at(100, march: 200);
+      expect(none.available, _e(0));
+      expect([half, none, tenth]..sort(byShareLeft), [none, tenth, half]);
+      final below = at(100, march: 300);
+      expect([none, below]..sort(byShareLeft), [below, none]);
+    });
+  });
+
+  group('the total over the limits', () {
+    LineState at(int limit, int spent, {Currency? currency}) => stateOf(
+      Limits([
+        (
+          from: _d('2027-04-01'),
+          amount: Money(limit, currency ?? _eur),
+          basis: .accountAmount,
+          carry: .none,
+        ),
+      ]),
+      cycle: _months,
+      period: _april,
+      spending: (basis) => _spending(
+        [_entry(Money(-spent, currency ?? _eur))],
+        currency: currency,
+        basis: basis,
+      ),
+      currency: currency ?? _eur,
+      today: _d('2027-04-10'),
+      since: null,
+    )!;
+
+    test('eng_011_v_9', () {
+      final inside = [
+        (categoryId: 'a', groupId: 'g', state: at(10000, 13000)),
+        (categoryId: 'b', groupId: 'g', state: at(10000, 8000)),
+      ];
+      expect(
+        overLimits([
+          (categoryId: 'g', groupId: null, state: at(40000, 45000)),
+          ...inside,
+        ]),
+        [(over: _e(5000), left: _e(0))],
+      );
+      expect(
+        overLimits([
+          ...inside,
+          (categoryId: 'g', groupId: null, state: at(40000, 36000)),
+        ]),
+        [(over: _e(3000), left: _e(4000))],
+      );
+    });
+
+    test('categories are added where their group has no limit', () {
+      expect(
+        overLimits([
+          (categoryId: 'a', groupId: 'g', state: at(10000, 13000)),
+          (categoryId: 'b', groupId: 'g', state: at(10000, 10500)),
+          (categoryId: 'c', groupId: 'g', state: at(10000, 8000)),
+          (categoryId: 'h', groupId: null, state: at(10000, 9000)),
+        ]),
+        [(over: _e(3500), left: _e(3000))],
+      );
+    });
+
+    test('each currency has its own, in the order of the codes', () {
+      // The group has a limit in dinars only: it caps nothing in euros.
+      expect(
+        overLimits([
+          (categoryId: 'g', groupId: null, state: at(100, 90, currency: _tnd)),
+          (categoryId: 'a', groupId: 'g', state: at(10000, 13000)),
+        ]),
+        [(over: _e(3000), left: _e(0)), (over: _t(0), left: _t(10))],
+      );
+      expect(overLimits([]), isEmpty);
+    });
+  });
 }

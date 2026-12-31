@@ -583,10 +583,10 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   7. State: `over` when `remaining` is below zero; `runs out` when a run-out date exists at least 3 days before
      the period ends; otherwise `on track`.
   8. No pace state other than `over` is reported before a quarter of the period has passed.
-  9. A limit is crossed by the expense that takes `remaining` from zero or more to below zero. What was left before it is
-     `remaining` with its own amount put back, so an expense that is corrected is not counted twice. It is said once, right
-     after the save (`BUD-009`). Coming back under the limit is silent. A push notification for pace exists only as an
-     opt-in setting (`DCN-012`).
+  9. A limit is crossed by the save that takes `remaining` from zero or more to below zero. What an expense will leave is
+     rules 2 to 4 with it among the splits: one that is corrected takes the place of what it was, and counts once. The
+     crossing is said once, right after the save (`BUD-009`). Coming back under the limit is silent. A push notification
+     for pace exists only as an opt-in setting (`DCN-012`).
   10. A line in TND is never marked `over` because the exchange rate moved: nothing in rules 2 to 7 converts. Two
      estimates can enter, and the line then says "estimated": what an account paid for a price in another currency, until
      the bank gives the amount, and a repayment in another currency.
