@@ -283,7 +283,7 @@ class _UseRow extends ConsumerWidget {
     final texts = context.texts;
     final (:of, :used) = asked;
     final use = used?.use;
-    final cost = overMonth(of.terms.price, of.terms.recurrence);
+    final cost = costIn(month, of);
     final each = use?.costEach(cost);
     Future<void> tell(Use? use) => ref
         .read(storeProvider)

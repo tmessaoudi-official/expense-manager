@@ -4772,10 +4772,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get insightsCancelBy => 'Dates limites de résiliation';
 
   @override
-  String get insightsCancelByHelp =>
-      'Pour ce que vous comptez résilier, deux semaines avant.';
-
-  @override
   String get insightsPutOff => 'Épargne avant un manque';
 
   @override
@@ -5580,9 +5576,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'Chaque semaine, vos plus gros achats ; chaque mois, l’usage de vos abonnements. Jamais de notification';
 
   @override
-  String get insightsUnused => 'Abonnements non utilisés';
-
-  @override
   String get seriesAskUse => 'Demander si vous l’utilisez';
 
   @override
@@ -5611,4 +5604,18 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get worthOkay => 'Ça va';
+
+  @override
+  String suggestWhyCancelUnused(int days) {
+    return 'Vous avez répondu ne pas l’avoir utilisé, et la date limite arrive dans les $days jours. Elle vient du préavis ou de l’engagement que vous avez saisi.';
+  }
+
+  @override
+  String get insightsCancelByHelp =>
+      'Pour ce que vous comptez résilier, ou dites ne pas utiliser, deux semaines avant.';
+
+  @override
+  String insightsUnusedPausedUntil(String day) {
+    return 'Abonnements non utilisés : en pause jusqu’au $day';
+  }
 }

@@ -567,6 +567,122 @@ void main() {
     });
   });
 
+  group('a bill in another currency that cost more or less', () {
+    final dollar = Currency.of('USD');
+    final tnd = Currency.of('TND');
+    final dec = Day(2026, 12, 5);
+    Settlement paid(
+      String id,
+      Day day,
+      Money amount, {
+      int dollars = 1000,
+      bool isEstimated = false,
+    }) => Settlement(
+      id: id,
+      day: day,
+      amount: amount,
+      charged: Money(dollars, dollar),
+      accountId: 'bank',
+      payeeId: 'energy',
+      isEstimated: isEstimated,
+    );
+    RateEffect? told(List<Settlement> payments, {bool isVariable = false}) =>
+        rateEffect(
+          follow(
+            [
+              _series([
+                Terms(
+                  from: sep,
+                  anchor: sep,
+                  recurrence: const Monthly(day: 5),
+                  price: Money(1000, dollar),
+                  accountId: 'bank',
+                  payeeId: 'energy',
+                  isAmountVariable: isVariable,
+                ),
+              ]),
+            ],
+            payments,
+            today: dec,
+          )['series']!,
+        );
+
+    test('is told from three in a hundred on, against the one before', () {
+      final more = told([
+        paid('a', sep, _euros(920)),
+        paid('b', oct, _euros(948)),
+      ])!;
+      expect(more.on.paidBy!.id, 'b');
+      expect(more.price, Money(1000, dollar));
+      expect(more.before, _euros(920));
+      expect(more.now, _euros(948));
+      expect(more.effectBp, 304);
+      final less = told([
+        paid('a', sep, _euros(948)),
+        paid('b', nov, _euros(919)),
+      ])!;
+      expect(less.effectBp, -306);
+      expect(
+        told([paid('a', sep, _euros(920)), paid('b', oct, _euros(947))]),
+        isNull,
+      );
+    });
+
+    test('is about the last payment, not about an older one', () {
+      expect(
+        told([
+          paid('a', sep, _euros(920)),
+          paid('b', oct, _euros(990)),
+          paid('c', nov, _euros(992)),
+        ]),
+        isNull,
+      );
+    });
+
+    test('is nothing when the price moved too', () {
+      expect(
+        told([
+          paid('a', sep, _euros(920)),
+          paid('b', oct, _euros(1100), dollars: 1100),
+        ]),
+        isNull,
+      );
+    });
+
+    test('is nothing before both amounts are known on the account', () {
+      final before = paid('a', sep, _euros(920));
+      expect(told([before]), isNull);
+      expect(
+        told([before, paid('b', oct, _euros(990), isEstimated: true)]),
+        isNull,
+      );
+      expect(
+        told([
+          paid('a', sep, _euros(920), isEstimated: true),
+          paid('b', oct, _euros(990)),
+        ]),
+        isNull,
+      );
+    });
+
+    test('is nothing when another account paid in another currency', () {
+      expect(
+        told([paid('a', sep, _euros(920)), paid('b', oct, Money(31000, tnd))]),
+        isNull,
+      );
+    });
+
+    test('is told of an amount that varies when it was the same', () {
+      expect(
+        told([
+          paid('a', sep, _euros(920)),
+          paid('b', oct, _euros(990)),
+        ], isVariable: true)?.effectBp,
+        761,
+      );
+    });
+  });
+
   group('other terms', () {
     List<DueDate> dates(
       Series series, [

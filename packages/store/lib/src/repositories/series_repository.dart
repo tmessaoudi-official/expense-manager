@@ -2,7 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:engines/engines.dart' hide Series;
 import 'package:engines/engines.dart'
     as engines
-    show Series, betterUsual, newPrice;
+    show Series, betterUsual, newPrice, rateEffect;
 import 'package:store/src/change.dart';
 import 'package:store/src/database.dart';
 import 'package:store/src/repositories/account_repository.dart';
@@ -115,6 +115,7 @@ final class Followed {
     required this.today,
     required this.series,
     required this.isAccountClosed,
+    required this.recordedOn,
     this.toCheck = const [],
     this.putOff = const {},
     this.keepsPast = false,
@@ -137,6 +138,9 @@ final class Followed {
 
   /// "Later": the day it comes back, for some of the dates.
   final Map<Day, Day> putOff;
+
+  /// The day the user wrote it down.
+  final Day recordedOn;
 
   /// The last day that something is expected. The user said so.
   final Day? endedOn;
@@ -168,6 +172,9 @@ final class Followed {
   BetterUsual? get betterUsual => engines.betterUsual(dates, today: today);
 
   NewPrice? get newPrice => engines.newPrice(dates, today: today);
+
+  /// What the rate alone changed for the last payment (`INS-005`).
+  RateEffect? get rateEffect => engines.rateEffect(dates);
 
   /// The last day to cancel it. Null when nobody knows, and when nothing comes.
   Day? get cancelBefore => next == null
@@ -524,6 +531,7 @@ final class SeriesRepository {
       series: series,
       dates: dates,
       today: today,
+      recordedOn: _dayOf(row.createdAt),
       endedOn: row.endedOn,
       isAccountClosed: isAccountClosed,
       keepsPast: keepsPast,
@@ -578,7 +586,8 @@ final class SeriesRepository {
           'SELECT t.id, t.date, t.account_id, t.amount_minor AS amount, '
           't.currency, t.original_amount_minor AS original, '
           't.original_currency, t.is_history, '
-          "t.fx_status = 'unconverted' AS is_waiting, t.payee_id, "
+          "t.fx_status = 'unconverted' AS is_waiting, "
+          "t.fx_status = 'estimated' AS is_estimated, t.payee_id, "
           'p.account_id AS to_id, p.amount_minor AS arrived, '
           'p.currency AS arrived_currency, '
           '(SELECT CASE count(*) WHEN 1 THEN max(c.category_id) END '
@@ -641,6 +650,7 @@ final class SeriesRepository {
                 categoryId: row.read<String?>('category'),
                 isIncome: to == null && !(original ?? own).isNegative,
                 isHistory: row.read<bool>('is_history'),
+                isEstimated: row.read<bool>('is_estimated'),
                 // One that waits for its rate cost nobody knows what.
                 amount: (row.read<bool>('is_waiting') ? original! : own).abs(),
                 charged: to == null

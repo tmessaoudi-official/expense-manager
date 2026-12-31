@@ -63,6 +63,20 @@ sealed class Recurrence {
   /// What the database keeps.
   String get rule;
 
+  /// One whole period before [first]. Null for what comes once.
+  Day? periodBefore(Day first) => switch (this) {
+    Once() => null,
+    Weekly(:final every) => first.addDays(-7 * every),
+    Monthly(:final every, :final day) => dayIn(
+      Month.of(first).plus(-every),
+      day,
+    ),
+    Yearly(:final every, :final day) => dayIn(
+      Month.of(first).plus(-12 * every),
+      day,
+    ),
+  };
+
   /// Its days from [anchor] on, in order, without an end unless it has one.
   Iterable<Day> _from(Day anchor);
 

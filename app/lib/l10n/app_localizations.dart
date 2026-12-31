@@ -7361,12 +7361,6 @@ abstract class AppLocalizations {
   /// **'Dates limites de résiliation'**
   String get insightsCancelBy;
 
-  /// Under insightsCancelBy.
-  ///
-  /// In fr, this message translates to:
-  /// **'Pour ce que vous comptez résilier, deux semaines avant.'**
-  String get insightsCancelByHelp;
-
   /// A kind of suggestion that can be switched off.
   ///
   /// In fr, this message translates to:
@@ -8561,12 +8555,6 @@ abstract class AppLocalizations {
   /// **'Chaque semaine, vos plus gros achats ; chaque mois, l’usage de vos abonnements. Jamais de notification'**
   String get insightsReviewHelp;
 
-  /// Not used.
-  ///
-  /// In fr, this message translates to:
-  /// **'Abonnements non utilisés'**
-  String get insightsUnused;
-
   /// A switch in the form of a subscription.
   ///
   /// In fr, this message translates to:
@@ -8602,6 +8590,24 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Ça va'**
   String get worthOkay;
+
+  /// Why a suggestion is made.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous avez répondu ne pas l’avoir utilisé, et la date limite arrive dans les {days} jours. Elle vient du préavis ou de l’engagement que vous avez saisi.'**
+  String suggestWhyCancelUnused(int days);
+
+  /// Under insightsCancelBy.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pour ce que vous comptez résilier, ou dites ne pas utiliser, deux semaines avant.'**
+  String get insightsCancelByHelp;
+
+  /// Under “Your week”, once that suggestion was refused three times in a row.
+  ///
+  /// In fr, this message translates to:
+  /// **'Abonnements non utilisés : en pause jusqu’au {day}'**
+  String insightsUnusedPausedUntil(String day);
 }
 
 class _AppLocalizationsDelegate

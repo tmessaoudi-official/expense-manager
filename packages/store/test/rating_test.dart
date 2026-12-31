@@ -147,6 +147,25 @@ void main() {
       expect((one.payment.id, one.cost.minor, one.judged), (id, 3000, null));
     });
 
+    test('waits while nobody knows what came back is worth', () async {
+      final id = await _pay(-5000);
+      final back = (await _store.entries.save([
+        Payment(
+          accountId: _bank,
+          day: Day(2026, 12, 17),
+          amount: _euros(0),
+          foreign: ForeignAmount(
+            original: Money(1000, Currency.of('CHF')),
+            status: FxStatus.unconverted,
+          ),
+          splits: [_part(0, null)],
+          payee: 'Ami',
+        ),
+      ], _change())).single;
+      await _store.repayments.link(id, back, _change());
+      expect(await _ids(), isEmpty);
+    });
+
     test('keeps the last answer, which an undo takes back', () async {
       final id = await _pay(-3000);
       final first = await _store.ratings.judge(

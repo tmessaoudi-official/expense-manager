@@ -1,6 +1,7 @@
 import 'package:engines/src/money/currency.dart';
 import 'package:engines/src/money/exact.dart';
 import 'package:engines/src/money/money.dart';
+import 'package:engines/src/series/recurrence.dart';
 import 'package:engines/src/time/day.dart';
 import 'package:engines/src/time/month.dart';
 
@@ -95,6 +96,21 @@ int _largestFirst(Bought a, Bought b) {
 
 /// The month whose use is asked about on [today]: the last whole one.
 Month monthAsked(Day today) => Month.of(today).previous;
+
+/// The first day a subscription could be used (rule 5). One whose first date is
+/// less than a period after it was recorded renews then: it runs already, and
+/// since when nobody said. One that is further away has not begun, nor has a
+/// trial.
+Day usableFrom({
+  required Day first,
+  required Recurrence recurrence,
+  required Day recordedOn,
+  required bool isTrial,
+}) {
+  if (first <= recordedOn || isTrial) return first;
+  final before = recurrence.periodBefore(first);
+  return before == null || before > recordedOn ? first : recordedOn;
+}
 
 /// Whether the use of a subscription in [month] can be asked about (rule 5): it
 /// ran from the 15th at the latest to the end of the month.

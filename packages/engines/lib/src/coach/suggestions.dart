@@ -137,7 +137,7 @@ Suggestions suggest(
   required Day weekStart,
   Set<SuggestionKind> off = const {},
 }) {
-  final muted = _muted(kept, today: today);
+  final muted = mutedOf(kept, today: today);
   final open = {
     for (final one in kept)
       if (one._isOpen) one.key: one,
@@ -234,7 +234,8 @@ bool _hasMoved(Money? before, Money? now) {
   return (now - before).minor.abs() * 5 >= before.minor.abs();
 }
 
-Map<SuggestionKind, Day> _muted(
+/// The kinds that are quiet, until a day: three in a row were refused.
+Map<SuggestionKind, Day> mutedOf(
   Iterable<KeptSuggestion> kept, {
   required Day today,
 }) {

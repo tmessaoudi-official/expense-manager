@@ -59,12 +59,16 @@ final class TrialProposal extends Proposal {
 
 /// What the user means to leave renews soon (`SUG-002`).
 final class CancelByProposal extends Proposal {
-  const new(this.of, this.before);
+  const new(this.of, this.before, {required this.isUnused});
 
   final Followed of;
 
   /// The last day to cancel it.
   final Day before;
+
+  /// Whether it is told for what the user said of its use, and not because
+  /// they mean to leave.
+  final bool isUnused;
 
   /// The last day of what was agreed, once it is cancelled.
   Day get endsOn => before.addDays((of.facts.noticeDays ?? 0) - 1);
@@ -235,7 +239,7 @@ const trialDays = 3;
 const cancelDays = 14;
 
 /// Everything that could be proposed on a day, before what the user answered
-/// is looked at.
+/// is looked at. One of a [quiet] kind takes the place of no other.
 List<Proposal> proposalsOf({
   required List<Followed> series,
   required List<PocketAhead> ahead,
@@ -245,9 +249,10 @@ List<Proposal> proposalsOf({
   required Map<String, Map<Month, Used>> uses,
   required List<Category> categories,
   required Day today,
+  Set<SuggestionKind> quiet = const {},
 }) => [
   for (final of in series)
-    if (of.isContract && of.endedOn == null) ...[
+    if (of.isContract && of.series.endedOn == null) ...[
       if (of.trialEnd case final end?
           when end <= today.addDays(trialDays) &&
               of.facts.plannedEndOn == null &&
@@ -256,9 +261,10 @@ List<Proposal> proposalsOf({
       if (of.cancelBefore case final before?
           when (of.facts.plannedEndOn != null ||
                   isLastNever(of, uses, categories, today: today)) &&
+              !quiet.contains(SuggestionKind.cancelBy) &&
               before >= today &&
               before <= today.addDays(cancelDays))
-        CancelByProposal(of, before)
+        CancelByProposal(of, before, isUnused: of.facts.plannedEndOn == null)
       // Who means to leave has decided already.
       else if (unusedIn(of, uses, categories, today: today)
           case (:final first, :final last)? when of.facts.plannedEndOn == null)
@@ -437,6 +443,10 @@ final Provider<AsyncValue<Proposed>> proposedProvider =
         if (part.hasError) return AsyncError(part.error!, part.stackTrace!);
       }
       if (parts.any((part) => !part.hasValue)) return const AsyncLoading();
+      final off = {
+        for (final kind in SuggestionKind.values)
+          if (quiet.contains(kind.isSwitchedBy)) kind,
+      };
       final all = {
         for (final one in _stillAsked(
           proposalsOf(
@@ -445,9 +455,16 @@ final Provider<AsyncValue<Proposed>> proposedProvider =
             odd: odd.requireValue,
             open: open.requireValue,
             accounts: accounts.requireValue,
-            uses: uses.requireValue,
+            // What was said while it was wanted leads to nothing any more.
+            uses: quiet.contains(InsightKind.review)
+                ? const {}
+                : uses.requireValue,
             categories: categories.requireValue,
             today: today,
+            quiet: {
+              ...off,
+              ...mutedOf(kept.requireValue, today: today).keys,
+            },
           ),
           kept.requireValue,
           putAway,
@@ -459,10 +476,7 @@ final Provider<AsyncValue<Proposed>> proposedProvider =
         kept: kept.requireValue,
         today: today,
         weekStart: today.addDays(1 - today.weekday),
-        off: {
-          for (final kind in SuggestionKind.values)
-            if (quiet.contains(kind.isSwitchedBy)) kind,
-        },
+        off: off,
       );
       return AsyncData((
         shown: [for (final one in said.shown) all[one.of.key]!],

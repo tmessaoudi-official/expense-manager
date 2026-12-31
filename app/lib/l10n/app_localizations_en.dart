@@ -4725,10 +4725,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get insightsCancelBy => 'Last days to cancel';
 
   @override
-  String get insightsCancelByHelp =>
-      'For what you mean to cancel, two weeks before.';
-
-  @override
   String get insightsPutOff => 'Savings before a shortage';
 
   @override
@@ -5531,9 +5527,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Each week, your largest purchases; each month, how much you use your subscriptions. Never a notification';
 
   @override
-  String get insightsUnused => 'Subscriptions you do not use';
-
-  @override
   String get seriesAskUse => 'Ask whether you use it';
 
   @override
@@ -5562,4 +5555,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get worthOkay => 'Okay';
+
+  @override
+  String suggestWhyCancelUnused(int days) {
+    return 'You answered that you did not use it, and the last day is within $days days. It comes from the notice or the commitment you typed.';
+  }
+
+  @override
+  String get insightsCancelByHelp =>
+      'For what you mean to cancel, or say you do not use, two weeks before.';
+
+  @override
+  String insightsUnusedPausedUntil(String day) {
+    return 'Subscriptions you do not use: quiet until $day';
+  }
 }

@@ -124,11 +124,24 @@ bool isUseAsked(
   required Month month,
 }) =>
     _isStillAsked(of, categories) &&
-    wasUsable(
-      month,
-      startedOn: of.series.terms.first.anchor,
-      endedOn: of.endedOn,
-    );
+    wasUsable(month, startedOn: _usableFrom(of), endedOn: of.series.endedOn);
+
+Day _usableFrom(Followed of) {
+  final terms = of.series.terms.first;
+  return usableFrom(
+    first: terms.anchor,
+    recurrence: terms.recurrence,
+    recordedOn: of.recordedOn,
+    isTrial: terms.trialEndsOn != null,
+  );
+}
+
+/// What it cost in the [month] that is asked about, a year being twelve of
+/// them.
+Money costIn(Month month, Followed of) {
+  final terms = of.series.termsOn(month.last);
+  return overMonth(terms.priceOn(month.last), terms.recurrence);
+}
 
 /// Whether its category is a choice. One without a category is: the user calls
 /// it a subscription, and not a bill.
@@ -166,4 +179,5 @@ bool isLastNever(
 bool _isStillAsked(Followed of, List<Category> categories) =>
     of.facts.kind == .subscription &&
     of.facts.isUseAsked &&
+    of.terms.recurrence is! Once &&
     isChoice(of, categories);

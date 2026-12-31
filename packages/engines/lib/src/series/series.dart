@@ -381,6 +381,51 @@ int? rateEffectBp(DueDate date, Iterable<DueDate> dates) {
   return now == null || before == null ? null : fxEffectBp(now, before);
 }
 
+/// A price that did not move, and cost more or less on the account.
+typedef RateEffect = ({
+  DueDate on,
+  Money price,
+  Money before,
+  Money now,
+  int effectBp,
+});
+
+/// From how much on the effect of a rate is worth telling: 3 %.
+const _rateTold = 300;
+
+/// What the rate did to the last payment of a series, from its [dates], against
+/// the payment before it (`INS-005`). Null when there is nothing to tell. An
+/// amount that was worked out with a reference rate tells nothing: that is not
+/// what the account gave.
+RateEffect? rateEffect(Iterable<DueDate> dates) {
+  final paid = [
+    for (final date in dates)
+      if (date.paidBy != null) date,
+  ];
+  if (paid.length < 2) return null;
+  final [before, last] = paid.sublist(paid.length - 2);
+  final (was, now) = (before.paidBy!, last.paidBy!);
+  final price = last.charged;
+  final effect = rateEffectBp(last, [before]);
+  if (last.series.isIncome ||
+      last.terms.toAccountId != null ||
+      was.isEstimated ||
+      now.isEstimated ||
+      price == null ||
+      price != before.charged ||
+      effect == null ||
+      effect.abs() < _rateTold) {
+    return null;
+  }
+  return (
+    on: last,
+    price: price,
+    before: was.amount,
+    now: now.amount,
+    effectBp: effect,
+  );
+}
+
 /// What [price] adds up to in a year. A week counts 52 times.
 Money overYear(Money price, Recurrence recurrence) =>
     _overYear(price, recurrence, parts: 1);
