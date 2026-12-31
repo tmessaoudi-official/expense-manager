@@ -522,7 +522,8 @@ them runs one **simulated household**.
   `HOUSEHOLD_SEED=<seed> flutter test test/household/household_test.dart`, in `app`.
 - The person keeps their own books, and works out their own estimates from the rates that the phone has. What the app
   says is compared with those books: every entry, every balance, the month, the limit, each date and what paid it, and,
-  worked out again on paper, what can be spent and the balance of each of the 45 days ahead. The daily
+  worked out again on paper, what can be spent and the balance of each of the 45 days ahead. The reminder of a limit
+  that will not last rings once a month, on the first morning that the budget says so, and in no other month. The daily
   look itself is seen to fail when the two are made to disagree (`every_day_test.dart`).
 - The same household, frozen at day 90 and day 400, is the sample data for screenshots and for trying the app without
   real money. The speed tests need 20,000 transactions (`NFR-001`), so they use the same script repeated over as many

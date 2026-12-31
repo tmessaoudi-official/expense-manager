@@ -822,6 +822,17 @@ final class Household {
     await _refreshRates();
     phone.take(await reminders.settle(phone.tells, change));
     _goTo(12);
+    await _lookAtTheLimit();
+  }
+
+  /// The first morning of each month on which the limit would not last until
+  /// its end: the phone says so at nine.
+  final Map<Day, Day> shortOn = {};
+
+  Future<void> _lookAtTheLimit() async {
+    final budget = await store.budgets.watch(on: today, today: today).first;
+    if (budget.lines.single.state.pace.state != PaceState.runsOut) return;
+    shortOn.putIfAbsent(budget.period.first, () => today);
   }
 
   /// The evening: what happened today is written down.
