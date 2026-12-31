@@ -1,0 +1,164 @@
+import 'package:engines/engines.dart';
+import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/platform/phone_reminders.dart';
+import 'package:expense_manager/ui/series/series_screen.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:store/store.dart';
+
+import '../lock/fake_lock.dart';
+import '../phone.dart';
+import '../reminders/bills.dart';
+import '../reminders/fake_reminders.dart';
+import 'screens.dart';
+import 'steps.dart';
+
+/// The user comes by a reminder, or by one of its buttons (`OBL-003`).
+void main() {
+  late FakeReminders phone;
+  late DateTime now;
+  setUp(() {
+    phone = FakeReminders();
+    now = testNow;
+  });
+
+  final due = Day(2027, 1, 5);
+
+  Future<Store> open(
+    WidgetTester tester, {
+    Future<void> Function(Store, String bank)? bills,
+    TestLock? lock,
+  }) {
+    Future<void> fill(Store store) async {
+      final bank = await oneBank(store);
+      await (bills?.call(store, bank) ?? remindedBill(store, bank, due));
+    }
+
+    return showApp(
+      tester,
+      reminders: phone,
+      clock: () => now,
+      ledger: lock?.on(ledger: fill) ?? fill,
+      overrides: lock?.overrides ?? const [],
+    );
+  }
+
+  /// Touches the one that says [body].
+  Future<void> touch(
+    WidgetTester tester,
+    String body, [
+    ReminderButton? button,
+  ]) async {
+    final one = phone.held.values.firstWhere((one) => one.body.contains(body));
+    phone.tap!((mark: one.mark, button: button));
+    await letLedgerWork(tester);
+    await tester.pumpAndSettle();
+  }
+
+  Future<DueDate> date(WidgetTester tester, Store store) async =>
+      (await readLedger(
+        tester,
+        store.series.watch(testDay).first,
+      )).single.dates.singleWhere((date) => date.day == due);
+
+  testWidgets('a touch shows the bill, and what to say of the date', (
+    tester,
+  ) async {
+    await open(tester);
+    await touch(tester, 'À payer');
+    expect(find.byType(SeriesScreen), findsOneWidget);
+    expect(find.text('Me le rappeler plus tard'), findsOneWidget);
+    expect(find.text('Payé'), findsOneWidget);
+  });
+
+  testWidgets('"paid" writes it, and that is taken back', (tester) async {
+    final store = await open(tester);
+    await touch(tester, 'À payer', .paid);
+    expect((await date(tester, store)).isOpen, isFalse);
+    expect(await entries(tester, store), hasLength(1));
+    await tapAndSettle(tester, find.text('Annuler'));
+    expect((await date(tester, store)).isOpen, isTrue);
+  });
+
+  testWidgets('"paid" a second time writes nothing more', (tester) async {
+    final store = await open(tester);
+    final one = phone.held.values.first;
+    await touch(tester, 'À payer', .paid);
+    phone.tap!((mark: one.mark, button: .paid));
+    await letLedgerWork(tester);
+    await tester.pumpAndSettle();
+    expect(await entries(tester, store), hasLength(1));
+  });
+
+  testWidgets('"tomorrow" brings it back the day after, unless that is taken '
+      'back', (tester) async {
+    await open(tester);
+    Set<Day> days() => {
+      for (final one in phone.held.values) dayOf(one.at.toLocal()),
+    };
+    // Its hour comes: three days before.
+    final first = phone.held.values.firstWhere(
+      (one) => dayOf(one.at.toLocal()) == Day(2027, 1, 2),
+    );
+    now = first.at.toLocal().add(const Duration(minutes: 5));
+    phone
+      ..show(first.number)
+      ..tap!((mark: first.mark, button: .tomorrow));
+    await letLedgerWork(tester);
+    await tester.pumpAndSettle();
+    expect(find.text('Rappel remis au 3 janv.'), findsOneWidget);
+    expect(days(), contains(Day(2027, 1, 3)));
+    expect(phone.tray, isEmpty);
+    await tapAndSettle(tester, find.text('Annuler'));
+    await letLedgerWork(tester);
+    expect(days(), isNot(contains(Day(2027, 1, 3))));
+  });
+
+  testWidgets('a contract is left from its own reminder', (tester) async {
+    await open(
+      tester,
+      bills: (store, bank) => remindedBill(
+        store,
+        bank,
+        Day(2027, 3, 20),
+        kind: .subscription,
+        plannedEndOn: Day(2027, 1, 20),
+      ),
+    );
+    await touch(tester, 'Vous aviez prévu', .ended);
+    expect(find.byType(SeriesScreen), findsOneWidget);
+    expect(find.text('Un autre jour…'), findsOneWidget);
+  });
+
+  testWidgets('a bill that is gone is said to be gone', (tester) async {
+    final store = await open(tester);
+    final one = phone.held.values.first;
+    final [of] = await readLedger(tester, store.series.watch(testDay).first);
+    await readLedger(tester, store.series.delete(of.id, testChange()));
+    phone.tap!((mark: one.mark, button: .paid));
+    await letLedgerWork(tester);
+    await tester.pumpAndSettle();
+    expect(find.byType(SeriesScreen), findsNothing);
+    expect(await entries(tester, store), isEmpty);
+  });
+
+  testWidgets('nothing is shown or written before the lock opens', (
+    tester,
+  ) async {
+    final lock = TestLock();
+    final store = await open(tester, lock: lock);
+    await touch(tester, 'À payer', .paid);
+    expect((await date(tester, store)).isOpen, isTrue);
+    await tapPin(tester, 'Ouvrir');
+    await waitFor(tester, find.text('Annuler'));
+    expect((await date(tester, store)).isOpen, isFalse);
+  });
+
+  testWidgets('"later" is asked from the page of a date', (tester) async {
+    await open(tester);
+    await touch(tester, 'À payer');
+    await tapAndSettle(tester, find.text('Me le rappeler plus tard'));
+    expect(says('Mercredi 23 décembre'), findsOneWidget);
+    await tapAndSettle(tester, says('Mercredi 23 décembre'));
+    expect(find.textContaining('Rappel remis'), findsOneWidget);
+  });
+}

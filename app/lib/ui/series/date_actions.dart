@@ -157,6 +157,99 @@ Future<void> skipDate(BuildContext context, WidgetRef ref, Coming coming) =>
           series.skip(coming.of.id, coming.date.day, change),
     );
 
+/// The date is announced again another day (`OBL-003`). Nothing of the date
+/// itself changes.
+Future<void> putOffDate(
+  BuildContext context,
+  WidgetRef ref,
+  Coming coming, {
+  required Day until,
+}) async {
+  final messenger = undoMessenger(context);
+  final texts = context.texts;
+  final done = texts.reminderPutOff(
+    context.dayInside(until, today: ref.read(todayProvider)),
+  );
+  final (reminders, newChange) = (
+    ref.read(storeProvider).reminders,
+    ref.read(changeProvider),
+  );
+  final (id, day) = (coming.of.id, coming.date.day);
+  Day? before;
+  final isDone = await tryToSave(context, () async {
+    before = await reminders.putOff(id, day, until: until, change: newChange());
+  });
+  if (!isDone) return;
+  offerUndo(
+    messenger,
+    texts,
+    done: (_) => done,
+    onUndo: () => reminders.putOff(id, day, until: before, change: newChange()),
+  );
+}
+
+Future<void> _askLater(
+  BuildContext context,
+  WidgetRef ref,
+  Coming coming,
+) async {
+  final today = ref.read(todayProvider);
+  final until = await askDay(
+    context,
+    title: context.texts.reminderLater,
+    days: [
+      for (final days in const [1, 3, 7]) today.addDays(days),
+    ],
+    today: today,
+    first: today.addDays(1),
+    last: today.addDays(366),
+  );
+  if (until == null || !context.mounted) return;
+  await putOffDate(context, ref, coming, until: until);
+}
+
+/// Notes that the user means to leave it, and before which day.
+Future<void> planToLeave(
+  BuildContext context,
+  WidgetRef ref,
+  Followed of,
+) async {
+  final texts = context.texts;
+  final day = await pickDay(
+    context,
+    start: of.cancelBefore ?? of.today,
+    first: of.today,
+    last: Day(of.today.year + 5, 12, 31),
+  );
+  if (day == null || !context.mounted) return;
+  await changeSeries(
+    context,
+    ref,
+    done: texts.seriesPlanKept,
+    change: (series, change) => series.planEnd(of.id, day, change),
+  );
+}
+
+/// Asks for the last date of it.
+Future<void> endSeries(BuildContext context, WidgetRef ref, Followed of) async {
+  final texts = context.texts;
+  final day = await askDay(
+    context,
+    title: texts.seriesLastDate,
+    days: [of.today],
+    today: of.today,
+    first: of.earliest ?? of.dates.first.day,
+    last: Day(of.today.year + 5, 12, 31),
+  );
+  if (day == null || !context.mounted) return;
+  await changeSeries(
+    context,
+    ref,
+    done: texts.seriesEndKept,
+    change: (series, change) => series.end(of.id, day, change),
+  );
+}
+
 /// Asks for one of the [days], or for another one.
 Future<Day?> askDay(
   BuildContext context, {
@@ -277,6 +370,7 @@ Future<void> openDate(
       // What is chosen runs once the sheet is gone, over the page under it.
       onPay: () => payDate(context, ref, coming),
       onSkip: () => skipDate(context, ref, coming),
+      onLater: () => _askLater(context, ref, coming),
       onLink: () => _link(context, ref, coming),
       onRefuse: () => changeSeries(
         context,
@@ -319,6 +413,7 @@ class _DateSheet extends ConsumerWidget {
     required this.withSeries,
     required this.onPay,
     required this.onSkip,
+    required this.onLater,
     required this.onLink,
     required this.onRefuse,
     required this.onUnskip,
@@ -330,6 +425,7 @@ class _DateSheet extends ConsumerWidget {
   final bool withSeries;
   final Future<void> Function() onPay;
   final Future<void> Function() onSkip;
+  final Future<void> Function() onLater;
   final Future<void> Function() onLink;
   final Future<void> Function() onRefuse;
   final Future<void> Function() onUnskip;
@@ -361,6 +457,8 @@ class _DateSheet extends ConsumerWidget {
           if (date.isOpen) ...[
             (Icons.check, context.settleName(of), onPay),
             (Icons.link, texts.seriesLink, onLink),
+            if (of.facts.isReminderOn)
+              (Icons.snooze, texts.reminderLater, onLater),
             (Icons.redo, texts.seriesSkip, onSkip),
           ] else if (date.paidBy != null) ...[
             (Icons.receipt_long_outlined, texts.seriesSeeEntry, onEntry),

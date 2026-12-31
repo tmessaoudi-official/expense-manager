@@ -1,0 +1,99 @@
+import 'dart:ui';
+
+import 'package:engines/engines.dart';
+import 'package:expense_manager/l10n/app_localizations.dart';
+import 'package:expense_manager/platform/phone_reminders.dart';
+import 'package:expense_manager/ui/formats.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
+import 'package:store/store.dart';
+
+/// What the reminders say. The phone shows them when it wants, and with the
+/// app closed: they give a date, never "today", and need no screen to be
+/// written.
+final class ReminderWords {
+  const new _(this.texts, this._moneyLocale, {required this.showsAmounts});
+
+  final AppLocalizations texts;
+  final String _moneyLocale;
+  final bool showsAmounts;
+
+  /// For a phone set to [phone]. The names of the days are read first: no
+  /// screen has done it in a background task.
+  static Future<ReminderWords> read(
+    Locale language, {
+    required List<Locale> phone,
+    required bool showsAmounts,
+  }) async {
+    await GlobalMaterialLocalizations.delegate.load(language);
+    return ReminderWords._(
+      lookupAppLocalizations(language),
+      moneyLocaleOf(language.languageCode, phone),
+      showsAmounts: showsAmounts,
+    );
+  }
+
+  ReminderNames get names => (
+    channel: texts.remindersTitle,
+    buttons: {
+      for (final button in ReminderButton.values)
+        button: switch (button) {
+          .paid => texts.seriesPaid,
+          .tomorrow => texts.reminderTomorrow,
+          .skip => texts.reminderSkip,
+          .plan => texts.reminderPlan,
+          .ended => texts.reminderEnded,
+        },
+    },
+  );
+
+  /// Who or what it is about.
+  String titleOf(Followed of) =>
+      of.facts.name ??
+      of.payee ??
+      switch (of.facts.kind) {
+        .bill => texts.seriesBill,
+        .subscription => texts.seriesSubscription,
+        .income => texts.kindIncome,
+        .transfer => texts.kindTransfer,
+      };
+
+  String bodyOf(ReminderKind kind, Day about, Followed of) {
+    final day = dayAlone(texts, about);
+    return switch (kind) {
+      .due => _dueOn(day, about, of),
+      .missed => texts.reminderMissed(day),
+      .trialEnds => texts.reminderTrialEnds(day),
+      .lastDay => texts.reminderLastDay(day),
+      .plannedEnd => texts.reminderPlanned(day),
+    };
+  }
+
+  String _dueOn(String day, Day about, Followed of) {
+    final date = of.dates.where((date) => date.day == about).firstOrNull;
+    final amount = date == null || !showsAmounts
+        ? null
+        : formatMoney(date.price, locale: _moneyLocale);
+    if (of.facts.kind == .transfer) {
+      return amount == null
+          ? texts.reminderMoves(day)
+          : texts.reminderMovesAmount(day, amount);
+    }
+    if (of.facts.isAutopay) {
+      return amount == null
+          ? texts.reminderCharged(day)
+          : texts.reminderChargedAmount(day, amount);
+    }
+    return amount == null
+        ? texts.reminderDue(day)
+        : texts.reminderDueAmount(day, amount);
+  }
+
+  static ReminderButtons buttonsOf(ReminderKind kind, Followed of) =>
+      switch (kind) {
+        .due => of.facts.isAutopay ? .none : .due,
+        .missed => .missed,
+        .trialEnds => .trial,
+        .lastDay => .none,
+        .plannedEnd => .planned,
+      };
+}

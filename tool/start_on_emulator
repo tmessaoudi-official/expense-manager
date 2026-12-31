@@ -39,9 +39,29 @@ if ! $reads_screen; then
   exit 0
 fi
 
+# A reminder that no ledger knows, as the package keeps one. The app has to read it and to drop it, which also shows that
+# what makes the release smaller left the package whole.
+"$adb" shell am force-stop "$name"
+waiting=$data/shared_prefs/scheduled_notifications.xml
+"$adb" shell "cat >$waiting" <<'XML'
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="scheduled_notifications">[{&quot;id&quot;:7,&quot;title&quot;:&quot;Left&quot;,&quot;body&quot;:&quot;Left&quot;,&quot;payload&quot;:&quot;left&quot;}]</string>
+</map>
+XML
+"$adb" shell "chown \$(stat -c %u:%g $data/files) $waiting; restorecon $waiting; chmod 660 $waiting"
+
 # The key comes back from the phone's key storage, and opens the same file.
 start_and_expect "Add an account to see what you can spend."
 [ "$(header)" = "$first" ] || die "The second start made a new database."
+for _ in $(seq 10); do
+  if ! "$adb" shell cat "$waiting" | grep -q Left; then break; fi
+  sleep 1
+done
+kept=$("$adb" shell cat "$waiting")
+[[ $kept == *scheduled_notifications* ]] || die "The reminders that wait could not be read back."
+[[ $kept != *Left* ]] || die "A reminder that no ledger knows still waits."
+echo "The app reads the reminders that wait, and drops what is not its own"
 
 # The daily task, with the app closed. The system would run it in a day, so the clock moves on and it is asked now.
 "$adb" shell input keyevent KEYCODE_HOME

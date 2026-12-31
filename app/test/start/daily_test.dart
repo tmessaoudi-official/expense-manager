@@ -1,9 +1,13 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' show Locale;
 
+import 'package:engines/engines.dart' show Day;
 import 'package:expense_manager/ledger/health.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/platform/network.dart';
+import 'package:expense_manager/platform/phone_reminders.dart';
+import 'package:expense_manager/reminders/reminders.dart';
 import 'package:expense_manager/start/daily.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:flutter/foundation.dart';
@@ -16,6 +20,8 @@ import 'package:workmanager/workmanager.dart';
 import '../ledger_fixture.dart';
 import '../phone.dart';
 import '../rates/network.dart';
+import '../reminders/bills.dart';
+import '../reminders/fake_reminders.dart';
 
 final class _Vault implements KeyVault {
   KeyReading reading = const KeyAbsent();
@@ -57,8 +63,10 @@ void main() {
   late Directory folder;
   late _Vault vault;
   late RecordingNetwork network;
+  late FakeReminders reminders;
 
   setUp(() {
+    reminders = FakeReminders();
     folder = Directory.systemTemp.createTempSync('daily');
     vault = _Vault();
     network = RecordingNetwork();
@@ -73,6 +81,8 @@ void main() {
           ledgerFolderProvider.overrideWithValue(Future.syncValue(folder)),
           keyVaultProvider.overrideWithValue(vault),
           networkProvider.overrideWithValue(network),
+          phoneRemindersProvider.overrideWithValue(reminders),
+          phoneLocalesProvider.overrideWithValue(() => const [Locale('fr')]),
           clockProvider.overrideWithValue(() => testNow),
           if (isInBackground)
             openerProvider.overrideWithValue(Opener.background),
@@ -98,6 +108,25 @@ void main() {
     await inTheApp((store) async {
       final rates = await store.rates.watchOn(testDay).first;
       expect([for (final rate in rates) '${rate.value}'], contains('3.3512'));
+    });
+  });
+
+  Future<void> aBill(Store store) async =>
+      await remindedBill(store, await oneBank(store), Day(2027, 1, 5));
+
+  test('the reminders are set again before the app is opened', () async {
+    await inTheApp(aBill);
+    await theDay();
+    expect(reminders.held, isNotEmpty);
+  });
+
+  test('another time zone sets the reminders, and asks for nothing', () async {
+    await inTheApp(aBill);
+    await runReminderTask(phone(isInBackground: true));
+    expect(reminders.held, isNotEmpty);
+    expect(network.asked, isEmpty);
+    await inTheApp((store) async {
+      expect(await store.settings.read(SettingKey.healthDay), isNull);
     });
   });
 

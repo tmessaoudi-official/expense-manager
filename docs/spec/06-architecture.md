@@ -46,7 +46,8 @@ not that they work together on a phone: that is `VER-001`.
 Not installed yet: home_widget 0.11.0 for v1; powersync 2.6.5 and drift_sqlite_async 0.3.1 for v2; and the Android
 receipt reader, tesseract_ocr 0.6.0, for the reason given in §6.2.
 
-**Native libraries named by the app itself:** `com.android.tools:desugar_jdk_libs:2.1.5` (§3), and
+**Native libraries named by the app itself:** `com.android.tools:desugar_jdk_libs:2.1.5` (§3), `androidx.work:work-runtime:2.11.2` (the version
+of workmanager, for the job of §6.5), and
 `com.google.android.gms:play-services-auth:22.0.0`, which `packages/drive_access` asks for a token of Google Drive
 (§7). The others come with the packages above. `tool/check_platforms.dart` fails on one that is not written here, and on any other way of naming
 one in a Gradle file.
@@ -334,8 +335,9 @@ reference, added in API level 33, opened 2026-12-21].
 
 ### 6.5 Time zone
 
-Reminders are set for a local hour, so the app must know the zone's name and learn when it changes. A one-line channel
-on each platform returns the name. On Android a small receiver hears the change and asks for the same short background
+Reminders are set for a local hour, so the app must learn when the zone changes. It turns that hour into an instant with
+the clock of the phone, which knows the zone and its summer time, and gives the notification package that instant: the
+name of the zone is not needed. On Android a small receiver hears the change and asks for the same short background
 job as §6.1, which recomputes the reminders; the notification package itself reacts to a restart only [Verified: read
 in its documentation]. On iPhone a closed app is assumed not to be told [Unverified: not looked up or tested;
 `VER-014` observes it], so the correction comes at the next opening or refresh.
@@ -495,7 +497,11 @@ A backup that goes to Google Drive has one more field in that line, `"file"`: 16
 | A real statement committed to the public repository | `samples/` is ignored, test files are invented, and a check refuses spreadsheets, databases and images outside the listed test folders | Build server |
 
 **Not defended:** a rooted or jailbroken phone, someone who knows the phone's code, and malware with accessibility
-rights. The privacy page says so in one sentence. The checklist for the release review is OWASP MASVS.
+rights. The privacy page says so in one sentence. It says one thing more: the words of the reminders that wait are kept
+by the phone and not in the encrypted database, because the phone shows them while the app is closed. On Android they sit
+in the private preferences of the app [Verified: read in the source of the package], which other apps cannot read. At most
+48 of them wait (`ENG-012` rule 6), without an amount when the user chose so or hid the amounts, and `TRU-006` erases
+them. The checklist for the release review is OWASP MASVS.
 
 ### 10.2 A year in a minute
 

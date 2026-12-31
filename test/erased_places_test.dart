@@ -60,8 +60,7 @@ void main() {
   });
 
   test('no other package may keep something by itself', () {
-    // A new one comes here once its code was read. The reminders of
-    // flutter_local_notifications stay in a file of its own, say.
+    // A new one comes here once its code was read.
     expect(
       {
         for (final MapEntry(key: path, value: text) in files.entries)
@@ -88,11 +87,14 @@ void main() {
         'intl',
         'material_ui',
         'sqlite3',
+        'timezone',
         'uuid',
         'xml', //
         // What they keep is erased.
         'android_file_picker', 'file_picker', 'flutter_secure_storage',
         'path_provider', //
+        // The words of the reminders that wait: erasing drops them all.
+        'flutter_local_notifications', //
         // They ask the phone, and keep nothing.
         'local_auth', 'local_auth_android', 'local_auth_darwin', //
         // When the next backup is due, and nothing of the user.

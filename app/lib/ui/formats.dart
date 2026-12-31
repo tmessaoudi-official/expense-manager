@@ -8,6 +8,24 @@ import 'package:intl/intl.dart' hide TextDirection;
 import 'package:material_ui/material_ui.dart';
 import 'package:store/store.dart';
 
+/// How money is written in [language] on a phone set to [phone].
+String moneyLocaleOf(String language, List<Locale> phone) {
+  for (final one in phone) {
+    final locale = '$language-${one.countryCode}';
+    if (supportedLocales.contains(locale)) return locale;
+  }
+  return language;
+}
+
+/// "jeudi 1er janvier", for where nobody knows what day it will be read.
+String dayAlone(AppLocalizations texts, Day day) {
+  final text = DateFormat.MMMMEEEEd(texts.localeName)
+      .format(DateTime(day.year, day.month, day.day));
+  return day.day == 1
+      ? text.replaceFirst(RegExp(r'\b1\b'), texts.firstOfMonth)
+      : text;
+}
+
 extension Formats on BuildContext {
   String placeName(Place place) => switch (place) {
     Place.france => texts.countryFrance,
@@ -26,13 +44,8 @@ extension Formats on BuildContext {
 
   /// The language of the app with the country of the phone, which decides how
   /// money is written: "14,500 DT" in Tunisia.
-  String get moneyLocale {
-    for (final phone in View.of(this).platformDispatcher.locales) {
-      final locale = '$language-${phone.countryCode}';
-      if (supportedLocales.contains(locale)) return locale;
-    }
-    return language;
-  }
+  String get moneyLocale =>
+      moneyLocaleOf(language, View.of(this).platformDispatcher.locales);
 
   /// An amount inside a sentence. Among words read from right to left it is
   /// held together, or its sign would go to the other side. One that the user

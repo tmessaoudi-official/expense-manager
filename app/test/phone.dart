@@ -6,6 +6,8 @@ import 'package:engines/engines.dart' show Day;
 import 'package:expense_manager/l10n/app_localizations.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/platform/network.dart';
+import 'package:expense_manager/platform/phone_reminders.dart';
+import 'package:expense_manager/reminders/reminders.dart';
 import 'package:expense_manager/start/language.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/app.dart';
@@ -19,6 +21,7 @@ import 'package:store/store.dart';
 import 'package:store/testing.dart';
 
 import 'rates/network.dart';
+import 'reminders/fake_reminders.dart';
 
 /// The smallest phone the layouts must hold on, and an ordinary one.
 const smallPhone = Size(320, 568);
@@ -51,7 +54,7 @@ Change testChange({Duration later = Duration.zero}) => Change(
 /// Shows the app as if the ledger were in the state [view]. An open one is in
 /// memory, and holds what [ledger] writes in it. The app killed and started
 /// again is given the [store] it had. The [clock] stands still unless the test
-/// moves it.
+/// moves it. Without [reminders], nobody looks for those that are due.
 Future<Store> showApp(
   WidgetTester tester, {
   StartView view = StartView.ready,
@@ -63,6 +66,7 @@ Future<Store> showApp(
   Future<void> Function(Store)? ledger,
   Store? store,
   RecordingNetwork? network,
+  FakeReminders? reminders,
   DateTime Function()? clock,
   List<Override> overrides = const [],
   ProviderListenable<StartView>? views,
@@ -111,6 +115,9 @@ Future<Store> showApp(
         storeProvider.overrideWithValue(opened),
         clockProvider.overrideWithValue(clock ?? () => testNow),
         networkProvider.overrideWithValue(network ?? RecordingNetwork()),
+        phoneRemindersProvider.overrideWithValue(reminders ?? FakeReminders()),
+        if (reminders == null)
+          reminderKeeperProvider.overrideWith(IdleKeeper.new),
         languageProvider.overrideWith((ref) async* {
           yield Language.system;
           yield* chosen.stream;

@@ -7,6 +7,7 @@ import 'package:expense_manager/ledger/hidden_amounts.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/lock/gate.dart';
 import 'package:expense_manager/rates/rates.dart';
+import 'package:expense_manager/reminders/reminders.dart';
 import 'package:expense_manager/start/language.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/amounts_scope.dart';
@@ -132,6 +133,8 @@ class _ExpenseManagerAppState extends ConsumerState<ExpenseManagerApp> {
             ref.invalidate(todayProvider);
             ref.read(storeProvider).refresh();
             unawaited(ref.read(rateRefresherProvider).refresh());
+            // The rights of the app may have changed, and the time zone.
+            unawaited(ref.read(reminderKeeperProvider.notifier).settle());
             _sendWhenDue();
           case _:
         }
@@ -165,7 +168,9 @@ class _ExpenseManagerAppState extends ConsumerState<ExpenseManagerApp> {
         ? Language.system
         : choice?.value;
     if (isReady) {
-      ref.watch(screenshotsProvider);
+      ref
+        ..watch(screenshotsProvider)
+        ..watch(remindersFollowedProvider);
       ref.listen(dailyLookProvider, (_, look) {
         // Once the date of the last one is known to be right.
         if (!look.isLoading) _sendWhenDue();

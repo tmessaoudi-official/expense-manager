@@ -20,16 +20,26 @@ android.permission.INTERNET
 <app>.PRIVATE
 ''';
 
-List<String> _check({String badging = _badging, String manifest = _manifest}) =>
-    checkApk(
-      badging: badging,
-      manifest: manifest,
-      permissions: _permissions,
-      minSdk: '24',
-      release: true,
-    );
+List<String> _check({
+  String badging = _badging,
+  String manifest = _manifest,
+  String resources = 'resource 0x7f060000 drawable/ic_reminder',
+}) => checkApk(
+  badging: badging,
+  manifest: manifest,
+  permissions: _permissions,
+  resources: resources,
+  minSdk: '24',
+  release: true,
+);
 
 void main() {
+  test('the picture of the reminders was left out', () {
+    expect(_check(resources: 'resource 0x7f060000 drawable/ic_reminders2'), [
+      contains('picture of the reminders'),
+    ]);
+  });
+
   test('accepts a package that matches the committed list', () {
     expect(_check(), isEmpty);
   });

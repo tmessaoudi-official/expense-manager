@@ -2,6 +2,7 @@ import 'package:expense_manager/backup/drive_backups.dart';
 import 'package:expense_manager/l10n/app_localizations_fr.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/platform/network.dart';
+import 'package:expense_manager/reminders/reminders.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/app.dart';
 import 'package:expense_manager/ui/entry/entry_list.dart';
@@ -17,6 +18,7 @@ import '../ledger_fixture.dart';
 import '../lock/fake_lock.dart';
 import '../phone.dart';
 import '../rates/network.dart';
+import '../reminders/fake_reminders.dart';
 import 'screens.dart';
 import 'steps.dart';
 
@@ -89,6 +91,7 @@ void main() {
           openingProvider.overrideWith(() => opening),
           clockProvider.overrideWithValue(() => testNow),
           networkProvider.overrideWithValue(RecordingNetwork()),
+          reminderKeeperProvider.overrideWith(IdleKeeper.new),
           driveAccountProvider.overrideWith((_) async => driveAccount),
           ...lock.overrides,
           ...withFiles(FakeFiles()),

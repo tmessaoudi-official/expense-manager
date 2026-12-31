@@ -31,6 +31,12 @@ case "$*" in
   "shell rm -f /sdcard/screen.xml") rm -f screen ;;
   "shell cat /sdcard/screen.xml") cat screen ;;
   "shell rm -r "*shared_prefs) touch keyless ;;
+  "shell cat >"*scheduled_notifications.xml) cat >waiting ;;
+  "shell cat "*scheduled_notifications.xml)
+    if [ "$FAULT" = unread ]; then echo "<map />"
+    elif [ "$FAULT" != kept ] && [ "$(grep -c "am start" asked)" -gt 1 ]; then
+      echo '<string name="scheduled_notifications">[]</string>'
+    else cat waiting; fi ;;
   "shell pidof "*)
     if [ "$FAULT" = gone ] || [ -e killed ]; then exit 1; fi
     echo 42 ;;
@@ -118,6 +124,7 @@ void main() {
       expect('am start'.allMatches(asked), hasLength(3));
       expect(asked, allOf(contains(leaves), contains(task)));
       expect(asked, contains(losesTheKey));
+      expect(said, contains('The app reads the reminders that wait'));
       expect(said, contains('The daily task ran with the app closed'));
       expect(said, isNot(contains('::warning')));
     });
@@ -172,6 +179,18 @@ void main() {
     expect('am start'.allMatches(asked), hasLength(2));
     expect(said, contains('The screen never said'));
   });
+
+  for (final (fault, words) in [
+    ('kept', 'A reminder that no ledger knows still waits'),
+    ('unread', 'could not be read back'),
+  ]) {
+    test('reminders that are "$fault" are a fault', () {
+      final (code, said, asked) = start('36', fault: fault);
+      expect(code, isNot(0), reason: said);
+      expect('am start'.allMatches(asked), hasLength(2));
+      expect(said, contains(words));
+    });
+  }
 
   for (final level in ['36', '37.2']) {
     faults.forEach((fault, words) {

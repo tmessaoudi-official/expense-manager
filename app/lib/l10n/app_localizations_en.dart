@@ -3758,4 +3758,81 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get exportDone => 'File saved';
+
+  @override
+  String get remindersTitle => 'Reminders';
+
+  @override
+  String reminderDue(String day) {
+    return 'Due on $day.';
+  }
+
+  @override
+  String reminderDueAmount(String day, String amount) {
+    return 'Due on $day: $amount.';
+  }
+
+  @override
+  String reminderCharged(String day) {
+    return 'Charged on $day.';
+  }
+
+  @override
+  String reminderChargedAmount(String day, String amount) {
+    return 'Charged on $day: $amount.';
+  }
+
+  @override
+  String reminderMoves(String day) {
+    return 'To move on $day.';
+  }
+
+  @override
+  String reminderMovesAmount(String day, String amount) {
+    return 'To move on $day: $amount.';
+  }
+
+  @override
+  String reminderMissed(String day) {
+    return 'Expected on $day, not in your entries.';
+  }
+
+  @override
+  String reminderTrialEnds(String day) {
+    return 'The trial ends on $day.';
+  }
+
+  @override
+  String reminderLastDay(String day) {
+    return 'Last day to cancel: $day.';
+  }
+
+  @override
+  String reminderPlanned(String day) {
+    return 'You planned to cancel by $day.';
+  }
+
+  @override
+  String get reminderTomorrow => 'Tomorrow';
+
+  @override
+  String get reminderSkip => 'Skip';
+
+  @override
+  String get reminderPlan => 'I plan to cancel';
+
+  @override
+  String get reminderEnded => 'It is cancelled';
+
+  @override
+  String reminderPutOff(String day) {
+    return 'Reminder put off to $day';
+  }
+
+  @override
+  String get reminderLater => 'Remind me later';
+
+  @override
+  String get reminderGone =>
+      'This reminder is about nothing any more: what was expected is deleted.';
 }
