@@ -927,6 +927,36 @@ extension BudgetsRead on StoreDatabase {
     .payCycle || .custom => throw StateError('No such period: ${period.name}'),
   };
 
+  /// A change of the periods that is to come goes with the paydays of the
+  /// income [incomeId], and the limits with it. What was said before it, and
+  /// what it made of that, is told as if it had been chosen now.
+  Future<void> movePlannedPeriods(String incomeId, Change change) async {
+    final moved = (await _calendar()).movedWith(incomeId, today: change.today);
+    if (moved == null) return;
+    final (:from, :to, :calendar) = moved;
+    final kept = await _limitsKept(from);
+    final written = {
+      for (final MapEntry(:key, value: (:before, :after)) in kept.entries)
+        key: (
+          before: before,
+          after: after.withChangeMoved(from: from, to: to, was: before),
+        ),
+    };
+    for (final MapEntry(:key, :value) in (await _limits()).entries) {
+      if (key.span != LimitSpan.period) continue;
+      final was = switch (kept[key]) {
+        (:final before, :final after) when after.isSameAs(value) => before,
+        _ => null,
+      };
+      await _writeLimits(
+        key,
+        value.withChangeMoved(from: from, to: to, was: was),
+        change,
+      );
+    }
+    await _writeChanges(calendar.changes, written, change);
+  }
+
   /// Makes the rows of the budget say just these [changes] of its periods. The
   /// one to come is written with what it made of the [lines].
   Future<void> _writeChanges(

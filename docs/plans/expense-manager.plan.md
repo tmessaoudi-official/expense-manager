@@ -315,6 +315,7 @@
 - [2026-12-30 04:37] ASSUMED (review): The first steps (SET-001) are one card of the first page, not a page-by-page welcome: next income, up to three bills, hidden for good on request - because each step can be skipped and the ledger already starts from the first page. Alternatives: a welcome in several pages.
 - [2026-12-30 05:31] ASSUMED (review): When an income that begins the budget's periods changes, an open date that is over is kept as skipped, not removed, so no period that is over moves; the period that runs keeps its first day. Not when the income was written down the same day (a typing mistake). Basis: BUD-002 and ENG-011 rule 15 (periods of before do not move), review round 4. Alternatives: a flag on the old terms; the budget keeping its own list of days.
 - [2026-12-30 05:31] ASSUMED (review): 'Masquer' on the first-steps card has an undo (05 section 1: a reversible action offers undo). Alternative: none, hidden at once.
+- [2026-12-30 06:03] ASSUMED (review): A change of the periods that is still to come moves with the payday it waits for, and its limits with it: it begins where it would if it were chosen that day. Basis: ENG-011 rule 14 (the period that is cut keeps its limit), last review. Replaces the entry of the same night that made it wait only when less than half a period was left. Alternative: leave the day as chosen, with a week at the limit of a month.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.

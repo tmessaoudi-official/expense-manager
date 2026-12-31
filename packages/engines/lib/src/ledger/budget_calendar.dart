@@ -12,54 +12,31 @@ typedef CycleChange = ({Day from, BudgetCycle cycle});
 final class BudgetCalendar implements Periods {
   /// The [first] kind holds until the oldest of the [changes].
   new(this.first, [Iterable<CycleChange> changes = const []])
-    : changes = [...changes]..sort((a, b) => a.from.compareTo(b.from)) {
-    for (final one in this.changes.reversed) {
-      final begins = _begins(one);
-      if (_held.isEmpty || begins < _held.first.from) {
-        _held.insert(0, (from: begins, cycle: one.cycle));
-      }
-    }
-  }
+    : changes = [...changes]..sort((a, b) => a.from.compareTo(b.from));
 
   final BudgetCycle first;
-
-  /// The [changes], from the day each of them holds.
-  final List<CycleChange> _held = [];
-
-  /// A payday can have moved since the change was chosen. It waits for one that
-  /// is a little later: what is before it is no period.
-  static Day _begins(CycleChange change) {
-    final (:from, :cycle) = change;
-    if (cycle.paydays == null) return from;
-    final period = cycle.holding(from);
-    final left = period.last.daysSince(from) + 1;
-    return left * 2 < period.days ? period.last.addDays(1) : from;
-  }
 
   /// The oldest first.
   final List<CycleChange> changes;
 
   /// The kind of the period that holds [day].
   BudgetCycle on(Day day) =>
-      _held.where((one) => one.from <= day).lastOrNull?.cycle ?? first;
-
-  /// The day that the change [one] begins on, as the paydays are now.
-  Day beginOf(CycleChange one) => _begins(one);
+      changes.where((one) => one.from <= day).lastOrNull?.cycle ?? first;
 
   /// The first change that begins after [day]. After today, it is one that can
   /// still be chosen again.
   CycleChange? nextAfter(Day day) =>
-      changes.where((one) => _begins(one) > day).firstOrNull;
+      changes.where((one) => one.from > day).firstOrNull;
 
   @override
   Period holding(Day day) {
     var period = on(day).holding(day);
     // The payday it began on can have moved since.
-    final since = _held.where((one) => one.from <= day).lastOrNull?.from;
+    final since = changes.where((one) => one.from <= day).lastOrNull?.from;
     if (since != null && since > period.first) {
       period = Period(since, period.last);
     }
-    return switch (_held.where((one) => one.from > day).firstOrNull) {
+    return switch (changes.where((one) => one.from > day).firstOrNull) {
       (:final from, cycle: _) when from <= period.last => Period(
         period.first,
         from.addDays(-1),
@@ -103,9 +80,30 @@ final class BudgetCalendar implements Periods {
     return planned != null && planned < start ? planned : start;
   }
 
+  /// The change to come that follows the income [incomeId], where it would
+  /// begin were it chosen [today]: the paydays can have moved since it was.
+  /// Null when it stays.
+  ({Day from, Day to, BudgetCalendar calendar})? movedWith(
+    String incomeId, {
+    required Day today,
+  }) {
+    final change = nextAfter(today);
+    if (change == null || change.cycle.paydays?.incomeId != incomeId) {
+      return null;
+    }
+    final to = startOf(change.cycle, today: today);
+    return to == change.from
+        ? null
+        : (
+            from: change.from,
+            to: to,
+            calendar: changedTo(change.cycle, today: today),
+          );
+  }
+
   /// Without what has not begun.
   BudgetCalendar _settled(Day today) =>
-      BudgetCalendar(first, changes.where((one) => _begins(one) <= today));
+      BudgetCalendar(first, changes.where((one) => one.from <= today));
 
   @override
   bool operator ==(Object other) =>
@@ -200,6 +198,22 @@ extension LimitsInCalendar on Limits {
       from: kind,
       to: next,
     );
+  }
+
+  /// The same when a change to come begins on the day [to] and no more on
+  /// [from]. Until then holds what they said before it: [was], when that is
+  /// known.
+  Limits withChangeMoved({required Day from, required Day to, Limits? was}) {
+    return _said([
+      for (final one in all)
+        if (one.from < from && one.from < to) one,
+      for (final one in was?.all ?? const <Limit>[])
+        if (one.from >= from && one.from < to) one,
+      if (on(from > to ? from : to) case final one?)
+        (from: to, amount: one.amount, basis: one.basis, carry: one.carry),
+      for (final one in all)
+        if (one.from > from && one.from > to) one,
+    ]);
   }
 
   /// What they would say without a change that has not begun. The amount of
