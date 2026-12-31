@@ -7310,13 +7310,13 @@ abstract class AppLocalizations {
   /// Why a suggestion is made.
   ///
   /// In fr, this message translates to:
-  /// **'Le même montant est parti au même endroit, à deux jours d’écart au plus. Dire que c’est une erreur note que vous attendez cet argent : personne n’est contacté.'**
+  /// **'Le même montant est parti au même endroit, à deux jours d’écart au plus. Dire que c’est une erreur note que cet argent doit revenir : personne n’est contacté.'**
   String get suggestWhyDoubled;
 
   /// Why a suggestion is made.
   ///
   /// In fr, this message translates to:
-  /// **'Vous avez noté que vous attendez cet argent, et rien n’est revenu depuis {days} jours.'**
+  /// **'Vous avez noté que cet argent doit revenir, et rien n’est revenu depuis {days} jours.'**
   String suggestWhyAwaited(int days);
 
   /// Why a suggestion is made.
@@ -7442,13 +7442,13 @@ abstract class AppLocalizations {
   /// Under savingsTitle, in a list.
   ///
   /// In fr, this message translates to:
-  /// **'Ce que vous avez terminé ou payé moins cher, vérifié dans vos opérations.'**
+  /// **'Ce que vous avez terminé ou fait baisser, vérifié dans vos opérations.'**
   String get savingsHelp;
 
   /// The page of the results, when there is none.
   ///
   /// In fr, this message translates to:
-  /// **'Quand vous terminez un abonnement, payez moins cher ou suivez une suggestion, le résultat est vérifié ici d’après vos propres paiements.'**
+  /// **'Quand vous terminez un abonnement, faites baisser un prix ou suivez une suggestion, le résultat est vérifié ici d’après vos propres paiements.'**
   String get savingsEmpty;
 
   /// Above the total of each currency.
