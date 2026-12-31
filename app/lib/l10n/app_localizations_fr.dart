@@ -5326,16 +5326,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get expiryDateAsk => 'Dater ce qui est déjà là ?';
 
   @override
-  String expiryDateUndated(String amount) {
-    return '$amount n’ont pas de date limite.';
-  }
-
-  @override
-  String expiryDateRedated(String amount) {
-    return '$amount ont une date de l’ancienne règle.';
-  }
-
-  @override
   String expiryDatePassed(String amount) {
     return 'Avec la nouvelle règle, la date de $amount serait déjà passée : l’application demandera ce qu’ils sont devenus.';
   }
@@ -5447,17 +5437,8 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String reminderPassedAmount(String amount, String day) {
-    return '$amount étaient utilisables jusqu’au $day. Que sont-ils devenus ?';
-  }
-
-  @override
   String get reminderKindExpiresNote =>
       'Un mois avant, une semaine avant, puis le lendemain';
-
-  @override
-  String get accountLimitsHelp =>
-      'Un maximum par jour, des jours où il ne fonctionne pas, un seul endroit où l’utiliser, ou une date limite.';
 
   @override
   String get gapLimits => 'Indiquez au moins une limite';
@@ -5468,5 +5449,36 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String expiryExample(String day) {
     return 'Reçu aujourd’hui : valable jusqu’au $day';
+  }
+
+  @override
+  String expiryDateUndated(String amount) {
+    return '$amount sans date limite.';
+  }
+
+  @override
+  String expiryDateRedated(String amount) {
+    return '$amount avec une date de l’ancienne règle.';
+  }
+
+  @override
+  String reminderPassedAmount(String amount, String day) {
+    return 'Argent à utiliser jusqu’au $day : $amount. Qu’est-il devenu ?';
+  }
+
+  @override
+  String get accountLimitsHelp =>
+      'Un maximum par jour, des jours où il ne fonctionne pas, un seul endroit où l’utiliser, ou une date limite.';
+
+  @override
+  String get passedChanged =>
+      'Quelque chose a changé depuis : rien n’a été modifié.';
+
+  @override
+  String get passedPartNone => 'Aucun montant saisi : rien n’a changé.';
+
+  @override
+  String expiryRange(int most) {
+    return 'Entre 1 et $most';
   }
 }

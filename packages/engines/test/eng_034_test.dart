@@ -296,6 +296,12 @@ void main() {
     expect(tooMuch([spent(1000)]), ['2027-02-28 1000']);
     // Never more than was taken off.
     expect(tooMuch([spent(3000)]), ['2027-02-28 2000']);
+    // Bought with what was kept, on the day it was said.
+    final second = Day(2027, 3, 2);
+    expect(
+      tooMuch([(day: second, amount: _eur(-1000), expiresOn: null)]),
+      isEmpty,
+    );
     expect(tooMuch([spent(5000)]), ['2027-02-28 2000']);
     // Corrected, nothing is said any more.
     expect(tooMuch([spent(1000)], off: 1000), isEmpty);
@@ -367,6 +373,68 @@ void main() {
       ]),
       ['passed 2026-12-15 1500'],
     );
+  });
+
+  group('what was taken off in excess', () {
+    final february = Day(2027, 2, 28);
+    final after = Day(2028, 2, 29);
+    final later = Day(2029, 2, 28);
+    Moved on(Day day, int amount, {Day? until}) =>
+        (day: day, amount: _eur(amount), expiresOn: until);
+    LastDays days(List<Moved> moves, [List<KeptMoney> kept = const []]) => .of(
+      moves,
+      kept: kept,
+      balance: _eur(moves.fold(0, (all, one) => all + one.amount.minor)),
+      today: Day(2028, 3, 15),
+    );
+    List<String> tooMuch(LastDays days) => [
+      for (final (:on, :amount) in days.tooMuch) '$on ${amount.minor}',
+    ];
+    final late = on(Day(2026, 11, 20), -1000);
+
+    test('is said once, and not of what was kept again after', () {
+      final kept = [
+        _kept(4000, on: Day(2027, 3, 2)),
+        _kept(3000, on: Day(2028, 3, 2), expired: after, until: later),
+      ];
+      List<Moved> moves({int first = 2000}) => [
+        _moved(6000, 1, until: february),
+        on(Day(2027, 3, 1), -first, until: february),
+        on(Day(2028, 3, 1), -1000, until: after),
+      ];
+      expect(tooMuch(days(moves(), kept)), isEmpty);
+      final now = days([...moves(), late], kept);
+      expect(tooMuch(now), ['2027-02-28 1000']);
+      expect(now.open.single.left.minor, 2000);
+      final fixed = days([...moves(first: 1000), late], kept);
+      expect(tooMuch(fixed), isEmpty);
+      expect(fixed.open.single.left.minor, 3000);
+    });
+
+    test('is said once, and not of what was taken off after', () {
+      List<Moved> moves({int first = 6000}) => [
+        _moved(6000, 1, until: february),
+        on(Day(2027, 1, 2), 4000, until: after),
+        on(Day(2027, 3, 1), -first, until: february),
+        on(Day(2028, 3, 1), -4000, until: after),
+      ];
+      expect(tooMuch(days([...moves(), late])), ['2027-02-28 1000']);
+      expect(tooMuch(days([...moves(first: 5000), late])), isEmpty);
+    });
+
+    test('is not what was bought on the day of the answer', () {
+      final day = Day(2027, 3, 4);
+      final kept = [_kept(4000, on: day)];
+      List<Moved> moves(int bought) => [
+        _moved(6000, 1, until: february),
+        on(Day(2027, 3, 1), -2000, until: february),
+        on(Day(2027, 3, 1), 1000),
+        on(day, -bought),
+      ];
+      for (final bought in [1000, 2500, 4500]) {
+        expect(tooMuch(days(moves(bought), kept)), isEmpty, reason: '$bought');
+      }
+    });
   });
 
   test('what is taken off beyond what had passed is taken as usual', () {

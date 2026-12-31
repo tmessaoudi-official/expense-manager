@@ -154,17 +154,19 @@ final class ExpiryRepository {
   }
 
   /// The entry that may have taken it off already, a line of a bank file say:
-  /// it left after [expiredOn] and is of that amount exactly.
+  /// it left after [expiredOn], and is all that would have been left without
+  /// it. What had not passed was taken first, so less may be left now.
   Future<Payment?> takenOffBy(String accountId, Day expiredOn, Day today) =>
       _db.transaction(() async {
-        final left = _passedOn(await _limited(accountId, today), expiredOn);
-        final row =
+        final of = await _limited(accountId, today);
+        final left = _passedOn(of, expiredOn);
+        final rows =
             await (_db.select(_rows)
                   ..where(
                     (row) =>
                         row.accountId.equals(accountId) &
                         row.currency.equals(left.currency.code) &
-                        row.amountMinor.equals(-left.minor) &
+                        row.amountMinor.isSmallerOrEqualValue(-left.minor) &
                         row.date.isBiggerThanValue('$expiredOn') &
                         row.date.isSmallerOrEqualValue('$today') &
                         row.deletedAt.isNull() &
@@ -173,16 +175,58 @@ final class ExpiryRepository {
                         row.restOfId.isNull() &
                         row.feeOfId.isNull(),
                   )
-                  ..orderBy([(row) => OrderingTerm(expression: row.date)])
-                  ..limit(1))
-                .getSingleOrNull();
-        if (row == null) return null;
-        final entry = await EntryRepository(_db).read(row.id);
-        // Bought with another account too, or abroad: it is a purchase.
-        return entry is Payment && entry.cover == null && entry.foreign == null
-            ? entry
-            : null;
+                  ..orderBy([(row) => OrderingTerm(expression: row.date)]))
+                .get();
+        for (final TransactionRow(:id, :date, :amountMinor) in rows) {
+          final gone = Money(amountMinor, left.currency);
+          final without = _daysOf(
+            of,
+            today,
+            moves: [
+              for (final one in of.moves)
+                // All that left on one day is one move.
+                if (one.day == date &&
+                    one.amount.isNegative &&
+                    one.expiresOn == null)
+                  (day: date, amount: one.amount - gone, expiresOn: null)
+                else
+                  one,
+            ],
+            balance: of.balance - gone,
+          );
+          if (!without.passed.any(
+            (one) => one.on == expiredOn && one.left == -gone,
+          )) {
+            continue;
+          }
+          final entry = await EntryRepository(_db).read(id);
+          // Bought with another account too, or abroad: it is a purchase.
+          if (entry is Payment &&
+              entry.cover == null &&
+              entry.foreign == null) {
+            return entry;
+          }
+        }
+        return null;
       });
+
+  /// What would be left if [moves] were what moved on the account.
+  static LastDays _daysOf(
+    LimitedToday of,
+    Day today, {
+    required List<Moved> moves,
+    Money? balance,
+  }) => .of(
+    moves,
+    balance: balance ?? of.balance,
+    today: today,
+    kept: [
+      // As they were said: what was kept twice needs the first.
+      for (final KeptOn(:expiredOn, :keptOn, :amount, :until)
+          in of.kept.reversed)
+        (day: keptOn, expiredOn: expiredOn, amount: amount, until: until),
+    ],
+  );
 
   /// It is what [takenOffBy] found. Its amount does not change, so what a
   /// statement confirmed stays.
@@ -375,8 +419,10 @@ final class ExpiryRepository {
     Money passedOf(LastDays days) =>
         [for (final (on: _, :left, keptBefore: _) in days.passed) left]
             .fold(nothing, (all, one) => all + one);
-    final then = LastDays.of(
-      [
+    final then = _daysOf(
+      of,
+      today,
+      moves: [
         for (final (:day, :amount, :expiresOn) in moves)
           (
             day: day,
@@ -385,12 +431,6 @@ final class ExpiryRepository {
                 ? expiresOn
                 : dates[(day: day, until: expiresOn)] ?? expiresOn,
           ),
-      ],
-      balance: of.balance,
-      today: today,
-      kept: [
-        for (final KeptOn(:expiredOn, :keptOn, :amount, :until) in of.kept)
-          (day: keptOn, expiredOn: expiredOn, amount: amount, until: until),
       ],
     );
     final more = passedOf(then) - passedOf(days);

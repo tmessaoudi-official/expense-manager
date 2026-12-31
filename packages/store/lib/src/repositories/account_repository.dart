@@ -734,8 +734,11 @@ final class AccountRepository {
           AccountTableCompanion(
             openingBalanceMinor: Value(opening.minor),
             openingDate: Value(from),
+            // What is owed has no last day.
             openingExpiresOn: Value(
-              account.openingExpiresOn ?? account.lastDayOf(from),
+              opening.minor > 0
+                  ? account.openingExpiresOn ?? account.lastDayOf(from)
+                  : null,
             ),
             isOpeningKnown: const Value(true),
             updatedAt: Value(change.at),

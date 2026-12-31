@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:drift/native.dart';
 import 'package:engines/engines.dart' hide Series;
 import 'package:store/src/database.dart';
 import 'package:store/store.dart';
@@ -96,7 +95,7 @@ void main() {
       );
 
   setUp(() async {
-    store = Store(StoreDatabase(NativeDatabase.memory()));
+    store = Store(StoreDatabase(memory()));
     addTearDown(store.close);
     minute = 0;
     today = Day(2026, 12, 22);
@@ -208,6 +207,43 @@ void main() {
       // It was there before the first entry.
       final read = (await store.accounts.read(card))!;
       expect(read.openingExpiresOn, Day(2026, 2, 28));
+    });
+
+    test('dates no starting balance that is a debt', () async {
+      card = await account('Later', limits: rule, isOpeningKnown: false);
+      await store.accounts.startFrom(card, euros(-4000), change());
+      final read = (await store.accounts.read(card))!;
+      expect(read.openingExpiresOn, isNull);
+    });
+
+    test('dates what a file brings, a transfer too', () async {
+      card = await account('Card', limits: rule);
+      final out = await save(
+        Payment(
+          accountId: bank,
+          day: Day(2026, 12, 20),
+          amount: euros(-5000),
+          splits: [Split(amount: euros(-5000))],
+        ),
+      );
+      final seen = await store.imports.judge(card, [
+        StatementLine(
+          line: 1,
+          day: Day(2026, 12, 21),
+          amount: euros(5000),
+          label: 'RECHARGE',
+        ),
+      ]);
+      await store.imports.save(
+        StatementImport(
+          accountId: card,
+          fileName: 'releve.csv',
+          sha256: 'one',
+          lines: [(seen: seen.single, choice: JoinTransfer(out))],
+        ),
+        change(),
+      );
+      expect(await left(), ['$end 5000']);
     });
   });
 
@@ -381,9 +417,20 @@ void main() {
       await moved(5999, Day(2027, 3, 1), until: then);
       expect(await found(), isNull);
       final line = await moved(-6000, Day(2027, 3, 1));
+      // What had not passed went first: the app cannot tell yet.
       expect(await left(), ['passed $end 4000']);
-      // Of what is left then, nothing is the same amount.
+      expect(await found(), line);
+      // Another purchase of that day changes nothing.
+      final coffee = await moved(-1, Day(2027, 3, 1));
+      expect(await found(), line);
+      await store.entries.delete(coffee, change());
+      final first = await store.expiries.nameTakenOff(line, end, change());
+      expect(await left(), ['$then 4000']);
+      await store.expiries.undo(first, change());
+      // Without it, that much would not have been left.
+      final other = await moved(-1000, Day(2027, 2, 20));
       expect(await found(), isNull);
+      await store.entries.delete(other, change());
       await moved(6000, Day(2027, 3, 1), until: then);
       expect(await left(), ['$then 4000', 'passed $end 6000']);
       expect(await found(), line);

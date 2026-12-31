@@ -338,14 +338,16 @@ later are at feature level: a title, a phase and a short description.
   7. "What arrives here works until" is one more limit of the account, enough by itself, that stops no purchase. It is a
      day of the same or of the next year, or a time after the arrival. It fills in the last day of all that arrives there,
      in the forms and in what is saved without one: a date of a series that is paid, a file, a starting balance given
-     later. A day that the user changed or took away stays so. What a count of the cash found has none.
+     later. A day that the user changed or took away stays so, also when the entry moves to another account with limits.
+     What a count of the cash found has none.
   8. When the rule is set or changed and money is there, the app says how much has no day, or one of the old rule that has
      not passed, and which part of it would have passed already. It asks before it dates it, all at once, and that can be
      undone. A rule that is taken away leaves each day as it is.
   9. What has passed is asked about on the first page and on the page of the account: "What became of it?" Kept: until a
      day that the rule fills in and that can be changed. Removed: one expense takes it off, on the day after the last day,
      or after the last statement or count when that is later. A part was kept: the user types how much, and the rest is
-     removed. Asked again in a week. Each answer can be undone.
+     removed. Asked again in a week. Each answer can be undone. An entry of the bank that may have removed it already is
+     shown, and can be named instead. An answer that does not fit any more changes nothing, and the app says so.
   10. What was kept passes again on its new day and is asked about again; the question then says how much of it was kept
      once already. The page of the account lists what was kept, and there its day can be changed, or the answer taken back.
   11. When a purchase of before is typed after the rest was removed, too much was removed: the page of the account says how

@@ -121,6 +121,66 @@ void main() {
       expect(find.textContaining('sans date limite'), findsNothing);
     });
 
+    testWidgets('of an account that is put away is saved, and asks nothing', (
+      tester,
+    ) async {
+      final store = await showApp(
+        tester,
+        ledger: (store) async {
+          await fillPassed(store);
+          final all = await store.accounts.watch().first;
+          final card = all.firstWhere((one) => one.name == 'Carte resto');
+          await store.accounts.archive(card.id!, testChange());
+        },
+        phone: _tall,
+      );
+      await openSetting(tester, Icons.account_balance_outlined);
+      await tapAndSettle(tester, find.textContaining('rchivé').first);
+      await tapAndSettle(tester, find.text('Carte resto').first);
+      await tapAndSettle(tester, find.byIcon(Icons.edit_outlined).first);
+      await tapAndSettle(tester, find.text('Fin février, l’année suivante'));
+      await tapAndSettle(tester, find.text('Une durée après l’arrivée'));
+      await tapAndSettle(tester, find.text('Choisir'));
+      await save(tester);
+      expect(find.textContaining('Rien n’a été enregistré'), findsNothing);
+      expect(find.text('Dater ce qui est déjà là\u202f?'), findsNothing);
+      expect(
+        (await saved(tester, store, 'Carte resto')).limits!.expiry,
+        const ExpiresAfter(1, .year),
+      );
+    });
+
+    testWidgets('dates a balance that was zero', (tester) async {
+      final store = await showApp(
+        tester,
+        ledger: (store) async {
+          await fillLedger(store);
+          await store.accounts.save(
+            Account(
+              name: 'Carte resto',
+              type: AccountType.card,
+              country: 'FR',
+              opening: Money(0, Currency.of('EUR')),
+              openingDay: testDay,
+              limits: const AccountLimits(
+                beyond: BeyondLimit.stop,
+                expiry: _february,
+              ),
+            ),
+            testChange(),
+          );
+        },
+        phone: _tall,
+      );
+      await openForm(tester, 'Carte resto');
+      await tapAndSettle(tester, find.textContaining('Solde de départ, le'));
+      await answer(tester, '100');
+      await save(tester);
+      final now = await saved(tester, store, 'Carte resto');
+      expect(now.opening.minor, 10000);
+      expect(now.openingExpiresOn, Day(2027, 2, 28));
+    });
+
     testWidgets('a time after the arrival, or a day of the year', (
       tester,
     ) async {
@@ -134,6 +194,7 @@ void main() {
         await tester.enterText(count, nothing);
         await tester.pumpAndSettle();
         expect(find.textContaining('Reçu aujourd’hui'), findsNothing);
+        expect(find.text('Entre 1 et 20'), findsOneWidget);
         expect(
           tester
               .widget<FilledButton>(
@@ -262,6 +323,12 @@ void main() {
       expect(says('Il n’en reste que 60,00 €.'), findsOneWidget);
       expect((await limited(tester, store, 'Carte resto')).kept, isEmpty);
       await tapAndSettle(tester, find.byType(PassedTile));
+      await part('0');
+      expect(
+        find.text('Aucun montant saisi\u00a0: rien n’a changé.'),
+        findsOneWidget,
+      );
+      await tapAndSettle(tester, find.byType(PassedTile));
       await part('45');
       await tapAndSettle(tester, find.textContaining('28 février 2027'));
       expect(find.byType(PassedTile), findsNothing);
@@ -269,6 +336,32 @@ void main() {
       final kept = (await limited(tester, store, 'Carte resto')).kept.single;
       expect((kept.amount.minor, kept.until), (4500, Day(2027, 2, 28)));
       expect((await takenOff(tester, store)).amount.minor, -1500);
+    });
+
+    testWidgets('says that an answer does not fit any more', (tester) async {
+      final store = await openQuestion(tester);
+      final card = (await limited(tester, store, 'Carte resto')).account.id!;
+      // Said elsewhere while the question was open.
+      await readLedger(
+        tester,
+        store.expiries.answer(
+          card,
+          Day(2026, 2, 28),
+          kept: Money(0, Currency.of('EUR')),
+          note: 'Argent non utilisé à temps',
+          change: testChange(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tapAndSettle(
+        tester,
+        find.text('Perdu\u00a0: le retirer du compte'),
+      );
+      expect(
+        find.text('Quelque chose a changé depuis\u00a0: rien n’a été modifié.'),
+        findsOneWidget,
+      );
+      expect(await held(tester, store, 'Carte resto'), 9000);
     });
 
     testWidgets('can wait a week', (tester) async {

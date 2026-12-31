@@ -190,10 +190,15 @@ class _AccountFormState extends ConsumerState<AccountForm> with SavingForm {
       !_isDebt &&
       !_opening.money(_money).isZero;
 
+  /// A balance of zero was none to give a day to.
+  bool get _hadOpening => switch (widget.account) {
+    Account(isOpeningKnown: true, :final opening) => !opening.isZero,
+    _ => false,
+  };
+
   /// What the user said, what was saved with the balance, or what the rule
   /// gives to a balance that is new.
-  Day? _until(Day openingDay) =>
-      _isUntilChosen || (widget.account?.isOpeningKnown ?? false)
+  Day? _until(Day openingDay) => _isUntilChosen || _hadOpening
       ? _openingUntil
       : _limits.isOn
       ? _limits.expiry?.of(openingDay)
@@ -204,7 +209,10 @@ class _AccountFormState extends ConsumerState<AccountForm> with SavingForm {
     final typed = _typed;
     final id = await saveAccount(ref, typed, locale: context.moneyLocale);
     final (was, rule) = (before?.limits?.expiry, typed.limits?.expiry);
-    if (before == null || rule == null || rule == was || !mounted) return;
+    // Nothing is asked of an account that is put away: its page offers it once
+    // the account is back.
+    if (before == null || before.isArchived) return;
+    if (rule == null || rule == was || !mounted) return;
     await dateWhatIsThere(context, ref, id, before: was);
   }
 

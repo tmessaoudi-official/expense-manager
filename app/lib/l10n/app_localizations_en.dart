@@ -5277,16 +5277,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get expiryDateAsk => 'Date what is already there?';
 
   @override
-  String expiryDateUndated(String amount) {
-    return '$amount has no last day.';
-  }
-
-  @override
-  String expiryDateRedated(String amount) {
-    return '$amount has a day of the old rule.';
-  }
-
-  @override
   String expiryDatePassed(String amount) {
     return 'With the new rule, the day of $amount would have passed: the app will ask what became of it.';
   }
@@ -5398,17 +5388,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String reminderPassedAmount(String amount, String day) {
-    return '$amount could be used until $day. What became of it?';
-  }
-
-  @override
   String get reminderKindExpiresNote =>
       'A month before, a week before, then the day after';
-
-  @override
-  String get accountLimitsHelp =>
-      'A most per day, days it does not work, one place where it works, or a last day.';
 
   @override
   String get gapLimits => 'Set at least one limit';
@@ -5419,5 +5400,36 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String expiryExample(String day) {
     return 'Received today: can be used until $day';
+  }
+
+  @override
+  String expiryDateUndated(String amount) {
+    return '$amount has no last day.';
+  }
+
+  @override
+  String expiryDateRedated(String amount) {
+    return '$amount has a day of the old rule.';
+  }
+
+  @override
+  String reminderPassedAmount(String amount, String day) {
+    return '$amount could be used until $day. What became of it?';
+  }
+
+  @override
+  String get accountLimitsHelp =>
+      'A maximum per day, days it does not work, one place where it works, or a last day.';
+
+  @override
+  String get passedChanged =>
+      'Something has changed since: nothing was modified.';
+
+  @override
+  String get passedPartNone => 'No amount typed: nothing has changed.';
+
+  @override
+  String expiryRange(int most) {
+    return 'Between 1 and $most';
   }
 }

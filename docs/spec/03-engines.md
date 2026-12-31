@@ -1535,7 +1535,10 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
      passed as before. The day proposed is the first later one of the rule that has not passed, counted from the old day.
   9. When the entry that takes off what had passed takes more than was left of it, the difference is said: a purchase of
      before was typed later. The same when less is left than what the user said they kept: they saw that amount on the
-     day of their answer, so that entry took too much, at most all of it.
+     day of their answer, so that entry took too much, at most all of it. What was bought that day with what had passed is
+     no such lack: it may have been typed after the answer. What lacks because of an excess that was said already, on an
+     earlier last day, is not said again.
+  10. An entry that left after a last day may be what took the rest off: it is all that would have been left without it.
 - **Test vectors:**
   1. 30,00 on 2026-12-01 until 2027-03-31, then 40,00 on 2026-12-10 without a date; 20,00 left → 1000 until 2027-03-31.
   2. The same, 45,00 left → nothing with a date.
@@ -1558,7 +1561,7 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
   13. 60,00 until 2027-02-28 and 40,00 without a day; 60,00 taken off on 2027-03-01; a purchase of 10,00 of 2027-02-20 →
       1000 taken off too much. One of 2027-03-10 → nothing.
   14. 60,00 until 2027-02-28; 20,00 taken off on 2027-03-01 and 40,00 kept on 2027-03-02; a purchase of 10,00 of 2027-02-20
-      → 1000 taken off too much. One of 50,00 → 2000.
+      → 1000 taken off too much. One of 50,00 → 2000. One of 10,00 of 2027-03-02 → nothing.
 - **Source:** DCN-036, DCN-038
 
 ### ENG-035 — Amounts to check

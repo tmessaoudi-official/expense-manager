@@ -53,57 +53,99 @@ final class LastDays {
             },
           );
     final held = <_Held>[];
-
-    /// Takes [amount], above zero, on [day], from what had the last day [named]
-    /// first. Gives what was not there of it, and of that day.
-    ({Money missing, Money beyond}) take(Money amount, Day day, [Day? named]) {
-      var missing = amount;
-      var beyond = amount;
-      int turn(Day? until) => switch (until) {
-        final day? when day == named => 0,
-        final last? when last < day => 2,
-        _ => 1,
-      };
-      for (var now = 0; now <= 2; now++) {
-        for (final (index, one) in held.indexed) {
-          if (turn(one.until) != now) continue;
-          final taken = one.left < missing ? one.left : missing;
-          held[index] = _with(one, left: one.left - taken);
-          missing -= taken;
-        }
-        if (now == 0) beyond = missing;
-      }
-      return (missing: missing, beyond: beyond);
-    }
-
     final tooMuch = <Day, Money>{};
     final takenOff = <Day, Money>{};
     void add(Map<Day, Money> to, Day day, Money amount) =>
         to[day] = (to[day] ?? nothing) + amount;
 
+    // What the entries of [usedOn] took of what had passed, by its last day.
+    final used = <Day, Money>{};
+    var usedOn = today;
+
+    // What is there but not in the balance, by its last day: more had been
+    // taken off before than was left, and it was said then.
+    final short = <Day, Money>{};
+    var lacking = nothing;
+    var lackingShort = nothing;
+
+    /// Takes [amount], above zero, on [day], from what the shop would have
+    /// taken first. [isExcess] is for what an entry took off without need.
+    void take(Money amount, Day day, {bool isExcess = false}) {
+      if (day != usedOn) used.clear();
+      usedOn = day;
+      var missing = amount;
+      for (final isPassed in [false, true]) {
+        for (final (index, one) in held.indexed) {
+          final until = one.until;
+          if ((until != null && until < day) != isPassed) continue;
+          final taken = one.left < missing ? one.left : missing;
+          held[index] = _with(one, left: one.left - taken);
+          missing -= taken;
+          if (isExcess && until != null) add(short, until, taken);
+          if (isPassed && !isExcess) add(used, until!, taken);
+        }
+      }
+      lacking += missing;
+      if (isExcess) lackingShort += missing;
+    }
+
+    /// [missing] without what was already said to be short of what had the last
+    /// day [on].
+    Money unsaid(Money missing, Day on) {
+      final said = short[on] ?? nothing;
+      final known = said < missing ? said : missing;
+      if (!known.isZero) add(short, on, -known);
+      return missing - known;
+    }
+
+    /// Takes [amount], above zero, on [day], off what had the last day [named].
+    void takeOff(Money amount, Day day, Day named) {
+      var missing = amount;
+      for (final (index, one) in held.indexed) {
+        if (one.until != named) continue;
+        final taken = one.left < missing ? one.left : missing;
+        held[index] = _with(one, left: one.left - taken);
+        missing -= taken;
+      }
+      add(takenOff, named, amount - missing);
+      if (missing.isZero) return;
+      final excess = unsaid(missing, named);
+      if (!excess.isZero) add(tooMuch, named, excess);
+      take(missing, day, isExcess: true);
+    }
+
     /// What was kept has its new day, and stays in its place. The user saw all
-    /// of it: what lacks was taken off in excess, if anything was.
+    /// of it: what lacks was bought with it that day, or was taken off in
+    /// excess, if anything was.
     void keep(KeptMoney said) {
-      var missing = said.amount;
+      final (:day, :expiredOn, :amount, :until) = said;
+      var missing = amount;
       for (var index = 0; index < held.length; index++) {
         final one = held[index];
-        if (one.until != said.expiredOn || one.left.isZero) continue;
+        if (one.until != expiredOn || one.left.isZero) continue;
         if (missing.isZero) return;
         final part = one.left < missing ? one.left : missing;
         missing -= part;
         held[index] = _with(one, left: one.left - part);
         held.insert(++index, (
           day: one.day,
-          until: said.until,
+          until: until,
           left: part,
           isKept: true,
         ));
       }
-      final off = takenOff[said.expiredOn] ?? nothing;
-      final excess = off < missing ? off : missing;
+      final bought = usedOn == day ? used[expiredOn] ?? nothing : nothing;
+      if (bought >= missing) return;
+      missing -= bought;
+      final left = unsaid(missing, expiredOn);
+      // It is as short of what it is now.
+      if (left < missing) add(short, until, missing - left);
+      final off = takenOff[expiredOn] ?? nothing;
+      final excess = off < left ? off : left;
       if (excess.isZero) return;
-      add(takenOff, said.expiredOn, -excess);
-      add(tooMuch, said.expiredOn, excess);
+      add(takenOff, expiredOn, -excess);
+      add(tooMuch, expiredOn, excess);
+      add(short, until, excess);
     }
 
     // Those of one day in the order they were given: one can follow another.
@@ -127,20 +169,19 @@ final class LastDays {
       }
     }
 
-    var lacking = nothing;
     for (final (index: _, of: (:day, :amount, :expiresOn)) in ordered) {
       // What moved on the day of an answer moved before it.
       answer(day);
-      if (amount.isNegative) {
-        final (:missing, :beyond) = take(-amount, day, expiresOn);
-        lacking += missing;
-        if (expiresOn != null) {
-          if (!beyond.isZero) add(tooMuch, expiresOn, beyond);
-          add(takenOff, expiresOn, -amount - beyond);
-        }
+      if (amount.isNegative && expiresOn != null) {
+        takeOff(-amount, day, expiresOn);
+      } else if (amount.isNegative) {
+        take(-amount, day);
       } else {
         final gone = amount < lacking ? amount : lacking;
         lacking -= gone;
+        final known = lackingShort < gone ? lackingShort : gone;
+        lackingShort -= known;
+        if (expiresOn != null) add(short, expiresOn, known);
         held.add((
           day: day,
           until: expiresOn,
