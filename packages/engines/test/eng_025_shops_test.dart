@@ -304,6 +304,37 @@ CB 4.90
       }
     });
 
+    test('is not who served, nor who bought', () {
+      for (final person in [
+        'Servi par Sophie', 'VENDEUR MARIE DUPONT', 'Client : MARTIN Paul', //
+        'Hotesse : Sophie', 'Caissier: Paul', 'Votre conseillère Marie',
+      ]) {
+        for (final head in [
+          'CHEZ LEA\n$person\n12 RUE DES ARTS', '$person\nCHEZ LEA', //
+        ]) {
+          expect(read(receipt(head, '')).shop, 'CHEZ LEA', reason: head);
+        }
+      }
+    });
+
+    test('is no town because the town ends as it does', () {
+      for (final (head, foot) in [
+        ('DENIS', 'PHARMACIE DENIS\n93200 SAINT DENIS\n'),
+        ('BERT', 'CHEZ BERT\n80300 ALBERT\n'),
+      ]) {
+        expect(read(receipt(head, foot)).shop, head);
+      }
+    });
+
+    test('may end with a point that ends no sentence', () {
+      for (final name in ['LE PAIN DORE S.A.R.L.', 'CAFE DES ARTS S.A.']) {
+        expect(
+          read(receipt('$name\n12 RUE DES ARTS\n34000 SETE', '')).shop,
+          name,
+        );
+      }
+    });
+
     test('may have an hour in its name', () {
       expect(read(receipt('EPICERIE 24H', '')).shop, 'EPICERIE 24H');
       for (final hours in ['Ouvert jusqu’à 22h', '9h30-20h', '9 h à 21 h']) {
@@ -314,6 +345,92 @@ CB 4.90
 
     test('keeps a town that is no other name', () {
       expect(read(receipt('BELLEVILLE', '')).shop, 'BELLEVILLE');
+    });
+  });
+
+  group('a discount that has a name', () {
+    /// What the only discount of [lines] is of.
+    String? of(List<String> lines, String total) {
+      final draft = read(
+        ['CHEZ LEA', ...lines, 'TOTAL $total', 'CB $total'].join('\n'),
+      );
+      final off = draft.items.singleWhere((one) => one.amount.isNegative);
+      return switch (off.discountOf) {
+        final at? => draft.items[at].label,
+        null => null,
+      };
+    }
+
+    test('is of no other when its article was not read, the first even', () {
+      expect(
+        of([
+          'BEURRE DOUX',
+          'PAIN 1,20',
+          'REMISE BEURRE -0,50',
+          'LAIT 0,95',
+        ], '4,15'),
+        isNull,
+      );
+      expect(
+        of([
+          'SIPHON LAVABO', 'H 3309039567600 11.9', //
+          'ROBINET MURAL', 'H 3369390044000 9.99', 'REMISE SIPHON -1.00',
+          'JOINT PLAT', 'H 3369390044001 2.00',
+        ], '22.89'),
+        isNull,
+      );
+    });
+
+    test('is of the size that it says', () {
+      const some = ['COCA 1L5 3,00', 'COCA 33CL 2,00'];
+      expect(
+        of([...some, 'REMISE COCA 1L5 -0,50', 'LAIT 1,00'], '5,50'),
+        some.first.substring(0, 8),
+      );
+      expect(
+        of([...some, 'REMISE COCA 33CL -0,50', 'LAIT 1,00'], '5,50'),
+        'COCA 33CL',
+      );
+      expect(
+        of([...some, 'REMISE COCA -0,50', 'LAIT 1,00'], '5,50'),
+        'COCA 33CL',
+      );
+      // A size that nobody has says nothing.
+      expect(
+        of([...some, 'REMISE COCA 2E -0,50', 'LAIT 1,00'], '5,50'),
+        'COCA 33CL',
+      );
+    });
+
+    test('is not of the one above when another is nearly called so', () {
+      for (final (article, discount) in [
+        ('YAOURT', 'YAOURTS'), ('YAOURT NAT 500G', 'YAOURT NATURE'), //
+      ]) {
+        expect(
+          of([
+            '$article 2,00',
+            'PAIN 1,00',
+            'REMISE $discount -0,50',
+            'LAIT 1,00',
+          ], '3,50'),
+          isNull,
+        );
+      }
+      // Words that are of no article.
+      expect(
+        of(['PAIN 1,00', 'REMISE CLIENT -0,50', 'LAIT 1,00'], '1,50'),
+        'PAIN',
+      );
+      // The one above is nearly called so.
+      expect(
+        of([
+          'PAIN 1,00',
+          'YAOURT 2,00',
+          'REMISE YAOURTS -0,50',
+          'LAIT 1,00',
+        ], '3,50'),
+        'YAOURT',
+      );
     });
   });
 

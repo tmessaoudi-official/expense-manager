@@ -130,6 +130,8 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
           onBegun: _begun.add,
           instead: {...widget.instead, ..._begun},
         );
+        if (_isClosed) return;
+        if (hand == null) return setState(() => _trouble = _Trouble.noPdf);
       } else {
         final images = ref.read(receiptImagesProvider);
         if (_opened == null) {

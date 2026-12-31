@@ -175,6 +175,29 @@ void main() {
     expect(await pdfs.text(file), ['PAIN 5,00']);
   });
 
+  test('the time it waits for its turn is not counted', () async {
+    // Each takes less than the time that is given, and all of them more.
+    final file = pdfOf([for (var at = 0; at < 40; at++) 'PAIN $at,00']);
+    final clock = Stopwatch()..start();
+    await pdfs.pictures(file);
+    final one = clock.elapsed;
+    final patient = PhonePdfs(patience: one * 4);
+    final all = await Future.wait([
+      for (var at = 0; at < 12; at++) patient.pictures(file),
+    ]);
+    expect(all, everyElement(isNotEmpty));
+  });
+
+  test('those that wait behind one that is given up are not opened', () async {
+    final file = pdfOf(const ['PAIN 5,00']);
+    final slow = const PhonePdfs(patience: Duration.zero).text(file);
+    final behind = [pdfs.text(file), pdfs.text(file)];
+    expect(await slow, isNull);
+    expect(await Future.wait(behind), [null, null]);
+    await Future<void>.delayed(const Duration(seconds: 1));
+    expect(await pdfs.text(file), ['PAIN 5,00']);
+  });
+
   test('two at the same time wait for each other', () async {
     final both = await Future.wait([
       pdfs.text(pdfOf(const ['PAIN 5,00'])),

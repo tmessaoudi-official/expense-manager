@@ -138,11 +138,16 @@ class _PdfScreen extends ConsumerWidget {
               builder: (context, seen) => Semantics(
                 image: true,
                 label: texts.receiptPdf,
-                child: _Pages(
-                  pictures,
-                  width: space.maxWidth,
-                  from: seen.point0.y - space.maxHeight,
-                  to: seen.point2.y + space.maxHeight,
+                // Never shorter than the page of the app: two fingers would
+                // make it larger until it is not, and never smaller again.
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: space.maxHeight),
+                  child: _Pages(
+                    pictures,
+                    width: space.maxWidth,
+                    from: seen.point0.y - space.maxHeight,
+                    to: seen.point2.y + space.maxHeight,
+                  ),
                 ),
               ),
             ),

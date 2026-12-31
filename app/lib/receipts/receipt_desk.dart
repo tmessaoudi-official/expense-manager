@@ -128,15 +128,19 @@ final class ReceiptDesk {
 
   /// Keeps a PDF as it is, then reads its [words], or its pages when they say
   /// no total: it may hold a picture only (`CAP-007` acceptance 12). As
-  /// [read] does.
-  Future<ReceiptAtHand> readPdf(
+  /// [read] does. Null, and nothing is kept, when it cannot be drawn.
+  Future<ReceiptAtHand?> readPdf(
     Uint8List file,
     List<String> words, {
     required void Function(String id) onBegun,
     Set<String> instead = const {},
   }) async {
     final photos = await _ref.read(receiptPhotosProvider.future);
-    // One that closes the app as it is drawn would do so at each opening.
+    // One that closes the app as it is drawn would do so at each opening: all
+    // that will be drawn of it is drawn once before.
+    if ((await _ref.read(receiptPdfsProvider).pictures(file)).isEmpty) {
+      return null;
+    }
     final pages = await _pagesOf(file, words);
     final id = await photos.begin(file);
     onBegun(id);

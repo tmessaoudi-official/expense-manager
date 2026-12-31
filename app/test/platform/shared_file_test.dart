@@ -190,7 +190,12 @@ void main() {
       expect(phone.read(photoLostProvider), PhotoLoss.shared);
       shared.come(const FileTooLarge());
       await pumpEventQueue();
+      // The first is told, then the other: neither takes its place.
+      expect(phone.read(photoLostProvider), PhotoLoss.shared);
+      phone.read(photoLostProvider.notifier).told();
       expect(phone.read(photoLostProvider), PhotoLoss.tooLarge);
+      phone.read(photoLostProvider.notifier).told();
+      expect(phone.read(photoLostProvider), isNull);
     });
   });
 }

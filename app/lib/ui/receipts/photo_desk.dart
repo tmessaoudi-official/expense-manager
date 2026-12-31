@@ -52,7 +52,7 @@ class _PhotoDeskState extends ConsumerState<PhotoDesk> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         final loss = mounted ? ref.read(_lostProvider) : null;
         if (loss == null) return;
-        ref.read(photoLostProvider.notifier).forget();
+        ref.read(photoLostProvider.notifier).told();
         final texts = context.texts;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
