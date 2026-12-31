@@ -2974,6 +2974,84 @@ abstract class AppLocalizations {
   /// **'Du {first} au {last}'**
   String budgetSpan(String first, String last);
 
+  /// A period that is not a month of the calendar, in the middle of a sentence.
+  ///
+  /// In fr, this message translates to:
+  /// **'du {first} au {last}'**
+  String budgetSpanInside(String first, String last);
+
+  /// Under the amount of an expense that is written. The category of a limit, such as "Restaurants", its period, such as "décembre 2026", and what the expense leaves of it.
+  ///
+  /// In fr, this message translates to:
+  /// **'{name}, {period} : il restera {amount}'**
+  String limitWillLeave(String name, String period, String amount);
+
+  /// In the place of limitWillLeave when the expense goes over the limit, and in the message after it is saved.
+  ///
+  /// In fr, this message translates to:
+  /// **'{name}, {period} : {amount} au-dessus de la limite'**
+  String limitWillExceed(String name, String period, String amount);
+
+  /// Under limitWillExceed, when the expense counts in several limits that are exceeded.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{Une autre limite est dépassée} other{{count} autres limites sont dépassées}}'**
+  String limitsOver(int count);
+
+  /// Title of a card of the first page: the limits that are exceeded, or that will be exhausted early.
+  ///
+  /// In fr, this message translates to:
+  /// **'Limites à surveiller'**
+  String get homeLimits;
+
+  /// Under the name of a category, on the card of the first page.
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} au-dessus de la limite'**
+  String limitIsOver(String amount);
+
+  /// Button of the message that says that a limit was crossed, and of the card of the first page.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir le budget'**
+  String get budgetSee;
+
+  /// Button of the card of the first page, when more than three limits are exceeded or will be.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{Voir une autre limite} other{Voir {count} autres limites}}'**
+  String budgetsOthers(int count);
+
+  /// Total of a period, in one currency.
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} au-dessus des limites'**
+  String budgetTotalOver(String amount);
+
+  /// Beside budgetTotalOver: what is left in the limits that are not exceeded. It is not taken off.
+  ///
+  /// In fr, this message translates to:
+  /// **'Reste {amount} dans les autres'**
+  String budgetTotalLeft(String amount);
+
+  /// In the place of the last six periods, when none had a limit but those of the year.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune limite de période sur les six dernières périodes.'**
+  String get budgetPastNone;
+
+  /// A past period in which nothing went over.
+  ///
+  /// In fr, this message translates to:
+  /// **'Toutes les limites tenues'**
+  String get budgetAllKept;
+
+  /// Line of the budget page, and title of the page it opens: the last six periods.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les périodes d’avant'**
+  String get budgetPast;
+
   /// Of a limit.
   ///
   /// In fr, this message translates to:

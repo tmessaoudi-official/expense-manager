@@ -730,6 +730,7 @@ later are at feature level: a title, a phase and a short description.
   4. Only an expense dated in a period that still runs, and not after today, says anything. One that is corrected is first
      taken out of what was spent, so nothing counts twice.
   5. An expense is always saved, whatever its limits say.
+  6. The fees of an expense are not spoken of: the line and the message are about the expense itself.
 - **Source:** DCN-033
 
 ### BUD-010 — What is over, now and in the periods before

@@ -19,6 +19,59 @@ extension BudgetWords on BuildContext {
           );
   }
 
+  /// The same in the middle of a sentence, and "2026" for a limit of the year.
+  String periodInside(Period period, LimitSpan span, {required Day today}) {
+    final month = Month.of(period.first);
+    return span == LimitSpan.year
+        ? '${period.first.year}'
+        : period == Period(month.first, month.last)
+        ? monthInside(month)
+        : texts.budgetSpanInside(
+            dayInside(period.first, today: today),
+            dayInside(period.last, today: today),
+          );
+  }
+
+  /// "Restaurants, décembre 2026 : il restera 24,00 €", or what is over.
+  String limitSaid(
+    SaidLimit said,
+    List<Category> categories, {
+    required Day today,
+  }) {
+    final (:key, :effect) = said;
+    final LineState(:period, :remaining) = effect.after;
+    final name =
+        categories
+            .where((category) => category.id == key.categoryId)
+            .firstOrNull
+            ?.nameIn(language) ??
+        '';
+    return (effect.isOver ? texts.limitWillExceed : texts.limitWillLeave)(
+      name,
+      periodInside(period, key.span, today: today),
+      money(remaining.abs()),
+    );
+  }
+
+  /// Where a limit is going. Null while it is too early to say.
+  String? paceOf(BudgetLine line, {required Day today}) {
+    final LineState(:period, :pace) = line.state;
+    final month = Month.of(period.first);
+    return switch (pace.state) {
+      null => null,
+      PaceState.over => texts.budgetOver,
+      PaceState.onTrack =>
+        period.last < today ? texts.budgetKept : texts.budgetOnTrack,
+      PaceState.runsOut => texts.budgetRunsOut(switch (line.key.span) {
+        LimitSpan.year => 'year', // not shown: a choice of the text
+        _ when period == Period(month.first, month.last) =>
+          'month', // not shown: a choice of the text
+        _ when period.days == 7 => 'week', // not shown: a choice of the text
+        _ => 'other', // not shown: a choice of the text
+      }, dayInside(pace.runsOutOn!, today: today)),
+    };
+  }
+
   String cycleName(BudgetCycle cycle) => cycle.isWeekly
       ? texts.budgetWeekly(weekday(cycle.startDay))
       : texts.budgetMonthly(cycle.startDay);

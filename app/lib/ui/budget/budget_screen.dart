@@ -8,6 +8,8 @@ import 'package:expense_manager/ui/budget/budget_words.dart';
 import 'package:expense_manager/ui/budget/cycle_form.dart';
 import 'package:expense_manager/ui/budget/limit_form.dart';
 import 'package:expense_manager/ui/budget/limit_view.dart';
+import 'package:expense_manager/ui/budget/past_screen.dart';
+import 'package:expense_manager/ui/budget/total_over.dart';
 import 'package:expense_manager/ui/entry/entry_list.dart';
 import 'package:expense_manager/ui/form.dart';
 import 'package:expense_manager/ui/formats.dart';
@@ -89,6 +91,13 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
                       isWithout: isWithout,
                     ),
                   const SizedBox(height: 16),
+                  if (budget.since case final since?
+                      when since < budget.cycle.holding(today).first)
+                    LedgerTile(
+                      leading: const Icon(Icons.history),
+                      title: texts.budgetPast,
+                      onTap: () => openPage(context, const PastBudgetsScreen()),
+                    ),
                   LedgerTile(
                     leading: const Icon(Icons.date_range),
                     title: texts.budgetPeriods,
@@ -182,6 +191,11 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
         Padding(
           padding: const EdgeInsets.all(16),
           child: Text(texts.budgetNone),
+        ),
+      if (!_isTogether || !canJoin)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: TotalOver(budget.over),
         ),
       if (lines.any((line) => line.state.hasOccasional))
         SwitchListTile(

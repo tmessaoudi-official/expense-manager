@@ -617,7 +617,7 @@ void main() {
   for (final isStuck in [false, true]) {
     testWidgets(
       isStuck
-          ? 'starting over that the phone refuses keeps what is said of a backup'
+          ? 'starting over that the phone refuses keeps what is said of it'
           : 'starting over ends what is said of a backup that came before',
       (tester) async {
         opening = _Opening(const StoreNeedsRecovery(RecoveryReason.doesNotOpen))

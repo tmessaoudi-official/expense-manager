@@ -2553,6 +2553,113 @@
       }
     }
   },
+  "budgetSpanInside": "du {first} au {last}",
+  "@budgetSpanInside": {
+    "description": "A period that is not a month of the calendar, in the middle of a sentence.",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "limitWillLeave": "{name}, {period} : il restera {amount}",
+  "@limitWillLeave": {
+    "description": "Under the amount of an expense that is written. The category of a limit, such as \"Restaurants\", its period, such as \"décembre 2026\", and what the expense leaves of it.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "period": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "limitWillExceed": "{name}, {period} : {amount} au-dessus de la limite",
+  "@limitWillExceed": {
+    "description": "In the place of limitWillLeave when the expense goes over the limit, and in the message after it is saved.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "period": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "limitsOver": "{count, plural, one{Une autre limite est dépassée} other{{count} autres limites sont dépassées}}",
+  "@limitsOver": {
+    "description": "Under limitWillExceed, when the expense counts in several limits that are exceeded.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeLimits": "Limites à surveiller",
+  "@homeLimits": {
+    "description": "Title of a card of the first page: the limits that are exceeded, or that will be exhausted early."
+  },
+  "limitIsOver": "{amount} au-dessus de la limite",
+  "@limitIsOver": {
+    "description": "Under the name of a category, on the card of the first page.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetSee": "Voir le budget",
+  "@budgetSee": {
+    "description": "Button of the message that says that a limit was crossed, and of the card of the first page."
+  },
+  "budgetsOthers": "{count, plural, one{Voir une autre limite} other{Voir {count} autres limites}}",
+  "@budgetsOthers": {
+    "description": "Button of the card of the first page, when more than three limits are exceeded or will be.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "budgetTotalOver": "{amount} au-dessus des limites",
+  "@budgetTotalOver": {
+    "description": "Total of a period, in one currency.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetTotalLeft": "Reste {amount} dans les autres",
+  "@budgetTotalLeft": {
+    "description": "Beside budgetTotalOver: what is left in the limits that are not exceeded. It is not taken off.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetPastNone": "Aucune limite de période sur les six dernières périodes.",
+  "@budgetPastNone": {
+    "description": "In the place of the last six periods, when none had a limit but those of the year."
+  },
+  "budgetAllKept": "Toutes les limites tenues",
+  "@budgetAllKept": {
+    "description": "A past period in which nothing went over."
+  },
+  "budgetPast": "Les périodes d’avant",
+  "@budgetPast": {
+    "description": "Line of the budget page, and title of the page it opens: the last six periods."
+  },
   "budgetLeft": "Reste {amount}",
   "@budgetLeft": {
     "description": "Of a limit.",

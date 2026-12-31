@@ -6,6 +6,7 @@ import 'package:expense_manager/ledger/months.dart';
 import 'package:expense_manager/ui/accounts/account_form.dart';
 import 'package:expense_manager/ui/accounts/accounts_screen.dart';
 import 'package:expense_manager/ui/backup/restore_screen.dart';
+import 'package:expense_manager/ui/budget/limits_card.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/message.dart';
@@ -48,6 +49,7 @@ class HomeView extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [
+        const LimitsCard(),
         for (final pocket in pockets)
           Card.filled(
             margin: const EdgeInsets.only(bottom: 16),

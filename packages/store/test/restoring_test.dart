@@ -251,6 +251,72 @@ void main() {
     expect(await second.backup.hasSomething(), isTrue);
   });
 
+  test('every limit comes back, those of the periods before too', () async {
+    final db = StoreDatabase(memory());
+    final from = Store(db);
+    await fill(from, 'Nouveau', count: 0);
+    final account = (await from.accounts.watch().first).single.id!;
+    final category =
+        await (db.select(db.categoryTable)
+              ..where((row) => row.kind.equalsValue(CategoryKind.expense))
+              ..limit(1))
+            .getSingle();
+    final key = (
+      categoryId: category.id,
+      currency: eur,
+      span: LimitSpan.period,
+    );
+    for (final (month, minor) in [(10, 2000), (11, 1000), (12, 3000)]) {
+      final first = Day(2026, month, 1);
+      await from.budgets.save(
+        key,
+        amount: Money(minor, eur),
+        from: first,
+        change: Change(
+          at: changeAt(month).at,
+          today: first,
+          newId: changeAt(month).newId,
+        ),
+      );
+      await from.entries.save([
+        Payment(
+          accountId: account,
+          day: Day(2026, month, 5),
+          amount: Money(-1500, eur),
+          splits: [Split(amount: Money(-1500, eur), categoryId: category.id)],
+        ),
+      ], changeAt(20 + month));
+    }
+    final rows = (await from.backup.read(changeAt(40))).rows!;
+    await db.close();
+
+    final store = await opened();
+    await restore(store, rows);
+    final past = await store.budgets.watchPast(today: day).first;
+    expect(
+      [
+        for (final budget in past)
+          (
+            budget.period.first.month,
+            budget.lines.single.state.limit.minor,
+            budget.over.single.over.minor,
+          ),
+      ],
+      [(11, 1000, 500), (10, 2000, 0)],
+    );
+    final running = await store.budgets.watchRunning(today: day).first;
+    final said = running.after(
+      Payment(
+        accountId: account,
+        day: day,
+        amount: Money(-1600, eur),
+        splits: [Split(amount: Money(-1600, eur), categoryId: category.id)],
+      ),
+    );
+    expect(said.single.key, key);
+    expect(said.single.effect.after.remaining, Money(-100, eur));
+  });
+
   test('so is a rate that was typed, alone', () async {
     final store = await opened();
     await store.identity.createOwner(owner, changeAt(0));

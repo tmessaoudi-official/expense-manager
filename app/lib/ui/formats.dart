@@ -206,16 +206,20 @@ Future<bool> tryToSave(
 /// then finding it, takes longer.
 ///
 /// [entryId] is the entry it would change: see [withdrawUndo].
+///
+/// With [onSeeBudget] a limit was crossed: the message is a warning, and has a
+/// second button. [onUndo] is null when there is nothing to take back.
 void offerUndo(
   ScaffoldMessengerState messenger,
   AppLocalizations texts, {
   required String done,
-  required Future<void> Function() onUndo,
+  required Future<void> Function()? onUndo,
   String? entryId,
+  VoidCallback? onSeeBudget,
 }) {
   Future<void> undo() async {
     try {
-      await onUndo();
+      await onUndo!();
       // Every failure of the storage ends the same way for the user.
       // ignore: avoid_catches_without_on_clauses
     } catch (_) {
@@ -224,12 +228,25 @@ void offerUndo(
   }
 
   messenger.clearSnackBars();
+  final colors = Theme.of(messenger.context).colorScheme;
   final shown = messenger.showSnackBar(
     SnackBar(
-      content: Text(done),
+      content: onSeeBudget == null
+          ? Text(done)
+          : _Warning(
+              done,
+              actions: [
+                if (onUndo != null) (texts.undo, undo),
+                (texts.budgetSee, onSeeBudget),
+              ],
+              onAction: messenger.hideCurrentSnackBar,
+            ),
+      backgroundColor: onSeeBudget == null ? null : colors.errorContainer,
       duration: const Duration(seconds: 10),
       persist: MediaQuery.accessibleNavigationOf(messenger.context),
-      action: SnackBarAction(label: texts.undo, onPressed: undo),
+      action: onUndo == null || onSeeBudget != null
+          ? null
+          : SnackBarAction(label: texts.undo, onPressed: undo),
     ),
   );
   if (entryId == null) return;
@@ -239,6 +256,51 @@ void offerUndo(
       if (_offers[messenger] == offer) _offers[messenger] = null;
     }),
   );
+}
+
+/// A message bar has room for one button only: this one brings its own.
+class _Warning extends StatelessWidget {
+  const new(this.words, {required this.actions, required this.onAction});
+
+  final String words;
+  final List<(String, VoidCallback)> actions;
+  final VoidCallback onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final colour = Theme.of(context).colorScheme.onErrorContainer;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.error_outline, color: colour),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(words, style: TextStyle(color: colour)),
+            ),
+          ],
+        ),
+        Wrap(
+          alignment: WrapAlignment.end,
+          spacing: 8,
+          children: [
+            for (final (label, onPressed) in actions)
+              TextButton(
+                style: TextButton.styleFrom(foregroundColor: colour),
+                onPressed: () {
+                  onAction();
+                  onPressed();
+                },
+                child: Text(label),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
 }
 
 final _offers = Expando<({String entryId, VoidCallback close})>();

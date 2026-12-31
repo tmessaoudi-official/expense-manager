@@ -1802,6 +1802,74 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String budgetSpanInside(String first, String last) {
+    return 'from $first to $last';
+  }
+
+  @override
+  String limitWillLeave(String name, String period, String amount) {
+    return '$name, $period: $amount will be left';
+  }
+
+  @override
+  String limitWillExceed(String name, String period, String amount) {
+    return '$name, $period: $amount over the limit';
+  }
+
+  @override
+  String limitsOver(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count other limits are exceeded',
+      one: 'Another limit is exceeded',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get homeLimits => 'Limits to watch';
+
+  @override
+  String limitIsOver(String amount) {
+    return '$amount over the limit';
+  }
+
+  @override
+  String get budgetSee => 'See the budget';
+
+  @override
+  String budgetsOthers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'See $count other limits',
+      one: 'See another limit',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String budgetTotalOver(String amount) {
+    return '$amount over the limits';
+  }
+
+  @override
+  String budgetTotalLeft(String amount) {
+    return '$amount left in the others';
+  }
+
+  @override
+  String get budgetPastNone =>
+      'The last six periods had no limit of their own.';
+
+  @override
+  String get budgetAllKept => 'Every limit was kept';
+
+  @override
+  String get budgetPast => 'The periods before';
+
+  @override
   String budgetLeft(String amount) {
     return '$amount left';
   }

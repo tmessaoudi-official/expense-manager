@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:engines/engines.dart';
+import 'package:expense_manager/ledger/budgets.dart';
 import 'package:expense_manager/ledger/entry_form.dart';
 import 'package:expense_manager/ledger/entry_memory.dart';
 import 'package:expense_manager/ledger/ledger.dart';
@@ -8,6 +9,8 @@ import 'package:expense_manager/ledger/places.dart';
 import 'package:expense_manager/rates/rates.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/accounts/account_form.dart';
+import 'package:expense_manager/ui/budget/budget_words.dart';
+import 'package:expense_manager/ui/budget/limit_said.dart';
 import 'package:expense_manager/ui/entry/always.dart';
 import 'package:expense_manager/ui/entry/counted.dart';
 import 'package:expense_manager/ui/entry/keypad.dart';
@@ -399,6 +402,19 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
       today: today,
       rates: rates,
     );
+    // Before the save: after it, the limits hold the entry already.
+    final said = _saidOf(
+      ref.read(runningLimitsProvider).value,
+      entry,
+      repayment,
+    ).firstOrNull;
+    final over = said != null && said.effect.isOver
+        ? context.limitSaid(
+            said,
+            ref.read(categoriesProvider).value ?? const [],
+            today: today,
+          )
+        : null;
     late final String id;
     final (isNew, hasDraft) = (_isNew, _hasDraft);
     var evenReconciled = false;
@@ -455,7 +471,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     await asker.after(
       isNew
           ? (
-              done: texts.entrySaved,
+              done: [texts.entrySaved, ?over].join(' · '),
               undo: () => store.together(() async {
                 await store.entries.delete(id, change());
                 for (final count in explained) {
@@ -464,11 +480,24 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
               }),
             )
           : (done: null, undo: null),
+      crossed: said != null && said.effect.crosses ? over : null,
       payeeId: picked == null ? null : await _payeeNamed(store, form.payee),
       categoryId: picked ?? '',
       entryId: id,
     );
   }
+
+  /// What [entry] does to the limits that run (`BUD-009`).
+  static List<SaidLimit> _saidOf(
+    RunningLimits? limits,
+    Entry entry,
+    Repayment? repayment,
+  ) => limits == null || entry is! Payment
+      ? const []
+      : limits.after(
+          entry,
+          repaid: repayment is RepaidBy ? repayment.sum : null,
+        );
 
   static Future<String?> _payeeNamed(Store store, String name) async {
     try {
@@ -586,6 +615,18 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
       // A tick changes nothing of what is in view.
       isOffering: repayment is Repays && !repayment.isEmpty,
     );
+    final said = gap == null && rates != null
+        ? _saidOf(
+            ref.watch(runningLimitsProvider).value,
+            current.toEntry(
+              accounts,
+              now: ref.read(clockProvider)(),
+              today: today,
+              rates: rates,
+            ),
+            repayment,
+          )
+        : const <SaidLimit>[];
     final fields = ListView(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       children: [
@@ -620,6 +661,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
           _charged(context, current, account, rates, day),
         if (isExchange)
           _arrived(context, current, account, to, rates ?? const [], day),
+        LimitSaidView(said),
         if (repayment case final Repays repays)
           RepaysTile(
             key: _offerKey,

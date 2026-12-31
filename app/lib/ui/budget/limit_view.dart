@@ -13,6 +13,25 @@ import 'package:store/store.dart';
 const _shortLight = Color(0xFFA84C06);
 const _shortDark = Color(0xFFE0A458);
 
+/// The picture and the colour of where a limit is going.
+({IconData icon, Color colour}) paceLook(
+  BuildContext context,
+  PaceState? state,
+) {
+  final theme = Theme.of(context);
+  return switch (state) {
+    PaceState.over => (
+      icon: Icons.error_outline,
+      colour: theme.colorScheme.error,
+    ),
+    PaceState.runsOut => (
+      icon: Icons.hourglass_bottom,
+      colour: theme.brightness == Brightness.light ? _shortLight : _shortDark,
+    ),
+    _ => (icon: Icons.check_circle_outline, colour: theme.colorScheme.primary),
+  };
+}
+
 /// One limit: what is left of it, its bar, and where it is going in words
 /// (`BUD-003`).
 class LimitView extends ConsumerWidget {
@@ -26,48 +45,18 @@ class LimitView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final today = ref.watch(todayProvider);
-    final theme = Theme.of(context);
-    final state = line.state.pace.state;
+    final look = paceLook(context, line.state.pace.state);
     return _Figures(
       category: onTap == null ? null : categoryOf(ref, line.key.categoryId),
       limit: line.state.limit,
       spent: line.state.spent,
       available: line.state.available,
-      colour: switch (state) {
-        PaceState.over => theme.colorScheme.error,
-        PaceState.runsOut =>
-          theme.brightness == Brightness.light ? _shortLight : _shortDark,
-        _ => theme.colorScheme.primary,
-      },
-      icon: switch (state) {
-        PaceState.over => Icons.error_outline,
-        PaceState.runsOut => Icons.hourglass_bottom,
-        _ => Icons.check_circle_outline,
-      },
-      pace: _paceIn(context, today),
+      colour: look.colour,
+      icon: look.icon,
+      pace: context.paceOf(line, today: today),
       notes: _notesIn(context, today),
       onTap: onTap,
     );
-  }
-
-  /// Null while it is too early to say.
-  String? _paceIn(BuildContext context, Day today) {
-    final texts = context.texts;
-    final LineState(:period, :pace) = line.state;
-    final month = Month.of(period.first);
-    return switch (pace.state) {
-      null => null,
-      PaceState.over => texts.budgetOver,
-      PaceState.onTrack =>
-        period.last < today ? texts.budgetKept : texts.budgetOnTrack,
-      PaceState.runsOut => texts.budgetRunsOut(switch (line.key.span) {
-        LimitSpan.year => 'year', // not shown: a choice of the text
-        _ when period == Period(month.first, month.last) =>
-          'month', // not shown: a choice of the text
-        _ when period.days == 7 => 'week', // not shown: a choice of the text
-        _ => 'other', // not shown: a choice of the text
-      }, context.dayInside(pace.runsOutOn!, today: today)),
-    };
   }
 
   List<String> _notesIn(BuildContext context, Day today) {
