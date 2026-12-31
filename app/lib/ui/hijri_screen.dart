@@ -34,12 +34,12 @@ class _HijriScreenState extends ConsumerState<HijriScreen> {
     final isOn = ref.watch(showsHijriProvider);
     final calendar = ref.watch(hijriCalendarProvider);
     final now = calendar.dateOf(ref.watch(todayProvider))!.month;
-    var first = now;
-    for (var i = 0; i < _before; i++) {
-      first = first.before;
+    const oldest = HijriMonth(1, 1);
+    final months = [now];
+    while (months.length <= _before && months.first > oldest) {
+      months.insert(0, months.first.before);
     }
-    final months = [first];
-    while (months.length <= _before + _after) {
+    for (var i = 0; i < _after; i++) {
       months.add(months.last.after);
     }
     Widget padded(Widget child) => Padding(
@@ -67,7 +67,11 @@ class _HijriScreenState extends ConsumerState<HijriScreen> {
             padded(Text(texts.hijriNote)),
             if (isOn) ...[
               padded(FormTitle(texts.hijriMonths)),
-              more(texts.hijriEarlier, () => setState(() => _before += _step)),
+              if (months.first > oldest)
+                more(
+                  texts.hijriEarlier,
+                  () => setState(() => _before += _step),
+                ),
               for (final month in months)
                 LedgerTile(
                   key: ValueKey(month),
