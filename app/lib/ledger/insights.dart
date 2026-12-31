@@ -9,7 +9,8 @@ import 'package:expense_manager/start/start.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:store/store.dart';
 
-/// What the app can point out. Each kind has its switch (`GRD-010`).
+/// What the app can point out, or propose. Each kind has its switch
+/// (`GRD-010`).
 enum InsightKind {
   limits('limits'),
   unusual('unusual'),
@@ -18,7 +19,17 @@ enum InsightKind {
   subscriptions('subscriptions'),
 
   /// Told on the first page, beside the pocket it is about.
-  week('week');
+  week('week'),
+
+  /// What was ended, and is charged again.
+  back('back'),
+
+  // What is only ever proposed.
+  trials('trials'),
+  cancelBy('cancelBy'),
+  putOff('putOff'),
+  awaited('awaited'),
+  yearly('yearly');
 
   new(this.key);
 
@@ -131,11 +142,37 @@ final class SubscriptionsInsight extends Insight {
   ].join('|');
 }
 
+/// Something the user ended is charged again (`ENG-019` rule 3).
+final class BackInsight extends Insight {
+  const new(this.of, this.endedOn);
+
+  final Followed of;
+  final Day endedOn;
+
+  @override
+  InsightKind get kind => .back;
+
+  /// Said once: another charge says nothing more.
+  @override
+  String get key => [kind.name, of.id, endedOn].join('|');
+}
+
 /// What is odd among the last payments, whatever the user said of it.
 // The type of a provider is not exported.
 // ignore: specify_nonobvious_property_types
 final oddProvider = StreamProvider.autoDispose<List<OddCharge>>(
   (ref) => ref.watch(storeProvider).insights.watchOdd(ref.watch(todayProvider)),
+  retry: (_, _) => null,
+);
+
+/// What the user did to pay less, and what came of it (`COA-003`).
+// The type of a provider is not exported.
+// ignore: specify_nonobvious_property_types
+final savingsProvider = StreamProvider.autoDispose<List<Saving>>(
+  (ref) => ref
+      .watch(storeProvider)
+      .suggestions
+      .watchSavings(ref.watch(todayProvider)),
   retry: (_, _) => null,
 );
 
@@ -189,12 +226,14 @@ final Provider<AsyncValue<List<Insight>>> everyInsightProvider =
       );
       final odd = ref.watch(oddProvider);
       final series = ref.watch(seriesProvider);
-      for (final part in [settings, budget, odd, series]) {
+      final savings = ref.watch(savingsProvider);
+      for (final part in [settings, budget, odd, series, savings]) {
         if (part.hasError) return AsyncError(part.error!, part.stackTrace!);
       }
       if (!settings.hasValue ||
           !budget.hasValue ||
           !odd.hasValue ||
+          !savings.hasValue ||
           !series.hasValue) {
         return const AsyncLoading();
       }
@@ -203,10 +242,18 @@ final Provider<AsyncValue<List<Insight>>> everyInsightProvider =
         for (final insight in [
           for (final line in shortOf(budget.requireValue)) LimitInsight(line),
           for (final of in series.requireValue)
-            // What was written down long after is no news (`GRD-016`).
-            if (of.newPrice case final price? when !price.on.paidBy!.isHistory)
+            // What was written down long after is no news (`GRD-016`). A bill
+            // that went up is proposed with something to do.
+            if (of.newPrice case final price?
+                when !price.on.paidBy!.isHistory &&
+                    !(of.isContract && price.now > price.before))
               PriceInsight(of, price),
-          for (final one in odd.requireValue) OddInsight(one),
+          for (final one in odd.requireValue)
+            if (one is! SameAgain) OddInsight(one),
+          for (final Saving(:kind, :of, :proof) in savings.requireValue)
+            if (kind == .ended &&
+                (proof.state == .notConfirmed || proof.state == .reversed))
+              BackInsight(of!, proof.startedOn),
           if (subscriptions.length >= SubscriptionsInsight.fewest)
             SubscriptionsInsight(costOf(subscriptions)),
         ])

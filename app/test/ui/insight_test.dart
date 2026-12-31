@@ -13,7 +13,6 @@ import 'package:expense_manager/ui/insights/insight_open.dart';
 import 'package:expense_manager/ui/insights/insights_card.dart';
 import 'package:expense_manager/ui/insights/usual_said.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
-import 'package:expense_manager/ui/series/series_screen.dart';
 import 'package:expense_manager/ui/series/upcoming_view.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Split;
@@ -100,11 +99,11 @@ void main() {
         '2 paiements de 24,500 TND entre le 16 déc. et le 18 déc. : l’un',
       ),
     );
-    // The limits first, then the payments, the newest first.
+    // What can be done first, then the limits, then the payments.
     double top(String name) => tester.getTopLeft(find.text(name).first).dy;
-    expect(top('Réparations'), lessThan(top(_parking)));
-    expect(top(_parking), lessThan(top(_market)));
-    expect(top(_market), lessThan(top(_cakes)));
+    expect(top(_parking), lessThan(top(_cakes)));
+    expect(top(_cakes), lessThan(top('Réparations')));
+    expect(top('Réparations'), lessThan(top(_market)));
   });
 
   testWidgets('an empty ledger is told that it learns', (tester) async {
@@ -148,7 +147,15 @@ void main() {
     expect(says('contre environ 29,98'), findsOneWidget);
     expect(find.byType(EntryTile), findsNWidgets(7));
     await tapAndSettle(tester, find.byType(BackButton));
-    await tapAndSettle(tester, inCard(_parking, 'Voir les paiements'));
+    await tapAndSettle(
+      tester,
+      find.descendant(
+        of: card(_parking),
+        matching: find.byTooltip('Autres choix'),
+      ),
+    );
+    await tapAndSettle(tester, find.textContaining('Pourquoi cette'));
+    await tapAndSettle(tester, find.text('Voir les paiements').last);
     await letLedgerWork(tester);
     await tester.pumpAndSettle();
     expect(find.byType(EntryTile), findsNWidgets(2));
@@ -197,23 +204,21 @@ void main() {
 
   testWidgets('what was put away comes back, all at once', (tester) async {
     await open(tester);
-    for (final name in [_market, _parking]) {
-      await tapAndSettle(tester, inCard(name, 'C’est normal'));
-      await letLedgerWork(tester);
-      await tester.pumpAndSettle();
-    }
+    await tapAndSettle(tester, inCard(_market, 'C’est normal'));
+    await letLedgerWork(tester);
+    await tester.pumpAndSettle();
     await tapAndSettle(tester, inCard('Réparations', 'Masquer'));
     await letLedgerWork(tester);
     await tester.pumpAndSettle();
     await findAndTap(tester, find.text('Ce qui est signalé'));
-    expect(says('3 conseils sont masqués'), findsOneWidget);
+    expect(says('2 conseils sont masqués'), findsOneWidget);
     await tapAndSettle(tester, find.text('Les signaler de nouveau'));
     await letLedgerWork(tester);
     await tester.pumpAndSettle();
     expect(says('masqués'), findsNothing);
     await tapAndSettle(tester, find.byType(BackButton));
     expect(find.text(_market), findsOneWidget);
-    expect(find.text(_parking), findsOneWidget);
+    expect(card('Réparations'), findsOneWidget);
   });
 
   testWidgets('only what would come back is counted', (tester) async {
@@ -327,17 +332,16 @@ void main() {
           'Sur un an, 24,00 € de plus.',
         ),
       );
-      await tapInCard(tester, 'Ciné+', 'Voir les dates');
-      expect(find.byType(SeriesScreen), findsOneWidget);
-      await tapAndSettle(tester, find.byType(BackButton));
       await tapInCard(tester, 'Ciné+', 'Garder ce prix');
+      await letLedgerWork(tester);
+      await tester.pumpAndSettle();
       expect(find.text('Ciné+'), findsNothing);
       // What it costs is the new price.
       expect(said(tester, 'Abonnements'), contains('20,98 € par mois'));
       await tapAndSettle(tester, find.text('Annuler'));
+      await letLedgerWork(tester);
+      await tester.pumpAndSettle();
       expect(find.text('Ciné+'), findsOneWidget);
-      await tapInCard(tester, 'Ciné+', 'Masquer');
-      expect(find.text('Ciné+'), findsNothing);
     });
 
     testWidgets('a price that was old when it was written down is no news', (
@@ -540,7 +544,7 @@ void main() {
     );
     expect(
       [for (final tile in tester.widgetList<LedgerTile>(odd)) tile.title],
-      [_parking, 'Kiosque', _market],
+      [_parking, _cakes, 'Kiosque'],
     );
   });
 
@@ -601,13 +605,13 @@ void main() {
     );
     expect(
       [for (final tile in tester.widgetList<LedgerTile>(odd)) tile.title],
-      [_parking, _market, _cakes],
+      [_parking, _cakes, _market],
       reason: 'the limits have their own card',
     );
     await findAndTap(tester, find.text('Voir les conseils'));
     expect(inCard(_market, 'C’est normal'), findsOneWidget);
     await tapAndSettle(tester, find.byIcon(Icons.home_outlined));
-    await findAndTap(tester, odd.first);
+    await findAndTap(tester, odd.last);
     expect(find.byType(InsightEntriesScreen), findsOneWidget);
   });
 

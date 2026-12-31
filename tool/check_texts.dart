@@ -54,10 +54,22 @@ bool _isExempt(String line) => switch (line.indexOf(exemption)) {
   final at => !line.substring(0, at).contains(RegExp('[\'"]')),
 };
 
-/// What an insight says is a fact, never a judgement or an advice, and each of
+/// In French a line never begins with one of these: the space before it holds
+/// it to its word.
+final _loose = RegExp(' [:;?!%€»]|« ');
+
+/// The French texts of [arb] where a line can break before a colon.
+List<String> checkSpaces(String path, String arb) => [
+  for (final MapEntry(:key, :value)
+      in (jsonDecode(arb) as Map<String, dynamic>).entries)
+    if (!key.startsWith('@') && _loose.hasMatch('$value'))
+      '$path: "$key" has a space that breaks. Write \\u00a0',
+];
+
+/// What an insight or a suggestion says is a fact, never a judgement or an advice, and each of
 /// its figures comes from the ledger (`GRD-001`, `GRD-004`, `GRD-012`,
 /// `GRD-013`).
-final _saidByInsights = RegExp('^insight[A-Z]');
+final _saidByInsights = RegExp('^(?:insight|suggest)[A-Z]');
 final _figure = RegExp(r'\d');
 final _filled = RegExp(r'\{[a-zA-Z]+\}');
 final _unwanted = RegExp(
@@ -192,7 +204,11 @@ void main(List<String> arguments) {
   }
   for (final file in Directory(translations).listSync().whereType<File>()) {
     if (!file.path.endsWith('.arb')) continue;
-    problems.addAll(checkInsights(file.path, file.readAsStringSync()));
+    final arb = file.readAsStringSync();
+    problems.addAll(checkInsights(file.path, arb));
+    if (file.path.endsWith('_fr.arb')) {
+      problems.addAll(checkSpaces(file.path, arb));
+    }
   }
   problems.forEach(stderr.writeln);
   stdout.writeln(

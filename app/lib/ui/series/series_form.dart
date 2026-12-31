@@ -44,13 +44,31 @@ Future<void> openSeriesForm(
   isForm: true,
 );
 
-/// A purchase that was only tried, and that is planned (`ASK-001`).
-typedef Tried = ({
-  TypedAmount amount,
-  Currency currency,
-  Day day,
-  String accountId,
-});
+/// What a new one begins with. A purchase that was only tried, and that is
+/// planned, is paid once (`ASK-001`).
+final class Tried {
+  const new({
+    required this.amount,
+    required this.currency,
+    required this.day,
+    required this.accountId,
+    this.schedule = .once,
+    this.toAccountId,
+    this.name,
+    this.until,
+  });
+
+  final TypedAmount amount;
+  final Currency currency;
+  final Day day;
+  final String accountId;
+  final Schedule schedule;
+  final String? toAccountId;
+  final String? name;
+
+  /// Its last day, for what is set aside until something is due.
+  final Day? until;
+}
 
 class SeriesForm extends ConsumerStatefulWidget {
   const new({
@@ -78,7 +96,7 @@ class SeriesForm extends ConsumerStatefulWidget {
   /// What a new one is taken for, until the user says otherwise.
   final SeriesKind kind;
 
-  /// What a new one begins with: it is paid once.
+  /// What a new one begins with.
   final Tried? tried;
 
   /// Told once it is saved and closed, before anything else is asked.
@@ -139,13 +157,15 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
     _payeeFocus.addListener(() => setState(() {}));
     if (widget.of case final of?) _startOf(of, _was!);
     if (widget.from case final entry?) _startFrom(entry);
-    if (widget.tried
-        case (:final amount, :final currency, :final day, :final accountId)?) {
-      _amount = amount;
-      _currency = currency;
-      _first = day;
-      _accountId = accountId;
-      _schedule = .once;
+    if (widget.tried case final tried?) {
+      _amount = tried.amount;
+      _currency = tried.currency;
+      _first = tried.day;
+      _accountId = tried.accountId;
+      _toAccountId = tried.toAccountId;
+      _schedule = tried.schedule;
+      _name.text = tried.name ?? '';
+      _showsMore = tried.name != null;
     }
   }
 
@@ -214,6 +234,10 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
   bool get _isTransfer => _kind == SeriesKind.transfer;
   bool get _isIncome => _kind == SeriesKind.income;
   bool get _isContract => !_isTransfer && !_isIncome;
+
+  /// The last day of a new one that sets money aside.
+  Day? get _until =>
+      _isTransfer && _schedule != .once ? widget.tried?.until : null;
 
   /// Whether it can be charged in a currency that is not the one shown.
   bool _asksCharge(Currency currency) {
@@ -321,6 +345,7 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
     final onSaved = widget.onSaved;
     final undos = <SeriesUndo>[];
     final keepsOpen = _keepsOpen ?? _keepsByItself(agreed);
+    final until = _until;
     final (navigator, container) = (
       Navigator.of(context),
       ProviderScope.containerOf(context, listen: false),
@@ -329,13 +354,16 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
       () => store.together(() async {
         undos.clear();
         if (of == null) {
-          final (id: _, :undo) = await store.series.create(
+          final (:id, :undo) = await store.series.create(
             facts,
             agreed,
             change(),
             paidBy: paidBy,
           );
           undos.add(undo);
+          if (until != null) {
+            undos.add(await store.series.end(id, until, change()));
+          }
           return;
         }
         if (resumes) undos.add(await store.series.end(of.id, null, change()));
@@ -583,6 +611,10 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
                   }),
                 ),
               if (agreed != null) Text(context.scheduleName(agreed.recurrence)),
+              if (_until case final until?) ...[
+                const SizedBox(height: 8),
+                Text(texts.seriesAsideUntil(said(until.addDays(1)))),
+              ],
               if (_beginsPeriods(today)) ...[
                 const SizedBox(height: 8),
                 Text(

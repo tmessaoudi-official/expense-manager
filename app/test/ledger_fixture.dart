@@ -1156,3 +1156,208 @@ Future<void> fillShort(Store store) async {
     );
   }
 }
+
+/// Adds what comes back to a ledger.
+Future<String> comesBack(
+  Store store, {
+  required String accountId,
+  required Money price,
+  required Day first,
+  SeriesKind kind = SeriesKind.subscription,
+  String? payee,
+  Recurrence? recurrence,
+  String? toAccountId,
+  int? noticeDays,
+  Day? plannedEndOn,
+  Trial? trial,
+}) async => (await store.series.create(
+  (
+    kind: kind,
+    name: null,
+    categoryId: null,
+    isAutopay: true,
+    noticeDays: noticeDays,
+    commitmentEndsOn: null,
+    plannedEndOn: plannedEndOn,
+    isReminderOn: false,
+    leadDays: 3,
+    isCountedOn: true,
+  ),
+  (
+    first: first,
+    recurrence: recurrence ?? Monthly(day: first.day),
+    price: price,
+    accountId: accountId,
+    toAccountId: toAccountId,
+    payee: payee ?? (toAccountId == null ? 'Club' : null),
+    isAmountVariable: false,
+    isChargeUnknown: false,
+    trial: trial,
+  ),
+  testChange(),
+)).id;
+
+/// Weeks that are known, too little money in January, and one of each thing
+/// that can be proposed: a trial that ends, a subscription to leave, savings to
+/// put off, a price that rose, a payment made twice, and a purchase that nobody
+/// paid back. The insurance of the year is left for later: a week has room for
+/// three.
+Future<void> fillSuggestions(Store store) async {
+  await fillAhead(store, bank: 100000);
+  final eur = Currency.of('EUR');
+  final current = (await store.accounts.watch().first).single.id!;
+  final savings = await store.accounts.save(
+    Account(
+      name: 'Livret',
+      type: AccountType.savings,
+      country: 'FR',
+      opening: Money(50000, eur),
+      isOnBudget: false,
+      openingDay: Day(2026, 10, 19),
+    ),
+    testChange(),
+  );
+  await comesBack(
+    store,
+    accountId: current,
+    payee: 'Dessins en ligne',
+    price: Money(999, eur),
+    first: Day(2026, 11, 25),
+    trial: (endsOn: Day(2026, 12, 24), price: Money(0, eur)),
+  );
+  await comesBack(
+    store,
+    accountId: current,
+    payee: 'Salle Vauban',
+    price: Money(2990, eur),
+    first: Day(2027, 1, 7),
+    noticeDays: 10,
+    plannedEndOn: Day(2026, 12, 28),
+  );
+  await comesBack(
+    store,
+    accountId: current,
+    toAccountId: savings,
+    kind: SeriesKind.transfer,
+    price: Money(15000, eur),
+    first: Day(2026, 12, 27),
+  );
+  await store.entries.save([
+    for (final (day, payee, minor) in [
+      (Day(2026, 11, 10), 'Ciné+', 1599),
+      (Day(2026, 12, 10), 'Ciné+', 1799),
+      (Day(2026, 12, 21), 'Parking Gambetta', 1200),
+      (Day(2026, 12, 21), 'Parking Gambetta', 1200),
+    ])
+      Payment(
+        accountId: current,
+        day: day,
+        amount: Money(-minor, eur),
+        splits: [Split(amount: Money(-minor, eur))],
+        payee: payee,
+      ),
+  ], testChange());
+  // Written down that day: what is entered long after is no news.
+  await store.entries.save([
+    Payment(
+      accountId: current,
+      day: Day(2026, 11, 12),
+      amount: Money(-8400, eur),
+      splits: [Split(amount: Money(-8400, eur))],
+      payee: 'Billets du concert',
+      isExpectedBack: true,
+    ),
+  ], testChange(on: Day(2026, 11, 12)));
+  await comesBack(
+    store,
+    accountId: current,
+    payee: 'Ciné+',
+    price: Money(1599, eur),
+    first: Day(2026, 11, 10),
+  );
+}
+
+/// The same weeks, with enough money, savings, and an insurance that is paid
+/// once a year.
+Future<void> fillYearly(Store store) async {
+  await fillAhead(store);
+  final eur = Currency.of('EUR');
+  final current = (await store.accounts.watch().first).single.id!;
+  await store.accounts.save(
+    Account(
+      name: 'Livret',
+      type: AccountType.savings,
+      country: 'FR',
+      opening: Money(50000, eur),
+      isOnBudget: false,
+      openingDay: Day(2026, 10, 19),
+    ),
+    testChange(),
+  );
+  await comesBack(
+    store,
+    accountId: current,
+    payee: 'Assurance auto',
+    kind: SeriesKind.bill,
+    price: Money(48000, eur),
+    first: Day(2027, 4, 15),
+    recurrence: const Yearly(month: 4, day: 15),
+  );
+}
+
+/// Subscriptions that the user ended: one that stopped, one that came back
+/// after a month, one that never stopped, and one that nobody can tell yet.
+Future<void> fillSavings(Store store) async {
+  await fillAhead(store);
+  final eur = Currency.of('EUR');
+  final current = (await store.accounts.watch().first).single.id!;
+  for (final (payee, minor, first, endedOn, charges) in [
+    ('Musique en ligne', 1099, Day(2026, 10, 22), Day(2026, 10, 30), [22]),
+    ('Revue Lune', 1290, Day(2026, 10, 20), Day(2026, 10, 25), [20]),
+    ('Club Azur', 2500, Day(2026, 10, 21), Day(2026, 11, 10), [21]),
+    ('Presse du soir', 990, Day(2026, 11, 24), Day(2026, 12, 15), <int>[]),
+  ]) {
+    await store.entries.save([
+      for (final day in [
+        for (final one in charges) Day(2026, 10, one),
+        if (payee == 'Revue Lune') Day(2026, 12, 20),
+        if (payee == 'Club Azur') Day(2026, 11, 21),
+        if (payee == 'Presse du soir') Day(2026, 11, 24),
+      ])
+        Payment(
+          accountId: current,
+          day: day,
+          amount: Money(-minor, eur),
+          splits: [Split(amount: Money(-minor, eur))],
+          payee: payee,
+        ),
+    ], testChange());
+    final id = await comesBack(
+      store,
+      accountId: current,
+      payee: payee,
+      price: Money(minor, eur),
+      first: first,
+    );
+    await store.series.end(id, endedOn, testChange());
+  }
+}
+
+/// The same things to do, after the user said "not now" to three prices in a
+/// row.
+Future<void> fillPaused(Store store) async {
+  await fillSuggestions(store);
+  final eur = Currency.of('EUR');
+  for (final one in ['a', 'b', 'c']) {
+    await store.suggestions.answer(
+      Candidate(
+        kind: .price,
+        target: one,
+        pocket: eur,
+        impact: Money(1200, eur),
+      ),
+      .dismissed,
+      testChange(),
+    );
+  }
+}

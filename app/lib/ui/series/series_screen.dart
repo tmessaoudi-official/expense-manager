@@ -8,9 +8,9 @@ import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/message.dart';
 import 'package:expense_manager/ui/series/date_actions.dart';
+import 'package:expense_manager/ui/series/leaving_link.dart';
 import 'package:expense_manager/ui/series/series_form.dart';
 import 'package:expense_manager/ui/series/series_words.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:store/store.dart';
@@ -239,13 +239,7 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
           leadingWidth: 24,
           title: texts.seriesCopyLink,
           subtitle: url,
-          onTap: () async {
-            final messenger = ScaffoldMessenger.of(context);
-            await Clipboard.setData(ClipboardData(text: url));
-            messenger
-              ..clearSnackBars()
-              ..showSnackBar(SnackBar(content: Text(texts.seriesLinkCopied)));
-          },
+          onTap: () => copyLeavingLink(context, url),
         ),
       if (planned == null)
         _Action(

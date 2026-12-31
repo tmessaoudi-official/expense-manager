@@ -26,7 +26,10 @@ class Message extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
         child: ConstrainedBox(
           constraints: BoxConstraints(
-            minHeight: (room.maxHeight - 48).clamp(0, double.infinity),
+            // Within a longer page it is as high as its words.
+            minHeight: room.hasBoundedHeight
+                ? (room.maxHeight - 48).clamp(0, double.infinity)
+                : 0,
           ),
           child: Align(
             alignment: AlignmentDirectional.centerStart,

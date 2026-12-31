@@ -7126,6 +7126,426 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Moi'**
   String get accountOwnerMe;
+
+  /// A suggestion: a trial is about to be paid for. The next line says how often.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’essai se termine le {day}, puis coûte {price}.'**
+  String suggestTrial(String day, String price);
+
+  /// An estimate, under a suggestion.
+  ///
+  /// In fr, this message translates to:
+  /// **'Environ {amount} sur un an.'**
+  String suggestOverYear(String amount);
+
+  /// A suggestion, for what the user said they mean to leave.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le {day} est le dernier jour pour résilier avant le renouvellement à {price}.'**
+  String suggestCancelBy(String day, String price);
+
+  /// A suggestion: money goes to savings just before some is missing.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le {low}, il manquerait environ {missing}. Le {day}, un virement de {amount} est prévu.'**
+  String suggestPutOff(String missing, String low, String amount, String day);
+
+  /// A suggestion: money the user expects back.
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} du {day} : ce n’est pas encore revenu.'**
+  String suggestAwaited(String amount, String day);
+
+  /// Under suggestAwaited, when there are several.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{{count} somme est attendue} other{{count} sommes sont attendues}}, {total} en tout.'**
+  String suggestAwaitedAll(int count, String total);
+
+  /// A suggestion: a large charge that comes seldom.
+  ///
+  /// In fr, this message translates to:
+  /// **'{price} à payer le {day} : mettre {each} de côté chaque mois, {times} fois, couvre cette somme.'**
+  String suggestYearly(String price, String day, String each, int times);
+
+  /// A button of a suggestion: the user ended the contract.
+  ///
+  /// In fr, this message translates to:
+  /// **'C’est résilié'**
+  String get suggestCancelled;
+
+  /// A button of the suggestion about a trial.
+  ///
+  /// In fr, this message translates to:
+  /// **'Je le garde'**
+  String get suggestKeep;
+
+  /// A button: opens the purchase, where the money that came back is chosen.
+  ///
+  /// In fr, this message translates to:
+  /// **'C’est revenu'**
+  String get suggestCameBack;
+
+  /// A button: opens the form of a monthly transfer.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mettre de côté'**
+  String get suggestSetAside;
+
+  /// A button: one of the payments is expected back.
+  ///
+  /// In fr, this message translates to:
+  /// **'C’est une erreur'**
+  String get suggestMistake;
+
+  /// A button: the payments that look the same are no mistake.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout est juste'**
+  String get suggestAllRight;
+
+  /// A button of a suggestion.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas maintenant'**
+  String get suggestLater;
+
+  /// A button of a suggestion: it is not said again before that day.
+  ///
+  /// In fr, this message translates to:
+  /// **'Me le redire le {day}'**
+  String suggestRemind(String day);
+
+  /// A button of a suggestion: it is not said again before that.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dans deux semaines'**
+  String get suggestTwoWeeks;
+
+  /// What a screen reader says of the menu of a suggestion.
+  ///
+  /// In fr, this message translates to:
+  /// **'Autres choix'**
+  String get suggestMore;
+
+  /// In the menu of a suggestion, and the title of what it opens.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pourquoi cette suggestion ?'**
+  String get suggestWhy;
+
+  /// In the menu of a suggestion.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ne plus proposer ce type'**
+  String get suggestNotThisKind;
+
+  /// In the menu of a suggestion: the link is the one the user wrote.
+  ///
+  /// In fr, this message translates to:
+  /// **'Copier le lien pour résilier'**
+  String get suggestCopyLink;
+
+  /// After the user answered a suggestion.
+  ///
+  /// In fr, this message translates to:
+  /// **'C’est noté'**
+  String get suggestNoted;
+
+  /// After the user put a suggestion off.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas proposé avant le {day}'**
+  String suggestQuietUntil(String day);
+
+  /// After the third refusal of the same kind.
+  ///
+  /// In fr, this message translates to:
+  /// **'Trois refus de suite : ce type se tait jusqu’au {day}'**
+  String suggestMuted(String day);
+
+  /// After the user switched a kind off from a suggestion.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce type ne sera plus proposé.'**
+  String get suggestKindOff;
+
+  /// After the user said that a payment is a mistake: its money is to come back.
+  ///
+  /// In fr, this message translates to:
+  /// **'Attendu en retour'**
+  String get suggestExpected;
+
+  /// After the user said that a contract is cancelled: its last day.
+  ///
+  /// In fr, this message translates to:
+  /// **'Se termine le {day}'**
+  String suggestEndsOn(String day);
+
+  /// Why a suggestion is made.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’application le dit quand un essai se termine dans les {days} jours. Le prix est celui que vous avez noté.'**
+  String suggestWhyTrial(int days);
+
+  /// Why a suggestion is made.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous avez noté que vous comptez résilier, et la date limite arrive dans les {days} jours. Elle vient du préavis ou de l’engagement que vous avez saisi.'**
+  String suggestWhyCancelBy(int days);
+
+  /// Why a suggestion is made.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le dernier paiement est au-dessus du prix convenu.'**
+  String get suggestWhyPrice;
+
+  /// Why a suggestion is made.
+  ///
+  /// In fr, this message translates to:
+  /// **'Avec les paiements prévus et vos dépenses habituelles, le solde passerait sous zéro. Ce virement part avant. Le sauter ne change que cette date.'**
+  String get suggestWhyPutOff;
+
+  /// Why a suggestion is made.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le même montant est parti au même endroit, à deux jours d’écart au plus. Dire que c’est une erreur note que vous attendez cet argent : personne n’est contacté.'**
+  String get suggestWhyDoubled;
+
+  /// Why a suggestion is made.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous avez noté que vous attendez cet argent, et rien n’est revenu depuis {days} jours.'**
+  String suggestWhyAwaited(int days);
+
+  /// Why a suggestion is made.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette charge revient rarement et arrive dans deux à six mois. La répartir évite un mois plus lourd.'**
+  String get suggestWhyYearly;
+
+  /// In the explanation of a suggestion: opens the bill, the subscription or the transfer.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir l’échéance'**
+  String get suggestSeeSeries;
+
+  /// In the explanation of a suggestion: opens the payment.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir l’opération'**
+  String get suggestSeeEntry;
+
+  /// In the explanation of a suggestion: opens the page of what is missing.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir ce qui manquerait'**
+  String get suggestSeeShortfall;
+
+  /// A kind of suggestion that can be switched off.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fins d’essai'**
+  String get insightsTrials;
+
+  /// Under insightsTrials.
+  ///
+  /// In fr, this message translates to:
+  /// **'Avant qu’un essai devienne payant.'**
+  String get insightsTrialsHelp;
+
+  /// A kind of suggestion that can be switched off.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dates limites de résiliation'**
+  String get insightsCancelBy;
+
+  /// Under insightsCancelBy.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pour ce que vous comptez résilier, deux semaines avant.'**
+  String get insightsCancelByHelp;
+
+  /// A kind of suggestion that can be switched off.
+  ///
+  /// In fr, this message translates to:
+  /// **'Épargne avant un manque'**
+  String get insightsPutOff;
+
+  /// Under insightsPutOff.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un virement de côté qui part juste avant qu’il manque de l’argent.'**
+  String get insightsPutOffHelp;
+
+  /// A kind of suggestion that can be switched off.
+  ///
+  /// In fr, this message translates to:
+  /// **'Argent attendu'**
+  String get insightsAwaited;
+
+  /// Under insightsAwaited.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce qui devait revenir, après {days} jours sans rien.'**
+  String insightsAwaitedHelp(int days);
+
+  /// A kind of suggestion that can be switched off.
+  ///
+  /// In fr, this message translates to:
+  /// **'Grosses charges à venir'**
+  String get insightsYearly;
+
+  /// Under insightsYearly.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce qui est à payer dans deux à six mois, à répartir chaque mois.'**
+  String get insightsYearlyHelp;
+
+  /// A kind of insight that can be switched off.
+  ///
+  /// In fr, this message translates to:
+  /// **'Résiliations sans effet'**
+  String get insightsBack;
+
+  /// Under insightsBack.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quelque chose de terminé qui est de nouveau débité.'**
+  String get insightsBackHelp;
+
+  /// Under a kind of suggestion that was refused three times in a row.
+  ///
+  /// In fr, this message translates to:
+  /// **'En pause jusqu’au {day}'**
+  String insightsPausedUntil(String day);
+
+  /// A button: a kind that is quiet is suggested again.
+  ///
+  /// In fr, this message translates to:
+  /// **'Reprendre'**
+  String get insightsResume;
+
+  /// An insight: something the user ended is still charged.
+  ///
+  /// In fr, this message translates to:
+  /// **'Terminé le {day}, mais débité de nouveau depuis.'**
+  String insightBack(String day);
+
+  /// The page of what the user did to pay less, and what the payments say of it.
+  ///
+  /// In fr, this message translates to:
+  /// **'Résultat de vos choix'**
+  String get savingsTitle;
+
+  /// Under savingsTitle, in a list.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce que vous avez terminé ou payé moins cher, vérifié dans vos opérations.'**
+  String get savingsHelp;
+
+  /// The page of the results, when there is none.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quand vous terminez un abonnement, payez moins cher ou suivez une suggestion, le résultat est vérifié ici d’après vos propres paiements.'**
+  String get savingsEmpty;
+
+  /// Above the total of each currency.
+  ///
+  /// In fr, this message translates to:
+  /// **'Économisé, vérifié'**
+  String get savingsTotal;
+
+  /// In place of the totals.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien de vérifié pour l’instant.'**
+  String get savingsNoneYet;
+
+  /// What the user did.
+  ///
+  /// In fr, this message translates to:
+  /// **'Terminé le {day}'**
+  String savingsEnded(String day);
+
+  /// What the user did.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prix plus bas depuis le {day}'**
+  String savingsPrice(String day);
+
+  /// What the user did.
+  ///
+  /// In fr, this message translates to:
+  /// **'Signalé comme erreur le {day}'**
+  String savingsRefund(String day);
+
+  /// The state of a result.
+  ///
+  /// In fr, this message translates to:
+  /// **'À vérifier : jusqu’au {day}, aucun paiement ne doit arriver.'**
+  String savingsPendingUntil(String day);
+
+  /// The state of a result.
+  ///
+  /// In fr, this message translates to:
+  /// **'À vérifier au prochain paiement.'**
+  String get savingsPendingPrice;
+
+  /// The state of a result.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’argent n’est pas encore revenu.'**
+  String get savingsPendingRefund;
+
+  /// The state of a result that was checked.
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} économisés à ce jour.'**
+  String savingsDone(String amount);
+
+  /// The same, when the price differs each time.
+  ///
+  /// In fr, this message translates to:
+  /// **'Environ {amount} économisés à ce jour.'**
+  String savingsDoneAbout(String amount);
+
+  /// The state of a result: money charged by mistake came back.
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} récupérés.'**
+  String savingsRefunded(String amount);
+
+  /// The state of a result.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas confirmé : un paiement est encore arrivé.'**
+  String get savingsNotConfirmed;
+
+  /// The state of a result.
+  ///
+  /// In fr, this message translates to:
+  /// **'Débité de nouveau le {day}, après {amount} comptés.'**
+  String savingsReversed(String day, String amount);
+
+  /// What the app thought when the user acted.
+  ///
+  /// In fr, this message translates to:
+  /// **'Estimation du moment : environ {amount} sur un an.'**
+  String savingsEstimate(String amount);
+
+  /// In the form of a transfer that sets money aside for something that is due.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le dernier virement part avant le {day}, puis l’échéance se termine.'**
+  String seriesAsideUntil(String day);
+
+  /// The name given to a monthly transfer that sets money aside for something that is due.
+  ///
+  /// In fr, this message translates to:
+  /// **'De côté pour {name}'**
+  String asideName(String name);
 }
 
 class _AppLocalizationsDelegate

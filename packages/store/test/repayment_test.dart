@@ -440,6 +440,30 @@ void main() {
     expect(await _sum(lunch), (3000, 1500, 0));
   });
 
+  test('a purchase is expected back later on, and nothing else of it '
+      'changes', () async {
+    final lunch = await _save(_payment(-4500));
+    final before = await _read(lunch);
+    await _store.repayments.expect(lunch, _change(), isExpected: true);
+    expect(await _awaited(), [lunch]);
+    final after = await _read(lunch);
+    expect(
+      (after.amount, after.day, after.splits.single.amount),
+      (before.amount, before.day, before.splits.single.amount),
+    );
+    await _store.repayments.expect(lunch, _change(), isExpected: false);
+    expect(await _awaited(), isEmpty);
+    // What is no purchase is waited for by nobody.
+    final income = await _save(_payment(4500));
+    for (final id in [income, 'nobody']) {
+      await expectLater(
+        _store.repayments.expect(id, _change(), isExpected: true),
+        throwsArgumentError,
+      );
+    }
+    expect((await _read(income)).isExpectedBack, isFalse);
+  });
+
   test('only money that left can be expected back', () async {
     final income = await _save(_payment(4500, isExpectedBack: true));
     expect((await _read(income)).isExpectedBack, isFalse);

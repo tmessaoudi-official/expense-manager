@@ -201,10 +201,15 @@ final class RepaymentRepository {
     ),
   );
 
-  /// All that is still expected back, the one that waits longest first.
+  /// All that is still expected back, the one that waits longest first. What
+  /// was written down long after is no news (`GRD-016`).
   Stream<List<StillOwed>> watchOpen() => _watching(() async {
-    final all = await _db.paidBack('p.is_reimbursable = 1', const [])
-      ..removeWhere((_, one) => one.sum?.missing.isZero ?? false);
+    final all =
+        await _db.paidBack(
+            'p.is_reimbursable = 1 AND p.is_history = 0',
+            const [],
+          )
+          ..removeWhere((_, one) => one.sum?.missing.isZero ?? false);
     return [
       for (final MapEntry(key: id, value: one) in all.entries)
         (
@@ -291,6 +296,29 @@ final class RepaymentRepository {
     for (final row in await _db.customSelect(sql, variables: variables).get())
       row.read<String>('id'),
   ];
+
+  /// Whether the user waits for the money of [purchaseId]. Nothing else of it
+  /// changes. Only money that left can be expected back.
+  Future<void> expect(
+    String purchaseId,
+    Change change, {
+    required bool isExpected,
+  }) => _db.transaction(() async {
+    final row = await _row(purchaseId);
+    if (row == null ||
+        row.feeOfId != null ||
+        (row.originalAmountMinor ?? row.amountMinor) >= 0) {
+      throw ArgumentError.value(purchaseId, 'purchaseId', 'no purchase');
+    }
+    await (_db.update(
+      _db.transactionTable,
+    )..where((row) => row.id.equals(purchaseId))).write(
+      TransactionTableCompanion(
+        isReimbursable: Value(isExpected),
+        updatedAt: Value(change.at),
+      ),
+    );
+  });
 
   /// The user says that [repaymentId] is the money of [purchaseId]. It is not
   /// taken from another purchase: see [assign].

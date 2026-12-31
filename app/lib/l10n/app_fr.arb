@@ -6548,5 +6548,497 @@
   "accountOwnerMe": "Moi",
   "@accountOwnerMe": {
     "description": "Shown in the empty field, and on the button that empties it: the account is the user's own."
+  },
+  "suggestTrial": "L’essai se termine le {day}, puis coûte {price}.",
+  "@suggestTrial": {
+    "description": "A suggestion: a trial is about to be paid for. The next line says how often.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "26 décembre"
+      },
+      "price": {
+        "type": "String",
+        "example": "13,49 €"
+      }
+    }
+  },
+  "suggestOverYear": "Environ {amount} sur un an.",
+  "@suggestOverYear": {
+    "description": "An estimate, under a suggestion.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "161,88 €"
+      }
+    }
+  },
+  "suggestCancelBy": "Le {day} est le dernier jour pour résilier avant le renouvellement à {price}.",
+  "@suggestCancelBy": {
+    "description": "A suggestion, for what the user said they mean to leave.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "2 janvier"
+      },
+      "price": {
+        "type": "String",
+        "example": "29,99 €"
+      }
+    }
+  },
+  "suggestPutOff": "Le {low}, il manquerait environ {missing}. Le {day}, un virement de {amount} est prévu.",
+  "@suggestPutOff": {
+    "description": "A suggestion: money goes to savings just before some is missing.",
+    "placeholders": {
+      "missing": {
+        "type": "String",
+        "example": "120,00 €"
+      },
+      "low": {
+        "type": "String",
+        "example": "3 janvier"
+      },
+      "amount": {
+        "type": "String",
+        "example": "200,00 €"
+      },
+      "day": {
+        "type": "String",
+        "example": "28 décembre"
+      }
+    }
+  },
+  "suggestAwaited": "{amount} du {day}\u00a0: ce n’est pas encore revenu.",
+  "@suggestAwaited": {
+    "description": "A suggestion: money the user expects back.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "42,00 €"
+      },
+      "day": {
+        "type": "String",
+        "example": "3 novembre"
+      }
+    }
+  },
+  "suggestAwaitedAll": "{count, plural, one{{count} somme est attendue} other{{count} sommes sont attendues}}, {total} en tout.",
+  "@suggestAwaitedAll": {
+    "description": "Under suggestAwaited, when there are several.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      },
+      "total": {
+        "type": "String",
+        "example": "118,00 €"
+      }
+    }
+  },
+  "suggestYearly": "{price} à payer le {day}\u00a0: mettre {each} de côté chaque mois, {times} fois, couvre cette somme.",
+  "@suggestYearly": {
+    "description": "A suggestion: a large charge that comes seldom.",
+    "placeholders": {
+      "price": {
+        "type": "String",
+        "example": "480,00 €"
+      },
+      "day": {
+        "type": "String",
+        "example": "15 avril"
+      },
+      "each": {
+        "type": "String",
+        "example": "120,00 €"
+      },
+      "times": {
+        "type": "int",
+        "example": "4"
+      }
+    }
+  },
+  "suggestCancelled": "C’est résilié",
+  "@suggestCancelled": {
+    "description": "A button of a suggestion: the user ended the contract."
+  },
+  "suggestKeep": "Je le garde",
+  "@suggestKeep": {
+    "description": "A button of the suggestion about a trial."
+  },
+  "suggestCameBack": "C’est revenu",
+  "@suggestCameBack": {
+    "description": "A button: opens the purchase, where the money that came back is chosen."
+  },
+  "suggestSetAside": "Mettre de côté",
+  "@suggestSetAside": {
+    "description": "A button: opens the form of a monthly transfer."
+  },
+  "suggestMistake": "C’est une erreur",
+  "@suggestMistake": {
+    "description": "A button: one of the payments is expected back."
+  },
+  "suggestAllRight": "Tout est juste",
+  "@suggestAllRight": {
+    "description": "A button: the payments that look the same are no mistake."
+  },
+  "suggestLater": "Pas maintenant",
+  "@suggestLater": {
+    "description": "A button of a suggestion."
+  },
+  "suggestRemind": "Me le redire le {day}",
+  "@suggestRemind": {
+    "description": "A button of a suggestion: it is not said again before that day.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "2 janvier"
+      }
+    }
+  },
+  "suggestTwoWeeks": "Dans deux semaines",
+  "@suggestTwoWeeks": {
+    "description": "A button of a suggestion: it is not said again before that."
+  },
+  "suggestMore": "Autres choix",
+  "@suggestMore": {
+    "description": "What a screen reader says of the menu of a suggestion."
+  },
+  "suggestWhy": "Pourquoi cette suggestion\u00a0?",
+  "@suggestWhy": {
+    "description": "In the menu of a suggestion, and the title of what it opens."
+  },
+  "suggestNotThisKind": "Ne plus proposer ce type",
+  "@suggestNotThisKind": {
+    "description": "In the menu of a suggestion."
+  },
+  "suggestCopyLink": "Copier le lien pour résilier",
+  "@suggestCopyLink": {
+    "description": "In the menu of a suggestion: the link is the one the user wrote."
+  },
+  "suggestNoted": "C’est noté",
+  "@suggestNoted": {
+    "description": "After the user answered a suggestion."
+  },
+  "suggestQuietUntil": "Pas proposé avant le {day}",
+  "@suggestQuietUntil": {
+    "description": "After the user put a suggestion off.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "22 mars 2027"
+      }
+    }
+  },
+  "suggestMuted": "Trois refus de suite\u00a0: ce type se tait jusqu’au {day}",
+  "@suggestMuted": {
+    "description": "After the third refusal of the same kind.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "22 mars 2027"
+      }
+    }
+  },
+  "suggestKindOff": "Ce type ne sera plus proposé.",
+  "@suggestKindOff": {
+    "description": "After the user switched a kind off from a suggestion."
+  },
+  "suggestExpected": "Attendu en retour",
+  "@suggestExpected": {
+    "description": "After the user said that a payment is a mistake: its money is to come back."
+  },
+  "suggestEndsOn": "Se termine le {day}",
+  "@suggestEndsOn": {
+    "description": "After the user said that a contract is cancelled: its last day.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "1 février"
+      }
+    }
+  },
+  "suggestWhyTrial": "L’application le dit quand un essai se termine dans les {days} jours. Le prix est celui que vous avez noté.",
+  "@suggestWhyTrial": {
+    "description": "Why a suggestion is made.",
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "suggestWhyCancelBy": "Vous avez noté que vous comptez résilier, et la date limite arrive dans les {days} jours. Elle vient du préavis ou de l’engagement que vous avez saisi.",
+  "@suggestWhyCancelBy": {
+    "description": "Why a suggestion is made.",
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "example": "14"
+      }
+    }
+  },
+  "suggestWhyPrice": "Le dernier paiement est au-dessus du prix convenu.",
+  "@suggestWhyPrice": {
+    "description": "Why a suggestion is made."
+  },
+  "suggestWhyPutOff": "Avec les paiements prévus et vos dépenses habituelles, le solde passerait sous zéro. Ce virement part avant. Le sauter ne change que cette date.",
+  "@suggestWhyPutOff": {
+    "description": "Why a suggestion is made."
+  },
+  "suggestWhyDoubled": "Le même montant est parti au même endroit, à deux jours d’écart au plus. Dire que c’est une erreur note que vous attendez cet argent\u00a0: personne n’est contacté.",
+  "@suggestWhyDoubled": {
+    "description": "Why a suggestion is made."
+  },
+  "suggestWhyAwaited": "Vous avez noté que vous attendez cet argent, et rien n’est revenu depuis {days} jours.",
+  "@suggestWhyAwaited": {
+    "description": "Why a suggestion is made.",
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "example": "30"
+      }
+    }
+  },
+  "suggestWhyYearly": "Cette charge revient rarement et arrive dans deux à six mois. La répartir évite un mois plus lourd.",
+  "@suggestWhyYearly": {
+    "description": "Why a suggestion is made."
+  },
+  "suggestSeeSeries": "Voir l’échéance",
+  "@suggestSeeSeries": {
+    "description": "In the explanation of a suggestion: opens the bill, the subscription or the transfer."
+  },
+  "suggestSeeEntry": "Voir l’opération",
+  "@suggestSeeEntry": {
+    "description": "In the explanation of a suggestion: opens the payment."
+  },
+  "suggestSeeShortfall": "Voir ce qui manquerait",
+  "@suggestSeeShortfall": {
+    "description": "In the explanation of a suggestion: opens the page of what is missing."
+  },
+  "insightsTrials": "Fins d’essai",
+  "@insightsTrials": {
+    "description": "A kind of suggestion that can be switched off."
+  },
+  "insightsTrialsHelp": "Avant qu’un essai devienne payant.",
+  "@insightsTrialsHelp": {
+    "description": "Under insightsTrials."
+  },
+  "insightsCancelBy": "Dates limites de résiliation",
+  "@insightsCancelBy": {
+    "description": "A kind of suggestion that can be switched off."
+  },
+  "insightsCancelByHelp": "Pour ce que vous comptez résilier, deux semaines avant.",
+  "@insightsCancelByHelp": {
+    "description": "Under insightsCancelBy."
+  },
+  "insightsPutOff": "Épargne avant un manque",
+  "@insightsPutOff": {
+    "description": "A kind of suggestion that can be switched off."
+  },
+  "insightsPutOffHelp": "Un virement de côté qui part juste avant qu’il manque de l’argent.",
+  "@insightsPutOffHelp": {
+    "description": "Under insightsPutOff."
+  },
+  "insightsAwaited": "Argent attendu",
+  "@insightsAwaited": {
+    "description": "A kind of suggestion that can be switched off."
+  },
+  "insightsAwaitedHelp": "Ce qui devait revenir, après {days} jours sans rien.",
+  "@insightsAwaitedHelp": {
+    "description": "Under insightsAwaited.",
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "example": "30"
+      }
+    }
+  },
+  "insightsYearly": "Grosses charges à venir",
+  "@insightsYearly": {
+    "description": "A kind of suggestion that can be switched off."
+  },
+  "insightsYearlyHelp": "Ce qui est à payer dans deux à six mois, à répartir chaque mois.",
+  "@insightsYearlyHelp": {
+    "description": "Under insightsYearly."
+  },
+  "insightsBack": "Résiliations sans effet",
+  "@insightsBack": {
+    "description": "A kind of insight that can be switched off."
+  },
+  "insightsBackHelp": "Quelque chose de terminé qui est de nouveau débité.",
+  "@insightsBackHelp": {
+    "description": "Under insightsBack."
+  },
+  "insightsPausedUntil": "En pause jusqu’au {day}",
+  "@insightsPausedUntil": {
+    "description": "Under a kind of suggestion that was refused three times in a row.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "22 mars 2027"
+      }
+    }
+  },
+  "insightsResume": "Reprendre",
+  "@insightsResume": {
+    "description": "A button: a kind that is quiet is suggested again."
+  },
+  "insightBack": "Terminé le {day}, mais débité de nouveau depuis.",
+  "@insightBack": {
+    "description": "An insight: something the user ended is still charged.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "10 novembre"
+      }
+    }
+  },
+  "savingsTitle": "Résultat de vos choix",
+  "@savingsTitle": {
+    "description": "The page of what the user did to pay less, and what the payments say of it."
+  },
+  "savingsHelp": "Ce que vous avez terminé ou payé moins cher, vérifié dans vos opérations.",
+  "@savingsHelp": {
+    "description": "Under savingsTitle, in a list."
+  },
+  "savingsEmpty": "Quand vous terminez un abonnement, payez moins cher ou suivez une suggestion, le résultat est vérifié ici d’après vos propres paiements.",
+  "@savingsEmpty": {
+    "description": "The page of the results, when there is none."
+  },
+  "savingsTotal": "Économisé, vérifié",
+  "@savingsTotal": {
+    "description": "Above the total of each currency."
+  },
+  "savingsNoneYet": "Rien de vérifié pour l’instant.",
+  "@savingsNoneYet": {
+    "description": "In place of the totals."
+  },
+  "savingsEnded": "Terminé le {day}",
+  "@savingsEnded": {
+    "description": "What the user did.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "10 novembre"
+      }
+    }
+  },
+  "savingsPrice": "Prix plus bas depuis le {day}",
+  "@savingsPrice": {
+    "description": "What the user did.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "10 novembre"
+      }
+    }
+  },
+  "savingsRefund": "Signalé comme erreur le {day}",
+  "@savingsRefund": {
+    "description": "What the user did.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "10 novembre"
+      }
+    }
+  },
+  "savingsPendingUntil": "À vérifier\u00a0: jusqu’au {day}, aucun paiement ne doit arriver.",
+  "@savingsPendingUntil": {
+    "description": "The state of a result.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "15 décembre"
+      }
+    }
+  },
+  "savingsPendingPrice": "À vérifier au prochain paiement.",
+  "@savingsPendingPrice": {
+    "description": "The state of a result."
+  },
+  "savingsPendingRefund": "L’argent n’est pas encore revenu.",
+  "@savingsPendingRefund": {
+    "description": "The state of a result."
+  },
+  "savingsDone": "{amount} économisés à ce jour.",
+  "@savingsDone": {
+    "description": "The state of a result that was checked.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "53,96 €"
+      }
+    }
+  },
+  "savingsDoneAbout": "Environ {amount} économisés à ce jour.",
+  "@savingsDoneAbout": {
+    "description": "The same, when the price differs each time.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "53,96 €"
+      }
+    }
+  },
+  "savingsRefunded": "{amount} récupérés.",
+  "@savingsRefunded": {
+    "description": "The state of a result: money charged by mistake came back.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "42,00 €"
+      }
+    }
+  },
+  "savingsNotConfirmed": "Pas confirmé\u00a0: un paiement est encore arrivé.",
+  "@savingsNotConfirmed": {
+    "description": "The state of a result."
+  },
+  "savingsReversed": "Débité de nouveau le {day}, après {amount} comptés.",
+  "@savingsReversed": {
+    "description": "The state of a result.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "3 décembre"
+      },
+      "amount": {
+        "type": "String",
+        "example": "26,98 €"
+      }
+    }
+  },
+  "savingsEstimate": "Estimation du moment\u00a0: environ {amount} sur un an.",
+  "@savingsEstimate": {
+    "description": "What the app thought when the user acted.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "161,88 €"
+      }
+    }
+  },
+  "seriesAsideUntil": "Le dernier virement part avant le {day}, puis l’échéance se termine.",
+  "@seriesAsideUntil": {
+    "description": "In the form of a transfer that sets money aside for something that is due.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "15 avril"
+      }
+    }
+  },
+  "asideName": "De côté pour {name}",
+  "@asideName": {
+    "description": "The name given to a monthly transfer that sets money aside for something that is due.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Assurance auto"
+      }
+    }
   }
 }

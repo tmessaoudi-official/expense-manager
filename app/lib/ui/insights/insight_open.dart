@@ -36,6 +36,8 @@ Widget pictureOf(BuildContext context, Insight insight) {
         Icons.sell_outlined,
         color: Theme.of(context).colorScheme.primary,
       );
+    case BackInsight():
+      return Icon(Icons.replay, color: Theme.of(context).colorScheme.primary);
     case SubscriptionsInsight():
       return Icon(
         Icons.event_repeat_outlined,
@@ -54,7 +56,8 @@ void openInsight(BuildContext context, WidgetRef ref, Insight insight) =>
           isWithoutOccasional: ref.read(budgetsLeaveOccasionalOutProvider),
         ),
         OddInsight() => InsightEntriesScreen(insight),
-        PriceInsight(:final of) => SeriesScreen(of.id),
+        PriceInsight(:final of) ||
+        BackInsight(:final of) => SeriesScreen(of.id),
         SubscriptionsInsight() => const SubscriptionsScreen(),
       }),
     );
