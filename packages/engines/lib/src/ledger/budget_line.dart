@@ -244,7 +244,7 @@ Spending? _spending(
     for (final (index, part) in entry.parts.indexed)
       if (categories.contains(part.categoryId) &&
           (part.kind == CategoryKind.expense ||
-              part.kind == null && _isOut(entry, part)))
+              part.kind == null && entry.isOut))
         index,
   ];
   if (mine.isEmpty) return null;
@@ -283,13 +283,6 @@ Spending? _spending(
     },
   );
 }
-
-/// Whether money left, for a part that no category tells it of. One that waits
-/// for a rate has a price only.
-bool _isOut(MonthEntry entry, MonthPart part) =>
-    (entry.isKnown ? part.amount : part.original ?? entry.original)
-        ?.isNegative ??
-    false;
 
 /// The price of each part.
 List<Money> _pricesOf(MonthEntry entry, Money price) {

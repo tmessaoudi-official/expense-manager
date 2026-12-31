@@ -28,3 +28,4 @@ series
 series_terms
 occurrence
 series_refusal
+declined_transfer

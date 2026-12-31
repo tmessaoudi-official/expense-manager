@@ -84,13 +84,14 @@ final class BackupRepository {
     'transaction_tag', 'conversion', 'cash_count', 'fx_rate',
     'import_profile', 'import_batch', 'import_merge', 'budget',
     'budget_line', 'budget_cycle', 'series', 'series_terms', 'occurrence',
-    'series_refusal', //
+    'series_refusal', 'declined_transfer', //
   };
 
   /// The version that brought a table, when backups are older than it is.
   static const Map<String, int> _since = {
     'budget': 7, 'budget_line': 7, 'budget_cycle': 8, //
     'series': 9, 'series_terms': 9, 'occurrence': 9, 'series_refusal': 9,
+    'declined_transfer': 10,
   };
 
   /// The tables that a backup of a [version] has.
@@ -459,6 +460,8 @@ final class BackupRepository {
     6: _asItWas,
     7: _asItWas,
     8: _fromEight,
+    // A new table, and an import that may be missing from a row.
+    9: _asItWas,
   };
 
   static _Step _asItWas(LedgerRows _) =>

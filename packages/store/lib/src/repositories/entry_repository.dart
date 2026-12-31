@@ -289,6 +289,14 @@ final class EntryRepository {
     await Settling(_db, change).entries([id]);
   });
 
+  /// Gives the entry [id] these [tags] and no other.
+  Future<void> writeTags(String id, Set<String> tags, Change change) async {
+    final writer = _Writer(_db, change, await _db.household());
+    await writer.prepare();
+    await writer._writeTags(id, tags, isNew: false);
+    await writer.finish();
+  }
+
   Future<void> _mark(
     List<TransactionRow> rows, {
     required DateTime? was,
@@ -1103,9 +1111,10 @@ final class _Writer {
           row != null &&
           row.categoryId == split.categoryId &&
           row.categorySource == source;
+      // The usual one of a payee was chosen for all of them, not for this one.
       final isAgreed = isGuess(source)
           ? split.isConfirmed
-          : source != CategorySource.none;
+          : source == CategorySource.user || source == CategorySource.imported;
       // How sure the app was, and the user's word, were about another one. What
       // it proposed stays, to know how often it was right.
       final said = isSame

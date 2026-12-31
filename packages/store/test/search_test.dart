@@ -473,6 +473,26 @@ void main() {
       expect(back(await find(EntryFilter(categoryId: fun))), isEmpty);
     });
 
+    test('also of a purchase with a part that has no category', () async {
+      final [food, fun] = [
+        for (final one in categories)
+          if (one.parentId == null && one.kind == CategoryKind.expense) one.id!,
+      ].take(2).toList();
+      final both = await pay(-3000, parts: [(-1000, food), (-2000, null)]);
+      await link(both, await pay(3000, day: 14));
+      expect(back(await find(EntryFilter(categoryId: food))), {'EUR': 1000});
+      expect(back(await find(EntryFilter(categoryId: fun))), isEmpty);
+      final none = await db
+          .customSelect(
+            "SELECT id FROM category WHERE system_key = 'uncategorised'",
+          )
+          .getSingle();
+      expect(
+        back(await find(EntryFilter(categoryId: none.read<String>('id')))),
+        {'EUR': 2000},
+      );
+    });
+
     test('in the currency of the purchase', () async {
       final here = await pay(-500, note: 'pain');
       final there = await pay(

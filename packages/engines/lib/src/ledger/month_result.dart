@@ -61,6 +61,15 @@ final class MonthEntry {
   /// The days on which money came back, whether its worth is known or not.
   final List<Day> backOn;
 
+  /// Whether the money left. A part that is worth less than a cent is a zero,
+  /// and goes the way of the others.
+  bool get isOut =>
+      (original?.isNegative ?? false) ||
+      parts.any(
+        (part) =>
+            part.amount.isNegative || (part.original?.isNegative ?? false),
+      );
+
   /// What has no known amount: the purchase, or repayments of it.
   List<String> get _unknown => [if (!isKnown) id, ...?repaid?.withoutRate];
 }
@@ -320,7 +329,7 @@ final class _Sums {
     for (final (index, part) in entry.parts.indexed) {
       final MonthPart(:amount, :kind) = part;
       switch (kind ??
-          (amount.isNegative ? CategoryKind.expense : CategoryKind.income)) {
+          (entry.isOut ? CategoryKind.expense : CategoryKind.income)) {
         case CategoryKind.income:
           _in += cost[index];
           _behind(MonthSide.moneyIn, entry.id);

@@ -76,7 +76,7 @@ class ImportBatchTable extends SyncedTable {
 }
 
 /// What an import changed in a transaction that was there, so that its undo
-/// can put it back.
+/// can put it back. Or what was put aside when two of them became one transfer.
 @DataClassName('ImportMergeRow')
 @TableIndex(name: 'import_merge_batch', columns: {#batchId})
 @TableIndex(name: 'import_merge_transaction', columns: {#transactionId})
@@ -89,7 +89,9 @@ class ImportMergeTable extends SyncedTable {
   @override
   String get tableName => 'import_merge';
 
-  TextColumn get batchId => text().references(ImportBatchTable, #id)();
+  /// Null when the user made the transfer, of two that were there.
+  TextColumn get batchId =>
+      text().nullable().references(ImportBatchTable, #id)();
   TextColumn get transactionId => text().references(TransactionTable, #id)();
 
   /// The merge that had completed the same transaction before this one.

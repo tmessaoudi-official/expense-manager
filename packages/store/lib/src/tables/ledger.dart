@@ -310,6 +310,21 @@ class CashCountTable extends SyncedTable {
       text().nullable().references(TransactionTable, #id)();
 }
 
+/// Two entries that the user said are not one transfer (`ENG-006` rule 8).
+@DataClassName('DeclinedTransferRow')
+class DeclinedTransferTable extends SyncedTable {
+  @override
+  String get tableName => 'declined_transfer';
+
+  TextColumn get outgoingId => text().references(TransactionTable, #id)();
+  TextColumn get incomingId => text().references(TransactionTable, #id)();
+
+  @override
+  List<Set<Column<Object>>> get uniqueKeys => [
+    {outgoingId, incomingId},
+  ];
+}
+
 @DataClassName('ConversionRow')
 @TableIndex(name: 'conversion_out', columns: {#legOutId})
 @TableIndex(name: 'conversion_in', columns: {#legInId})

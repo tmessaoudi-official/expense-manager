@@ -482,6 +482,27 @@ void main() {
       expect(dinars(typed, repaid: _repaid(_e(3000), _e(3000))), _t(0));
     });
 
+    test('a part without a category that is worth no cent has its price', () {
+      MonthPart part(int minor, int price) => (
+        amount: _e(minor),
+        kind: null,
+        categoryId: null,
+        original: _t(price),
+      );
+      Money left(Money whole, Money price, List<MonthPart> parts) => _counted(
+        [_entry(whole, price: price, parts: parts)],
+        categories: {null},
+        currency: _tnd,
+        basis: .originalAmount,
+      );
+      expect(
+        left(_e(-1000), _t(-40004), [part(-1000, -40000), part(0, -4)]),
+        _t(40004),
+      );
+      expect(left(_e(0), _t(-4), [part(0, -4)]), _t(4));
+      expect(left(_e(0), _t(4), [part(0, 4)]), _t(0));
+    });
+
     test('a price is known without a rate, until money comes back for it', () {
       MonthEntry bought({Repayments? repaid}) => _entry(
         _e(0),

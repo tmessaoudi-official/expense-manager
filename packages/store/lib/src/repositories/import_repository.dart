@@ -6,6 +6,7 @@ import 'package:store/src/change.dart';
 import 'package:store/src/database.dart';
 import 'package:store/src/repositories/categoriser.dart';
 import 'package:store/src/repositories/entry_repository.dart';
+import 'package:store/src/repositories/joining.dart';
 import 'package:store/src/repositories/search.dart';
 import 'package:store/src/repositories/settling.dart';
 import 'package:store/src/tables/columns.dart';
@@ -419,9 +420,9 @@ final class ImportRepository {
     }
   }
 
-  /// Makes one transfer of two payments. Each keeps its row, and what its bank
-  /// said of it. A transfer has no parts: they are hidden, and the batch
-  /// remembers them.
+  /// Makes one transfer of the line [id], just written, and of the entry
+  /// [peerId]. A transfer has one note and one set of tags, whichever row is
+  /// asked: those of the entry.
   Future<void> _join(
     String batch,
     String id,
@@ -433,7 +434,6 @@ final class ImportRepository {
       (await entries.read(id))! as Payment,
       (await entries.read(peerId))! as Payment,
     );
-    // A transfer has one note and one set of tags, whichever row is asked.
     await entries.save([
       Payment(
         id: id,
@@ -448,48 +448,13 @@ final class ImportRepository {
         tags: peer.tags,
       ),
     ], change);
-    for (final (row, other) in [(id, peerId), (peerId, id)]) {
-      final parts = (await _state(row))['splits'];
-      await _insertMerge(
-        batch,
-        row,
-        former: {_peer: null, 'splits': parts},
-        written: {_peer: other, 'splits': const <Object?>[]},
-        change: change,
-      );
-      await (_db.update(_db.transactionSplitTable)..where(
-            (part) => part.transactionId.equals(row) & part.deletedAt.isNull(),
-          ))
-          .write(
-            TransactionSplitTableCompanion(
-              deletedAt: Value(change.at),
-              updatedAt: Value(change.at),
-            ),
-          );
-      await _setPeer(row, other, change);
-    }
+    await _db.joinRows(id, peerId, change: change, batch: batch);
   }
 
-  static const _peer = 'transfer_peer_id';
-
-  /// Whether it made a side of a transfer of the row, and changed nothing else.
-  static bool _isJoin(ImportMergeRow merge) =>
-      readWholeJson(merge.written).containsKey(_peer);
-
-  Future<void> _setPeer(String id, String? peer, Change change) =>
-      (_db.update(
-        _db.transactionTable,
-      )..where((row) => row.id.equals(id))).write(
-        TransactionTableCompanion(
-          transferPeerId: Value(peer),
-          updatedAt: Value(change.at),
-        ),
-      );
-
   /// Two payments again, of each transfer that has a row of the import [id],
-  /// whichever file joined them: what the other one brought must not go too.
+  /// whoever joined them: what the other side brought must not go too.
   Future<void> _part(String id, Change change) async {
-    final (rows, splits) = (_db.transactionTable, _db.transactionSplitTable);
+    final rows = _db.transactionTable;
     final ofBatch = _db.selectOnly(rows)
       ..addColumns([rows.id])
       ..where(rows.importBatchId.equals(id));
@@ -499,56 +464,13 @@ final class ImportRepository {
                   row.transactionId.isInQuery(ofBatch) & row.deletedAt.isNull(),
             ))
             .get();
-    final sides = {
+    await _db.partRows({
       for (final merge in found)
-        if (_isJoin(merge)) ...[
+        if (peerJoinedBy(merge) case final peer?) ...[
           merge.transactionId,
-          readWholeJson(merge.written)[_peer]! as String,
+          peer,
         ],
-    };
-    for (final side in sides) {
-      final merge = (await _mergesOf(side, areJoins: true)).single;
-      for (final part
-          in readWholeJson(merge.former)['splits']! as List<Object?>) {
-        final {'id': id!} = part! as Map<String, Object?>;
-        await (_db.update(
-          splits,
-        )..where((row) => row.id.equals(id as String))).write(
-          TransactionSplitTableCompanion(
-            deletedAt: const Value(null),
-            updatedAt: Value(change.at),
-          ),
-        );
-      }
-      final row = await (_db.select(
-        rows,
-      )..where((row) => row.id.equals(side))).getSingle();
-      // The user may have corrected the transfer since.
-      await _db.rescaleSplits(
-        side,
-        Money(row.amountMinor, Currency.of(row.currency)),
-        change: change,
-        original: null,
-      );
-      await _setPeer(side, null, change);
-      // Those deleted with the row too: they must not come back with it.
-      await (_db.update(
-        _db.conversionTable,
-      )..where((row) => row.legOutId.equals(side))).write(
-        ConversionTableCompanion(
-          deletedAt: Value(change.at),
-          updatedAt: Value(change.at),
-        ),
-      );
-      await (_db.update(
-        _merges,
-      )..where((row) => row.id.equals(merge.id))).write(
-        ImportMergeTableCompanion(
-          deletedAt: Value(change.at),
-          updatedAt: Value(change.at),
-        ),
-      );
-    }
+    }, change);
   }
 
   static Payment _payment(
@@ -638,39 +560,14 @@ final class ImportRepository {
     await (_db.update(
       table,
     )..where((other) => other.id.equals(id))).write(values);
-    await _insertMerge(
-      batch,
+    await _db.insertMerge(
       id,
+      batch: batch,
       former: former,
       written: await _state(id),
       previousId: (await _last(id))?.id,
       change: change,
     );
-  }
-
-  Future<void> _insertMerge(
-    String batch,
-    String id, {
-    required Map<String, Object?> former,
-    required Map<String, Object?> written,
-    required Change change,
-    String? previousId,
-  }) async {
-    await _db
-        .into(_merges)
-        .insert(
-          ImportMergeRow(
-            id: change.newId(),
-            householdId: await _db.household(),
-            createdAt: change.at,
-            updatedAt: change.at,
-            batchId: batch,
-            transactionId: id,
-            previousId: previousId,
-            former: jsonEncode(former),
-            written: jsonEncode(written),
-          ),
-        );
   }
 
   /// What goes together: the parts add up to the amount, and the rate gives it.
@@ -693,18 +590,7 @@ final class ImportRepository {
           variables: [Variable(id)],
         )
         .getSingle();
-    final splits = await _db
-        .customSelect(
-          'SELECT id, amount_minor AS amount, original_amount_minor AS '
-          'original FROM transaction_split WHERE transaction_id = ? '
-          'AND deleted_at IS NULL ORDER BY id',
-          variables: [Variable(id)],
-        )
-        .get();
-    return {
-      ...row.data,
-      'splits': [for (final split in splits) split.data],
-    };
+    return {...row.data, 'splits': await _db.partsOf(id)};
   }
 
   /// Takes back an import: what it created is deleted, what it completed gets
@@ -790,19 +676,11 @@ final class ImportRepository {
     return await query.getSingleOrNull() != null;
   }
 
-  /// What imports changed in the row [id]: completed it, or joined it to
-  /// another.
-  Future<List<ImportMergeRow>> _mergesOf(
-    String id, {
-    bool areJoins = false,
-  }) async {
-    final query = _db.select(_merges)
-      ..where((row) => row.transactionId.equals(id) & row.deletedAt.isNull());
-    return [
-      for (final merge in await query.get())
-        if (_isJoin(merge) == areJoins) merge,
-    ];
-  }
+  /// What the imports that completed the row [id] changed in it.
+  Future<List<ImportMergeRow>> _mergesOf(String id) async => [
+    for (final merge in await _db.mergesOf(id))
+      if (peerJoinedBy(merge) == null) merge,
+  ];
 
   /// The import that completed the entry of [merge] after it. The rows say it:
   /// the clock of a phone may go back.
@@ -980,14 +858,7 @@ final class ImportRepository {
     final rows = await _db
         .customSelect(
           'SELECT t.*, p.display_name AS payee_name, '
-          't.id IN (SELECT fee_of_id FROM "transaction" '
-          'WHERE fee_of_id IS NOT NULL AND deleted_at IS NULL) OR '
-          'EXISTS (SELECT 1 FROM "transaction" o '
-          'WHERE o.id = t.repays_transaction_id AND o.deleted_at IS NULL) OR '
-          't.id IN (SELECT repays_transaction_id FROM "transaction" '
-          'WHERE repays_transaction_id IS NOT NULL AND deleted_at IS NULL) OR '
-          't.id IN (SELECT adjustment_transaction_id FROM cash_count '
-          'WHERE adjustment_transaction_id IS NOT NULL) AS is_needed '
+          '$holdsMore AS is_needed '
           'FROM "transaction" t '
           'LEFT JOIN payee p ON p.id = t.payee_id WHERE t.id IN '
           '(SELECT n.id FROM "transaction" n WHERE n.household_id = ?1 '
