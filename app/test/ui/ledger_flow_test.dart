@@ -19,7 +19,7 @@ void main() {
       tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
       isNull,
     );
-    await tester.enterText(find.byType(TextField), 'Banque');
+    await tester.enterText(find.byType(TextField).first, 'Banque');
     await tapAndSettle(tester, find.text('Solde actuel'));
     await type(tester, '1250,5');
     await tapAndSettle(tester, find.text('OK'));
