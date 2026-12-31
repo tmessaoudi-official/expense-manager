@@ -75,6 +75,9 @@ base class Opening extends AsyncNotifier<StoreOpening> {
       } on Exception {
         throw const NotErased();
       }
+    } else if (opener == .app) {
+      // Whatever becomes of the opening: a copy takes room too.
+      unawaited(ref.read(backupFilesProvider).tidy());
     }
     final StoreOpening opening;
     try {
@@ -94,7 +97,6 @@ base class Opening extends AsyncNotifier<StoreOpening> {
       throw const ErasedAndNotOpen();
     }
     if (opening is StoreOpened) ref.onDispose(opening.store.close);
-    if (opener == .app) unawaited(ref.read(backupFilesProvider).tidy());
     return opening;
   }
 

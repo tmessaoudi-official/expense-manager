@@ -164,6 +164,8 @@ void main() {
       addTearDown(app.dispose);
       final oldKey = (vault.reading as KeyFound).key;
       expect(files.forgotten, 0);
+      // What an export left goes at each start, whatever becomes of it.
+      expect(files.tidied, 1);
       await app.read(openingProvider.notifier).erase();
       await expectFirstDay(app);
       expect(files.forgotten, 1);

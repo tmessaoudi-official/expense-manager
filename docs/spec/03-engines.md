@@ -1227,7 +1227,8 @@ them uses a model, a network request or a paid service.
   1. Columns, in this order: `date`, `account`, `account_currency`, `type`, `amount`, `currency`,
      `original_amount`, `original_currency`, `payee`, `category`, `subcategory`, `note`, `tags`,
      `transfer_account`, `transfer_amount`, `transfer_currency`, `transfer_date`, `status`, `transaction_id`,
-     `split_index`. The header names are the same in every interface language.
+     `split_index`. The header names are the same in every interface language. `status` is empty for a transfer:
+     each of its two sides has its own.
   2. `type` is `expense`, `income`, `transfer` or `opening`. A transfer is one row: `account` is where the money
      left, `transfer_account` where it arrived, `amount` what left, `transfer_amount` and `transfer_currency`
      what arrived, `transfer_date` the day it did. One leg that lost the other (`ENG-014`) is an `expense` or an
@@ -1260,7 +1261,8 @@ them uses a model, a network request or a paid service.
       the photos, decrypted, named by `transaction_id`.
   11. The file is written where the user picks. The app keeps no copy: what the phone needed meanwhile is erased once
       the file is saved or refused, and each time the app starts. With a lock on, it asks who is there first, and opens
-      no dialog once the app has locked.
+      no dialog once the app was left or has locked. A dialog that was open already belongs to the phone: the lock of the
+      app cannot cover it.
   12. A transfer is in the file of either of its accounts, on the day it left the one or reached the other, and in
       none when categories were chosen: it has none. A chosen category lets through the parts that have it, not the
       whole transaction; a group stands for all that is in it, and the parts without a category are in the one that

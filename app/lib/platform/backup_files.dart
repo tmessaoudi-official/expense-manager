@@ -66,12 +66,15 @@ final class PhoneBackupFiles implements BackupFiles {
 
   @override
   Future<void> tidy() async {
-    try {
-      await _empty();
-      // The file is saved, or not: that is what the user hears. The next start
-      // of the app tries again.
-      // ignore: avoid_catches_without_on_clauses
-    } catch (_) {}
+    // An iPhone keeps them in another folder than the one emptied here.
+    for (final erase in [FilePicker.clearTemporaryFiles, _empty]) {
+      try {
+        await erase();
+        // The file is saved, or not: that is what the user hears. The next
+        // start of the app tries again.
+        // ignore: avoid_catches_without_on_clauses
+      } catch (_) {}
+    }
   }
 
   @override
@@ -116,10 +119,16 @@ final class PhoneBackupFiles implements BackupFiles {
   /// The package empties one folder of several. Nothing here is meant to last.
   Future<void> _empty() async {
     final temporary = await getTemporaryDirectory();
-    if (temporary.existsSync()) {
-      for (final one in temporary.listSync(followLinks: false)) {
+    if (!temporary.existsSync()) return;
+    FileSystemException? stays;
+    for (final one in temporary.listSync(followLinks: false)) {
+      try {
         await one.delete(recursive: true);
+      } on FileSystemException catch (problem) {
+        // The others go all the same.
+        stays = problem;
       }
     }
+    if (stays != null) throw stays;
   }
 }

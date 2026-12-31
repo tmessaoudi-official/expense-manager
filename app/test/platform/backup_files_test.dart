@@ -49,9 +49,10 @@ void main() {
   });
 
   group('a file that was saved leaves no copy on the phone', () {
-    void answer(Object? Function() answer) {
+    void answer(Object? Function() answer, {List<String>? asked}) {
       final picker = FilePickerPlatform.instance as FilePickerAndroid;
       phone.setMockMethodCallHandler(picker.methodChannel, (call) async {
+        asked?.add(call.method);
         if (call.method == 'clear') return null;
         File('${temporary.path}/save1.tmp').writeAsStringSync('x');
         return answer();
@@ -65,6 +66,32 @@ void main() {
         throwsA(isA<Exception>()),
       );
       expect(temporary.listSync(), isEmpty);
+    });
+
+    test('nor when it was saved, or the user closed the dialog', () async {
+      for (final place in ['content://a/b', null]) {
+        final asked = <String>[];
+        answer(() => place, asked: asked);
+        try {
+          await const PhoneBackupFiles().save('a.csv', Uint8List(3));
+        } on Object {
+          // What the phone answers in full is not played here.
+        }
+        expect(temporary.listSync(), isEmpty);
+        // The folder of an iPhone is known to the package alone.
+        expect(asked, contains('clear'));
+      }
+    });
+
+    test('one that stays does not keep the others', () async {
+      final kept = Directory('${temporary.path}/a')..createSync();
+      File('${kept.path}/x').writeAsStringSync('x');
+      File('${temporary.path}/b').writeAsStringSync('x');
+      answer(() => null);
+      await Process.run('chmod', ['500', kept.path]);
+      addTearDown(() => Process.run('chmod', ['700', kept.path]));
+      await const PhoneBackupFiles().tidy();
+      expect(File('${temporary.path}/b').existsSync(), isFalse);
     });
 
     test('and what cannot be erased yet stops nothing', () async {
