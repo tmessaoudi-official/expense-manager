@@ -410,17 +410,23 @@ final class BudgetRepository {
         throw ArgumentError.value(amount, 'others');
       }
     }
-    final written = {
-      for (final MapEntry(:key, value: (:before, :after)) in lines.entries)
-        key: (
-          before: before,
-          after: after.corrected({
-            for (final one in plan.amounts)
-              if (one.key == key)
-                one.from: others[(key, one.from)] ?? one.amount,
-          }),
-        ),
-    };
+    final begins = plan.calendar.nextAfter(change.today)?.from;
+    final written = <LineKey, ({Limits before, Limits after})>{};
+    for (final MapEntry(:key, value: (:before, :after)) in lines.entries) {
+      final given = {
+        for (final one in plan.amounts)
+          if (one.key == key) one.from: others[(key, one.from)] ?? one.amount,
+      };
+      written[key] = (
+        // What was corrected before the change begins is no part of it: it
+        // stays when the change is taken back.
+        before: before.corrected({
+          for (final MapEntry(key: day, value: amount) in given.entries)
+            if (begins != null && day < begins) day: amount,
+        }),
+        after: after.corrected(given),
+      );
+    }
     for (final MapEntry(:key, value: (before: _, :after)) in written.entries) {
       await _db._writeLimits(key, after, change);
     }

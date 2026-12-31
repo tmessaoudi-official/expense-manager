@@ -308,6 +308,117 @@ void main() {
     expect(await _limitsNow(), isEmpty);
   });
 
+  test('what was corrected before it begins stays once taken back', () async {
+    await _limit(40000, from: '2026-11-01', on: '2026-11-01');
+    await _limit(50000, from: '2027-01-01', on: '2026-12-01');
+    await _change(const .weekly(), '2026-12-20');
+    // The one that takes its place begins on 15 January.
+    expect(await _asked(const .monthly(startDay: 15), '2026-12-20'), [
+      ('2027-01-01', 40000, 50000),
+    ]);
+    await _change(
+      const .monthly(startDay: 15),
+      '2026-12-20',
+      others: {0: 55000},
+    );
+    await _change(const .monthly(), '2027-01-05');
+    expect(await _limitsNow(), [('2026-11-01', 40000), ('2027-01-01', 55000)]);
+  });
+
+  test('nothing changes that the page did not say', () async {
+    const cycles = [
+      BudgetCycle.monthly(),
+      BudgetCycle.monthly(startDay: 15),
+      BudgetCycle.monthly(startDay: 28),
+      BudgetCycle.weekly(),
+      BudgetCycle.weekly(startDay: 3),
+      BudgetCycle.weekly(startDay: 7),
+    ];
+    final first = _d('2026-11-01');
+    Future<List<int?>> daily() async {
+      final limits = await _store.budgets.limitsOf(_key('transport'));
+      return [
+        for (var i = 0; i < 260; i++)
+          limits.on(first.addDays(i))?.amount?.minor,
+      ];
+    }
+
+    for (var seed = 0; seed < 60; seed++) {
+      final random = Random(seed);
+      await _db.close();
+      await _begin();
+      await _limit(40000, from: '2026-11-01', on: '2026-11-01');
+      var today = _d('2026-12-01');
+      BudgetCalendar? pending;
+      final history = <String>['seed $seed'];
+      for (var step = 0; step < 9; step++) {
+        final was = await daily();
+        final plan = <(Day, int)>[];
+        // The first day the change says something of. The amount of the day
+        // before goes on where the page says nothing else.
+        Day? start;
+        if (random.nextInt(3) == 0) {
+          // As its page offers it: from a period that is not over.
+          final budget = await _read('$today');
+          var from = budget.period.first;
+          for (var i = random.nextInt(3); i > 0; i--) {
+            from = (await _read(
+              '$from',
+              today: '$today',
+            )).period.last.addDays(1);
+          }
+          final minor = (random.nextInt(50) + 10) * 1000;
+          await _limit(minor, from: '$from', on: '$today');
+          history.add('$today: $minor from $from');
+          plan.add((from, minor));
+          // Its proportion follows it once the periods change.
+          if (pending?.nextAfter(today) case final next?
+              when from < next.from) {
+            final kind = pending!.on(today);
+            final then = inProportion(_e(minor), from: kind, to: next.cycle);
+            plan.add((next.from, then.minor));
+          }
+        } else {
+          final cycle = cycles[random.nextInt(cycles.length)];
+          final (:calendar, amounts: asked) = await _plan(cycle, '$today');
+          for (final one in [
+            pending?.nextAfter(today),
+            calendar.nextAfter(today),
+          ]) {
+            if (one != null && (start == null || one.from < start)) {
+              start = one.from;
+            }
+          }
+          pending = calendar;
+          final others = {
+            for (var i = 0; i < asked.length; i++)
+              if (random.nextInt(2) == 0) i: (random.nextInt(50) + 10) * 1000,
+          };
+          await _change(cycle, '$today', others: others);
+          history.add('$today: ${cycle.isWeekly} ${cycle.startDay} $others');
+          plan.addAll([
+            for (final (index, one) in asked.indexed)
+              (one.from, others[index] ?? one.amount.minor),
+          ]);
+        }
+        final now = await daily();
+        // What is over stays, the user corrects it nowhere on that page.
+        final startedOn = start == null ? first.addDays(-1) : today;
+        for (var i = 0; i < now.length; i++) {
+          final day = first.addDays(i);
+          final said = plan.where((one) => one.$1 <= day).lastOrNull;
+          if (now[i] == was[i]) continue;
+          final goesOn = start != null && day >= start && said == null
+              ? now[start.addDays(-1).daysSince(first)]
+              : said?.$2;
+          if (now[i] == goesOn && day > startedOn) continue;
+          fail('$day: ${was[i]} became ${now[i]}, said $said\n$history');
+        }
+        today = today.addDays(random.nextInt(12));
+      }
+    }
+  });
+
   test('one that runs is changed again', () async {
     await _limit(40000, from: '2026-12-01', on: '2026-12-01');
     await _change(const .weekly(), '2026-12-08');
