@@ -1566,7 +1566,8 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
      account of the date the same way, and its day is from 5 days before the date to 30 days after: one of the same payee,
      whatever its amount; or one of anybody whose amount rule 4 of `ENG-008` takes, for an income, and for a bill when all of it
      is of the category of the series. What a count of the cash could not explain never is, nor a fee. An entry that may be the
-     one of two dates is asked about for both, and takes the place of one estimate only. The app asks about the nearest
+     one of two dates is asked about for both, and takes the place of one estimate only: as many estimates give way as there
+     are dates that can each have an entry of their own. The app asks about the nearest
      one first: "Is this it?". A yes settles the date with it. After a no it is not asked about again. Until
      then such an income is not added to what can be spent, and such a bill is still taken off.
 - **Test vectors:**
