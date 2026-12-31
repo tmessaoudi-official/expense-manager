@@ -53,7 +53,7 @@ void main() {
         ];
       }
     }
-    expect(followed, hasLength(9));
+    expect(followed, hasLength(10));
     expect(
       followed.values,
       everyElement(everyElement(startsWith('SEARCH'))),

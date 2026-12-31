@@ -351,10 +351,10 @@ Done when: every vector of `ENG-029` and `ENG-030` passes, and the result of a m
 - **Requirements:** LED-014, ENG-033
 
 Builds: the most per day, the days without and the public holidays of an account, the stop with its way through, and the
-purchase that two accounts pay.
+purchase that another account covers in part.
 
-Done when: every vector of `ENG-033` passes, and a naive ledger that plays purchases paid by two accounts agrees with the
-app on each balance, each day.
+Done when: every vector of `ENG-033` passes, and a naive ledger that plays covered purchases agrees with the app on each
+balance, each day.
 
 ### Milestone C
 

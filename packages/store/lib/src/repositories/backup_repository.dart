@@ -522,10 +522,28 @@ final class BackupRepository {
     13: _fromThirteen,
     // A new table.
     14: _asItWas,
+    15: _fromFifteen,
   };
 
   static _Step _asItWas(LedgerRows _) =>
       (row: (_, row) => row, isWhole: () => true);
+
+  /// No account had limits.
+  static _Step _fromFifteen(LedgerRows _) => (
+    row: (table, row) => switch (table) {
+      'account' => {
+        ...row,
+        'day_most_minor': null,
+        'closed_weekdays': 0,
+        'holidays_of': null,
+        'beyond': null,
+        'rest_account_id': null,
+      },
+      'transaction' => {...row, 'rest_of_id': null},
+      _ => row,
+    },
+    isWhole: () => true,
+  );
 
   /// Every account was the user's own.
   static _Step _fromThirteen(LedgerRows _) => (

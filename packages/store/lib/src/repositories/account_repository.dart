@@ -2,6 +2,8 @@ import 'package:drift/drift.dart';
 import 'package:engines/engines.dart';
 import 'package:store/src/change.dart';
 import 'package:store/src/database.dart';
+import 'package:store/src/repositories/covering.dart';
+import 'package:store/src/repositories/moved.dart';
 import 'package:store/src/repositories/settling.dart';
 
 /// Where money is held: a bank account, a card, a drawer (`LED-001`).
@@ -19,6 +21,7 @@ final class Account {
     this.owner,
     this.isOpeningKnown = true,
     this.isArchived = false,
+    this.limits,
   });
 
   /// Null until it is saved.
@@ -46,6 +49,10 @@ final class Account {
   final String? owner;
   final bool isArchived;
 
+  /// How much it pays in a day, and when it pays nothing (`LED-014`). Null when
+  /// it has none.
+  final AccountLimits? limits;
+
   /// What it is called wherever it is shown: the same bank may hold one for
   /// each of the family.
   String get title => owner == null ? name : '$name · $owner';
@@ -54,6 +61,61 @@ final class Account {
 
   /// The day [opening] is of. Null while nobody gave it.
   Day? get since => isOpeningKnown ? openingDay : null;
+
+  /// Whether it can cover what [other] does not pay.
+  bool covers(Account other) =>
+      id != other.id &&
+      currency.code == other.currency.code &&
+      type != AccountType.loan &&
+      convertibility != Convertibility.blocked &&
+      !isArchived;
+}
+
+/// What limits an account on one day.
+final class LimitsOnDay {
+  const new({
+    required this.account,
+    required this.limits,
+    required this.spent,
+    required this.balance,
+  });
+
+  final Account account;
+
+  /// Those of the account. They stop when the account that takes the rest can
+  /// not do it any more.
+  final AccountLimits limits;
+
+  /// What its purchases of that day took from it.
+  final Money spent;
+
+  /// What it holds at the end of that day. Null when its opening balance is not
+  /// known.
+  final Money? balance;
+
+  String? get restAccountId => limits.restAccountId;
+
+  LimitShare shareOf(Money amount, Day day) =>
+      limits.shareOf(amount, day: day, spent: spent, balance: balance);
+}
+
+/// What an account that has limits still pays today.
+final class LimitedToday {
+  const new({
+    required this.account,
+    required this.balance,
+    required this.left,
+    required this.closed,
+  });
+
+  final Account account;
+  final Money balance;
+
+  /// Never more than it holds. Null when no most of the day limits it.
+  final Money? left;
+
+  /// Why it pays nothing at all today.
+  final LimitReason? closed;
 }
 
 /// An account and what is on it.
@@ -131,6 +193,120 @@ final class AccountRepository {
     _db.transactionTable,
     _db.cashCountTable,
   }, () => balancesOn(day));
+
+  /// What limits the account [id] on [day], without the purchase [but] and what
+  /// covers it. Null when nothing does.
+  Future<LimitsOnDay?> limitsOn(String id, Day day, {String? but}) =>
+      _db.transaction(() async {
+        final account = await read(id);
+        final limits = account?.limits;
+        if (account == null || limits == null) return null;
+        final own = await _ownOf(id, but);
+        final balance = (await balancesOn(day))
+            .firstWhere((one) => one.account.id == id)
+            .balance;
+        final isIn = but == null || !await _isAfter(account, but, day);
+        return LimitsOnDay(
+          account: account,
+          limits: await _holding(account, limits),
+          spent: await _spentOn(account, day, but: but),
+          balance: !account.isOpeningKnown
+              ? null
+              : isIn
+              ? balance - own
+              : balance,
+        );
+      });
+
+  /// Every account with limits that is in use, and what it still pays on [day].
+  Stream<List<LimitedToday>> watchLimited(Day day) => _db.watching(
+    {_accounts, _db.transactionTable, _db.cashCountTable},
+    () async => [
+      for (final AccountBalance(:account, :balance) in await balancesOn(day))
+        if (account.limits case final limits? when !account.isArchived)
+          _limited(account, balance, limits, day, await _spentOn(account, day)),
+    ],
+  );
+
+  static LimitedToday _limited(
+    Account account,
+    Money balance,
+    AccountLimits limits,
+    Day day,
+    Money spent,
+  ) {
+    final left = limits.leftOn(day, spent: spent);
+    final held = balance.isNegative ? Money.zero(balance.currency) : balance;
+    return LimitedToday(
+      account: account,
+      balance: balance,
+      left: left != null && account.isOpeningKnown && held < left ? held : left,
+      closed: limits.closedOn(day),
+    );
+  }
+
+  /// The [limits], which stop when nothing takes the rest any more.
+  Future<AccountLimits> _holding(Account account, AccountLimits limits) async {
+    final rest = limits.restAccountId;
+    if (rest == null || ((await read(rest))?.covers(account) ?? false)) {
+      return limits;
+    }
+    return AccountLimits(
+      beyond: .stop,
+      dayMostMinor: limits.dayMostMinor,
+      closedWeekdays: limits.closedWeekdays,
+      holidaysOf: limits.holidaysOf,
+    );
+  }
+
+  /// What the purchases of [day] took from [account], above zero.
+  Future<Money> _spentOn(Account account, Day day, {String? but}) async {
+    final row = await _db
+        .customSelect(
+          'SELECT ifnull(sum(t.amount_minor + ' // one currency: its account
+          '$coveredOf), 0) AS spent '
+          'FROM "transaction" t WHERE t.account_id = ? AND t.date = ? '
+          'AND t.currency = ? AND t.fee_of_id IS NULL AND t.id IS NOT ? '
+          'AND ${isOutgoing('t')}',
+          variables: [
+            Variable(account.id),
+            Variable('$day'),
+            Variable(account.currency.code),
+            Variable(but),
+          ],
+        )
+        .getSingle();
+    return -Money(row.read<int>('spent'), account.currency);
+  }
+
+  /// What the entry [but] moves on the account [id], with what covers it.
+  Future<Money> _ownOf(String id, String? but) async {
+    final currency = Currency.of((await _row(id)).currency);
+    if (but == null) return Money.zero(currency);
+    final row = await _db
+        .customSelect(
+          'SELECT ifnull(sum(amount_minor), 0) AS own ' // one currency: below
+          'FROM "transaction" WHERE (id = ?1 OR rest_of_id = ?1) '
+          'AND account_id = ?2 AND currency = ?3 AND deleted_at IS NULL',
+          variables: [Variable(but), Variable(id), Variable(currency.code)],
+        )
+        .getSingle();
+    return Money(row.read<int>('own'), currency);
+  }
+
+  /// Whether the balance of [day] does not hold the entry [but].
+  Future<bool> _isAfter(Account account, String but, Day day) async {
+    final row = await (_db.select(
+      _db.transactionTable,
+    )..where((row) => row.id.equals(but))).getSingleOrNull();
+    if (row == null) return true;
+    return balanceOn(
+      day,
+      opening: Money.zero(account.currency),
+      since: account.since,
+      movements: [DayTotal(row.date, Money(1, account.currency))],
+    ).isZero;
+  }
 
   /// What [watchBalances] gives, once.
   Future<List<AccountBalance>> balancesOn(Day day) async {
@@ -226,7 +402,7 @@ final class AccountRepository {
     final held = [
       for (final other in await query.get())
         if (other.status == EntryStatus.reconciled ||
-            !without.contains(other.id))
+            !without.contains(other.id) && !without.contains(other.restOfId))
           other,
     ];
     final gap = gapBetween(
@@ -280,6 +456,7 @@ final class AccountRepository {
           throw ArgumentError.value(account.currency, 'currency');
         }
         _checkOpening(account.opening);
+        await _checkLimits(account);
         final household = await _db.household();
         final id = account.id ?? change.newId();
         final values = AccountTableCompanion(
@@ -294,6 +471,16 @@ final class AccountRepository {
           isOnBudget: Value(account.isOnBudget),
           institutionName: Value(account.institution),
           ownerName: Value(account.owner),
+          dayMostMinor: Value(account.limits?.dayMostMinor),
+          closedWeekdays: Value(
+            (account.limits?.closedWeekdays ?? const {}).fold(
+              0,
+              (all, day) => all | 1 << day - 1,
+            ),
+          ),
+          holidaysOf: Value(account.limits?.holidaysOf),
+          beyond: Value(account.limits?.beyond),
+          restAccountId: Value(account.limits?.restAccountId),
           updatedAt: Value(change.at),
         );
         if (account.id == null) {
@@ -383,6 +570,29 @@ final class AccountRepository {
     if (opening.minor.abs() > largestAmount) {
       throw ArgumentError.value(opening.minor, 'opening');
     }
+  }
+
+  Future<void> _checkLimits(Account account) async {
+    final limits = account.limits;
+    if (limits == null) return;
+    final rest = limits.restAccountId;
+    // One that stopped to be of use is kept: the limits stop instead.
+    final isKept =
+        account.id != null && (await _row(account.id!)).restAccountId == rest;
+    final isRight =
+        (limits.dayMostMinor ?? 1) > 0 &&
+        (limits.dayMostMinor ?? 0) <= largestAmount &&
+        limits.closedWeekdays.every((day) => day >= 1 && day <= 7) &&
+        (limits.holidaysOf == null ||
+            holidayCountries.contains(limits.holidaysOf)) &&
+        (limits.dayMostMinor != null ||
+            limits.closedWeekdays.isNotEmpty ||
+            limits.holidaysOf != null) &&
+        (limits.beyond == BeyondLimit.rest) == (rest != null) &&
+        (rest == null ||
+            isKept ||
+            ((await read(rest))?.covers(account) ?? false));
+    if (!isRight) throw ArgumentError.value(limits, 'limits');
   }
 
   Future<List<AccountRow>> _rows() {
@@ -512,6 +722,19 @@ final class AccountRepository {
     institution: row.institutionName,
     owner: row.ownerName,
     isArchived: row.archivedAt != null,
+    limits: switch (row.beyond) {
+      null => null,
+      final beyond => AccountLimits(
+        beyond: beyond,
+        dayMostMinor: row.dayMostMinor,
+        closedWeekdays: {
+          for (var day = 1; day <= 7; day++)
+            if (row.closedWeekdays & 1 << day - 1 != 0) day,
+        },
+        holidaysOf: row.holidaysOf,
+        restAccountId: row.restAccountId,
+      ),
+    },
   );
 }
 

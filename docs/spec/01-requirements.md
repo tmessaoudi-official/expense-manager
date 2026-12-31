@@ -288,22 +288,28 @@ later are at feature level: a title, a phase and a short description.
 - **iOS:** Same
 - **Acceptance:**
   1. The limits hold for a purchase the user types or changes, and are worked out by `ENG-033`. A change that touches
-     neither the amount, nor the day, nor the account is never judged. Income, transfers, fees, entries of a file and
-     those of a series are not judged either: they happened, or they are planned.
-  2. "Take the rest from": while the amount is typed, the form shows what each account pays. The user can change the share
-     or give all of it back to the first account. Saved, it is one purchase: one line in the lists, with its whole
-     amount, one in the budget and in the month, one count. Each account loses its own part and shows that part in its own
-     list, and in the balance a statement is compared to. Editing, deleting and undoing act on both parts at once.
-  3. "Stop me": the entry is not saved, the reason is said with what is left of the day, and "It was really paid" saves it
+     neither the amount, nor the day, nor the account is never judged. Neither are income, transfers and fees, an entry of
+     a file or one the bank confirmed, even changed by hand, nor the entries of a series: they happened, or they are
+     planned.
+  2. "Take the rest from": while the amount is typed, the form shows what each account pays, and why: when it is the
+     balance that decides, "12,00 € left on it in the app". The user can change the share or give all of it back to the
+     first account. When the first account pays nothing that day, the purchase is one of the other account, and nothing
+     links the two.
+  3. Saved, it is one purchase of the first account, with its whole amount: one line in the lists, one in the budget and
+     in the month, one count, whole in a search. The other account covers its part: a transfer from it to the first one,
+     which goes with the purchase, is on its day, and is never listed by itself. So each account loses its own part. It
+     shows that part in its own list, "7,00 of 32,00", and in the balance a statement is compared to, and one touch opens
+     the purchase. Editing, deleting and undoing act on all of it at once. An export has the two lines, as the bank does.
+  4. "Stop me": the entry is not saved, the reason is said with what is left of the day, and "It was really paid" saves it
      whole on this account.
-  4. The parts of a divided purchase keep their categories: the first account pays them in their order, and the second one
-     what is left. The sums by category are those the user typed, to the last cent.
-  5. The other account has the same currency, is neither a loan nor put away. When it is put away, the limits stop instead
-     and the form of the account says so.
-  6. A purchase that two accounts pay is in the currency of both, is not expected back, and is never taken for one side of
-     a transfer. A purchase in another currency beyond a limit is stopped, whatever was chosen.
-  7. Turning the limits on takes the account out of what can be spent, except a current account. The switch stays in the
-     form. The first page then shows, on a line of its own, what the account holds and what it still pays today.
+  5. The other account has the same currency, is neither a loan nor put away nor archived. When it became one of these,
+     the limits stop instead and the form of the account says so. Its own limits, if it has some, are not looked at, and
+     what it covers does not count in its own day.
+  6. A purchase that is covered is in the currency of both accounts, and is never taken for one side of a transfer. A
+     purchase in another currency beyond a limit is stopped, whatever was chosen.
+  7. Turning the limits on takes the account out of what can be spent, whatever its type. The switch is right beneath, and
+     the user can turn it back. What another account covers still counts as spent, from that account. The first page then
+     shows, on a line of its own, what the account holds and what it still pays today.
 - **Source:** DCN-035
 
 ### LED-012 — Attachments

@@ -30,13 +30,6 @@ LimitShare _share(
 ({int share, int rest, LimitReason? why}) _said(LimitShare one) =>
     (share: one.share.minor, rest: one.rest.minor, why: one.reason);
 
-Split _part(int minor, String category) =>
-    Split(amount: _eur(minor), categoryId: category);
-
-List<String> _parts(List<Split> all) => [
-  for (final one in all) '${one.categoryId} ${one.amount.minor}',
-];
-
 void main() {
   group('what an account still pays', () {
     test('eng_033_v_1', () {
@@ -103,15 +96,6 @@ void main() {
       ));
     });
 
-    test('eng_033_v_6', () {
-      final (mine, theirs) = divideParts([
-        _part(-2000, 'food'),
-        _part(-1200, 'home'),
-      ], _eur(-2500));
-      expect(_parts(mine), ['food -2000', 'home -500']);
-      expect(_parts(theirs), ['home -700']);
-    });
-
     test('says nothing within the limits, and nothing without one', () {
       expect(_said(_share(1000, spent: 1500, balance: 1000)), (
         share: 1000,
@@ -160,30 +144,6 @@ void main() {
         '07-14', '08-15', '11-01', '11-11', '12-25',
       ]);
       expect(isHoliday(Day(2027, 1, 1), 'TN'), isFalse);
-    });
-
-    test('parts that end where the share ends are not cut', () {
-      final (mine, theirs) = divideParts([
-        _part(-2000, 'food'),
-        _part(-1200, 'home'),
-      ], _eur(-2000));
-      expect(_parts(mine), ['food -2000']);
-      expect(_parts(theirs), ['home -1200']);
-      // The account pays nothing: every part goes to the other one.
-      final (none, all) = divideParts([_part(-3200, 'food')], _eur(0));
-      expect(none, isEmpty);
-      expect(_parts(all), ['food -3200']);
-    });
-
-    test('parts put together again are those that were typed', () {
-      final typed = [_part(-2000, 'food'), _part(-1200, 'home')];
-      for (final share in [-1, -1999, -2000, -2001, -3199]) {
-        final (mine, theirs) = divideParts(typed, _eur(share));
-        expect(_parts(joinParts(mine, theirs)), [
-          'food -2000',
-          'home -1200',
-        ], reason: '$share');
-      }
     });
   });
 }

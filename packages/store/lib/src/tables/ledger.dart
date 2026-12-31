@@ -62,6 +62,25 @@ class AccountTable extends SyncedTable {
 
   /// Whom it belongs to, as the user names them. Null for their own.
   TextColumn get ownerName => text().nullable()();
+
+  /// The limits of the account (`LED-014`): the most its purchases take in one
+  /// day, a bit for each weekday it pays nothing, Monday first, and the country
+  /// whose public holidays it does not work on.
+  IntColumn get dayMostMinor =>
+      integer().check(dayMostMinor.isBiggerThanValue(0)).nullable()();
+  IntColumn get closedWeekdays => integer()
+      .check(closedWeekdays.isBetweenValues(0, 127))
+      .withDefault(const Constant(0))();
+  TextColumn get holidaysOf =>
+      text().check(isCountryCode(holidaysOf)).nullable()();
+
+  /// What happens beyond them. Null exactly when it has none.
+  TextColumn get beyond => text()
+      .check(beyond.isIn(const ['stop', 'rest']))
+      .map(const EnumConverter(BeyondLimit.values))
+      .nullable()();
+  TextColumn get restAccountId =>
+      text().nullable().references(AccountTable, #id)();
   TextColumn get captureSenderKey => text().nullable()();
   TextColumn get icon => text().nullable()();
   TextColumn get colour => text().nullable()();
@@ -155,6 +174,11 @@ class PayeeAliasTable extends SyncedTable {
   'WHERE fee_of_id IS NOT NULL',
 )
 @TableIndex.sql(
+  'CREATE INDEX transaction_rest_of '
+  'ON "transaction" (rest_of_id) '
+  'WHERE rest_of_id IS NOT NULL',
+)
+@TableIndex.sql(
   'CREATE INDEX transaction_repays '
   'ON "transaction" (repays_transaction_id) '
   'WHERE repays_transaction_id IS NOT NULL',
@@ -194,6 +218,11 @@ class TransactionTable extends SyncedTable {
       text().check(isDay(fxRateDate)).map(const DayConverter()).nullable()();
   TextColumn get referenceRateId => text().nullable()();
   TextColumn get feeOfId =>
+      text().nullable().references(TransactionTable, #id)();
+
+  /// On both legs of a transfer: the purchase that it covers a part of
+  /// (`LED-014`).
+  TextColumn get restOfId =>
       text().nullable().references(TransactionTable, #id)();
   TextColumn get payeeId => text().nullable().references(PayeeTable, #id)();
   TextColumn get descriptionRaw => text().nullable()();

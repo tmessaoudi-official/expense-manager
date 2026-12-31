@@ -49,7 +49,8 @@ These hold after every write. Each has a test, and the nightly integrity check (
    `Transaction.amount_minor`.
 2. `Transaction.currency` equals the currency of its account.
 3. A transfer is exactly two transactions that point at each other through `transfer_peer_id`, with opposite signs.
-   When their currencies differ there is exactly one `Conversion` row for the pair.
+   When their currencies differ there is exactly one `Conversion` row for the pair. The two legs that cover a part of a
+   purchase name the same one: it is there, it is money that left, what arrived is on its account and is less than it.
 4. An account's currency never changes once it has a transaction.
 5. A stored realised amount is never recomputed from a rate. The rate is derived from the two amounts.
 6. No amount is ever converted at a rate of 1 because a rate is missing. A missing rate leaves the amount
@@ -271,7 +272,7 @@ Index: `(household_id, pattern)`.
 | `fx_rate_date` | TEXT | yes | The date of the rate used; can differ from `date` |
 | `reference_rate_id` | TEXT | yes | The yardstick `FxRate` row the realised rate is compared against |
 | `fee_of_id` | TEXT | yes | References `Transaction.id`. When set, this transaction is a fee belonging to that transaction. Fees are their own rows so balances and the "FX and fees" category stay exact |
-| `rest_of_id` | TEXT | yes | References `Transaction.id`. When set, this row is what a second account paid of that purchase (`LED-014`). It carries its day, payee, note and marks, and its own share of the parts |
+| `rest_of_id` | TEXT | yes | References `Transaction.id`. When set, this row is a leg of the transfer by which a second account covers its part of that purchase (`LED-014`). It has the day of the purchase, no payee, no note and no split |
 | `payee_id` | TEXT | yes | References `Payee.id` |
 | `description_raw` | TEXT | yes | Text exactly as received from an import or a notification |
 | `note` | TEXT | yes | |
@@ -289,8 +290,8 @@ Index: `(household_id, pattern)`.
 | `repays_transaction_id` | TEXT | yes | References `Transaction.id`. On money that came in: the purchase it repays, in whole or in part. It counts only while both are there, this one is money that came in and that one money that left. Several rows may name one purchase |
 | `is_occasional` | INTEGER | no | 1 = the user calls this expense occasional (`LED-013`). Only on money that left, and never on a leg of a transfer |
 
-Constraints: `fx_status = 'none'` exactly when `original_currency` is null; a row has one of `transfer_peer_id`,
-`fee_of_id` and `rest_of_id`, or none, never two.
+Constraints: `fx_status = 'none'` exactly when `original_currency` is null; a row never has both `transfer_peer_id`
+and `fee_of_id`; one with `rest_of_id` has `transfer_peer_id`.
 Indexes: `(account_id, date)`, `(household_id, date)`, `(payee_id, date)`, `(import_hash)`,
 `(account_id, external_ref)`, `(transfer_peer_id)`, `(status)`, `(is_history, date)`, `(fee_of_id)`,
 `(repays_transaction_id)`, `(rest_of_id)`.

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 import 'package:engines/engines.dart' hide Series;
 import 'package:store/src/database.dart';
@@ -68,21 +70,33 @@ extension UsualRead on StoreDatabase {
   ) async {
     // The weeks that are over, and the one that runs.
     final first = today.addDays(-7 * (Week.mostWeeks + 1));
+    final apart = [
+      for (final AccountBalance(:account, :balance) in accounts)
+        if (!AccountState(
+          balance: balance,
+          type: account.type,
+          convertibility: account.convertibility,
+          isOnBudget: account.isOnBudget,
+          isArchived: account.isArchived,
+        ).isSpendable)
+          ?account.id,
+    ];
+    final paid = await _paidOf(household, first, apart);
     return UsualRows._(
-      entries: await entriesBetween(first, today, until: today),
+      entries: [
+        for (final one in await entriesBetween(first, today, until: today))
+          switch (paid[one.id]) {
+            final minor? => one.reduced(Money(minor, one.currency)),
+            null => one,
+          },
+      ],
       leftOut: {
         ..._settling(all),
-        ...await _elsewhere(household, first, [
-          for (final AccountBalance(:account, :balance) in accounts)
-            if (!AccountState(
-              balance: balance,
-              type: account.type,
-              convertibility: account.convertibility,
-              isOnBudget: account.isOnBudget,
-              isArchived: account.isArchived,
-            ).isSpendable)
-              ?account.id,
-        ]),
+        ...(await _elsewhere(
+          household,
+          first,
+          apart,
+        )).difference({...paid.keys}),
       },
       since: await firstDay(),
       weekStart: await _weekStart(household),
@@ -116,6 +130,35 @@ extension UsualRead on StoreDatabase {
         },
     ],
   };
+
+  /// What accounts to spend from paid of the purchases that one of [apart], or
+  /// what covers it, is not.
+  Future<Map<String, int>> _paidOf(
+    String household,
+    Day first,
+    List<String> apart,
+  ) async {
+    if (apart.isEmpty) return const {};
+    const isApart = 'IN (SELECT value FROM json_each(?1))';
+    final rows = await customSelect(
+      'SELECT t.id, ' // one currency: a cover has that of its purchase
+      'CASE WHEN t.account_id $isApart THEN -c.amount_minor '
+      'ELSE t.amount_minor + c.amount_minor END AS paid '
+      'FROM "transaction" c JOIN "transaction" l ON l.id = c.transfer_peer_id '
+      'JOIN "transaction" t ON t.id = c.rest_of_id '
+      'WHERE c.household_id = ?2 AND c.deleted_at IS NULL '
+      'AND c.rest_of_id IS NOT NULL AND c.amount_minor > 0 AND c.date >= ?3 '
+      'AND (t.account_id $isApart) <> (l.account_id $isApart)',
+      variables: [
+        Variable(jsonEncode(apart)),
+        Variable(household),
+        Variable('$first'),
+      ],
+    ).get();
+    return {
+      for (final row in rows) row.read<String>('id'): row.read<int>('paid'),
+    };
+  }
 
   /// What was spent from one of these [accounts], whose money is not to be
   /// spent: it is in no usual week.

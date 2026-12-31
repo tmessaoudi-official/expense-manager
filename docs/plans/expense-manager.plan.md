@@ -382,6 +382,10 @@
 - [2026-12-30 18:49] AGREED: A purchase that an account refuses is not saved and the reason is said; a second button, 'It was really paid', saves it anyway. What comes from a bank file is never refused.
 - [2026-12-30 18:49] AGREED: The money of a meal card is left out of what can be spent and of the warnings, and shown on a line of its own with what is left of the day. Its purchases still count in the budgets and in the month.
 - [2026-12-30 18:49] AGREED: Order: the APK of the suggestions first, then the limits of an account with their own APK, then WPK-034.
+- [2026-12-30 20:13] AGREED: Money that only works in some places (Amazon balance, Club Employeur, gift cards, meal card): one setting on any account, not a special type. Such an account is out of what can be spent and has its own line; its purchases count in budgets and the month; changing it into a gift card is a transfer; a gift card bought for less than its value gives the difference as a gain; the rest of a purchase can come from another account.
+- [2026-12-30 20:13] AGREED: That money can expire: one OPTIONAL date per amount received (not one per account); the oldest date is used first; reminders before the date, none once the amount is used.
+- [2026-12-30 20:13] AGREED: Order: limits of an account, then money that only works in some places, then amounts to check; one APK after each; then the plan goes on (WPK-034).
+- [2026-12-30 20:14] AGREED: Amounts that change (salary, electricity): a switch on each such bill or income, 'write it by itself, to be checked', ON by default. On the day the usual amount enters the account marked 'to check' with a notification; the real amount corrects it; 'not arrived' takes it out and asks again the next day; the balance says how many amounts are to be checked; an optional lowest and highest amount, the lowest income and highest bill count for what can be spent; after 3 real amounts the app proposes a better usual amount.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -492,9 +496,9 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 | 28 | WPK-020 Budgets | L | doing | 592f207 | packages/engines/lib/src/ledger/budget_line.dart, packages/store/lib/src/repositories/budget_repository.dart, app/lib/ui/budget/** |
 | 29 | WPK-022 Reminders | L | doing | 806e64c | packages/engines/lib/src/reminders/**, packages/store/lib/src/repositories/reminder_repository.dart, app/lib/reminders/**, app/lib/ui/reminders/** |
 | 30 | WPK-023 Foresight | L | doing | 4a83f67 | packages/engines/lib/src/foresight/**, packages/store/lib/src/repositories/foresight_repository.dart, app/lib/ledger/foresight.dart, app/lib/ui/foresight/** |
-| 47 | WPK-033 Can I afford it? | M | doing | 6489f98 | packages/engines/lib/src/foresight/pocket_ahead.dart, app/lib/ui/foresight/afford_screen.dart |
-| 48 | Whom an account belongs to (a label) | S | doing | 4b16c80 | packages/store/lib/src/tables/**, app/lib/ui/accounts/** |
-| 49 | WPK-032 Suggestions and proof | L | doing | ee39fee | packages/engines/lib/src/coach/**, packages/store/lib/src/repositories/suggestion_repository.dart, app/lib/ledger/suggestions.dart, app/lib/ui/insights/** |
+| 47 | WPK-033 Can I afford it? | M | done | 6489f98 | packages/engines/lib/src/foresight/pocket_ahead.dart, app/lib/ui/foresight/afford_screen.dart |
+| 48 | Whom an account belongs to (a label) | S | done | 4b16c80 | packages/store/lib/src/tables/**, app/lib/ui/accounts/** |
+| 49 | WPK-032 Suggestions and proof | L | done | 60a4a0c | packages/engines/lib/src/coach/**, packages/store/lib/src/repositories/suggestion_repository.dart, app/lib/ledger/suggestions.dart, app/lib/ui/insights/** |
 <!-- /progress-block -->
 
 Rows 15 to 21 are built and their acceptance tests pass on the build server. Rows 22 to 28 are built in part: what

@@ -56,11 +56,11 @@ class StoreDatabase extends _$StoreDatabase {
   new(super.e);
 
   /// The same number, for whoever needs it before a database is open.
-  static const newestVersion = 15;
+  static const newestVersion = 16;
 
   /// Raised with every change of a table; `tool/check_store.dart` holds that.
   @override
-  int get schemaVersion => 15;
+  int get schemaVersion => 16;
 
   /// What brings version `n` to version `n + 1`, by `n`.
   ///
@@ -484,6 +484,27 @@ class StoreDatabase extends _$StoreDatabase {
         'CREATE UNIQUE INDEX suggestion_open '
         'ON suggestion (household_id, suggestion_type, target_id) '
         "WHERE deleted_at IS NULL AND state IN ('shown', 'snoozed')",
+      );
+    },
+    15: (_) async {
+      for (final column in const [
+        '"day_most_minor" INTEGER NULL CHECK("day_most_minor" > 0)',
+        '''
+"closed_weekdays" INTEGER NOT NULL DEFAULT 0
+CHECK("closed_weekdays" BETWEEN 0 AND 127)''',
+        '"holidays_of" TEXT NULL CHECK(LENGTH("holidays_of") = 2)',
+        '"beyond" TEXT NULL CHECK("beyond" IN (\'stop\', \'rest\'))',
+        '"rest_account_id" TEXT NULL REFERENCES account (id)',
+      ]) {
+        await customStatement('ALTER TABLE "account" ADD COLUMN $column');
+      }
+      await customStatement(
+        'ALTER TABLE "transaction" ADD COLUMN "rest_of_id" TEXT NULL '
+        'REFERENCES "transaction" (id)',
+      );
+      await customStatement(
+        'CREATE INDEX transaction_rest_of ON "transaction" (rest_of_id) '
+        'WHERE rest_of_id IS NOT NULL',
       );
     },
   };

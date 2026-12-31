@@ -128,6 +128,8 @@ FROM hit GROUP BY currency ORDER BY currency""",
   Future<_Condition> _hits(EntryFilter filter) async {
     final conditions = [
       const _Condition('t.deleted_at IS NULL'),
+      // The purchase is there, whole.
+      const _Condition('t.rest_of_id IS NULL'),
       for (final word in filter.words)
         _Condition(
           '(instr(t.search_text, ?) > 0 '
@@ -139,7 +141,12 @@ FROM hit GROUP BY currency ORDER BY currency""",
       if (filter.to case final day?)
         _Condition('t.date <= ?', [Variable('$day')]),
       if (filter.accountId case final id?)
-        _Condition('+t.account_id = ?', [Variable(id)]),
+        _Condition(
+          '(+t.account_id = ? OR t.id IN (SELECT c.rest_of_id '
+          'FROM "transaction" c WHERE c.rest_of_id IS NOT NULL '
+          'AND c.deleted_at IS NULL AND +c.account_id = ?))',
+          [Variable(id), Variable(id)],
+        ),
       if (filter.ids case final ids?)
         _Condition('t.id IN (SELECT value FROM json_each(?))', [
           Variable(jsonEncode(ids)),

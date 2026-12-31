@@ -187,6 +187,7 @@ final class CountRepository {
     if (entry is! Payment ||
         entry.foreign != null ||
         entry.fees.isNotEmpty ||
+        entry.cover != null ||
         entry.accountId != accountId ||
         entry.splits.length != 1 ||
         entry.splits.single.categoryId != await _untracked() ||

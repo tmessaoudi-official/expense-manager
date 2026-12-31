@@ -467,6 +467,7 @@ final class SeriesRepository {
           'WHERE to_account_id IS NOT NULL) '
           'AND b.date >= (SELECT day FROM since) '
           'AND b.transfer_peer_id IS NOT NULL AND b.amount_minor < 0 '
+          'AND b.rest_of_id IS NULL '
           'UNION ALL SELECT b.id FROM occurrence c '
           'JOIN "transaction" b ON b.id = c.matched_transaction_id '
           'WHERE c.deleted_at IS NULL '
@@ -1058,7 +1059,8 @@ final class SeriesRepository {
         .customSelect(
           'SELECT t.id FROM "transaction" t '
           'WHERE t.household_id = ? AND t.date BETWEEN ? AND ? '
-          'AND t.fee_of_id IS NULL AND ${switch (now.facts.kind) {
+          'AND t.fee_of_id IS NULL AND t.rest_of_id IS NULL '
+          'AND ${switch (now.facts.kind) {
             .transfer => 't.deleted_at IS NULL '
                 'AND t.transfer_peer_id IS NOT NULL AND t.amount_minor < 0',
             .income => isIncoming('t'),

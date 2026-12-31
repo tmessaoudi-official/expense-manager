@@ -16,6 +16,7 @@ void main() {
     String currency = 'EUR',
     List<int>? parts,
     String? peer,
+    String? rest,
     bool isDeleted = false,
     String? original,
     FxStatus status = FxStatus.none,
@@ -27,6 +28,7 @@ void main() {
     amount: amount,
     parts: parts ?? [if (peer == null) amount],
     peerId: peer,
+    restOfId: rest,
     isDeleted: isDeleted,
     originalCurrency: original,
     status: status,
@@ -133,6 +135,31 @@ void main() {
         ),
         ['3 in out'],
       );
+    });
+
+    test('that covers a part of a purchase names it, and is less', () {
+      List<CheckedEntry> covered({
+        String? first = 'shop',
+        String? second = 'shop',
+        int whole = -3200,
+        String account = 'wallet',
+        bool isDeleted = false,
+      }) => [
+        entry('shop', whole, account: account, isDeleted: isDeleted),
+        entry('out', -700, peer: 'in', rest: first),
+        entry('in', 700, account: 'wallet', peer: 'out', rest: second),
+      ];
+      expect(of(covered()), isEmpty);
+      for (final wrong in [
+        covered(isDeleted: true),
+        covered(second: null),
+        covered(first: 'nobody', second: 'nobody'),
+        covered(account: 'bank'),
+        covered(whole: -700),
+        covered(whole: 3200),
+      ]) {
+        expect(of(wrong), ['3 out in']);
+      }
     });
 
     test('of nothing is none', () {

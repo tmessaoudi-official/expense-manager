@@ -570,6 +570,114 @@ void main() {
       await expectLater(_import(lines, answers: answers), throwsArgumentError);
     });
 
+    group('a purchase that another account covers in part', () {
+      late String id;
+
+      setUp(() async {
+        id = await _save(
+          Payment(
+            accountId: _bank,
+            day: _day(3),
+            amount: _money(-3200),
+            splits: [Split(amount: _money(-3200))],
+            payee: 'Bistrot',
+            cover: (accountId: _other, amount: _money(700)),
+          ),
+        );
+      });
+
+      Future<List<Object?>> said() async => [
+        for (final row in await _rows(
+          'SELECT amount_minor, status FROM "transaction" '
+          'WHERE deleted_at IS NULL ORDER BY amount_minor',
+        ))
+          (row['amount_minor'], row['status']),
+      ];
+
+      test('is known by the part of its own account', () async {
+        final lines = [_line(4, -2500, 'CB BISTROT')];
+        expect(await _said(lines), ['merge']);
+        final before = await said();
+        final batch = await _import(lines);
+        expect(await said(), [
+          (-3200, 'cleared'),
+          (-700, 'pending'),
+          (700, 'cleared'),
+        ]);
+        expect(await _said(lines), ['known']);
+        await _store.imports.undo(batch, _change());
+        expect(await said(), before);
+      });
+
+      test('is not known by what all of it was', () async {
+        expect(await _said([_line(4, -3200, 'CB BISTROT')]), ['new']);
+        // Nor does what arrived for it answer for anything.
+        expect(await _said([_line(3, 700, 'VIR')]), ['new']);
+      });
+
+      test('takes the amount of the bank, less what was covered', () async {
+        await _import([_line(4, -2500, 'CB BISTROT', reference: 'R1')]);
+        final lines = [_line(4, -2400, 'CB BISTROT', reference: 'R1')];
+        expect(await _said(lines), ['ask']);
+        final batch = await _import(lines, answers: {0: CompleteEntry(id)});
+        final read = await _read(id);
+        expect(read.amount, _money(-3100));
+        expect(read.own, _money(-2400));
+        expect(read.splits.single.amount, _money(-3100));
+        await _store.imports.undo(batch, _change());
+        expect((await _read(id)).amount, _money(-3200));
+        expect(await _store.health.check(), isEmpty);
+      });
+
+      test('keeps the amount of the bank when it covers more', () async {
+        await _import(
+          [_line(4, -500, 'CB BISTROT', reference: 'R1')],
+          answers: {0: const CreateEntry()},
+        );
+        // The line is one of its own until the user says that it is this one.
+        final own = (await _entries()).firstWhere((one) => one.id != id);
+        final lines = [_line(4, -2500, 'CB BISTROT', reference: 'R1')];
+        final batch = await _import(
+          lines,
+          answers: {0: CompleteEntry(own.id!)},
+        );
+        final read = await _read(own.id!);
+        await _save(
+          Payment(
+            id: read.id,
+            accountId: _bank,
+            day: read.day,
+            amount: read.amount,
+            splits: read.splits,
+            payee: read.payee,
+            rawText: read.rawText,
+            cover: (accountId: _other, amount: _money(700)),
+          ),
+        );
+        await _store.imports.undo(batch, _change());
+        // 5,00 is less than the 7,00 that the other account gave.
+        expect((await _read(own.id!)).amount, _money(-2500));
+        expect(await _store.health.check(), isEmpty);
+      });
+
+      test('has its other part on the other account', () async {
+        final lines = [_line(3, -700, 'CB BISTROT')];
+        final verdict = (await _store.imports.judge(_other, lines)).single;
+        final leg = switch (verdict) {
+          MergeLine(:final entry) => entry.id,
+          AskLine(:final entries) => entries.single.id,
+          _ => fail('$verdict'),
+        };
+        await _import(lines, account: _other, answers: {0: CompleteEntry(leg)});
+        expect(await said(), [
+          (-3200, 'pending'),
+          (-700, 'cleared'),
+          (700, 'pending'),
+        ]);
+        expect((await _read(id)).cover?.amount, _money(700));
+      });
+    });
+
     test('a reference counts within 10 days, on both sides', () async {
       await _save(_typed(12, -500, null));
       final id = (await _entries()).single.id!;

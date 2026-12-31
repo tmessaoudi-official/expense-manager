@@ -5,6 +5,7 @@ import 'package:engines/engines.dart';
 import 'package:store/src/change.dart';
 import 'package:store/src/database.dart';
 import 'package:store/src/repositories/categoriser.dart';
+import 'package:store/src/repositories/covering.dart';
 import 'package:store/src/repositories/entry_repository.dart';
 import 'package:store/src/repositories/joining.dart';
 import 'package:store/src/repositories/search.dart';
@@ -585,9 +586,12 @@ final class ImportRepository {
     final original = row.originalCurrency == null
         ? null
         : Money(row.originalAmountMinor!, Currency.of(row.originalCurrency!));
-    final isMoved = row.amountMinor != line.amount.minor;
+    // The bank tells what the account paid. Another one may cover the rest.
+    final covered = (await _db.coversOf([id]))[id]?.$2.amountMinor ?? 0;
+    final amount = line.amount - Money(covered, line.amount.currency);
+    final isMoved = row.amountMinor != amount.minor;
     var values = TransactionTableCompanion(
-      amountMinor: Value(line.amount.minor),
+      amountMinor: Value(amount.minor),
       bookedOn: Value(line.day),
       importHash: Value(verdict.importHash),
       externalRef: Value(line.reference ?? row.externalRef),
@@ -610,7 +614,7 @@ final class ImportRepository {
     if (isMoved) {
       await _db.rescaleSplits(
         id,
-        line.amount,
+        amount,
         change: change,
         original: original?.currency,
       );
@@ -618,6 +622,7 @@ final class ImportRepository {
     await (_db.update(
       table,
     )..where((other) => other.id.equals(id))).write(values);
+    await _db.followStatus(id);
     await _db.insertMerge(
       id,
       batch: batch,
@@ -819,10 +824,13 @@ final class ImportRepository {
     final row = await (_db.select(
       _db.transactionTable,
     )..where((row) => row.id.equals(id))).getSingle();
-    // One side of a transfer never changes its amount alone.
+    final covered = (await _db.coversOf([id]))[id]?.$2.amountMinor ?? 0;
+    // One side of a transfer never changes its amount alone, and no purchase
+    // comes to less than what another account gave of it.
     final isMoney =
         !isHeld &&
         !isDivided &&
+        (covered == 0 || -(former['amount_minor']! as int) > covered) &&
         row.transferPeerId == null &&
         _isSame(now, written, _money);
     final values = {
@@ -855,6 +863,7 @@ final class ImportRepository {
       ],
       updates: {_db.transactionTable},
     );
+    await _db.followStatus(id);
   }
 
   /// The parts as they were. When the user divided the entry again since, the
@@ -920,9 +929,11 @@ final class ImportRepository {
     final rows = await _db
         .customSelect(
           'SELECT t.*, p.display_name AS payee_name, '
-          '$holdsMore AS is_needed '
+          '$holdsMore AS is_needed, $coveredOf AS covered '
           'FROM "transaction" t '
-          'LEFT JOIN payee p ON p.id = t.payee_id WHERE t.id IN '
+          'LEFT JOIN payee p ON p.id = t.payee_id '
+          // The bank shows it in the line of its purchase.
+          'WHERE (t.rest_of_id IS NULL OR t.amount_minor < 0) AND t.id IN '
           '(SELECT n.id FROM "transaction" n WHERE n.household_id = ?1 '
           'AND n.date BETWEEN ?2 AND ?3 '
           'UNION SELECT h.id FROM "transaction" h '
@@ -943,7 +954,11 @@ final class ImportRepository {
             id: row.id,
             accountId: row.accountId,
             day: row.date,
-            amount: Money(row.amountMinor, Currency.of(row.currency)),
+            amount: Money(
+              row.amountMinor + // one currency: that of the cover
+                  found.read<int>('covered'),
+              Currency.of(row.currency),
+            ),
             names: [
               ?found.readNullable<String>('payee_name'),
               ?row.descriptionRaw,

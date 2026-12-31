@@ -201,7 +201,8 @@ final class Settling {
 }
 
 extension Parts on StoreDatabase {
-  /// What was taken for [ids], and in turn for that: shown, or hidden at [was].
+  /// What was taken for [ids] or covers a part of them, and in turn for that:
+  /// shown, or hidden at [was].
   Future<Set<String>> feesUnder(Iterable<String> ids, {DateTime? was}) async {
     final table = transactionTable;
     final found = <String>{};
@@ -210,7 +211,7 @@ extension Parts on StoreDatabase {
       final query = selectOnly(table)
         ..addColumns([table.id])
         ..where(
-          table.feeOfId.isIn(above) &
+          (table.feeOfId.isIn(above) | table.restOfId.isIn(above)) &
               table.deletedAt.equalsNullable(was?.millisecondsSinceEpoch),
         );
       above = [
