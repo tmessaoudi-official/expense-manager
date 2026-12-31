@@ -3746,6 +3746,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exportNothing => 'No transaction matches these choices.';
 
   @override
+  String get exportLeft =>
+      'The app was left while the file was being prepared. Nothing was saved.';
+
+  @override
   String get exportNotMade => 'The file could not be prepared. Try again.';
 
   @override

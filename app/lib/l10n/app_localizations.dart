@@ -5960,6 +5960,12 @@ abstract class AppLocalizations {
   /// **'Aucune opération ne correspond à ces choix.'**
   String get exportNothing;
 
+  /// On the export page, instead of the dialog of the phone, when the user went to another app meanwhile
+  ///
+  /// In fr, this message translates to:
+  /// **'L’application a été quittée pendant la préparation du fichier. Rien n’a été enregistré.'**
+  String get exportLeft;
+
   /// The export did not succeed, before the user was asked for a place
   ///
   /// In fr, this message translates to:

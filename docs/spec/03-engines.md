@@ -1261,7 +1261,7 @@ them uses a model, a network request or a paid service.
       the photos, decrypted, named by `transaction_id`.
   11. The file is written where the user picks. The app keeps no copy: what the phone needed meanwhile is erased once
       the file is saved or refused, and each time the app starts. With a lock on, it asks who is there first, and opens
-      no dialog once the app was left or has locked. A dialog that was open already belongs to the phone: the lock of the
+      no dialog when the app was left or locked while the file was made: it says so instead. A dialog that was open already belongs to the phone: the lock of the
       app cannot cover it.
   12. A transfer is in the file of either of its accounts, on the day it left the one or reached the other, and in
       none when categories were chosen: it has none. A chosen category lets through the parts that have it, not the
