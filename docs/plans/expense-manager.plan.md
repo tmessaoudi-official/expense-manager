@@ -304,6 +304,7 @@
 - [2026-12-30 01:37] ASSUMED (review): The usual amount is said while an expense is typed, in a neutral colour and without a question at the save. Basis: DCN-033 first moment, GRD-013; reversible. Alternatives: a message after the save
 - [2026-12-30 01:53] ASSUMED (review): A payee's typical value uses at most its last 50 earlier payments - because in a ledger of 50,000 entries reading a payee's whole life on each save took too long, and old prices say little of today's. Alternatives: no limit; the last 12 months.
 - [2026-12-30 01:53] ASSUMED (review): The switch of the limits in the insights also hides their card on the first page - because one switch named after them must act on all that is said. Alternatives: a switch of its own for the card.
+- [2026-12-30 02:18] ASSUMED (review): Bills (WPK-021): only what the user said is stored (series, series_terms by date, occurrence decisions, series_refusal); matches, states, price change and rate effect are worked out at each read - because a stored state goes stale at midnight, on an edit, a deletion, an import and an undo; a fresh reviewer agreed with the choice. Alternatives: rows written 90 days ahead as the spec says, with hooks in each writer; the same with copies of the terms. Leaves out for later: paused, saving as a kind, reminders and snooze (WPK-022), guaranteed income (WPK-023), detection (WPK-050).
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -643,8 +644,9 @@ keep the data. The user tested the budgets and said: "it works now, but it lacks
    **the app lock**, by choice: the fingerprint first where the phone has it, otherwise a PIN of digits (ruled). `TRU-001`, `TRU-004`,
    `SCR-024`, slice 4 of `WPK-018`. To say in its design: a PIN that is forgotten (06 has the start of an answer), and that
    Android can keep the data at an uninstall, so a new install must ask for the lock too. The fingerprint needs a real phone: the cloud has a stand-in only.
-5. **The insights** (`WPK-030`, `WPK-031`): over budget and what is unusual first, then what is coming (bills, `WPK-021`), then where to save.
-   A short design first.
+5. **The insights** (`WPK-030`): **BUILT 2026-12-30 in the cloud session**: over budget, an unusual amount, a possible double charge. APK sent. Never seen on a real phone.
+   **The bills** (`WPK-021`) are being built: the calculation is there (`packages/engines/lib/src/series/`), the tables too (version 9 of the ledger); then the repository,
+   the screens, and the insights that rest on them (`INS-004`, `INS-009`, `INS-010`). Where to save (`WPK-031`) comes after.
 6. Then the list of 2026-12-27 below, from its step 2, and what waits in "Needs input".
 
 **What only the PC can do.** An APK that opens over the one the user has: the cloud's build is signed otherwise and installs beside it, so

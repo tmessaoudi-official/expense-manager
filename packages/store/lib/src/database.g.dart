@@ -19123,6 +19123,3053 @@ class BudgetCycleTableCompanion extends UpdateCompanion<BudgetCycleRow> {
   }
 }
 
+class $SeriesTableTable extends SeriesTable
+    with TableInfo<$SeriesTableTable, SeriesRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SeriesTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _householdIdMeta = const VerificationMeta(
+    'householdId',
+  );
+  @override
+  late final GeneratedColumn<String> householdId = GeneratedColumn<String>(
+    'household_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES household (id)',
+    ),
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    check: () => isIdentifier(id),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> createdAt =
+      GeneratedColumn<int>(
+        'created_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($SeriesTableTable.$convertercreatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> updatedAt =
+      GeneratedColumn<int>(
+        'updated_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($SeriesTableTable.$converterupdatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime?, int> deletedAt =
+      GeneratedColumn<int>(
+        'deleted_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>($SeriesTableTable.$converterdeletedAtn);
+  @override
+  late final GeneratedColumnWithTypeConverter<SeriesKind, String> kind =
+      GeneratedColumn<String>(
+        'kind',
+        aliasedName,
+        false,
+        check: () =>
+            kind.isIn(const ['bill', 'subscription', 'income', 'transfer']),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<SeriesKind>($SeriesTableTable.$converterkind);
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
+    'categoryId',
+  );
+  @override
+  late final GeneratedColumn<String> categoryId = GeneratedColumn<String>(
+    'category_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES category (id)',
+    ),
+  );
+  static const VerificationMeta _isAutopayMeta = const VerificationMeta(
+    'isAutopay',
+  );
+  @override
+  late final GeneratedColumn<bool> isAutopay = GeneratedColumn<bool>(
+    'is_autopay',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_autopay" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _noticePeriodDaysMeta = const VerificationMeta(
+    'noticePeriodDays',
+  );
+  @override
+  late final GeneratedColumn<int> noticePeriodDays = GeneratedColumn<int>(
+    'notice_period_days',
+    aliasedName,
+    true,
+    check: () => ComparableExpr(noticePeriodDays).isBiggerOrEqualValue(0),
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<Day?, String> commitmentEndsOn =
+      GeneratedColumn<String>(
+        'commitment_ends_on',
+        aliasedName,
+        true,
+        check: () => isDay(commitmentEndsOn),
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<Day?>($SeriesTableTable.$convertercommitmentEndsOnn);
+  @override
+  late final GeneratedColumnWithTypeConverter<Day?, String> plannedEndOn =
+      GeneratedColumn<String>(
+        'planned_end_on',
+        aliasedName,
+        true,
+        check: () => isDay(plannedEndOn),
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<Day?>($SeriesTableTable.$converterplannedEndOnn);
+  @override
+  late final GeneratedColumnWithTypeConverter<Day?, String> endedOn =
+      GeneratedColumn<String>(
+        'ended_on',
+        aliasedName,
+        true,
+        check: () => isDay(endedOn),
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<Day?>($SeriesTableTable.$converterendedOnn);
+  @override
+  List<GeneratedColumn> get $columns => [
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    kind,
+    name,
+    categoryId,
+    isAutopay,
+    noticePeriodDays,
+    commitmentEndsOn,
+    plannedEndOn,
+    endedOn,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'series';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SeriesRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('household_id')) {
+      context.handle(
+        _householdIdMeta,
+        householdId.isAcceptableOrUnknown(
+          data['household_id']!,
+          _householdIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_householdIdMeta);
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    }
+    if (data.containsKey('category_id')) {
+      context.handle(
+        _categoryIdMeta,
+        categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
+      );
+    }
+    if (data.containsKey('is_autopay')) {
+      context.handle(
+        _isAutopayMeta,
+        isAutopay.isAcceptableOrUnknown(data['is_autopay']!, _isAutopayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_isAutopayMeta);
+    }
+    if (data.containsKey('notice_period_days')) {
+      context.handle(
+        _noticePeriodDaysMeta,
+        noticePeriodDays.isAcceptableOrUnknown(
+          data['notice_period_days']!,
+          _noticePeriodDaysMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SeriesRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SeriesRow(
+      householdId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}household_id'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: $SeriesTableTable.$convertercreatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}created_at'],
+        )!,
+      ),
+      updatedAt: $SeriesTableTable.$converterupdatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}updated_at'],
+        )!,
+      ),
+      deletedAt: $SeriesTableTable.$converterdeletedAtn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}deleted_at'],
+        ),
+      ),
+      kind: $SeriesTableTable.$converterkind.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}kind'],
+        )!,
+      ),
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      ),
+      categoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category_id'],
+      ),
+      isAutopay: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_autopay'],
+      )!,
+      noticePeriodDays: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}notice_period_days'],
+      ),
+      commitmentEndsOn: $SeriesTableTable.$convertercommitmentEndsOnn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}commitment_ends_on'],
+        ),
+      ),
+      plannedEndOn: $SeriesTableTable.$converterplannedEndOnn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}planned_end_on'],
+        ),
+      ),
+      endedOn: $SeriesTableTable.$converterendedOnn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}ended_on'],
+        ),
+      ),
+    );
+  }
+
+  @override
+  $SeriesTableTable createAlias(String alias) {
+    return $SeriesTableTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $convertercreatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterupdatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterdeletedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime?, int?> $converterdeletedAtn =
+      NullAwareTypeConverter.wrap($converterdeletedAt);
+  static TypeConverter<SeriesKind, String> $converterkind = const EnumConverter(
+    SeriesKind.values,
+  );
+  static TypeConverter<Day, String> $convertercommitmentEndsOn =
+      const DayConverter();
+  static TypeConverter<Day?, String?> $convertercommitmentEndsOnn =
+      NullAwareTypeConverter.wrap($convertercommitmentEndsOn);
+  static TypeConverter<Day, String> $converterplannedEndOn =
+      const DayConverter();
+  static TypeConverter<Day?, String?> $converterplannedEndOnn =
+      NullAwareTypeConverter.wrap($converterplannedEndOn);
+  static TypeConverter<Day, String> $converterendedOn = const DayConverter();
+  static TypeConverter<Day?, String?> $converterendedOnn =
+      NullAwareTypeConverter.wrap($converterendedOn);
+  @override
+  bool get isStrict => true;
+}
+
+class SeriesRow extends DataClass implements Insertable<SeriesRow> {
+  final String householdId;
+  final String id;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final SeriesKind kind;
+
+  /// Null for the name of the payee, or of the account it goes to.
+  final String? name;
+  final String? categoryId;
+  final bool isAutopay;
+  final int? noticePeriodDays;
+  final Day? commitmentEndsOn;
+  final Day? plannedEndOn;
+  final Day? endedOn;
+  const SeriesRow({
+    required this.householdId,
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.kind,
+    this.name,
+    this.categoryId,
+    required this.isAutopay,
+    this.noticePeriodDays,
+    this.commitmentEndsOn,
+    this.plannedEndOn,
+    this.endedOn,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['household_id'] = Variable<String>(householdId);
+    map['id'] = Variable<String>(id);
+    {
+      map['created_at'] = Variable<int>(
+        $SeriesTableTable.$convertercreatedAt.toSql(createdAt),
+      );
+    }
+    {
+      map['updated_at'] = Variable<int>(
+        $SeriesTableTable.$converterupdatedAt.toSql(updatedAt),
+      );
+    }
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<int>(
+        $SeriesTableTable.$converterdeletedAtn.toSql(deletedAt),
+      );
+    }
+    {
+      map['kind'] = Variable<String>(
+        $SeriesTableTable.$converterkind.toSql(kind),
+      );
+    }
+    if (!nullToAbsent || name != null) {
+      map['name'] = Variable<String>(name);
+    }
+    if (!nullToAbsent || categoryId != null) {
+      map['category_id'] = Variable<String>(categoryId);
+    }
+    map['is_autopay'] = Variable<bool>(isAutopay);
+    if (!nullToAbsent || noticePeriodDays != null) {
+      map['notice_period_days'] = Variable<int>(noticePeriodDays);
+    }
+    if (!nullToAbsent || commitmentEndsOn != null) {
+      map['commitment_ends_on'] = Variable<String>(
+        $SeriesTableTable.$convertercommitmentEndsOnn.toSql(commitmentEndsOn),
+      );
+    }
+    if (!nullToAbsent || plannedEndOn != null) {
+      map['planned_end_on'] = Variable<String>(
+        $SeriesTableTable.$converterplannedEndOnn.toSql(plannedEndOn),
+      );
+    }
+    if (!nullToAbsent || endedOn != null) {
+      map['ended_on'] = Variable<String>(
+        $SeriesTableTable.$converterendedOnn.toSql(endedOn),
+      );
+    }
+    return map;
+  }
+
+  SeriesTableCompanion toCompanion(bool nullToAbsent) {
+    return SeriesTableCompanion(
+      householdId: Value(householdId),
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      kind: Value(kind),
+      name: name == null && nullToAbsent ? const Value.absent() : Value(name),
+      categoryId: categoryId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(categoryId),
+      isAutopay: Value(isAutopay),
+      noticePeriodDays: noticePeriodDays == null && nullToAbsent
+          ? const Value.absent()
+          : Value(noticePeriodDays),
+      commitmentEndsOn: commitmentEndsOn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(commitmentEndsOn),
+      plannedEndOn: plannedEndOn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(plannedEndOn),
+      endedOn: endedOn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(endedOn),
+    );
+  }
+
+  factory SeriesRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SeriesRow(
+      householdId: serializer.fromJson<String>(json['householdId']),
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      kind: serializer.fromJson<SeriesKind>(json['kind']),
+      name: serializer.fromJson<String?>(json['name']),
+      categoryId: serializer.fromJson<String?>(json['categoryId']),
+      isAutopay: serializer.fromJson<bool>(json['isAutopay']),
+      noticePeriodDays: serializer.fromJson<int?>(json['noticePeriodDays']),
+      commitmentEndsOn: serializer.fromJson<Day?>(json['commitmentEndsOn']),
+      plannedEndOn: serializer.fromJson<Day?>(json['plannedEndOn']),
+      endedOn: serializer.fromJson<Day?>(json['endedOn']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'householdId': serializer.toJson<String>(householdId),
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'kind': serializer.toJson<SeriesKind>(kind),
+      'name': serializer.toJson<String?>(name),
+      'categoryId': serializer.toJson<String?>(categoryId),
+      'isAutopay': serializer.toJson<bool>(isAutopay),
+      'noticePeriodDays': serializer.toJson<int?>(noticePeriodDays),
+      'commitmentEndsOn': serializer.toJson<Day?>(commitmentEndsOn),
+      'plannedEndOn': serializer.toJson<Day?>(plannedEndOn),
+      'endedOn': serializer.toJson<Day?>(endedOn),
+    };
+  }
+
+  SeriesRow copyWith({
+    String? householdId,
+    String? id,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    SeriesKind? kind,
+    Value<String?> name = const Value.absent(),
+    Value<String?> categoryId = const Value.absent(),
+    bool? isAutopay,
+    Value<int?> noticePeriodDays = const Value.absent(),
+    Value<Day?> commitmentEndsOn = const Value.absent(),
+    Value<Day?> plannedEndOn = const Value.absent(),
+    Value<Day?> endedOn = const Value.absent(),
+  }) => SeriesRow(
+    householdId: householdId ?? this.householdId,
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    kind: kind ?? this.kind,
+    name: name.present ? name.value : this.name,
+    categoryId: categoryId.present ? categoryId.value : this.categoryId,
+    isAutopay: isAutopay ?? this.isAutopay,
+    noticePeriodDays: noticePeriodDays.present
+        ? noticePeriodDays.value
+        : this.noticePeriodDays,
+    commitmentEndsOn: commitmentEndsOn.present
+        ? commitmentEndsOn.value
+        : this.commitmentEndsOn,
+    plannedEndOn: plannedEndOn.present ? plannedEndOn.value : this.plannedEndOn,
+    endedOn: endedOn.present ? endedOn.value : this.endedOn,
+  );
+  SeriesRow copyWithCompanion(SeriesTableCompanion data) {
+    return SeriesRow(
+      householdId: data.householdId.present
+          ? data.householdId.value
+          : this.householdId,
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      name: data.name.present ? data.name.value : this.name,
+      categoryId: data.categoryId.present
+          ? data.categoryId.value
+          : this.categoryId,
+      isAutopay: data.isAutopay.present ? data.isAutopay.value : this.isAutopay,
+      noticePeriodDays: data.noticePeriodDays.present
+          ? data.noticePeriodDays.value
+          : this.noticePeriodDays,
+      commitmentEndsOn: data.commitmentEndsOn.present
+          ? data.commitmentEndsOn.value
+          : this.commitmentEndsOn,
+      plannedEndOn: data.plannedEndOn.present
+          ? data.plannedEndOn.value
+          : this.plannedEndOn,
+      endedOn: data.endedOn.present ? data.endedOn.value : this.endedOn,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SeriesRow(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('kind: $kind, ')
+          ..write('name: $name, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('isAutopay: $isAutopay, ')
+          ..write('noticePeriodDays: $noticePeriodDays, ')
+          ..write('commitmentEndsOn: $commitmentEndsOn, ')
+          ..write('plannedEndOn: $plannedEndOn, ')
+          ..write('endedOn: $endedOn')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    kind,
+    name,
+    categoryId,
+    isAutopay,
+    noticePeriodDays,
+    commitmentEndsOn,
+    plannedEndOn,
+    endedOn,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SeriesRow &&
+          other.householdId == this.householdId &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.kind == this.kind &&
+          other.name == this.name &&
+          other.categoryId == this.categoryId &&
+          other.isAutopay == this.isAutopay &&
+          other.noticePeriodDays == this.noticePeriodDays &&
+          other.commitmentEndsOn == this.commitmentEndsOn &&
+          other.plannedEndOn == this.plannedEndOn &&
+          other.endedOn == this.endedOn);
+}
+
+class SeriesTableCompanion extends UpdateCompanion<SeriesRow> {
+  final Value<String> householdId;
+  final Value<String> id;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<SeriesKind> kind;
+  final Value<String?> name;
+  final Value<String?> categoryId;
+  final Value<bool> isAutopay;
+  final Value<int?> noticePeriodDays;
+  final Value<Day?> commitmentEndsOn;
+  final Value<Day?> plannedEndOn;
+  final Value<Day?> endedOn;
+  final Value<int> rowid;
+  const SeriesTableCompanion({
+    this.householdId = const Value.absent(),
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.name = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.isAutopay = const Value.absent(),
+    this.noticePeriodDays = const Value.absent(),
+    this.commitmentEndsOn = const Value.absent(),
+    this.plannedEndOn = const Value.absent(),
+    this.endedOn = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SeriesTableCompanion.insert({
+    required String householdId,
+    required String id,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    required SeriesKind kind,
+    this.name = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    required bool isAutopay,
+    this.noticePeriodDays = const Value.absent(),
+    this.commitmentEndsOn = const Value.absent(),
+    this.plannedEndOn = const Value.absent(),
+    this.endedOn = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : householdId = Value(householdId),
+       id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       kind = Value(kind),
+       isAutopay = Value(isAutopay);
+  static Insertable<SeriesRow> custom({
+    Expression<String>? householdId,
+    Expression<String>? id,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? deletedAt,
+    Expression<String>? kind,
+    Expression<String>? name,
+    Expression<String>? categoryId,
+    Expression<bool>? isAutopay,
+    Expression<int>? noticePeriodDays,
+    Expression<String>? commitmentEndsOn,
+    Expression<String>? plannedEndOn,
+    Expression<String>? endedOn,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (householdId != null) 'household_id': householdId,
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (kind != null) 'kind': kind,
+      if (name != null) 'name': name,
+      if (categoryId != null) 'category_id': categoryId,
+      if (isAutopay != null) 'is_autopay': isAutopay,
+      if (noticePeriodDays != null) 'notice_period_days': noticePeriodDays,
+      if (commitmentEndsOn != null) 'commitment_ends_on': commitmentEndsOn,
+      if (plannedEndOn != null) 'planned_end_on': plannedEndOn,
+      if (endedOn != null) 'ended_on': endedOn,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SeriesTableCompanion copyWith({
+    Value<String>? householdId,
+    Value<String>? id,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<SeriesKind>? kind,
+    Value<String?>? name,
+    Value<String?>? categoryId,
+    Value<bool>? isAutopay,
+    Value<int?>? noticePeriodDays,
+    Value<Day?>? commitmentEndsOn,
+    Value<Day?>? plannedEndOn,
+    Value<Day?>? endedOn,
+    Value<int>? rowid,
+  }) {
+    return SeriesTableCompanion(
+      householdId: householdId ?? this.householdId,
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      kind: kind ?? this.kind,
+      name: name ?? this.name,
+      categoryId: categoryId ?? this.categoryId,
+      isAutopay: isAutopay ?? this.isAutopay,
+      noticePeriodDays: noticePeriodDays ?? this.noticePeriodDays,
+      commitmentEndsOn: commitmentEndsOn ?? this.commitmentEndsOn,
+      plannedEndOn: plannedEndOn ?? this.plannedEndOn,
+      endedOn: endedOn ?? this.endedOn,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (householdId.present) {
+      map['household_id'] = Variable<String>(householdId.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(
+        $SeriesTableTable.$convertercreatedAt.toSql(createdAt.value),
+      );
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(
+        $SeriesTableTable.$converterupdatedAt.toSql(updatedAt.value),
+      );
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(
+        $SeriesTableTable.$converterdeletedAtn.toSql(deletedAt.value),
+      );
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(
+        $SeriesTableTable.$converterkind.toSql(kind.value),
+      );
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (categoryId.present) {
+      map['category_id'] = Variable<String>(categoryId.value);
+    }
+    if (isAutopay.present) {
+      map['is_autopay'] = Variable<bool>(isAutopay.value);
+    }
+    if (noticePeriodDays.present) {
+      map['notice_period_days'] = Variable<int>(noticePeriodDays.value);
+    }
+    if (commitmentEndsOn.present) {
+      map['commitment_ends_on'] = Variable<String>(
+        $SeriesTableTable.$convertercommitmentEndsOnn.toSql(
+          commitmentEndsOn.value,
+        ),
+      );
+    }
+    if (plannedEndOn.present) {
+      map['planned_end_on'] = Variable<String>(
+        $SeriesTableTable.$converterplannedEndOnn.toSql(plannedEndOn.value),
+      );
+    }
+    if (endedOn.present) {
+      map['ended_on'] = Variable<String>(
+        $SeriesTableTable.$converterendedOnn.toSql(endedOn.value),
+      );
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SeriesTableCompanion(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('kind: $kind, ')
+          ..write('name: $name, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('isAutopay: $isAutopay, ')
+          ..write('noticePeriodDays: $noticePeriodDays, ')
+          ..write('commitmentEndsOn: $commitmentEndsOn, ')
+          ..write('plannedEndOn: $plannedEndOn, ')
+          ..write('endedOn: $endedOn, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SeriesTermsTableTable extends SeriesTermsTable
+    with TableInfo<$SeriesTermsTableTable, SeriesTermsRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SeriesTermsTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _householdIdMeta = const VerificationMeta(
+    'householdId',
+  );
+  @override
+  late final GeneratedColumn<String> householdId = GeneratedColumn<String>(
+    'household_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES household (id)',
+    ),
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    check: () => isIdentifier(id),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> createdAt =
+      GeneratedColumn<int>(
+        'created_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($SeriesTermsTableTable.$convertercreatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> updatedAt =
+      GeneratedColumn<int>(
+        'updated_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($SeriesTermsTableTable.$converterupdatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime?, int> deletedAt =
+      GeneratedColumn<int>(
+        'deleted_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>($SeriesTermsTableTable.$converterdeletedAtn);
+  static const VerificationMeta _seriesIdMeta = const VerificationMeta(
+    'seriesId',
+  );
+  @override
+  late final GeneratedColumn<String> seriesId = GeneratedColumn<String>(
+    'series_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES series (id)',
+    ),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<Day, String> effectiveFrom =
+      GeneratedColumn<String>(
+        'effective_from',
+        aliasedName,
+        false,
+        check: () => isDay(effectiveFrom),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<Day>($SeriesTermsTableTable.$convertereffectiveFrom);
+  @override
+  late final GeneratedColumnWithTypeConverter<Day, String> anchorDate =
+      GeneratedColumn<String>(
+        'anchor_date',
+        aliasedName,
+        false,
+        check: () => isDay(anchorDate),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<Day>($SeriesTermsTableTable.$converteranchorDate);
+  static const VerificationMeta _rruleMeta = const VerificationMeta('rrule');
+  @override
+  late final GeneratedColumn<String> rrule = GeneratedColumn<String>(
+    'rrule',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+    'account_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES account (id)',
+    ),
+  );
+  static const VerificationMeta _toAccountIdMeta = const VerificationMeta(
+    'toAccountId',
+  );
+  @override
+  late final GeneratedColumn<String> toAccountId = GeneratedColumn<String>(
+    'to_account_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES account (id)',
+    ),
+  );
+  static const VerificationMeta _payeeIdMeta = const VerificationMeta(
+    'payeeId',
+  );
+  @override
+  late final GeneratedColumn<String> payeeId = GeneratedColumn<String>(
+    'payee_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES payee (id)',
+    ),
+  );
+  static const VerificationMeta _chargeCurrencyMeta = const VerificationMeta(
+    'chargeCurrency',
+  );
+  @override
+  late final GeneratedColumn<String> chargeCurrency = GeneratedColumn<String>(
+    'charge_currency',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES currency (code)',
+    ),
+  );
+  static const VerificationMeta _isChargeCurrencyUnknownMeta =
+      const VerificationMeta('isChargeCurrencyUnknown');
+  @override
+  late final GeneratedColumn<bool> isChargeCurrencyUnknown =
+      GeneratedColumn<bool>(
+        'is_charge_currency_unknown',
+        aliasedName,
+        false,
+        type: DriftSqlType.bool,
+        requiredDuringInsert: true,
+        defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'CHECK ("is_charge_currency_unknown" IN (0, 1))',
+        ),
+      );
+  static const VerificationMeta _amountMinorMeta = const VerificationMeta(
+    'amountMinor',
+  );
+  @override
+  late final GeneratedColumn<int> amountMinor = GeneratedColumn<int>(
+    'amount_minor',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(amountMinor).isBiggerThanValue(0),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _isAmountVariableMeta = const VerificationMeta(
+    'isAmountVariable',
+  );
+  @override
+  late final GeneratedColumn<bool> isAmountVariable = GeneratedColumn<bool>(
+    'is_amount_variable',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_amount_variable" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _amountToleranceBpMeta = const VerificationMeta(
+    'amountToleranceBp',
+  );
+  @override
+  late final GeneratedColumn<int> amountToleranceBp = GeneratedColumn<int>(
+    'amount_tolerance_bp',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(amountToleranceBp).isBiggerOrEqualValue(0),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<Day?, String> trialEndsOn =
+      GeneratedColumn<String>(
+        'trial_ends_on',
+        aliasedName,
+        true,
+        check: () => isDay(trialEndsOn),
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<Day?>($SeriesTermsTableTable.$convertertrialEndsOnn);
+  static const VerificationMeta _trialAmountMinorMeta = const VerificationMeta(
+    'trialAmountMinor',
+  );
+  @override
+  late final GeneratedColumn<int> trialAmountMinor = GeneratedColumn<int>(
+    'trial_amount_minor',
+    aliasedName,
+    true,
+    check: () => ComparableExpr(trialAmountMinor).isBiggerOrEqualValue(0),
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    seriesId,
+    effectiveFrom,
+    anchorDate,
+    rrule,
+    accountId,
+    toAccountId,
+    payeeId,
+    chargeCurrency,
+    isChargeCurrencyUnknown,
+    amountMinor,
+    isAmountVariable,
+    amountToleranceBp,
+    trialEndsOn,
+    trialAmountMinor,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'series_terms';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SeriesTermsRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('household_id')) {
+      context.handle(
+        _householdIdMeta,
+        householdId.isAcceptableOrUnknown(
+          data['household_id']!,
+          _householdIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_householdIdMeta);
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('series_id')) {
+      context.handle(
+        _seriesIdMeta,
+        seriesId.isAcceptableOrUnknown(data['series_id']!, _seriesIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_seriesIdMeta);
+    }
+    if (data.containsKey('rrule')) {
+      context.handle(
+        _rruleMeta,
+        rrule.isAcceptableOrUnknown(data['rrule']!, _rruleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_rruleMeta);
+    }
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_accountIdMeta);
+    }
+    if (data.containsKey('to_account_id')) {
+      context.handle(
+        _toAccountIdMeta,
+        toAccountId.isAcceptableOrUnknown(
+          data['to_account_id']!,
+          _toAccountIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('payee_id')) {
+      context.handle(
+        _payeeIdMeta,
+        payeeId.isAcceptableOrUnknown(data['payee_id']!, _payeeIdMeta),
+      );
+    }
+    if (data.containsKey('charge_currency')) {
+      context.handle(
+        _chargeCurrencyMeta,
+        chargeCurrency.isAcceptableOrUnknown(
+          data['charge_currency']!,
+          _chargeCurrencyMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_chargeCurrencyMeta);
+    }
+    if (data.containsKey('is_charge_currency_unknown')) {
+      context.handle(
+        _isChargeCurrencyUnknownMeta,
+        isChargeCurrencyUnknown.isAcceptableOrUnknown(
+          data['is_charge_currency_unknown']!,
+          _isChargeCurrencyUnknownMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_isChargeCurrencyUnknownMeta);
+    }
+    if (data.containsKey('amount_minor')) {
+      context.handle(
+        _amountMinorMeta,
+        amountMinor.isAcceptableOrUnknown(
+          data['amount_minor']!,
+          _amountMinorMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_amountMinorMeta);
+    }
+    if (data.containsKey('is_amount_variable')) {
+      context.handle(
+        _isAmountVariableMeta,
+        isAmountVariable.isAcceptableOrUnknown(
+          data['is_amount_variable']!,
+          _isAmountVariableMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_isAmountVariableMeta);
+    }
+    if (data.containsKey('amount_tolerance_bp')) {
+      context.handle(
+        _amountToleranceBpMeta,
+        amountToleranceBp.isAcceptableOrUnknown(
+          data['amount_tolerance_bp']!,
+          _amountToleranceBpMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_amountToleranceBpMeta);
+    }
+    if (data.containsKey('trial_amount_minor')) {
+      context.handle(
+        _trialAmountMinorMeta,
+        trialAmountMinor.isAcceptableOrUnknown(
+          data['trial_amount_minor']!,
+          _trialAmountMinorMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {seriesId, effectiveFrom},
+  ];
+  @override
+  SeriesTermsRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SeriesTermsRow(
+      householdId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}household_id'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: $SeriesTermsTableTable.$convertercreatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}created_at'],
+        )!,
+      ),
+      updatedAt: $SeriesTermsTableTable.$converterupdatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}updated_at'],
+        )!,
+      ),
+      deletedAt: $SeriesTermsTableTable.$converterdeletedAtn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}deleted_at'],
+        ),
+      ),
+      seriesId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}series_id'],
+      )!,
+      effectiveFrom: $SeriesTermsTableTable.$convertereffectiveFrom.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}effective_from'],
+        )!,
+      ),
+      anchorDate: $SeriesTermsTableTable.$converteranchorDate.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}anchor_date'],
+        )!,
+      ),
+      rrule: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}rrule'],
+      )!,
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      )!,
+      toAccountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}to_account_id'],
+      ),
+      payeeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payee_id'],
+      ),
+      chargeCurrency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}charge_currency'],
+      )!,
+      isChargeCurrencyUnknown: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_charge_currency_unknown'],
+      )!,
+      amountMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount_minor'],
+      )!,
+      isAmountVariable: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_amount_variable'],
+      )!,
+      amountToleranceBp: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount_tolerance_bp'],
+      )!,
+      trialEndsOn: $SeriesTermsTableTable.$convertertrialEndsOnn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}trial_ends_on'],
+        ),
+      ),
+      trialAmountMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}trial_amount_minor'],
+      ),
+    );
+  }
+
+  @override
+  $SeriesTermsTableTable createAlias(String alias) {
+    return $SeriesTermsTableTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $convertercreatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterupdatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterdeletedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime?, int?> $converterdeletedAtn =
+      NullAwareTypeConverter.wrap($converterdeletedAt);
+  static TypeConverter<Day, String> $convertereffectiveFrom =
+      const DayConverter();
+  static TypeConverter<Day, String> $converteranchorDate = const DayConverter();
+  static TypeConverter<Day, String> $convertertrialEndsOn =
+      const DayConverter();
+  static TypeConverter<Day?, String?> $convertertrialEndsOnn =
+      NullAwareTypeConverter.wrap($convertertrialEndsOn);
+  @override
+  bool get isStrict => true;
+}
+
+class SeriesTermsRow extends DataClass implements Insertable<SeriesTermsRow> {
+  final String householdId;
+  final String id;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String seriesId;
+  final Day effectiveFrom;
+  final Day anchorDate;
+  final String rrule;
+  final String accountId;
+  final String? toAccountId;
+  final String? payeeId;
+  final String chargeCurrency;
+  final bool isChargeCurrencyUnknown;
+  final int amountMinor;
+  final bool isAmountVariable;
+  final int amountToleranceBp;
+
+  /// The two go together: until when, and at which price.
+  final Day? trialEndsOn;
+  final int? trialAmountMinor;
+  const SeriesTermsRow({
+    required this.householdId,
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.seriesId,
+    required this.effectiveFrom,
+    required this.anchorDate,
+    required this.rrule,
+    required this.accountId,
+    this.toAccountId,
+    this.payeeId,
+    required this.chargeCurrency,
+    required this.isChargeCurrencyUnknown,
+    required this.amountMinor,
+    required this.isAmountVariable,
+    required this.amountToleranceBp,
+    this.trialEndsOn,
+    this.trialAmountMinor,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['household_id'] = Variable<String>(householdId);
+    map['id'] = Variable<String>(id);
+    {
+      map['created_at'] = Variable<int>(
+        $SeriesTermsTableTable.$convertercreatedAt.toSql(createdAt),
+      );
+    }
+    {
+      map['updated_at'] = Variable<int>(
+        $SeriesTermsTableTable.$converterupdatedAt.toSql(updatedAt),
+      );
+    }
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<int>(
+        $SeriesTermsTableTable.$converterdeletedAtn.toSql(deletedAt),
+      );
+    }
+    map['series_id'] = Variable<String>(seriesId);
+    {
+      map['effective_from'] = Variable<String>(
+        $SeriesTermsTableTable.$convertereffectiveFrom.toSql(effectiveFrom),
+      );
+    }
+    {
+      map['anchor_date'] = Variable<String>(
+        $SeriesTermsTableTable.$converteranchorDate.toSql(anchorDate),
+      );
+    }
+    map['rrule'] = Variable<String>(rrule);
+    map['account_id'] = Variable<String>(accountId);
+    if (!nullToAbsent || toAccountId != null) {
+      map['to_account_id'] = Variable<String>(toAccountId);
+    }
+    if (!nullToAbsent || payeeId != null) {
+      map['payee_id'] = Variable<String>(payeeId);
+    }
+    map['charge_currency'] = Variable<String>(chargeCurrency);
+    map['is_charge_currency_unknown'] = Variable<bool>(isChargeCurrencyUnknown);
+    map['amount_minor'] = Variable<int>(amountMinor);
+    map['is_amount_variable'] = Variable<bool>(isAmountVariable);
+    map['amount_tolerance_bp'] = Variable<int>(amountToleranceBp);
+    if (!nullToAbsent || trialEndsOn != null) {
+      map['trial_ends_on'] = Variable<String>(
+        $SeriesTermsTableTable.$convertertrialEndsOnn.toSql(trialEndsOn),
+      );
+    }
+    if (!nullToAbsent || trialAmountMinor != null) {
+      map['trial_amount_minor'] = Variable<int>(trialAmountMinor);
+    }
+    return map;
+  }
+
+  SeriesTermsTableCompanion toCompanion(bool nullToAbsent) {
+    return SeriesTermsTableCompanion(
+      householdId: Value(householdId),
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      seriesId: Value(seriesId),
+      effectiveFrom: Value(effectiveFrom),
+      anchorDate: Value(anchorDate),
+      rrule: Value(rrule),
+      accountId: Value(accountId),
+      toAccountId: toAccountId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(toAccountId),
+      payeeId: payeeId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(payeeId),
+      chargeCurrency: Value(chargeCurrency),
+      isChargeCurrencyUnknown: Value(isChargeCurrencyUnknown),
+      amountMinor: Value(amountMinor),
+      isAmountVariable: Value(isAmountVariable),
+      amountToleranceBp: Value(amountToleranceBp),
+      trialEndsOn: trialEndsOn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(trialEndsOn),
+      trialAmountMinor: trialAmountMinor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(trialAmountMinor),
+    );
+  }
+
+  factory SeriesTermsRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SeriesTermsRow(
+      householdId: serializer.fromJson<String>(json['householdId']),
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      seriesId: serializer.fromJson<String>(json['seriesId']),
+      effectiveFrom: serializer.fromJson<Day>(json['effectiveFrom']),
+      anchorDate: serializer.fromJson<Day>(json['anchorDate']),
+      rrule: serializer.fromJson<String>(json['rrule']),
+      accountId: serializer.fromJson<String>(json['accountId']),
+      toAccountId: serializer.fromJson<String?>(json['toAccountId']),
+      payeeId: serializer.fromJson<String?>(json['payeeId']),
+      chargeCurrency: serializer.fromJson<String>(json['chargeCurrency']),
+      isChargeCurrencyUnknown: serializer.fromJson<bool>(
+        json['isChargeCurrencyUnknown'],
+      ),
+      amountMinor: serializer.fromJson<int>(json['amountMinor']),
+      isAmountVariable: serializer.fromJson<bool>(json['isAmountVariable']),
+      amountToleranceBp: serializer.fromJson<int>(json['amountToleranceBp']),
+      trialEndsOn: serializer.fromJson<Day?>(json['trialEndsOn']),
+      trialAmountMinor: serializer.fromJson<int?>(json['trialAmountMinor']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'householdId': serializer.toJson<String>(householdId),
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'seriesId': serializer.toJson<String>(seriesId),
+      'effectiveFrom': serializer.toJson<Day>(effectiveFrom),
+      'anchorDate': serializer.toJson<Day>(anchorDate),
+      'rrule': serializer.toJson<String>(rrule),
+      'accountId': serializer.toJson<String>(accountId),
+      'toAccountId': serializer.toJson<String?>(toAccountId),
+      'payeeId': serializer.toJson<String?>(payeeId),
+      'chargeCurrency': serializer.toJson<String>(chargeCurrency),
+      'isChargeCurrencyUnknown': serializer.toJson<bool>(
+        isChargeCurrencyUnknown,
+      ),
+      'amountMinor': serializer.toJson<int>(amountMinor),
+      'isAmountVariable': serializer.toJson<bool>(isAmountVariable),
+      'amountToleranceBp': serializer.toJson<int>(amountToleranceBp),
+      'trialEndsOn': serializer.toJson<Day?>(trialEndsOn),
+      'trialAmountMinor': serializer.toJson<int?>(trialAmountMinor),
+    };
+  }
+
+  SeriesTermsRow copyWith({
+    String? householdId,
+    String? id,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? seriesId,
+    Day? effectiveFrom,
+    Day? anchorDate,
+    String? rrule,
+    String? accountId,
+    Value<String?> toAccountId = const Value.absent(),
+    Value<String?> payeeId = const Value.absent(),
+    String? chargeCurrency,
+    bool? isChargeCurrencyUnknown,
+    int? amountMinor,
+    bool? isAmountVariable,
+    int? amountToleranceBp,
+    Value<Day?> trialEndsOn = const Value.absent(),
+    Value<int?> trialAmountMinor = const Value.absent(),
+  }) => SeriesTermsRow(
+    householdId: householdId ?? this.householdId,
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    seriesId: seriesId ?? this.seriesId,
+    effectiveFrom: effectiveFrom ?? this.effectiveFrom,
+    anchorDate: anchorDate ?? this.anchorDate,
+    rrule: rrule ?? this.rrule,
+    accountId: accountId ?? this.accountId,
+    toAccountId: toAccountId.present ? toAccountId.value : this.toAccountId,
+    payeeId: payeeId.present ? payeeId.value : this.payeeId,
+    chargeCurrency: chargeCurrency ?? this.chargeCurrency,
+    isChargeCurrencyUnknown:
+        isChargeCurrencyUnknown ?? this.isChargeCurrencyUnknown,
+    amountMinor: amountMinor ?? this.amountMinor,
+    isAmountVariable: isAmountVariable ?? this.isAmountVariable,
+    amountToleranceBp: amountToleranceBp ?? this.amountToleranceBp,
+    trialEndsOn: trialEndsOn.present ? trialEndsOn.value : this.trialEndsOn,
+    trialAmountMinor: trialAmountMinor.present
+        ? trialAmountMinor.value
+        : this.trialAmountMinor,
+  );
+  SeriesTermsRow copyWithCompanion(SeriesTermsTableCompanion data) {
+    return SeriesTermsRow(
+      householdId: data.householdId.present
+          ? data.householdId.value
+          : this.householdId,
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      seriesId: data.seriesId.present ? data.seriesId.value : this.seriesId,
+      effectiveFrom: data.effectiveFrom.present
+          ? data.effectiveFrom.value
+          : this.effectiveFrom,
+      anchorDate: data.anchorDate.present
+          ? data.anchorDate.value
+          : this.anchorDate,
+      rrule: data.rrule.present ? data.rrule.value : this.rrule,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      toAccountId: data.toAccountId.present
+          ? data.toAccountId.value
+          : this.toAccountId,
+      payeeId: data.payeeId.present ? data.payeeId.value : this.payeeId,
+      chargeCurrency: data.chargeCurrency.present
+          ? data.chargeCurrency.value
+          : this.chargeCurrency,
+      isChargeCurrencyUnknown: data.isChargeCurrencyUnknown.present
+          ? data.isChargeCurrencyUnknown.value
+          : this.isChargeCurrencyUnknown,
+      amountMinor: data.amountMinor.present
+          ? data.amountMinor.value
+          : this.amountMinor,
+      isAmountVariable: data.isAmountVariable.present
+          ? data.isAmountVariable.value
+          : this.isAmountVariable,
+      amountToleranceBp: data.amountToleranceBp.present
+          ? data.amountToleranceBp.value
+          : this.amountToleranceBp,
+      trialEndsOn: data.trialEndsOn.present
+          ? data.trialEndsOn.value
+          : this.trialEndsOn,
+      trialAmountMinor: data.trialAmountMinor.present
+          ? data.trialAmountMinor.value
+          : this.trialAmountMinor,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SeriesTermsRow(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('seriesId: $seriesId, ')
+          ..write('effectiveFrom: $effectiveFrom, ')
+          ..write('anchorDate: $anchorDate, ')
+          ..write('rrule: $rrule, ')
+          ..write('accountId: $accountId, ')
+          ..write('toAccountId: $toAccountId, ')
+          ..write('payeeId: $payeeId, ')
+          ..write('chargeCurrency: $chargeCurrency, ')
+          ..write('isChargeCurrencyUnknown: $isChargeCurrencyUnknown, ')
+          ..write('amountMinor: $amountMinor, ')
+          ..write('isAmountVariable: $isAmountVariable, ')
+          ..write('amountToleranceBp: $amountToleranceBp, ')
+          ..write('trialEndsOn: $trialEndsOn, ')
+          ..write('trialAmountMinor: $trialAmountMinor')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    seriesId,
+    effectiveFrom,
+    anchorDate,
+    rrule,
+    accountId,
+    toAccountId,
+    payeeId,
+    chargeCurrency,
+    isChargeCurrencyUnknown,
+    amountMinor,
+    isAmountVariable,
+    amountToleranceBp,
+    trialEndsOn,
+    trialAmountMinor,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SeriesTermsRow &&
+          other.householdId == this.householdId &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.seriesId == this.seriesId &&
+          other.effectiveFrom == this.effectiveFrom &&
+          other.anchorDate == this.anchorDate &&
+          other.rrule == this.rrule &&
+          other.accountId == this.accountId &&
+          other.toAccountId == this.toAccountId &&
+          other.payeeId == this.payeeId &&
+          other.chargeCurrency == this.chargeCurrency &&
+          other.isChargeCurrencyUnknown == this.isChargeCurrencyUnknown &&
+          other.amountMinor == this.amountMinor &&
+          other.isAmountVariable == this.isAmountVariable &&
+          other.amountToleranceBp == this.amountToleranceBp &&
+          other.trialEndsOn == this.trialEndsOn &&
+          other.trialAmountMinor == this.trialAmountMinor);
+}
+
+class SeriesTermsTableCompanion extends UpdateCompanion<SeriesTermsRow> {
+  final Value<String> householdId;
+  final Value<String> id;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> seriesId;
+  final Value<Day> effectiveFrom;
+  final Value<Day> anchorDate;
+  final Value<String> rrule;
+  final Value<String> accountId;
+  final Value<String?> toAccountId;
+  final Value<String?> payeeId;
+  final Value<String> chargeCurrency;
+  final Value<bool> isChargeCurrencyUnknown;
+  final Value<int> amountMinor;
+  final Value<bool> isAmountVariable;
+  final Value<int> amountToleranceBp;
+  final Value<Day?> trialEndsOn;
+  final Value<int?> trialAmountMinor;
+  final Value<int> rowid;
+  const SeriesTermsTableCompanion({
+    this.householdId = const Value.absent(),
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.seriesId = const Value.absent(),
+    this.effectiveFrom = const Value.absent(),
+    this.anchorDate = const Value.absent(),
+    this.rrule = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.toAccountId = const Value.absent(),
+    this.payeeId = const Value.absent(),
+    this.chargeCurrency = const Value.absent(),
+    this.isChargeCurrencyUnknown = const Value.absent(),
+    this.amountMinor = const Value.absent(),
+    this.isAmountVariable = const Value.absent(),
+    this.amountToleranceBp = const Value.absent(),
+    this.trialEndsOn = const Value.absent(),
+    this.trialAmountMinor = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SeriesTermsTableCompanion.insert({
+    required String householdId,
+    required String id,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String seriesId,
+    required Day effectiveFrom,
+    required Day anchorDate,
+    required String rrule,
+    required String accountId,
+    this.toAccountId = const Value.absent(),
+    this.payeeId = const Value.absent(),
+    required String chargeCurrency,
+    required bool isChargeCurrencyUnknown,
+    required int amountMinor,
+    required bool isAmountVariable,
+    required int amountToleranceBp,
+    this.trialEndsOn = const Value.absent(),
+    this.trialAmountMinor = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : householdId = Value(householdId),
+       id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       seriesId = Value(seriesId),
+       effectiveFrom = Value(effectiveFrom),
+       anchorDate = Value(anchorDate),
+       rrule = Value(rrule),
+       accountId = Value(accountId),
+       chargeCurrency = Value(chargeCurrency),
+       isChargeCurrencyUnknown = Value(isChargeCurrencyUnknown),
+       amountMinor = Value(amountMinor),
+       isAmountVariable = Value(isAmountVariable),
+       amountToleranceBp = Value(amountToleranceBp);
+  static Insertable<SeriesTermsRow> custom({
+    Expression<String>? householdId,
+    Expression<String>? id,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? deletedAt,
+    Expression<String>? seriesId,
+    Expression<String>? effectiveFrom,
+    Expression<String>? anchorDate,
+    Expression<String>? rrule,
+    Expression<String>? accountId,
+    Expression<String>? toAccountId,
+    Expression<String>? payeeId,
+    Expression<String>? chargeCurrency,
+    Expression<bool>? isChargeCurrencyUnknown,
+    Expression<int>? amountMinor,
+    Expression<bool>? isAmountVariable,
+    Expression<int>? amountToleranceBp,
+    Expression<String>? trialEndsOn,
+    Expression<int>? trialAmountMinor,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (householdId != null) 'household_id': householdId,
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (seriesId != null) 'series_id': seriesId,
+      if (effectiveFrom != null) 'effective_from': effectiveFrom,
+      if (anchorDate != null) 'anchor_date': anchorDate,
+      if (rrule != null) 'rrule': rrule,
+      if (accountId != null) 'account_id': accountId,
+      if (toAccountId != null) 'to_account_id': toAccountId,
+      if (payeeId != null) 'payee_id': payeeId,
+      if (chargeCurrency != null) 'charge_currency': chargeCurrency,
+      if (isChargeCurrencyUnknown != null)
+        'is_charge_currency_unknown': isChargeCurrencyUnknown,
+      if (amountMinor != null) 'amount_minor': amountMinor,
+      if (isAmountVariable != null) 'is_amount_variable': isAmountVariable,
+      if (amountToleranceBp != null) 'amount_tolerance_bp': amountToleranceBp,
+      if (trialEndsOn != null) 'trial_ends_on': trialEndsOn,
+      if (trialAmountMinor != null) 'trial_amount_minor': trialAmountMinor,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SeriesTermsTableCompanion copyWith({
+    Value<String>? householdId,
+    Value<String>? id,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? seriesId,
+    Value<Day>? effectiveFrom,
+    Value<Day>? anchorDate,
+    Value<String>? rrule,
+    Value<String>? accountId,
+    Value<String?>? toAccountId,
+    Value<String?>? payeeId,
+    Value<String>? chargeCurrency,
+    Value<bool>? isChargeCurrencyUnknown,
+    Value<int>? amountMinor,
+    Value<bool>? isAmountVariable,
+    Value<int>? amountToleranceBp,
+    Value<Day?>? trialEndsOn,
+    Value<int?>? trialAmountMinor,
+    Value<int>? rowid,
+  }) {
+    return SeriesTermsTableCompanion(
+      householdId: householdId ?? this.householdId,
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      seriesId: seriesId ?? this.seriesId,
+      effectiveFrom: effectiveFrom ?? this.effectiveFrom,
+      anchorDate: anchorDate ?? this.anchorDate,
+      rrule: rrule ?? this.rrule,
+      accountId: accountId ?? this.accountId,
+      toAccountId: toAccountId ?? this.toAccountId,
+      payeeId: payeeId ?? this.payeeId,
+      chargeCurrency: chargeCurrency ?? this.chargeCurrency,
+      isChargeCurrencyUnknown:
+          isChargeCurrencyUnknown ?? this.isChargeCurrencyUnknown,
+      amountMinor: amountMinor ?? this.amountMinor,
+      isAmountVariable: isAmountVariable ?? this.isAmountVariable,
+      amountToleranceBp: amountToleranceBp ?? this.amountToleranceBp,
+      trialEndsOn: trialEndsOn ?? this.trialEndsOn,
+      trialAmountMinor: trialAmountMinor ?? this.trialAmountMinor,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (householdId.present) {
+      map['household_id'] = Variable<String>(householdId.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(
+        $SeriesTermsTableTable.$convertercreatedAt.toSql(createdAt.value),
+      );
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(
+        $SeriesTermsTableTable.$converterupdatedAt.toSql(updatedAt.value),
+      );
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(
+        $SeriesTermsTableTable.$converterdeletedAtn.toSql(deletedAt.value),
+      );
+    }
+    if (seriesId.present) {
+      map['series_id'] = Variable<String>(seriesId.value);
+    }
+    if (effectiveFrom.present) {
+      map['effective_from'] = Variable<String>(
+        $SeriesTermsTableTable.$convertereffectiveFrom.toSql(
+          effectiveFrom.value,
+        ),
+      );
+    }
+    if (anchorDate.present) {
+      map['anchor_date'] = Variable<String>(
+        $SeriesTermsTableTable.$converteranchorDate.toSql(anchorDate.value),
+      );
+    }
+    if (rrule.present) {
+      map['rrule'] = Variable<String>(rrule.value);
+    }
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (toAccountId.present) {
+      map['to_account_id'] = Variable<String>(toAccountId.value);
+    }
+    if (payeeId.present) {
+      map['payee_id'] = Variable<String>(payeeId.value);
+    }
+    if (chargeCurrency.present) {
+      map['charge_currency'] = Variable<String>(chargeCurrency.value);
+    }
+    if (isChargeCurrencyUnknown.present) {
+      map['is_charge_currency_unknown'] = Variable<bool>(
+        isChargeCurrencyUnknown.value,
+      );
+    }
+    if (amountMinor.present) {
+      map['amount_minor'] = Variable<int>(amountMinor.value);
+    }
+    if (isAmountVariable.present) {
+      map['is_amount_variable'] = Variable<bool>(isAmountVariable.value);
+    }
+    if (amountToleranceBp.present) {
+      map['amount_tolerance_bp'] = Variable<int>(amountToleranceBp.value);
+    }
+    if (trialEndsOn.present) {
+      map['trial_ends_on'] = Variable<String>(
+        $SeriesTermsTableTable.$convertertrialEndsOnn.toSql(trialEndsOn.value),
+      );
+    }
+    if (trialAmountMinor.present) {
+      map['trial_amount_minor'] = Variable<int>(trialAmountMinor.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SeriesTermsTableCompanion(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('seriesId: $seriesId, ')
+          ..write('effectiveFrom: $effectiveFrom, ')
+          ..write('anchorDate: $anchorDate, ')
+          ..write('rrule: $rrule, ')
+          ..write('accountId: $accountId, ')
+          ..write('toAccountId: $toAccountId, ')
+          ..write('payeeId: $payeeId, ')
+          ..write('chargeCurrency: $chargeCurrency, ')
+          ..write('isChargeCurrencyUnknown: $isChargeCurrencyUnknown, ')
+          ..write('amountMinor: $amountMinor, ')
+          ..write('isAmountVariable: $isAmountVariable, ')
+          ..write('amountToleranceBp: $amountToleranceBp, ')
+          ..write('trialEndsOn: $trialEndsOn, ')
+          ..write('trialAmountMinor: $trialAmountMinor, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $OccurrenceTableTable extends OccurrenceTable
+    with TableInfo<$OccurrenceTableTable, OccurrenceRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $OccurrenceTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _householdIdMeta = const VerificationMeta(
+    'householdId',
+  );
+  @override
+  late final GeneratedColumn<String> householdId = GeneratedColumn<String>(
+    'household_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES household (id)',
+    ),
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    check: () => isIdentifier(id),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> createdAt =
+      GeneratedColumn<int>(
+        'created_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($OccurrenceTableTable.$convertercreatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> updatedAt =
+      GeneratedColumn<int>(
+        'updated_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($OccurrenceTableTable.$converterupdatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime?, int> deletedAt =
+      GeneratedColumn<int>(
+        'deleted_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>($OccurrenceTableTable.$converterdeletedAtn);
+  static const VerificationMeta _seriesIdMeta = const VerificationMeta(
+    'seriesId',
+  );
+  @override
+  late final GeneratedColumn<String> seriesId = GeneratedColumn<String>(
+    'series_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES series (id)',
+    ),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<Day, String> dueOn =
+      GeneratedColumn<String>(
+        'due_on',
+        aliasedName,
+        false,
+        check: () => isDay(dueOn),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<Day>($OccurrenceTableTable.$converterdueOn);
+  @override
+  late final GeneratedColumnWithTypeConverter<OccurrenceDecision, String>
+  decision = GeneratedColumn<String>(
+    'decision',
+    aliasedName,
+    false,
+    check: () => decision.isIn(const ['skipped', 'matched', 'settled']),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  ).withConverter<OccurrenceDecision>($OccurrenceTableTable.$converterdecision);
+  static const VerificationMeta _matchedTransactionIdMeta =
+      const VerificationMeta('matchedTransactionId');
+  @override
+  late final GeneratedColumn<String> matchedTransactionId =
+      GeneratedColumn<String>(
+        'matched_transaction_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'REFERENCES "transaction" (id)',
+        ),
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    seriesId,
+    dueOn,
+    decision,
+    matchedTransactionId,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'occurrence';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<OccurrenceRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('household_id')) {
+      context.handle(
+        _householdIdMeta,
+        householdId.isAcceptableOrUnknown(
+          data['household_id']!,
+          _householdIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_householdIdMeta);
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('series_id')) {
+      context.handle(
+        _seriesIdMeta,
+        seriesId.isAcceptableOrUnknown(data['series_id']!, _seriesIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_seriesIdMeta);
+    }
+    if (data.containsKey('matched_transaction_id')) {
+      context.handle(
+        _matchedTransactionIdMeta,
+        matchedTransactionId.isAcceptableOrUnknown(
+          data['matched_transaction_id']!,
+          _matchedTransactionIdMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {seriesId, dueOn},
+  ];
+  @override
+  OccurrenceRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return OccurrenceRow(
+      householdId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}household_id'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: $OccurrenceTableTable.$convertercreatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}created_at'],
+        )!,
+      ),
+      updatedAt: $OccurrenceTableTable.$converterupdatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}updated_at'],
+        )!,
+      ),
+      deletedAt: $OccurrenceTableTable.$converterdeletedAtn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}deleted_at'],
+        ),
+      ),
+      seriesId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}series_id'],
+      )!,
+      dueOn: $OccurrenceTableTable.$converterdueOn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}due_on'],
+        )!,
+      ),
+      decision: $OccurrenceTableTable.$converterdecision.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}decision'],
+        )!,
+      ),
+      matchedTransactionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}matched_transaction_id'],
+      ),
+    );
+  }
+
+  @override
+  $OccurrenceTableTable createAlias(String alias) {
+    return $OccurrenceTableTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $convertercreatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterupdatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterdeletedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime?, int?> $converterdeletedAtn =
+      NullAwareTypeConverter.wrap($converterdeletedAt);
+  static TypeConverter<Day, String> $converterdueOn = const DayConverter();
+  static TypeConverter<OccurrenceDecision, String> $converterdecision =
+      const EnumConverter(OccurrenceDecision.values);
+  @override
+  bool get isStrict => true;
+}
+
+class OccurrenceRow extends DataClass implements Insertable<OccurrenceRow> {
+  final String householdId;
+  final String id;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String seriesId;
+  final Day dueOn;
+  final OccurrenceDecision decision;
+
+  /// Null for a date that is skipped.
+  final String? matchedTransactionId;
+  const OccurrenceRow({
+    required this.householdId,
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.seriesId,
+    required this.dueOn,
+    required this.decision,
+    this.matchedTransactionId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['household_id'] = Variable<String>(householdId);
+    map['id'] = Variable<String>(id);
+    {
+      map['created_at'] = Variable<int>(
+        $OccurrenceTableTable.$convertercreatedAt.toSql(createdAt),
+      );
+    }
+    {
+      map['updated_at'] = Variable<int>(
+        $OccurrenceTableTable.$converterupdatedAt.toSql(updatedAt),
+      );
+    }
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<int>(
+        $OccurrenceTableTable.$converterdeletedAtn.toSql(deletedAt),
+      );
+    }
+    map['series_id'] = Variable<String>(seriesId);
+    {
+      map['due_on'] = Variable<String>(
+        $OccurrenceTableTable.$converterdueOn.toSql(dueOn),
+      );
+    }
+    {
+      map['decision'] = Variable<String>(
+        $OccurrenceTableTable.$converterdecision.toSql(decision),
+      );
+    }
+    if (!nullToAbsent || matchedTransactionId != null) {
+      map['matched_transaction_id'] = Variable<String>(matchedTransactionId);
+    }
+    return map;
+  }
+
+  OccurrenceTableCompanion toCompanion(bool nullToAbsent) {
+    return OccurrenceTableCompanion(
+      householdId: Value(householdId),
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      seriesId: Value(seriesId),
+      dueOn: Value(dueOn),
+      decision: Value(decision),
+      matchedTransactionId: matchedTransactionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(matchedTransactionId),
+    );
+  }
+
+  factory OccurrenceRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return OccurrenceRow(
+      householdId: serializer.fromJson<String>(json['householdId']),
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      seriesId: serializer.fromJson<String>(json['seriesId']),
+      dueOn: serializer.fromJson<Day>(json['dueOn']),
+      decision: serializer.fromJson<OccurrenceDecision>(json['decision']),
+      matchedTransactionId: serializer.fromJson<String?>(
+        json['matchedTransactionId'],
+      ),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'householdId': serializer.toJson<String>(householdId),
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'seriesId': serializer.toJson<String>(seriesId),
+      'dueOn': serializer.toJson<Day>(dueOn),
+      'decision': serializer.toJson<OccurrenceDecision>(decision),
+      'matchedTransactionId': serializer.toJson<String?>(matchedTransactionId),
+    };
+  }
+
+  OccurrenceRow copyWith({
+    String? householdId,
+    String? id,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? seriesId,
+    Day? dueOn,
+    OccurrenceDecision? decision,
+    Value<String?> matchedTransactionId = const Value.absent(),
+  }) => OccurrenceRow(
+    householdId: householdId ?? this.householdId,
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    seriesId: seriesId ?? this.seriesId,
+    dueOn: dueOn ?? this.dueOn,
+    decision: decision ?? this.decision,
+    matchedTransactionId: matchedTransactionId.present
+        ? matchedTransactionId.value
+        : this.matchedTransactionId,
+  );
+  OccurrenceRow copyWithCompanion(OccurrenceTableCompanion data) {
+    return OccurrenceRow(
+      householdId: data.householdId.present
+          ? data.householdId.value
+          : this.householdId,
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      seriesId: data.seriesId.present ? data.seriesId.value : this.seriesId,
+      dueOn: data.dueOn.present ? data.dueOn.value : this.dueOn,
+      decision: data.decision.present ? data.decision.value : this.decision,
+      matchedTransactionId: data.matchedTransactionId.present
+          ? data.matchedTransactionId.value
+          : this.matchedTransactionId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OccurrenceRow(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('seriesId: $seriesId, ')
+          ..write('dueOn: $dueOn, ')
+          ..write('decision: $decision, ')
+          ..write('matchedTransactionId: $matchedTransactionId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    seriesId,
+    dueOn,
+    decision,
+    matchedTransactionId,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OccurrenceRow &&
+          other.householdId == this.householdId &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.seriesId == this.seriesId &&
+          other.dueOn == this.dueOn &&
+          other.decision == this.decision &&
+          other.matchedTransactionId == this.matchedTransactionId);
+}
+
+class OccurrenceTableCompanion extends UpdateCompanion<OccurrenceRow> {
+  final Value<String> householdId;
+  final Value<String> id;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> seriesId;
+  final Value<Day> dueOn;
+  final Value<OccurrenceDecision> decision;
+  final Value<String?> matchedTransactionId;
+  final Value<int> rowid;
+  const OccurrenceTableCompanion({
+    this.householdId = const Value.absent(),
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.seriesId = const Value.absent(),
+    this.dueOn = const Value.absent(),
+    this.decision = const Value.absent(),
+    this.matchedTransactionId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  OccurrenceTableCompanion.insert({
+    required String householdId,
+    required String id,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String seriesId,
+    required Day dueOn,
+    required OccurrenceDecision decision,
+    this.matchedTransactionId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : householdId = Value(householdId),
+       id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       seriesId = Value(seriesId),
+       dueOn = Value(dueOn),
+       decision = Value(decision);
+  static Insertable<OccurrenceRow> custom({
+    Expression<String>? householdId,
+    Expression<String>? id,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? deletedAt,
+    Expression<String>? seriesId,
+    Expression<String>? dueOn,
+    Expression<String>? decision,
+    Expression<String>? matchedTransactionId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (householdId != null) 'household_id': householdId,
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (seriesId != null) 'series_id': seriesId,
+      if (dueOn != null) 'due_on': dueOn,
+      if (decision != null) 'decision': decision,
+      if (matchedTransactionId != null)
+        'matched_transaction_id': matchedTransactionId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  OccurrenceTableCompanion copyWith({
+    Value<String>? householdId,
+    Value<String>? id,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? seriesId,
+    Value<Day>? dueOn,
+    Value<OccurrenceDecision>? decision,
+    Value<String?>? matchedTransactionId,
+    Value<int>? rowid,
+  }) {
+    return OccurrenceTableCompanion(
+      householdId: householdId ?? this.householdId,
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      seriesId: seriesId ?? this.seriesId,
+      dueOn: dueOn ?? this.dueOn,
+      decision: decision ?? this.decision,
+      matchedTransactionId: matchedTransactionId ?? this.matchedTransactionId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (householdId.present) {
+      map['household_id'] = Variable<String>(householdId.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(
+        $OccurrenceTableTable.$convertercreatedAt.toSql(createdAt.value),
+      );
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(
+        $OccurrenceTableTable.$converterupdatedAt.toSql(updatedAt.value),
+      );
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(
+        $OccurrenceTableTable.$converterdeletedAtn.toSql(deletedAt.value),
+      );
+    }
+    if (seriesId.present) {
+      map['series_id'] = Variable<String>(seriesId.value);
+    }
+    if (dueOn.present) {
+      map['due_on'] = Variable<String>(
+        $OccurrenceTableTable.$converterdueOn.toSql(dueOn.value),
+      );
+    }
+    if (decision.present) {
+      map['decision'] = Variable<String>(
+        $OccurrenceTableTable.$converterdecision.toSql(decision.value),
+      );
+    }
+    if (matchedTransactionId.present) {
+      map['matched_transaction_id'] = Variable<String>(
+        matchedTransactionId.value,
+      );
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OccurrenceTableCompanion(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('seriesId: $seriesId, ')
+          ..write('dueOn: $dueOn, ')
+          ..write('decision: $decision, ')
+          ..write('matchedTransactionId: $matchedTransactionId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SeriesRefusalTableTable extends SeriesRefusalTable
+    with TableInfo<$SeriesRefusalTableTable, SeriesRefusalRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SeriesRefusalTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _householdIdMeta = const VerificationMeta(
+    'householdId',
+  );
+  @override
+  late final GeneratedColumn<String> householdId = GeneratedColumn<String>(
+    'household_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES household (id)',
+    ),
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    check: () => isIdentifier(id),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> createdAt =
+      GeneratedColumn<int>(
+        'created_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($SeriesRefusalTableTable.$convertercreatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> updatedAt =
+      GeneratedColumn<int>(
+        'updated_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($SeriesRefusalTableTable.$converterupdatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime?, int> deletedAt =
+      GeneratedColumn<int>(
+        'deleted_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>($SeriesRefusalTableTable.$converterdeletedAtn);
+  static const VerificationMeta _seriesIdMeta = const VerificationMeta(
+    'seriesId',
+  );
+  @override
+  late final GeneratedColumn<String> seriesId = GeneratedColumn<String>(
+    'series_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES series (id)',
+    ),
+  );
+  static const VerificationMeta _transactionIdMeta = const VerificationMeta(
+    'transactionId',
+  );
+  @override
+  late final GeneratedColumn<String> transactionId = GeneratedColumn<String>(
+    'transaction_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES "transaction" (id)',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    seriesId,
+    transactionId,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'series_refusal';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SeriesRefusalRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('household_id')) {
+      context.handle(
+        _householdIdMeta,
+        householdId.isAcceptableOrUnknown(
+          data['household_id']!,
+          _householdIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_householdIdMeta);
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('series_id')) {
+      context.handle(
+        _seriesIdMeta,
+        seriesId.isAcceptableOrUnknown(data['series_id']!, _seriesIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_seriesIdMeta);
+    }
+    if (data.containsKey('transaction_id')) {
+      context.handle(
+        _transactionIdMeta,
+        transactionId.isAcceptableOrUnknown(
+          data['transaction_id']!,
+          _transactionIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_transactionIdMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {seriesId, transactionId},
+  ];
+  @override
+  SeriesRefusalRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SeriesRefusalRow(
+      householdId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}household_id'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: $SeriesRefusalTableTable.$convertercreatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}created_at'],
+        )!,
+      ),
+      updatedAt: $SeriesRefusalTableTable.$converterupdatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}updated_at'],
+        )!,
+      ),
+      deletedAt: $SeriesRefusalTableTable.$converterdeletedAtn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}deleted_at'],
+        ),
+      ),
+      seriesId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}series_id'],
+      )!,
+      transactionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}transaction_id'],
+      )!,
+    );
+  }
+
+  @override
+  $SeriesRefusalTableTable createAlias(String alias) {
+    return $SeriesRefusalTableTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $convertercreatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterupdatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterdeletedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime?, int?> $converterdeletedAtn =
+      NullAwareTypeConverter.wrap($converterdeletedAt);
+  @override
+  bool get isStrict => true;
+}
+
+class SeriesRefusalRow extends DataClass
+    implements Insertable<SeriesRefusalRow> {
+  final String householdId;
+  final String id;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String seriesId;
+  final String transactionId;
+  const SeriesRefusalRow({
+    required this.householdId,
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.seriesId,
+    required this.transactionId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['household_id'] = Variable<String>(householdId);
+    map['id'] = Variable<String>(id);
+    {
+      map['created_at'] = Variable<int>(
+        $SeriesRefusalTableTable.$convertercreatedAt.toSql(createdAt),
+      );
+    }
+    {
+      map['updated_at'] = Variable<int>(
+        $SeriesRefusalTableTable.$converterupdatedAt.toSql(updatedAt),
+      );
+    }
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<int>(
+        $SeriesRefusalTableTable.$converterdeletedAtn.toSql(deletedAt),
+      );
+    }
+    map['series_id'] = Variable<String>(seriesId);
+    map['transaction_id'] = Variable<String>(transactionId);
+    return map;
+  }
+
+  SeriesRefusalTableCompanion toCompanion(bool nullToAbsent) {
+    return SeriesRefusalTableCompanion(
+      householdId: Value(householdId),
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      seriesId: Value(seriesId),
+      transactionId: Value(transactionId),
+    );
+  }
+
+  factory SeriesRefusalRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SeriesRefusalRow(
+      householdId: serializer.fromJson<String>(json['householdId']),
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      seriesId: serializer.fromJson<String>(json['seriesId']),
+      transactionId: serializer.fromJson<String>(json['transactionId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'householdId': serializer.toJson<String>(householdId),
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'seriesId': serializer.toJson<String>(seriesId),
+      'transactionId': serializer.toJson<String>(transactionId),
+    };
+  }
+
+  SeriesRefusalRow copyWith({
+    String? householdId,
+    String? id,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? seriesId,
+    String? transactionId,
+  }) => SeriesRefusalRow(
+    householdId: householdId ?? this.householdId,
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    seriesId: seriesId ?? this.seriesId,
+    transactionId: transactionId ?? this.transactionId,
+  );
+  SeriesRefusalRow copyWithCompanion(SeriesRefusalTableCompanion data) {
+    return SeriesRefusalRow(
+      householdId: data.householdId.present
+          ? data.householdId.value
+          : this.householdId,
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      seriesId: data.seriesId.present ? data.seriesId.value : this.seriesId,
+      transactionId: data.transactionId.present
+          ? data.transactionId.value
+          : this.transactionId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SeriesRefusalRow(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('seriesId: $seriesId, ')
+          ..write('transactionId: $transactionId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    seriesId,
+    transactionId,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SeriesRefusalRow &&
+          other.householdId == this.householdId &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.seriesId == this.seriesId &&
+          other.transactionId == this.transactionId);
+}
+
+class SeriesRefusalTableCompanion extends UpdateCompanion<SeriesRefusalRow> {
+  final Value<String> householdId;
+  final Value<String> id;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> seriesId;
+  final Value<String> transactionId;
+  final Value<int> rowid;
+  const SeriesRefusalTableCompanion({
+    this.householdId = const Value.absent(),
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.seriesId = const Value.absent(),
+    this.transactionId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SeriesRefusalTableCompanion.insert({
+    required String householdId,
+    required String id,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String seriesId,
+    required String transactionId,
+    this.rowid = const Value.absent(),
+  }) : householdId = Value(householdId),
+       id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       seriesId = Value(seriesId),
+       transactionId = Value(transactionId);
+  static Insertable<SeriesRefusalRow> custom({
+    Expression<String>? householdId,
+    Expression<String>? id,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? deletedAt,
+    Expression<String>? seriesId,
+    Expression<String>? transactionId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (householdId != null) 'household_id': householdId,
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (seriesId != null) 'series_id': seriesId,
+      if (transactionId != null) 'transaction_id': transactionId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SeriesRefusalTableCompanion copyWith({
+    Value<String>? householdId,
+    Value<String>? id,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? seriesId,
+    Value<String>? transactionId,
+    Value<int>? rowid,
+  }) {
+    return SeriesRefusalTableCompanion(
+      householdId: householdId ?? this.householdId,
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      seriesId: seriesId ?? this.seriesId,
+      transactionId: transactionId ?? this.transactionId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (householdId.present) {
+      map['household_id'] = Variable<String>(householdId.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(
+        $SeriesRefusalTableTable.$convertercreatedAt.toSql(createdAt.value),
+      );
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(
+        $SeriesRefusalTableTable.$converterupdatedAt.toSql(updatedAt.value),
+      );
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(
+        $SeriesRefusalTableTable.$converterdeletedAtn.toSql(deletedAt.value),
+      );
+    }
+    if (seriesId.present) {
+      map['series_id'] = Variable<String>(seriesId.value);
+    }
+    if (transactionId.present) {
+      map['transaction_id'] = Variable<String>(transactionId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SeriesRefusalTableCompanion(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('seriesId: $seriesId, ')
+          ..write('transactionId: $transactionId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$StoreDatabase extends GeneratedDatabase {
   _$StoreDatabase(QueryExecutor e) : super(e);
   late final $CurrencyTableTable currencyTable = $CurrencyTableTable(this);
@@ -19170,6 +22217,15 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
   late final $BudgetCycleTableTable budgetCycleTable = $BudgetCycleTableTable(
     this,
   );
+  late final $SeriesTableTable seriesTable = $SeriesTableTable(this);
+  late final $SeriesTermsTableTable seriesTermsTable = $SeriesTermsTableTable(
+    this,
+  );
+  late final $OccurrenceTableTable occurrenceTable = $OccurrenceTableTable(
+    this,
+  );
+  late final $SeriesRefusalTableTable seriesRefusalTable =
+      $SeriesRefusalTableTable(this);
   late final Index accountOrder = Index(
     'account_order',
     'CREATE INDEX account_order ON account (household_id, archived_at, sort_order)',
@@ -19280,6 +22336,10 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
     budgetTable,
     budgetLineTable,
     budgetCycleTable,
+    seriesTable,
+    seriesTermsTable,
+    occurrenceTable,
+    seriesRefusalTable,
     accountOrder,
     payeeAliasPattern,
     transactionAccountDate,
