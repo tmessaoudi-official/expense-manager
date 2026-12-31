@@ -808,3 +808,15 @@ Future<void> fillSeries(Store store) async {
   final over = await add('Salle Vauban', Money(2990, eur), Day(2026, 10, 1));
   await store.series.end(over, Day(2026, 11, 30), testChange());
 }
+
+/// The same life with a budget from payday to payday.
+Future<void> fillPaydays(Store store) async {
+  await fillSeries(store);
+  final income = (await store.series.watch(testDay).first).firstWhere(
+    (of) => of.isIncome,
+  );
+  await store.budgets.chooseCycle(
+    .payday(Paydays(incomeId: income.id, terms: income.series.terms)),
+    testChange(),
+  );
+}

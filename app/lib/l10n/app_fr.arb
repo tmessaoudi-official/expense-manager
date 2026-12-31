@@ -2804,6 +2804,46 @@
       }
     }
   },
+  "budgetPayday": "De paie en paie",
+  "@budgetPayday": {
+    "description": "A kind of period of the budget: from one day an income comes in to the next one. Said inside a sentence too"
+  },
+  "paydayHelp": "Une période commence chaque jour où ce revenu est attendu.",
+  "@paydayHelp": {
+    "description": "Under the income that begins the periods of the budget"
+  },
+  "paydayHelpRare": "Ce revenu ne revient pas chaque mois : une période commence tous les mois, au même jour que lui.",
+  "@paydayHelpRare": {
+    "description": "The same, for an income of every quarter or year"
+  },
+  "paydayNone": "Les périodes suivent les dates d’un revenu régulier, et aucun n’est noté.",
+  "@paydayNone": {
+    "description": "When periods from payday to payday are asked for, and there is no income to follow"
+  },
+  "paydayAdd": "Ajouter un revenu",
+  "@paydayAdd": {
+    "description": "The button that opens the form of an income that comes back"
+  },
+  "paydayGap": "Indiquer un revenu",
+  "@paydayGap": {
+    "description": "In the place of Save, when there is no income to follow"
+  },
+  "paydayGone": "Supprimé : ses dates continuent",
+  "@paydayGone": {
+    "description": "The income that begins the periods, when it was deleted since"
+  },
+  "everyPeriod": "Chaque période",
+  "@everyPeriod": {
+    "description": "What a limit is for, when the periods go from payday to payday"
+  },
+  "seriesBudget": "Les périodes du budget suivent ce revenu.",
+  "@seriesBudget": {
+    "description": "In the form of an income that begins the periods of the budget"
+  },
+  "seriesBudgetLength": "Les périodes du budget suivent ce revenu et changent de durée. Les limites gardent leurs montants : corrigez-les ensuite si besoin.",
+  "@seriesBudgetLength": {
+    "description": "The same, when they become weeks instead of months or the other way round"
+  },
   "budgetPeriodsNext": "Dès le {day} : {cycle}",
   "@budgetPeriodsNext": {
     "description": "Under the periods, when others are to begin. The cycle is said like budgetMonthly, inside a sentence",
@@ -4223,6 +4263,42 @@
         "type": "String"
       }
     }
+  },
+  "firstSteps": "Pour voir ce qui vient",
+  "@firstSteps": {
+    "description": "Title of a card of the first page, in a new ledger: what to write down first"
+  },
+  "firstIncome": "Votre prochain revenu",
+  "@firstIncome": {
+    "description": "A line of that card. It opens the form of an income that comes back"
+  },
+  "firstIncomeWhy": "Son montant et sa date",
+  "@firstIncomeWhy": {
+    "description": "Under it"
+  },
+  "firstBills": "Vos premières factures",
+  "@firstBills": {
+    "description": "A line of that card. It opens the form of a bill"
+  },
+  "firstBillsWhy": "Loyer, téléphone, abonnement : trois suffisent pour commencer",
+  "@firstBillsWhy": {
+    "description": "Under it, when there is none"
+  },
+  "firstBillsSome": "{count, plural, one{{count} notée sur {most}} other{{count} notées sur {most}}}",
+  "@firstBillsSome": {
+    "description": "The same, when some are there",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "most": {
+        "type": "int"
+      }
+    }
+  },
+  "firstStepsHide": "Masquer",
+  "@firstStepsHide": {
+    "description": "The button that hides that card for good"
   },
   "seriesAdd": "Ajouter une échéance",
   "@seriesAdd": {

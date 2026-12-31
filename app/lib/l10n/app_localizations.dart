@@ -3172,6 +3172,66 @@ abstract class AppLocalizations {
   /// **'Chaque semaine, à partir du {weekday}'**
   String budgetWeekly(String weekday);
 
+  /// A kind of period of the budget: from one day an income comes in to the next one. Said inside a sentence too
+  ///
+  /// In fr, this message translates to:
+  /// **'De paie en paie'**
+  String get budgetPayday;
+
+  /// Under the income that begins the periods of the budget
+  ///
+  /// In fr, this message translates to:
+  /// **'Une période commence chaque jour où ce revenu est attendu.'**
+  String get paydayHelp;
+
+  /// The same, for an income of every quarter or year
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce revenu ne revient pas chaque mois : une période commence tous les mois, au même jour que lui.'**
+  String get paydayHelpRare;
+
+  /// When periods from payday to payday are asked for, and there is no income to follow
+  ///
+  /// In fr, this message translates to:
+  /// **'Les périodes suivent les dates d’un revenu régulier, et aucun n’est noté.'**
+  String get paydayNone;
+
+  /// The button that opens the form of an income that comes back
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter un revenu'**
+  String get paydayAdd;
+
+  /// In the place of Save, when there is no income to follow
+  ///
+  /// In fr, this message translates to:
+  /// **'Indiquer un revenu'**
+  String get paydayGap;
+
+  /// The income that begins the periods, when it was deleted since
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimé : ses dates continuent'**
+  String get paydayGone;
+
+  /// What a limit is for, when the periods go from payday to payday
+  ///
+  /// In fr, this message translates to:
+  /// **'Chaque période'**
+  String get everyPeriod;
+
+  /// In the form of an income that begins the periods of the budget
+  ///
+  /// In fr, this message translates to:
+  /// **'Les périodes du budget suivent ce revenu.'**
+  String get seriesBudget;
+
+  /// The same, when they become weeks instead of months or the other way round
+  ///
+  /// In fr, this message translates to:
+  /// **'Les périodes du budget suivent ce revenu et changent de durée. Les limites gardent leurs montants : corrigez-les ensuite si besoin.'**
+  String get seriesBudgetLength;
+
   /// Under the periods, when others are to begin. The cycle is said like budgetMonthly, inside a sentence
   ///
   /// In fr, this message translates to:
@@ -4797,6 +4857,48 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'D’habitude, vous y payez environ {amount}.'**
   String insightUsualHere(String amount);
+
+  /// Title of a card of the first page, in a new ledger: what to write down first
+  ///
+  /// In fr, this message translates to:
+  /// **'Pour voir ce qui vient'**
+  String get firstSteps;
+
+  /// A line of that card. It opens the form of an income that comes back
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre prochain revenu'**
+  String get firstIncome;
+
+  /// Under it
+  ///
+  /// In fr, this message translates to:
+  /// **'Son montant et sa date'**
+  String get firstIncomeWhy;
+
+  /// A line of that card. It opens the form of a bill
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos premières factures'**
+  String get firstBills;
+
+  /// Under it, when there is none
+  ///
+  /// In fr, this message translates to:
+  /// **'Loyer, téléphone, abonnement : trois suffisent pour commencer'**
+  String get firstBillsWhy;
+
+  /// The same, when some are there
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{{count} notée sur {most}} other{{count} notées sur {most}}}'**
+  String firstBillsSome(int count, int most);
+
+  /// The button that hides that card for good
+  ///
+  /// In fr, this message translates to:
+  /// **'Masquer'**
+  String get firstStepsHide;
 
   /// Button of the Plan tab.
   ///

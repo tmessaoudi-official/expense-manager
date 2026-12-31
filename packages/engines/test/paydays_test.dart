@@ -99,16 +99,27 @@ void main() {
     ]);
   });
 
-  test('the next one can be further than the terms that give it', () {
-    final cycle = BudgetCycle.payday(
-      _paydays([
-        _terms('2026-12-28', const Monthly(day: 28)),
-        _terms('2027-01-10', const Monthly(day: 5), anchor: '2027-03-05'),
-      ]),
+  test('one that moves makes its period longer, a pause leaves no hole', () {
+    List<String> firsts(String next) => _firsts(
+      BudgetCycle.payday(
+        _paydays([
+          _terms('2026-12-28', const Monthly(day: 28)),
+          _terms('2027-01-10', const Monthly(day: 5), anchor: next),
+        ]),
+      ),
+      '2027-01-01',
+      '2027-04-30',
     );
-    expect(_firsts(cycle, '2027-01-01', '2027-04-30'), [
+    expect(firsts('2027-02-05'), [
       '2026-12-28',
+      '2027-02-05',
       '2027-03-05',
+      '2027-04-05',
+    ]);
+    expect(firsts('2027-04-05'), [
+      '2026-12-28',
+      '2027-01-28',
+      '2027-02-28',
       '2027-04-05',
     ]);
   });
@@ -157,6 +168,19 @@ void main() {
         isIncome: true,
         terms: terms,
       ).days(until: _d('2027-12-31'));
+      // Between two agreements, those of before while they are whole.
+      for (final (at, next) in terms.indexed.skip(1)) {
+        final former = terms[at - 1];
+        final all = former.recurrence
+            .days(former.anchor, until: next.anchor.addDays(120))
+            .toList();
+        for (final (n, day) in all.indexed) {
+          if (day >= next.from && n + 1 < all.length) {
+            if (all[n + 1] <= next.anchor) due.add(day);
+          }
+        }
+      }
+      due.sort();
       final day = due.first.addDays(random.nextInt(400));
       final before = due.lastWhere((one) => one <= day);
       final next = due.firstWhere((one) => one > day);

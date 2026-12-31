@@ -7,6 +7,7 @@ import 'package:store/src/tables/columns.dart';
 import 'package:store/src/tables/identity.dart';
 import 'package:store/src/tables/ledger.dart';
 import 'package:store/src/tables/reference.dart';
+import 'package:store/src/tables/series.dart';
 
 @DataClassName('BudgetRow')
 class BudgetTable extends SyncedTable {
@@ -32,6 +33,10 @@ class BudgetTable extends SyncedTable {
   TextColumn get planningRateQuote =>
       text().nullable().references(CurrencyTable, #code)();
   BoolColumn get isActive => boolean()();
+
+  /// The income whose days begin each period, with `pay_cycle` alone.
+  TextColumn get incomeSeriesId =>
+      text().nullable().references(SeriesTable, #id)();
 }
 
 /// Another kind of period from a day on, until a newer row. What the budget
@@ -52,6 +57,10 @@ class BudgetCycleTable extends SyncedTable {
   /// What the limits said before it and after it, so that it can be taken back
   /// until it begins (see `limits_kept.dart`).
   TextColumn get limits => text()();
+
+  /// The income whose days begin each period, with `pay_cycle` alone.
+  TextColumn get incomeSeriesId =>
+      text().nullable().references(SeriesTable, #id)();
 
   @override
   List<Set<Column<Object>>> get uniqueKeys => [

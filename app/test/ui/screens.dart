@@ -713,6 +713,29 @@ final List<ScreenUnderTest> _ledgerScreens = [
     ChoiceChip,
   ], ledger: fillWeeks),
   _filled('periods', [_plan, Icons.speed, Icons.date_range]),
+  _filled('periods, no payday', [
+    _plan,
+    Icons.speed,
+    Icons.date_range,
+    (last: ChoiceChip),
+  ]),
+  _filled('periods, a payday', [
+    _plan,
+    Icons.speed,
+    Icons.date_range,
+    (last: ChoiceChip),
+  ], ledger: fillSeries),
+  _filled('periods, the payday there is', [
+    _plan,
+    Icons.speed,
+    Icons.date_range,
+  ], ledger: fillPaydays),
+  _filled('the income of the budget changed', [
+    _plan,
+    (series: 'Atelier Moreau'),
+    Icons.edit_outlined,
+    (nth: 3, of: ChoiceChip),
+  ], ledger: fillPaydays),
   _filled('periods, first day', [
     _plan,
     Icons.speed,

@@ -645,12 +645,12 @@ later are at feature level: a title, a phase and a short description.
 
 ### BUD-002 — Budget periods
 - **Phase:** MVP-1
-- **Data:** `Budget.period`, `Budget.start_day`
+- **Data:** `Budget.period`, `Budget.start_day`, `Budget.income_series_id`, `BudgetCycle`
 - **Android:** Monthly from any day 1 to 28, weekly, or from payday to payday. A new budget starts as monthly
   from day 1.
 - **iOS:** Same
 - **Acceptance:**
-  1. A pay-cycle budget starts on the day the guaranteed income series is due.
+  1. A pay-cycle budget starts on each day the income the user chose is due (`ENG-011` rule 15).
   2. Changing the period type keeps past periods readable. Each amount is proposed in proportion, and the user confirms or
      corrects each (`ENG-011` rule 14).
 - **Source:** research 04 §2.3

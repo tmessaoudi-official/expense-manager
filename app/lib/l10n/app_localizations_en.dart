@@ -1966,6 +1966,40 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get budgetPayday => 'From payday to payday';
+
+  @override
+  String get paydayHelp =>
+      'A period begins on each day this income is expected.';
+
+  @override
+  String get paydayHelpRare =>
+      'This income does not come every month: a period begins each month, on the same day as it does.';
+
+  @override
+  String get paydayNone =>
+      'The periods follow the dates of a regular income, and none is recorded.';
+
+  @override
+  String get paydayAdd => 'Add an income';
+
+  @override
+  String get paydayGap => 'Choose an income';
+
+  @override
+  String get paydayGone => 'Deleted: its dates go on';
+
+  @override
+  String get everyPeriod => 'Every period';
+
+  @override
+  String get seriesBudget => 'The periods of the budget follow this income.';
+
+  @override
+  String get seriesBudgetLength =>
+      'The periods of the budget follow this income and change length. The limits keep their amounts: correct them afterwards if needed.';
+
+  @override
   String budgetPeriodsNext(String day, String cycle) {
     return 'From $day: $cycle';
   }
@@ -3035,6 +3069,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String insightUsualHere(String amount) {
     return 'You usually pay about $amount there.';
   }
+
+  @override
+  String get firstSteps => 'To see what is coming';
+
+  @override
+  String get firstIncome => 'Your next income';
+
+  @override
+  String get firstIncomeWhy => 'Its amount and its date';
+
+  @override
+  String get firstBills => 'Your first bills';
+
+  @override
+  String get firstBillsWhy =>
+      'Rent, phone, a subscription: three are enough to begin';
+
+  @override
+  String firstBillsSome(int count, int most) {
+    return '$count of $most recorded';
+  }
+
+  @override
+  String get firstStepsHide => 'Hide';
 
   @override
   String get seriesAdd => 'Add something that comes back';

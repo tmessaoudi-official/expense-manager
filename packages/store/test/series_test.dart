@@ -599,6 +599,32 @@ void main() {
     });
   });
 
+  test('another amount or day of an entry is matched again', () async {
+    final id = await _create(_agreed(_dec));
+    final paid = await _pay(_dec, 80000);
+    expect(await _told(id), ['2026-12-05 missed']);
+    final entry = (await _store.entries.read(paid))! as Payment;
+    Future<void> correct(int minor, Day day) => _store.entries.save([
+      Payment(
+        id: entry.id,
+        accountId: entry.accountId,
+        day: day,
+        amount: _euros(-minor),
+        splits: [Split(amount: _euros(-minor))],
+        payee: entry.payee,
+      ),
+    ], _change());
+    // One zero too many.
+    await correct(8000, _dec);
+    expect(await _told(id), ['2026-12-05 paid 8000 on 2026-12-05']);
+    await correct(8000, _nov);
+    expect(await _told(id), ['2026-12-05 missed']);
+    await correct(8000, Day(2026, 12, 6));
+    expect(await _told(id), ['2026-12-05 paid 8000 on 2026-12-06']);
+    await correct(80000, Day(2026, 12, 6));
+    expect(await _told(id), ['2026-12-05 missed']);
+  });
+
   test('an undo leaves a payment that was corrected since', () async {
     final id = await _create(_agreed(_dec));
     final undo = await _store.series.pay(

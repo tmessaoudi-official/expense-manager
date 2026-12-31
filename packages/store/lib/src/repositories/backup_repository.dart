@@ -455,14 +455,23 @@ final class BackupRepository {
   /// as the step of the database, on rows that never were in one.
   static final Map<int, _Step Function(LedgerRows)> _steps = {
     5: _fromFive,
-    // Two new tables, then one, then four, and nothing else.
+    // New tables, and nothing else.
     6: _asItWas,
     7: _asItWas,
-    8: _asItWas,
+    8: _fromEight,
   };
 
   static _Step _asItWas(LedgerRows _) =>
       (row: (_, row) => row, isWhole: () => true);
+
+  /// No budget went from payday to payday.
+  static _Step _fromEight(LedgerRows _) => (
+    row: (table, row) => switch (table) {
+      'budget' || 'budget_cycle' => {...row, 'income_series_id': null},
+      _ => row,
+    },
+    isWhole: () => true,
+  );
 
   /// A purchase named its one repayment. Now the repayment names the purchase.
   static _Step _fromFive(LedgerRows rows) {

@@ -109,7 +109,9 @@ void main() {
   });
 
   // Each row takes the same way in a file as it does on a phone.
-  for (final (version, spaced) in [(5, false), (5, true), (6, false)]) {
+  for (final (version, spaced) in [
+    (5, false), (5, true), (6, false), (7, false), (8, false), //
+  ]) {
     test(
       'what version $version wrote ${spaced ? 'with spaces ' : ''}comes back '
       'as its migration leaves it',
@@ -258,6 +260,7 @@ void main() {
       SettingKey.lastCurrency,
       SettingKey.insightsPutAway,
       SettingKey.insightsOff,
+      SettingKey.firstStepsPutAway,
       SettingKey.backupReminder,
     });
     // Nor when a file has it: that look was at another ledger.

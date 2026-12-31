@@ -331,6 +331,12 @@ class StoreDatabase extends _$StoreDatabase {
         'REFERENCES "transaction" (id), PRIMARY KEY ("id"), UNIQUE '
         '("series_id", "transaction_id")) STRICT',
       );
+      for (final table in const ['budget', 'budget_cycle']) {
+        await customStatement(
+          'ALTER TABLE "$table" ADD COLUMN "income_series_id" TEXT NULL '
+          'REFERENCES series (id)',
+        );
+      }
     },
   };
 

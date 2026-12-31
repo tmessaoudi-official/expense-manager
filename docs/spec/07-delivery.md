@@ -38,17 +38,15 @@ milestones are judged on Android, and that row closes in step 2 (`DCN-029`).
 
 | Item | Part that arrives later | Until then | Closed by |
 |---|---|---|---|
-| `LED-002` acceptance 4: editing re-runs matching | Matching to bills (`ENG-008`) | Editing re-runs the duplicate guard | WPK-021 |
 | `CAP-012` acceptance 9: no imported row raises a prompt | The prompts, insights and notifications | `is_history` is set at import and tested. Nothing exists that could prompt | WPK-034, when `guard_history_inert` runs against the real insights, suggestions and rating question. WPK-030 writes the guard |
 | `ENG-027` rule 14: typical values are recomputed | `ENG-016` | Category words learn at once. Typical values are computed from the stored rows when milestone B starts | WPK-023 |
-| `ENG-027` rule 15: the user records recurring bills | `OBL-001` | The import report says bills come later | WPK-021 |
+| `ENG-027` rule 15: the user records recurring bills | The import report, which says so | The first page offers it to a ledger that has none | WPK-015 |
 | `OBL-001` acceptance 3: ending a series creates a proof entry | The proof ledger (`COA-002`) | The end date and last price are stored. Entries are created from them when the ledger arrives | WPK-032 |
 | `TRU-002` acceptance 7: the photos in a backup, and the offer of one without them | Kept receipt photos (`CAP-007`) | No photo exists. The size of the file is shown before it is saved | WPK-017 |
-| `BUD-002` acceptance 1: a budget from payday to payday | Income series (`OBL-001`) | Budgets are monthly or weekly; payday is not offered | WPK-021 |
 | `BUD-003`: the pace of a budget as a notification, when the user asks for it (`NTF-007`) | The scheduler and its permission | The state is on its line; the setting is not shown | WPK-022 |
 | `LED-013` acceptance 1: occasional expenses out of usual spending | `ENG-016` | The mark and the switches for reports and budgets work; a switch is shown once what it acts on exists | WPK-023 |
 | `ENG-030`: the end of the month and of the year | `ENG-010`, `ENG-008`, `ENG-016` | The result of the past months and of this one, so far | WPK-023 |
-| `SET-001`: the next income, up to three bills, a first safe-to-spend figure | Bills and safe-to-spend | First run ends on the balances | WPK-021 for the steps, WPK-023 for the figure |
+| `SET-001` acceptance 1: a first safe-to-spend figure | Safe-to-spend | The first page offers the next income and up to three bills, and shows the balances | WPK-023 |
 | `SET-002`: every section of Settings | Its feature | Only the sections whose feature exists are shown | Each package adds its own |
 | `TRU-004` acceptance 2: no amount in a notification | Notifications | The setting exists and is tested | WPK-022 |
 | `TRU-006`: erases reminders and pending captures | Reminders, capture | Everything that exists is erased. A test lists the tables and keys, so a new one cannot be forgotten | WPK-022, WPK-024 |
