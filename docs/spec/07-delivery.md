@@ -476,6 +476,16 @@ household of [06-architecture.md](06-architecture.md) §10.2.
 Done when: each target of `NFR-001` to `NFR-006` has a measured figure next to it. A part of this package is done in
 each milestone.
 
+Measured on 2026-12-31, on the computer that builds, with 20,000 entries. A real phone is still to be measured, and only
+it can tell the cold start, the add button and the scrolling.
+
+| Target | Measured |
+|---|---|
+| `NFR-001` acceptance 3: a search in under 500 ms | 15 ms |
+| `NFR-001` acceptance 5: safe-to-spend and the days ahead in under 200 ms | 45 ms |
+| `NFR-006` acceptance 1: the daily task in under 10 seconds | 1.6 s: the reminders 0.1, the look at the ledger 0.2, a sealed backup of 829 KiB 1.3; the network comes on top |
+| `NFR-004` acceptance 1: an import that is killed | All of it or nothing, before each of its statements and killed for real at the last one: `import_killed_test.dart` |
+
 ### WPK-041 — Hardening of step 1
 - **Phase:** MVP-1
 - **Milestone:** A, B and C

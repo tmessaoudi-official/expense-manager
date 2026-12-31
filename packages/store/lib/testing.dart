@@ -6,6 +6,7 @@ import 'package:drift/native.dart';
 import 'package:store/src/database.dart';
 import 'package:store/src/opening/cipher.dart';
 import 'package:store/src/opening/functions.dart';
+import 'package:store/src/repositories/reminder_repository.dart';
 import 'package:store/src/store.dart';
 
 final _databases = Expando<StoreDatabase>();
@@ -43,3 +44,8 @@ Future<void> breakLedger(Store store, String sql) async {
   final db = _databases[store]!;
   await db.customUpdate(sql, updates: db.allTables.toSet());
 }
+
+/// The reminders of a [memoryStore] in a place whose hours are those of
+/// [clock], and not those of this machine.
+ReminderRepository remindersAt(Store store, WallClock clock) =>
+    ReminderRepository(_databases[store]!, clock: clock);
