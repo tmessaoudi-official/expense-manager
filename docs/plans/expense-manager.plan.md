@@ -371,6 +371,7 @@
 - [2026-12-30 16:10] ASSUMED (review): A warning still due today comes at once when the reminder time is moved to a quiet hour whose turn of this morning is gone, instead of waiting for tomorrow - because ENG-012 rule 4 says late, never forgotten, and tomorrow could be after the day it speaks of. Alternatives: tomorrow at the end of the quiet hours.
 - [2026-12-30 16:10] ASSUMED (review): What another currency can give is worked out on the page of what can be spent until its next income when that income is what makes it less, and on the 45 days otherwise - because a figure must open what it is made of. Alternatives: always the 45 days, with a sentence.
 - [2026-12-30 16:15] ASSUMED (review): A pace or shortfall warning that is late in the evening, during the quiet hours, comes the next day at the reminder time chosen, not at the end of the quiet hours - because the end of those hours is also the hour of a warning that is not late, and the two could not be told apart: the last review showed one that ignored the hour just chosen (tests in reminder_test.dart). Alternatives: keep a mark on the row, one more column in the ledger file.
+- [2026-12-30 16:29] ASSUMED (review): The end of the month and of the year stand on the page of the month, under the figures of each currency and for the month that runs only; each opens its calculation, and an income or a bill that is not counted is one line for each series with its total - because SCR-025 puts them there and a weekly date would fill the page 52 times. Alternatives: a page of their own on the Plan tab; every date listed.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -766,7 +767,7 @@ In order:
    Google Drive that has begun is not cut by erasing, written in 06 §5.2, and the first point of "Not proven about erasing" below); an unfinished entry whose amount a key replaces while hidden, to ask the user); export (`TRU-003`, `ENG-028`) built
    2026-12-30, without the photos (none are kept yet) and without its way back in, which comes with the import of `CAP-012`: vectors 2 to 5 wait for it. Then, as ruled on 2026-12-30: reminders and
    alerts (`WPK-022`) and what is ahead (`WPK-023`: what can be spent, the 45 days, the warning), both built that day; the end of the month and
-   of the year with the third switch of occasional expenses (`WPK-025`, begun); the import screens (`WPK-014` slice 4) once the user has a file from a bank; then the history of Money Manager; receipts
+   of the year with the third switch of occasional expenses (`WPK-025`, built that day); the import screens (`WPK-014` slice 4) once the user has a file from a bank; then the history of Money Manager; receipts
    once there are some. Then the rest of the notebook without the user's files, milestones B and C, Hijri dates and zakat.
 
 **What the files of Money Manager look like** (`VER-011`, read on 2026-12-30 from the user's own two files, which stay in `samples/`; layout only).

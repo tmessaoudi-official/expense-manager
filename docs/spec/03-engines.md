@@ -1366,10 +1366,15 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
      usual spending × days left ÷ 7. The two edges use the high and the low week of `ENG-016`.
   3. "If the budgets are kept" puts the limits in place of usual spending, for the categories that have one: what is left
      of the current period or year, plus the limits of the periods to come, cut to the days they have in the year. Usual
-     spending is then that of the other categories. No line in this currency: this second figure is absent.
+     spending is then that of the other categories. No line in this currency: this second figure is absent. A bill or an
+     entry of the days to come that is in a category with a limit is inside that limit, and is counted once. A category
+     under a group that has a limit too is held by the tighter of the two. A limit that ends before the year, or that
+     counts prices and not what leaves the account, is not used here.
   4. Income that is not guaranteed is said apart and is in no figure.
   5. Silent before 3 complete months with entries in this currency, or while `ENG-016` has not enough data: it says what
      is missing. From 1 December on it is shown with the end of the month, which is the same day.
+     An entry dated after today is in both figures, and so is money that comes back later for a purchase of the year. The
+     days since 1 January begin with the first entry of the ledger when that is later, and the figure says from which day.
   6. Occasional expenses of the past are in the result. None is foreseen: the figure says so when some were marked.
 - **Test vectors:**
   1. The first vector of `ENG-010` with day 12 as the last of the month → 2 330,00.

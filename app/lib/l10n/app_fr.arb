@@ -6222,5 +6222,205 @@
         "example": "100,000 TND"
       }
     }
+  },
+  "monthEndOnAccounts": "Sur vos comptes fin {month}",
+  "@monthEndOnAccounts": {
+    "description": "On the page of the month that runs: the money that may be in the accounts on its last day.",
+    "placeholders": {
+      "month": {
+        "type": "String",
+        "example": "décembre 2026"
+      }
+    }
+  },
+  "estimateBetween": "Estimation, entre {low} et {high}",
+  "@estimateBetween": {
+    "description": "Under an amount that is expected: its usual range.",
+    "placeholders": {
+      "low": {
+        "type": "String",
+        "example": "2 695,71 €"
+      },
+      "high": {
+        "type": "String",
+        "example": "3 484,29 €"
+      }
+    }
+  },
+  "estimatePlanned": "Estimation, avec seulement ce qui est prévu",
+  "@estimatePlanned": {
+    "description": "Under an amount that is expected, while usual spending is not known yet."
+  },
+  "yearAtPace": "Résultat de {year} au rythme habituel",
+  "@yearAtPace": {
+    "description": "What money in less money out may be for the whole year, if spending goes on as usual. Title of its page too.",
+    "placeholders": {
+      "year": {
+        "type": "String",
+        "example": "2026"
+      }
+    }
+  },
+  "yearIfKept": "Résultat de {year} si les limites sont tenues",
+  "@yearIfKept": {
+    "description": "The same, if each limit is spent in full and not passed. Title of its page too.",
+    "placeholders": {
+      "year": {
+        "type": "String",
+        "example": "2026"
+      }
+    }
+  },
+  "yearResult": "Résultat de {year}",
+  "@yearResult": {
+    "description": "Where the result of the year will be, while too little is known to estimate it.",
+    "placeholders": {
+      "year": {
+        "type": "String",
+        "example": "2026"
+      }
+    }
+  },
+  "yearWaits": "Estimé après {needed} mois complets\u00a0: {count} mois sur {needed}",
+  "@yearWaits": {
+    "description": "Instead of an amount. A full month is one that is over and that was written down from its first day.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      },
+      "needed": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "yearLearning": "L’application apprend vos dépenses habituelles\u00a0: {weeks, plural, one{{weeks} semaine} other{{weeks} semaines}} sur {weeksNeeded}, {purchases, plural, one{{purchases} achat} other{{purchases} achats}} sur {purchasesNeeded}",
+  "@yearLearning": {
+    "description": "Why the result of the year is not estimated yet.",
+    "placeholders": {
+      "weeks": {
+        "type": "int",
+        "example": "5"
+      },
+      "weeksNeeded": {
+        "type": "int",
+        "example": "8"
+      },
+      "purchases": {
+        "type": "int",
+        "example": "12"
+      },
+      "purchasesNeeded": {
+        "type": "int",
+        "example": "20"
+      }
+    }
+  },
+  "yearSoFar": "Résultat depuis le {day}",
+  "@yearSoFar": {
+    "description": "First line of how the result of the year is worked out: 1 January, or the first day of the ledger when it is later.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "1ᵉʳ janv."
+      }
+    }
+  },
+  "yearOccasional": "Dont dépenses occasionnelles\u00a0: {amount}. Aucune autre n’est prévue dans l’estimation.",
+  "@yearOccasional": {
+    "description": "Under the result so far, when some expenses of the year were marked as occasional.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "1 480,00 €"
+      }
+    }
+  },
+  "yearRecorded": "Déjà noté pour les jours à venir",
+  "@yearRecorded": {
+    "description": "Entries with a date after today, in and out together."
+  },
+  "yearIncome": "Revenus à venir",
+  "@yearIncome": {
+    "description": "Income that comes back, that the user counts on, until 31 December."
+  },
+  "yearNoIncome": "Aucun revenu attendu d’ici la fin de l’année",
+  "@yearNoIncome": {
+    "description": "Under an amount of zero: no income that comes back is counted on, so the result is low."
+  },
+  "yearBills": "Factures et abonnements à venir",
+  "@yearBills": {
+    "description": "Until 31 December, those that are late included."
+  },
+  "yearLimits": "Limites, dépensées en entier",
+  "@yearLimits": {
+    "description": "What the limits still allow until 31 December."
+  },
+  "yearUsualOthers": "Dépenses habituelles des autres catégories",
+  "@yearUsualOthers": {
+    "description": "Categories without a limit."
+  },
+  "yearUsualDays": "{days, plural, one{{days} jour} other{{days} jours}}, une semaine habituelle entre {low} et {high}",
+  "@yearUsualDays": {
+    "description": "Under the usual spending until the end of the year.",
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "example": "92"
+      },
+      "low": {
+        "type": "String",
+        "example": "180,00 €"
+      },
+      "high": {
+        "type": "String",
+        "example": "240,00 €"
+      }
+    }
+  },
+  "yearEnd": "Résultat au {day}",
+  "@yearEnd": {
+    "description": "Last line: what the result of the year may be.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "31 déc."
+      }
+    }
+  },
+  "yearDates": "{count, plural, one{{count} date} other{{count} dates}} d’ici la fin de l’année",
+  "@yearDates": {
+    "description": "Under an income or a bill that is not in the estimate: how many times it comes back.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "yearNoRate": "Taux manquant, non compté",
+  "@yearNoRate": {
+    "description": "Over the bills and the income whose amount is not known in this currency."
+  },
+  "yearAbout": "L’estimation change à chaque opération et à chaque facture.",
+  "@yearAbout": {
+    "description": "At the end of the page."
+  },
+  "yearGone": "L’application n’en sait plus assez pour estimer ce résultat",
+  "@yearGone": {
+    "description": "Instead of the page, when what the estimate rested on was deleted."
+  },
+  "estimateOnly": "Estimation",
+  "@estimateOnly": {
+    "description": "Under an amount that is expected and that has no range: the year ends today."
+  },
+  "yearAtPaceHere": "Au rythme habituel",
+  "@yearAtPaceHere": {
+    "description": "Under the currency, on the page of the result of the year: which of the two results it is."
+  },
+  "yearIfKeptHere": "Si les limites sont tenues",
+  "@yearIfKeptHere": {
+    "description": "The same for the other one."
   }
 }

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:drift/native.dart';
 import 'package:engines/engines.dart' hide Series;
 import 'package:store/src/database.dart';
@@ -256,6 +258,86 @@ void main() {
       final end = await known();
       expect(end.result, _euros(160000));
       expect(end.recorded, _euros(15000));
+    });
+
+    test('says what a list kept by hand says, whatever is written', () async {
+      final random = Random(30);
+      final first = Day(2025, 11, 1);
+      final last = Day(2026, 12, 31);
+      // Each entry by its identifier, and the purchase that it pays back.
+      final byHand = <String, ({Day day, int minor, bool isOccasional})>{};
+      final paysBack = <String, String>{};
+      Future<String> write(Day day, int minor, {bool isOccasional = false}) =>
+          store.entries
+              .save([payment(day, minor, isOccasional: isOccasional)], change())
+              .then((ids) {
+                byHand[ids.single] = (
+                  day: day,
+                  minor: minor,
+                  isOccasional: isOccasional,
+                );
+                return ids.single;
+              });
+      for (var round = 0; round < 12; round++) {
+        for (var step = 0; step < 14; step++) {
+          final day = first.addDays(random.nextInt(last.daysSince(first) + 1));
+          switch (random.nextInt(6)) {
+            case 0:
+              await write(day, random.nextInt(90000) + 1);
+            case 1:
+              final free = [
+                for (final id in byHand.keys)
+                  if (!paysBack.containsKey(id) && !paysBack.containsValue(id))
+                    id,
+              ];
+              if (free.isEmpty) continue;
+              final gone = free[random.nextInt(free.length)];
+              await store.entries.delete(gone, change());
+              byHand.remove(gone);
+            case 2:
+              final bought = random.nextInt(40000) + 2;
+              final id = await write(
+                day,
+                -bought,
+                isOccasional: random.nextBool(),
+              );
+              final later = day.addDays(random.nextInt(200));
+              if (last < later) continue;
+              final back = await write(later, random.nextInt(bought) + 1);
+              await store.repayments.link(id, back, change());
+              paysBack[back] = id;
+            default:
+              await write(
+                day,
+                -random.nextInt(60000) - 1,
+                isOccasional: random.nextInt(4) == 0,
+              );
+          }
+        }
+        // What was there before, all of it in the year.
+        var (result, whole, occasional) = (180000, 180000, 0);
+        for (final MapEntry(key: id, value: one) in byHand.entries) {
+          // What is paid back belongs to the month of its purchase.
+          final of = byHand[paysBack[id]] ?? one;
+          if (of.day.year != 2026) continue;
+          whole += one.minor;
+          if (today < of.day || today < one.day) continue;
+          result += one.minor;
+          if (of.isOccasional) occasional -= one.minor;
+        }
+        final read = await year();
+        final end = read.end as YearEstimate;
+        final why = 'round $round';
+        expect(end.result, _euros(result), reason: why);
+        expect(end.recorded, _euros(whole - result), reason: why);
+        expect(read.occasional, _euros(occasional), reason: why);
+        expect(
+          end.atUsualPace.expected,
+          // Three months of pay less three of rent.
+          _euros(whole + 405000) - end.usual,
+          reason: why,
+        );
+      }
     });
 
     test('a bill that was paid ahead is no bill to come', () async {
