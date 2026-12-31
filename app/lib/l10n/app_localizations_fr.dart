@@ -4287,4 +4287,87 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get horizonSee => 'voir les 45 prochains jours';
+
+  @override
+  String shortfallTitle(String currency) {
+    return '$currency : argent insuffisant';
+  }
+
+  @override
+  String shortfallMissing(String amount, String day) {
+    return 'Il manquerait $amount $day';
+  }
+
+  @override
+  String shortfallSince(String day) {
+    return 'Sous zéro $day, si rien ne change';
+  }
+
+  @override
+  String get shortfallWhy => 'Ce qui y mène';
+
+  @override
+  String get shortfallTouch =>
+      'Touchez un paiement s’il est déjà fait, ou pour le sauter ou le reporter';
+
+  @override
+  String get shortfallUsual => 'Dépenses habituelles';
+
+  @override
+  String shortfallUsualDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Pendant $days jours',
+      one: 'Pendant $days jour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get shortfallLowest => 'Au plus bas';
+
+  @override
+  String get shortfallHelp => 'Ce qui peut aider';
+
+  @override
+  String shortfallTransfer(String day) {
+    return '$day · à sauter ou à réduire';
+  }
+
+  @override
+  String shortfallMaybe(String day) {
+    return '$day · revenu possible, non compté';
+  }
+
+  @override
+  String shortfallLate(String day) {
+    return '$day · attendu, pas encore arrivé';
+  }
+
+  @override
+  String shortfallConvert(String amount) {
+    return '$amount à dépenser, une conversion est nécessaire';
+  }
+
+  @override
+  String get shortfallThen => 'Prochain revenu';
+
+  @override
+  String get shortfallClear => 'Aucun manque prévu dans les 45 prochains jours';
+
+  @override
+  String get shortfallSee => 'Voir quoi faire';
+
+  @override
+  String reminderShortfall(String day) {
+    return 'Vos comptes devraient passer sous zéro le $day.';
+  }
+
+  @override
+  String get reminderKindShortfall => 'Argent insuffisant';
+
+  @override
+  String get reminderKindShortfallNote =>
+      'Quand vos comptes devraient passer sous zéro dans les 10 jours, une seule fois';
 }

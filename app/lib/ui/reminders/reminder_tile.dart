@@ -2,6 +2,7 @@ import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/reminders/reminder_words.dart';
 import 'package:expense_manager/ui/budget/budget_screen.dart';
+import 'package:expense_manager/ui/foresight/shortfall_screen.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/look.dart';
@@ -37,13 +38,19 @@ class ReminderTile extends ConsumerWidget {
       subtitle: ReminderWords.onScreen(context.texts).bodyOf(kind, about, of),
       onTap: () => openPage(context, const BudgetScreen()),
     ),
+    AboutShortfall(:final currency) => LedgerTile(
+      leading: const Icon(Icons.error_outline),
+      title: context.currencyName(currency),
+      subtitle: ReminderWords.onScreen(context.texts).bodyOf(kind, about, of),
+      onTap: () => openPage(context, ShortfallScreen(currency)),
+    ),
   };
 
   Widget _ofSeries(BuildContext context, WidgetRef ref, Followed of) {
     final texts = context.texts;
     final date = switch (kind) {
       .due || .missed => of.dates.where((one) => one.day == about).firstOrNull,
-      .trialEnds || .lastDay || .plannedEnd || .pace => null,
+      .trialEnds || .lastDay || .plannedEnd || .pace || .shortfall => null,
     };
     return LedgerTile(
       leading: pictureOfSeries(

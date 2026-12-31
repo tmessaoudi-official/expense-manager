@@ -1,0 +1,48 @@
+import 'package:engines/engines.dart';
+import 'package:test/test.dart';
+
+import 'foresight.dart';
+
+/// When a pocket that will run short is said (`ENG-012` rule 3, `NTF-005`).
+void main() {
+  Day? warned(int? below, [List<int> told = const []]) => warnedAbout(
+    below == null ? null : ahead(below),
+    today: today,
+    told: [for (final one in told) ahead(one)],
+  );
+
+  test('within ten days, and not of today', () {
+    expect(warned(1), ahead(1));
+    expect(warned(10), ahead(10));
+    expect(warned(11), isNull);
+    // It is there already: the first page says it.
+    expect(warned(0), isNull);
+    expect(warned(null), isNull);
+  });
+
+  test('one that was told covers the ten days around it', () {
+    // The day moves with each purchase: the same warning.
+    expect(warned(6, [4]), ahead(4));
+    expect(warned(4, [6]), ahead(6));
+    expect(warned(1, [10]), ahead(10));
+    expect(warned(10, [0]), ahead(0));
+    // It holds while the money is short, too.
+    expect(warned(0, [-2]), ahead(-2));
+    expect(warned(0, [-11]), isNull);
+  });
+
+  test('one whose day has passed says nothing of the days to come', () {
+    expect(warned(9, [-1]), ahead(9));
+    expect(warned(1, [-1]), ahead(1));
+  });
+
+  test('of several that were told, the nearest', () {
+    expect(warned(5, [1, 6]), ahead(6));
+    expect(warned(0, [-4, -3]), ahead(-3));
+  });
+
+  test(
+    'what is clear again is not said',
+    () => expect(warned(null, [4]), null),
+  );
+}

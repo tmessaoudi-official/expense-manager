@@ -4266,4 +4266,87 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get horizonSee => 'see the next 45 days';
+
+  @override
+  String shortfallTitle(String currency) {
+    return '$currency: not enough money';
+  }
+
+  @override
+  String shortfallMissing(String amount, String day) {
+    return '$amount would be missing $day';
+  }
+
+  @override
+  String shortfallSince(String day) {
+    return 'Below zero $day, if nothing changes';
+  }
+
+  @override
+  String get shortfallWhy => 'What leads to it';
+
+  @override
+  String get shortfallTouch =>
+      'Touch a payment if it is already made, or to skip it or put it off';
+
+  @override
+  String get shortfallUsual => 'Usual spending';
+
+  @override
+  String shortfallUsualDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'For $days days',
+      one: 'For $days day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get shortfallLowest => 'Lowest point';
+
+  @override
+  String get shortfallHelp => 'What can help';
+
+  @override
+  String shortfallTransfer(String day) {
+    return '$day · to skip or lower';
+  }
+
+  @override
+  String shortfallMaybe(String day) {
+    return '$day · possible income, not counted';
+  }
+
+  @override
+  String shortfallLate(String day) {
+    return '$day · expected, not here yet';
+  }
+
+  @override
+  String shortfallConvert(String amount) {
+    return '$amount to spend, a conversion is needed';
+  }
+
+  @override
+  String get shortfallThen => 'Next income';
+
+  @override
+  String get shortfallClear => 'Nothing will be missing in the next 45 days';
+
+  @override
+  String get shortfallSee => 'See what to do';
+
+  @override
+  String reminderShortfall(String day) {
+    return 'Your accounts are expected to go below zero on $day.';
+  }
+
+  @override
+  String get reminderKindShortfall => 'Not enough money';
+
+  @override
+  String get reminderKindShortfallNote =>
+      'When your accounts are expected to go below zero within 10 days, only once';
 }

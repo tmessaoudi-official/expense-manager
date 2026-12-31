@@ -54,11 +54,11 @@ class StoreDatabase extends _$StoreDatabase {
   new(super.e);
 
   /// The same number, for whoever needs it before a database is open.
-  static const newestVersion = 12;
+  static const newestVersion = 13;
 
   /// Raised with every change of a table; `tool/check_store.dart` holds that.
   @override
-  int get schemaVersion => 12;
+  int get schemaVersion => 13;
 
   /// What brings version `n` to version `n + 1`, by `n`.
   ///
@@ -428,6 +428,32 @@ class StoreDatabase extends _$StoreDatabase {
       await customStatement(
         'ALTER TABLE "series" ADD COLUMN "is_income_guaranteed" INTEGER NOT '
         'NULL DEFAULT 1 CHECK ("is_income_guaranteed" IN (0, 1))',
+      );
+    },
+    12: (_) async {
+      // A reminder can be of a pocket. A condition cannot be changed: the table
+      // is made again. Nothing links to it.
+      await customStatement(
+        'CREATE TABLE "scheduled_notification_of_13" ("id" TEXT NOT NULL '
+        'CHECK(LENGTH("id") = 36 AND "id" = LOWER("id")), "platform_id" '
+        'INTEGER NOT NULL UNIQUE, "notification_kind" TEXT NOT NULL, '
+        '"target_type" TEXT NOT NULL CHECK("target_type" IN (\'series\', '
+        '\'budget_line\', \'pocket\')), "target_id" TEXT NOT NULL, '
+        '"about_on" TEXT NOT NULL CHECK("about_on" LIKE \'____-__-__\'), '
+        '"step" TEXT NOT NULL, "fire_at" INTEGER NOT NULL, "state" TEXT NOT '
+        "NULL CHECK(\"state\" IN ('scheduled', 'delivered', 'opened', "
+        '\'missed\')), "checked_at" INTEGER NULL, "acknowledged_at" INTEGER '
+        'NULL, PRIMARY KEY ("id"), UNIQUE ("notification_kind", '
+        '"target_type", "target_id", "about_on", "step")) STRICT',
+      );
+      await customStatement(
+        'INSERT INTO "scheduled_notification_of_13" '
+        'SELECT * FROM "scheduled_notification" ORDER BY rowid',
+      );
+      await customStatement('DROP TABLE "scheduled_notification"');
+      await customStatement(
+        'ALTER TABLE "scheduled_notification_of_13" '
+        'RENAME TO "scheduled_notification"',
       );
     },
   };

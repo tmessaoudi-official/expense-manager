@@ -4,6 +4,7 @@ import 'package:store/src/change.dart';
 import 'package:store/src/database.dart';
 import 'package:store/src/repositories/budget_repository.dart';
 import 'package:store/src/repositories/category_repository.dart';
+import 'package:store/src/repositories/foresight_repository.dart';
 import 'package:store/src/repositories/running_limits.dart';
 import 'package:store/src/repositories/series_repository.dart';
 import 'package:store/src/repositories/setting_repository.dart';
@@ -46,6 +47,13 @@ final class AboutLimit extends ReminderSubject {
   final Category category;
 }
 
+/// A pocket that is expected to run short.
+final class AboutShortfall extends ReminderSubject {
+  const new(this.currency);
+
+  final Currency currency;
+}
+
 /// One that the phone is to show, with what it speaks of.
 final class HandedReminder {
   const new({
@@ -79,8 +87,14 @@ typedef MissedReminder = ({
   Followed of,
 });
 
-/// What a reminder was about. No series when it was a limit.
-typedef RemindedOf = ({ReminderKind kind, String? seriesId, Day about});
+/// What a reminder was about: a series, or the currency of a pocket. Neither
+/// when it was a limit.
+typedef RemindedOf = ({
+  ReminderKind kind,
+  String? seriesId,
+  String? currency,
+  Day about,
+});
 
 /// What the phone is to hold from now on.
 typedef HandedOver = ({
@@ -94,7 +108,8 @@ typedef HandedOver = ({
 /// What the phone tells, by the rows it was given: see [OnPhone].
 typedef PhoneTells = ({Set<String> waiting, Set<String> shown});
 
-/// The reminders of bills, trials, dates to cancel by and limits (`ENG-012`).
+/// The reminders of bills, trials, dates to cancel by, limits and pockets that
+/// run short (`ENG-012`).
 /// They are worked out from the ledger each time; what this phone was given is
 /// kept.
 final class ReminderRepository {
@@ -108,6 +123,7 @@ final class ReminderRepository {
 
   static const _series = 'series';
   static const _line = 'budget_line';
+  static const _pocket = 'pocket';
   static const _occurrence = 'occurrence';
 
   /// The items of docs/spec/05-ux.md.
@@ -116,6 +132,7 @@ final class ReminderRepository {
     .trialEnds: 'NTF-002',
     .lastDay: 'NTF-003',
     .missed: 'NTF-004',
+    .shortfall: 'NTF-005',
     .pace: 'NTF-007',
     .plannedEnd: 'NTF-008',
   };
@@ -190,10 +207,10 @@ final class ReminderRepository {
       final today = _clock.of(now).day;
       final rules = (await choices()).rules;
       final all = await _reminded(today);
-      final limits = await _limits(today, rules);
       final rows = {
         for (final row in await _db.select(_given).get()) ?_keyOf(row): row,
       };
+      final standing = await _standing(today, rules, _toldOf(rows));
       final next = planReminders(
         wanted: {
           for (final one in wantedReminders(
@@ -203,7 +220,7 @@ final class ReminderRepository {
             rules: rules,
           ))
             one.same: _clock.at(one.at),
-          for (final same in limits.keys)
+          for (final same in standing.keys)
             same: _clock.at(rules.next(_clock.of(now))),
         },
         plan: {
@@ -264,7 +281,7 @@ final class ReminderRepository {
               );
         }
         // One that is late may be of something that is gone since.
-        if (limits[key] ?? all[target]?.$2 case final of?) {
+        if (standing[key] ?? all[target]?.$2 case final of?) {
           handed.add(
             HandedReminder(
               id: id,
@@ -280,7 +297,7 @@ final class ReminderRepository {
       final told = {
         for (final MapEntry(:key, value: row) in rows.entries)
           if (next.containsKey(key) &&
-              (limits.containsKey(key) || _isTold(key, all[key.$2], today)))
+              (standing.containsKey(key) || _isTold(key, all[key.$2], today)))
             row.id,
       };
       return (waiting: handed, over: phone.shown.difference(told));
@@ -323,7 +340,19 @@ final class ReminderRepository {
         _ => null,
       };
 
-  static String _typeOf(ReminderKind kind) => kind == .pace ? _line : _series;
+  static String _typeOf(ReminderKind kind) => switch (kind) {
+    .pace => _line,
+    .shortfall => _pocket,
+    .due || .trialEnds || .lastDay || .missed || .plannedEnd => _series,
+  };
+
+  /// Those that the phone has shown, or should have.
+  static Set<ReminderKey> _toldOf(
+    Map<ReminderKey, ScheduledNotificationRow> rows,
+  ) => {
+    for (final MapEntry(:key, :value) in rows.entries)
+      if (value.state != .scheduled) key,
+  };
 
   /// The user came by the one with that [id], and it is answered now. Null when
   /// it is not known here: it was of another ledger. Null too when it was
@@ -344,7 +373,8 @@ final class ReminderRepository {
         return switch (_keyOf(row)) {
           (final kind, final target, final about, _) => (
             kind: kind,
-            seriesId: kind == .pace ? null : target,
+            seriesId: _typeOf(kind) == _series ? target : null,
+            currency: kind == .shortfall ? target : null,
             about: about,
           ),
           null => null,
@@ -359,20 +389,17 @@ final class ReminderRepository {
         final today = _clock.of(at).day;
         final rules = (await choices()).rules;
         final all = await _reminded(today);
-        final limits = await _limits(today, rules);
-        final told = limits.isEmpty
-            ? const <ReminderKey>{}
-            : {
-                for (final row in await _db.select(_given).get())
-                  if (row.state != .scheduled) ?_keyOf(row),
-              };
+        final told = _toldOf({
+          for (final row in await _db.select(_given).get()) ?_keyOf(row): row,
+        });
+        final standing = await _standing(today, rules, told);
         final wanted = [
           ...wantedReminders(
             [for (final (one, _) in all.values) one],
             today: today,
             rules: rules,
           ),
-          for (final same in limits.keys)
+          for (final same in standing.keys)
             if (!told.contains(same))
               Reminder(
                 kind: same.$1,
@@ -386,13 +413,13 @@ final class ReminderRepository {
           for (final one in wanted)
             if (_clock.at(one.at).isAfter(at) &&
                 (one.kind != .missed || one.about < today))
-              (reminder: one, of: limits[one.same] ?? all[one.id]!.$2),
+              (reminder: one, of: standing[one.same] ?? all[one.id]!.$2),
         ];
       });
 
   /// Those that may never have been shown and that still matter, until the user
-  /// closes them. One for each date. A limit is not there: the first page says
-  /// of itself which ones will not last.
+  /// closes them. One for each date. A limit or a pocket is not there: the
+  /// first page says by itself which ones will not last.
   Stream<List<MissedReminder>> watchMissed(Day today) => _watching(() async {
     final rows =
         await (_db.select(_given)
@@ -491,7 +518,7 @@ final class ReminderRepository {
   late final Stream<void> changes = _db.tableUpdates(.onAllTables(_worksFrom));
 
   Set<TableInfo<Table, Object?>> get _worksFrom => {
-    ...SeriesRepository(_db).readTables,
+    ...ForesightRepository(_db).readTables,
     _snoozes,
     // The names of the limits, and what they are.
     _db.categoryTable,
@@ -500,6 +527,43 @@ final class ReminderRepository {
 
   Stream<T> _watching<T>(Future<T> Function() read) =>
       _db.watching({..._worksFrom, _given, _db.settingTable}, read);
+
+  /// What is true now and has no date of its own: it is said at the next hour,
+  /// once. [told] are those that were.
+  Future<Map<ReminderKey, ReminderSubject>> _standing(
+    Day today,
+    ReminderRules rules,
+    Set<ReminderKey> told,
+  ) async => {
+    ...await _limits(today, rules),
+    ...await _shortfalls(today, rules, told),
+  };
+
+  /// The pockets that are expected to run short (`FOR-004`).
+  Future<Map<ReminderKey, AboutShortfall>> _shortfalls(
+    Day today,
+    ReminderRules rules,
+    Set<ReminderKey> told,
+  ) async {
+    if (rules.off.contains(ReminderKind.shortfall)) return const {};
+    final found = <ReminderKey, AboutShortfall>{};
+    for (final (safe: _, :horizon) in await ForesightRepository(
+      _db,
+    ).on(today)) {
+      final currency = horizon.lowPoint.expected.currency;
+      final about = warnedAbout(
+        horizon.firstShort,
+        today: today,
+        told: [
+          for (final (kind, target, day, _) in told)
+            if (kind == .shortfall && target == currency.code) day,
+        ],
+      );
+      if (about == null) continue;
+      found[(.shortfall, currency.code, about, '0')] = AboutShortfall(currency);
+    }
+    return found;
+  }
 
   /// The limits of today that will not last until their period ends
   /// (`BUD-003`). None when the user did not ask for them.

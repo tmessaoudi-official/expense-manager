@@ -736,6 +736,18 @@ final List<ScreenUnderTest> _ledgerScreens = [
   ])
     _filled(name, path, ledger: fillAhead),
   for (final (name, path) in <(String, List<Object>)>[
+    ('home, money will be missing', []),
+    (
+      'money will be missing',
+      [
+        (named: ['Voir quoi faire', 'See what to do']),
+      ],
+    ),
+    ('the days ahead, money will be missing', [HorizonGlance]),
+    ('reminders, money will be missing', [_profile, _bell]),
+  ])
+    _filled(name, path, ledger: fillShort),
+  for (final (name, path) in <(String, List<Object>)>[
     ('what is upcoming', []),
     ('what comes back', [(series: 'Salle Vauban'), BackButton]),
     ('a date that is open', ['Mobile Nord']),

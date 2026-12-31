@@ -512,6 +512,8 @@ final class BackupRepository {
     9: _asItWas,
     10: _fromTen,
     11: _fromEleven,
+    // What only the phone knows.
+    12: _asItWas,
   };
 
   static _Step _asItWas(LedgerRows _) =>

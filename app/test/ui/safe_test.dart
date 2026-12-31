@@ -168,7 +168,13 @@ void main() {
       'Aucun revenu prévu. Compté sur 30 jours',
       '500,00 € sur vos comptes',
     ]);
-    expect(find.byIcon(Icons.error_outline), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(SafeFigure),
+        matching: find.byIcon(Icons.error_outline),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('more than the day had is said', (tester) async {

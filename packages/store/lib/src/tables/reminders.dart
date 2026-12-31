@@ -40,8 +40,9 @@ class ScheduledNotificationTable extends StrictTable {
   /// The number the phone knows it by.
   IntColumn get platformId => integer().unique()();
   TextColumn get notificationKind => text()();
-  TextColumn get targetType =>
-      text().check(targetType.isIn(const ['series', 'budget_line']))();
+  TextColumn get targetType => text().check(
+    targetType.isIn(const ['series', 'budget_line', 'pocket']),
+  )();
   TextColumn get targetId => text()();
   TextColumn get aboutOn =>
       text().check(isDay(aboutOn)).map(const DayConverter())();

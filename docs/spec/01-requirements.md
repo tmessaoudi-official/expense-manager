@@ -918,7 +918,8 @@ later are at feature level: a title, a phase and a short description.
   shows what causes it and what can be done.
 - **iOS:** Same
 - **Acceptance:**
-  1. One notification per pocket and low point; it is not repeated daily.
+  1. One notification per pocket and shortfall; it is not repeated daily. The first day below zero moves with each
+     purchase: a warning covers the ten days around its own day, until that day has passed.
   2. The screen lists the payments before the low point and offers the actions that exist: skip or lower a
      savings transfer, mark a bill as already paid, or note that money must be converted.
   3. The warning disappears, without a notification, when the forecast is clear again.

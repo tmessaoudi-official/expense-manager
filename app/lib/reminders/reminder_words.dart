@@ -5,6 +5,7 @@ import 'package:expense_manager/l10n/app_localizations.dart';
 import 'package:expense_manager/platform/phone_reminders.dart';
 import 'package:expense_manager/ui/budget/budget_words.dart';
 import 'package:expense_manager/ui/formats.dart';
+import 'package:intl/intl.dart' show toBeginningOfSentenceCase;
 import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:store/store.dart';
 
@@ -55,6 +56,9 @@ final class ReminderWords {
   /// Who or what it is about.
   String titleOf(ReminderSubject subject) => switch (subject) {
     AboutLimit(:final category) => category.nameIn(texts.localeName),
+    AboutShortfall(:final currency) => toBeginningOfSentenceCase(
+      currencyNameIn(texts.localeName, currency),
+    ),
     AboutSeries(:final of) =>
       of.facts.name ??
           of.payee ??
@@ -75,6 +79,7 @@ final class ReminderWords {
           paceSpanOf(line),
           dayAlone(texts, line.state.pace.runsOutOn!),
         ),
+        AboutShortfall() => texts.reminderShortfall(dayAlone(texts, about)),
         AboutSeries(:final of) => _ofSeries(kind, about, of),
       };
 
@@ -87,7 +92,7 @@ final class ReminderWords {
       .lastDay => texts.reminderLastDay(day),
       .plannedEnd => texts.reminderPlanned(day),
       // Never of a series.
-      .pace => throw ArgumentError.value(kind),
+      .pace || .shortfall => throw ArgumentError.value(kind),
     };
   }
 
@@ -126,10 +131,10 @@ final class ReminderWords {
         .transfer => .missedMove,
         .bill || .subscription => .missed,
       },
-      AboutLimit() => .none,
+      AboutLimit() || AboutShortfall() => .none,
     },
     .trialEnds => .trial,
-    .lastDay || .pace => .none,
+    .lastDay || .pace || .shortfall => .none,
     .plannedEnd => .planned,
   };
 }

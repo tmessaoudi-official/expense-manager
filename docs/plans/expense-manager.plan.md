@@ -363,6 +363,7 @@
 - [2026-12-30 14:32] AGREED: A reminder that was swiped away without a touch on its buttons stays listed as maybe missed (ENG-012 rule 7, OBL-003 acceptance 3 kept as they are)
 - [2026-12-30 14:32] AGREED: An income is counted on from the start (switch 'Je compte dessus' on), those already recorded included; the user switches off the uncertain ones
 - [2026-12-30 14:59] ASSUMED (review): The chart of the first page opens a page; a day is touched on the large chart there, not on the small one — because 45 days in 340 points are 7 points each, too small for a finger beside a scroll. The sentence that explains the range is always shown instead of on a touch. Alternatives: a touch on the small chart; an explanation behind a touch.
+- [2026-12-30 15:09] ASSUMED (review): The shortfall warning (NTF-005) comes when a day below zero is within 10 days, not when the lowest day is: the spec said both. One warning covers the 10 days around its day until that day has passed. It gives no amount. Its page adds up to the missing amount line by line, usual spending included, and lists what can help; money that stays in Tunisia is never offered for a conversion. On by default. Basis: FOR-004 and NTF-005 agree against one rule of ENG-012; a warning tied to the lowest day would stay silent for an account that is empty in 3 days. Alternatives: the lowest day; an amount in the reminder; off by default.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
