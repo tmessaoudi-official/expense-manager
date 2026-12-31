@@ -33,6 +33,7 @@ Future<String> remindedBill(
   Day? commitmentEndsOn,
   Day? plannedEndOn,
   Trial? trial,
+  Money? price,
 }) async {
   final (:id, undo: _) = await store.series.create(
     (
@@ -52,7 +53,7 @@ Future<String> remindedBill(
     (
       first: first,
       recurrence: Yearly(month: first.month, day: first.day),
-      price: Money(8450, Currency.of('EUR')),
+      price: price ?? Money(8450, Currency.of('EUR')),
       accountId: bank,
       toAccountId: null,
       payee: payee,

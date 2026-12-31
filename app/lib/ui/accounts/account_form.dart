@@ -226,7 +226,24 @@ class _AccountFormState extends ConsumerState<AccountForm> with SavingForm {
     // Nothing is asked of an account that is put away: each day stays as it is.
     if (before == null || before.isArchived) return;
     if (rule == null || rule == was || !mounted) return;
-    await dateWhatIsThere(context, ref, id, before: was);
+    // What was dated before a failure stays to be taken back.
+    _undate = await dateWhatIsThere(context, ref, id, before: was) ?? _undate;
+  }
+
+  /// Takes back the days that were given to what was there.
+  Future<void> Function()? _undate;
+
+  Future<void> _save() async {
+    final (texts, messenger) = (context.texts, undoMessenger(context));
+    if (!await saveAndClose(_write)) return;
+    if (_undate case final undate?) {
+      offerUndo(
+        messenger,
+        texts,
+        done: (_) => texts.expiryDated,
+        onUndo: undate,
+      );
+    }
   }
 
   /// What is still needed before the account is saved.
@@ -257,10 +274,8 @@ class _AccountFormState extends ConsumerState<AccountForm> with SavingForm {
     final messenger = undoMessenger(context);
     final texts = context.texts;
     final Account(:id!, :isArchived) = widget.account!;
-    final (accounts, change) = (
-      ref.read(storeProvider).accounts,
-      ref.read(changeProvider),
-    );
+    final (store, change) = (ref.read(storeProvider), ref.read(changeProvider));
+    final accounts = store.accounts;
     final canWrite = _gap == null;
     final isDone = await saveAndClose(
       asks: canWrite ? null : mayLeave,
@@ -277,8 +292,14 @@ class _AccountFormState extends ConsumerState<AccountForm> with SavingForm {
     offerUndo(
       messenger,
       texts,
-      done: (_) => texts.accountArchived,
-      onUndo: () => accounts.bringBack(id, change()),
+      done: (_) => [
+        texts.accountArchived,
+        if (_undate != null) texts.expiryDated,
+      ].join(' · '),
+      onUndo: () => store.together(() async {
+        await accounts.bringBack(id, change());
+        await _undate?.call();
+      }),
     );
   }
 
@@ -508,9 +529,7 @@ class _AccountFormState extends ConsumerState<AccountForm> with SavingForm {
                 ),
               ),
               SaveBar(
-                onSave: _gap != null || isSaving
-                    ? null
-                    : () => saveAndClose(_write),
+                onSave: _gap != null || isSaving ? null : _save,
                 label: _gap,
               ),
             ],

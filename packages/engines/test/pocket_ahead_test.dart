@@ -48,6 +48,37 @@ void main() {
     expect(after.horizon.days.first.expected, euros(112000));
   });
 
+  test('what is missing is what the reserve cannot pay either', () {
+    SafeToSpend after(int price) =>
+        pocket().withPurchase(euros(price), today).safe;
+    // 470,01 is free, and 100,00 more is the reserve.
+    expect(after(47001).missing, euros(0));
+    expect(after(50000).safe, euros(-2999));
+    expect(after(50000).state, SafeState.short);
+    expect(after(50000).missing, euros(0));
+    expect(after(57001).missing, euros(0));
+    expect(after(57002).missing, euros(1));
+    expect(after(60000).missing, euros(2999));
+  });
+
+  test('what has no rate is told once, in the days of the figure or after', () {
+    final ahead45 = PocketAhead(
+      balance: euros(124000),
+      buffer: euros(0),
+      flows: [
+        out(4, 65000),
+        for (final days in [2, 20])
+          PocketFlow(day: ahead(days), kind: .out, amount: null),
+        salary(12),
+      ],
+      week: usual(21000),
+      spentToday: euros(0),
+      today: today,
+    );
+    expect(ahead45.withoutRate, hasLength(2));
+    expect(pocket().withoutRate, isEmpty);
+  });
+
   test('one that adds money, or of a day that is over, is none', () {
     expect(() => pocket().withPurchase(euros(-1), today), throwsArgumentError);
     expect(

@@ -121,6 +121,10 @@ final class Household {
       _chance = Random(seed);
 
   static final Day start = Day(2026, 1, 5);
+
+  /// What groceries may cost each month, and since when.
+  static const limit = 42000;
+  static final Day limitedFrom = Day(2026, 1, 1);
   static const days = 400;
 
   /// What the card for meals pays in a day, and the last day of what it held
@@ -307,8 +311,9 @@ final class Household {
         currency: eur,
         span: LimitSpan.period,
       ),
-      amount: Money(42000, eur),
-      from: Day(2026, 1, 1),
+      amount: Money(limit, eur),
+      from: limitedFrom,
+      carry: .carryBoth,
       change: change,
     );
   }

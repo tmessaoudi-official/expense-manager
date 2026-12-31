@@ -121,10 +121,23 @@ class _State extends StatelessWidget {
     final texts = context.texts;
     final theme = Theme.of(context);
     final (icon, colour, text) = switch (safe.state) {
+      .short when safe.missing.isZero => (
+        Icons.warning_amber,
+        theme.colorScheme.onSurface,
+        texts.safeFromReserve(
+          context.money(-safe.safe),
+          context.money(safe.buffer),
+        ),
+      ),
       .short => (
         Icons.error_outline,
         theme.colorScheme.error,
-        texts.safeShort(context.money(-safe.safe)),
+        safe.buffer.isZero
+            ? texts.safeShort(context.money(safe.missing))
+            : texts.safeShortReserve(
+                context.money(safe.missing),
+                context.money(safe.buffer),
+              ),
       ),
       .careful => (
         Icons.warning_amber,
@@ -134,7 +147,9 @@ class _State extends StatelessWidget {
       .calm => (
         Icons.check,
         theme.colorScheme.onSurface,
-        safe.taken.isEmpty && safe.withoutRate.isEmpty
+        safe.withoutRate.isNotEmpty
+            ? texts.safeCoveredKnown
+            : safe.taken.isEmpty
             ? texts.safeNothing
             : texts.safeCovered,
       ),

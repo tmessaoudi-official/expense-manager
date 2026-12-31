@@ -458,6 +458,10 @@
 - [2026-12-31 06:45] ASSUMED (review): When what can be spent is short, no amount a day and no amount left today is shown, on the page and in Can I afford it: 0,00 a day beside a missing amount said the same thing twice, the second time as if it were an allowance (panel round 3, screens). When something was spent today, a line beside the amount a day says how much it takes in. Alternatives: show 0,00
 - [2026-12-31 06:45] ASSUMED (review): A purchase that only takes some of the reserve says that less than the reserve may be left, not that money may be missing: missing is kept for a balance below zero (panel round 3, screens). Alternatives: one sentence for both
 - [2026-12-31 06:45] ASSUMED (review): NFR targets that no test can close here (a real phone: cold start, the add button, scrolling, airplane mode, a phone that never runs the background task) are listed as open in 07 WPK-040, which stays not done. Because a figure of this computer proves nothing about them. Alternatives: count them as done on the computer's figures
+- [2026-12-31 07:57] ASSUMED (review): The reserve is there to be used: when it covers what is missing, the first page says how much of it is taken, without the word missing and without red; once it is used up, what is said to be missing no longer includes it (round 4, screens 1; basis: OBL reserve ruling, wording rule of 05 SCR-002). Alternatives: keep one red sentence for both.
+- [2026-12-31 07:57] ASSUMED (review): When a payment has no rate, only what is counted is said to be covered, with the number of payments beside it (round 4, screens 2; basis: ENG-009 rule 3, the screen says so). Alternatives: hide the sentence.
+- [2026-12-31 07:57] ASSUMED (review): The zakat page says how many amounts to check its total leaves out, and only those of the days of a year for that year (round 4, money 2; basis: ENG-035 rule 4). Alternatives: count the estimates in the total.
+- [2026-12-31 07:57] ASSUMED (review): Archiving an account and dating what is there are one action with one undo, offered once the form is closed (round 4, app). Alternatives: two messages, of which the second hides the undo of the first.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -578,7 +582,7 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 | 54 | WPK-034 Worth-it | L | done | 2e57fa2 | packages/engines/lib/src/coach/worth.dart, packages/store/lib/src/repositories/rating_repository.dart, app/lib/ledger/worth.dart, app/lib/ui/insights/review_screen.dart |
 | 55 | WPK-035 Hijri dates | M | done | 2e57fa2 | packages/engines/lib/src/time/hijri.dart, app/lib/ledger/hijri.dart, app/lib/ui/hijri.dart, app/lib/ui/hijri_screen.dart |
 | 56 | WPK-036 Zakat on money | L | doing | - | packages/engines/lib/src/zakat/**, packages/store/lib/src/repositories/zakat_repository.dart, app/lib/ledger/zakat.dart, app/lib/ui/zakat/** |
-| 57 | WPK-040 The simulated household, speed, a killed import | M | doing | - | app/test/household/**, packages/store/test/import_killed_test.dart, .github/workflows/household.yml |
+| 57 | WPK-040 The simulated household, speed, a killed import | M | done | 3c2b579 | app/test/household/**, packages/store/test/import_killed_test.dart, .github/workflows/household.yml |
 <!-- /progress-block -->
 
 Rows 15 to 21 are built and their acceptance tests pass on the build server. Rows 22 to 28 are built in part: what
@@ -779,6 +783,8 @@ and an APK must be signed with the key they have.** A version of the tables that
 in the Status rows. Left, in this order:
 
 1. The panel of milestones B, C and D (three reviewers on a frozen commit, until nothing of weight is found; five rounds at most), then the last APK of it.
+   Four rounds are done: 11 findings in the third and 13 in the fourth, none of which lost, doubled or hid money; all repaired but one of wording:
+   the answers of the weekly review do not name their purchase to a screen reader (each stands under it).
 2. The questions of "Needs input" below, when the user is there; the `ASSUMED (review)` entries of 30 and 31 December are theirs to ratify.
 3. The import screens (`WPK-014` slice 4) with the first real file of a bank; then the history of Money Manager; receipts once there are some. A bank's
    line then takes the place of an amount that was estimated, and must not be counted beside it. Seen on the way: in the histories made at random, seed 123, a line in
@@ -857,8 +863,7 @@ the new one opens: no test sees it. Killed in the second between the erasing and
 starts empty without a word; the user's file is unchanged. Known message in the tests: "This database has already been closed", harmless.
 
 **Not proven by the simulated household.** It works out on paper what can be spent, the amount a day, the 45 days, the balances, the card,
-the month and what a limit says is spent. It takes from the app itself the usual week, and does not compare: what a limit has left and
-carries over, the low and the high of the days ahead, the estimate of the year, the zakat. Those rest on the vectors of the spec alone.
+the month, what a limit says is spent and what it carries over. It takes from the app itself the usual week, and does not compare: the low and the high of the days ahead, the estimate of the year, the zakat. Those rest on the vectors of the spec alone.
 
 **Not proven about erasing.** The background task checks that the ledger is there, then opens it: erased between the two, it leaves an empty
 file, and the next start says "damaged" where it should start anew; nothing of the user is in it. On an iPhone the temporary folder is

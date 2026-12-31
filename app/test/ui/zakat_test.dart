@@ -324,6 +324,96 @@ void main() {
     expect(gold(await kept(tester, store)).label, 'Or de famille');
   });
 
+  testWidgets('an older form of something typed does not stop what it became', (
+    tester,
+  ) async {
+    final store = await showApp(tester, ledger: fillZakat);
+    await openPage(tester);
+    await seek(tester, find.text('Ajouter hors des comptes'));
+    await seek(tester, find.text('Or').last);
+    await tapAndSettle(tester, find.text('Or').last);
+    ZakatItem gold(ZakatBook book) =>
+        book.items.firstWhere((one) => one.label == 'Or');
+    final before = gold(await kept(tester, store));
+    await readLedger(
+      tester,
+      store.zakat.saveItem(
+        ZakatItem(
+          id: before.id,
+          label: before.label,
+          kind: before.kind,
+          amount: before.amount + before.amount,
+          from: before.from,
+        ),
+        testChange(later: const Duration(minutes: 1)),
+      ),
+    );
+    await tapAndSettle(tester, find.text('Ne compte plus'));
+    await letLedgerWork(tester);
+    expect(find.text(AppLocalizationsFr().formMovedOn), findsOneWidget);
+    final now = gold(await kept(tester, store));
+    expect((now.amount.minor, now.until), (300000, null));
+  });
+
+  testWidgets('an older form of a threshold does not take its place', (
+    tester,
+  ) async {
+    final store = await showApp(tester, ledger: fillZakat);
+    await openPage(tester);
+    final row = find.text('Seuil à partir du 27 juin 2025');
+    await seek(tester, row);
+    await tapAndSettle(tester, row);
+    final before = (await kept(tester, store)).thresholds.single;
+    await readLedger(
+      tester,
+      store.zakat.saveThreshold(
+        TypedThreshold(
+          id: before.id,
+          country: before.country,
+          amount: before.amount + before.amount,
+          from: before.from,
+          note: before.note,
+        ),
+        testChange(later: const Duration(minutes: 1)),
+      ),
+    );
+    await tester.enterText(find.byType(TextField).first, 'Journal');
+    await tester.pump();
+    await tapAndSettle(tester, find.text('Enregistrer'));
+    await letLedgerWork(tester);
+    expect(find.text(AppLocalizationsFr().formMovedOn), findsOneWidget);
+    final now = (await kept(tester, store)).thresholds.single;
+    expect((now.amount.minor, now.note), (64000000, 'Radio nationale'));
+  });
+
+  testWidgets('says that amounts to check are not in it, of a year those of '
+      'its days only', (tester) async {
+    final store = await showApp(
+      tester,
+      ledger: (store) async {
+        // Three of them: on the 20th, the 21st and the 22nd.
+        await fillToCheck(store);
+        final bank = (await store.accounts.watch().first).single.id!;
+        await store.zakat.count({bank}, testChange());
+        await store.zakat.saveThreshold(
+          TypedThreshold(
+            country: 'FR',
+            amount: Money(10000, Currency.of('EUR')),
+            from: Day(2025, 12, 31),
+          ),
+          testChange(),
+        );
+        await store.zakat.startOn(Day(2025, 12, 31), now: testNow.toUtc());
+      },
+    );
+    final year = (await kept(tester, store)).zakat!.waiting.single;
+    expect(year.dueOn, Day(2026, 12, 21));
+    await openPage(tester);
+    expect(says('Sans 2 montants à vérifier'), findsOneWidget);
+    await seek(tester, find.text('Total de ce qui compte'));
+    expect(says('Sans 3 montants à vérifier'), findsOneWidget);
+  });
+
   testWidgets('changes a threshold where it is, deletes it and brings it '
       'back', (tester) async {
     final store = await showApp(tester, ledger: fillZakat);
@@ -377,7 +467,7 @@ void main() {
     await openPage(tester);
     expect(says('Montant inconnu : aucun taux ce jour-là'), findsOneWidget);
     expect(find.text('Garder une trace'), findsNothing);
-    await tapAndSettle(tester, find.text('Saisir un taux').first);
+    await tapAndSettle(tester, says('Saisir un taux : franc suisse').first);
     expect(says('17 juin'), findsWidgets);
     expect(store, isNotNull);
   });

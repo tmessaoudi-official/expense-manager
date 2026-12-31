@@ -319,7 +319,8 @@ void tell(BuildContext context, String sentence) {
 bool _isApart(BuildContext context) => switch (ModalRoute.of(context)) {
   PopupRoute(isActive: true) => true,
   final route? => route.isActive && !route.isCurrent,
-  null => false,
+  // Of no page: what asked is closed by now.
+  null => _isCovered(Navigator.of(context, rootNavigator: true)),
 };
 
 /// Whether a form, a sheet or a dialog is what the user sees: what is said on

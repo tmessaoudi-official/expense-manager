@@ -370,7 +370,10 @@ void main() {
     expect(says('repartent de zéro'), findsOneWidget);
     await tapAndSettle(tester, says('Oublier ce que'));
     await work(tester);
-    expect(says('L’application apprend depuis le 22 déc'), findsOneWidget);
+    expect(
+      find.text('L’application apprend depuis le 22 déc.'),
+      findsOneWidget,
+    );
     await tapAndSettle(tester, find.byType(BackButton));
     await goes('Zorglub 8', isOffered: false);
     now = now.add(const Duration(minutes: 5));

@@ -867,7 +867,7 @@ final List<ScreenUnderTest> _ledgerScreens = [
       'insights, without a category',
       [
         _advice,
-        (named: ['Voir les opérations', 'See the entries']),
+        (named: ['Voir les opérations', 'See the transactions']),
       ],
     ),
   ])
@@ -928,6 +928,21 @@ final List<ScreenUnderTest> _ledgerScreens = [
     ('the days ahead, one of them', [HorizonGlance, HorizonChart]),
   ])
     _filled(name, path, ledger: fillAhead),
+  for (final (name, held) in [
+    ('home, out of the reserve', 80000),
+    ('home, more than the reserve', 5000),
+  ])
+    _filled(
+      name,
+      [],
+      ledger: (store) async {
+        await (held > 50000 ? fillAhead(store) : fillShort(store));
+        await store.foresight.keepAside(
+          Money(held, Currency.of('EUR')),
+          testChange(),
+        );
+      },
+    ),
   _filled('what can be spent, two incomes', [
     SafeFigure,
   ], ledger: fillTwoIncomes),

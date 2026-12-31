@@ -98,9 +98,30 @@ void main() {
       var days = (await limited(tester, store, 'Compte courant')).days;
       expect(days.arrived.where((one) => one.until == null), isEmpty);
       expect(find.text('Dates ajoutées'), findsOneWidget);
+      // On the page: nothing more to close.
+      expect(find.byType(AlertDialog), findsNothing);
       await tapAndSettle(tester, find.text('Annuler'));
       days = (await limited(tester, store, 'Compte courant')).days;
       expect(days.arrived.where((one) => one.until != null), isEmpty);
+    });
+
+    testWidgets('dates what is there while the account is put away, and both '
+        'are taken back', (tester) async {
+      final store = await showApp(tester, ledger: fillLedger, phone: _tall);
+      await openForm(tester, 'Compte courant');
+      await tapAndSettle(tester, limits());
+      await pickRule(tester, 'Fin février, l’année suivante');
+      await tapAndSettle(tester, find.text('Choisir'));
+      await findAndTap(tester, find.text('Archiver'));
+      await tapAndSettle(tester, find.text('Dater').last);
+      await letLedgerWork(tester);
+      expect(find.text('Compte archivé · Dates ajoutées'), findsOneWidget);
+      expect((await saved(tester, store, 'Compte courant')).isArchived, isTrue);
+      await tapAndSettle(tester, find.text('Annuler'));
+      await letLedgerWork(tester);
+      final now = await limited(tester, store, 'Compte courant');
+      expect(now.account.isArchived, isFalse);
+      expect(now.days.arrived.where((one) => one.until != null), isEmpty);
     });
 
     testWidgets('leaves what is there when the user says so', (tester) async {

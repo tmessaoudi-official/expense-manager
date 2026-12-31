@@ -2320,15 +2320,6 @@
   "@forgetNote": {
     "description": "Under it: what it does, and what it leaves alone."
   },
-  "forgetSince": "L’application apprend depuis le {day}.",
-  "@forgetSince": {
-    "description": "Under it once it was done, with that day.",
-    "placeholders": {
-      "day": {
-        "type": "String"
-      }
-    }
-  },
   "forgetDone": "L’application repart de zéro",
   "@forgetDone": {
     "description": "Once it is done, beside the button that takes it back."
@@ -9113,16 +9104,6 @@
   "@formMovedOn": {
     "description": "Said when a form about a series, an account or something typed for zakat is saved while the same thing was changed somewhere else since the form was opened."
   },
-  "safeDaySpent": "Y compris ce qui a été dépensé aujourd’hui\u00a0: {amount}",
-  "@safeDaySpent": {
-    "description": "Under the amount a day: today is one of its days, so what was spent today is part of what is divided.",
-    "placeholders": {
-      "amount": {
-        "type": "String",
-        "example": "10,00 €"
-      }
-    }
-  },
   "affordMayReserve": "Il peut rester moins que votre réserve de {amount} d’ici au {day}",
   "@affordMayReserve": {
     "description": "Each amount at its worst, bills at their most and incomes at their least, takes some of the reserve, though the usual amounts do not.",
@@ -9134,6 +9115,72 @@
       "day": {
         "type": "String",
         "example": "3 janv."
+      }
+    }
+  },
+  "safeDaySpent": "Calculé avec les {amount} dépensés aujourd’hui",
+  "@safeDaySpent": {
+    "description": "Under the amount a day: today is one of its days, so what was spent today is part of what is divided.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "10,00 €"
+      }
+    }
+  },
+  "safeFromReserve": "Prend {amount} sur votre réserve de {reserve}",
+  "@safeFromReserve": {
+    "description": "Under the figure of what can be spent: what is planned is covered by a part of the reserve, and nothing is missing.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "100,00 €"
+      },
+      "reserve": {
+        "type": "String",
+        "example": "200,00 €"
+      }
+    }
+  },
+  "safeShortReserve": "Il manque {amount}, même avec votre réserve de {reserve}",
+  "@safeShortReserve": {
+    "description": "Under the figure of what can be spent: all of the reserve is not enough.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "10,00 €"
+      },
+      "reserve": {
+        "type": "String",
+        "example": "200,00 €"
+      }
+    }
+  },
+  "safeCoveredKnown": "Ce qui est compté est couvert",
+  "@safeCoveredKnown": {
+    "description": "Under the figure, when a payment is not counted for want of a rate. The next line says how many."
+  },
+  "horizonClearKnown": "Assez pour ce qui est compté",
+  "@horizonClearKnown": {
+    "description": "On the page of the days ahead, when a payment is not counted for want of a rate. The next line says how many."
+  },
+  "zakatRateOf": "Saisir un taux\u00a0: {currency}",
+  "@zakatRateOf": {
+    "description": "Button: one for each currency that has no rate.",
+    "placeholders": {
+      "currency": {
+        "type": "String",
+        "example": "dollar des États-Unis"
+      }
+    }
+  },
+  "forgetSince": "L’application apprend depuis le {day}",
+  "@forgetSince": {
+    "description": "In the settings. No full stop: a short month ends with one.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "22 déc. 2026"
       }
     }
   }

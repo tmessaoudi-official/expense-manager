@@ -1628,11 +1628,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Suggested categories start from scratch. Your transactions do not change, nor does the usual category of a shop.';
 
   @override
-  String forgetSince(String day) {
-    return 'The app has been learning since $day.';
-  }
-
-  @override
   String get forgetDone => 'The app starts from scratch';
 
   @override
@@ -6158,12 +6153,38 @@ class AppLocalizationsEn extends AppLocalizations {
       'Nothing was saved: this has changed meanwhile. Close the screen, then open it again.';
 
   @override
-  String safeDaySpent(String amount) {
-    return 'Including what was spent today: $amount';
+  String affordMayReserve(String amount, String day) {
+    return 'Less than your reserve of $amount may be left by $day';
   }
 
   @override
-  String affordMayReserve(String amount, String day) {
-    return 'Less than your reserve of $amount may be left by $day';
+  String safeDaySpent(String amount) {
+    return 'Worked out with the $amount spent today';
+  }
+
+  @override
+  String safeFromReserve(String amount, String reserve) {
+    return 'Takes $amount out of your reserve of $reserve';
+  }
+
+  @override
+  String safeShortReserve(String amount, String reserve) {
+    return '$amount short, even with your reserve of $reserve';
+  }
+
+  @override
+  String get safeCoveredKnown => 'What is counted is covered';
+
+  @override
+  String get horizonClearKnown => 'Enough for what is counted';
+
+  @override
+  String zakatRateOf(String currency) {
+    return 'Type a rate: $currency';
+  }
+
+  @override
+  String forgetSince(String day) {
+    return 'The app has been learning since $day';
   }
 }

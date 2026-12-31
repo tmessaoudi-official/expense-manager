@@ -191,6 +191,26 @@ final class EveryDay {
       spent.fold(0, (sum, one) => sum - of.costOf(one)!),
       reason: _when,
     );
+    // Each month leaves the next one what it did not use, or what it used
+    // beyond.
+    final since = [
+      for (final one in of.written)
+        if (one.category == 'food.groceries' &&
+            of.currencies[one.account]!.code == 'EUR' &&
+            one.day <= of.today &&
+            one.day >= Household.limitedFrom)
+          of.costOf(one)!,
+    ].fold(0, (sum, minor) => sum + minor);
+    final months =
+        (of.today.year - Household.limitedFrom.year) * 12 +
+        of.today.month -
+        Household.limitedFrom.month +
+        1;
+    expect(
+      line.state.remaining.minor,
+      months * Household.limit + since,
+      reason: '$_when, what a limit has left',
+    );
     expect(
       await _found(
         EntryFilter(

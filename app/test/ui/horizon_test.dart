@@ -12,6 +12,7 @@ import 'package:store/store.dart';
 
 import '../ledger_fixture.dart';
 import '../phone.dart';
+import '../reminders/bills.dart';
 import 'screens.dart';
 import 'steps.dart';
 
@@ -146,6 +147,35 @@ void main() {
     await tapAndSettle(tester, glance);
     expect(linesOf(tester, page), isNot(contains(leftOut)));
     expect(range(), isNot(before));
+  });
+
+  testWidgets('what has no rate is not said to be covered', (tester) async {
+    await showApp(
+      tester,
+      phone: tall,
+      ledger: (store) async {
+        await bank(store);
+        final account = (await store.accounts.watch().first).single.id!;
+        await remindedBill(
+          store,
+          account,
+          testDay.addDays(5),
+          price: Money(90000, Currency.of('USD')),
+        );
+      },
+    );
+    await tapAndSettle(tester, glance);
+    final lines = linesOf(tester, page);
+    expect(
+      lines,
+      containsAllInOrder([
+        'Assez pour ce qui est compté',
+        'Sans 1 paiement dont le taux manque',
+      ]),
+    );
+    expect(lines, isNot(contains('Assez pour tout ce qui est prévu')));
+    await tapAndSettle(tester, find.byType(BackButton));
+    expect(find.text('Ce qui est compté est couvert'), findsOneWidget);
   });
 
   testWidgets('a day that is touched is shown alone, until all are asked for', (

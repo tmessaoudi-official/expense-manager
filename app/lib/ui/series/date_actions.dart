@@ -20,12 +20,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:store/store.dart';
 
 /// Changes something of a series, and offers to take it back. False when it was
-/// not done.
+/// not done. [close] comes before the offer: what is under the page can hide
+/// what is said on it.
 Future<bool> changeSeries(
   BuildContext context,
   WidgetRef ref, {
   required String done,
   required Future<SeriesUndo> Function(SeriesRepository, Change) change,
+  VoidCallback? close,
 }) async {
   final messenger = undoMessenger(context);
   final texts = context.texts;
@@ -42,6 +44,7 @@ Future<bool> changeSeries(
     });
   });
   if (!isDone || isAgain) return false;
+  close?.call();
   offerUndo(
     messenger,
     texts,
@@ -497,13 +500,14 @@ Future<void> openDate(
 
 /// Opens the entry [id], as it is now.
 Future<void> openPayment(BuildContext context, WidgetRef ref, String id) async {
-  final messenger = ScaffoldMessenger.of(context);
-  final texts = context.texts;
+  final navigator = Navigator.of(context, rootNavigator: true);
   try {
     final entry = await ref.read(storeProvider).entries.read(id);
     if (entry != null && context.mounted) await openEntry(context, entry);
   } on StoreFailure {
-    messenger.showSnackBar(SnackBar(content: Text(texts.notRead)));
+    if (navigator.mounted) {
+      tell(navigator.context, navigator.context.texts.notRead);
+    }
   }
 }
 

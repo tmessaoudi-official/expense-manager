@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/places.dart';
+import 'package:expense_manager/ledger/to_check.dart';
 import 'package:expense_manager/ledger/zakat.dart';
 import 'package:expense_manager/rates/rates.dart';
 import 'package:expense_manager/start/start.dart';
@@ -63,6 +64,15 @@ String? _ratesFor(ZakatBook? book) {
     ...codes.toList()..sort(),
   ].join(' '); // not shown: what makes a request
 }
+
+/// How many usual amounts of the accounts that count wait for an answer: they
+/// are shown on the account, and are not counted here. Those of a day after
+/// [by] change nothing of it.
+int _toCheck(List<Asked> asked, ZakatBook book, {Day? by}) => [
+  for (final id in book.counted)
+    for (final one in asked.on(id))
+      if (by == null || one.check.date.day <= by) one,
+].length;
 
 class _Page extends ConsumerWidget {
   const new(this.book);
@@ -133,6 +143,7 @@ class _Page extends ConsumerWidget {
     final texts = context.texts;
     final today = ref.watch(todayProvider);
     final into = zakat.threshold.currency;
+    final toCheck = _toCheck(ref.watch(askedProvider), book);
     final notes = [
       if (zakat.knownSince > zakat.lookedFrom)
         texts.zakatEarlier(context.wholeDay(zakat.knownSince)),
@@ -145,7 +156,12 @@ class _Page extends ConsumerWidget {
     return [
       _padded(FormTitle(texts.zakatToday)),
       if (zakat.total case final total?)
-        LedgerTile(title: texts.zakatTotal, money: total, onTap: null),
+        LedgerTile(
+          title: texts.zakatTotal,
+          subtitle: toCheck > 0 ? texts.toCheckWithout(toCheck) : null,
+          money: total,
+          onTap: null,
+        ),
       LedgerTile(
         title: texts.zakatThresholdNow,
         money: zakat.threshold,
@@ -465,6 +481,7 @@ class _Complete extends ConsumerWidget {
     final texts = context.texts;
     final isOver = ref.watch(todayProvider) > year.dueOn;
     final (total, due) = (year.total, year.due);
+    final toCheck = _toCheck(ref.watch(askedProvider), book, by: year.dueOn);
     return _Panel(
       title: texts.zakatComplete(context.bothDays(ref, year.dueOn)),
       money: due,
@@ -489,6 +506,7 @@ class _Complete extends ConsumerWidget {
               context.sourceAndDay(rate, today: ref.watch(todayProvider)),
             ].join(' · '),
         texts.zakatCompleteFrom(context.bothDays(ref, year.startedOn)),
+        if (toCheck > 0) texts.toCheckWithout(toCheck),
         ?note,
         if (total != null && !isOver) texts.zakatDayNotOver,
       ],
@@ -525,7 +543,10 @@ class _RateButton extends StatelessWidget {
       RateForm(base: into, quote: Currency.of(code), day: day),
       isForm: true,
     ),
-    child: Text(context.texts.rateAdd, textAlign: TextAlign.center),
+    child: Text(
+      context.texts.zakatRateOf(context.currencyNames([code])),
+      textAlign: TextAlign.center,
+    ),
   );
 }
 

@@ -194,7 +194,7 @@ void main() {
         '390,00 €',
         'Par jour',
         'Pour 10 jours, aujourd’hui compris',
-        'Y compris ce qui a été dépensé aujourd’hui : 10,00 €',
+        'Calculé avec les 10,00 € dépensés aujourd’hui',
         '40,00 €',
         'Encore aujourd’hui',
         'Dépensé aujourd’hui sans être prévu : 10,00 €',
@@ -229,6 +229,75 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('what the reserve can pay is not missing', (tester) async {
+    late Store store;
+    await showApp(
+      tester,
+      phone: tall,
+      ledger: (it) async {
+        store = it;
+        final account = await bank(store, 40000);
+        await plan(store, account, 4, _euros(15000));
+        await store.foresight.keepAside(_euros(20000), testChange());
+      },
+    );
+    // Two rents: 100,00 are left, of the 200,00 that are kept.
+    expect(
+      figure(tester),
+      containsAllInOrder([
+        '-100,00 €',
+        'Prend 100,00 € sur votre réserve de 200,00 €',
+      ]),
+    );
+    expect(says('Il manque'), findsNothing);
+    // One of 105,00 more, and the reserve is not enough either.
+    await readLedger(
+      tester,
+      store.accounts.watch().first.then(
+        (all) => plan(store, all.single.id!, 5, _euros(5500), payee: 'Eau'),
+      ),
+    );
+    await letLedgerWork(tester);
+    expect(
+      figure(tester),
+      containsAllInOrder([
+        '-210,00 €',
+        'Il manque 10,00 €, même avec votre réserve de 200,00 €',
+      ]),
+    );
+  });
+
+  testWidgets('what is short has no longer pace on its page either', (
+    tester,
+  ) async {
+    await showApp(
+      tester,
+      phone: tall,
+      ledger: (store) async {
+        final account = await bank(store);
+        // 60,00 are left, for 65,00 that come before an income. After it the
+        // money has to last longer, with less for each day.
+        await pay(store, account, 0, -4000, 'Boulangerie');
+        await pay(store, account, -1, -90000, 'Voyage');
+        await plan(store, account, 2, _euros(6500), payee: 'Eau');
+        await plan(
+          store,
+          account,
+          3,
+          _euros(20000),
+          payee: 'Employeur',
+          kind: SeriesKind.income,
+        );
+        await plan(store, account, 20, _euros(9500), payee: 'Énergie');
+      },
+    );
+    await tapAndSettle(tester, find.byType(SafeFigure));
+    final lines = linesOf(tester, find.byType(SafeScreen));
+    expect(lines, containsAllInOrder(['À dépenser', '-5,00 €']));
+    expect(lines.where((line) => line.contains('À répartir')), isEmpty);
+    expect(lines.where((line) => line.startsWith('Compté aussi')), isEmpty);
   });
 
   testWidgets('what is short has no amount a day on its page either', (

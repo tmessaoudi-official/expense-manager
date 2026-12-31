@@ -183,6 +183,9 @@ class HorizonEnough extends StatelessWidget {
     final horizon = ahead.horizon;
     final lowest = horizon.lowPoint.expected;
     final buffer = ahead.safe.buffer;
+    final unknown = ahead.withoutRate.isEmpty
+        ? null
+        : Text(texts.safeUnknown(ahead.withoutRate.length));
     if (horizon.state == .shortfall) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -196,6 +199,7 @@ class HorizonEnough extends StatelessWidget {
                   )
                 : texts.horizonShort(context.money(-lowest)),
           ),
+          ?unknown,
           if (!isTried) ...[
             const SizedBox(height: 8),
             ShortfallButton(lowest.currency),
@@ -210,7 +214,7 @@ class HorizonEnough extends StatelessWidget {
         texts.horizonUnderReserve(context.money(buffer)),
       ),
       // The usual amounts suffice, and the worst of them do not.
-      _ when safe.state == .short && !(safe.safe + buffer).isNegative => (
+      _ when safe.state == .short && safe.missing.isZero => (
         Icons.warning_amber,
         texts.affordMayReserve(
           context.money(buffer),
@@ -220,19 +224,30 @@ class HorizonEnough extends StatelessWidget {
       _ when safe.state == .short => (
         Icons.warning_amber,
         texts.affordMayLack(
-          context.money(-safe.safe),
+          context.money(safe.missing),
           context.dayInside(safe.lastDay, today: safe.today),
         ),
       ),
       .atRisk => (Icons.warning_amber, texts.horizonDearWeek),
-      .clear || .shortfall => (Icons.check, texts.horizonClear),
+      .clear || .shortfall => (
+        Icons.check,
+        ahead.withoutRate.isEmpty
+            ? texts.horizonClear
+            : texts.horizonClearKnown,
+      ),
     };
-    return Row(
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: MediaQuery.textScalerOf(context).scale(20)),
-        const SizedBox(width: 8),
-        Expanded(child: Text(text)),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, size: MediaQuery.textScalerOf(context).scale(20)),
+            const SizedBox(width: 8),
+            Expanded(child: Text(text)),
+          ],
+        ),
+        ?unknown,
       ],
     );
   }
