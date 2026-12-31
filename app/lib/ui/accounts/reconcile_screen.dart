@@ -33,7 +33,10 @@ class _ReconcileScreenState extends ConsumerState<ReconcileScreen>
 
   /// Null until it is typed.
   TypedAmount? _typed;
-  bool? _isNegative;
+
+  /// What the account was when the balance was typed, until the user says
+  /// otherwise. The lines that are ticked after that do not change it.
+  bool _isNegative = false;
 
   /// The transactions the statement does not hold yet.
   final _without = <String>{};
@@ -59,14 +62,26 @@ class _ReconcileScreenState extends ConsumerState<ReconcileScreen>
     if (picked != null && mounted) touch(() => _day = dayOf(picked));
   }
 
-  Future<void> _typeBalance(Currency currency) async {
+  /// Nobody knows it of an account whose first balance was never given.
+  bool _owes(Account account, Money computed) => account.isOpeningKnown
+      ? computed.isNegative
+      : account.type == AccountType.loan;
+
+  Future<void> _typeBalance(
+    Currency currency, {
+    required bool isNegative,
+  }) async {
     final typed = await askAmount(
       context,
       title: context.texts.statementBalance,
       currency: currency,
       start: _typed ?? const TypedAmount(),
     );
-    if (typed != null && mounted) touch(() => _typed = typed);
+    if (typed == null || !mounted) return;
+    touch(() {
+      if (_typed == null) _isNegative = isNegative;
+      _typed = typed;
+    });
   }
 
   Future<void> _confirm(Day day, Money stated) => saveAndClose(() async {
@@ -119,9 +134,8 @@ class _ReconcileScreenState extends ConsumerState<ReconcileScreen>
         if (isOn(one)) one.line,
     ];
     final computed = on.fold(held.confirmed, (sum, one) => sum + one.amount);
-    final isNegative = _isNegative ?? computed.isNegative;
     final typed = _typed?.money(held.account.currency);
-    final stated = typed == null ? null : (isNegative ? -typed : typed);
+    final stated = typed == null ? null : (_isNegative ? -typed : typed);
     final gap = stated == null
         ? null
         : gapBetween(stated: stated, computed: computed);
@@ -186,12 +200,15 @@ class _ReconcileScreenState extends ConsumerState<ReconcileScreen>
                                 : context.money(stated, isTyped: true),
                           ),
                           trailing: const Icon(Icons.chevron_right),
-                          onTap: () => _typeBalance(held.account.currency),
+                          onTap: () => _typeBalance(
+                            held.account.currency,
+                            isNegative: _owes(held.account, computed),
+                          ),
                         ),
                         if (typed != null && !typed.isZero)
                           SwitchListTile(
                             title: Text(texts.statementNegative),
-                            value: isNegative,
+                            value: _isNegative,
                             onChanged: (value) =>
                                 touch(() => _isNegative = value),
                           ),

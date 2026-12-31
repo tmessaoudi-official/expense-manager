@@ -227,7 +227,12 @@ class _AccountFormState extends ConsumerState<AccountForm> with SavingForm {
     if (before == null || before.isArchived) return;
     if (rule == null || rule == was || !mounted) return;
     // What was dated before a failure stays to be taken back.
-    _undate = await dateWhatIsThere(context, ref, id, before: was) ?? _undate;
+    final undate = await dateWhatIsThere(context, ref, id, before: was);
+    if (undate == null) return;
+    _undate = undate;
+    // The balance it began with has its day too: another try is no other form.
+    _opened = await store.accounts.read(id);
+    _openingUntil = _opened?.openingExpiresOn;
   }
 
   /// Takes back the days that were given to what was there.

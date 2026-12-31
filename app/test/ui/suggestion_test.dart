@@ -118,7 +118,7 @@ void main() {
       said(tester, _trial),
       contains(
         'L’essai se termine le 24 déc., puis coûte 9,99 €.\n'
-        'Chaque mois, le 25. Environ 119,88 € sur un an.',
+        'Chaque mois, le 25\nEnviron 119,88 € sur un an.',
       ),
     );
     expect(
@@ -491,7 +491,84 @@ void main() {
     });
   });
 
+  testWidgets('a trial of a year ends each sentence once', (tester) async {
+    await open(
+      tester,
+      ledger: (store) async {
+        await fillAhead(store);
+        final eur = Currency.of('EUR');
+        await comesBack(
+          store,
+          accountId: (await store.accounts.watch().first).single.id!,
+          payee: 'Cartes du monde',
+          price: Money(4900, eur),
+          first: Day(2026, 12, 25),
+          recurrence: const Yearly(month: 12, day: 25),
+          trial: (endsOn: Day(2026, 12, 24), price: Money(0, eur)),
+        );
+      },
+    );
+    expect(
+      said(tester, 'Cartes du monde'),
+      contains('Chaque année, le 25 déc.\nEnviron 49,00 € sur un an.'),
+    );
+  });
+
   group('what came of it', () {
+    testWidgets('a lower price that is not charged says so', (tester) async {
+      await open(
+        tester,
+        ledger: (store) async {
+          await fillAhead(store);
+          final eur = Currency.of('EUR');
+          final id = (await store.accounts.watch().first).single.id!;
+          Future<void> paid(Day day) => store.entries.save([
+            Payment(
+              accountId: id,
+              day: day,
+              amount: Money(-1099, eur),
+              splits: [Split(amount: Money(-1099, eur))],
+              payee: 'Musique en ligne',
+            ),
+          ], testChange());
+          await paid(Day(2026, 11, 20));
+          final series = await comesBack(
+            store,
+            accountId: id,
+            payee: 'Musique en ligne',
+            price: Money(1099, eur),
+            first: Day(2026, 11, 20),
+          );
+          final of = (await store.series.watch(testDay).first).firstWhere(
+            (one) => one.id == series,
+          );
+          await store.series.change(
+            series,
+            of.facts,
+            testChange(),
+            agreed: (
+              first: Day(2026, 12, 20),
+              recurrence: const Monthly(day: 20),
+              price: Money(899, eur),
+              accountId: id,
+              toAccountId: null,
+              payee: of.payee,
+              isAmountVariable: false,
+              careful: null,
+              isChargeUnknown: false,
+              trial: null,
+            ),
+          );
+          await paid(Day(2026, 12, 20));
+        },
+      );
+      await findAndTap(tester, find.text('Résultat de vos choix'));
+      expect(
+        says('Pas confirmé : aucun paiement n’est encore arrivé à ce prix.'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('nothing is said before something was done', (tester) async {
       await open(tester);
       await findAndTap(tester, find.text('Résultat de vos choix'));

@@ -314,6 +314,42 @@ void main() {
       expect(says('Reste 103,95 € dans les autres'), findsOneWidget);
     });
 
+    testWidgets('does not call kept what nobody could count', (tester) async {
+      await showApp(
+        tester,
+        phone: _tall,
+        ledger: (store) async {
+          await fillBudget(store);
+          final eur = Currency.of('EUR');
+          final food = (await store.categories.watch().first).firstWhere(
+            (one) => one.nameKey == 'food.groceries',
+          );
+          final current = (await store.accounts.watch().first).firstWhere(
+            (one) => one.name == 'Compte courant',
+          );
+          await store.entries.save([
+            Payment(
+              accountId: current.id!,
+              day: Day(2026, 11, 20),
+              amount: Money.zero(eur),
+              splits: [Split(amount: Money.zero(eur), categoryId: food.id)],
+              foreign: ForeignAmount(
+                original: Money(-15000, Currency.of('XOF')),
+                status: FxStatus.unconverted,
+              ),
+            ),
+          ], testChange());
+        },
+      );
+      await tapAndSettle(tester, find.byIcon(Icons.event_note_outlined));
+      await tapAndSettle(tester, find.byIcon(Icons.speed));
+      await tapAndSettle(tester, find.text('Les périodes d’avant'));
+      final page = said(tester, find.byType(PastBudgetsScreen));
+      expect(page, contains('Une opération sans taux n’est pas comptée'));
+      expect(page, contains('Limites tenues pour ce qui est compté'));
+      expect(page, isNot(contains('Toutes les limites tenues')));
+    });
+
     testWidgets('shows the periods before, and the limits of then', (
       tester,
     ) async {

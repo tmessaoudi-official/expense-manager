@@ -928,6 +928,7 @@ final List<ScreenUnderTest> _ledgerScreens = [
     ('the days ahead, one of them', [HorizonGlance, HorizonChart]),
   ])
     _filled(name, path, ledger: fillAhead),
+  _filled('home, a bill that waits', [], ledger: fillLate),
   for (final (name, held) in [
     ('home, out of the reserve', 80000),
     ('home, more than the reserve', 5000),

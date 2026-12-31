@@ -153,6 +153,77 @@ void main() {
     expect(button('Enregistrer ce relevé'), findsOneWidget);
   });
 
+  testWidgets('without an opening balance, nobody is said to owe', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      account: 'Nouveau',
+      ledger: (store) async {
+        await fillLedger(store);
+        final eur = Currency.of('EUR');
+        final id = await store.accounts.save(
+          Account(
+            name: 'Nouveau',
+            type: AccountType.current,
+            country: 'FR',
+            opening: Money.zero(eur),
+            openingDay: Day(2026, 11, 1),
+            isOpeningKnown: false,
+          ),
+          testChange(),
+        );
+        await store.entries.save([
+          Payment(
+            accountId: id,
+            day: Day(2026, 11, 28),
+            amount: Money(-30000, eur),
+            splits: [Split(amount: Money(-30000, eur))],
+          ),
+        ], testChange());
+      },
+    );
+    await state(tester, '1000');
+    expect(says('Mettre le solde de départ à 1 300,00 €'), findsOneWidget);
+  });
+
+  testWidgets('the sign of a balance stays when lines are ticked', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      account: 'Visa',
+      ledger: (store) async {
+        await fillLedger(store);
+        final eur = Currency.of('EUR');
+        final id = await store.accounts.save(
+          Account(
+            name: 'Visa',
+            type: AccountType.card,
+            country: 'FR',
+            opening: Money(1000, eur),
+            openingDay: Day(2026, 11, 1),
+          ),
+          testChange(),
+        );
+        await store.entries.save([
+          Payment(
+            accountId: id,
+            day: Day(2026, 11, 28),
+            amount: Money(-5000, eur),
+            splits: [Split(amount: Money(-5000, eur))],
+            payee: 'Garage',
+          ),
+        ], testChange());
+      },
+    );
+    await state(tester, '40');
+    expect(find.text('Tout correspond.'), findsOneWidget);
+    await toggle(tester, 'Garage');
+    // Still 40,00 below zero, and not above it.
+    expect(says('Le relevé a 50,00 € de moins'), findsOneWidget);
+  });
+
   testWidgets('dated after the closing day, it is a clue without a box', (
     tester,
   ) async {

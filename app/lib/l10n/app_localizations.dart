@@ -9502,6 +9502,30 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'{name} : {answer}'**
   String reviewAnswerOf(String name, String answer);
+
+  /// On the first page, when no bill is due in the next days but some of before today were not paid.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{Rien à payer ces jours-ci.} one{Rien d’autre ces jours-ci. Un paiement attend.} other{Rien d’autre ces jours-ci. {count} paiements attendent.}}'**
+  String homeSoonLate(int count);
+
+  /// The days ahead, when a payment has no rate: it is in none of the figures.
+  ///
+  /// In fr, this message translates to:
+  /// **'Assez pour ce qui est compté si vos dépenses restent habituelles, pas si elles sont élevées'**
+  String get horizonDearWeekKnown;
+
+  /// A period that is over, when no limit was passed and a transaction has no rate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Limites tenues pour ce qui est compté'**
+  String get budgetKeptKnown;
+
+  /// A price that the user said is lower, and that was not charged.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas confirmé : aucun paiement n’est encore arrivé à ce prix.'**
+  String get savingsNotYetLower;
 }
 
 class _AppLocalizationsDelegate

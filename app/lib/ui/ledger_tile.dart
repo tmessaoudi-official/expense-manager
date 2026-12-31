@@ -94,7 +94,9 @@ class LedgerTile extends StatelessWidget {
                   FittedBox(fit: BoxFit.scaleDown, child: amount),
                 ],
               ),
-        trailing: hasRoom ? amount ?? const Icon(Icons.chevron_right) : null,
+        trailing: hasRoom
+            ? amount ?? (onTap == null ? null : const Icon(Icons.chevron_right))
+            : null,
         onTap: onTap,
       ),
     );

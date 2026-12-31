@@ -103,24 +103,27 @@ class _PayeeFormState extends ConsumerState<PayeeForm> with SavingForm {
 
   Future<void> _save() async {
     final name = _name.text.trim();
-    final (payees, change) = (
-      ref.read(storeProvider).payees,
-      ref.read(changeProvider),
-    );
+    final (store, change) = (ref.read(storeProvider), ref.read(changeProvider));
     final folded = foldName(name);
     final same = (ref.read(payeesProvider).value ?? const <Payee>[]).where(
       (payee) => payee.id != widget.payee.id && foldName(payee.name) == folded,
     );
     // Two payees never have one name: they are one.
     if (same.firstOrNull case final other?) return await _mergeInto(other);
-    await saveAndClose(() async {
-      if (name != widget.payee.name) {
-        await payees.rename(widget.payee.id, name, change());
-      }
-      if (_categoryId != widget.payee.usualCategoryId) {
-        await payees.setUsualCategory(widget.payee.id, _categoryId, change());
-      }
-    });
+    await saveAndClose(
+      () => store.together(() async {
+        if (name != widget.payee.name) {
+          await store.payees.rename(widget.payee.id, name, change());
+        }
+        if (_categoryId != widget.payee.usualCategoryId) {
+          await store.payees.setUsualCategory(
+            widget.payee.id,
+            _categoryId,
+            change(),
+          );
+        }
+      }),
+    );
   }
 
   Future<void> _merge() async {
@@ -141,21 +144,20 @@ class _PayeeFormState extends ConsumerState<PayeeForm> with SavingForm {
       action: texts.merge,
     );
     if (!isSure) return;
-    final (payees, change) = (
-      ref.read(storeProvider).payees,
-      ref.read(changeProvider),
+    final (store, change) = (ref.read(storeProvider), ref.read(changeProvider));
+    await saveAndClose(
+      () => store.together(() async {
+        await store.payees.merge(
+          from: widget.payee.id,
+          into: other.id,
+          change: change(),
+        );
+        // Chosen just now, for what is one payee from here on.
+        if (_categoryId != widget.payee.usualCategoryId) {
+          await store.payees.setUsualCategory(other.id, _categoryId, change());
+        }
+      }),
     );
-    await saveAndClose(() async {
-      await payees.merge(
-        from: widget.payee.id,
-        into: other.id,
-        change: change(),
-      );
-      // Chosen just now, for what is one payee from here on.
-      if (_categoryId != widget.payee.usualCategoryId) {
-        await payees.setUsualCategory(other.id, _categoryId, change());
-      }
-    });
   }
 
   @override

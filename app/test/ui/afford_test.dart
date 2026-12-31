@@ -328,6 +328,25 @@ void main() {
     expect(says('Il peut manquer 50,00 € d’ici au'), findsOneWidget);
   });
 
+  testWidgets('what may be missing is said before what the reserve pays', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      ledger: (store) async {
+        await fillUnsure(store);
+        await store.foresight.keepAside(
+          Money(20000, Currency.of('EUR')),
+          testChange(),
+        );
+      },
+    );
+    // 150,00 are left with the usual salary, and none with the least of it.
+    await price(tester, '2850');
+    expect(says('Il peut manquer 150,00 € d’ici au'), findsOneWidget);
+    expect(says('Moins que votre réserve'), findsNothing);
+  });
+
   testWidgets('what was spent today is said beside the amount a day', (
     tester,
   ) async {

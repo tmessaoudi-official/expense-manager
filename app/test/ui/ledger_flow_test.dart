@@ -4,6 +4,7 @@ import 'package:expense_manager/ui/entry/entry_list.dart';
 import 'package:expense_manager/ui/entry/entry_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Split;
+import 'package:store/testing.dart';
 
 import '../ledger_fixture.dart';
 import '../phone.dart';
@@ -342,5 +343,34 @@ void main() {
       'Dar El Marsa',
       'Le Marché du coin',
     ]);
+  });
+  testWidgets('two payees are merged with the category chosen, or not at all', (
+    tester,
+  ) async {
+    final store = await showApp(tester, ledger: fillLedger);
+    await tapAndSettle(tester, find.byTooltip('Réglages'));
+    await tapAndSettle(tester, find.text('Commerces et personnes'));
+    await tapAndSettle(tester, find.text('Épicerie Barbès'));
+    await tapAndSettle(tester, find.text('Catégorie habituelle'));
+    await tester.enterText(find.byType(TextField).last, 'boul');
+    await tester.pumpAndSettle();
+    await tapAndSettle(tester, find.text('Boulangerie').last);
+    await tester.enterText(find.byType(TextField), 'le marche du coin');
+    await tester.pump();
+    // The phone is full after the merge, before the category.
+    await tester.runAsync(
+      () => breakLedger(
+        store,
+        'CREATE TRIGGER full BEFORE UPDATE OF default_category_id ON payee '
+        'WHEN NEW.default_category_id = '
+        "(SELECT id FROM category WHERE name_key = 'food.bakery') "
+        "BEGIN SELECT RAISE(ABORT, 'full'); END",
+      ),
+    );
+    await save(tester);
+    await tapAndSettle(tester, find.text('Fusionner'));
+    expect(says('Rien n’a été enregistré'), findsOneWidget);
+    final payees = await readLedger(tester, store.payees.watch().first);
+    expect(payees, hasLength(3));
   });
 }
