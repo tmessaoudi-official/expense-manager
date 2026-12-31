@@ -100,7 +100,11 @@ void main() {
       plannedEndOn: _d(20),
     );
     final all = wantedReminders([one], today: _d(1));
-    expect({for (final one in all) one.kind}, ReminderKind.values.toSet());
+    expect(
+      {for (final one in all) one.kind},
+      // That one is of a limit.
+      ReminderKind.values.toSet().difference({ReminderKind.pace}),
+    );
     for (final kind in ReminderKind.values) {
       final left = wantedReminders(
         [one],
@@ -193,5 +197,35 @@ void main() {
     );
     expect(after.map((one) => one.same), before.map((one) => one.same));
     expect(after.first.at.minute, 18 * 60);
+  });
+
+  group('the next hour that reminders come at', () {
+    String next(
+      int hour, {
+      int minute = 0,
+      ReminderRules rules = const ReminderRules(),
+    }) {
+      final (:day, minute: at) = rules.next((
+        day: _d(10),
+        minute: hour * 60 + minute,
+      ));
+      return '${day.day} ${at ~/ 60}h${at % 60}';
+    }
+
+    test('is of today until it came', () {
+      expect(next(8, minute: 59), '10 9h0');
+      expect(next(9), '11 9h0');
+    });
+
+    test('waits for the end of the quiet hours', () {
+      const night = ReminderRules(minute: 23 * 60);
+      expect(next(7, rules: night), '10 8h0');
+      expect(next(8, rules: night), '11 8h0');
+      expect(next(23, minute: 30, rules: night), '11 8h0');
+    });
+  });
+
+  test('the pace of a limit is announced only when asked', () {
+    expect(const ReminderRules().off, {ReminderKind.pace});
   });
 }

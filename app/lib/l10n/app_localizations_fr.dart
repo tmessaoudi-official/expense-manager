@@ -4024,4 +4024,22 @@ class AppLocalizationsFr extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String reminderPace(String span, String day) {
+    String _temp0 = intl.Intl.selectLogic(span, {
+      'month': 'Au rythme de ce mois, la limite sera atteinte le $day.',
+      'week': 'Au rythme de cette semaine, la limite sera atteinte le $day.',
+      'year': 'Au rythme de cette année, la limite sera atteinte le $day.',
+      'other': 'Au rythme de cette période, la limite sera atteinte le $day.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get reminderKindPace => 'Limites trop vite atteintes';
+
+  @override
+  String get reminderKindPaceNote =>
+      'Quand une limite ne tiendra pas jusqu’à la fin de sa période, une seule fois par période';
 }

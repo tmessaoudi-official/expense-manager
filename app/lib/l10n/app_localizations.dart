@@ -6337,6 +6337,24 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'{count, plural, one{Afficher 1 autre} other{Afficher {count} autres}}'**
   String missedOthers(int count);
+
+  /// A reminder, under the name of a category that has a limit.
+  ///
+  /// In fr, this message translates to:
+  /// **'{span, select, month{Au rythme de ce mois, la limite sera atteinte le {day}.} week{Au rythme de cette semaine, la limite sera atteinte le {day}.} year{Au rythme de cette année, la limite sera atteinte le {day}.} other{Au rythme de cette période, la limite sera atteinte le {day}.}}'**
+  String reminderPace(String span, String day);
+
+  /// A kind of reminder: a limit of the budget will not last
+  ///
+  /// In fr, this message translates to:
+  /// **'Limites trop vite atteintes'**
+  String get reminderKindPace;
+
+  /// When a limit is announced
+  ///
+  /// In fr, this message translates to:
+  /// **'Quand une limite ne tiendra pas jusqu’à la fin de sa période, une seule fois par période'**
+  String get reminderKindPaceNote;
 }
 
 class _AppLocalizationsDelegate

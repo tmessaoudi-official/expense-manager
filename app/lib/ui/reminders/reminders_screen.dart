@@ -147,6 +147,11 @@ class RemindersScreen extends ConsumerWidget {
             texts.reminderKindPlanned,
             texts.reminderKindPlannedNote,
           ),
+          (
+            ReminderKind.pace,
+            texts.reminderKindPace,
+            texts.reminderKindPaceNote,
+          ),
         ])
           SwitchListTile(
             title: Text(title),

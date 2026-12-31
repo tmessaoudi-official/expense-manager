@@ -27,6 +27,7 @@ import '../backup/fake_files.dart';
 import '../ledger_fixture.dart';
 import '../lock/fake_lock.dart';
 import '../phone.dart';
+import '../reminders/bills.dart';
 import '../reminders/fake_reminders.dart';
 
 /// Every screen and sheet there is, and how to reach it from the start. A new
@@ -739,16 +740,20 @@ final List<ScreenUnderTest> _ledgerScreens = [
   ])
     _filled(name, [_plan, ...path], ledger: fillSeries),
   _filled('a new bill', [_plan, FilledButton]),
-  (
-    name: 'reminders, the next ones',
-    view: StartView.ready,
-    ledger: fillSeries,
-    open: (tester) async {
-      await _path([_profile, _bell])(tester);
-      await tester.fling(find.byType(ListView), const Offset(0, -9000), 9000);
-      await tester.pumpAndSettle();
-    },
-  ),
+  for (final (name, ledger) in [
+    ('reminders, the next ones', fillSeries),
+    ('reminders, a limit', _remindOfLimits),
+  ])
+    (
+      name: name,
+      view: StartView.ready,
+      ledger: ledger,
+      open: (tester) async {
+        await _path([_profile, _bell])(tester);
+        await tester.fling(find.byType(ListView), const Offset(0, -9000), 9000);
+        await tester.pumpAndSettle();
+      },
+    ),
   for (final (name, path, ledger)
       in <(String, List<Object>, Future<void> Function(Store))>[
         ('reminders, none', [_profile, _bell], fillLedger),
@@ -995,6 +1000,12 @@ Future<void> _chooseReminders(Store store) async {
     rules: const ReminderRules(minute: 7 * 60, off: {.missed}),
     showsAmounts: true,
   ), now: testNow.toUtc());
+}
+
+/// The limits too, and one that will not last.
+Future<void> _remindOfLimits(Store store) async {
+  await shortLimit(store, await oneBank(store));
+  await askForLimits(store);
 }
 
 Future<DriveBackups> _connect(Store store) async {

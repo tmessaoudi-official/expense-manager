@@ -4004,4 +4004,22 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String reminderPace(String span, String day) {
+    String _temp0 = intl.Intl.selectLogic(span, {
+      'month': 'At this month’s pace, the limit is reached on $day.',
+      'week': 'At this week’s pace, the limit is reached on $day.',
+      'year': 'At this year’s pace, the limit is reached on $day.',
+      'other': 'At this period’s pace, the limit is reached on $day.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get reminderKindPace => 'Limits used up too soon';
+
+  @override
+  String get reminderKindPaceNote =>
+      'When a limit will not last until its period ends, once in each period';
 }

@@ -44,7 +44,7 @@ milestones are judged on Android, and that row closes in step 2 (`DCN-029`).
 | `OBL-001` acceptance 3: ending a series creates a proof entry | The proof ledger (`COA-002`) | The end date and last price are stored. Entries are created from them when the ledger arrives | WPK-032 |
 | `TRU-002` acceptance 7: the photos in a backup, and the offer of one without them | Kept receipt photos (`CAP-007`) | No photo exists. The size of the file is shown before it is saved | WPK-017 |
 | `TRU-003`: photos in an export, and an export that comes back; the share sheet of the iPhone, and "share" on `SCR-023` | Kept receipt photos; the import of a former app (`CAP-012`); a real iPhone | The file is saved where the user picks, on both systems. The two readings that the layout needs are tested | WPK-017 for the photos, WPK-015 for the return, WPK-056 for the share sheet |
-| `BUD-003`: the pace of a budget as a notification, when the user asks for it (`NTF-007`) | The scheduler and its permission | The state is on its line; the setting is not shown | WPK-022 |
+| `ENG-012` rule 3: an expected shortfall as a notification (`NTF-005`) | `ENG-010` | The other reminders work; this one is not among the choices | WPK-023 |
 | `LED-013` acceptance 1: occasional expenses out of usual spending | `ENG-016` | The mark and the switches for reports and budgets work; a switch is shown once what it acts on exists | WPK-023 |
 | `ENG-030`: the end of the month and of the year | `ENG-010`, `ENG-008`, `ENG-016` | The result of the past months and of this one, so far | WPK-023 |
 | `SET-001` acceptance 1: a first safe-to-spend figure | Safe-to-spend | The first page offers the next income and up to three bills, and shows the balances | WPK-023 |

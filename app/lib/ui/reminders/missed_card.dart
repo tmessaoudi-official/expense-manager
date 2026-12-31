@@ -59,7 +59,11 @@ class _MissedCardState extends ConsumerState<MissedCard> {
             ),
           ),
           for (final one in shown)
-            ReminderTile(kind: one.kind, about: one.about, of: one.of),
+            ReminderTile(
+              kind: one.kind,
+              about: one.about,
+              of: AboutSeries(one.of),
+            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
             child: Wrap(

@@ -37,6 +37,9 @@ enum ReminderKind {
 
   /// The day that the user chose to cancel by is near (`NTF-008`).
   plannedEnd,
+
+  /// A limit will not last until its period ends (`NTF-007`).
+  pace,
 }
 
 /// The hours when nothing rings, from a minute of the day to another, which can
@@ -110,10 +113,13 @@ bool isStillOpen(
   .trialEnds => one.trialEndsOn == about && about >= today,
   .lastDay => one.cancelBefore == about && about >= today,
   .plannedEnd => one.plannedEndOn == about,
+  // Of a limit, and of nothing that comes back.
+  .pace => false,
 };
 
-/// One reminder. Two that are [same] are one, whatever their hour became.
-final class Reminder {
+/// One reminder. Two that are [same] are one, whatever their hour became. The
+/// nearest comes first.
+final class Reminder implements Comparable<Reminder> {
   const new({
     required this.kind,
     required this.id,
@@ -124,10 +130,10 @@ final class Reminder {
 
   final ReminderKind kind;
 
-  /// Of what comes back.
+  /// Of what comes back, or of the limit.
   final String id;
 
-  /// The date it speaks of.
+  /// The date it speaks of. For a limit, the first day of its period.
   final Day about;
 
   /// Which one of those about that date: how many days before, or `later` and
@@ -136,6 +142,20 @@ final class Reminder {
   final Moment at;
 
   ReminderKey get same => (kind, id, about, step);
+
+  @override
+  int compareTo(Reminder other) {
+    for (final order in [
+      _order(at, other.at),
+      kind.index.compareTo(other.kind.index),
+      about.compareTo(other.about),
+      id.compareTo(other.id),
+      step.compareTo(other.step),
+    ]) {
+      if (order != 0) return order;
+    }
+    return 0;
+  }
 }
 
 /// What the user chose for all reminders.
@@ -143,15 +163,26 @@ final class ReminderRules {
   const new({
     this.minute = 9 * 60,
     this.quiet = const QuietHours(),
-    this.off = const {},
+    this.off = const {.pace},
   });
 
   /// When they fire, unless it is quiet then.
   final int minute;
   final QuietHours quiet;
 
-  /// The kinds that are not wanted.
+  /// The kinds that are not wanted. That of the limits is only for who asked
+  /// (`BUD-003`).
   final Set<ReminderKind> off;
+
+  /// The first time that reminders come after [now]: for what was not known the
+  /// day before.
+  Moment next(Moment now) {
+    // At the end of quiet hours, those of the evening before may come.
+    for (var ahead = -1; ; ahead++) {
+      final at = quiet.after((day: now.day.addDays(ahead), minute: minute));
+      if (_order(at, now) > 0) return at;
+    }
+  }
 }
 
 /// The reminders of [all] from [today] on, the nearest first. Those of
@@ -175,18 +206,7 @@ List<Reminder> wantedReminders(
             at: rules.quiet.after(at),
           ),
   ]..removeWhere((one) => one.at.day < today || one.at.day > last);
-  return found..sort((a, b) {
-    for (final order in [
-      _order(a.at, b.at),
-      a.kind.index.compareTo(b.kind.index),
-      a.about.compareTo(b.about),
-      a.id.compareTo(b.id),
-      a.step.compareTo(b.step),
-    ]) {
-      if (order != 0) return order;
-    }
-    return 0;
-  });
+  return found..sort();
 }
 
 typedef _Slot = ({ReminderKind kind, Day about, String step, Moment at});

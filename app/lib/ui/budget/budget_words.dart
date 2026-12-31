@@ -69,19 +69,15 @@ extension BudgetWords on BuildContext {
   /// Where a limit is going. Null while it is too early to say.
   String? paceOf(BudgetLine line, {required Day today}) {
     final LineState(:period, :pace) = line.state;
-    final month = Month.of(period.first);
     return switch (pace.state) {
       null => null,
       PaceState.over => texts.budgetOver,
       PaceState.onTrack =>
         period.last < today ? texts.budgetKept : texts.budgetOnTrack,
-      PaceState.runsOut => texts.budgetRunsOut(switch (line.key.span) {
-        LimitSpan.year => 'year', // not shown: a choice of the text
-        _ when period == Period(month.first, month.last) =>
-          'month', // not shown: a choice of the text
-        _ when period.days == 7 => 'week', // not shown: a choice of the text
-        _ => 'other', // not shown: a choice of the text
-      }, dayInside(pace.runsOutOn!, today: today)),
+      PaceState.runsOut => texts.budgetRunsOut(
+        paceSpanOf(line),
+        dayInside(pace.runsOutOn!, today: today),
+      ),
     };
   }
 
@@ -101,6 +97,19 @@ extension BudgetWords on BuildContext {
   String weekday(int day) =>
       // The 5th of January 2026 is a Monday.
       DateFormat.EEEE(language).format(DateTime(2026, 1, 4 + day));
+}
+
+/// Which words name the period of a pace.
+String paceSpanOf(BudgetLine line) {
+  final period = line.state.period;
+  final month = Month.of(period.first);
+  return switch (line.key.span) {
+    LimitSpan.year => 'year', // not shown: a choice of the text
+    _ when period == Period(month.first, month.last) =>
+      'month', // not shown: a choice of the text
+    _ when period.days == 7 => 'week', // not shown: a choice of the text
+    _ => 'other', // not shown: a choice of the text
+  };
 }
 
 /// The category [id], even an archived one.

@@ -57,6 +57,14 @@ void main() {
     bool isAutopay = false,
   }) => remindedBill(store, bank, first, payee: payee, isAutopay: isAutopay);
 
+  /// What the ledger tells by itself takes a moment.
+  Future<void> waitUntil(bool Function() isSo) async {
+    for (var i = 0; i < 200 && !isSo(); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect(isSo(), isTrue);
+  }
+
   final due = Day(2027, 1, 5);
 
   test('it holds what comes, with a date and no amount', () async {
@@ -222,6 +230,49 @@ void main() {
     await settle(container);
     expect(phone.held, isNotEmpty);
     expect(container.read(reminderKeeperProvider), isFalse);
+  });
+
+  group('a limit that will not last', () {
+    test('is said without an amount, once it was asked for', () async {
+      await shortLimit(store, bank);
+      final container = app();
+      await settle(container);
+      expect(phone.held, isEmpty);
+      await askForLimits(store);
+      await store.settings.write(.reminderAmounts, 'yes', now: now);
+      await settle(container);
+      final one = phone.held.values.single;
+      expect(one.title, 'Courses');
+      expect(
+        one.body,
+        'Au rythme de ce mois, la limite sera atteinte le samedi 26 décembre.',
+      );
+      expect(one.buttons, ReminderButtons.none);
+      expect(one.at.toLocal(), DateTime(2026, 12, 23, 9));
+    });
+
+    test('follows what the budget leaves out', () async {
+      await shortLimit(store, bank, isOccasional: true);
+      await askForLimits(store);
+      final container = app()
+        ..listen(remindersFollowedProvider, (_, _) {});
+      await waitUntil(() => phone.held.length == 1);
+      await store.settings.write(.budgetsOccasionalOut, 'yes', now: now);
+      await waitUntil(() => phone.held.isEmpty);
+      expect(container.read(reminderKeeperProvider), isFalse);
+    });
+
+    test('is known without a series when it is touched', () async {
+      await shortLimit(store, bank);
+      await askForLimits(store);
+      final container = app();
+      await settle(container);
+      phone.tap!((mark: phone.held.values.single.mark, button: null));
+      await settle(container);
+      final arrival = container.read(arrivalProvider.notifier).take();
+      expect(arrival?.of.kind, ReminderKind.pace);
+      expect(arrival?.of.seriesId, isNull);
+    });
   });
 
   test('no ledger, no reminder', () async {

@@ -1,5 +1,6 @@
 import 'package:engines/engines.dart';
 import 'package:expense_manager/l10n/app_localizations_fr.dart';
+import 'package:expense_manager/ui/budget/budget_screen.dart';
 import 'package:expense_manager/ui/home_screen.dart';
 import 'package:expense_manager/ui/reminders/reminder_tile.dart';
 import 'package:expense_manager/ui/reminders/reminders_screen.dart';
@@ -97,6 +98,37 @@ void main() {
       await tapAndSettle(tester, lines.first);
       expect(find.text(texts.reminderLater), findsOneWidget);
       expect(find.text(texts.seriesPaid), findsOneWidget);
+    });
+
+    testWidgets('says that a limit will not last, once asked to', (
+      tester,
+    ) async {
+      final store = await open(tester, bills: shortLimit);
+      expect(find.byType(ReminderTile), findsNothing);
+      final line = find.widgetWithText(SwitchListTile, texts.reminderKindPace);
+      expect(tester.widget<SwitchListTile>(line).value, isFalse);
+      await tapAndSettle(tester, line);
+      await work(tester);
+      expect(tester.widget<SwitchListTile>(line).value, isTrue);
+      expect(find.text('Le mercredi 23 décembre à 09:00'), findsOneWidget);
+      expect(linesOf(tester, find.byType(ReminderTile)), [
+        'Courses',
+        'Au rythme de ce mois, la limite sera atteinte le samedi 26 décembre.',
+      ]);
+      expect(phone.held.values.single.title, 'Courses');
+      await tapAndSettle(tester, find.byType(ReminderTile));
+      expect(find.byType(BudgetScreen), findsOneWidget);
+      await tapAndSettle(tester, find.byType(BackButton));
+      await tapAndSettle(tester, line);
+      await work(tester);
+      expect(phone.held, isEmpty);
+      expect(
+        (await readLedger(
+          tester,
+          store.settings.watchAll().first,
+        )).containsKey(SettingKey.remindersOff),
+        isFalse,
+      );
     });
 
     testWidgets('says that there is none', (tester) async {

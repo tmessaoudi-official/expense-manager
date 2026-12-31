@@ -298,7 +298,7 @@ final remindersFollowedProvider = Provider<void>((ref) {
 });
 
 /// The choices that change what a reminder is or says.
-(String?, String?, String?, String?, String?, String?) _chosen(
+(String?, String?, String?, String?, String?, String?, String?) _chosen(
   Map<SettingKey, String> all,
 ) => (
   all[SettingKey.language],
@@ -307,4 +307,5 @@ final remindersFollowedProvider = Provider<void>((ref) {
   all[SettingKey.reminderQuiet],
   all[SettingKey.remindersOff],
   all[SettingKey.reminderAmounts],
+  all[SettingKey.budgetsOccasionalOut],
 );
