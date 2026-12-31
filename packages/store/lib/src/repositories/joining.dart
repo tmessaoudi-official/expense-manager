@@ -35,10 +35,12 @@ const _covered =
     'EXISTS (SELECT 1 FROM "transaction" c WHERE c.rest_of_id = t.id '
     'AND c.deleted_at IS NULL)';
 
+const _takesOff = '(t.expires_on IS NOT NULL AND t.amount_minor < 0)';
+
 /// What the row `t` may have that a transfer can not hold: a fee, a repayment,
 /// a count of the cash that wrote it, a date of a series, given by the user or
-/// that it can settle by itself, or another account that covers a part of it
-/// (`ENG-006` rule 8).
+/// that it can settle by itself, another account that covers a part of it, or
+/// money that nobody used in time and that it takes off (`ENG-006` rule 8).
 const List<String> held = [
   _fee,
   _repays,
@@ -47,6 +49,7 @@ const List<String> held = [
   _ofSeries,
   _mayBeOfSeries,
   _covered,
+  _takesOff,
 ];
 
 /// Whether the row `t` has something of [held].

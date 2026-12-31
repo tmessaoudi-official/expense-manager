@@ -71,6 +71,23 @@ void main() {
     expect(_wanted(one), ['3/16 09:00 missed 0']);
   });
 
+  test('money to use before a date is told a month and a week before', () {
+    final one = Reminded(id: 'a', lastDays: [_d(20, 4), _d(10), _d(2)]);
+    expect(_wanted(one), [
+      '3/3 09:00 expires 7',
+      '3/21 09:00 expires 30',
+      '4/13 09:00 expires 7',
+    ]);
+    bool isOpen(Day about) => isStillOpen(
+      one,
+      kind: ReminderKind.expires,
+      about: about,
+      today: _d(5),
+    );
+    // It is used, or its day has passed.
+    expect([_d(10), _d(11), _d(2)].map(isOpen), [true, false, false]);
+  });
+
   test('an income is told of when it is missing, and not before', () {
     final one = Reminded(id: 'a', isIncome: true, open: [_d(10)]);
     expect(_wanted(one), ['3/16 09:00 missed 0']);
@@ -98,6 +115,7 @@ void main() {
       trialEndsOn: _d(20),
       cancelBefore: _d(20),
       plannedEndOn: _d(20),
+      lastDays: [_d(20)],
     );
     final all = wantedReminders([one], today: _d(1));
     expect(

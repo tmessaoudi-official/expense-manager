@@ -7209,10 +7209,6 @@
   "@accountLimits": {
     "description": "A switch in the form of an account."
   },
-  "accountLimitsHelp": "Un maximum par jour, ou des jours où il ne fonctionne pas.",
-  "@accountLimitsHelp": {
-    "description": "Under the switch of the limits of an account."
-  },
   "accountMealCard": "Remplir pour un titre-restaurant",
   "@accountMealCard": {
     "description": "A button that fills in the limits of a French meal card."
@@ -7269,12 +7265,162 @@
       }
     }
   },
-  "gapLimits": "Indiquez un maximum ou un jour",
-  "@gapLimits": {
-    "description": "On the button that saves an account whose limits are empty."
-  },
   "gapRest": "Choisissez le compte du reste",
   "@gapRest": {
     "description": "On the button that saves an account whose limits have no second account."
+  },
+  "accountOnlyAt": "Cet argent ne s’utilise que chez",
+  "@accountOnlyAt": {
+    "description": "A field among the limits of an account: the one place where its money works. Followed by the place."
+  },
+  "accountOnlyAtHint": "Par exemple, Amazon",
+  "@accountOnlyAtHint": {
+    "description": "In the empty field of the only place where the money of an account works."
+  },
+  "accountLimitsHelp": "Un maximum par jour, des jours où il ne fonctionne pas, ou un seul endroit où l’utiliser.",
+  "@accountLimitsHelp": {
+    "description": "Under the switch that gives an account limits."
+  },
+  "gapLimits": "Indiquez un maximum, un jour ou un endroit",
+  "@gapLimits": {
+    "description": "On the button that saves, while the limits of an account are empty."
+  },
+  "accountBalanceUntil": "Dernier jour pour utiliser ce solde",
+  "@accountBalanceUntil": {
+    "description": "The last day on which what an account started with can be used."
+  },
+  "noLastDay": "Sans date limite",
+  "@noLastDay": {
+    "description": "Money that can be used on any day: nothing was given."
+  },
+  "validUntil": "valable jusqu’au {day}",
+  "@validUntil": {
+    "description": "The last day on which an amount can be used.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "30 juin 2027"
+      }
+    }
+  },
+  "removeLastDay": "Retirer la date limite",
+  "@removeLastDay": {
+    "description": "The cross that takes away the last day on which an amount can be used."
+  },
+  "leftUntil": "{amount} à utiliser jusqu’au {day}",
+  "@leftUntil": {
+    "description": "What is left of an amount that has a last day of use.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "40,00 €"
+      },
+      "day": {
+        "type": "String",
+        "example": "30 juin 2027"
+      }
+    }
+  },
+  "leftPassed": "{amount} dont la date est passée",
+  "@leftPassed": {
+    "description": "Of an account: money that was not used before its last day.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "12,00 €"
+      }
+    }
+  },
+  "leftPassedOn": "{amount} dont la date est passée ({day})",
+  "@leftPassedOn": {
+    "description": "The same, with that day.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "12,00 €"
+      },
+      "day": {
+        "type": "String",
+        "example": "15 déc."
+      }
+    }
+  },
+  "takeOff": "Retirer {amount} du compte",
+  "@takeOff": {
+    "description": "A button: opens an expense that takes away money that can no longer be used.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "12,00 €"
+      }
+    }
+  },
+  "notUsedInTime": "Argent non utilisé à temps",
+  "@notUsedInTime": {
+    "description": "The note of the expense that takes away money whose last day has passed."
+  },
+  "arrivalGain": "dont {amount} de gagné",
+  "@arrivalGain": {
+    "description": "Under what arrived on a gift card that was bought for less than it holds.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "2,00 €"
+      }
+    }
+  },
+  "arrivalLess": "C’est moins que ce qui part. Pour une différence prise par la banque, ajoutez des frais.",
+  "@arrivalLess": {
+    "description": "Under what arrived, when it is less than what was sent."
+  },
+  "gapLess": "Le montant arrivé est trop petit",
+  "@gapLess": {
+    "description": "On the button that saves, when less arrived than was sent."
+  },
+  "discountGained": "Remise gagnée",
+  "@discountGained": {
+    "description": "The note of the income that is saved with a transfer when more arrived than was sent."
+  },
+  "reminderKindExpires": "Argent à utiliser avant une date",
+  "@reminderKindExpires": {
+    "description": "A kind of reminder that can be turned off."
+  },
+  "reminderKindExpiresNote": "Un mois avant, puis une semaine avant",
+  "@reminderKindExpiresNote": {
+    "description": "When it comes."
+  },
+  "onlyAtPlace": "utilisable seulement\u00a0: {place}",
+  "@onlyAtPlace": {
+    "description": "Where the money of an account works.",
+    "placeholders": {
+      "place": {
+        "type": "String",
+        "example": "Amazon"
+      }
+    }
+  },
+  "reminderExpires": "Dernier jour pour utiliser cet argent\u00a0: {day}.",
+  "@reminderExpires": {
+    "description": "A reminder of an account whose money cannot be used after a date.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "mercredi 30 juin"
+      }
+    }
+  },
+  "reminderExpiresAmount": "Dernier jour pour utiliser {amount}\u00a0: {day}.",
+  "@reminderExpiresAmount": {
+    "description": "The same with the amount, when the user asked for amounts.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "40,00 €"
+      },
+      "day": {
+        "type": "String",
+        "example": "mercredi 30 juin"
+      }
+    }
   }
 }

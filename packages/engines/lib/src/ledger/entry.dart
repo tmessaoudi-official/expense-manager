@@ -52,6 +52,7 @@ sealed class Entry {
     this.tags = const {},
     this.source = EntrySource.manual,
     this.fees = const [],
+    this.expiresOn,
   });
 
   /// Null until it is saved.
@@ -65,6 +66,10 @@ sealed class Entry {
 
   /// What was taken on top. Each is a transaction of its own (`LED-006`).
   final List<Fee> fees;
+
+  /// The last day on which what arrived can be used (`LED-015`). On money that
+  /// left, the last day of what it takes off, that has passed.
+  final Day? expiresOn;
 
   Set<EntryProblem> get problems;
 
@@ -177,6 +182,7 @@ final class Payment extends Entry {
     super.tags,
     super.source,
     super.fees,
+    super.expiresOn,
     this.payee,
     this.rawText,
     this.occurredAt,
@@ -323,6 +329,7 @@ final class Transfer extends Entry {
     super.tags,
     super.source,
     super.fees,
+    super.expiresOn,
     this.arrivalDay,
     this.method,
     this.reference,

@@ -59,6 +59,7 @@ final class ReminderWords {
     AboutShortfall(:final currency) => toBeginningOfSentenceCase(
       currencyNameIn(texts.localeName, currency),
     ),
+    AboutLastDay(:final of) => of.account.title,
     AboutSeries(:final of) =>
       of.facts.name ??
           of.payee ??
@@ -71,7 +72,8 @@ final class ReminderWords {
   };
 
   /// Whether what is said of that [kind] holds an amount.
-  bool saysAmount(ReminderKind kind) => showsAmounts && kind == .due;
+  bool saysAmount(ReminderKind kind) =>
+      showsAmounts && (kind == .due || kind == .expires);
 
   String bodyOf(ReminderKind kind, Day about, ReminderSubject subject) =>
       switch (subject) {
@@ -80,6 +82,13 @@ final class ReminderWords {
           dayAlone(texts, line.state.pace.runsOutOn!),
         ),
         AboutShortfall() => texts.reminderShortfall(dayAlone(texts, about)),
+        AboutLastDay() => switch (subject.leftUntil(about)) {
+          final left? when showsAmounts => texts.reminderExpiresAmount(
+            formatMoney(left, locale: _moneyLocale),
+            dayAlone(texts, about),
+          ),
+          _ => texts.reminderExpires(dayAlone(texts, about)),
+        },
         AboutSeries(:final of) => _ofSeries(kind, about, of),
       };
 
@@ -92,7 +101,7 @@ final class ReminderWords {
       .lastDay => texts.reminderLastDay(day),
       .plannedEnd => texts.reminderPlanned(day),
       // Never of a series.
-      .pace || .shortfall => throw ArgumentError.value(kind),
+      .pace || .shortfall || .expires => throw ArgumentError.value(kind),
     };
   }
 
@@ -131,10 +140,10 @@ final class ReminderWords {
         .transfer => .missedMove,
         .bill || .subscription => .missed,
       },
-      AboutLimit() || AboutShortfall() => .none,
+      AboutLimit() || AboutShortfall() || AboutLastDay() => .none,
     },
     .trialEnds => .trial,
-    .lastDay || .pace || .shortfall => .none,
+    .lastDay || .pace || .shortfall || .expires => .none,
     .plannedEnd => .planned,
   };
 }

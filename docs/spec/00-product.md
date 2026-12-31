@@ -367,3 +367,11 @@ it) or **Open** (needs a ruling; the spec says what it assumes meanwhile).
   there is beside `DCN-033`, and "it was really paid" passes it: the ledger tells what happened, it does not command the
   card. The money of such an account is left out of what can be spent, because it cannot pay everything, and is shown on
   a line of its own. The public holidays are worked out on the phone (`DCN-024`).
+
+### DCN-036 — Money that cannot be used everywhere, or for ever
+- **Status:** Ruled
+- **Ruling:** 2026-12-30. An Amazon balance, the money of a works council, a gift card and a meal card are one thing: an
+  account whose money only works in some places. That is one setting of any account and no type of its own. It is left out
+  of what can be spent and shown on a line of its own, and what is bought with it counts in the budgets and in the month.
+  Each amount received can have one last day of use: the oldest is used first, and the user is told a month and a week
+  before, never once that money is used.

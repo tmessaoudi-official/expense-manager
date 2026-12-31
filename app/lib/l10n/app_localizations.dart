@@ -7667,12 +7667,6 @@ abstract class AppLocalizations {
   /// **'Ce compte a des limites'**
   String get accountLimits;
 
-  /// Under the switch of the limits of an account.
-  ///
-  /// In fr, this message translates to:
-  /// **'Un maximum par jour, ou des jours où il ne fonctionne pas.'**
-  String get accountLimitsHelp;
-
   /// A button that fills in the limits of a French meal card.
   ///
   /// In fr, this message translates to:
@@ -7739,17 +7733,143 @@ abstract class AppLocalizations {
   /// **'{account} ne peut plus payer le reste : l’application vous arrête à la place.'**
   String beyondRestGone(String account);
 
-  /// On the button that saves an account whose limits are empty.
-  ///
-  /// In fr, this message translates to:
-  /// **'Indiquez un maximum ou un jour'**
-  String get gapLimits;
-
   /// On the button that saves an account whose limits have no second account.
   ///
   /// In fr, this message translates to:
   /// **'Choisissez le compte du reste'**
   String get gapRest;
+
+  /// A field among the limits of an account: the one place where its money works. Followed by the place.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cet argent ne s’utilise que chez'**
+  String get accountOnlyAt;
+
+  /// In the empty field of the only place where the money of an account works.
+  ///
+  /// In fr, this message translates to:
+  /// **'Par exemple, Amazon'**
+  String get accountOnlyAtHint;
+
+  /// Under the switch that gives an account limits.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un maximum par jour, des jours où il ne fonctionne pas, ou un seul endroit où l’utiliser.'**
+  String get accountLimitsHelp;
+
+  /// On the button that saves, while the limits of an account are empty.
+  ///
+  /// In fr, this message translates to:
+  /// **'Indiquez un maximum, un jour ou un endroit'**
+  String get gapLimits;
+
+  /// The last day on which what an account started with can be used.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dernier jour pour utiliser ce solde'**
+  String get accountBalanceUntil;
+
+  /// Money that can be used on any day: nothing was given.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sans date limite'**
+  String get noLastDay;
+
+  /// The last day on which an amount can be used.
+  ///
+  /// In fr, this message translates to:
+  /// **'valable jusqu’au {day}'**
+  String validUntil(String day);
+
+  /// The cross that takes away the last day on which an amount can be used.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirer la date limite'**
+  String get removeLastDay;
+
+  /// What is left of an amount that has a last day of use.
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} à utiliser jusqu’au {day}'**
+  String leftUntil(String amount, String day);
+
+  /// Of an account: money that was not used before its last day.
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} dont la date est passée'**
+  String leftPassed(String amount);
+
+  /// The same, with that day.
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} dont la date est passée ({day})'**
+  String leftPassedOn(String amount, String day);
+
+  /// A button: opens an expense that takes away money that can no longer be used.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirer {amount} du compte'**
+  String takeOff(String amount);
+
+  /// The note of the expense that takes away money whose last day has passed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Argent non utilisé à temps'**
+  String get notUsedInTime;
+
+  /// Under what arrived on a gift card that was bought for less than it holds.
+  ///
+  /// In fr, this message translates to:
+  /// **'dont {amount} de gagné'**
+  String arrivalGain(String amount);
+
+  /// Under what arrived, when it is less than what was sent.
+  ///
+  /// In fr, this message translates to:
+  /// **'C’est moins que ce qui part. Pour une différence prise par la banque, ajoutez des frais.'**
+  String get arrivalLess;
+
+  /// On the button that saves, when less arrived than was sent.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le montant arrivé est trop petit'**
+  String get gapLess;
+
+  /// The note of the income that is saved with a transfer when more arrived than was sent.
+  ///
+  /// In fr, this message translates to:
+  /// **'Remise gagnée'**
+  String get discountGained;
+
+  /// A kind of reminder that can be turned off.
+  ///
+  /// In fr, this message translates to:
+  /// **'Argent à utiliser avant une date'**
+  String get reminderKindExpires;
+
+  /// When it comes.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un mois avant, puis une semaine avant'**
+  String get reminderKindExpiresNote;
+
+  /// Where the money of an account works.
+  ///
+  /// In fr, this message translates to:
+  /// **'utilisable seulement : {place}'**
+  String onlyAtPlace(String place);
+
+  /// A reminder of an account whose money cannot be used after a date.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dernier jour pour utiliser cet argent : {day}.'**
+  String reminderExpires(String day);
+
+  /// The same with the amount, when the user asked for amounts.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dernier jour pour utiliser {amount} : {day}.'**
+  String reminderExpiresAmount(String amount, String day);
 }
 
 class _AppLocalizationsDelegate

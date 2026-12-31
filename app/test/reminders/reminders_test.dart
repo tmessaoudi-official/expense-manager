@@ -321,6 +321,42 @@ void main() {
     });
   });
 
+  test('money to use before a day', () async {
+    final card = await giftCard(store, Day(2027, 1, 20));
+    final container = app()..listen(remindersFollowedProvider, (_, _) {});
+    await settle(container);
+    var one = phone.held.values.single;
+    expect((one.title, one.buttons), ('Amazon', ReminderButtons.none));
+    expect(
+      one.body,
+      'Dernier jour pour utiliser cet argent\u00a0: mercredi 20 janvier.',
+    );
+    expect(one.at.toLocal(), DateTime(2027, 1, 13, 9));
+    await store.settings.write(.reminderAmounts, 'yes', now: now);
+    await waitUntil(
+      () => phone.held.values.any((one) => one.body.contains('40,00')),
+    );
+    one = phone.held.values.single;
+    expect(
+      one.body,
+      'Dernier jour pour utiliser 40,00\u00a0€\u00a0: mercredi 20 janvier.',
+    );
+    phone.tap!((mark: one.mark, button: null));
+    final [arrival] = container.read(arrivalsProvider);
+    final of = await store.reminders.open(arrival.id, now: now);
+    expect((of?.kind, of?.accountId), (ReminderKind.expires, card));
+    // Once it is used, nothing is said.
+    await store.entries.save([
+      Payment(
+        accountId: card,
+        day: testDay,
+        amount: Money(-4000, Currency.of('EUR')),
+        splits: [Split(amount: Money(-4000, Currency.of('EUR')))],
+      ),
+    ], testChange());
+    await waitUntil(() => phone.held.isEmpty);
+  });
+
   test('no ledger, no reminder', () async {
     await bill(due);
     view = .locked;

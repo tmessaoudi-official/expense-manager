@@ -391,6 +391,10 @@
 - [2026-12-30 20:22] ASSUMED (review): a purchase in another currency beyond a limit is stopped, with 'It was really paid' as the way out, even when the rest should come from another account — because the split of an estimate would move with the rate. Alternatives: split the estimate.
 - [2026-12-30 20:22] ASSUMED (review): turning limits on switches the account out of what can be spent, whatever its type, with the switch right beneath — ruling 3 of 18:49 for the meal card, applied to any limited account. Alternatives: only for accounts of the type prepaid.
 - [2026-12-30 20:22] ASSUMED (review): when the first account pays nothing that day, the purchase is saved as an ordinary one of the other account, with no link — because nothing was paid by the first. Alternatives: a purchase of 0 on the card.
+- [2026-12-30 21:36] ASSUMED (review): last days, money used first: an opening balance can have a last day too, and the user is told 30 and 7 days before. Basis: ruling 2026-12-30 20:13 (one optional date per amount received, a month and a week). Alternatives: only on incomes and transfers
+- [2026-12-30 21:36] ASSUMED (review): gift card worth more than its price: the gain is a separate income in 'other income', asked for only when the receiving account has a place, and saved and undone with the transfer; less arriving than sent is refused, with a hint to add a fee. Basis: ruling 20:13 (the 2 euros are added as a gain), LED-005. Alternatives: a transfer with two amounts in one currency
+- [2026-12-30 21:36] ASSUMED (review): money past its last day stays in the balance, said apart, until one prefilled entry takes it off; that entry counts as an expense, names the day, is not judged by the limits, and is never proposed as one side of a transfer. Basis: shops extend dates, and the app never removes money by itself. Alternatives: taken off without asking
+- [2026-12-30 21:36] ASSUMED (review): a purchase above the balance of an account whose money works in some places is stopped or shared: nobody lends there. The place is a label, no purchase is judged by the name of its shop, and it is not repeated on the line when it is the account's own name. Basis: ruling 20:13, reuse of the limits; pictures. Alternatives: a check of the payee
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -504,10 +508,13 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 | 47 | WPK-033 Can I afford it? | M | done | 6489f98 | packages/engines/lib/src/foresight/pocket_ahead.dart, app/lib/ui/foresight/afford_screen.dart |
 | 48 | Whom an account belongs to (a label) | S | done | 4b16c80 | packages/store/lib/src/tables/**, app/lib/ui/accounts/** |
 | 49 | WPK-032 Suggestions and proof | L | done | 60a4a0c | packages/engines/lib/src/coach/**, packages/store/lib/src/repositories/suggestion_repository.dart, app/lib/ledger/suggestions.dart, app/lib/ui/insights/** |
+| 50 | WPK-026 Limits of an account | L | done | ed39857 | packages/engines/lib/src/ledger/account_limits.dart, packages/store/lib/src/repositories/covering.dart, app/lib/ledger/shares.dart, app/lib/ui/accounts/** |
+| 51 | WPK-027 Money that works in some places, or until a date | L | doing | - | packages/engines/lib/src/ledger/last_days.dart, app/lib/ui/accounts/last_day.dart, app/lib/ui/entry/** |
+| 52 | Amounts that are to be checked (ruled 2026-12-30 20:14) | L | todo | - | packages/store/**, app/lib/ui/series/** |
 <!-- /progress-block -->
 
 Rows 15 to 21 are built and their acceptance tests pass on the build server. Rows 22 to 28 are built in part: what
-they still lack is in the Handoff. Rows 29, 30, 47 and 48 are built; row 49 without `SUG-004`, which needs the ratings of `WPK-034`. They stay "doing" because 07 §2 calls a
+they still lack is in the Handoff. Rows 29, 30, 47, 48 and 50 are built; row 49 without `SUG-004`, which needs the ratings of `WPK-034`. They stay "doing" because 07 §2 calls a
 package done only when the user has used it on a real phone, and because of what "Needs input" lists.
 
 ### Blocked
@@ -745,7 +752,10 @@ keep the data. The user tested the budgets and said: "it works now, but it lacks
    "later" and the others from a reminder; their page; what may have been missed, on the first page; the limits that will not last, for who
    asks. Never seen on a real phone, which alone tells whether a maker's battery saver lets them ring (`VER-006`). Left: the expected
    shortfall (`NTF-005`), with `ENG-010`. An iPhone is not tried at all (`VER-014`).
-6. Then the list of 2026-12-27 below, from its step 3 (step 2 is done since 2026-12-30), and what waits in "Needs input".
+6. **What the user asked for on 2026-12-30, while starting to use the app**, in this order, one app sent after each: the limits of an account
+   (BUILT, tables of version 16), money that only works in some places or until a date (`DCN-036`, tables of version 17), then amounts that change
+   each time, written by themselves and marked "to check" (rulings of 20:14; no item in the spec yet). Then `WPK-034`.
+7. Then the list of 2026-12-27 below, from its step 3 (step 2 is done since 2026-12-30), and what waits in "Needs input".
 
 **What only the PC can do.** An APK that opens over the one the user has: the cloud's build is signed otherwise and installs beside it, so
 hand its package over (the page of a green run) to look at, and keep the user's real data in the other. The emulator with the ledger kept at the

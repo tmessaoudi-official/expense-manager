@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:engines/engines.dart' hide Series;
 import 'package:store/src/change.dart';
 import 'package:store/src/database.dart';
+import 'package:store/src/repositories/account_repository.dart';
 import 'package:store/src/repositories/budget_repository.dart';
 import 'package:store/src/repositories/category_repository.dart';
 import 'package:store/src/repositories/foresight_repository.dart';
@@ -54,6 +55,19 @@ final class AboutShortfall extends ReminderSubject {
   final Currency currency;
 }
 
+/// Money of an account that can not be used after a date (`LED-015`).
+final class AboutLastDay extends ReminderSubject {
+  const new(this.of);
+
+  final LimitedToday of;
+
+  /// What is left to use until [day].
+  Money? leftUntil(Day day) => [
+    for (final (:on, :left) in of.days.open)
+      if (on == day) left,
+  ].firstOrNull;
+}
+
 /// One that the phone is to show, with what it speaks of.
 final class HandedReminder {
   const new({
@@ -84,14 +98,15 @@ typedef MissedReminder = ({
   List<String> ids,
   ReminderKind kind,
   Day about,
-  Followed of,
+  ReminderSubject of,
 });
 
-/// What a reminder was about: a series, or the currency of a pocket. Neither
-/// when it was a limit.
+/// What a reminder was about: a series, an account, or the currency of a
+/// pocket. None of them when it was a limit.
 typedef RemindedOf = ({
   ReminderKind kind,
   String? seriesId,
+  String? accountId,
   String? currency,
   Day about,
 });
@@ -108,8 +123,8 @@ typedef HandedOver = ({
 /// What the phone tells, by the rows it was given: see [OnPhone].
 typedef PhoneTells = ({Set<String> waiting, Set<String> shown});
 
-/// The reminders of bills, trials, dates to cancel by, limits and pockets that
-/// run short (`ENG-012`).
+/// The reminders of bills, trials, dates to cancel by, limits, pockets that run
+/// short and money to use before a date (`ENG-012`).
 /// They are worked out from the ledger each time; what this phone was given is
 /// kept.
 final class ReminderRepository {
@@ -124,6 +139,7 @@ final class ReminderRepository {
   static const _series = 'series';
   static const _line = 'budget_line';
   static const _pocket = 'pocket';
+  static const _account = 'account';
   static const _occurrence = 'occurrence';
 
   /// The items of docs/spec/05-ux.md.
@@ -135,6 +151,7 @@ final class ReminderRepository {
     .shortfall: 'NTF-005',
     .pace: 'NTF-007',
     .plannedEnd: 'NTF-008',
+    .expires: 'NTF-009',
   };
 
   static final Map<String, ReminderKind> _kinds = {
@@ -307,7 +324,7 @@ final class ReminderRepository {
   /// Whether one that is shown still says something true.
   static bool _isTold(
     ReminderKey key,
-    (Reminded, AboutSeries)? held,
+    (Reminded, ReminderSubject)? held,
     Day today,
   ) {
     final (kind, _, about, _) = key;
@@ -343,6 +360,7 @@ final class ReminderRepository {
   static String _typeOf(ReminderKind kind) => switch (kind) {
     .pace => _line,
     .shortfall => _pocket,
+    .expires => _account,
     .due || .trialEnds || .lastDay || .missed || .plannedEnd => _series,
   };
 
@@ -424,6 +442,7 @@ final class ReminderRepository {
           (final kind, final target, final about, _) => (
             kind: kind,
             seriesId: _typeOf(kind) == _series ? target : null,
+            accountId: kind == .expires ? target : null,
             currency: kind == .shortfall ? target : null,
             about: about,
           ),
@@ -512,7 +531,7 @@ final class ReminderRepository {
               ids: [...value, ...?replaced[same]],
               kind: kind,
               about: about,
-              of: of.of,
+              of: of,
             ),
     ];
   });
@@ -659,8 +678,9 @@ final class ReminderRepository {
   static String _targetOf(LineKey key) =>
       '${key.categoryId}/${key.currency.code}/${key.span.name}';
 
-  /// Every series, as what can remind of itself, by its identifier.
-  Future<Map<String, (Reminded, AboutSeries)>> _reminded(Day today) async {
+  /// Every series, and every account whose money has a last day, as what can
+  /// remind of itself, by its identifier.
+  Future<Map<String, (Reminded, ReminderSubject)>> _reminded(Day today) async {
     final snoozed = <String, Map<Day, Day>>{};
     for (final row
         in await (_db.select(_snoozes)..where(
@@ -674,6 +694,14 @@ final class ReminderRepository {
     return {
       for (final of in await SeriesRepository(_db).all(today))
         of.id: (_remindedOf(of, snoozed[of.id] ?? const {}), AboutSeries(of)),
+      for (final of in await AccountRepository(_db).limitedOn(today))
+        of.account.id!: (
+          Reminded(
+            id: of.account.id!,
+            lastDays: [for (final (:on, left: _) in of.days.open) on],
+          ),
+          AboutLastDay(of),
+        ),
     };
   }
 

@@ -4935,10 +4935,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accountLimits => 'This account has limits';
 
   @override
-  String get accountLimitsHelp =>
-      'A maximum per day, or days it does not work.';
-
-  @override
   String get accountMealCard => 'Fill in for a French meal card';
 
   @override
@@ -4976,8 +4972,91 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get gapLimits => 'Give a maximum or a day';
+  String get gapRest => 'Choose the account for the rest';
 
   @override
-  String get gapRest => 'Choose the account for the rest';
+  String get accountOnlyAt => 'This money can only be used at';
+
+  @override
+  String get accountOnlyAtHint => 'For instance, Amazon';
+
+  @override
+  String get accountLimitsHelp =>
+      'A maximum per day, days it does not work, or the only place to use it.';
+
+  @override
+  String get gapLimits => 'Give a maximum, a day or a place';
+
+  @override
+  String get accountBalanceUntil => 'Last day to use this balance';
+
+  @override
+  String get noLastDay => 'No last day';
+
+  @override
+  String validUntil(String day) {
+    return 'valid until $day';
+  }
+
+  @override
+  String get removeLastDay => 'Remove the last day';
+
+  @override
+  String leftUntil(String amount, String day) {
+    return '$amount to use until $day';
+  }
+
+  @override
+  String leftPassed(String amount) {
+    return '$amount past its date';
+  }
+
+  @override
+  String leftPassedOn(String amount, String day) {
+    return '$amount past its date ($day)';
+  }
+
+  @override
+  String takeOff(String amount) {
+    return 'Take $amount off the account';
+  }
+
+  @override
+  String get notUsedInTime => 'Money not used in time';
+
+  @override
+  String arrivalGain(String amount) {
+    return '$amount of it gained';
+  }
+
+  @override
+  String get arrivalLess =>
+      'This is less than what leaves. For a difference that the bank took, add a fee.';
+
+  @override
+  String get gapLess => 'The amount that arrived is too small';
+
+  @override
+  String get discountGained => 'Discount gained';
+
+  @override
+  String get reminderKindExpires => 'Money to use before a date';
+
+  @override
+  String get reminderKindExpiresNote => 'A month before, then a week before';
+
+  @override
+  String onlyAtPlace(String place) {
+    return 'usable only at: $place';
+  }
+
+  @override
+  String reminderExpires(String day) {
+    return 'Last day to use this money: $day.';
+  }
+
+  @override
+  String reminderExpiresAmount(String amount, String day) {
+    return 'Last day to use $amount: $day.';
+  }
 }

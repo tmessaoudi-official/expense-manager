@@ -91,6 +91,21 @@ Future<String> shortLimit(
   return id;
 }
 
+/// 40,00 € that can only be used until [until].
+Future<String> giftCard(Store store, Day until) => store.accounts.save(
+  Account(
+    name: 'Amazon',
+    type: AccountType.wallet,
+    country: 'FR',
+    opening: Money(4000, Currency.of('EUR')),
+    openingDay: Day(2026, 12, 1),
+    isOnBudget: false,
+    limits: const AccountLimits(beyond: BeyondLimit.stop, onlyAt: 'Amazon'),
+    openingExpiresOn: until,
+  ),
+  testChange(),
+);
+
 /// The user asks for the reminders of the limits.
 Future<void> askForLimits(Store store) => store.reminders.choose((
   rules: const ReminderRules(off: {}),

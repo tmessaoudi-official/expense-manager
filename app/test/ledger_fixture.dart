@@ -1407,6 +1407,36 @@ Future<void> fillMealCard(
   ], testChange(later: const Duration(minutes: -2)));
 }
 
+/// Money that only works at Amazon: 40,00 € until 30 June, and 12,00 € whose
+/// day passed a week ago (`LED-015`).
+Future<void> fillGiftCard(Store store, {String name = 'Amazon'}) async {
+  await fillLedger(store);
+  final eur = Currency.of('EUR');
+  final id = await store.accounts.save(
+    Account(
+      name: name,
+      type: AccountType.wallet,
+      country: 'FR',
+      opening: Money(4000, eur),
+      openingDay: Day(2026, 12, 1),
+      isOnBudget: false,
+      limits: const AccountLimits(beyond: BeyondLimit.stop, onlyAt: 'Amazon'),
+      openingExpiresOn: Day(2027, 6, 30),
+    ),
+    testChange(),
+  );
+  await store.entries.save([
+    Payment(
+      accountId: id,
+      day: Day(2026, 12, 2),
+      amount: Money(1200, eur),
+      splits: [Split(amount: Money(1200, eur))],
+      payee: 'Club Employeur',
+      expiresOn: Day(2026, 12, 15),
+    ),
+  ], testChange(later: const Duration(minutes: -2)));
+}
+
 Future<void> fillMealCardStopped(Store store) =>
     fillMealCard(store, beyond: BeyondLimit.stop);
 

@@ -4584,6 +4584,25 @@ class $AccountTableTable extends AccountTable
       'REFERENCES account (id)',
     ),
   );
+  static const VerificationMeta _onlyAtMeta = const VerificationMeta('onlyAt');
+  @override
+  late final GeneratedColumn<String> onlyAt = GeneratedColumn<String>(
+    'only_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<Day?, String> openingExpiresOn =
+      GeneratedColumn<String>(
+        'opening_expires_on',
+        aliasedName,
+        true,
+        check: () => isDay(openingExpiresOn),
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<Day?>($AccountTableTable.$converteropeningExpiresOnn);
   static const VerificationMeta _captureSenderKeyMeta = const VerificationMeta(
     'captureSenderKey',
   );
@@ -4678,6 +4697,8 @@ class $AccountTableTable extends AccountTable
     holidaysOf,
     beyond,
     restAccountId,
+    onlyAt,
+    openingExpiresOn,
     captureSenderKey,
     icon,
     colour,
@@ -4831,6 +4852,12 @@ class $AccountTableTable extends AccountTable
         ),
       );
     }
+    if (data.containsKey('only_at')) {
+      context.handle(
+        _onlyAtMeta,
+        onlyAt.isAcceptableOrUnknown(data['only_at']!, _onlyAtMeta),
+      );
+    }
     if (data.containsKey('capture_sender_key')) {
       context.handle(
         _captureSenderKeyMeta,
@@ -4980,6 +5007,16 @@ class $AccountTableTable extends AccountTable
         DriftSqlType.string,
         data['${effectivePrefix}rest_account_id'],
       ),
+      onlyAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}only_at'],
+      ),
+      openingExpiresOn: $AccountTableTable.$converteropeningExpiresOnn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}opening_expires_on'],
+        ),
+      ),
       captureSenderKey: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}capture_sender_key'],
@@ -5038,6 +5075,10 @@ class $AccountTableTable extends AccountTable
       const EnumConverter(BeyondLimit.values);
   static TypeConverter<BeyondLimit?, String?> $converterbeyondn =
       NullAwareTypeConverter.wrap($converterbeyond);
+  static TypeConverter<Day, String> $converteropeningExpiresOn =
+      const DayConverter();
+  static TypeConverter<Day?, String?> $converteropeningExpiresOnn =
+      NullAwareTypeConverter.wrap($converteropeningExpiresOn);
   static TypeConverter<Day, String> $converterlastReconciledOn =
       const DayConverter();
   static TypeConverter<Day?, String?> $converterlastReconciledOnn =
@@ -5083,6 +5124,11 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
   /// What happens beyond them. Null exactly when it has none.
   final BeyondLimit? beyond;
   final String? restAccountId;
+
+  /// The only places where its money works, a limit too, and the last day of
+  /// use of what it started with (`LED-015`).
+  final String? onlyAt;
+  final Day? openingExpiresOn;
   final String? captureSenderKey;
   final String? icon;
   final String? colour;
@@ -5113,6 +5159,8 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
     this.holidaysOf,
     this.beyond,
     this.restAccountId,
+    this.onlyAt,
+    this.openingExpiresOn,
     this.captureSenderKey,
     this.icon,
     this.colour,
@@ -5184,6 +5232,14 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
     if (!nullToAbsent || restAccountId != null) {
       map['rest_account_id'] = Variable<String>(restAccountId);
     }
+    if (!nullToAbsent || onlyAt != null) {
+      map['only_at'] = Variable<String>(onlyAt);
+    }
+    if (!nullToAbsent || openingExpiresOn != null) {
+      map['opening_expires_on'] = Variable<String>(
+        $AccountTableTable.$converteropeningExpiresOnn.toSql(openingExpiresOn),
+      );
+    }
     if (!nullToAbsent || captureSenderKey != null) {
       map['capture_sender_key'] = Variable<String>(captureSenderKey);
     }
@@ -5250,6 +5306,12 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       restAccountId: restAccountId == null && nullToAbsent
           ? const Value.absent()
           : Value(restAccountId),
+      onlyAt: onlyAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(onlyAt),
+      openingExpiresOn: openingExpiresOn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(openingExpiresOn),
       captureSenderKey: captureSenderKey == null && nullToAbsent
           ? const Value.absent()
           : Value(captureSenderKey),
@@ -5303,6 +5365,8 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       holidaysOf: serializer.fromJson<String?>(json['holidaysOf']),
       beyond: serializer.fromJson<BeyondLimit?>(json['beyond']),
       restAccountId: serializer.fromJson<String?>(json['restAccountId']),
+      onlyAt: serializer.fromJson<String?>(json['onlyAt']),
+      openingExpiresOn: serializer.fromJson<Day?>(json['openingExpiresOn']),
       captureSenderKey: serializer.fromJson<String?>(json['captureSenderKey']),
       icon: serializer.fromJson<String?>(json['icon']),
       colour: serializer.fromJson<String?>(json['colour']),
@@ -5340,6 +5404,8 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       'holidaysOf': serializer.toJson<String?>(holidaysOf),
       'beyond': serializer.toJson<BeyondLimit?>(beyond),
       'restAccountId': serializer.toJson<String?>(restAccountId),
+      'onlyAt': serializer.toJson<String?>(onlyAt),
+      'openingExpiresOn': serializer.toJson<Day?>(openingExpiresOn),
       'captureSenderKey': serializer.toJson<String?>(captureSenderKey),
       'icon': serializer.toJson<String?>(icon),
       'colour': serializer.toJson<String?>(colour),
@@ -5375,6 +5441,8 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
     Value<String?> holidaysOf = const Value.absent(),
     Value<BeyondLimit?> beyond = const Value.absent(),
     Value<String?> restAccountId = const Value.absent(),
+    Value<String?> onlyAt = const Value.absent(),
+    Value<Day?> openingExpiresOn = const Value.absent(),
     Value<String?> captureSenderKey = const Value.absent(),
     Value<String?> icon = const Value.absent(),
     Value<String?> colour = const Value.absent(),
@@ -5409,6 +5477,10 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
     restAccountId: restAccountId.present
         ? restAccountId.value
         : this.restAccountId,
+    onlyAt: onlyAt.present ? onlyAt.value : this.onlyAt,
+    openingExpiresOn: openingExpiresOn.present
+        ? openingExpiresOn.value
+        : this.openingExpiresOn,
     captureSenderKey: captureSenderKey.present
         ? captureSenderKey.value
         : this.captureSenderKey,
@@ -5473,6 +5545,10 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       restAccountId: data.restAccountId.present
           ? data.restAccountId.value
           : this.restAccountId,
+      onlyAt: data.onlyAt.present ? data.onlyAt.value : this.onlyAt,
+      openingExpiresOn: data.openingExpiresOn.present
+          ? data.openingExpiresOn.value
+          : this.openingExpiresOn,
       captureSenderKey: data.captureSenderKey.present
           ? data.captureSenderKey.value
           : this.captureSenderKey,
@@ -5516,6 +5592,8 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
           ..write('holidaysOf: $holidaysOf, ')
           ..write('beyond: $beyond, ')
           ..write('restAccountId: $restAccountId, ')
+          ..write('onlyAt: $onlyAt, ')
+          ..write('openingExpiresOn: $openingExpiresOn, ')
           ..write('captureSenderKey: $captureSenderKey, ')
           ..write('icon: $icon, ')
           ..write('colour: $colour, ')
@@ -5551,6 +5629,8 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
     holidaysOf,
     beyond,
     restAccountId,
+    onlyAt,
+    openingExpiresOn,
     captureSenderKey,
     icon,
     colour,
@@ -5585,6 +5665,8 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
           other.holidaysOf == this.holidaysOf &&
           other.beyond == this.beyond &&
           other.restAccountId == this.restAccountId &&
+          other.onlyAt == this.onlyAt &&
+          other.openingExpiresOn == this.openingExpiresOn &&
           other.captureSenderKey == this.captureSenderKey &&
           other.icon == this.icon &&
           other.colour == this.colour &&
@@ -5617,6 +5699,8 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
   final Value<String?> holidaysOf;
   final Value<BeyondLimit?> beyond;
   final Value<String?> restAccountId;
+  final Value<String?> onlyAt;
+  final Value<Day?> openingExpiresOn;
   final Value<String?> captureSenderKey;
   final Value<String?> icon;
   final Value<String?> colour;
@@ -5648,6 +5732,8 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
     this.holidaysOf = const Value.absent(),
     this.beyond = const Value.absent(),
     this.restAccountId = const Value.absent(),
+    this.onlyAt = const Value.absent(),
+    this.openingExpiresOn = const Value.absent(),
     this.captureSenderKey = const Value.absent(),
     this.icon = const Value.absent(),
     this.colour = const Value.absent(),
@@ -5680,6 +5766,8 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
     this.holidaysOf = const Value.absent(),
     this.beyond = const Value.absent(),
     this.restAccountId = const Value.absent(),
+    this.onlyAt = const Value.absent(),
+    this.openingExpiresOn = const Value.absent(),
     this.captureSenderKey = const Value.absent(),
     this.icon = const Value.absent(),
     this.colour = const Value.absent(),
@@ -5725,6 +5813,8 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
     Expression<String>? holidaysOf,
     Expression<String>? beyond,
     Expression<String>? restAccountId,
+    Expression<String>? onlyAt,
+    Expression<String>? openingExpiresOn,
     Expression<String>? captureSenderKey,
     Expression<String>? icon,
     Expression<String>? colour,
@@ -5758,6 +5848,8 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
       if (holidaysOf != null) 'holidays_of': holidaysOf,
       if (beyond != null) 'beyond': beyond,
       if (restAccountId != null) 'rest_account_id': restAccountId,
+      if (onlyAt != null) 'only_at': onlyAt,
+      if (openingExpiresOn != null) 'opening_expires_on': openingExpiresOn,
       if (captureSenderKey != null) 'capture_sender_key': captureSenderKey,
       if (icon != null) 'icon': icon,
       if (colour != null) 'colour': colour,
@@ -5793,6 +5885,8 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
     Value<String?>? holidaysOf,
     Value<BeyondLimit?>? beyond,
     Value<String?>? restAccountId,
+    Value<String?>? onlyAt,
+    Value<Day?>? openingExpiresOn,
     Value<String?>? captureSenderKey,
     Value<String?>? icon,
     Value<String?>? colour,
@@ -5825,6 +5919,8 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
       holidaysOf: holidaysOf ?? this.holidaysOf,
       beyond: beyond ?? this.beyond,
       restAccountId: restAccountId ?? this.restAccountId,
+      onlyAt: onlyAt ?? this.onlyAt,
+      openingExpiresOn: openingExpiresOn ?? this.openingExpiresOn,
       captureSenderKey: captureSenderKey ?? this.captureSenderKey,
       icon: icon ?? this.icon,
       colour: colour ?? this.colour,
@@ -5920,6 +6016,16 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
     if (restAccountId.present) {
       map['rest_account_id'] = Variable<String>(restAccountId.value);
     }
+    if (onlyAt.present) {
+      map['only_at'] = Variable<String>(onlyAt.value);
+    }
+    if (openingExpiresOn.present) {
+      map['opening_expires_on'] = Variable<String>(
+        $AccountTableTable.$converteropeningExpiresOnn.toSql(
+          openingExpiresOn.value,
+        ),
+      );
+    }
     if (captureSenderKey.present) {
       map['capture_sender_key'] = Variable<String>(captureSenderKey.value);
     }
@@ -5980,6 +6086,8 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
           ..write('holidaysOf: $holidaysOf, ')
           ..write('beyond: $beyond, ')
           ..write('restAccountId: $restAccountId, ')
+          ..write('onlyAt: $onlyAt, ')
+          ..write('openingExpiresOn: $openingExpiresOn, ')
           ..write('captureSenderKey: $captureSenderKey, ')
           ..write('icon: $icon, ')
           ..write('colour: $colour, ')
@@ -8646,6 +8754,16 @@ class $TransactionTableTable extends TransactionTable
     ),
     defaultValue: const Constant(false),
   );
+  @override
+  late final GeneratedColumnWithTypeConverter<Day?, String> expiresOn =
+      GeneratedColumn<String>(
+        'expires_on',
+        aliasedName,
+        true,
+        check: () => isDay(expiresOn),
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<Day?>($TransactionTableTable.$converterexpiresOnn);
   static const VerificationMeta _repaysTransactionIdMeta =
       const VerificationMeta('repaysTransactionId');
   @override
@@ -8697,6 +8815,7 @@ class $TransactionTableTable extends TransactionTable
     jurisdictionOverride,
     isReimbursable,
     isOccasional,
+    expiresOn,
     repaysTransactionId,
   ];
   @override
@@ -9085,6 +9204,12 @@ class $TransactionTableTable extends TransactionTable
         DriftSqlType.bool,
         data['${effectivePrefix}is_occasional'],
       )!,
+      expiresOn: $TransactionTableTable.$converterexpiresOnn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}expires_on'],
+        ),
+      ),
       repaysTransactionId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}repays_transaction_id'],
@@ -9126,6 +9251,9 @@ class $TransactionTableTable extends TransactionTable
       const EnumConverter(EntryStatus.values);
   static TypeConverter<EntrySource, String> $convertersource =
       const EnumConverter(EntrySource.values);
+  static TypeConverter<Day, String> $converterexpiresOn = const DayConverter();
+  static TypeConverter<Day?, String?> $converterexpiresOnn =
+      NullAwareTypeConverter.wrap($converterexpiresOn);
   @override
   bool get isStrict => true;
 }
@@ -9178,6 +9306,10 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
   /// The user calls this expense occasional (`LED-013`).
   final bool isOccasional;
 
+  /// The last day on which what arrived can be used, or, on money that left, of
+  /// what it takes off (`LED-015`).
+  final Day? expiresOn;
+
   /// On money that came in: the purchase it repays (`LED-011`).
   final String? repaysTransactionId;
   const TransactionRow({
@@ -9216,6 +9348,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     this.jurisdictionOverride,
     required this.isReimbursable,
     required this.isOccasional,
+    this.expiresOn,
     this.repaysTransactionId,
   });
   @override
@@ -9332,6 +9465,11 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     }
     map['is_reimbursable'] = Variable<bool>(isReimbursable);
     map['is_occasional'] = Variable<bool>(isOccasional);
+    if (!nullToAbsent || expiresOn != null) {
+      map['expires_on'] = Variable<String>(
+        $TransactionTableTable.$converterexpiresOnn.toSql(expiresOn),
+      );
+    }
     if (!nullToAbsent || repaysTransactionId != null) {
       map['repays_transaction_id'] = Variable<String>(repaysTransactionId);
     }
@@ -9415,6 +9553,9 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           : Value(jurisdictionOverride),
       isReimbursable: Value(isReimbursable),
       isOccasional: Value(isOccasional),
+      expiresOn: expiresOn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(expiresOn),
       repaysTransactionId: repaysTransactionId == null && nullToAbsent
           ? const Value.absent()
           : Value(repaysTransactionId),
@@ -9466,6 +9607,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       ),
       isReimbursable: serializer.fromJson<bool>(json['isReimbursable']),
       isOccasional: serializer.fromJson<bool>(json['isOccasional']),
+      expiresOn: serializer.fromJson<Day?>(json['expiresOn']),
       repaysTransactionId: serializer.fromJson<String?>(
         json['repaysTransactionId'],
       ),
@@ -9510,6 +9652,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       'jurisdictionOverride': serializer.toJson<String?>(jurisdictionOverride),
       'isReimbursable': serializer.toJson<bool>(isReimbursable),
       'isOccasional': serializer.toJson<bool>(isOccasional),
+      'expiresOn': serializer.toJson<Day?>(expiresOn),
       'repaysTransactionId': serializer.toJson<String?>(repaysTransactionId),
     };
   }
@@ -9550,6 +9693,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     Value<String?> jurisdictionOverride = const Value.absent(),
     bool? isReimbursable,
     bool? isOccasional,
+    Value<Day?> expiresOn = const Value.absent(),
     Value<String?> repaysTransactionId = const Value.absent(),
   }) => TransactionRow(
     householdId: householdId ?? this.householdId,
@@ -9603,6 +9747,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
         : this.jurisdictionOverride,
     isReimbursable: isReimbursable ?? this.isReimbursable,
     isOccasional: isOccasional ?? this.isOccasional,
+    expiresOn: expiresOn.present ? expiresOn.value : this.expiresOn,
     repaysTransactionId: repaysTransactionId.present
         ? repaysTransactionId.value
         : this.repaysTransactionId,
@@ -9678,6 +9823,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       isOccasional: data.isOccasional.present
           ? data.isOccasional.value
           : this.isOccasional,
+      expiresOn: data.expiresOn.present ? data.expiresOn.value : this.expiresOn,
       repaysTransactionId: data.repaysTransactionId.present
           ? data.repaysTransactionId.value
           : this.repaysTransactionId,
@@ -9722,6 +9868,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           ..write('jurisdictionOverride: $jurisdictionOverride, ')
           ..write('isReimbursable: $isReimbursable, ')
           ..write('isOccasional: $isOccasional, ')
+          ..write('expiresOn: $expiresOn, ')
           ..write('repaysTransactionId: $repaysTransactionId')
           ..write(')'))
         .toString();
@@ -9764,6 +9911,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     jurisdictionOverride,
     isReimbursable,
     isOccasional,
+    expiresOn,
     repaysTransactionId,
   ]);
   @override
@@ -9805,6 +9953,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           other.jurisdictionOverride == this.jurisdictionOverride &&
           other.isReimbursable == this.isReimbursable &&
           other.isOccasional == this.isOccasional &&
+          other.expiresOn == this.expiresOn &&
           other.repaysTransactionId == this.repaysTransactionId);
 }
 
@@ -9844,6 +9993,7 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
   final Value<String?> jurisdictionOverride;
   final Value<bool> isReimbursable;
   final Value<bool> isOccasional;
+  final Value<Day?> expiresOn;
   final Value<String?> repaysTransactionId;
   final Value<int> rowid;
   const TransactionTableCompanion({
@@ -9882,6 +10032,7 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
     this.jurisdictionOverride = const Value.absent(),
     this.isReimbursable = const Value.absent(),
     this.isOccasional = const Value.absent(),
+    this.expiresOn = const Value.absent(),
     this.repaysTransactionId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -9921,6 +10072,7 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
     this.jurisdictionOverride = const Value.absent(),
     required bool isReimbursable,
     this.isOccasional = const Value.absent(),
+    this.expiresOn = const Value.absent(),
     this.repaysTransactionId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : householdId = Value(householdId),
@@ -9972,6 +10124,7 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
     Expression<String>? jurisdictionOverride,
     Expression<bool>? isReimbursable,
     Expression<bool>? isOccasional,
+    Expression<String>? expiresOn,
     Expression<String>? repaysTransactionId,
     Expression<int>? rowid,
   }) {
@@ -10013,6 +10166,7 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
         'jurisdiction_override': jurisdictionOverride,
       if (isReimbursable != null) 'is_reimbursable': isReimbursable,
       if (isOccasional != null) 'is_occasional': isOccasional,
+      if (expiresOn != null) 'expires_on': expiresOn,
       if (repaysTransactionId != null)
         'repays_transaction_id': repaysTransactionId,
       if (rowid != null) 'rowid': rowid,
@@ -10055,6 +10209,7 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
     Value<String?>? jurisdictionOverride,
     Value<bool>? isReimbursable,
     Value<bool>? isOccasional,
+    Value<Day?>? expiresOn,
     Value<String?>? repaysTransactionId,
     Value<int>? rowid,
   }) {
@@ -10094,6 +10249,7 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
       jurisdictionOverride: jurisdictionOverride ?? this.jurisdictionOverride,
       isReimbursable: isReimbursable ?? this.isReimbursable,
       isOccasional: isOccasional ?? this.isOccasional,
+      expiresOn: expiresOn ?? this.expiresOn,
       repaysTransactionId: repaysTransactionId ?? this.repaysTransactionId,
       rowid: rowid ?? this.rowid,
     );
@@ -10231,6 +10387,11 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
     if (isOccasional.present) {
       map['is_occasional'] = Variable<bool>(isOccasional.value);
     }
+    if (expiresOn.present) {
+      map['expires_on'] = Variable<String>(
+        $TransactionTableTable.$converterexpiresOnn.toSql(expiresOn.value),
+      );
+    }
     if (repaysTransactionId.present) {
       map['repays_transaction_id'] = Variable<String>(
         repaysTransactionId.value,
@@ -10280,6 +10441,7 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
           ..write('jurisdictionOverride: $jurisdictionOverride, ')
           ..write('isReimbursable: $isReimbursable, ')
           ..write('isOccasional: $isOccasional, ')
+          ..write('expiresOn: $expiresOn, ')
           ..write('repaysTransactionId: $repaysTransactionId, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -23933,7 +24095,8 @@ class $ScheduledNotificationTableTable extends ScheduledNotificationTable
     'target_type',
     aliasedName,
     false,
-    check: () => targetType.isIn(const ['series', 'budget_line', 'pocket']),
+    check: () =>
+        targetType.isIn(const ['series', 'budget_line', 'pocket', 'account']),
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );

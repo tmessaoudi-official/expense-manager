@@ -22,6 +22,7 @@ final class Account {
     this.isOpeningKnown = true,
     this.isArchived = false,
     this.limits,
+    this.openingExpiresOn,
   });
 
   /// Null until it is saved.
@@ -49,9 +50,13 @@ final class Account {
   final String? owner;
   final bool isArchived;
 
-  /// How much it pays in a day, and when it pays nothing (`LED-014`). Null when
-  /// it has none.
+  /// How much it pays in a day, when it pays nothing (`LED-014`), and where its
+  /// money works (`LED-015`). Null when it has none.
   final AccountLimits? limits;
+
+  /// The last day on which what it started with can be used. Only of one that
+  /// has [limits].
+  final Day? openingExpiresOn;
 
   /// What it is called wherever it is shown: the same bank may hold one for
   /// each of the family.
@@ -106,6 +111,7 @@ final class LimitedToday {
     required this.balance,
     required this.left,
     required this.closed,
+    required this.days,
   });
 
   final Account account;
@@ -116,6 +122,9 @@ final class LimitedToday {
 
   /// Why it pays nothing at all today.
   final LimitReason? closed;
+
+  /// What is left to use before a date (`ENG-034`).
+  final LastDays days;
 }
 
 /// An account and what is on it.
@@ -227,14 +236,70 @@ final class AccountRepository {
       }, () => limitsOn(id, day, but: but));
 
   /// Every account with limits that is in use, and what it still pays on [day].
-  Stream<List<LimitedToday>> watchLimited(Day day) => _db.watching(
-    {_accounts, _db.transactionTable, _db.cashCountTable},
-    () async => [
-      for (final AccountBalance(:account, :balance) in await balancesOn(day))
-        if (account.limits case final limits? when !account.isArchived)
-          _limited(account, balance, limits, day, await _spentOn(account, day)),
-    ],
-  );
+  Stream<List<LimitedToday>> watchLimited(Day day) => _db.watching({
+    _accounts,
+    _db.transactionTable,
+    _db.cashCountTable,
+  }, () => limitedOn(day));
+
+  /// What [watchLimited] gives, once.
+  Future<List<LimitedToday>> limitedOn(Day day) async => [
+    for (final AccountBalance(:account, :balance) in await balancesOn(day))
+      if (account.limits case final limits? when !account.isArchived)
+        _limited(
+          account,
+          balance,
+          limits,
+          day,
+          await _spentOn(account, day),
+          await _lastDays(account, balance, day),
+        ),
+  ];
+
+  /// What is left of each amount of [account] that has a last day.
+  Future<LastDays> _lastDays(Account account, Money balance, Day day) async {
+    final Account(:currency, :since) = account;
+    final rows = await _db
+        .customSelect(
+          // Of a purchase that another one covers in part, its own part.
+          'SELECT t.date, t.expires_on, ' // one currency: its account's
+          't.amount_minor < 0 AS is_out, '
+          'sum(t.amount_minor + ' // one currency: that of the account
+          '$coveredOf) AS amount '
+          'FROM "transaction" t WHERE t.account_id = ? AND t.currency = ? '
+          'AND t.deleted_at IS NULL AND t.date >= ? AND t.date <= ? '
+          'AND (t.rest_of_id IS NULL OR t.amount_minor < 0) '
+          'GROUP BY t.date, t.expires_on, is_out ORDER BY min(t.created_at)',
+          variables: [
+            Variable(account.id),
+            Variable(currency.code),
+            Variable('${since ?? ''}'),
+            Variable('$day'),
+          ],
+        )
+        .get();
+    return LastDays.of(
+      [
+        if (since != null && since <= day)
+          (
+            day: since,
+            amount: account.opening,
+            expiresOn: account.openingExpiresOn,
+          ),
+        for (final row in rows)
+          (
+            day: Day.parse(row.read<String>('date')),
+            amount: Money(row.read<int>('amount'), currency),
+            expiresOn: switch (row.read<String?>('expires_on')) {
+              final until? => Day.parse(until),
+              null => null,
+            },
+          ),
+      ],
+      balance: balance,
+      today: day,
+    );
+  }
 
   static LimitedToday _limited(
     Account account,
@@ -242,6 +307,7 @@ final class AccountRepository {
     AccountLimits limits,
     Day day,
     Money spent,
+    LastDays days,
   ) {
     final left = limits.leftOn(day, spent: spent);
     final held = balance.isNegative ? Money.zero(balance.currency) : balance;
@@ -250,6 +316,7 @@ final class AccountRepository {
       balance: balance,
       left: left != null && account.isOpeningKnown && held < left ? held : left,
       closed: limits.closedOn(day),
+      days: days,
     );
   }
 
@@ -264,6 +331,7 @@ final class AccountRepository {
       dayMostMinor: limits.dayMostMinor,
       closedWeekdays: limits.closedWeekdays,
       holidaysOf: limits.holidaysOf,
+      onlyAt: limits.onlyAt,
     );
   }
 
@@ -489,6 +557,10 @@ final class AccountRepository {
           holidaysOf: Value(account.limits?.holidaysOf),
           beyond: Value(account.limits?.beyond),
           restAccountId: Value(account.limits?.restAccountId),
+          onlyAt: Value(account.limits?.onlyAt?.trim()),
+          openingExpiresOn: Value(
+            account.limits == null ? null : account.openingExpiresOn,
+          ),
           updatedAt: Value(change.at),
         );
         if (account.id == null) {
@@ -584,6 +656,7 @@ final class AccountRepository {
     final limits = account.limits;
     if (limits == null) return;
     final rest = limits.restAccountId;
+    final place = limits.onlyAt?.trim();
     // One that stopped to be of use is kept: the limits stop instead.
     final isKept =
         account.id != null && (await _row(account.id!)).restAccountId == rest;
@@ -595,7 +668,10 @@ final class AccountRepository {
             holidayCountries.contains(limits.holidaysOf)) &&
         (limits.dayMostMinor != null ||
             limits.closedWeekdays.isNotEmpty ||
-            limits.holidaysOf != null) &&
+            limits.holidaysOf != null ||
+            limits.onlyAt != null) &&
+        (place == null ||
+            place.isNotEmpty && place.length <= 100) && // not money: letters
         (limits.beyond == BeyondLimit.rest) == (rest != null) &&
         (rest == null ||
             isKept ||
@@ -741,8 +817,10 @@ final class AccountRepository {
         },
         holidaysOf: row.holidaysOf,
         restAccountId: row.restAccountId,
+        onlyAt: row.onlyAt,
       ),
     },
+    openingExpiresOn: row.openingExpiresOn,
   );
 }
 

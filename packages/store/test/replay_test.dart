@@ -99,6 +99,9 @@ class Model {
   // two payments that an import, or the user, made one transfer of
   Twin? twin;
 
+  /// The last day to use what arrived.
+  Day? until;
+
   /// The category that the app gave it when a file brought it.
   String? guess;
 
@@ -343,6 +346,7 @@ Future<Map<String, int>> replay(int seed) async {
   final q = Random(8000 + seed);
   final p = Random(9000 + seed);
   final c = Random(11000 + seed);
+  final e = Random(12000 + seed);
   final met = {
     'new': 0,
     'merge': 0,
@@ -754,6 +758,9 @@ Future<Map<String, int>> replay(int seed) async {
     if (said.isNotEmpty) sayable = (m, said);
   }
 
+  /// The last day to use what arrives, now and then (`LED-015`).
+  Day? someDay() => e.nextInt(3) == 0 ? d(20 + e.nextInt(12)) : null;
+
   Future<void> pay(Model? before) async {
     final a = before != null && r.nextBool() ? before.account : pick(accounts);
     final code = codes[a]!;
@@ -840,6 +847,7 @@ Future<Map<String, int>> replay(int seed) async {
         isKept ? was.minor : -1 - c.nextInt(-minor - 1),
       );
     }
+    final until = minor > 0 ? someDay() : null;
     log.add(
       'pay ${before?.id} $a $code d$day $minor $cut $originalCode '
       '${cover?.account} ${cover?.minor}',
@@ -868,6 +876,7 @@ Future<Map<String, int>> replay(int seed) async {
       tags: tags,
       isExpectedBack: isMarked,
       isOccasional: isOccasional,
+      expiresOn: until,
       cover: switch (cover) {
         Move(:final account, minor: final given) => (
           accountId: account,
@@ -953,6 +962,7 @@ Future<Map<String, int>> replay(int seed) async {
       ..originalCode = originalCode
       ..originalMinor = original
       ..realised = realised
+      ..until = until
       ..note = note
       ..payee = payee
       ..tags = tags
@@ -1002,6 +1012,7 @@ Future<Map<String, int>> replay(int seed) async {
       tags: read.tags,
       isExpectedBack: read.isExpectedBack,
       isOccasional: read.isOccasional,
+      expiresOn: read.expiresOn,
       cover: now == null
           ? null
           : (accountId: now.account, amount: money(-now.minor, code)),
@@ -1051,6 +1062,7 @@ Future<Map<String, int>> replay(int seed) async {
     final arrival = r.nextInt(4) == 0 ? min(22, day + 1 + r.nextInt(3)) : null;
     final fees = someFees(before);
     final note = pick(notes);
+    final until = someDay();
     log.add(
       'move ${before?.id} $from>$to $a>$b d$day/$arrival $sent>$received',
     );
@@ -1064,6 +1076,7 @@ Future<Map<String, int>> replay(int seed) async {
       received: money(received, b),
       fees: fees,
       note: note,
+      expiresOn: until,
     );
     final asked = await store.counts.explainedBy(entry);
     await refused(
@@ -1102,6 +1115,7 @@ Future<Map<String, int>> replay(int seed) async {
     }
     m
       ..id = id
+      ..until = until
       ..account = from
       ..to = to
       ..day = day
@@ -2085,6 +2099,7 @@ Future<Map<String, int>> replay(int seed) async {
                 tags: seen.tags,
                 isExpectedBack: seen.isExpectedBack,
                 isOccasional: seen.isOccasional,
+                expiresOn: seen.expiresOn,
               ),
             ], changeAt(minute++));
           }
@@ -2305,6 +2320,7 @@ Future<Map<String, int>> replay(int seed) async {
     final (from, day, sent, held) = (m.account, m.day, m.minor, m.heldOut);
     final (to, arrival) = (m.to!, m.arrivalDay ?? m.day);
     final (received, heldIn, fees) = (m.received!, m.heldIn, m.fees);
+    final until = m.until;
     other
       ..kind = 'pay'
       ..note = m.note
@@ -2333,12 +2349,14 @@ Future<Map<String, int>> replay(int seed) async {
       ..account = from
       ..day = day
       ..minor = -sent
+      ..until = null
       ..heldOut = held
       ..fees = fees;
     into
       ..account = to
       ..day = arrival
       ..minor = received
+      ..until = until
       ..heldOut = heldIn
       ..fees = {};
     if (twin.file != '') other.splits = [(other.guess, other.minor)];
@@ -2388,6 +2406,7 @@ Future<Map<String, int>> replay(int seed) async {
     final (id, from, day, sent) = (out.id, out.account, out.day, -out.minor);
     final (to, arrival, received) = (into.account, into.day, into.minor);
     final (heldOut, heldIn, fees) = (out.heldOut, into.heldOut, out.fees);
+    final until = into.until;
     m
       ..twin = twin
       ..id = id
@@ -2409,6 +2428,7 @@ Future<Map<String, int>> replay(int seed) async {
       ..heldOut = heldOut
       ..heldIn = heldIn
       ..fees = fees
+      ..until = until
       ..note = words.note
       ..tags = words.tags;
     other.kind = 'move';
@@ -3657,6 +3677,7 @@ Future<Map<String, int>> replay(int seed) async {
         continue;
       }
       expect(read!.problems, isEmpty, reason: 'seed $seed ${log.last}');
+      expect(read.expiresOn, m.until, reason: 'seed $seed ${m.id} ${log.last}');
       switch (read) {
         case Payment(
           :final amount,

@@ -277,7 +277,7 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      proposed as one transfer. An ATM withdrawal is proposed as a transfer to a cash account, never as an expense.
      A row is proposed when a transfer can hold all it has: none with a fee, with an amount in another currency,
      expected back, occasional, or in a repayment, none that a count of the cash wrote, and none that pays a series or has
-     the account and the payee of one: the series would lose its payment. The transfer keeps the note and the tags of the row that was there; the splits and the payees of the two are put aside. Two rows that are both in the
+     the account and the payee of one: the series would lose its payment; none that another account pays in part (`LED-014`), and none that takes off money that nobody used in time (`LED-015`). The transfer keeps the note and the tags of the row that was there; the splits and the payees of the two are put aside. Two rows that are both in the
      ledger already are proposed the same way, in "to confirm", when neither is history. A no is kept in
      `DeclinedTransfer`; so is a line that the user keeps as an entry of its own beside the row it was proposed with. The
      user can make such a transfer two entries again: each gets back what was put aside.
@@ -476,6 +476,7 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      counts as said, whatever the phone tells of it. Of two that were said, the one whose day is still to come stays.
      When the user asked for it (`BUD-003`), a limit whose pace is "runs out": at the first reminder time after it is seen,
      once per limit and period, and not at all when the pace is right again, or the limit is passed, before that time.
+     The last day of use of an amount (`ENG-034`), 30 days and 7 days before, while something is left of it.
   4. Reminders fire at the user's reminder time (default 09:00 local). Quiet hours are 22:00 to 08:00 unless
      changed. A reminder falling inside them moves to their end. When that time is moved to an hour that is gone, what
      was still to come today comes at once, or at the end of the quiet hours. A warning that they bring to the next
@@ -1471,7 +1472,8 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
      zero. Purchases are money that left, without transfers and fees, each less what another account
      covered of it. Money that came back on that day gives nothing back.
   3. When another account pays the rest, the share of the account is also never more than its balance on that day, when its
-     opening balance is known; a balance below zero is none. When the account stops, the balance stops nothing.
+     opening balance is known; a balance below zero is none. When the account stops, the
+     balance stops nothing, unless its money only works in some places (`LED-015`): nobody lends there.
   4. Share = the smaller of the amount and what the account still pays. The rest is the amount less the share. A purchase
      within the limits has no rest and is not mentioned.
   5. Public holidays of France (code of work, art. L3133-1): 1 January, Easter Monday, 1 May, 8 May, Ascension Day, Whit
@@ -1484,6 +1486,34 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
      share 0, because of the holiday.
   4. Easter Monday: 2027-03-29, 2028-04-17, 2038-04-26. Ascension Day 2027-05-06, Whit Monday 2027-05-17.
   5. A most of 25,00 EUR, balance 12,00, another account pays the rest; 20,00 → share 1200, rest 800. The account stops:
-     within the limits.
-- **Source:** DCN-035. Days: legifrance.gouv.fr, art. L3133-1 [Unverified: known, not opened]. Easter: the computus of
+     within the limits. It stops and only works in one place: share 1200, rest 800.
+- **Source:** DCN-035, DCN-036. Days: legifrance.gouv.fr, art. L3133-1 [Unverified: known, not opened]. Easter: the computus of
   Meeus, Jones and Butcher, checked against the dates of vector 4
+
+### ENG-034 — What is left of each amount that has a last day
+- **Phase:** MVP-1
+- **Basis:** account currency
+- **Data:** `Account`, `Transaction`
+- **Inputs:** what an account with limits started with and its last day of use, if any; each amount that arrived on it and
+  each that left it, up to `today`, with its day and, for one that arrived, its last day of use, if any; the balance.
+- **Outputs:** for each last day, what is left to use by then, the nearest first; and what is left of those that have
+  passed.
+- **Rules:**
+  1. Of one day, what arrived comes before what left. What left, whatever it was, is taken from what arrived first.
+  2. An amount whose last day has passed on the day something leaves is taken last: the shop would not have taken it. The
+     entry that takes off what has passed names that last day, and is taken from what had it first.
+  3. More than all that was there: the lack is taken from the next amount that arrives.
+  4. The balance has the last word, since a count or an opening balance can be corrected: when less is there than what the
+     amounts leave, the difference is taken in the order of rules 1 and 2; when more is there, the difference has no date.
+  5. An amount can be used on its last day. It has passed the day after.
+- **Test vectors:**
+  1. 30,00 on 2026-12-01 until 2027-03-31, then 40,00 on 2026-12-10 without a date; 20,00 left → 1000 until 2027-03-31.
+  2. The same, 45,00 left → nothing with a date.
+  3. 10,00 without a date on 2026-12-01, 30,00 on 2026-12-05 until 2027-03-31; 25,00 left → 1500 until 2027-03-31.
+  4. 30,00 until 2026-12-15 and 40,00 until 2027-06-30, both on 2026-12-01; 20,00 left on 2026-12-20 → 2000 until
+     2027-06-30, and 3000 passed.
+  5. 20,00 left on 2026-12-02 from nothing; 50,00 on 2026-12-03 until 2027-01-31 → 3000 until 2027-01-31.
+  6. 30,00 until 2027-03-31, and a balance of 12,00 → 1200 until 2027-03-31. A balance of 45,00 → 3000.
+  7. 30,00 until 2026-12-15 and 40,00 until 2027-06-30, both on 2026-12-01; 30,00 that names 2026-12-15 leaves on
+     2026-12-20 → 4000 until 2027-06-30, and nothing passed.
+- **Source:** DCN-036
