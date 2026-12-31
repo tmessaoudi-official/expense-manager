@@ -64,6 +64,16 @@ void main() {
     await everyDay.balances();
   });
 
+  test('groceries of another month, which this one is short of', () async {
+    final one = household.written.firstWhere(
+      (one) =>
+          one.category == 'food.groceries' &&
+          Month.of(one.day) != Month.of(household.today),
+    );
+    one.minor = one.minor! - 1;
+    await isSeen(', what a limit has left', by: EveryDay(household).limits);
+  });
+
   test('a reserve that this person forgot', () async {
     household.reserves['EUR'] = 1;
     await isSeen(', EUR to spend');

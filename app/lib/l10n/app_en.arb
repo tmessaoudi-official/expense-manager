@@ -439,7 +439,6 @@
   "keptProposals": "Suggested categories you kept, among the latest: {kept} of {all}",
   "forgetTitle": "Forget what the app learned",
   "forgetNote": "Suggested categories start from scratch. Your transactions do not change, nor does the usual category of a shop.",
-  "forgetSince": "The app has been learning since {day}.",
   "forgetDone": "The app starts from scratch",
   "healthTitle": "Data health",
   "healthFine": "Your accounts and transactions add up.",
@@ -1555,6 +1554,12 @@
   "affordMayLack": "{amount} may be missing by {day}",
   "entryMovedOn": "Nothing was saved: this transaction has changed meanwhile. Close it, then open it again.",
   "formMovedOn": "Nothing was saved: this has changed meanwhile. Close the screen, then open it again.",
-  "safeDaySpent": "Including what was spent today: {amount}",
-  "affordMayReserve": "Less than your reserve of {amount} may be left by {day}"
+  "affordMayReserve": "Less than your reserve of {amount} may be left by {day}",
+  "safeDaySpent": "Worked out with the {amount} spent today",
+  "safeFromReserve": "Takes {amount} out of your reserve of {reserve}",
+  "safeShortReserve": "{amount} short, even with your reserve of {reserve}",
+  "safeCoveredKnown": "What is counted is covered",
+  "horizonClearKnown": "Enough for what is counted",
+  "zakatRateOf": "Type a rate: {currency}",
+  "forgetSince": "The app has been learning since {day}"
 }

@@ -258,11 +258,6 @@ class _AffordScreenState extends ConsumerState<AffordScreen> {
       context.horizonExpected(horizon.days[read]),
       texts.affordBefore(context.money(before.horizon.days[read].expected)),
     ].join('\n');
-    final unknown = {
-      ...safe.withoutRate,
-      for (final one in horizon.flows)
-        if (one.kind == FlowKind.out && one.amount == null) one,
-    };
     return [
       if (worth.rate case final rate?)
         _Padded(
@@ -278,8 +273,6 @@ class _AffordScreenState extends ConsumerState<AffordScreen> {
         ),
       _Padded(child: FormTitle(texts.affordResult)),
       _Padded(child: HorizonEnough(after, isTried: true)),
-      if (unknown.isNotEmpty)
-        _Padded(child: Text(texts.safeUnknown(unknown.length))),
       const SizedBox(height: 8),
       LedgerTile(
         title: texts.safeResult,

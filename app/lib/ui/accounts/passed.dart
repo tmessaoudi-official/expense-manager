@@ -374,12 +374,7 @@ class ExpiryLines extends ConsumerWidget {
           _Line(
             texts.expiryUndated(context.money(undated)),
             action: texts.expiryDate,
-            onAction: () => unawaited(
-              tryToSave(
-                context,
-                () => dateWhatIsThere(context, ref, account.id!),
-              ),
-            ),
+            onAction: () => unawaited(_date(context, ref)),
           ),
         for (final kept in of.kept)
           if (kept.until >= today) _KeptLine(kept, key: ValueKey(kept.id)),
@@ -391,6 +386,16 @@ class ExpiryLines extends ConsumerWidget {
           ),
       ],
     );
+  }
+
+  Future<void> _date(BuildContext context, WidgetRef ref) async {
+    final (texts, messenger) = (context.texts, undoMessenger(context));
+    Future<void> Function()? undate;
+    final isDone = await tryToSave(context, () async {
+      undate = await dateWhatIsThere(context, ref, of.account.id!);
+    });
+    if (!isDone || undate == null) return;
+    offerUndo(messenger, texts, done: (_) => texts.expiryDated, onUndo: undate);
   }
 
   Future<void> _giveBack(

@@ -32,16 +32,13 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
 
   int _pastShown = _page;
 
-  Future<void> _delete(Followed of) async {
-    final close = closing(context);
-    final isDone = await changeSeries(
-      context,
-      ref,
-      done: context.texts.seriesDeleted,
-      change: (series, change) => series.delete(of.id, change),
-    );
-    if (isDone) close();
-  }
+  Future<void> _delete(Followed of) => changeSeries(
+    context,
+    ref,
+    done: context.texts.seriesDeleted,
+    change: (series, change) => series.delete(of.id, change),
+    close: closing(context),
+  );
 
   @override
   Widget build(BuildContext context) {

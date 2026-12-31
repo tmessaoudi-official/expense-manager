@@ -5,6 +5,7 @@ import 'package:expense_manager/platform/phone_reminders.dart';
 import 'package:expense_manager/ui/accounts/accounts_screen.dart';
 import 'package:expense_manager/ui/budget/budget_screen.dart';
 import 'package:expense_manager/ui/entry/entry_screen.dart';
+import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/series/series_form.dart';
 import 'package:expense_manager/ui/series/series_screen.dart';
 import 'package:expense_manager/ui/zakat/zakat_screen.dart';
@@ -224,6 +225,68 @@ void main() {
     expect(find.text(AppLocalizationsFr().formMovedOn), findsOneWidget);
     expect(find.byType(SeriesForm), findsOneWidget);
     expect(await planned(), leaving);
+  });
+
+  testWidgets('an older form of a series is still good when only a date was '
+      'paid', (tester) async {
+    final store = await open(tester);
+    await tapAndSettle(tester, find.byIcon(Icons.event_note_outlined));
+    await tapAndSettle(tester, find.text('Énergie').last);
+    await tapAndSettle(tester, find.byIcon(Icons.edit_outlined));
+    await touch(tester, 'À payer', .paid);
+    // What was paid is said over the form.
+    await tapAndSettle(tester, find.text(AppLocalizationsFr().done));
+    Future<Followed> of() async =>
+        (await readLedger(tester, store.series.all(testDay))).single;
+    expect((await of()).next!.day, Day(2028, 1, 5));
+    final name = find.widgetWithText(
+      TextField,
+      'Pour distinguer deux contrats chez le même.',
+    );
+    await findAndTap(tester, find.text(AppLocalizationsFr().moreFields));
+    await tester.ensureVisible(name);
+    await tester.pumpAndSettle();
+    await tester.enterText(name, 'Maison');
+    await tester.pump();
+    await save(tester);
+    expect(find.byType(SeriesForm), findsNothing);
+    expect((await of()).facts.name, 'Maison');
+    expect((await of()).next!.day, Day(2028, 1, 5));
+    expect(await entries(tester, store), hasLength(1));
+  });
+
+  testWidgets('a series that is deleted over an open form can be brought '
+      'back', (tester) async {
+    final store = await open(tester);
+    await add(tester);
+    await touch(tester, 'À payer');
+    final delete = find.text('Supprimer cette échéance');
+    // What to say of the date comes first.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tapAndSettle(tester, delete);
+    await letLedgerWork(tester);
+    await tester.pumpAndSettle();
+    expect(await readLedger(tester, store.series.all(testDay)), isEmpty);
+    expect(find.byType(EntryScreen), findsOneWidget);
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await tapAndSettle(tester, find.text('Annuler'));
+    await letLedgerWork(tester);
+    expect(await readLedger(tester, store.series.all(testDay)), hasLength(1));
+  });
+
+  testWidgets('what goes wrong after a page is gone is said over the form that '
+      'is open', (tester) async {
+    await open(tester);
+    await add(tester);
+    // What is asked once a page closed has no page of its own.
+    final navigator = tester.state<NavigatorState>(
+      find.byType(Navigator).first,
+    );
+    await tryToSave(navigator.context, () => throw StateError('full'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.text(AppLocalizationsFr().notSaved), findsOneWidget);
   });
 
   testWidgets('what a button could not write is said over the form that is '

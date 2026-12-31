@@ -357,6 +357,20 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
         : null,
   );
 
+  /// What was agreed without its first date, which moves by itself: a date was
+  /// paid, or the day changed.
+  static Object _termsOf(Agreed of) => (
+    of.recurrence,
+    of.price,
+    of.accountId,
+    of.toAccountId,
+    of.payee,
+    of.isAmountVariable,
+    of.careful,
+    of.isChargeUnknown,
+    of.trial,
+  );
+
   Future<void> _save(Agreed agreed, {String? paidBy}) async {
     final messenger = undoMessenger(context);
     final texts = context.texts;
@@ -365,6 +379,7 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
     final onSaved = widget.onSaved;
     final undos = <SeriesUndo>[];
     final keepsOpen = _keepsOpen ?? _keepsByItself(agreed);
+    final isAgreedNow = resumes || agreed != _was;
     final until = _until;
     final (navigator, container) = (
       Navigator.of(context),
@@ -389,7 +404,10 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
         final now = (await store.series.all(change().today))
             .where((one) => one.id == of.id)
             .firstOrNull;
-        if (now?.facts != of.facts || now?.agreed != _was) {
+        if (now == null ||
+            now.facts != of.facts ||
+            _termsOf(now.agreed) != _termsOf(of.agreed) ||
+            (isAgreedNow && now.next?.day != of.next?.day)) {
           throw const FormMoved();
         }
         if (resumes) undos.add(await store.series.end(of.id, null, change()));
@@ -398,7 +416,7 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
             of.id,
             facts,
             change(),
-            agreed: resumes || agreed != _was ? agreed : null,
+            agreed: isAgreedNow ? agreed : null,
             // What was not paid while it was over was not due.
             keepsOpen: !resumes && keepsOpen,
           ),

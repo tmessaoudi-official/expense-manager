@@ -33,6 +33,11 @@ final class TypedThreshold {
 
   /// Where the figure comes from.
   final String? note;
+
+  /// Whether nothing of it changed since [before] was read.
+  bool isStill(TypedThreshold before) => _all == before._all;
+
+  Object get _all => (id, country, amount, from, note);
 }
 
 /// What the user typed that is in no account.

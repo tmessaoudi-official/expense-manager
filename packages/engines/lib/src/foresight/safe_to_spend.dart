@@ -211,6 +211,13 @@ final class SafeToSpend {
   final Money buffer;
   final Day today;
 
+  /// What is missing once the reserve is used too. Zero when there is enough,
+  /// or when only the reserve is taken.
+  Money get missing {
+    final left = safe + buffer;
+    return left.isNegative ? -left : Money.zero(left.currency);
+  }
+
   /// How many days it has to last, today included.
   final int days;
 

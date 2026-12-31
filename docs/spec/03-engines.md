@@ -557,7 +557,8 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      one of the figure or a later one; when it is later, the screen says until when it lasts, and lists what it adds and takes off.
   5. `left_today = per_day at the start of today − variable spending recorded today`. Variable spending is every
      outflow of an on-budget account that is neither matched to an occurrence nor a transfer.
-  6. State: `short` when `safe` is negative; `careful` when `per_day` is under half the user's typical daily
+  6. State: `short` when `safe` is negative, and what is `missing` is `-(safe + buffer)`, never below zero: the reserve is
+     there to be used, so what only takes some of it is said so, and nothing is missing. `careful` when `per_day` is under half the user's typical daily
      variable spending (`ENG-016`), once that is known; otherwise `calm`. Never colour alone: state always has a
      word and an icon.
   7. A pocket is computed alone. A shortfall in one pocket is shown even when another pocket has plenty.
@@ -1606,8 +1607,8 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
      balance is of a later day, or when an entry may be it (rule 7). The date is asked about all the same. Nothing is asked of an account
      that is closed.
   4. An estimate is no entry. It is worked out at each read and kept nowhere. The balance that a statement or a count is compared
-     with, the month, the budgets, the search, the export and what an account with limits still pays hold entries only. Where such
-     a balance is shown and an amount of the account is to be checked, the screen says that it is without it.
+     with, the month, the budgets, the search, the export, what an account with limits still pays and the total of the zakat hold
+     entries only. Where such a balance is shown and an amount of the account is to be checked, the screen says that it is without it.
   5. "It is right" writes the entry with the usual amount, on the day of the date. "The real amount" writes what the user types. "Not received"
      and "not paid yet" put the date off to tomorrow. "None this time" skips it. "It is another entry" says which one settled
      it. Each is what the user can say of any date (`OBL-002`), with its undo.

@@ -2729,12 +2729,6 @@ abstract class AppLocalizations {
   /// **'Les catégories proposées repartent de zéro. Vos opérations ne changent pas, ni la catégorie habituelle d’un commerce.'**
   String get forgetNote;
 
-  /// Under it once it was done, with that day.
-  ///
-  /// In fr, this message translates to:
-  /// **'L’application apprend depuis le {day}.'**
-  String forgetSince(String day);
-
   /// Once it is done, beside the button that takes it back.
   ///
   /// In fr, this message translates to:
@@ -9455,17 +9449,53 @@ abstract class AppLocalizations {
   /// **'Rien n’a été enregistré : ceci a changé entre-temps. Fermez l’écran, puis rouvrez-le.'**
   String get formMovedOn;
 
-  /// Under the amount a day: today is one of its days, so what was spent today is part of what is divided.
-  ///
-  /// In fr, this message translates to:
-  /// **'Y compris ce qui a été dépensé aujourd’hui : {amount}'**
-  String safeDaySpent(String amount);
-
   /// Each amount at its worst, bills at their most and incomes at their least, takes some of the reserve, though the usual amounts do not.
   ///
   /// In fr, this message translates to:
   /// **'Il peut rester moins que votre réserve de {amount} d’ici au {day}'**
   String affordMayReserve(String amount, String day);
+
+  /// Under the amount a day: today is one of its days, so what was spent today is part of what is divided.
+  ///
+  /// In fr, this message translates to:
+  /// **'Calculé avec les {amount} dépensés aujourd’hui'**
+  String safeDaySpent(String amount);
+
+  /// Under the figure of what can be spent: what is planned is covered by a part of the reserve, and nothing is missing.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prend {amount} sur votre réserve de {reserve}'**
+  String safeFromReserve(String amount, String reserve);
+
+  /// Under the figure of what can be spent: all of the reserve is not enough.
+  ///
+  /// In fr, this message translates to:
+  /// **'Il manque {amount}, même avec votre réserve de {reserve}'**
+  String safeShortReserve(String amount, String reserve);
+
+  /// Under the figure, when a payment is not counted for want of a rate. The next line says how many.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce qui est compté est couvert'**
+  String get safeCoveredKnown;
+
+  /// On the page of the days ahead, when a payment is not counted for want of a rate. The next line says how many.
+  ///
+  /// In fr, this message translates to:
+  /// **'Assez pour ce qui est compté'**
+  String get horizonClearKnown;
+
+  /// Button: one for each currency that has no rate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Saisir un taux : {currency}'**
+  String zakatRateOf(String currency);
+
+  /// In the settings. No full stop: a short month ends with one.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’application apprend depuis le {day}'**
+  String forgetSince(String day);
 }
 
 class _AppLocalizationsDelegate

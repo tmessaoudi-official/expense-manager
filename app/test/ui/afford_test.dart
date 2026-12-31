@@ -310,6 +310,24 @@ void main() {
     expect(linesOf(tester, page), isNot(contains('Par jour')));
   });
 
+  testWidgets('what the reserve could pay is no part of what may be missing', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      ledger: (store) async {
+        await fillUnsure(store);
+        await store.foresight.keepAside(
+          Money(20000, Currency.of('EUR')),
+          testChange(),
+        );
+      },
+    );
+    // 600,00 and at the least 2 100,00.
+    await price(tester, '2750');
+    expect(says('Il peut manquer 50,00 € d’ici au'), findsOneWidget);
+  });
+
   testWidgets('what was spent today is said beside the amount a day', (
     tester,
   ) async {
@@ -333,7 +351,7 @@ void main() {
       linesOf(tester, page),
       containsAllInOrder([
         'Par jour',
-        'Y compris ce qui a été dépensé aujourd’hui : 10,00 €',
+        'Calculé avec les 10,00 € dépensés aujourd’hui',
       ]),
     );
   });

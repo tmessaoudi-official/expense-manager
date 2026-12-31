@@ -8,14 +8,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Once the rule of an account was set or changed, asks whether it holds for
 /// the money that was there (`LED-015` acceptance 8). [before] is the rule it
-/// had. Asks nothing when there is no such money.
-Future<void> dateWhatIsThere(
+/// had. Asks nothing when there is no such money. Gives what takes it back,
+/// null when nothing was done.
+Future<Future<void> Function()?> dateWhatIsThere(
   BuildContext context,
   WidgetRef ref,
   String accountId, {
   ExpiryRule? before,
 }) async {
-  final messenger = undoMessenger(context);
   final texts = context.texts;
   final (expiries, newChange) = (
     ref.read(storeProvider).expiries,
@@ -26,7 +26,7 @@ Future<void> dateWhatIsThere(
     today: ref.read(todayProvider),
     before: before,
   );
-  if (what.isNothing || !context.mounted) return;
+  if (what.isNothing || !context.mounted) return null;
   final isAgreed = await ask(
     context,
     title: texts.expiryDateAsk,
@@ -41,12 +41,7 @@ Future<void> dateWhatIsThere(
     yes: texts.expiryDate,
     no: texts.expiryDateNo,
   );
-  if (isAgreed != true) return;
+  if (isAgreed != true) return null;
   final undo = await expiries.date(accountId, what, newChange());
-  offerUndo(
-    messenger,
-    texts,
-    done: (_) => texts.expiryDated,
-    onUndo: () => expiries.undate(accountId, undo, newChange()),
-  );
+  return () => expiries.undate(accountId, undo, newChange());
 }

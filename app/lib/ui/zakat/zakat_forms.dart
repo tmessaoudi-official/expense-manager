@@ -224,22 +224,29 @@ class _ThresholdFormState extends ConsumerState<ThresholdForm> with SavingForm {
     if (day != null && mounted) touch(() => _from = day);
   }
 
-  Future<void> _save(Money amount) => saveAndClose(
-    () => ref
-        .read(storeProvider)
-        .zakat
-        .saveThreshold(
-          TypedThreshold(
-            id: _before?.id,
-            country: _country,
-            amount: amount,
-            from: _from,
-            note: _note.text,
-          ),
-          ref.read(changeProvider)(),
-        ),
-    asks: _mayReplace,
-  );
+  Future<void> _save(Money amount) {
+    final (store, change) = (ref.read(storeProvider), ref.read(changeProvider));
+    final before = _before;
+    final typed = TypedThreshold(
+      id: before?.id,
+      country: _country,
+      amount: amount,
+      from: _from,
+      note: _note.text,
+    );
+    return saveAndClose(
+      () => store.together(() async {
+        if (before != null) {
+          final now = (await store.zakat.on(change().today)).thresholds
+              .where((one) => one.id == before.id)
+              .firstOrNull;
+          if (now == null || !now.isStill(before)) throw const FormMoved();
+        }
+        await store.zakat.saveThreshold(typed, change());
+      }),
+      asks: _mayReplace,
+    );
+  }
 
   /// Asks before another of the same country and day goes.
   Future<bool> _mayReplace() async {
@@ -425,11 +432,8 @@ class _ZakatItemFormState extends ConsumerState<ZakatItemForm> with SavingForm {
       until: before?.until,
     );
     Future<void> write() async {
-      if (before != null) {
-        final now = (await zakat.on(change.today)).items
-            .where((one) => one.id == before.id)
-            .firstOrNull;
-        if (now == null || !now.isStill(before)) throw const FormMoved();
+      if (before != null && !await _isStill(zakat, before, change)) {
+        throw const FormMoved();
       }
       if (before == null || amount == before.amount || _newFrom <= _from) {
         return await zakat.saveItem(as(amount), change);
@@ -447,13 +451,18 @@ class _ZakatItemFormState extends ConsumerState<ZakatItemForm> with SavingForm {
     return saveAndClose(() => store.together(write));
   }
 
+  /// Whether what is kept is what [one] says of it.
+  static Future<bool> _isStill(
+    ZakatRepository zakat,
+    ZakatItem one,
+    Change change,
+  ) async => (await zakat.on(change.today)).items.any(one.isStill);
+
   /// It counted until yesterday.
   Future<void> _stop(ZakatItem before, Day today) async {
     final (texts, messenger) = (context.texts, undoMessenger(context));
-    final (zakat, change) = (
-      ref.read(storeProvider).zakat,
-      ref.read(changeProvider),
-    );
+    final (store, change) = (ref.read(storeProvider), ref.read(changeProvider));
+    final zakat = store.zakat;
     ZakatItem until(Day? day) => ZakatItem(
       id: before.id,
       label: before.label,
@@ -462,17 +471,26 @@ class _ZakatItemFormState extends ConsumerState<ZakatItemForm> with SavingForm {
       from: before.from,
       until: day,
     );
+    final stopped = until(today.addDays(-1));
     final isDone = await saveAndClose(
       // What was typed is not written: from which day would it count?
       asks: mayLeave,
-      () => zakat.saveItem(until(today.addDays(-1)), change()),
+      () => store.together(() async {
+        if (!await _isStill(zakat, before, change())) throw const FormMoved();
+        await zakat.saveItem(stopped, change());
+      }),
     );
     if (!isDone) return;
     offerUndo(
       messenger,
       texts,
       done: (_) => texts.zakatStopped(before.label),
-      onUndo: () => zakat.saveItem(until(before.until), change()),
+      onUndo: () => store.together(() async {
+        if (!await _isStill(zakat, stopped, change())) {
+          throw const UndoTooLate();
+        }
+        await zakat.saveItem(before, change());
+      }),
     );
   }
 

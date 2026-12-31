@@ -1632,11 +1632,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'Les catégories proposées repartent de zéro. Vos opérations ne changent pas, ni la catégorie habituelle d’un commerce.';
 
   @override
-  String forgetSince(String day) {
-    return 'L’application apprend depuis le $day.';
-  }
-
-  @override
   String get forgetDone => 'L’application repart de zéro';
 
   @override
@@ -6212,12 +6207,38 @@ class AppLocalizationsFr extends AppLocalizations {
       'Rien n’a été enregistré : ceci a changé entre-temps. Fermez l’écran, puis rouvrez-le.';
 
   @override
-  String safeDaySpent(String amount) {
-    return 'Y compris ce qui a été dépensé aujourd’hui : $amount';
+  String affordMayReserve(String amount, String day) {
+    return 'Il peut rester moins que votre réserve de $amount d’ici au $day';
   }
 
   @override
-  String affordMayReserve(String amount, String day) {
-    return 'Il peut rester moins que votre réserve de $amount d’ici au $day';
+  String safeDaySpent(String amount) {
+    return 'Calculé avec les $amount dépensés aujourd’hui';
+  }
+
+  @override
+  String safeFromReserve(String amount, String reserve) {
+    return 'Prend $amount sur votre réserve de $reserve';
+  }
+
+  @override
+  String safeShortReserve(String amount, String reserve) {
+    return 'Il manque $amount, même avec votre réserve de $reserve';
+  }
+
+  @override
+  String get safeCoveredKnown => 'Ce qui est compté est couvert';
+
+  @override
+  String get horizonClearKnown => 'Assez pour ce qui est compté';
+
+  @override
+  String zakatRateOf(String currency) {
+    return 'Saisir un taux : $currency';
+  }
+
+  @override
+  String forgetSince(String day) {
+    return 'L’application apprend depuis le $day';
   }
 }

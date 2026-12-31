@@ -20,6 +20,14 @@ final class PocketAhead {
   final Money balance;
   final Money buffer;
   final List<PocketFlow> _flows;
+
+  /// What is to be paid in these days, or late, and is counted nowhere: no rate
+  /// is known.
+  late final Set<PocketFlow> withoutRate = {
+    ...safe.withoutRate,
+    for (final one in horizon.flows)
+      if (one.kind == .out && one.amount == null) one,
+  };
   final Week week;
 
   /// What of the balance went today without a plan, above zero.
