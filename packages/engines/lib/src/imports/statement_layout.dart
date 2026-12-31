@@ -280,8 +280,13 @@ final _saysDirection = RegExp(
   r'^(?:sens|direction)\b|\bdebit\b.*\bcredit\b|\bcredit\b.*\bdebit\b',
 );
 
-/// A card or an account is of debit or of credit too.
-final _isOfCard = RegExp(r'\b(?:cartes?|cards?|comptes?|accounts?)\b');
+/// A card, an account and a way to pay are of debit or of credit too. A name
+/// may be written in one word.
+final _isOfCard = RegExp(
+  r'^(?!(?:sens|direction)\b).*'
+  '(?:carte|card|compte|account|paiement|payment|reglement|'
+  '(?<![a-z])cb(?![a-z]))',
+);
 
 /// With any sign that is one: a minus before or after, or brackets.
 bool _isBelowZero(SourceCell cell) => _minus.hasMatch(cell.text.trim());

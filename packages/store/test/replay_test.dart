@@ -2723,14 +2723,28 @@ Future<Map<String, int>> replay(int seed) async {
         ..splits = one.m.splits;
     }
     final by = taught();
+    final read = StatementImport(
+      accountId: a,
+      fileName: 'file',
+      sha256: '${++serial}',
+      lines: chosen,
+    );
+    final isConfirmed = chosen.any(
+      (line) => switch (line.choice) {
+        JoinTransfer(:final peerId) => isHeld(
+          all.singleWhere((m) => m.id == peerId),
+        ),
+        _ => false,
+      },
+    );
+    await refused(
+      isConfirmed,
+      () => store.imports.save(read, changeAt(minute++)),
+    );
     final id = await store.imports.save(
-      StatementImport(
-        accountId: a,
-        fileName: 'file',
-        sha256: '${++serial}',
-        lines: chosen,
-      ),
+      read,
       changeAt(minute++),
+      evenReconciled: isConfirmed,
     );
     for (final one in asked) {
       texts[one.row] = one.line.label;
@@ -2847,20 +2861,23 @@ Future<Map<String, int>> replay(int seed) async {
             m,
     ];
     final others = [for (final m in parted) m.twin!.other];
+    final isPartHeld = parted.any((m) => !m.deleted && isHeld(m));
     parted.forEach(part);
     files.removeAt(place);
     Shown? nextOf(Shown one) => since
         .where((next) => next.row == one.row && !next.isCreated)
         .firstOrNull;
-    final held = file.shown.any(
-      (one) => one.isCreated
-          ? isHeld(one.m)
-          : nextOf(one) == null &&
-                !one.isGone &&
-                !one.m.deleted &&
-                one.isHeld &&
-                !one.wasHeld,
-    );
+    final held =
+        isPartHeld ||
+        file.shown.any(
+          (one) => one.isCreated
+              ? isHeld(one.m)
+              : nextOf(one) == null &&
+                    !one.isGone &&
+                    !one.m.deleted &&
+                    one.isHeld &&
+                    !one.wasHeld,
+        );
     await refused(held, () => store.imports.undo(file.id, changeAt(minute++)));
     await store.imports.undo(file.id, changeAt(minute++), evenReconciled: held);
     for (final m in [...parted, ...others]) {

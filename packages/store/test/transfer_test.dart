@@ -749,6 +749,45 @@ void main() {
       expect(await _pairs(), isEmpty);
     });
 
+    test(
+      'of a file asks before it changes what a statement confirmed',
+      () async {
+        out = await _save(_entry(20, -20000));
+        await _store.accounts.reconcile(
+          _bank,
+          day: _day(21),
+          stated: _money(80000),
+          change: _change(),
+        );
+        final line = StatementLine(
+          line: 1,
+          day: _day(21),
+          amount: _money(20000),
+          label: 'VIR DE BANQUE',
+        );
+        final seen = await _store.imports.judge(_other, [line]);
+        final file = StatementImport(
+          accountId: _other,
+          fileName: 'releve.csv',
+          sha256: 'one',
+          lines: [(seen: seen.single, choice: JoinTransfer(out))],
+        );
+        final confirmed = throwsA(isA<EntryReconciled>());
+        await expectLater(_store.imports.save(file, _change()), confirmed);
+        expect(await _isJoined(out), isFalse);
+        final batch = await _store.imports.save(
+          file,
+          _change(),
+          evenReconciled: true,
+        );
+        expect(await _isJoined(out), isTrue);
+        await expectLater(_store.imports.undo(batch, _change()), confirmed);
+        expect(await _isJoined(out), isTrue);
+        await _store.imports.undo(batch, _change(), evenReconciled: true);
+        expect(await _isJoined(out), isFalse);
+      },
+    );
+
     test('of a file and an entry can be parted by hand', () async {
       out = await _save(_entry(20, -20000, note: 'Vacances', tags: {'Mer'}));
       final line = StatementLine(

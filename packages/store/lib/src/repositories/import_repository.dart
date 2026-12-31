@@ -224,49 +224,60 @@ final class ImportRepository {
   }
 
   /// Writes the whole file or nothing of it, and returns the identifier of the
-  /// import. Throws [FileImported] when it is there already, and [LedgerMoved]
-  /// when the guard would no longer say what the user saw.
-  Future<String> save(StatementImport file, Change change) =>
-      _db.transaction(() async {
-        if (await importedAt(file.sha256) case final at?) {
-          throw FileImported(at);
-        }
-        final taken = <String>{};
-        for (final (:seen, :choice) in file.lines) {
-          final id = switch (choice) {
-            CompleteEntry(:final id) || JoinTransfer(peerId: final id) => id,
-            _ => null,
-          };
-          if (!_isAnswer(seen, choice) || id != null && !taken.add(id)) {
-            throw ArgumentError.value(choice, 'choice', 'of another line');
-          }
-        }
-        final account =
-            await (_db.select(_db.accountTable)..where(
-                  (row) =>
-                      row.id.equals(file.accountId) & row.deletedAt.isNull(),
-                ))
-                .getSingle();
-        final now = await judge(account.id, [
-          for (final line in file.lines) line.seen.line,
-        ]);
-        for (final (i, line) in file.lines.indexed) {
-          // The same words may be about an entry that was confirmed meanwhile.
-          if (_said(now[i]) != _said(line.seen) ||
-              !_isAnswer(now[i], line.choice)) {
-            throw const LedgerMoved();
-          }
-        }
-        final batch = change.newId();
-        await _insertBatch(batch, file, change);
-        await _create(batch, file, change);
-        for (final (:seen, :choice) in file.lines) {
-          if (choice case CompleteEntry(:final id)) {
-            await _complete(batch, seen, id, change);
-          }
-        }
-        return batch;
-      });
+  /// import. Throws [FileImported] when it is there already, [LedgerMoved]
+  /// when the guard would no longer say what the user saw, and
+  /// [EntryReconciled] when a line makes a transfer of what a statement
+  /// confirmed, until the user agreed to it [evenReconciled].
+  Future<String> save(
+    StatementImport file,
+    Change change, {
+    bool evenReconciled = false,
+  }) => _db.transaction(() async {
+    if (await importedAt(file.sha256) case final at?) {
+      throw FileImported(at);
+    }
+    final taken = <String>{};
+    for (final (:seen, :choice) in file.lines) {
+      final id = switch (choice) {
+        CompleteEntry(:final id) || JoinTransfer(peerId: final id) => id,
+        _ => null,
+      };
+      if (!_isAnswer(seen, choice) || id != null && !taken.add(id)) {
+        throw ArgumentError.value(choice, 'choice', 'of another line');
+      }
+    }
+    final account =
+        await (_db.select(_db.accountTable)..where(
+              (row) => row.id.equals(file.accountId) & row.deletedAt.isNull(),
+            ))
+            .getSingle();
+    final now = await judge(account.id, [
+      for (final line in file.lines) line.seen.line,
+    ]);
+    for (final (i, line) in file.lines.indexed) {
+      // The same words may be about an entry that was confirmed meanwhile.
+      if (_said(now[i]) != _said(line.seen) ||
+          !_isAnswer(now[i], line.choice)) {
+        throw const LedgerMoved();
+      }
+    }
+    if (!evenReconciled &&
+        await EntryRepository(_db).isAnyReconciled([
+          for (final (seen: _, :choice) in file.lines)
+            if (choice case JoinTransfer(:final peerId)) peerId,
+        ])) {
+      throw const EntryReconciled();
+    }
+    final batch = change.newId();
+    await _insertBatch(batch, file, change);
+    await _create(batch, file, change);
+    for (final (:seen, :choice) in file.lines) {
+      if (choice case CompleteEntry(:final id)) {
+        await _complete(batch, seen, id, change);
+      }
+    }
+    return batch;
+  });
 
   /// What the ledger had of a line before this file.
   static HeldLine _heldBefore(LineVerdict seen, LineChoice? choice) {
@@ -497,9 +508,10 @@ final class ImportRepository {
     );
   }
 
-  /// Two payments again, of each transfer that has a row of the import [id],
-  /// whoever joined them: what the other side brought must not go too.
-  Future<void> _part(String id, Change change) async {
+  /// Both sides of each transfer that has a row of the import [id], whoever
+  /// joined them. They are two payments again before what it created goes: what
+  /// the other side brought must not go too.
+  Future<List<String>> _joinedBy(String id) async {
     final rows = _db.transactionTable;
     final ofBatch = _db.selectOnly(rows)
       ..addColumns([rows.id])
@@ -510,13 +522,13 @@ final class ImportRepository {
                   row.transactionId.isInQuery(ofBatch) & row.deletedAt.isNull(),
             ))
             .get();
-    await _db.partRows({
+    return [
       for (final merge in found)
         if (peerJoinedBy(merge) case final peer?) ...[
           merge.transactionId,
           peer,
         ],
-    }, change);
+    ];
   }
 
   static Payment _payment(
@@ -653,7 +665,11 @@ final class ImportRepository {
     final live = _db.select(_batches)
       ..where((row) => row.id.equals(id) & row.deletedAt.isNull());
     if (await live.getSingleOrNull() == null) return;
-    await _part(id, change);
+    final joined = await _joinedBy(id);
+    if (!evenReconciled && await EntryRepository(_db).isAnyReconciled(joined)) {
+      throw const EntryReconciled();
+    }
+    await _db.partRows({...joined}, change);
     final merges = await (_db.select(
       _merges,
     )..where((row) => row.batchId.equals(id) & row.deletedAt.isNull())).get();
