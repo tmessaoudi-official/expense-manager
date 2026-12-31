@@ -2926,6 +2926,72 @@ class AppLocalizationsFr extends AppLocalizations {
   String get insightPutAway => 'Masquer';
 
   @override
+  String get insightSeeDates => 'Voir les dates';
+
+  @override
+  String get insightSeeSubscriptions => 'Voir les abonnements';
+
+  @override
+  String insightSubscriptions(int count, String month, String year) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count abonnements',
+      one: '$count abonnement',
+    );
+    return '$_temp0 : $month par mois, $year par an.';
+  }
+
+  @override
+  String get insightsPrices => 'Prix qui changent';
+
+  @override
+  String get insightsPricesHelp =>
+      'Une facture ou un abonnement débité à un autre prix que celui convenu.';
+
+  @override
+  String get insightsSubscriptions => 'Total des abonnements';
+
+  @override
+  String get insightsSubscriptionsHelp =>
+      'Ce qu’ils coûtent par mois et par an, dès qu’il y en a deux.';
+
+  @override
+  String get insightsWeek => 'Paiements proches';
+
+  @override
+  String insightsWeekHelp(int days) {
+    return 'Sur l’accueil, ce qui est à payer dans les $days jours.';
+  }
+
+  @override
+  String homeSoon(int days) {
+    return 'À payer dans les $days jours';
+  }
+
+  @override
+  String get homeSoonNone => 'Rien à payer ces jours-ci.';
+
+  @override
+  String homeSoonNext(int count, String name, String day) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count paiements. Prochain : $name, $day',
+      one: '$name, $day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String subscriptionYear(String amount) {
+    return '$amount par an';
+  }
+
+  @override
+  String get subscriptionsNone => 'Aucun abonnement en cours.';
+
+  @override
   String get insightHidden => 'Ce ne sera plus signalé.';
 
   @override

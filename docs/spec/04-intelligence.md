@@ -190,7 +190,7 @@ Each guardrail has a test that runs in the build. The tests live in the work pac
 - **Phase:** MVP-1
 - **Basis:** charge currency
 - **Data:** `SeriesTerms`, `Transaction`
-- **Trigger:** `ENG-008` rule 9.
+- **Trigger:** `ENG-008` rule 9. The user keeps the new price at one touch, and it is not said again.
 - **Text:** "{series} went from {old_price} to {new_price} ({change_percent}). Over a year that is {yearly_difference}."
 - **Min data:** One paid occurrence at the agreed price and one at the new price, both in the charge currency.
 - **Cold start:** "Tell us the currency this is billed in to watch its price."
@@ -260,6 +260,7 @@ Each guardrail has a test that runs in the build. The tests live in the work pac
 - **Data:** `Series`
 - **Trigger:** At least two active subscriptions.
 - **Text:** "{count} subscriptions: {monthly_total} a month, {yearly_total} a year." One line per charge currency.
+  A week counts 52 times in a year, a trial at the price after it, and the month is a twelfth of the year.
 - **Min data:** Two active series of kind subscription.
 - **Cold start:** "Add your subscriptions to see what they add up to."
 - **Drill-down:** The subscriptions, largest first.
@@ -269,7 +270,8 @@ Each guardrail has a test that runs in the build. The tests live in the work pac
 - **Phase:** MVP-1
 - **Basis:** pocket
 - **Data:** `Occurrence`
-- **Trigger:** At least one occurrence due in the next 7 days.
+- **Trigger:** At least one occurrence due in the next 7 days, today included. What comes in, or moves between two
+  accounts, is left out. An amount charged in another currency stands beside the others, never added.
 - **Text:** "{count} payments this week, {total} in all. Next: {next_name} on {next_date}." One line per pocket.
 - **Min data:** One upcoming occurrence.
 - **Cold start:** "Nothing due this week."

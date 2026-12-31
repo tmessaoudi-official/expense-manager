@@ -9,6 +9,8 @@ import 'package:expense_manager/ui/entry/entry_list.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/insights/insight_words.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
+import 'package:expense_manager/ui/series/series_lists.dart';
+import 'package:expense_manager/ui/series/series_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -28,6 +30,16 @@ Widget pictureOf(BuildContext context, Insight insight) {
         Icons.content_copy,
         color: Theme.of(context).colorScheme.primary,
       );
+    case PriceInsight():
+      return Icon(
+        Icons.sell_outlined,
+        color: Theme.of(context).colorScheme.primary,
+      );
+    case SubscriptionsInsight():
+      return Icon(
+        Icons.event_repeat_outlined,
+        color: Theme.of(context).colorScheme.primary,
+      );
   }
 }
 
@@ -41,6 +53,8 @@ void openInsight(BuildContext context, WidgetRef ref, Insight insight) =>
           isWithoutOccasional: ref.read(budgetsLeaveOccasionalOutProvider),
         ),
         OddInsight() => InsightEntriesScreen(insight),
+        PriceInsight(:final of) => SeriesScreen(of.id),
+        SubscriptionsInsight() => const SubscriptionsScreen(),
       }),
     );
 

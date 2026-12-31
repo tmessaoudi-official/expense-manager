@@ -377,15 +377,7 @@ class _NewPriceCard extends ConsumerWidget {
     return _Note(
       title: texts.seriesNewPrice,
       body: context.newPriceSaid(of, price),
-      action: (
-        texts.seriesKeepPrice,
-        () => changeSeries(
-          context,
-          ref,
-          done: texts.seriesPriceKept,
-          change: (series, change) => series.keepPrice(of.id, change),
-        ),
-      ),
+      action: (texts.seriesKeepPrice, () => keepPrice(context, ref, of)),
     );
   }
 }

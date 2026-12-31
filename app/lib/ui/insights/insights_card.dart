@@ -8,8 +8,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Under the pockets of the first page: the newest payments that are worth a
-/// look (`SCR-002`). The limits have a card of their own above.
+/// Under the pockets of the first page: what comes first among all that is
+/// worth a look (`SCR-002`). The limits have a card of their own above.
 class InsightsCard extends ConsumerWidget {
   const new({super.key});
 
@@ -19,10 +19,12 @@ class InsightsCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final texts = context.texts;
     final theme = Theme.of(context);
-    final odd = [
-      ...?ref.watch(insightsProvider).value?.whereType<OddInsight>(),
+    final insights = [
+      for (final insight
+          in ref.watch(insightsProvider).value ?? const <Insight>[])
+        if (insight is! LimitInsight) insight,
     ];
-    if (odd.isEmpty) return const SizedBox.shrink();
+    if (insights.isEmpty) return const SizedBox.shrink();
     return Card.filled(
       margin: const EdgeInsets.only(bottom: 16),
       color: theme.colorScheme.surfaceContainerLow,
@@ -43,7 +45,7 @@ class InsightsCard extends ConsumerWidget {
               ),
             ),
           ),
-          for (final insight in odd.take(_most))
+          for (final insight in insights.take(_most))
             if (wordsOf(context, ref, insight) case (
               :final title,
               :final sentence,

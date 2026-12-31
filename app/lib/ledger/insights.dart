@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/budgets.dart';
 import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/ledger/series.dart';
 import 'package:expense_manager/rates/rates.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,7 +13,12 @@ import 'package:store/store.dart';
 enum InsightKind {
   limits('limits'),
   unusual('unusual'),
-  again('again');
+  again('again'),
+  prices('prices'),
+  subscriptions('subscriptions'),
+
+  /// Told on the first page, beside the pocket it is about.
+  week('week');
 
   new(this.key);
 
@@ -84,6 +90,47 @@ final class OddInsight extends Insight {
   ].join('|');
 }
 
+/// A bill that is not charged at the agreed price any more (`INS-004`).
+final class PriceInsight extends Insight {
+  const new(this.of, this.price);
+
+  final Followed of;
+  final NewPrice price;
+
+  @override
+  InsightKind get kind => .prices;
+
+  @override
+  String get key => [
+    kind.name, of.id, price.on.day, //
+    price.before.minor, price.now.minor, price.now.currency.code,
+  ].join('|');
+}
+
+/// What the subscriptions add up to (`INS-009`).
+final class SubscriptionsInsight extends Insight {
+  const new(this.totals);
+
+  /// The fewest that are worth adding up.
+  static const fewest = 2;
+
+  /// One for each currency they are charged in.
+  final List<SubscriptionTotal> totals;
+
+  @override
+  InsightKind get kind => .subscriptions;
+
+  @override
+  String get key => [
+    kind.name,
+    for (final (:count, :year, month: _) in totals) ...[
+      count,
+      year.minor,
+      year.currency.code,
+    ],
+  ].join('|');
+}
+
 /// What is odd among the last payments, whatever the user said of it.
 // The type of a provider is not exported.
 // ignore: specify_nonobvious_property_types
@@ -126,9 +173,9 @@ List<String> _readPutAway(String? kept) {
 }
 
 /// Everything that holds now, of the kinds the user wants: the limits first,
-/// those that matter most before the others, then the payments, the newest
-/// first. An error when a part of it could not be read: "nothing to point out"
-/// would not be true.
+/// those that matter most before the others, then the new prices, then the
+/// payments, the newest first. What only adds up comes last. An error when a
+/// part of it could not be read: "nothing to point out" would not be true.
 final Provider<AsyncValue<List<Insight>>> everyInsightProvider =
     Provider.autoDispose<AsyncValue<List<Insight>>>((ref) {
       final quiet = ref.watch(quietKindsProvider);
@@ -141,16 +188,25 @@ final Provider<AsyncValue<List<Insight>>> everyInsightProvider =
         )),
       );
       final odd = ref.watch(oddProvider);
-      for (final part in [settings, budget, odd]) {
+      final series = ref.watch(seriesProvider);
+      for (final part in [settings, budget, odd, series]) {
         if (part.hasError) return AsyncError(part.error!, part.stackTrace!);
       }
-      if (!settings.hasValue || !budget.hasValue || !odd.hasValue) {
+      if (!settings.hasValue ||
+          !budget.hasValue ||
+          !odd.hasValue ||
+          !series.hasValue) {
         return const AsyncLoading();
       }
+      final subscriptions = subscriptionsOf(series.requireValue);
       return AsyncData([
         for (final insight in [
           for (final line in shortOf(budget.requireValue)) LimitInsight(line),
+          for (final of in series.requireValue)
+            if (of.newPrice case final price?) PriceInsight(of, price),
           for (final one in odd.requireValue) OddInsight(one),
+          if (subscriptions.length >= SubscriptionsInsight.fewest)
+            SubscriptionsInsight(costOf(subscriptions)),
         ])
           if (!quiet.contains(insight.kind)) insight,
       ]);

@@ -92,7 +92,7 @@ class _UpcomingViewState extends ConsumerState<UpcomingView> {
         for (final week in weeks) ...[
           _WeekTitle(week, today: today),
           for (final coming in week.rows)
-            _ComingTile(coming, today: today, key: ValueKey(_keyOf(coming))),
+            ComingTile(coming, today: today, key: ValueKey(keyOf(coming))),
         ],
         if (hasMore)
           Align(
@@ -131,8 +131,6 @@ class _UpcomingViewState extends ConsumerState<UpcomingView> {
       ],
     );
   }
-
-  static String _keyOf(Coming coming) => '${coming.of.id} ${coming.date.day}';
 }
 
 class _ListTitle extends StatelessWidget {
@@ -179,7 +177,6 @@ class _WeekTitle extends StatelessWidget {
         context.dayInside(monday, today: today),
       ),
     };
-    String joined(List<Money> totals) => totals.map(context.money).join(' + ');
     final (toPay, toGet) = (week.toPay, week.toGet);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
@@ -195,8 +192,10 @@ class _WeekTitle extends StatelessWidget {
                   color: theme.colorScheme.primary,
                 ),
               ),
-              if (toPay.isNotEmpty) Text(texts.seriesToPay(joined(toPay))),
-              if (toGet.isNotEmpty) Text(texts.seriesToGet(joined(toGet))),
+              if (toPay.isNotEmpty)
+                Text(texts.seriesToPay(context.allOf(toPay))),
+              if (toGet.isNotEmpty)
+                Text(texts.seriesToGet(context.allOf(toGet))),
             ],
           ),
         ),
@@ -205,9 +204,12 @@ class _WeekTitle extends StatelessWidget {
   }
 }
 
+/// The same for a date as long as it is there.
+String keyOf(Coming coming) => '${coming.of.id} ${coming.date.day}';
+
 /// A date that is still to be paid: one swipe says that it was, the other one
 /// that it will not be (`OBL-006` acceptance 1).
-class _ComingTile extends ConsumerWidget {
+class ComingTile extends ConsumerWidget {
   const new(this.coming, {required this.today, super.key});
 
   final Coming coming;
@@ -222,7 +224,7 @@ class _ComingTile extends ConsumerWidget {
     void pay() => payDate(context, ref, coming).ignore();
     void skip() => skipDate(context, ref, coming).ignore();
     return Dismissible(
-      key: ValueKey('${of.id} ${date.day}'),
+      key: ValueKey(keyOf(coming)),
       background: _Swiped(
         icon: Icons.check,
         label: context.settleName(of),

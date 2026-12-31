@@ -2915,6 +2915,72 @@ class AppLocalizationsEn extends AppLocalizations {
   String get insightPutAway => 'Hide';
 
   @override
+  String get insightSeeDates => 'See the dates';
+
+  @override
+  String get insightSeeSubscriptions => 'See the subscriptions';
+
+  @override
+  String insightSubscriptions(int count, String month, String year) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count subscriptions',
+      one: '$count subscription',
+    );
+    return '$_temp0: $month a month, $year a year.';
+  }
+
+  @override
+  String get insightsPrices => 'Prices that change';
+
+  @override
+  String get insightsPricesHelp =>
+      'A bill or a subscription charged at another price than the agreed one.';
+
+  @override
+  String get insightsSubscriptions => 'Total of the subscriptions';
+
+  @override
+  String get insightsSubscriptionsHelp =>
+      'What they cost in a month and in a year, once there are two.';
+
+  @override
+  String get insightsWeek => 'Payments soon';
+
+  @override
+  String insightsWeekHelp(int days) {
+    return 'On the first page, what is due within $days days.';
+  }
+
+  @override
+  String homeSoon(int days) {
+    return 'Due within $days days';
+  }
+
+  @override
+  String get homeSoonNone => 'Nothing due these days.';
+
+  @override
+  String homeSoonNext(int count, String name, String day) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count payments. Next: $name, $day',
+      one: '$name, $day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String subscriptionYear(String amount) {
+    return '$amount a year';
+  }
+
+  @override
+  String get subscriptionsNone => 'No subscription goes on.';
+
+  @override
   String get insightHidden => 'This will not be pointed out again.';
 
   @override

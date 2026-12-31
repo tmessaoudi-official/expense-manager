@@ -4630,6 +4630,90 @@ abstract class AppLocalizations {
   /// **'Masquer'**
   String get insightPutAway;
 
+  /// Opens the bill whose price changed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir les dates'**
+  String get insightSeeDates;
+
+  /// Opens the subscriptions behind their total.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir les abonnements'**
+  String get insightSeeSubscriptions;
+
+  /// What the subscriptions charged in one currency add up to.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{{count} abonnement} other{{count} abonnements}} : {month} par mois, {year} par an.'**
+  String insightSubscriptions(int count, String month, String year);
+
+  /// Switch of a kind of insight.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prix qui changent'**
+  String get insightsPrices;
+
+  /// Under insightsPrices.
+  ///
+  /// In fr, this message translates to:
+  /// **'Une facture ou un abonnement débité à un autre prix que celui convenu.'**
+  String get insightsPricesHelp;
+
+  /// Switch of a kind of insight.
+  ///
+  /// In fr, this message translates to:
+  /// **'Total des abonnements'**
+  String get insightsSubscriptions;
+
+  /// Under insightsSubscriptions.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce qu’ils coûtent par mois et par an, dès qu’il y en a deux.'**
+  String get insightsSubscriptionsHelp;
+
+  /// Switch of what the first page says of the bills to come.
+  ///
+  /// In fr, this message translates to:
+  /// **'Paiements proches'**
+  String get insightsWeek;
+
+  /// Under insightsWeek.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sur l’accueil, ce qui est à payer dans les {days} jours.'**
+  String insightsWeekHelp(int days);
+
+  /// On the first page, beside a total, and title of the page behind it.
+  ///
+  /// In fr, this message translates to:
+  /// **'À payer dans les {days} jours'**
+  String homeSoon(int days);
+
+  /// In place of homeSoonNext when no bill is due soon.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien à payer ces jours-ci.'**
+  String get homeSoonNone;
+
+  /// Under homeSoon: how many payments, and the next one.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{{name}, {day}} other{{count} paiements. Prochain : {name}, {day}}}'**
+  String homeSoonNext(int count, String name, String day);
+
+  /// Beside a subscription: what it costs in a year.
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} par an'**
+  String subscriptionYear(String amount);
+
+  /// On the page of the subscriptions, when none goes on.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun abonnement en cours.'**
+  String get subscriptionsNone;
+
   /// After an insight was put away. An undo stands beside it.
   ///
   /// In fr, this message translates to:

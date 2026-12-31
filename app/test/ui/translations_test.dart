@@ -51,6 +51,7 @@ void main() {
       'driveTitle',
       'driveFileFrom',
       'lockMinutes',
+      'seriesLeavingNotes',
     };
     expect({
       for (final key in french.keys)

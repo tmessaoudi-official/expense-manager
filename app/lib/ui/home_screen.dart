@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:engines/engines.dart';
+import 'package:expense_manager/ledger/insights.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/months.dart';
 import 'package:expense_manager/ui/accounts/account_form.dart';
@@ -13,6 +14,7 @@ import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/message.dart';
 import 'package:expense_manager/ui/month/month_screen.dart';
 import 'package:expense_manager/ui/rates/rate_words.dart';
+import 'package:expense_manager/ui/series/series_lists.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -134,6 +136,8 @@ class HomeView extends ConsumerWidget {
                     withSign: true,
                     onTap: () => openPage(context, const MonthScreen()),
                   ),
+                if (!ref.watch(quietKindsProvider).contains(InsightKind.week))
+                  DueSoonTile(currency: pocket.currency.code),
                 for (final held in accounts)
                   if (!held.account.isArchived &&
                       held.balance.currency.code == pocket.currency.code)
