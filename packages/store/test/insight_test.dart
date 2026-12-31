@@ -145,6 +145,54 @@ void main() {
     expect(await _odd(), isEmpty, reason: '30 € in the end');
   });
 
+  test('two that came back whole are not the same payment', () async {
+    final paid = [await _pay(2, 4000), await _pay(1, 4000)];
+    expect(await _odd(), hasLength(1));
+    for (final one in paid) {
+      final back = (await _store.entries.save([
+        Payment(
+          accountId: _bank,
+          day: today,
+          amount: Money(4000, _eur),
+          splits: [Split(amount: Money(4000, _eur))],
+        ),
+      ], _change())).single;
+      await _store.repayments.link(one, back, _change());
+    }
+    expect(await _odd(), isEmpty);
+  });
+
+  test('only the last ones say what is usual', () async {
+    for (var i = 0; i < 60; i++) {
+      await _pay(200 - i, 1000 + i);
+    }
+    for (var i = 0; i < 50; i++) {
+      await _pay(110 - i, 3000 + i, isOccasional: i == 49);
+    }
+    final dear = await _pay(2, 9000);
+    final one = (await _odd()).single as UnusualAmount;
+    expect(one.last.id, dear);
+    expect(one.typical.count, 50);
+    expect(one.typical.median.minor, 3024);
+    final usual = await _usual(without: dear);
+    expect((usual.count, (usual as Typical).median.minor), (50, 3024));
+  });
+
+  test('of one day, those recorded before are the ones before', () async {
+    for (var i = 0; i < 5; i++) {
+      await _pay(100 - i * 7, 2900 + i * 50);
+    }
+    _minute += 10;
+    final dear = await _pay(2, 9000);
+    _minute -= 5;
+    final last = await _pay(2, 3100);
+    expect(await _oddIds(), [dear]);
+    final that = today.addDays(-2);
+    expect((await _usual(day: that, without: dear)).count, 6);
+    expect((await _usual(day: that, without: last)).count, 5);
+    expect((await _usual(day: that)).count, 7);
+  });
+
   test('one that waits for a rate, or is still to come, is none', () async {
     await _six();
     await _pay(
@@ -205,6 +253,7 @@ void main() {
     expect((await _usual()).count, 7);
     expect((await _usual(without: dear)).count, 6);
     expect((await _usual(day: today.addDays(-66))).count, 5);
+    expect((await _usual(day: today.addDays(-2))).count, 7, reason: 'that day');
   });
 
   test('it follows each change', () async {

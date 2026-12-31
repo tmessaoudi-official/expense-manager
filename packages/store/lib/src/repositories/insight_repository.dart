@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 import 'package:engines/engines.dart';
 import 'package:store/src/change.dart';
@@ -26,65 +28,85 @@ final class InsightRepository {
     required Day day,
     String? without,
   }) => _watching(() async {
+    // One recorded after the entry that is changed is not before it.
     final charges = await _charges(
-      't.payee_id = ? AND t.currency = ? AND t.date <= ? AND t.id IS NOT ?',
+      't.payee_id = ? AND t.currency = ? AND t.is_occasional = 0 '
+      'AND t.id IS NOT ? AND (t.date < ? OR t.date = ? AND NOT EXISTS '
+      '(SELECT 1 FROM "transaction" w '
+      'WHERE w.id = ? AND w.created_at < t.created_at))',
       [
         Variable(payeeId),
         Variable(currency.code),
+        Variable(without),
+        Variable('$day'),
         Variable('$day'),
         Variable(without),
       ],
+      most: Usual.mostPayments,
     );
-    return Usual.of([
-      for (final one in charges)
-        if (!one.isOccasional) one.cost,
-    ]);
+    return Usual.of([for (final one in charges) one.cost]);
   });
 
   Stream<T> _watching<T>(Future<T> Function() read) =>
       _db.watching(EntryRepository(_db).readTables, read);
 
   Future<List<OddCharge>> _odd(Day today) => _db.transaction(() async {
+    final since = today.addDays(1 - daysTold);
+    final habits = since.addDays(-daysOfHabit);
+    // The history of a file alone has nothing to tell: its payees are not read.
+    const recent =
+        'SELECT o.payee_id FROM "transaction" o '
+        'WHERE o.payee_id IS NOT NULL AND o.is_history = 0 '
+        'AND o.date BETWEEN ? AND ?';
+    // Of what is older, only what [Usual] looks at is brought here.
     final charges = await _charges(
-      't.date <= ? AND t.payee_id IN (SELECT o.payee_id FROM "transaction" o '
-      'WHERE ${isOutgoing('o')} AND o.is_history = 0 '
-      'AND o.date BETWEEN ? AND ?)',
+      't.date <= ? AND t.payee_id IN ($recent) AND (t.date >= ? OR t.id IN '
+      '(SELECT id FROM (SELECT b.id, row_number() OVER '
+      '(PARTITION BY b.payee_id, b.currency '
+      'ORDER BY b.date DESC, b.created_at DESC, b.id DESC) AS place '
+      'FROM "transaction" b WHERE b.payee_id IN ($recent) AND b.date < ? '
+      "AND ${isOutgoing('b')} AND b.is_occasional = 0) WHERE place <= ?))",
       [
         Variable('$today'),
-        Variable('${today.addDays(1 - daysTold)}'),
-        Variable('$today'),
+        Variable('$since'), Variable('$today'), //
+        Variable('$habits'),
+        Variable('$since'), Variable('$today'), //
+        Variable('$habits'),
+        const Variable(Usual.mostPayments),
       ],
     );
     return oddCharges(charges, today: today);
   });
 
   /// The payments to somebody that [which] holds for, in the order they were
-  /// made. It names them `t`.
-  Future<List<Charge>> _charges(String which, List<Variable> variables) async {
+  /// made, the last [most] of them. It names them `t`. A fee is paid to nobody.
+  /// One that waits for its rate cost nothing yet, and nothing is what one that
+  /// came back whole did.
+  Future<List<Charge>> _charges(
+    String which,
+    List<Variable> variables, {
+    int most = -1,
+  }) async {
     final household = await _db.householdOrNull();
     if (household == null) return const [];
-    final where =
-        'FROM "transaction" t WHERE t.household_id = ? '
-        'AND t.payee_id IS NOT NULL AND ${isOutgoing('t')} '
-        "AND t.fx_status <> 'unconverted' AND t.fee_of_id IS NULL "
-        'AND $which';
-    final all = [Variable(household), ...variables];
+    final rows = await _db
+        .customSelect(
+          'SELECT t.id, t.date, t.currency, t.amount_minor AS amount, '
+          't.payee_id, t.account_id, t.is_history, t.is_occasional '
+          'FROM "transaction" t WHERE t.household_id = ? '
+          "AND t.payee_id IS NOT NULL AND ${isOutgoing('t')} AND $which "
+          'ORDER BY t.date DESC, t.created_at DESC, t.id DESC LIMIT ?',
+          variables: [Variable(household), ...variables, Variable(most)],
+        )
+        .get();
     final back = await _db.paidBack(
-      'p.id IN (SELECT t.id $where) AND EXISTS '
-      '(SELECT 1 FROM "transaction" r WHERE r.repays_transaction_id = p.id '
-      'AND ${isIncoming('r')})',
-      all,
+      'p.id IN (SELECT value FROM json_each(?)) AND r.id IS NOT NULL',
+      [
+        Variable(jsonEncode([for (final row in rows) row.read<String>('id')])),
+      ],
     );
     return [
-      for (final row
-          in await _db
-              .customSelect(
-                'SELECT t.id, t.date, t.currency, t.amount_minor AS amount, '
-                't.payee_id, t.account_id, t.is_history, t.is_occasional '
-                '$where ORDER BY t.date, t.created_at, t.id',
-                variables: all,
-              )
-              .get())
+      for (final row in rows.reversed)
         if (back[row.read<String>('id')]?.sum?.missing ??
                 Money(
                   -row.read<int>('amount'),

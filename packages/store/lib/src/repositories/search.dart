@@ -94,8 +94,10 @@ FROM hit GROUP BY currency ORDER BY currency""",
         _Condition('t.date <= ?', [Variable('$day')]),
       if (filter.accountId case final id?)
         _Condition('+t.account_id = ?', [Variable(id)]),
-      if (filter.payeeId case final id?)
-        _Condition('+t.payee_id = ?', [Variable(id)]),
+      if (filter.ids case final ids?)
+        _Condition('t.id IN (SELECT value FROM json_each(?))', [
+          Variable(jsonEncode(ids)),
+        ]),
       if (filter.status case final status?)
         _Condition('+t.status = ?', [
           Variable(transactionTable.status.converter.toSql(status)),

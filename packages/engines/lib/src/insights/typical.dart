@@ -21,6 +21,10 @@ sealed class Usual {
 
   /// The payments that one payee needs.
   static const enoughPayments = 6;
+
+  /// How many of the last ones count, at most: what was usual years ago says
+  /// little of a price today.
+  static const mostPayments = 50;
 }
 
 final class NotEnough extends Usual {

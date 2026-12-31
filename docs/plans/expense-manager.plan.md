@@ -302,6 +302,8 @@
 - [2026-12-30 01:37] ASSUMED (review): INS-008 (paid twice) looks at every state, groups 2 or more, ignores a habit (same amount on two other days of the two weeks before) and says it was typed or charged twice — because most entries are typed by hand and the app cannot know which. Basis: GRD-013, DCN-033; reversible. Alternatives: cleared rows only, as the first text said
 - [2026-12-30 01:37] ASSUMED (review): A limit insight can be hidden and comes back when its state changes; home shows the payments only, as the limits have their card there (BUD-010). Basis: no double on one page; reversible. Alternatives: limits not on the insights page
 - [2026-12-30 01:37] ASSUMED (review): The usual amount is said while an expense is typed, in a neutral colour and without a question at the save. Basis: DCN-033 first moment, GRD-013; reversible. Alternatives: a message after the save
+- [2026-12-30 01:53] ASSUMED (review): A payee's typical value uses at most its last 50 earlier payments - because in a ledger of 50,000 entries reading a payee's whole life on each save took too long, and old prices say little of today's. Alternatives: no limit; the last 12 months.
+- [2026-12-30 01:53] ASSUMED (review): The switch of the limits in the insights also hides their card on the first page - because one switch named after them must act on all that is said. Alternatives: a switch of its own for the card.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.

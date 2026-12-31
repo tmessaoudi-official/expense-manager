@@ -1,10 +1,17 @@
+import 'dart:async';
+
 import 'package:engines/engines.dart';
+import 'package:expense_manager/l10n/app_localizations_fr.dart';
+import 'package:expense_manager/ledger/budgets.dart';
+import 'package:expense_manager/ledger/entry_form.dart';
 import 'package:expense_manager/ledger/insights.dart';
 import 'package:expense_manager/ui/budget/budget_screen.dart';
 import 'package:expense_manager/ui/entry/entry_list.dart';
 import 'package:expense_manager/ui/entry/entry_screen.dart';
+import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/insights/insight_open.dart';
 import 'package:expense_manager/ui/insights/insights_card.dart';
+import 'package:expense_manager/ui/insights/usual_said.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Split;
@@ -51,6 +58,26 @@ void main() {
       .map((text) => text.data ?? '')
       .join(' | ')
       .replaceAll(RegExp('[\u00a0\u202f]'), ' ');
+
+  /// The dear payment of the market cost [minor] in fact.
+  Future<void> correct(WidgetTester tester, Store store, int minor) async {
+    final dear = await newestAt(tester, store, _market);
+    final amount = Money(-minor, dear.amount.currency);
+    await tester.runAsync(
+      () => store.entries.save([
+        Payment(
+          id: dear.id,
+          accountId: dear.accountId,
+          day: dear.day,
+          amount: amount,
+          splits: [Split(amount: amount)],
+          payee: _market,
+        ),
+      ], testChange()),
+    );
+    await letLedgerWork(tester);
+    await tester.pumpAndSettle();
+  }
 
   testWidgets('says what is odd, and what it rests on', (tester) async {
     await open(tester);
@@ -101,6 +128,19 @@ void main() {
     expect(find.byType(EntryTile), findsNWidgets(2));
   });
 
+  testWidgets('the page of the payments follows them', (tester) async {
+    final store = await open(tester);
+    await tapAndSettle(tester, inCard(_market, 'Voir les paiements'));
+    await letLedgerWork(tester);
+    await tester.pumpAndSettle();
+    await correct(tester, store, 18000);
+    expect(says('180,00 € le 19 déc., contre environ 29,98'), findsOneWidget);
+    await correct(tester, store, 3000);
+    expect(says('30,00 € le 19 déc., contre'), findsNothing);
+    expect(find.text('Ces paiements ont changé depuis.'), findsOneWidget);
+    expect(find.byType(EntryTile), findsNWidgets(7));
+  });
+
   testWidgets('opens the limit it is about', (tester) async {
     await open(tester);
     await tapAndSettle(tester, inCard('Réparations', 'Voir la limite'));
@@ -147,6 +187,46 @@ void main() {
     expect(find.text(_parking), findsOneWidget);
   });
 
+  testWidgets('only what would come back is counted', (tester) async {
+    final store = await open(tester);
+    await tapAndSettle(tester, inCard(_market, 'C’est normal'));
+    await letLedgerWork(tester);
+    await tester.pumpAndSettle();
+    await findAndTap(tester, find.text('Ce qui est signalé'));
+    expect(says('1 conseil est masqué'), findsOneWidget);
+    await correct(tester, store, 3000);
+    expect(find.text('Les signaler de nouveau'), findsNothing);
+  });
+
+  testWidgets('a limit that was hidden is told once it is another limit', (
+    tester,
+  ) async {
+    final store = await open(tester);
+    final before = find.text('Réparations').evaluate().length;
+    for (var i = before; i > 0; i--) {
+      await tapAndSettle(tester, inCard('Réparations', 'Masquer'));
+      await letLedgerWork(tester);
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('Réparations'), findsNothing);
+    final repairs = (await readLedger(
+      tester,
+      store.categories.watch().first,
+    )).singleWhere((one) => one.nameKey == 'housing.repairs').id!;
+    final eur = Currency.of('EUR');
+    await tester.runAsync(
+      () => store.budgets.save(
+        (categoryId: repairs, currency: eur, span: LimitSpan.period),
+        amount: Money(12000, eur),
+        from: Day(2026, 12, 1),
+        change: testChange(),
+      ),
+    );
+    await letLedgerWork(tester);
+    await tester.pumpAndSettle();
+    expect(find.text('Réparations'), findsOneWidget);
+  });
+
   testWidgets('one that was put away is told when it says something else', (
     tester,
   ) async {
@@ -155,21 +235,7 @@ void main() {
     await letLedgerWork(tester);
     await tester.pumpAndSettle();
     expect(find.text(_market), findsNothing);
-    final dear = await newestAt(tester, store, _market);
-    await tester.runAsync(
-      () => store.entries.save([
-        Payment(
-          id: dear.id,
-          accountId: dear.accountId,
-          day: dear.day,
-          amount: Money(-18000, dear.amount.currency),
-          splits: [Split(amount: Money(-18000, dear.amount.currency))],
-          payee: _market,
-        ),
-      ], testChange()),
-    );
-    await letLedgerWork(tester);
-    await tester.pumpAndSettle();
+    await correct(tester, store, 18000);
     expect(said(tester, _market), contains('180,00 €'));
   });
 
@@ -196,6 +262,98 @@ void main() {
     await tapAndSettle(tester, find.byType(BackButton));
     expect(find.text(_market), findsOneWidget);
     expect(find.text(_cakes), findsNothing);
+  });
+
+  testWidgets('a kind that is off leaves the first page too', (tester) async {
+    final store = await open(tester, isTab: false);
+    expect(find.text('Limites à surveiller'), findsOneWidget);
+    expect(find.text('À vérifier'), findsOneWidget);
+    await tester.runAsync(() async {
+      final memory = InsightMemory(store.settings, testNow.toUtc);
+      await memory.pointOut(.limits, isOn: false);
+    });
+    await letLedgerWork(tester);
+    await tester.pumpAndSettle();
+    expect(find.text('Limites à surveiller'), findsNothing);
+    expect(find.text('À vérifier'), findsOneWidget);
+  });
+
+  testWidgets('the first page keeps to three', (tester) async {
+    await open(
+      tester,
+      isTab: false,
+      ledger: (store) async {
+        await fillInsights(store);
+        final one = (await store.entries.watchLatest(limit: 99).first)
+            .whereType<Payment>()
+            .firstWhere((entry) => entry.payee == _parking);
+        await store.entries.save([
+          for (final day in [19, 20])
+            Payment(
+              accountId: one.accountId,
+              day: Day(2026, 12, day),
+              amount: one.amount,
+              splits: [Split(amount: one.amount)],
+              payee: 'Kiosque',
+            ),
+        ], testChange());
+      },
+    );
+    final odd = find.descendant(
+      of: find.byType(InsightsCard),
+      matching: find.byType(LedgerTile),
+    );
+    expect(
+      [for (final tile in tester.widgetList<LedgerTile>(odd)) tile.title],
+      [_parking, 'Kiosque', _market],
+    );
+  });
+
+  testWidgets('a payee that is renamed is named so', (tester) async {
+    final store = await open(tester);
+    final payees = await readLedger(tester, store.payees.watch().first);
+    await tester.runAsync(
+      () => store.payees.rename(
+        payees.singleWhere((payee) => payee.name == _market).id,
+        'Marché du port',
+        testChange(),
+      ),
+    );
+    await letLedgerWork(tester);
+    await tester.pumpAndSettle();
+    expect(find.text(_market), findsNothing);
+    expect(said(tester, 'Marché du port'), contains('96,40 €'));
+  });
+
+  testWidgets('what cannot be read is not called nothing', (tester) async {
+    await showApp(
+      tester,
+      ledger: fillInsights,
+      phone: _tall,
+      overrides: [
+        budgetProvider.overrideWith(
+          (ref, view) => Stream.error(StateError('gone')),
+        ),
+      ],
+    );
+    await tapAndSettle(tester, find.byIcon(Icons.lightbulb_outline));
+    expect(find.text(AppLocalizationsFr().notRead), findsOneWidget);
+    expect(says('Rien à signaler'), findsNothing);
+  });
+
+  testWidgets('an answer that cannot be read hides nothing', (tester) async {
+    for (final broken in ['x', '{"a":1}', '[1,null]', '']) {
+      await open(
+        tester,
+        ledger: (store) async {
+          await fillInsights(store);
+          await store.settings.write(.insightsPutAway, broken, now: testNow);
+          await store.settings.write(.insightsOff, broken, now: testNow);
+        },
+      );
+      expect(find.text(_market), findsOneWidget, reason: broken);
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
   });
 
   testWidgets('the first page shows the payments, and leads to the rest', (
@@ -250,6 +408,91 @@ void main() {
     await letLedgerWork(tester);
     await tester.pumpAndSettle();
     expect(says('D’habitude'), findsNothing);
+  });
+
+  testWidgets('nor of what is not an ordinary expense of these days', (
+    tester,
+  ) async {
+    final store = await open(tester, isTab: false);
+    final dear = await newestAt(tester, store, _market);
+    final usual = says('D’habitude, vous y payez');
+    final context = tester.element(find.byType(Scaffold).first);
+    Payment entry({
+      int minor = -30000,
+      bool isOccasional = false,
+      int ago = 0,
+      String currency = 'EUR',
+    }) {
+      final amount = Money(minor, Currency.of(currency));
+      return Payment(
+        accountId: dear.accountId,
+        day: testDay.addDays(-ago),
+        amount: amount,
+        splits: [Split(amount: amount)],
+        payee: _market.toUpperCase(),
+        isOccasional: isOccasional,
+      );
+    }
+
+    for (final (why, entry, isSaid) in [
+      ('dear', entry(), true),
+      ('of two weeks ago', entry(ago: 14), true),
+      ('older', entry(ago: 15), false),
+      ('income', entry(minor: 30000), false),
+      ('occasional', entry(isOccasional: true), false),
+      ('another currency', entry(currency: 'TND'), false),
+      ('not whole yet', null, false),
+    ]) {
+      unawaited(openPage(context, Scaffold(body: UsualSaidView(entry))));
+      await letLedgerWork(tester);
+      await tester.pumpAndSettle();
+      expect(usual, isSaid ? findsOneWidget : findsNothing, reason: why);
+      Navigator.of(context).pop();
+      await tester.pumpAndSettle();
+    }
+    await tester.runAsync(
+      () => InsightMemory(
+        store.settings,
+        testNow.toUtc,
+      ).pointOut(.unusual, isOn: false),
+    );
+    unawaited(openPage(context, Scaffold(body: UsualSaidView(entry()))));
+    await letLedgerWork(tester);
+    await tester.pumpAndSettle();
+    expect(usual, findsNothing, reason: 'the switch');
+  });
+
+  testWidgets('one that is corrected is not compared with itself', (
+    tester,
+  ) async {
+    final store = await open(tester, isTab: false);
+    final dear = await newestAt(tester, store, _market);
+    final context = tester.element(find.byType(Scaffold).first);
+    final usual = says('D’habitude, vous y payez environ 29,98 €');
+    unawaited(openPage(context, EntryScreen(form: EntryForm.of(dear))));
+    await letLedgerWork(tester);
+    await tester.pumpAndSettle();
+    expect(usual, findsOneWidget);
+    Navigator.of(context).pop();
+    await tester.pumpAndSettle();
+    // Most of it came back: what it cost in the end is nothing odd.
+    await tester.runAsync(() async {
+      final amount = Money(7000, dear.amount.currency);
+      final back = (await store.entries.save([
+        Payment(
+          accountId: dear.accountId,
+          day: testDay,
+          amount: amount,
+          splits: [Split(amount: amount)],
+        ),
+      ], testChange())).single;
+      await store.repayments.link(dear.id!, back, testChange());
+    });
+    unawaited(openPage(context, EntryScreen(form: EntryForm.of(dear))));
+    await letLedgerWork(tester);
+    await tester.pumpAndSettle();
+    expect(find.byType(EntryScreen), findsOneWidget);
+    expect(usual, findsNothing);
   });
 
   test('more answers than are kept lose the oldest', () async {

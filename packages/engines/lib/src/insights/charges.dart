@@ -1,6 +1,8 @@
 /// INS-007 and INS-008: what is odd among the last payments.
 library;
 
+import 'dart:math';
+
 import 'package:engines/src/insights/typical.dart';
 import 'package:engines/src/money/money.dart';
 import 'package:engines/src/time/day.dart';
@@ -46,8 +48,10 @@ sealed class OddCharge {
 
 /// Much more than usual at that payee.
 final class UnusualAmount extends OddCharge {
-  new(Charge charge, this.typical) : super([charge]);
+  new(Charge charge, this.before, this.typical) : super([charge]);
 
+  /// The payments that say what is usual there, oldest first.
+  final List<Charge> before;
   final Typical typical;
 }
 
@@ -62,9 +66,15 @@ const daysTold = 30;
 /// How far apart two payments can be and still be one charged twice.
 const _daysBetween = 2;
 
-/// The newest first. [all] are every payment to the payees of the last
-/// [daysTold] days, in the order they were made. A payment is judged by those
-/// before it, never by itself or by what came later.
+/// How long before a payment the same amount makes it a habit.
+const daysOfHabit = 14;
+
+/// The newest first. [all] are the payments to the payees of the last
+/// [daysTold] days, in the order they were made: those of these days and of the
+/// [daysOfHabit] before them, and before those the last
+/// [Usual.mostPayments] of each payee in each currency that are not occasional.
+/// A payment is judged by those before it, never by itself or by what came
+/// later.
 List<OddCharge> oddCharges(Iterable<Charge> all, {required Day today}) {
   final since = today.addDays(1 - daysTold);
   bool isTold(Charge charge) =>
@@ -103,9 +113,10 @@ Iterable<UnusualAmount> _unusual(
   ];
   for (final (at, charge) in usual.indexed) {
     if (!isTold(charge)) continue;
-    final typical = Usual.of([for (final one in usual.take(at)) one.cost]);
+    final before = usual.sublist(max(0, at - Usual.mostPayments), at);
+    final typical = Usual.of([for (final one in before) one.cost]);
     if (typical is Typical && typical.isMuchMore(charge.cost)) {
-      yield UnusualAmount(charge, typical);
+      yield UnusualAmount(charge, before, typical);
     }
   }
 }
@@ -133,7 +144,7 @@ bool _isHabit(List<Charge> same, List<Charge> group) {
   return {
         for (final one in same)
           if (one.day <= last &&
-              last.daysSince(one.day) <= 14 &&
+              last.daysSince(one.day) <= daysOfHabit &&
               !pair.contains(one.day))
             one.day,
       }.length >

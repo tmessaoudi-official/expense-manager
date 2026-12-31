@@ -793,7 +793,7 @@ spec. Arithmetic, legal facts and limits of the phones are not listed.
 | Range drawn after | 4 full weeks and 20 purchases | ENG-010, ENG-016 | Fixed |
 | Shortfall warning | Low point within 10 days, once | FOR-004 | Fixed; can be switched off |
 | Typical week | Middle of the last 8 full weeks; the range runs from the 2nd smallest to the 2nd largest, or from the smallest to the largest with 4 to 7 weeks | ENG-016 | Fixed |
-| Typical category, typical payee | 3 full periods; 6 payments | ENG-016 | Fixed |
+| Typical category, typical payee | 3 full periods; 6 payments, and the last 50 at most | ENG-016 | Fixed |
 | Unusual amount | 3.5 scaled deviations from the median, or 50 % when all others are alike; to be said, a quarter above it at least | ENG-016, INS-007 | Fixed |
 | New budget | Monthly, from day 1, no carry-over | BUD-002, BUD-004 | Setting |
 | Yearly limit (added 2026-12-27) | Calendar year; nothing carried; silent before 1 April; "runs out" from 30 days before the end | BUD-008, ENG-011 | Fixed |

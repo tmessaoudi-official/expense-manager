@@ -14,7 +14,7 @@ class InsightSettings extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final texts = context.texts;
     final quiet = ref.watch(quietKindsProvider);
-    final putAway = ref.watch(putAwayProvider).length;
+    final hidden = ref.watch(hiddenInsightsProvider).value?.length ?? 0;
     final memory = ref.watch(insightMemoryProvider);
     return Scaffold(
       appBar: AppBar(title: PageTitle(texts.insightsChoose)),
@@ -39,13 +39,13 @@ class InsightSettings extends ConsumerWidget {
                   tryToSave(context, () => memory.pointOut(kind, isOn: isOn)),
                 ),
               ),
-            if (putAway > 0)
+            if (hidden > 0)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(texts.insightsHidden(putAway)),
+                    Text(texts.insightsHidden(hidden)),
                     const SizedBox(height: 8),
                     OutlinedButton(
                       onPressed: () =>

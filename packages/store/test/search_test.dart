@@ -258,23 +258,16 @@ void main() {
     }
   });
 
-  test('a payee is that one, whatever else is written like it', () async {
+  test('some entries, and no other', () async {
     final first = await pay(-100, payee: 'Marché');
-    final second = await pay(
-      -200,
-      payee: 'marche',
-      account: tunis,
-      currency: tnd,
-    );
-    await pay(-300, payee: 'Marché du port');
-    await pay(-400, note: 'Marché');
-    final payees = await store.payees.watch().first;
-    final id = payees.singleWhere((payee) => payee.name == 'Marché').id;
-    expect(await ids(EntryFilter(payeeId: id)), [second, first]);
-    expect(await ids(EntryFilter(payeeId: id, currency: eur)), [first]);
-    expect(await ids(const EntryFilter(payeeId: 'nobody')), isEmpty);
-    expect(EntryFilter(payeeId: id) == const EntryFilter(), isFalse);
-    expect(EntryFilter(payeeId: id).isEmpty, isFalse);
+    await pay(-100, payee: 'Marché');
+    final third = await pay(-300);
+    expect(await ids(EntryFilter(ids: [first, third])), [third, first]);
+    expect(await ids(const EntryFilter(ids: [])), isEmpty);
+    expect(const EntryFilter(ids: ['a']) == const EntryFilter(), isFalse);
+    expect(EntryFilter(ids: [first]) == EntryFilter(ids: [third]), isFalse);
+    expect(EntryFilter(ids: [first]), EntryFilter(ids: [first]));
+    expect(EntryFilter(ids: [first]).isEmpty, isFalse);
   });
 
   group('a category', () {

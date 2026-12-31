@@ -51,43 +51,35 @@ class InsightEntriesScreen extends ConsumerWidget {
   /// As it was when it was touched.
   final OddInsight insight;
 
-  EntryFilter get _filter {
-    final OddCharge(:charges, :last) = insight.odd;
-    return switch (insight.odd) {
-      UnusualAmount() => EntryFilter(
-        payeeId: last.payeeId,
-        currency: last.cost.currency,
-        to: last.day,
-      ),
-      SameAgain() => EntryFilter(
-        payeeId: last.payeeId,
-        accountId: last.accountId,
-        from: charges.first.day,
-        to: last.day,
-      ),
-    };
-  }
+  /// They are worked out anew each time the ledger changes (`ENG-017`).
+  static EntryFilter _filterOf(OddCharge odd) => EntryFilter(
+    ids: [
+      if (odd case UnusualAmount(:final before))
+        for (final one in before) one.id,
+      for (final one in odd.charges) one.id,
+    ],
+  );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final said = wordsOf(context, ref, insight);
+    // The user may correct one of these payments and come back here.
+    final all = ref.watch(everyInsightProvider).value;
+    final now = all == null ? insight : insight.among(all);
+    final said = wordsOf(context, ref, now ?? insight);
     return Scaffold(
       appBar: AppBar(title: PageTitle(said.title)),
       body: SafeArea(
         child: EntryListView(
-          filter: _filter,
+          filter: _filterOf((now ?? insight).odd),
           showsTotals: false,
           header: Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: Text(
-              said.sentence,
+              now == null ? context.texts.insightGone : said.sentence,
               style: Theme.of(context).textTheme.bodyLarge,
             ),
           ),
-          whenNoneFound: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-            child: Text(context.texts.insightGone),
-          ),
+          whenNoneFound: const SizedBox.shrink(),
         ),
       ),
     );

@@ -8,11 +8,13 @@ import 'package:material_ui/material_ui.dart';
 
 /// Under the amount of an expense that is written: what is usually paid to that
 /// payee, when it is much less (`INS-007`). A slip of the finger is seen before
-/// it is saved. Nothing for a payee seen too few times.
+/// it is saved. Nothing for a payee seen too few times,
+/// and nothing of a day long gone (`GRD-016`).
 class UsualSaidView extends ConsumerWidget {
   const new(this.entry, {super.key});
 
-  /// Null while it cannot be saved.
+  /// Null while it cannot be saved, and when a part of it came back: what it
+  /// cost in the end is not its amount.
   final Entry? entry;
 
   @override
@@ -21,6 +23,7 @@ class UsualSaidView extends ConsumerWidget {
     if (entry is! Payment ||
         !entry.amount.isNegative ||
         entry.isOccasional ||
+        isHistory(entry.day, recordedOn: ref.watch(todayProvider)) ||
         ref.watch(quietKindsProvider).contains(InsightKind.unusual)) {
       return const SizedBox.shrink();
     }

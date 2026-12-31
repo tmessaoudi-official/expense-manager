@@ -748,7 +748,7 @@ later are at feature level: a title, a phase and a short description.
 - **iOS:** Same
 - **Acceptance:**
   1. The card of the first page holds the three limits that matter most, then how many others there are. Without any, there
-     is no card.
+     is no card, nor when the user switched that kind of advice off (`SCR-016`).
   2. The total over the limits is one figure per currency, never converted. What is left in the others stands beside it and
      is never taken off.
   3. A limit on a group and one on a category inside it never count the same money twice: the larger of the two is what is

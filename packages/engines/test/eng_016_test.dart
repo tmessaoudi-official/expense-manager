@@ -41,6 +41,20 @@ void main() {
     expect(typical.isUnusual(_of(4810)), isTrue);
   });
 
+  test('just at the edge is not beyond it', () {
+    // Median 100,00, MAD 13,49: the edge is a whole number, 70,00 away.
+    final typical = Usual.of([
+      for (final minor in [8651, 8651, 8651, 11349, 11349, 11349]) _of(minor),
+    ]) as Typical;
+    expect(typical.isUnusual(_of(17000)), isFalse);
+    expect(typical.isUnusual(_of(17001)), isTrue);
+  });
+
+  test('where prices go up and down, a quarter more is nothing', () {
+    final typical = _usual([10, 20, 30, 40, 50, 60]) as Typical;
+    expect(typical.isMuchMore(_of(5500)), isFalse);
+  });
+
   test('a few cents more are nothing to tell', () {
     // Median 1,20, MAD 0,01: 1,30 is unusual, and is no news.
     final typical = Usual.of([
@@ -59,9 +73,9 @@ void main() {
 
   test('with an even count it lies between the two in the middle', () {
     final typical = Usual.of([
-      for (final minor in [1, 2, 3, 4, 5, 6]) _of(minor),
+      for (final minor in [1, 2, 3, 8, 9, 10]) _of(minor),
     ]) as Typical;
-    expect(typical.median, _of(4), reason: '3,5 rounded for the eye');
+    expect(typical.median, _of(6), reason: '5,5 rounded for the eye');
   });
 
   test('with too few there is no value, and it says how many', () {
@@ -118,7 +132,23 @@ void main() {
       final all = odd([...six(), charge(2, 5800)]);
       final one = all.single as UnusualAmount;
       expect(one.last.id, '7');
+      expect(
+        [for (final charge in one.before) charge.id],
+        [for (var id = 1; id <= 6; id++) '$id'],
+      );
       expect(one.typical.count, 6);
+    });
+
+    test('what was usual long ago does not count', () {
+      final all = odd([
+        for (var day = 200; day > 150; day--) charge(day, 1000 + day),
+        for (var day = 90; day > 40; day--) charge(day, 3000 + day),
+        charge(2, 3500),
+        charge(1, 9000),
+      ]);
+      final one = all.single as UnusualAmount;
+      expect((one.typical.count, one.before.length), (50, 50));
+      expect(one.typical.median.minor, inInclusiveRange(3040, 3090));
     });
 
     test('far less is not, nor is the sixth payment', () {
@@ -206,6 +236,37 @@ void main() {
       expect(
         odd([for (var day = 9; day > 0; day--) charge(day, 120)]),
         isEmpty,
+      );
+    });
+
+    test('a habit is two other days of the two weeks before', () {
+      List<OddCharge> told(List<int> days) => odd([
+        for (final day in [...days, 3, 3]) charge(day, 120),
+      ]);
+      expect(told([10]), hasLength(1));
+      expect(told([10, 10]), hasLength(2), reason: 'one day');
+      expect(told([10, 6]), isEmpty);
+      expect(told([17, 10]), isEmpty, reason: '14 days before');
+      expect(told([18, 10]), hasLength(1));
+    });
+
+    test('one that is planned for tomorrow hides nothing', () {
+      expect(
+        ids(odd([charge(1, 999), charge(0, 999), charge(-1, 999)])).single,
+        ['1', '2'],
+      );
+    });
+
+    test('of the same day, in the order they were made', () {
+      final all = odd([
+        for (var i = 0; i < 40; i++) ...[
+          charge(1, 500, payee: '$i'),
+          charge(1, 500, payee: '$i'),
+        ],
+      ]);
+      expect(
+        [for (final one in all) one.last.payeeId],
+        [for (var i = 0; i < 40; i++) '$i'],
       );
     });
 
