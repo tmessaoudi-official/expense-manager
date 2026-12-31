@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:engines/engines.dart';
+import 'package:expense_manager/ui/formats.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Split;
 import 'package:store/store.dart';
@@ -50,6 +51,28 @@ void main() {
     await save(tester);
     expect((await entries(tester, store)).first.day, Day(2026, 12, 23));
   }
+
+  testWidgets('the first of a month is written as people say it', (
+    tester,
+  ) async {
+    await leaveOpen(tester);
+    final context = tester.element(find.text('Opérations'));
+    expect(
+      [
+        for (final day in [
+          Day(2026, 11, 1),
+          Day(2026, 11, 11),
+          Day(2027, 1, 1),
+        ])
+          context.day(day, today: testDay),
+      ],
+      [
+        'Dimanche 1er novembre',
+        'Mercredi 11 novembre',
+        'Vendredi 1er janvier 2027',
+      ],
+    );
+  });
 
   testWidgets('at midnight, today becomes yesterday', (tester) async {
     final store = await leaveOpen(tester);

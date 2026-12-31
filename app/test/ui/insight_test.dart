@@ -308,7 +308,7 @@ void main() {
   testWidgets('a kind that is off leaves the first page too', (tester) async {
     final store = await open(tester, isTab: false);
     expect(find.text('Limites à surveiller'), findsOneWidget);
-    expect(find.text('À vérifier'), findsOneWidget);
+    expect(find.text('À regarder'), findsOneWidget);
     await tester.runAsync(() async {
       final memory = InsightMemory(store.settings, testNow.toUtc);
       await memory.pointOut(.limits, isOn: false);
@@ -316,7 +316,7 @@ void main() {
     await letLedgerWork(tester);
     await tester.pumpAndSettle();
     expect(find.text('Limites à surveiller'), findsNothing);
-    expect(find.text('À vérifier'), findsOneWidget);
+    expect(find.text('À regarder'), findsOneWidget);
   });
 
   group('what comes back', () {
@@ -622,7 +622,7 @@ void main() {
     tester,
   ) async {
     await open(tester, ledger: fillBudget, isTab: false);
-    expect(find.text('À vérifier'), findsNothing);
+    expect(find.text('À regarder'), findsNothing);
   });
 
   testWidgets('a slip of the finger is seen while it is typed', (tester) async {

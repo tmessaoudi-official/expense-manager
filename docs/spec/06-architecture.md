@@ -506,10 +506,12 @@ them. The checklist for the release review is OWASP MASVS.
 ### 10.2 A year in a minute
 
 The usual tests take one rule at a time. The risk in this app is in the seams: a rate that arrives late, a bill paid
-twice, a trip across time zones, a month with three paydays. So next to them runs one **simulated household**.
+weeks after its day, a trip across time zones, money that left one account and has not reached the other. So next to
+them runs one **simulated household**.
 
 - One invented person living between Lille and Tunis: a euro and a dinar account, cash in both, a salary, eleven
-  recurring charges of which two are in dollars, a transfer that comes back each month, two imports, a cancelled trial,
+  recurring charges of which two are in dollars, a small income beside the salary, a transfer that comes back each month
+  and one that takes two days, two imports, a cancelled trial,
   a price rise, a bill forgotten for two weeks, a repaid loan to a friend. Receipts join them with WPK-017.
 - A script of 400 days, replayed day by day through the real engines and the real database with a clock the test
   controls, including two clock changes, a week with no network, a phone restart and a move of +1 hour.
@@ -519,7 +521,8 @@ twice, a trip across time zones, a month with three paydays. So next to them run
 - The dates, amounts and order can be reshuffled from a seed. A failure prints the seed, so it can be replayed:
   `HOUSEHOLD_SEED=<seed> flutter test test/household/household_test.dart`, in `app`.
 - The person keeps their own books, and works out their own estimates from the rates that the phone has. What the app
-  says is compared with those books: every entry, every balance, the month, the limit, what paid each date. The daily
+  says is compared with those books: every entry, every balance, the month, the limit, each date and what paid it, and,
+  worked out again on paper, what can be spent and the balance of each of the 45 days ahead. The daily
   look itself is seen to fail when the two are made to disagree (`every_day_test.dart`).
 - The same household, frozen at day 90 and day 400, is the sample data for screenshots and for trying the app without
   real money. The speed tests need 20,000 transactions (`NFR-001`), so they use the same script repeated over as many

@@ -4362,10 +4362,6 @@
   "@insightsBringBack": {
     "description": "Button under that sentence."
   },
-  "homeInsights": "À vérifier",
-  "@homeInsights": {
-    "description": "Title of the card of the first page with the payments that are not like the others."
-  },
   "homeInsightsSee": "Voir les conseils",
   "@homeInsightsSee": {
     "description": "Button of that card."
@@ -4986,10 +4982,6 @@
   "seriesVariable": "Le montant change à chaque fois",
   "@seriesVariable": {
     "description": "A switch."
-  },
-  "seriesVariableHelp": "Comme l’électricité : indiquez un montant habituel.",
-  "@seriesVariableHelp": {
-    "description": "Under the switch."
   },
   "seriesWhen": "Quand ?",
   "@seriesWhen": {
@@ -9044,5 +9036,25 @@
   "safeMoves": "Virement prévu d’un autre compte, non compté",
   "@safeMoves": {
     "description": "What can be spent: above the money that will come from an account that is not counted in it."
+  },
+  "homeInsights": "À regarder",
+  "@homeInsights": {
+    "description": "Title of the card of the first page with the payments that are not like the others. The amounts to check have a card of their own, with another title."
+  },
+  "seriesVariableHelp": "Comme l’électricité ou un salaire\u00a0: indiquez un montant habituel.",
+  "@seriesVariableHelp": {
+    "description": "Under the switch."
+  },
+  "reviewAnswered": "Vos réponses peuvent encore changer cette semaine.",
+  "@reviewAnswered": {
+    "description": "Under the title of the weekly review, once every question has its answer."
+  },
+  "gapAccountName": "Donnez un nom au compte",
+  "@gapAccountName": {
+    "description": "On the button of the form of an account, while it has no name."
+  },
+  "zakatGapLabel": "Indiquez ce que c’est",
+  "@zakatGapLabel": {
+    "description": "On the button of the form of something that counts for the zakat, while it has no name."
   }
 }

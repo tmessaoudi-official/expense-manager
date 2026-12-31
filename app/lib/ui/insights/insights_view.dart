@@ -84,7 +84,14 @@ class _InsightsViewState extends ConsumerState<InsightsView> {
     );
     // What it asks can wait: it stops nothing that is worth knowing.
     final review = switch (ref.watch(reviewProvider).value) {
-      final review? when review.left > 0 => review,
+      final review? when review.left > 0 => ReviewCard(review),
+      // An answer can be changed for as long as the week lasts.
+      final review? when !review.isEmpty => LedgerTile(
+        leading: const Icon(Icons.rate_review_outlined),
+        title: texts.reviewTitle,
+        subtitle: texts.reviewAnswered,
+        onTap: () => openPage(context, const ReviewScreen()),
+      ),
       _ => null,
     };
     if (insights.isEmpty && proposed.shown.isEmpty) {
@@ -113,7 +120,7 @@ class _InsightsViewState extends ConsumerState<InsightsView> {
                 message,
                 Column(
                   children: [
-                    if (review != null) ReviewCard(review),
+                    ?review,
                     const AffordTile(null),
                     savings,
                     settings,
@@ -132,7 +139,7 @@ class _InsightsViewState extends ConsumerState<InsightsView> {
           SuggestionCard(one, key: ValueKey(one.candidate.key)),
         for (final insight in insights)
           _InsightCard(insight, key: ValueKey(insight.key)),
-        if (review != null) ReviewCard(review),
+        ?review,
         const AffordTile(null),
         savings,
         settings,

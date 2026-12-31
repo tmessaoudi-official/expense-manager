@@ -480,6 +480,14 @@ class _Complete extends ConsumerWidget {
           )
         else
           texts.zakatDueNoRate(context.currencyNames(year.missing)),
+        if (total != null)
+          for (final MapEntry(key: code, value: rate) in year.rates.entries)
+            [
+              texts.estimatedAt(
+                context.rate(Currency.of(code), total.currency, rate),
+              ),
+              context.sourceAndDay(rate, today: ref.watch(todayProvider)),
+            ].join(' · '),
         texts.zakatCompleteFrom(context.bothDays(ref, year.startedOn)),
         ?note,
         if (total != null && !isOver) texts.zakatDayNotOver,

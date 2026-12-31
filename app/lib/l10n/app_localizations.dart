@@ -4984,12 +4984,6 @@ abstract class AppLocalizations {
   /// **'Les signaler de nouveau'**
   String get insightsBringBack;
 
-  /// Title of the card of the first page with the payments that are not like the others.
-  ///
-  /// In fr, this message translates to:
-  /// **'À vérifier'**
-  String get homeInsights;
-
   /// Button of that card.
   ///
   /// In fr, this message translates to:
@@ -5677,12 +5671,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Le montant change à chaque fois'**
   String get seriesVariable;
-
-  /// Under the switch.
-  ///
-  /// In fr, this message translates to:
-  /// **'Comme l’électricité : indiquez un montant habituel.'**
-  String get seriesVariableHelp;
 
   /// Title of a part of the form.
   ///
@@ -9394,6 +9382,36 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Virement prévu d’un autre compte, non compté'**
   String get safeMoves;
+
+  /// Title of the card of the first page with the payments that are not like the others. The amounts to check have a card of their own, with another title.
+  ///
+  /// In fr, this message translates to:
+  /// **'À regarder'**
+  String get homeInsights;
+
+  /// Under the switch.
+  ///
+  /// In fr, this message translates to:
+  /// **'Comme l’électricité ou un salaire : indiquez un montant habituel.'**
+  String get seriesVariableHelp;
+
+  /// Under the title of the weekly review, once every question has its answer.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos réponses peuvent encore changer cette semaine.'**
+  String get reviewAnswered;
+
+  /// On the button of the form of an account, while it has no name.
+  ///
+  /// In fr, this message translates to:
+  /// **'Donnez un nom au compte'**
+  String get gapAccountName;
+
+  /// On the button of the form of something that counts for the zakat, while it has no name.
+  ///
+  /// In fr, this message translates to:
+  /// **'Indiquez ce que c’est'**
+  String get zakatGapLabel;
 }
 
 class _AppLocalizationsDelegate

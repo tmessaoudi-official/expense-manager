@@ -10,6 +10,7 @@ import 'package:expense_manager/ui/entry/repayment.dart';
 import 'package:expense_manager/ui/form.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
+import 'package:expense_manager/ui/rates/rate_words.dart';
 import 'package:expense_manager/ui/series/date_actions.dart';
 import 'package:expense_manager/ui/zakat/zakat_words.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -31,6 +32,11 @@ class ZakatAccountsSheet extends ConsumerWidget {
       padding: const EdgeInsets.only(bottom: 16),
       children: [
         SheetTitle(texts.zakatChooseAccounts),
+        if (book.accounts.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+            child: Text(texts.needsAccount),
+          ),
         for (final one in book.accounts)
           CheckboxListTile(
             key: ValueKey(one.id),
@@ -329,6 +335,7 @@ class _ThresholdFormState extends ConsumerState<ThresholdForm> with SavingForm {
               ),
               SaveBar(
                 onSave: amount.isZero || isSaving ? null : () => _save(amount),
+                label: amount.isZero ? texts.gapAmount : null,
               ),
             ],
           ),
@@ -466,7 +473,11 @@ class _ZakatItemFormState extends ConsumerState<ZakatItemForm> with SavingForm {
     final today = ref.watch(todayProvider);
     final amount = _amount.money(_currency);
     final before = _before;
-    final isReady = !amount.isZero && _label.text.trim().isNotEmpty;
+    final gap = _label.text.trim().isEmpty
+        ? texts.zakatGapLabel
+        : amount.isZero
+        ? texts.gapAmount
+        : null;
     return guarded(
       Scaffold(
         appBar: AppBar(
@@ -561,7 +572,8 @@ class _ZakatItemFormState extends ConsumerState<ZakatItemForm> with SavingForm {
                 ),
               ),
               SaveBar(
-                onSave: !isReady || isSaving ? null : () => _save(amount),
+                onSave: gap != null || isSaving ? null : () => _save(amount),
+                label: gap,
               ),
             ],
           ),
@@ -620,7 +632,6 @@ class ZakatRecordSheet extends ConsumerWidget {
   ) async {
     final store = ref.read(storeProvider);
     final texts = context.texts;
-    final messenger = ScaffoldMessenger.of(context);
     final since = context.wholeDay(record.startedOn);
     List<Payment>? among;
     final isRead = await tryToSave(context, () async {
@@ -631,9 +642,7 @@ class ZakatRecordSheet extends ConsumerWidget {
     });
     if (!isRead || !context.mounted) return;
     if (among!.isEmpty) {
-      messenger
-        ..clearSnackBars()
-        ..showSnackBar(SnackBar(content: Text(texts.zakatLinkNone(since))));
+      tell(context, texts.zakatLinkNone(since));
       return;
     }
     final picked = await pickRepayment(
@@ -685,6 +694,18 @@ class ZakatRecordSheet extends ConsumerWidget {
           texts.zakatComplete(context.bothDays(ref, record.dueOn)),
           more: [
             texts.zakatCompleteFrom(context.bothDays(ref, record.startedOn)),
+            for (final (:from, :value, :day) in record.rates)
+              [
+                texts.estimatedAt(
+                  context.rateOf(
+                    from,
+                    record.total.currency,
+                    value: value,
+                    opposite: turned(value),
+                  ),
+                ),
+                context.shortDay(day, today: ref.watch(todayProvider)),
+              ].join(' · '),
             switch (record.paidOn) {
               final day? => texts.zakatPaid(context.wholeDay(day)),
               null => texts.zakatNotLinked,

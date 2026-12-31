@@ -224,6 +224,15 @@ final class EveryDay {
           reason: '$_when, ${habit.payee} of ${date.day}',
         );
       }
+      if (habit == null) continue;
+      expect(
+        [
+          for (final date in one.dates)
+            if (date.day <= of.today) date.day,
+        ],
+        habit.until(of.today),
+        reason: '$_when, the dates of ${habit.payee}',
+      );
     }
     expect(used.toSet(), hasLength(used.length), reason: _when);
     expect(all, hasLength(of.habits.length + (of.trial == null ? 0 : 1)));

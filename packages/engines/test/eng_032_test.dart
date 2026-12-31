@@ -114,6 +114,22 @@ void main() {
     expect(below.ifToday, isNull);
   });
 
+  test('a year says what it was converted at on its last day', () {
+    final zakat = _on(
+      _due.addDays(3),
+      [_account(_dinars(20000)), _account(Money(300000, _eur))],
+      rates: [
+        _rate('3.35', _start),
+        _rate('3.45', _due.addDays(-2)),
+        _rate('3.55', _due.addDays(1)),
+      ],
+    );
+    final MapEntry(:key, value: rate) =
+        zakat.waiting.single.rates.entries.single;
+    expect((key, rate.day, rate.ageInDays), ('EUR', _due.addDays(-2), 2));
+    expect(rate.value, Decimal.parse('3.45'));
+  });
+
   test('eng_032_v_4', () {
     final zakat = _on(_start.addDays(9), [
       _account(_dinars(32000)),

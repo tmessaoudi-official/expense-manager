@@ -28985,6 +28985,15 @@ class $ZakatRecordTableTable extends ZakatRecordTable
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _ratesMeta = const VerificationMeta('rates');
+  @override
+  late final GeneratedColumn<String> rates = GeneratedColumn<String>(
+    'rates',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _paidTransactionIdMeta = const VerificationMeta(
     'paidTransactionId',
   );
@@ -29013,6 +29022,7 @@ class $ZakatRecordTableTable extends ZakatRecordTable
     thresholdMinor,
     totalMinor,
     dueMinor,
+    rates,
     paidTransactionId,
   ];
   @override
@@ -29077,6 +29087,12 @@ class $ZakatRecordTableTable extends ZakatRecordTable
       );
     } else if (isInserting) {
       context.missing(_dueMinorMeta);
+    }
+    if (data.containsKey('rates')) {
+      context.handle(
+        _ratesMeta,
+        rates.isAcceptableOrUnknown(data['rates']!, _ratesMeta),
+      );
     }
     if (data.containsKey('paid_transaction_id')) {
       context.handle(
@@ -29150,6 +29166,10 @@ class $ZakatRecordTableTable extends ZakatRecordTable
         DriftSqlType.int,
         data['${effectivePrefix}due_minor'],
       )!,
+      rates: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}rates'],
+      ),
       paidTransactionId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}paid_transaction_id'],
@@ -29191,6 +29211,10 @@ class ZakatRecordRow extends DataClass implements Insertable<ZakatRecordRow> {
   final int totalMinor;
   final int dueMinor;
 
+  /// What the amounts in another currency were converted at, a line for each:
+  /// its code, what one unit was worth, the day of that rate. Null: none was.
+  final String? rates;
+
   /// The entry that paid it.
   final String? paidTransactionId;
   const ZakatRecordRow({
@@ -29205,6 +29229,7 @@ class ZakatRecordRow extends DataClass implements Insertable<ZakatRecordRow> {
     required this.thresholdMinor,
     required this.totalMinor,
     required this.dueMinor,
+    this.rates,
     this.paidTransactionId,
   });
   @override
@@ -29241,6 +29266,9 @@ class ZakatRecordRow extends DataClass implements Insertable<ZakatRecordRow> {
     map['threshold_minor'] = Variable<int>(thresholdMinor);
     map['total_minor'] = Variable<int>(totalMinor);
     map['due_minor'] = Variable<int>(dueMinor);
+    if (!nullToAbsent || rates != null) {
+      map['rates'] = Variable<String>(rates);
+    }
     if (!nullToAbsent || paidTransactionId != null) {
       map['paid_transaction_id'] = Variable<String>(paidTransactionId);
     }
@@ -29262,6 +29290,9 @@ class ZakatRecordRow extends DataClass implements Insertable<ZakatRecordRow> {
       thresholdMinor: Value(thresholdMinor),
       totalMinor: Value(totalMinor),
       dueMinor: Value(dueMinor),
+      rates: rates == null && nullToAbsent
+          ? const Value.absent()
+          : Value(rates),
       paidTransactionId: paidTransactionId == null && nullToAbsent
           ? const Value.absent()
           : Value(paidTransactionId),
@@ -29285,6 +29316,7 @@ class ZakatRecordRow extends DataClass implements Insertable<ZakatRecordRow> {
       thresholdMinor: serializer.fromJson<int>(json['thresholdMinor']),
       totalMinor: serializer.fromJson<int>(json['totalMinor']),
       dueMinor: serializer.fromJson<int>(json['dueMinor']),
+      rates: serializer.fromJson<String?>(json['rates']),
       paidTransactionId: serializer.fromJson<String?>(
         json['paidTransactionId'],
       ),
@@ -29305,6 +29337,7 @@ class ZakatRecordRow extends DataClass implements Insertable<ZakatRecordRow> {
       'thresholdMinor': serializer.toJson<int>(thresholdMinor),
       'totalMinor': serializer.toJson<int>(totalMinor),
       'dueMinor': serializer.toJson<int>(dueMinor),
+      'rates': serializer.toJson<String?>(rates),
       'paidTransactionId': serializer.toJson<String?>(paidTransactionId),
     };
   }
@@ -29321,6 +29354,7 @@ class ZakatRecordRow extends DataClass implements Insertable<ZakatRecordRow> {
     int? thresholdMinor,
     int? totalMinor,
     int? dueMinor,
+    Value<String?> rates = const Value.absent(),
     Value<String?> paidTransactionId = const Value.absent(),
   }) => ZakatRecordRow(
     householdId: householdId ?? this.householdId,
@@ -29334,6 +29368,7 @@ class ZakatRecordRow extends DataClass implements Insertable<ZakatRecordRow> {
     thresholdMinor: thresholdMinor ?? this.thresholdMinor,
     totalMinor: totalMinor ?? this.totalMinor,
     dueMinor: dueMinor ?? this.dueMinor,
+    rates: rates.present ? rates.value : this.rates,
     paidTransactionId: paidTransactionId.present
         ? paidTransactionId.value
         : this.paidTransactionId,
@@ -29357,6 +29392,7 @@ class ZakatRecordRow extends DataClass implements Insertable<ZakatRecordRow> {
           ? data.totalMinor.value
           : this.totalMinor,
       dueMinor: data.dueMinor.present ? data.dueMinor.value : this.dueMinor,
+      rates: data.rates.present ? data.rates.value : this.rates,
       paidTransactionId: data.paidTransactionId.present
           ? data.paidTransactionId.value
           : this.paidTransactionId,
@@ -29377,6 +29413,7 @@ class ZakatRecordRow extends DataClass implements Insertable<ZakatRecordRow> {
           ..write('thresholdMinor: $thresholdMinor, ')
           ..write('totalMinor: $totalMinor, ')
           ..write('dueMinor: $dueMinor, ')
+          ..write('rates: $rates, ')
           ..write('paidTransactionId: $paidTransactionId')
           ..write(')'))
         .toString();
@@ -29395,6 +29432,7 @@ class ZakatRecordRow extends DataClass implements Insertable<ZakatRecordRow> {
     thresholdMinor,
     totalMinor,
     dueMinor,
+    rates,
     paidTransactionId,
   );
   @override
@@ -29412,6 +29450,7 @@ class ZakatRecordRow extends DataClass implements Insertable<ZakatRecordRow> {
           other.thresholdMinor == this.thresholdMinor &&
           other.totalMinor == this.totalMinor &&
           other.dueMinor == this.dueMinor &&
+          other.rates == this.rates &&
           other.paidTransactionId == this.paidTransactionId);
 }
 
@@ -29427,6 +29466,7 @@ class ZakatRecordTableCompanion extends UpdateCompanion<ZakatRecordRow> {
   final Value<int> thresholdMinor;
   final Value<int> totalMinor;
   final Value<int> dueMinor;
+  final Value<String?> rates;
   final Value<String?> paidTransactionId;
   final Value<int> rowid;
   const ZakatRecordTableCompanion({
@@ -29441,6 +29481,7 @@ class ZakatRecordTableCompanion extends UpdateCompanion<ZakatRecordRow> {
     this.thresholdMinor = const Value.absent(),
     this.totalMinor = const Value.absent(),
     this.dueMinor = const Value.absent(),
+    this.rates = const Value.absent(),
     this.paidTransactionId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -29456,6 +29497,7 @@ class ZakatRecordTableCompanion extends UpdateCompanion<ZakatRecordRow> {
     required int thresholdMinor,
     required int totalMinor,
     required int dueMinor,
+    this.rates = const Value.absent(),
     this.paidTransactionId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : householdId = Value(householdId),
@@ -29480,6 +29522,7 @@ class ZakatRecordTableCompanion extends UpdateCompanion<ZakatRecordRow> {
     Expression<int>? thresholdMinor,
     Expression<int>? totalMinor,
     Expression<int>? dueMinor,
+    Expression<String>? rates,
     Expression<String>? paidTransactionId,
     Expression<int>? rowid,
   }) {
@@ -29495,6 +29538,7 @@ class ZakatRecordTableCompanion extends UpdateCompanion<ZakatRecordRow> {
       if (thresholdMinor != null) 'threshold_minor': thresholdMinor,
       if (totalMinor != null) 'total_minor': totalMinor,
       if (dueMinor != null) 'due_minor': dueMinor,
+      if (rates != null) 'rates': rates,
       if (paidTransactionId != null) 'paid_transaction_id': paidTransactionId,
       if (rowid != null) 'rowid': rowid,
     });
@@ -29512,6 +29556,7 @@ class ZakatRecordTableCompanion extends UpdateCompanion<ZakatRecordRow> {
     Value<int>? thresholdMinor,
     Value<int>? totalMinor,
     Value<int>? dueMinor,
+    Value<String?>? rates,
     Value<String?>? paidTransactionId,
     Value<int>? rowid,
   }) {
@@ -29527,6 +29572,7 @@ class ZakatRecordTableCompanion extends UpdateCompanion<ZakatRecordRow> {
       thresholdMinor: thresholdMinor ?? this.thresholdMinor,
       totalMinor: totalMinor ?? this.totalMinor,
       dueMinor: dueMinor ?? this.dueMinor,
+      rates: rates ?? this.rates,
       paidTransactionId: paidTransactionId ?? this.paidTransactionId,
       rowid: rowid ?? this.rowid,
     );
@@ -29578,6 +29624,9 @@ class ZakatRecordTableCompanion extends UpdateCompanion<ZakatRecordRow> {
     if (dueMinor.present) {
       map['due_minor'] = Variable<int>(dueMinor.value);
     }
+    if (rates.present) {
+      map['rates'] = Variable<String>(rates.value);
+    }
     if (paidTransactionId.present) {
       map['paid_transaction_id'] = Variable<String>(paidTransactionId.value);
     }
@@ -29601,6 +29650,7 @@ class ZakatRecordTableCompanion extends UpdateCompanion<ZakatRecordRow> {
           ..write('thresholdMinor: $thresholdMinor, ')
           ..write('totalMinor: $totalMinor, ')
           ..write('dueMinor: $dueMinor, ')
+          ..write('rates: $rates, ')
           ..write('paidTransactionId: $paidTransactionId, ')
           ..write('rowid: $rowid')
           ..write(')'))

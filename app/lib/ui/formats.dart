@@ -82,7 +82,9 @@ extension Formats on BuildContext {
     final written = day.year == today.year
         ? DateFormat.MMMMEEEEd(language)
         : DateFormat.yMMMMEEEEd(language);
-    return toBeginningOfSentenceCase(written.format(date));
+    final text = toBeginningOfSentenceCase(written.format(date));
+    // In French the first day of a month is not a plain number.
+    return day.day == 1 ? text.replaceFirst('1', texts.firstOfMonth) : text;
   }
 
   /// A short form for a button.
@@ -236,16 +238,21 @@ Future<bool> tryToSave(
     // Every failure of the storage ends the same way for the user.
     // ignore: avoid_catches_without_on_clauses
   } catch (error) {
+    final sentence = switch (error) {
+      EntryRefused() => texts.notAccepted,
+      SeriesRefused() => texts.seriesMovedOn,
+      BalanceMoved() => texts.balanceMoved,
+      _ => texts.notSaved,
+    };
+    if (context.mounted && _isCovering(context)) {
+      unawaited(_inform(context, sentence));
+      return false;
+    }
     messenger
       ..clearSnackBars()
       ..showSnackBar(
         SnackBar(
-          content: Text(switch (error) {
-            EntryRefused() => texts.notAccepted,
-            SeriesRefused() => texts.seriesMovedOn,
-            BalanceMoved() => texts.balanceMoved,
-            _ => texts.notSaved,
-          }),
+          content: Text(sentence),
           // The button to try again is under it.
           behavior: SnackBarBehavior.floating,
           margin: const EdgeInsets.fromLTRB(16, 0, 16, 88),
@@ -254,6 +261,37 @@ Future<bool> tryToSave(
     return false;
   }
 }
+
+/// Says [sentence] on the page, or over the sheet that covers it.
+void tell(BuildContext context, String sentence) {
+  if (_isCovering(context)) {
+    unawaited(_inform(context, sentence));
+    return;
+  }
+  ScaffoldMessenger.of(context)
+    ..clearSnackBars()
+    ..showSnackBar(SnackBar(content: Text(sentence)));
+}
+
+/// Whether [context] is of a sheet or a dialog that is open: what is said at
+/// the bottom of the page would be under it.
+bool _isCovering(BuildContext context) => switch (ModalRoute.of(context)) {
+  PopupRoute(isActive: true) => true,
+  _ => false,
+};
+
+Future<void> _inform(BuildContext context, String sentence) => showDialog(
+  context: context,
+  builder: (context) => AlertDialog(
+    content: SingleChildScrollView(child: Text(sentence)),
+    actions: [
+      FilledButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: Text(context.texts.done),
+      ),
+    ],
+  ),
+);
 
 /// Thrown by an undo that finds something else than what it would take back.
 final class UndoTooLate implements Exception {

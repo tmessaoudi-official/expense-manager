@@ -680,6 +680,7 @@ CHECK("expiry_unit" IN ('date', 'day', 'month', 'year'))''',
         'CHECK("due_on" LIKE \'____-__-__\'), "currency" TEXT NOT NULL '
         'REFERENCES currency (code), "threshold_minor" INTEGER NOT NULL, '
         '"total_minor" INTEGER NOT NULL, "due_minor" INTEGER NOT NULL, '
+        '"rates" TEXT NULL, '
         '"paid_transaction_id" TEXT NULL REFERENCES "transaction" (id), '
         'PRIMARY KEY ("id")) STRICT',
       );

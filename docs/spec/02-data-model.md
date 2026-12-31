@@ -914,6 +914,7 @@ that is due.*
 | `threshold_minor` | INTEGER | no | |
 | `total_minor` | INTEGER | no | |
 | `due_minor` | INTEGER | no | |
+| `rates` | TEXT | yes | What the amounts in another currency were converted at, a line for each: the code of the currency, what one unit was worth, the day of that rate (`EUR 3.4 2026-06-17`). Null: nothing was converted |
 | `paid_transaction_id` | TEXT | yes | References `Transaction.id` |
 
 Unique: `(due_on, currency)`.
