@@ -23,6 +23,16 @@ final lastBackupProvider = Provider<LastBackup?>((ref) {
   );
 });
 
+/// Whether the passphrase of that backup opens a lock whose PIN is forgotten:
+/// it was chosen since the ledger knows how to tell it again.
+final passphraseHelpsProvider = Provider<bool>(
+  (ref) =>
+      ref.watch(lastBackupProvider) != null &&
+      (ref.watch(settingsProvider).value ?? const {}).containsKey(
+        SettingKey.lockPassphrase,
+      ),
+);
+
 /// When a backup began whose end was never seen: the app was closed while the
 /// dialog of the phone was up. Its file may be empty.
 final unfinishedBackupProvider = Provider<DateTime?>(

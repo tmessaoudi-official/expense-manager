@@ -43,9 +43,9 @@ mixin WaitsAfterWrong<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       left = await ref
           .read(lockKeeperProvider)
           .waitLeft(ref.read(storeProvider));
-    } on StoreFailure {
-      // The next try says it.
-    }
+      // Whatever failed, the next try says it.
+      // ignore: avoid_catches_without_on_clauses
+    } catch (_) {}
     if (!mounted) return;
     _tick?.cancel();
     _until = ref.read(uptimeProvider)() + left;
@@ -165,9 +165,9 @@ class _WhoIsThereState extends ConsumerState<WhoIsThere>
     }
     try {
       await ref.read(lockKeeperProvider).wasOpened(ref.read(storeProvider));
-    } on StoreFailure {
-      // Known all the same.
-    }
+      // Whatever failed, they are known all the same.
+      // ignore: avoid_catches_without_on_clauses
+    } catch (_) {}
     if (mounted) widget.onKnown();
   }
 
@@ -191,7 +191,9 @@ class _WhoIsThereState extends ConsumerState<WhoIsThere>
           problem = texts.lockWrong;
         case LockTry.waiting || LockTry.busy:
       }
-    } on StoreFailure {
+      // Whatever failed, the button must not stay without an answer.
+      // ignore: avoid_catches_without_on_clauses
+    } catch (_) {
       problem = texts.lockNotTried;
     }
     await lookAtWait();
