@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import 'package:engines/engines.dart' show Currency, Payment, readReceipt;
 import 'package:expense_manager/platform/receipt_pictures.dart';
+import 'package:expense_manager/platform/shared_file.dart';
 import 'package:expense_manager/receipts/paper.dart';
 import 'package:expense_manager/receipts/receipt_image.dart';
 import 'package:expense_manager/receipts/receipt_pdf.dart';
@@ -73,7 +74,12 @@ final Uint8List somePdfFile = ascii.encode('%PDF-1.4');
 
 /// The camera, the pictures of the phone, and the reader, as a test wants them.
 final class FakeReceipts
-    implements ReceiptPictures, ReceiptImages, ReceiptReader, ReceiptPdfs {
+    implements
+        ReceiptPictures,
+        ReceiptImages,
+        ReceiptReader,
+        ReceiptPdfs,
+        SharedFile {
   new(this.folder, {this.lines, this.photo});
 
   final Directory folder;
@@ -116,6 +122,26 @@ final class FakeReceipts
 
   int timesRead = 0;
 
+  /// What another app shares: a file, or why it does not come.
+  Object? _shared;
+  void Function()? _tell;
+
+  void share(Object file) {
+    _shared = file;
+    _tell?.call();
+  }
+
+  @override
+  void onCome(void Function() tell) => _tell = tell;
+
+  @override
+  Future<Uint8List?> receive() async {
+    final file = _shared;
+    _shared = null;
+    if (file is Exception) throw file;
+    return file as Uint8List?;
+  }
+
   /// Where the paper was when it was cut.
   final List<Corners> cuts = [];
 
@@ -124,6 +150,7 @@ final class FakeReceipts
     receiptImagesProvider.overrideWithValue(this),
     receiptReaderProvider.overrideWithValue(this),
     receiptPdfsProvider.overrideWithValue(this),
+    sharedFileProvider.overrideWithValue(this),
     // Not the folder of the ledger: it would be opened for true, and the turn
     // that openings take outlives the time of a test.
     receiptPhotosProvider.overrideWith(

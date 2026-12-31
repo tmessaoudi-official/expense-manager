@@ -1,0 +1,166 @@
+import 'dart:async';
+
+import 'package:expense_manager/platform/receipt_pictures.dart';
+import 'package:expense_manager/platform/shared_file.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// Gives one file after the other, as the phone does.
+final class _Shared implements SharedFile {
+  new([List<Object?> files = const []]) : _files = [...files];
+
+  final List<Object?> _files;
+  Future<void>? waits;
+  late void Function() _tell;
+
+  void come(Object file) {
+    _files.add(file);
+    _tell();
+  }
+
+  @override
+  void onCome(void Function() tell) => _tell = tell;
+
+  @override
+  Future<Uint8List?> receive() async {
+    final file = _files.isEmpty ? null : _files.removeAt(0);
+    await waits;
+    if (file is Exception) throw file;
+    return file as Uint8List?;
+  }
+}
+
+final class _Camera extends Fake implements ReceiptPictures {
+  @override
+  Future<Uint8List?> lost() async => Uint8List.fromList([9]);
+
+  @override
+  Future<bool> isAsking() async => false;
+}
+
+Uint8List _file(int byte) => Uint8List.fromList([byte]);
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('The phone', () {
+    const channel = PhoneShared.channel;
+    final phone =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    void answer(Object? Function(MethodCall call) answer) =>
+        phone.setMockMethodCallHandler(channel, (call) async => answer(call));
+    tearDown(() => phone.setMockMethodCallHandler(channel, null));
+
+    test('gives the file, and is told the most that is read', () async {
+      answer((call) {
+        expect(call.method, 'take');
+        expect(call.arguments, 40 * 1024 * 1024);
+        return _file(1);
+      });
+      expect(await PhoneShared.takeFrom(channel), [1]);
+      answer((_) => null);
+      expect(await PhoneShared.takeFrom(channel), isNull);
+    });
+
+    test('says why it gives none', () async {
+      answer((_) => throw PlatformException(code: 'tooLarge'));
+      await expectLater(
+        PhoneShared.takeFrom(channel),
+        throwsA(isA<FileTooLarge>()),
+      );
+      answer((_) => throw PlatformException(code: 'notRead'));
+      await expectLater(
+        PhoneShared.takeFrom(channel),
+        throwsA(isA<PhotoNotRead>()),
+      );
+    });
+
+    test('a PDF has a limit of its own', () async {
+      final heavy = Uint8List(10 * 1024 * 1024 + 1);
+      answer((_) => heavy);
+      expect(await PhoneShared.takeFrom(channel), hasLength(heavy.length));
+      heavy.setAll(0, '%PDF-1.4'.codeUnits);
+      await expectLater(
+        PhoneShared.takeFrom(channel),
+        throwsA(isA<FileTooLarge>()),
+      );
+    });
+  });
+
+  group('A file that is shared', () {
+    ProviderContainer app(_Shared shared) => ProviderContainer.test(
+      overrides: [
+        sharedFileProvider.overrideWithValue(shared),
+        receiptPicturesProvider.overrideWithValue(_Camera()),
+      ],
+    );
+
+    test('waits, whether it opens the app or comes later', () async {
+      final shared = _Shared([_file(1)]);
+      final phone = app(shared)..read(photoWaitingProvider);
+      await pumpEventQueue();
+      expect(phone.read(photoWaitingProvider), [1]);
+      expect(phone.read(photoWaitingProvider.notifier).take(), [1]);
+      expect(phone.read(photoWaitingProvider), isNull);
+      shared.come(_file(2));
+      await pumpEventQueue();
+      expect(phone.read(photoWaitingProvider), [2]);
+    });
+
+    test('only the last one', () async {
+      final shared = _Shared([_file(1)]);
+      final phone = app(shared)..read(photoWaitingProvider);
+      await pumpEventQueue();
+      shared.come(_file(2));
+      await pumpEventQueue();
+      expect(phone.read(photoWaitingProvider.notifier).take(), [2]);
+      expect(phone.read(photoWaitingProvider), isNull);
+    });
+
+    test('takes no place of the photo that the camera left', () async {
+      for (final isFirst in [true, false]) {
+        final shared = _Shared(isFirst ? [_file(1)] : const []);
+        final phone = app(shared);
+        final waiting = phone.read(photoWaitingProvider.notifier);
+        phone.read(photoWaitingProvider);
+        await pumpEventQueue();
+        await waiting.find();
+        if (!isFirst) shared.come(_file(1));
+        await pumpEventQueue();
+        expect(waiting.take(), [9]);
+        expect(waiting.take(), [1]);
+        expect(waiting.take(), isNull);
+      }
+    });
+
+    test('goes when all is erased, even one that is still read', () async {
+      final shared = _Shared([_file(1)]);
+      final phone = app(shared);
+      final waiting = phone.read(photoWaitingProvider.notifier);
+      phone.read(photoWaitingProvider);
+      await pumpEventQueue();
+      await waiting.find();
+      waiting.forget();
+      expect(waiting.take(), isNull);
+      final other = Completer<void>();
+      shared
+        ..waits = other.future
+        ..come(_file(2));
+      waiting.forget();
+      other.complete();
+      await pumpEventQueue();
+      expect(phone.read(photoWaitingProvider), isNull);
+    });
+
+    test('that did not come is told, with the reason', () async {
+      final shared = _Shared([const PhotoNotRead()]);
+      final phone = app(shared)..read(photoWaitingProvider);
+      await pumpEventQueue();
+      expect(phone.read(photoLostProvider), PhotoLoss.shared);
+      shared.come(const FileTooLarge());
+      await pumpEventQueue();
+      expect(phone.read(photoLostProvider), PhotoLoss.tooLarge);
+    });
+  });
+}

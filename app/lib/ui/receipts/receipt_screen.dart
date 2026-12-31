@@ -8,6 +8,8 @@ import 'package:expense_manager/receipts/receipt_desk.dart';
 import 'package:expense_manager/receipts/receipt_image.dart';
 import 'package:expense_manager/receipts/receipt_pdf.dart';
 import 'package:expense_manager/receipts/receipt_photos.dart';
+import 'package:expense_manager/start/start.dart';
+import 'package:expense_manager/ui/accounts/account_form.dart';
 import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/entry/entry_screen.dart';
 import 'package:expense_manager/ui/form.dart';
@@ -61,7 +63,17 @@ class ReceiptScreen extends ConsumerStatefulWidget {
   ConsumerState<ReceiptScreen> createState() => _ReceiptScreenState();
 }
 
-enum _Trouble { notOpened, tooLarge, locked, failed, noPdf, password }
+enum _Trouble {
+  notOpened,
+  tooLarge,
+  locked,
+  failed,
+  noPdf,
+  password,
+
+  /// Another app shared it before there was anything to pay with.
+  noAccount,
+}
 
 class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
   late OpenedPhoto? _opened = widget.opened;
@@ -96,6 +108,12 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
   Future<void> _work() async {
     setState(() => _trouble = null);
     try {
+      final owner = ref.read(storeProvider).identity.watchOwner();
+      if (await owner.first == null) {
+        if (mounted) setState(() => _trouble = _Trouble.noAccount);
+        return;
+      }
+      if (_isClosed) return;
       final desk = ref.read(receiptDeskProvider);
       final ReceiptAtHand? hand;
       if (_hand case final read?) {
@@ -265,14 +283,23 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
               _Trouble.failed => texts.receiptFailed,
               _Trouble.noPdf => texts.receiptFileNotOpened,
               _Trouble.password => texts.receiptPdfLocked,
+              _Trouble.noAccount => texts.needsAccount,
             },
             actions: [
+              if (trouble == _Trouble.noAccount)
+                FilledButton(
+                  onPressed: () async {
+                    await openAccountForm(context);
+                    if (mounted) await _work();
+                  },
+                  child: Text(texts.homeEmptyAction),
+                ),
               if (trouble == _Trouble.locked || trouble == _Trouble.failed)
                 FilledButton(
                   onPressed: () => unawaited(_work()),
                   child: Text(texts.receiptAgain),
                 ),
-              if (widget.id == null)
+              if (widget.id == null && trouble != _Trouble.noAccount)
                 OutlinedButton(
                   onPressed: () => addReceipt(
                     context,

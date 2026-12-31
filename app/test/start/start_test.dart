@@ -371,7 +371,7 @@ void main() {
       await pumpEventQueue();
       expect(files.tidied, 1);
       expect(app.read(photoWaitingProvider), isNull);
-      expect(app.read(photoLostProvider), isTrue);
+      expect(app.read(photoLostProvider), PhotoLoss.camera);
     });
 
     test('a camera that is open now keeps its folder', () async {
@@ -402,9 +402,9 @@ void main() {
       expect(await viewOf(app), StartView.ready);
       await pumpEventQueue();
       expect(files.tidied, 0);
-      expect(app.read(photoLostProvider), isTrue);
+      expect(app.read(photoLostProvider), PhotoLoss.camera);
       await app.read(openingProvider.notifier).erase();
-      expect(app.read(photoLostProvider), isFalse);
+      expect(app.read(photoLostProvider), isNull);
     });
 
     test('a photo that nobody saw yet goes too', () async {

@@ -460,7 +460,7 @@ void main() {
       await tester.runAsync(phone.read(photoWaitingProvider.notifier).find);
       await tester.pumpAndSettle();
       expect(says('La photo d’un ticket n’est pas arrivée'), findsOneWidget);
-      expect(phone.read(photoLostProvider), isFalse);
+      expect(phone.read(photoLostProvider), isNull);
     });
 
     testWidgets('that could not be written down waits only once', (
@@ -487,6 +487,46 @@ void main() {
       await tapAndSettle(tester, find.text('Photographier le ticket'));
       await waitFor(tester, form);
       expect(await drafts(tester, store), hasLength(1));
+    });
+
+    testWidgets('shared by another app is opened', (tester) async {
+      await show(tester);
+      receipts.share(somePdfFile);
+      await waitFor(tester, form);
+      expect(says('18 €'), findsWidgets);
+    });
+
+    testWidgets('shared by another app that does not come is told', (
+      tester,
+    ) async {
+      await show(tester);
+      receipts.share(const PhotoNotRead());
+      await tester.pumpAndSettle();
+      expect(says('Ce fichier n’a pas pu être ouvert.'), findsOneWidget);
+      await tester.pumpAndSettle(const Duration(seconds: 5));
+      receipts.share(const FileTooLarge());
+      await tester.pumpAndSettle();
+      expect(find.textContaining('trop lourd'), findsOneWidget);
+    });
+
+    testWidgets('shared before there is an account asks for one', (
+      tester,
+    ) async {
+      receipts.share(somePdfFile);
+      await showApp(
+        tester,
+        ledger: (_) async {},
+        phone: _tall,
+        overrides: receipts.overrides,
+      );
+      await waitFor(tester, says('Ajoutez d’abord un compte'));
+      expect(receipts.timesRead, 0);
+      await tapAndSettle(tester, find.text('Ajouter un compte').last);
+      await tester.enterText(find.byType(TextField).first, 'Banque');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Enregistrer'));
+      await waitFor(tester, form);
+      expect(says('18 €'), findsWidgets);
     });
 
     testWidgets('waits until the lock is open', (tester) async {

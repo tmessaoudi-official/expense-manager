@@ -34,7 +34,7 @@ not that they work together on a phone: that is `VER-001`.
 | Background | workmanager 0.10.10 | One daily task, and one short job on demand (§8) | ✓ |
 | Receipts | image_picker 1.2.4, image 4.13.1 | `CAP-007`; see §6.2 | ✓ |
 | PDF receipts | pdfium_flutter 0.4.4, pdfium_dart 0.4.5, ffi 2.2.0 | The text and the picture of a PDF; see §6.2 | ✓ |
-| Files | file_picker 13.6.3, android_file_picker 2.4.1, share_plus 13.3.1, receive_sharing_intent 1.9.0, path_provider 2.1.7 | Import, export, backup, sharing. The second is the part of the first on Android, named because only it forgets the last file that was picked | ✓ |
+| Files | file_picker 13.6.3, android_file_picker 2.4.1, share_plus 13.3.1, path_provider 2.1.7 | Import, export, backup, giving a file to another app. The second is the part of the first on Android, named because only it forgets the last file that was picked | ✓ |
 | Formats | csv 8.1.0, archive 4.7.1, xml 7.2.0 | CSV and Excel. The Excel packages were last published in 2024 and are not used: an Excel file is a zip of XML | ✓ |
 | Security | flutter_secure_storage 11.2.0, local_auth 3.0.4, local_auth_android 2.4.0, local_auth_darwin 2.2.0, cryptography 2.9.0, crypto 3.0.8 | Key, lock, backup file, checksums. The two of the systems are named for their words, which the first gives in English only | ✓ |
 | Values | decimal 3.2.7, intl 0.20.3, uuid 4.7.0, rrule 0.2.18 | Exact arithmetic, dates and words, identifiers, recurrence | ✓ |
@@ -333,10 +333,18 @@ the result: quick add opens with the photo attached.
 
 ### 6.3 Sharing a file or an image to the app
 
-Android receives it through receive_sharing_intent. On iPhone the same package needs a second program in the bundle, a
-share extension, and a shared storage group [Verified: read in its source]. That is a native iPhone piece, which this
-spec places in v1 (`CAP-014`). In step 1 an iPhone user picks the photo or the file from inside the app. What the
-package leaves in shared storage is deleted after the import.
+Any app of the phone can send anything to this one, so little is taken, and by one door: `SharedFile.kt`, a small channel of the app.
+It takes one picture or one PDF at a time, by the content address that Android gives with the right to read it. A path, and an address of
+the app's own files, are refused: they would be read with the rights of this app. The file is read in memory, away from the screen, up to
+40 MB counted as they come. Nothing of it is written down before it is sealed, and the name that the other app gives it is not used. The
+app has one screen only (`singleTask`), so a shared file never opens a second one on the same ledger; the cost is that a camera left
+open closes when the app is opened again by its icon. What is shared waits for the lock (`TRU-001`), and goes with the rest when all is erased.
+
+The package receive_sharing_intent 1.9.0 was planned for it and is not used: it copies the file under the name that the other app
+gives, unchecked, which can overwrite the files of this one [Verified: read in its source, 2026-12-31].
+
+On iPhone it needs a second program in the bundle, a share extension, and a shared storage group. That is a native iPhone piece, which this
+spec places in v1 (`CAP-014`). In step 1 an iPhone user picks the photo or the file from inside the app.
 
 ### 6.4 Screen privacy
 

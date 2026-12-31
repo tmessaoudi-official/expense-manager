@@ -117,10 +117,15 @@ wait_for_system_ui() {
 
 # Starts the app from nothing and waits until the screen says $1. The words come from the screen reader's view.
 start_and_expect() {
-  local words=$1 screen
   "$adb" shell am force-stop "$name"
-  "$adb" shell rm -f /sdcard/screen.xml # or a view that cannot be read would pass for the one before
   "$adb" shell am start -W -n "$name/io.github.tmessaoudiofficial.expense_manager.MainActivity"
+  expect_words "$1"
+}
+
+# Waits until the screen says $1.
+expect_words() {
+  local words=$1 screen
+  "$adb" shell rm -f /sdcard/screen.xml # or a view that cannot be read would pass for the one before
   for _ in $(seq 20); do
     "$adb" shell uiautomator dump /sdcard/screen.xml >/dev/null 2>&1 || true # it fails while the screen moves
     screen=$("$adb" shell cat /sdcard/screen.xml 2>/dev/null || true) # none when the view could not be read

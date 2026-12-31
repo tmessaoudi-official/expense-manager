@@ -509,7 +509,7 @@ later are at feature level: a title, a phase and a short description.
       those lines go to `ENG-025` and no reader is used; when it holds only a picture, that picture is read as a photo. The PDF is
       kept as the shop gave it, sealed as a photo is and under the same setting, and its pages can be looked at, ten at most.
       A PDF of more than 10 MB, a picture of more than 40 MB, a PDF with a password and a file that is neither are refused, each
-      with its reason and what to do instead.
+      with its reason and what to do instead. What is shared waits for the lock to open; before there is an account, one is asked for first.
 - **Source:** DCN-022, DCN-024; research 02 §5.3, 07b §5; acceptance 11 and 12: the user, 2026-12-31
 
 ### CAP-008 — OFX, QIF and PDF statement import
