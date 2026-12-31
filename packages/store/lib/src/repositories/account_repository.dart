@@ -343,6 +343,8 @@ final class AccountRepository {
           '$coveredOf), 0) AS spent '
           'FROM "transaction" t WHERE t.account_id = ? AND t.date = ? '
           'AND t.currency = ? AND t.fee_of_id IS NULL AND t.id IS NOT ? '
+          // What takes off money past its day bought nothing.
+          'AND t.expires_on IS NULL '
           'AND ${isOutgoing('t')}',
           variables: [
             Variable(account.id),

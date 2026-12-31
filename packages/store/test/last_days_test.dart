@@ -225,6 +225,24 @@ void main() {
     expect(await left(), ['2027-06-30 3000']);
   });
 
+  test('what is taken off is no purchase of that day', () async {
+    await account(
+      'Amazon',
+      id: shop,
+      limits: const AccountLimits(
+        onlyAt: 'Amazon',
+        beyond: .stop,
+        dayMostMinor: 2500,
+      ),
+    );
+    await save(moved(8000, 1, until: Day(2026, 12, 15)));
+    await save(moved(-3000, today.day, until: Day(2026, 12, 15)));
+    expect((await today_()).left, euros(2500));
+    expect((await store.accounts.limitsOn(shop, today))!.spent, euros(0));
+    await save(moved(-1200, today.day));
+    expect((await today_()).left, euros(1300));
+  });
+
   test('what has passed goes with one entry that names it', () async {
     await save(moved(3000, 2, until: Day(2026, 12, 15)));
     await save(moved(4000, 3, until: june));

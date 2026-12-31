@@ -1506,6 +1506,8 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
   4. The balance has the last word, since a count or an opening balance can be corrected: when less is there than what the
      amounts leave, the difference is taken in the order of rules 1 and 2; when more is there, the difference has no date.
   5. An amount can be used on its last day. It has passed the day after.
+  6. The entry that takes off what has passed is an expense in the budgets and in the month: that money is lost. It is no
+     purchase of its day: it takes nothing of what the account still pays (`ENG-033`).
 - **Test vectors:**
   1. 30,00 on 2026-12-01 until 2027-03-31, then 40,00 on 2026-12-10 without a date; 20,00 left → 1000 until 2027-03-31.
   2. The same, 45,00 left → nothing with a date.
