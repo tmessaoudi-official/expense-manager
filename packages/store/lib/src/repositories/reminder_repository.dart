@@ -413,6 +413,13 @@ final class ReminderRepository {
     final ids = <(ReminderKind, String, Day), List<String>>{};
     for (final row in rows) {
       if (_keyOf(row) case (final kind, final id, final about, _)?) {
+        // The user put the date off since: a later one takes its place.
+        final later = all[id]?.$1.snoozed[about];
+        if (kind == .due &&
+            later != null &&
+            _clock.of(row.fireAt).day < later) {
+          continue;
+        }
         final same = (kind == .missed ? ReminderKind.due : kind, id, about);
         (ids[same] ??= []).add(row.id);
         if (kinds[same] != .missed) kinds[same] = kind;

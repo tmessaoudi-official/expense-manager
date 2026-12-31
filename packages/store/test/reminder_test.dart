@@ -250,7 +250,11 @@ void main() {
       change: change(),
     );
     expect((await look(shown: {first.id})).over, {first.id});
+    // It left the tray for that, and not unseen.
+    await look();
+    expect(await reminders.watchMissed(Day(2026, 3, 7)).first, isEmpty);
     await reminders.putOff(id, Day(2026, 3, 10), until: null, change: change());
+    expect(await reminders.watchMissed(Day(2026, 3, 7)).first, hasLength(1));
     expect((await look(shown: {first.id})).over, isEmpty);
     await store.series.skip(id, Day(2026, 3, 10), change());
     expect((await look(shown: {first.id})).over, {first.id});

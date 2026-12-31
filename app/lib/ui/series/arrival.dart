@@ -37,7 +37,10 @@ class _ArrivalDeskState extends ConsumerState<ArrivalDesk> {
       if (waiting.isEmpty) return;
       // Once the page is there: it opens others over itself.
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) unawaited(_answerAll());
+        // It may have closed again: they wait for the next time.
+        if (mounted && ref.read(_toAnswerProvider).isNotEmpty) {
+          unawaited(_answerAll());
+        }
       });
       WidgetsBinding.instance.ensureVisualUpdate();
     }, fireImmediately: true);
