@@ -55,6 +55,7 @@ Future<void> openPassed(
   Passed passed, {
   bool withAccount = false,
 }) async {
+  final (messenger, texts) = (undoMessenger(context), context.texts);
   final chosen = await showSheet<Future<void> Function()>(
     context,
     _PassedSheet(
@@ -70,15 +71,21 @@ Future<void> openPassed(
       onAccount: () => openPage(context, AccountScreen(passed.of.account.id!)),
     ),
   );
-  if (chosen != null && context.mounted) await chosen();
+  if (chosen == null) return;
+  // Its line is gone: it was answered, or used, while this was asked.
+  if (!context.mounted) return _say(messenger, texts.passedChanged);
+  await chosen();
 }
+
+void _say(ScaffoldMessengerState messenger, String sentence) => messenger
+  ..clearSnackBars()
+  ..showSnackBar(SnackBar(content: Text(sentence)));
 
 /// The day that is proposed for what was kept, when the account has a rule.
 Day? _proposed(Passed passed, Day today) =>
     passed.of.account.limits?.expiry?.next(passed.left.on, today: today);
 
-/// Runs a change of what has passed and offers to take it back. Nothing is said
-/// when it was answered in the meantime: the page shows it.
+/// Runs a change of what has passed and offers to take it back.
 Future<void> _change(
   BuildContext context,
   WidgetRef ref, {
@@ -96,7 +103,7 @@ Future<void> _change(
     try {
       undo = await change(expiries, newChange());
     } on PassedChanged {
-      return;
+      _say(messenger, texts.passedChanged);
     }
   });
   if (undo case final undo?) {
@@ -179,7 +186,7 @@ Future<void> _keepPart(
   );
   if (typed == null || !context.mounted) return;
   final kept = typed.money(left.currency);
-  if (kept.isZero) return;
+  if (kept.isZero) return _say(messenger, texts.passedPartNone);
   if (kept > left) {
     messenger
       ..clearSnackBars()
@@ -279,9 +286,10 @@ class _PassedSheet extends ConsumerWidget {
     final theme = Theme.of(context);
     final today = ref.watch(todayProvider);
     final (:of, :left) = passed;
-    final entry = ref
-        .watch(takenOffProvider((accountId: of.account.id!, on: left.on)))
-        .value;
+    final taken = ref.watch(
+      takenOffProvider((accountId: of.account.id!, on: left.on)),
+    );
+    final entry = taken.value;
     final proposed = _proposed(passed, today);
     return ListView(
       shrinkWrap: true,
@@ -303,6 +311,12 @@ class _PassedSheet extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
             child: Text(texts.passedKeptBefore(context.money(left.keptBefore))),
+          ),
+        // Without it the same money could be taken off twice.
+        if (taken.hasError)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Text(texts.notRead),
           ),
         if (entry != null)
           EntryTile(entry, first: [context.dayInside(entry.day, today: today)]),
@@ -399,7 +413,7 @@ class ExpiryLines extends ConsumerWidget {
       try {
         was = await expiries.giveBack(of.account.id!, one, newChange());
       } on PassedChanged {
-        return;
+        _say(messenger, texts.passedChanged);
       }
     });
     if (was case final was?) {

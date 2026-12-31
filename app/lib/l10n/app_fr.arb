@@ -7701,26 +7701,6 @@
   "@expiryDateAsk": {
     "description": "The title of a question, once the rule of an account that holds money was changed."
   },
-  "expiryDateUndated": "{amount} n’ont pas de date limite.",
-  "@expiryDateUndated": {
-    "description": "In that question.",
-    "placeholders": {
-      "amount": {
-        "type": "String",
-        "example": "60,00 €"
-      }
-    }
-  },
-  "expiryDateRedated": "{amount} ont une date de l’ancienne règle.",
-  "@expiryDateRedated": {
-    "description": "In that question.",
-    "placeholders": {
-      "amount": {
-        "type": "String",
-        "example": "60,00 €"
-      }
-    }
-  },
   "expiryDatePassed": "Avec la nouvelle règle, la date de {amount} serait déjà passée\u00a0: l’application demandera ce qu’ils sont devenus.",
   "@expiryDatePassed": {
     "description": "In that question.",
@@ -7917,27 +7897,9 @@
       }
     }
   },
-  "reminderPassedAmount": "{amount} étaient utilisables jusqu’au {day}. Que sont-ils devenus\u202f?",
-  "@reminderPassedAmount": {
-    "description": "The same with the amount, when the user asked for amounts.",
-    "placeholders": {
-      "amount": {
-        "type": "String",
-        "example": "60,00 €"
-      },
-      "day": {
-        "type": "String",
-        "example": "samedi 28 février"
-      }
-    }
-  },
   "reminderKindExpiresNote": "Un mois avant, une semaine avant, puis le lendemain",
   "@reminderKindExpiresNote": {
     "description": "Under the switch for the reminders of money that can be used until a date."
-  },
-  "accountLimitsHelp": "Un maximum par jour, des jours où il ne fonctionne pas, un seul endroit où l’utiliser, ou une date limite.",
-  "@accountLimitsHelp": {
-    "description": "Under the switch that says that an account has limits."
   },
   "gapLimits": "Indiquez au moins une limite",
   "@gapLimits": {
@@ -7954,6 +7916,62 @@
       "day": {
         "type": "String",
         "example": "28 févr. 2027"
+      }
+    }
+  },
+  "expiryDateUndated": "{amount} sans date limite.",
+  "@expiryDateUndated": {
+    "description": "Money that is on an account whose rule was just set.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "40,00 €"
+      }
+    }
+  },
+  "expiryDateRedated": "{amount} avec une date de l’ancienne règle.",
+  "@expiryDateRedated": {
+    "description": "Money that the rule of before had dated.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "40,00 €"
+      }
+    }
+  },
+  "reminderPassedAmount": "Argent à utiliser jusqu’au {day}\u00a0: {amount}. Qu’est-il devenu\u202f?",
+  "@reminderPassedAmount": {
+    "description": "A reminder the day after the last day of an amount.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "40,00 €"
+      },
+      "day": {
+        "type": "String",
+        "example": "dimanche 28 février"
+      }
+    }
+  },
+  "accountLimitsHelp": "Un maximum par jour, des jours où il ne fonctionne pas, un seul endroit où l’utiliser, ou une date limite.",
+  "@accountLimitsHelp": {
+    "description": "What the limits of an account can be."
+  },
+  "passedChanged": "Quelque chose a changé depuis\u00a0: rien n’a été modifié.",
+  "@passedChanged": {
+    "description": "The answer about money whose day has passed does not fit any more."
+  },
+  "passedPartNone": "Aucun montant saisi\u00a0: rien n’a changé.",
+  "@passedPartNone": {
+    "description": "The user typed zero as the part that was kept."
+  },
+  "expiryRange": "Entre 1 et {most}",
+  "@expiryRange": {
+    "description": "Which numbers the time after the arrival can be.",
+    "placeholders": {
+      "most": {
+        "type": "int",
+        "example": "20"
       }
     }
   }

@@ -1402,6 +1402,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
           LastDayChip(
             day: form.lastDayOn(
               form.kind == EntryKind.transfer ? to : from,
+              among: accounts,
               today: today,
             ),
             first: form.day ?? today,

@@ -292,7 +292,9 @@ void offerUndo(
       messenger.showSnackBar(
         SnackBar(
           content: Text(switch (error) {
-            SeriesRefused() || UndoTooLate() => texts.undoTooLate,
+            SeriesRefused() ||
+            UndoTooLate() ||
+            PassedChanged() => texts.undoTooLate,
             _ => texts.notSaved,
           }),
         ),

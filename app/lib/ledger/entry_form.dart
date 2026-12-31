@@ -523,7 +523,7 @@ final class EntryForm {
         ),
       ],
       note: note,
-      expiresOn: lastDayOn(to, today: today),
+      expiresOn: lastDayOn(to, among: accounts, today: today),
     );
   }
 
@@ -542,11 +542,15 @@ final class EntryForm {
     null => null,
   };
 
-  /// The last day of what arrives [into] an account: what the user
-  /// said, or what the rule of the account gives. An entry that was saved
-  /// follows the rule only while its day is the one the rule gave, and has not
-  /// passed.
-  Day? lastDayOn(Account? into, {required Day today}) {
+  /// The last day of what arrives [into] one of the accounts [among] all: what
+  /// the user said, or what the rule of the account gives. An entry that was
+  /// saved follows the rule only while its day is the one the rule gave, and
+  /// has not passed.
+  Day? lastDayOn(
+    Account? into, {
+    required Map<String, Account> among,
+    required Day today,
+  }) {
     if (into == null || !hasLastDayOn(into)) return null;
     if (kind == .expense ||
         isLastDayChosen ||
@@ -556,15 +560,17 @@ final class EntryForm {
     final day = this.day ?? today;
     final ruled = into.lastDayOf(_arrivalDay(day) ?? day);
     final (was, arrived) = switch (saved) {
+      null => (null, null),
       Payment(:final amount) when amount.isNegative => (null, null),
-      final saved? when into.id == _savedInto => (
+      final saved => (
         saved.expiresOn,
         saved is Transfer ? saved.arrivalDay ?? saved.day : saved.day,
       ),
-      _ => (null, null),
     };
     if (arrived == null) return ruled;
-    return was != null && was >= today && was == into.lastDayOf(arrived)
+    final isMoved = into.id != _savedInto;
+    if (was == null) return isMoved ? ruled : null;
+    return was >= today && was == among[_savedInto]?.lastDayOf(arrived)
         ? ruled
         : was;
   }
@@ -642,7 +648,11 @@ final class EntryForm {
         note: note,
         tags: tags,
         source: before?.source ?? EntrySource.manual,
-        expiresOn: lastDayOn(accounts[toAccountId], today: today),
+        expiresOn: lastDayOn(
+          accounts[toAccountId],
+          among: accounts,
+          today: today,
+        ),
       );
     }
     final before = saved is Payment ? saved! as Payment : null;
@@ -702,7 +712,7 @@ final class EntryForm {
           : (day == before.day ? before.occurredAt : null),
       status: before?.status ?? EntryStatus.pending,
       source: before?.source ?? EntrySource.manual,
-      expiresOn: lastDayOn(account, today: today),
+      expiresOn: lastDayOn(account, among: accounts, today: today),
     );
   }
 
@@ -912,6 +922,12 @@ final class EntryForm {
     );
   }
 
+  /// Whether the last day means something else for [kind]: an expense names the
+  /// one of what it takes off, and what arrives has its own.
+  bool _isOther(EntryKind? kind) =>
+      kind != null &&
+      (kind == EntryKind.expense) != (this.kind == EntryKind.expense);
+
   EntryForm copyWith({
     EntryKind? kind,
     TypedAmount? amount,
@@ -970,13 +986,10 @@ final class EntryForm {
     expiresOn: expiresOn != null
         ? expiresOn()
         // It named an amount of the account that was left.
-        : kind != null && kind != this.kind ||
-              accountId != null && this.kind == EntryKind.expense
+        : _isOther(kind) || accountId != null && this.kind == EntryKind.expense
         ? null
         : this.expiresOn,
-    isLastDayChosen:
-        expiresOn != null ||
-        isLastDayChosen && (kind == null || kind == this.kind),
+    isLastDayChosen: expiresOn != null || isLastDayChosen && !_isOther(kind),
     saved: saved,
   );
 

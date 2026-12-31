@@ -1342,8 +1342,6 @@
   "expiryUndated": "{amount} without a last day",
   "expiryDate": "Give it a day",
   "expiryDateAsk": "Date what is already there?",
-  "expiryDateUndated": "{amount} has no last day.",
-  "expiryDateRedated": "{amount} has a day of the old rule.",
   "expiryDatePassed": "With the new rule, the day of {amount} would have passed: the app will ask what became of it.",
   "expiryDateNo": "Leave it",
   "expiryDated": "Days added",
@@ -1373,10 +1371,15 @@
   "reminderExpires": "Last day to use this money: {day}. Use it, or check whether it can be kept after.",
   "reminderExpiresAmount": "Last day to use {amount}: {day}. Use it, or check whether it can be kept after.",
   "reminderPassed": "This money could be used until {day}. What became of it?",
-  "reminderPassedAmount": "{amount} could be used until {day}. What became of it?",
   "reminderKindExpiresNote": "A month before, a week before, then the day after",
-  "accountLimitsHelp": "A most per day, days it does not work, one place where it works, or a last day.",
   "gapLimits": "Set at least one limit",
   "passedSee": "See the account",
-  "expiryExample": "Received today: can be used until {day}"
+  "expiryExample": "Received today: can be used until {day}",
+  "expiryDateUndated": "{amount} has no last day.",
+  "expiryDateRedated": "{amount} has a day of the old rule.",
+  "reminderPassedAmount": "{amount} could be used until {day}. What became of it?",
+  "accountLimitsHelp": "A maximum per day, days it does not work, one place where it works, or a last day.",
+  "passedChanged": "Something has changed since: nothing was modified.",
+  "passedPartNone": "No amount typed: nothing has changed.",
+  "expiryRange": "Between 1 and {most}"
 }

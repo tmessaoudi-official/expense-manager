@@ -383,9 +383,9 @@ void main() {
     );
     one = of('Dernier jour');
     expect(
-      of('utilisables').body,
-      '40,00\u00a0€ étaient utilisables jusqu’au mercredi 20 janvier. '
-      'Que sont-ils devenus\u202f?',
+      of('Qu’est-il devenu').body,
+      'Argent à utiliser jusqu’au mercredi 20 janvier\u00a0: 40,00\u00a0€. '
+      'Qu’est-il devenu\u202f?',
     );
     expect(
       one.body,

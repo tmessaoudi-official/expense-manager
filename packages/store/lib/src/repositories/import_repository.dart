@@ -492,6 +492,7 @@ final class ImportRepository {
         status: one.status,
         note: peer.note,
         tags: peer.tags,
+        expiresOn: one.expiresOn,
       ),
     ], change);
     final words = {

@@ -8180,18 +8180,6 @@ abstract class AppLocalizations {
   /// In that question.
   ///
   /// In fr, this message translates to:
-  /// **'{amount} n’ont pas de date limite.'**
-  String expiryDateUndated(String amount);
-
-  /// In that question.
-  ///
-  /// In fr, this message translates to:
-  /// **'{amount} ont une date de l’ancienne règle.'**
-  String expiryDateRedated(String amount);
-
-  /// In that question.
-  ///
-  /// In fr, this message translates to:
   /// **'Avec la nouvelle règle, la date de {amount} serait déjà passée : l’application demandera ce qu’ils sont devenus.'**
   String expiryDatePassed(String amount);
 
@@ -8363,23 +8351,11 @@ abstract class AppLocalizations {
   /// **'Cet argent était utilisable jusqu’au {day}. Qu’est-il devenu ?'**
   String reminderPassed(String day);
 
-  /// The same with the amount, when the user asked for amounts.
-  ///
-  /// In fr, this message translates to:
-  /// **'{amount} étaient utilisables jusqu’au {day}. Que sont-ils devenus ?'**
-  String reminderPassedAmount(String amount, String day);
-
   /// Under the switch for the reminders of money that can be used until a date.
   ///
   /// In fr, this message translates to:
   /// **'Un mois avant, une semaine avant, puis le lendemain'**
   String get reminderKindExpiresNote;
-
-  /// Under the switch that says that an account has limits.
-  ///
-  /// In fr, this message translates to:
-  /// **'Un maximum par jour, des jours où il ne fonctionne pas, un seul endroit où l’utiliser, ou une date limite.'**
-  String get accountLimitsHelp;
 
   /// What the form of an account still needs, when it was said to have limits.
   ///
@@ -8398,6 +8374,48 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Reçu aujourd’hui : valable jusqu’au {day}'**
   String expiryExample(String day);
+
+  /// Money that is on an account whose rule was just set.
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} sans date limite.'**
+  String expiryDateUndated(String amount);
+
+  /// Money that the rule of before had dated.
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} avec une date de l’ancienne règle.'**
+  String expiryDateRedated(String amount);
+
+  /// A reminder the day after the last day of an amount.
+  ///
+  /// In fr, this message translates to:
+  /// **'Argent à utiliser jusqu’au {day} : {amount}. Qu’est-il devenu ?'**
+  String reminderPassedAmount(String amount, String day);
+
+  /// What the limits of an account can be.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un maximum par jour, des jours où il ne fonctionne pas, un seul endroit où l’utiliser, ou une date limite.'**
+  String get accountLimitsHelp;
+
+  /// The answer about money whose day has passed does not fit any more.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quelque chose a changé depuis : rien n’a été modifié.'**
+  String get passedChanged;
+
+  /// The user typed zero as the part that was kept.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun montant saisi : rien n’a changé.'**
+  String get passedPartNone;
+
+  /// Which numbers the time after the arrival can be.
+  ///
+  /// In fr, this message translates to:
+  /// **'Entre 1 et {most}'**
+  String expiryRange(int most);
 }
 
 class _AppLocalizationsDelegate

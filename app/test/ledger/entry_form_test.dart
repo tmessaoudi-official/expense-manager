@@ -192,6 +192,18 @@ void main() {
       final next = Day(2027, 2, 28);
       final ruled = {
         ...accounts,
+        'smile': Account(
+          id: 'smile',
+          name: 'Smile',
+          type: AccountType.card,
+          country: 'FR',
+          opening: Money(0, eur),
+          openingDay: today,
+          limits: const AccountLimits(
+            beyond: BeyondLimit.stop,
+            expiry: ExpiresAfter(1, .year),
+          ),
+        ),
         'resto': Account(
           id: 'resto',
           name: 'Resto',
@@ -295,6 +307,35 @@ void main() {
                 .copyWith(day: () => march),
           ),
           passed,
+        );
+      });
+
+      test('one that moves to another account keeps what the user said', () {
+        Day? moved(Day? was, [String to = 'smile']) => until(
+          EntryForm.of(income(day: today, expiresOn: was))
+              .copyWith(accountId: to),
+        );
+        final march = Day(2027, 3, 31);
+        expect(moved(march), march);
+        // One of the rule of before gives way to the rule of now.
+        expect(moved(next), Day(today.year + 1, today.month, today.day));
+        expect(moved(null), Day(today.year + 1, today.month, today.day));
+        expect(moved(march, 'courant'), isNull);
+      });
+
+      test('a transfer that was an income keeps what the user said', () {
+        final june = Day(2026, 6, 30);
+        final said = given.copyWith(expiresOn: () => june);
+        final transfer = said.copyWith(kind: EntryKind.transfer);
+        expect(until(transfer.copyWith(kind: EntryKind.income)), june);
+        final none = given.copyWith(expiresOn: () => null);
+        expect(
+          until(
+            none
+                .copyWith(kind: EntryKind.transfer)
+                .copyWith(kind: EntryKind.income),
+          ),
+          isNull,
         );
       });
 

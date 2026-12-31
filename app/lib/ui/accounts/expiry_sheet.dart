@@ -196,7 +196,12 @@ class _ExpirySheetState extends ConsumerState<_ExpirySheet> {
                     FilteringTextInputFormatter.digitsOnly,
                     LengthLimitingTextInputFormatter(4),
                   ],
-                  decoration: InputDecoration(labelText: texts.expiryCount),
+                  decoration: InputDecoration(
+                    labelText: texts.expiryCount,
+                    errorText: picked == null
+                        ? texts.expiryRange(_most(_unit))
+                        : null,
+                  ),
                   onChanged: (_) => setState(() {}),
                 ),
                 const SizedBox(height: 8),
