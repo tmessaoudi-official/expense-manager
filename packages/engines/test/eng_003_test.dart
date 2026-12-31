@@ -95,6 +95,37 @@ void main() {
     expect(cost.otherFees, [_m(250, 'EUR')]);
   });
 
+  test('several are added by currency, each with its fees, and never one '
+      'that nobody knows', () {
+    ConversionCost sent(
+      int received, {
+      FxRate? at,
+      List<Money> fees = const [],
+    }) => costOfTransfer(
+      sent: _m(50000, 'EUR'),
+      received: _m(received, 'TND'),
+      reference: at,
+      day: _day,
+      fees: fees,
+    );
+    final all = costTogether([
+      sent(1650000, at: _reference, fees: [_m(250, 'EUR')]),
+      sent(1680000, at: _reference, fees: [_m(1000, 'TND')]),
+      costOfPayment(
+        amount: _m(-3100, 'EUR'),
+        original: _m(-100000, 'TND'),
+        reference: _reference,
+        day: _day,
+      ),
+      sent(1, fees: [_m(999, 'EUR')]),
+    ]);
+    expect(all.costs, [_m(28250 - 1750 + 1000, 'TND'), _m(250 + 121, 'EUR')]);
+    expect((all.known, all.unknown), (3, 1));
+    final none = costTogether([sent(1678250, at: _reference)]);
+    expect(none.costs, isEmpty);
+    expect(none.known, 1);
+  });
+
   test('a yardstick older than the conversion says its age', () {
     final cost = costOfTransfer(
       sent: _m(50000, 'EUR'),

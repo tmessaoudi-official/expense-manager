@@ -528,4 +528,60 @@ void main() {
       expect(twice.length + unusual.length, isPositive);
     });
   }
+
+  test('what waits for a category is counted, and found as it was '
+      'counted', () async {
+    Future<String> waiting() async => [
+      await _store.insights.watchUncategorised().first,
+      for (final one
+          in (await _store.entries
+                  .watchFound(
+                    const EntryFilter(isUncategorised: true),
+                    limit: 99,
+                  )
+                  .first)
+              .entries)
+        one.id,
+    ].join(' ');
+    expect(await waiting(), '0');
+    final fee = Fee(accountId: _bank, amount: Money(100, _eur));
+    final id = await _pay(1, 3000, fees: [fee]);
+    // One of long ago that was written down now is no news.
+    await _pay(40, 3000, recorded: today);
+    expect(await waiting(), '1 $id');
+    final back = await _pay(0, -1000);
+    expect(await waiting(), '2 $back $id');
+    await _store.repayments.link(id, back, _change());
+    expect(await waiting(), '1 $id');
+    final category = await _store.categories.save(
+      const Category(
+        name: 'Courses',
+        kind: CategoryKind.expense,
+        nature: CategoryNature.essential,
+        colour: '#AA5500',
+        icon: 'cart',
+      ),
+      _change(),
+      language: 'fr',
+    );
+    Future<void> share(String? other) => _store.entries.save([
+      Payment(
+        id: id,
+        accountId: _bank,
+        day: today.addDays(-1),
+        amount: Money(-3000, _eur),
+        splits: [
+          Split(amount: Money(-1000, _eur), categoryId: category),
+          Split(amount: Money(-2000, _eur), categoryId: other),
+        ],
+      ),
+    ], _change());
+    await share(null);
+    expect(await waiting(), '1 $id');
+    await share(category);
+    expect(await waiting(), '0');
+    await _pay(1, 3000);
+    await _store.accounts.archive(_bank, _change());
+    expect(await waiting(), '0');
+  });
 }

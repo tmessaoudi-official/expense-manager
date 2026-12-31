@@ -7,6 +7,7 @@ import 'package:store/src/database.dart';
 import 'package:store/src/repositories/entry_repository.dart';
 import 'package:store/src/repositories/moved.dart';
 import 'package:store/src/repositories/repayment_repository.dart';
+import 'package:store/src/repositories/search.dart';
 import 'package:store/src/repositories/setting_repository.dart';
 
 /// What the insights rest on (`COA-004`). Worked out from the rows each time:
@@ -20,6 +21,10 @@ final class InsightRepository {
   /// each change.
   Stream<List<OddCharge>> watchOdd(Day today) =>
       _watching(() async => await _odd(today));
+
+  /// How many entries wait for a category (`INS-011`).
+  Stream<int> watchUncategorised() =>
+      _watching(() => _db.countOf(const EntryFilter(isUncategorised: true)));
 
   /// What the user usually pays to a payee in a [currency] (`ENG-016`), before
   /// a [day]. The entry [without] is left out: it is the one that is written.

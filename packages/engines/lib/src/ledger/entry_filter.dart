@@ -25,6 +25,7 @@ final class EntryFilter {
     this.figure,
     this.line,
     this.ids,
+    this.isUncategorised = false,
   });
 
   /// Each word is looked for on its own, in the payee, the note or what the
@@ -59,6 +60,10 @@ final class EntryFilter {
 
   /// Only these entries.
   final List<String>? ids;
+
+  /// Only what the user could still give a category to (`INS-011`): entries of
+  /// now, in an account that is in use, with a part that has none.
+  final bool isUncategorised;
 
   /// What [text] looks for, written as [foldName] writes it.
   List<String> get words => {
@@ -96,13 +101,15 @@ final class EntryFilter {
     figure: figure == null ? this.figure : figure(),
     line: line == null ? this.line : line(),
     ids: ids == null ? this.ids : ids(),
+    isUncategorised: isUncategorised,
   );
 
   bool get isEmpty => words.isEmpty && _others == const EntryFilter()._others;
 
   Object get _others => (
     from, to, least, most, accountId, categoryId, tag, //
-    status, currency?.code, isAwaited, figure, line, ids?.join(' '),
+    status, currency?.code, isAwaited, figure, line, ids?.join(' '), //
+    isUncategorised,
   );
 
   @override

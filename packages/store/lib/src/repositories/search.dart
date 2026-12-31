@@ -24,6 +24,16 @@ typedef FoundRows = ({
 
 /// The rows an [EntryFilter] asks for (`LED-009`).
 extension Search on StoreDatabase {
+  /// How many there are.
+  Future<int> countOf(EntryFilter filter) async {
+    final hits = await _hits(filter);
+    final row = await customSelect(
+      'SELECT count(*) AS n FROM (${hits.sql})',
+      variables: hits.values,
+    ).getSingle();
+    return row.read<int>('n');
+  }
+
   /// The identifiers of the first [limit] entries, newest first; how many there
   /// are; and what all of them come to, in each currency of the accounts.
   Future<FoundRows> search(EntryFilter filter, {required int limit}) async {
@@ -166,6 +176,21 @@ FROM hit GROUP BY currency ORDER BY currency""",
         _Condition('t.id IN (SELECT value FROM json_each(?))', [
           Variable(jsonEncode([...(await awaited()).keys])),
         ]),
+      if (filter.isUncategorised) ...[
+        // What moves money, pays it back or is a fee needs none.
+        const _Condition(
+          't.is_history = 0 AND t.transfer_peer_id IS NULL '
+          'AND t.fee_of_id IS NULL AND t.repays_transaction_id IS NULL '
+          'AND t.account_id IN '
+          '(SELECT id FROM account WHERE archived_at IS NULL)',
+        ),
+        _hasPartIn(
+          const _Condition(
+            '(s.category_id IS NULL OR s.category_id IN (SELECT id '
+            "FROM category WHERE system_key = 'uncategorised'))",
+          ),
+        ),
+      ],
       if (filter.figure case final figure?)
         _Condition('t.id IN (SELECT value FROM json_each(?))', [
           Variable(jsonEncode([...await behind(figure)])),
