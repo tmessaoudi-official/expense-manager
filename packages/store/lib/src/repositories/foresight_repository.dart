@@ -3,11 +3,9 @@ import 'package:engines/engines.dart' hide Series;
 import 'package:store/src/change.dart';
 import 'package:store/src/database.dart';
 import 'package:store/src/repositories/account_repository.dart';
-import 'package:store/src/repositories/month_repository.dart';
 import 'package:store/src/repositories/rate_repository.dart';
 import 'package:store/src/repositories/series_repository.dart';
-import 'package:store/src/repositories/setting_repository.dart';
-import 'package:store/src/tables/identity.dart';
+import 'package:store/src/repositories/usual_rows.dart';
 
 /// What a pocket leaves until the next income, and what it is expected to hold
 /// in the days to come.
@@ -40,8 +38,9 @@ final class ForesightRepository {
   Future<List<PocketAhead>> on(Day today) async {
     final household = await _db.householdOrNull();
     if (household == null) return const [];
+    final accounts = await AccountRepository(_db).balancesOn(today);
     final states = {
-      for (final one in await AccountRepository(_db).balancesOn(today))
+      for (final one in accounts)
         ?one.account.id: AccountState(
           balance: one.balance,
           type: one.account.type,
@@ -72,21 +71,8 @@ final class ForesightRepository {
       ahead: await _dated(household, today),
     );
 
-    // The weeks that are over, and the one that runs.
-    final first = today.addDays(-7 * (Week.mostWeeks + 1));
-    final entries = await _db.entriesBetween(first, today, until: today);
-    final leftOut = {
-      ..._settling(all),
-      ...await _elsewhere(household, first, [
-        for (final MapEntry(key: id, value: one) in states.entries)
-          if (!one.isSpendable) id,
-      ]),
-    };
-    final since = await _db.firstDay();
-    final weekStart = await _weekStart(household);
+    final week = await _db.usualRowsOn(household, today, all, accounts);
     final buffers = await _buffers(household);
-    final isWithoutOccasional = await SettingRepository(_db)
-        .leavesOccasionalOutOfUsual();
 
     return byNeed([
       for (final pocket in pocketsOf(spendable.values))
@@ -94,22 +80,8 @@ final class ForesightRepository {
           pocket.spendable,
           buffer: Money(buffers[pocket.currency.code] ?? 0, pocket.currency),
           flows: flows[pocket.currency.code] ?? const [],
-          week: .of(
-            variableOf(entries, currency: pocket.currency, leftOut: leftOut),
-            currency: pocket.currency,
-            since: since,
-            today: today,
-            weekStart: weekStart,
-            isWithoutOccasional: isWithoutOccasional,
-          ),
-          spentToday: Money.sum(
-            variableOf(
-              entries.where((one) => one.day == today),
-              currency: pocket.currency,
-              leftOut: leftOut,
-            ).map((one) => one.amount),
-            pocket.currency,
-          ),
+          week: week.of(pocket.currency),
+          spentToday: week.spentToday(pocket.currency),
           today: today,
         ),
     ]);
@@ -169,50 +141,6 @@ final class ForesightRepository {
             .get())
       row.currency: row.bufferMinor,
   };
-
-  Future<int> _weekStart(String household) async {
-    final owner =
-        await (_db.select(_db.memberTable)..where(
-              (row) =>
-                  row.householdId.equals(household) &
-                  row.role.equalsValue(MemberRole.owner) &
-                  row.deletedAt.isNull(),
-            ))
-            .getSingleOrNull();
-    return owner?.weekStart ?? DateTime.monday;
-  }
-
-  /// The entries that paid a date of a series.
-  static Set<String> _settling(List<Followed> all) => {
-    for (final one in all) ...[
-      for (final date in one.dates) ?date.paidBy?.id,
-      for (final said in one.series.said.values)
-        ...switch (said) {
-          PaidBy(:final paymentId) ||
-          SettledBefore(:final paymentId) => [paymentId],
-          Skipped() => const [],
-        },
-    ],
-  };
-
-  /// What was spent from one of these [accounts], whose money is not to be
-  /// spent: it is in no usual week.
-  Future<Set<String>> _elsewhere(
-    String household,
-    Day first,
-    List<String> accounts,
-  ) async {
-    if (accounts.isEmpty) return const {};
-    final table = _db.transactionTable;
-    final query = _db.selectOnly(table)
-      ..addColumns([table.id])
-      ..where(
-        table.householdId.equals(household) &
-            table.accountId.isIn(accounts) &
-            table.date.isBiggerOrEqualValue('$first'),
-      );
-    return {for (final row in await query.get()) row.read(table.id)!};
-  }
 
   /// What the user recorded with a day to come. No balance holds it yet.
   Future<List<Dated>> _dated(String household, Day today) async {

@@ -46,13 +46,14 @@ List<FreeSpend> variableOf(
   return all;
 }
 
-/// What each part of a purchase cost, without what came back.
+/// What each part of a purchase cost, without what came back. One that was made
+/// before the days that were read has none.
 Iterable<({String? categoryId, CategoryKind? kind, Money cost})> _costs(
   MonthEntry entry,
 ) sync* {
   final paid = [for (final part in entry.parts) part.amount];
   final back = entry.repaid?.sum?.back;
-  final cost = back == null ? paid : lessBack(paid, back);
+  final cost = back == null || paid.isEmpty ? paid : lessBack(paid, back);
   for (final (index, (amount: _, :kind, :categoryId, original: _))
       in entry.parts.indexed) {
     yield (categoryId: categoryId, kind: kind, cost: -cost[index]);
