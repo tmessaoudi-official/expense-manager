@@ -85,6 +85,8 @@ const _typed = {
   'categories that are not sure': '9 €',
   'categories to pick': '0 €',
   'accounts to pick': '0 €',
+  'a day of the calendar': '0 €',
+  'a day that is typed': '0 €',
   'tag': '0 €',
   'an income that could pay back': '45 €',
   'money back from a shop': '9 €',
