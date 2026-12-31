@@ -469,6 +469,12 @@
 - [2026-12-31 09:19] ASSUMED (review): Insights with nothing to show says how far the learning is (weeks of 4, purchases of 20), for the currency known best — because SET-003 asks a learning state to say what is missing. Alternatives: one line for each currency.
 - [2026-12-31 09:21] ASSUMED (review): Step 2 (month in review, goals) is not started ahead of the user — because DCN-005 rules that it comes after about a month of real data and the order agreed on 2026-12-30 08:49 puts the import screens, then the detection of recurring charges, first; a fresh reviewer said ASK. Alternatives: month in review now, as a page of its own or as a part of the month page.
 - [2026-12-31 09:43] ASSUMED (review): The text of a calendar stops growing at 1.3 — because its seven columns have no room for more: at 2.0 each day showed its first figure only, and a wrong day could be picked. The pencil on it types the date instead. Alternatives: open on the typed date with large text; a list of days.
+- [2026-12-31 11:07] AGREED: Fact registry: the results of the engines count as the list of facts of DCN-006; ENG-017 is reworded and WPK-030 is built. Alternatives: a list of keys on top.
+- [2026-12-31 11:07] AGREED: A bill registered after weeks of ordinary entries: the calculation stays, and the page of the new bill says that the days ahead may look short for some weeks. Alternatives: take the past payments out of the usual week; say nothing.
+- [2026-12-31 11:07] AGREED: A purchase within the limits but above what is left on an account set to 'Stop me': it is saved, and a line says so while it is typed ('more than the 10 EUR left on it in the app'). Alternatives: stop with 'It was really paid'; save without a word.
+- [2026-12-31 11:07] AGREED: A payment that looks like an open bill: the bill counts as to be paid until the user says it is the one, as today. Alternatives: count it as paid at once.
+- [2026-12-31 11:08] AGREED: 'Entries without a category', put away: once 10 or fewer are left the app forgets that it was put away, so the card comes back at 11; while nothing is sorted it still waits for 10 more. Replaces the ASSUMED entry of 2026-12-31 02:36. Alternatives: keep it silent until ten more; never again.
+- [2026-12-31 11:08] AGREED: The changes these answers ask for are built after the user has landed the branch, first thing in the next session. Alternatives: build them now.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -601,18 +607,11 @@ package done only when the user has used it on a real phone, and because of what
 ### Needs input
 Only the user can do these. None of them stops the next package.
 
-- **May the results of the engines count as the "fact registry"?** (2026-12-31, `ENG-017`, `WPK-030`) `DCN-006` rules that each figure of a text
-  comes from one list of facts, each with its key, its basis and the entries behind it. What is built does the same with types: an insight
-  holds the result of its engine, the text is filled from it, and its page asks the ledger again. Nine guard tests prove it (no figure typed
-  in a text, enough data, one currency, a page behind each card, history silent). A list of keys on top would show nothing new and cost about
-  as much as a feature. Recommended: yes, and `ENG-017` is reworded. Until the answer, `ENG-017`, its three vectors and `WPK-030` stay open.
-- **Three questions on "what can be spent"** (2026-12-31, asked by the reviewers). (1) A bill noted as one only after weeks of ordinary
-  entries counts twice for a while: in the usual spending and as a bill; the days ahead can then look too short. Recommended: leave it, and
-  say so on the page of the new bill. (2) An account set to "stop" says at most its balance as what is left today, yet accepts a purchase
-  above it. Recommended: keep it, a purchase that happened must be recordable. (3) An open bill is taken off even when a payment that looks
-  like it is recorded, until the user says it is the one. Recommended: keep it, the mistake is on the careful side.
-- **"Entries without a category", put away** (2026-12-31): it comes back at ten more than were counted that day, even when all were sorted in
-  between, so it can stay silent for long. Recommended: forget it once fewer than 11 are left.
+- RULED 2026-12-31 11:07: yes, the results of the engines are the list of facts (`ENG-017`, reworded). (The "fact registry")
+- RULED 2026-12-31 11:07: a bill noted late: the figure stays, its page says so (`OBL-001` acceptance 4); a purchase above what is left on an
+  account set to "Stop me" is saved and said (`LED-014` acceptance 8); an open bill counts until the user says which payment it is. (Three
+  questions on "what can be spent")
+- RULED 2026-12-31: forgotten once 10 or fewer are left (`INS-011`). ("Entries without a category", put away)
 - **Budgets, for information** (2026-12-29): merged at the user's word. No reviewer has read the last two repairs (a limit that begins
   again; a later choice that was not said); each has a test seen red first. `BUD-004` acceptance 2 was reworded on the way: a choice
   of "what is left carries over" counts from the period after the one it is said of.
@@ -791,10 +790,18 @@ The round before the certificate of this step is still to run, on the statement 
 ### Handoff — resume here (written 2026-12-22, brought up to date 2026-12-23, cloud session)
 
 **Where it stopped: 2026-12-31, 11:00, at the user's word, clean.** Nothing is half done. The code is that of `ada0a30`, green on the build
-server (all nine jobs); later commits change this plan only. The newest app the user has is `f76c3ef` (settings by section, first day of the week,
+server (all nine jobs); later commits change this plan and the spec, no code. The newest app the user has is `f76c3ef` (settings by section, first day of the week,
 calendars), the same app code. By likely hours, 845 of the 1,254 of step 1 are in packages that are wholly built (67 %; 32 % on 2026-12-27): 26 packages of 34. Partly:
-`WPK-006`, `014`, `030`, `040`, `041`. Not begun: `015`, `017`, `024`. The user was asked what they give first, a bank file or their answers to the five
-questions of "Needs input", and chose to stop. **So the first thing to do is to ask for that again, not to build:** a bank file begins point 3 below.
+`WPK-006`, `014`, `030`, `040`, `041`. Not begun: `015`, `017`, `024`. The user then answered the five questions of "Needs input"
+and lands the branch before anything else is built. **First thing to do, once it is on `master`: build what they answered.** The spec says it already, the
+code does not yet:
+
+- `OBL-001` acceptance 4: a line on the page of a bill whose payee is already in the usual week.
+- `LED-014` acceptance 8: a line in the form of an entry, on an account set to "Stop me", when the amount is above what it holds.
+- `INS-011`: at a look with 10 or fewer entries without a category, forget that the card was put away. A new column means version 22 of the tables.
+- `ENG-017`: a named test for each of its three vectors, then its line in `tool/built_engines.txt`; `WPK-030` is then built (27 packages of 34).
+
+Then one app for the user, and ask for a bank file: it begins point 3 below.
 
 **Start here (written 2026-12-31, in the cloud session).** The work is on the branch `claude/zealous-euler-tfx4hk`; `master` is still where
 it was on 2026-12-29. The user has used the app with real money since 2026-12-30: **the ledger they hold must open in every later version,
@@ -806,7 +813,7 @@ step 2, the month in review and the goals, wait for a month of real data (`DCN-0
 1. DONE 2026-12-31: the panel of milestones B, C and D (three reviewers on a frozen commit, five rounds at most), and the last APK of it, sent.
    The five rounds are done: 11 findings in the third, 13 in the fourth and 9 in the fifth, none of which lost, doubled or hid money; all
    repaired. Nobody but their own tests, each seen red first, has read the repairs of the fifth: the cap is five.
-2. The questions of "Needs input" below, when the user is there; the `ASSUMED (review)` entries of 30 and 31 December are theirs to ratify.
+2. The five questions of 2026-12-31 are answered (above). The other points of "Needs input" when the user is there; the `ASSUMED (review)` entries of 30 and 31 December are theirs to ratify.
 3. The import screens (`WPK-014` slice 4) with the first real file of a bank; then the history of Money Manager; receipts once there are some. A bank's
    line then takes the place of an amount that was estimated, and must not be counted beside it. Seen on the way: in the histories made at random, seed 123, a line in
    dollars is judged "new" while a payment with the same text waits for its rate.

@@ -310,6 +310,8 @@ later are at feature level: a title, a phase and a short description.
   7. Turning the limits on takes the account out of what can be spent, whatever its type. The switch is right beneath, and
      the user can turn it back. What another account covers still counts as spent, from that account. The first page then
      shows, on a line of its own, what the account holds and what it still pays today.
+  8. "Stop me", and a purchase within the limits but above what the account holds: a line says so while it is typed,
+     "more than the 10,00 € left on it in the app", and it is saved. The bank may have more than the app knows.
 - **Source:** DCN-035
 
 ### LED-015 — Money that works in some places, or until a date
@@ -854,6 +856,8 @@ later are at feature level: a title, a phase and a short description.
   1. The schedule picker covers weekly, monthly, quarterly and yearly, "last day of the month" and one-off.
   2. A subscription billed in another currency keeps its charge currency separate from the account's.
   3. Ending a series keeps its history and creates a proof entry (`COA-002`).
+  4. A bill recorded when entries of the same payee are already in the usual week (`ENG-009`): its page says that the days
+     ahead may look short for some weeks. The figure is not changed.
 - **Source:** research 04 §2.4, 07 §3.b
 
 ### OBL-002 — Expected payments are matched to real ones

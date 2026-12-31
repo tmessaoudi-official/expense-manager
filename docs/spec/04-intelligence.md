@@ -291,7 +291,7 @@ Each guardrail has a test that runs in the build. The tests live in the work pac
 - **Trigger:** An account's coverage is under 80 %, or more than 10 transactions are uncategorised, or a cash
   account has not been counted for 30 days, or since it was opened. A transaction is uncategorised when a part of it
   has no category; history, transfers, fees, repayments and the entries of a closed account are left out. Put away, that
-  one comes back once there are 10 more.
+  one comes back once there are 10 more. Once 10 or fewer are left, that it was put away is forgotten.
 - **Text:** "{account}: the app knew {coverage_percent} of your last statement." "{count} transactions have no
   category." "{account} was last counted {days} days ago."
 - **Min data:** One import, or one uncategorised transaction, or one cash account.
