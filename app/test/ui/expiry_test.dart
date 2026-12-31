@@ -240,6 +240,44 @@ void main() {
       expect(find.text('Fin février, l’année suivante'), findsOneWidget);
     });
 
+    testWidgets('gives way to that of the next account, also when the first is '
+        'put away', (tester) async {
+      final store = await showApp(
+        tester,
+        ledger: (store) async {
+          await fillPassed(store);
+          final all = await store.accounts.watch().first;
+          final card = all.firstWhere((one) => one.name == 'Carte resto');
+          await store.accounts.save(
+            Account(
+              name: 'Smile',
+              type: AccountType.card,
+              country: 'FR',
+              opening: Money(0, Currency.of('EUR')),
+              openingDay: Day(2026, 1, 1),
+              limits: const AccountLimits(
+                beyond: BeyondLimit.stop,
+                expiry: ExpiresAfter(1, .year),
+              ),
+            ),
+            testChange(),
+          );
+          await store.accounts.archive(card.id!, testChange());
+        },
+        phone: _tall,
+      );
+      await tapAndSettle(tester, find.text('Opérations'));
+      await tapAndSettle(tester, find.text('Club Employeur').first);
+      await tapAndSettle(tester, chip('Carte resto'));
+      await tapAndSettle(tester, find.text('Smile').last);
+      expect(find.text('Valable jusqu’au 2 déc. 2027'), findsOneWidget);
+      await save(tester);
+      final moved = (await entries(tester, store))
+          .whereType<Payment>()
+          .singleWhere((one) => one.payee == 'Club Employeur');
+      expect(moved.expiresOn, Day(2027, 12, 2));
+    });
+
     testWidgets('fills in the day of an income, which can be changed', (
       tester,
     ) async {
