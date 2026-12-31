@@ -590,7 +590,7 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 | 55 | WPK-035 Hijri dates | M | done | 2e57fa2 | packages/engines/lib/src/time/hijri.dart, app/lib/ledger/hijri.dart, app/lib/ui/hijri.dart, app/lib/ui/hijri_screen.dart |
 | 56 | WPK-036 Zakat on money | L | done | 3137c6d | packages/engines/lib/src/zakat/**, packages/store/lib/src/repositories/zakat_repository.dart, app/lib/ledger/zakat.dart, app/lib/ui/zakat/** |
 | 57 | WPK-040 The simulated household, speed, a killed import | M | done | 3c2b579 | app/test/household/**, packages/store/test/import_killed_test.dart, .github/workflows/household.yml |
-| 58 | WPK-019 Settings by section, first day of the week, what is still being learned | M | doing | - | app/lib/ui/settings_screen.dart, app/lib/ui/insights/insights_view.dart, app/lib/ledger/series.dart |
+| 58 | WPK-019 Settings by section, first day of the week, what is still being learned | M | done | f76c3ef | app/lib/ui/settings_screen.dart, app/lib/ui/calendar.dart, app/lib/ui/insights/insights_view.dart, app/lib/ledger/series.dart |
 <!-- /progress-block -->
 
 Rows 15 to 21 are built and their acceptance tests pass on the build server. Rows 22 to 28 are built in part: what
@@ -793,7 +793,9 @@ The round before the certificate of this step is still to run, on the statement 
 **Start here (written 2026-12-31, in the cloud session).** The work is on the branch `claude/zealous-euler-tfx4hk`; `master` is still where
 it was on 2026-12-29. The user has used the app with real money since 2026-12-30: **the ledger they hold must open in every later version,
 and an APK must be signed with the key they have.** A version of the tables that was in an app sent to them never changes any more: the newest
-is 21, in the app of `3137c6d` sent on 2026-12-31; the next change of a table is version 22. Left, in this order:
+is 21, in the apps of `3137c6d` and `f76c3ef`, both sent on 2026-12-31; the next change of a table is version 22. Nothing is left that needs
+neither the user, nor a file of theirs, nor their phone: `WPK-019` was the last one (three rounds of review, the third clean). The packages of
+step 2, the month in review and the goals, wait for a month of real data (`DCN-005`). Left, in this order:
 
 1. DONE 2026-12-31: the panel of milestones B, C and D (three reviewers on a frozen commit, five rounds at most), and the last APK of it, sent.
    The five rounds are done: 11 findings in the third, 13 in the fourth and 9 in the fifth, none of which lost, doubled or hid money; all
