@@ -1,8 +1,10 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:engines/engines.dart';
 import 'package:expense_manager/backup/backup_file.dart';
 import 'package:expense_manager/backup/drive_backups.dart';
+import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/platform/backup_files.dart';
 import 'package:expense_manager/platform/phone_reminders.dart';
 import 'package:expense_manager/platform/secure_key_vault.dart';
@@ -15,6 +17,8 @@ import 'package:store/testing.dart';
 
 import '../backup/fake_drive.dart';
 import '../backup/fake_files.dart' show FakeFiles, cheap;
+import '../ledger_fixture.dart';
+import '../phone.dart';
 import '../reminders/fake_reminders.dart';
 
 /// Stands in for the key storage of a phone. The real ones are `VER-001` and
@@ -105,6 +109,35 @@ void main() {
       );
       second.listen(languageProvider, (_, _) {});
       expect(await second.read(languageProvider.future), Language.english);
+    },
+  );
+
+  test(
+    'a ledger from before amounts were asked for asks from now on',
+    () async {
+      final store = memoryStore();
+      addTearDown(store.close);
+      await fillToCheck(store);
+      await breakLedger(store, 'UPDATE series SET asked_from = NULL');
+      final (:rows, blocking: _) = await store.backup.read(testChange());
+      final first = phone();
+      await viewOf(first);
+      await first.read(storeProvider).backup.fill(rows!);
+      Future<int> asked(ProviderContainer phone, Day day) async => [
+        for (final one
+            in await phone.read(storeProvider).series.watch(day).first)
+          ...one.toCheck,
+      ].length;
+      final now = dayOf(DateTime.now());
+      final later = now.addDays(40);
+      expect(await asked(first, later), 0);
+      await close(first);
+      final second = phone();
+      addTearDown(second.dispose);
+      await viewOf(second);
+      expect(await asked(second, later), greaterThan(0));
+      final from = dayOf(DateTime.now()).addDays(-1);
+      expect(await asked(second, from), 0);
     },
   );
 

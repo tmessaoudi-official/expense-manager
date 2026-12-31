@@ -5059,4 +5059,152 @@ class AppLocalizationsEn extends AppLocalizations {
   String reminderExpiresAmount(String amount, String day) {
     return 'Last day to use $amount: $day.';
   }
+
+  @override
+  String get toCheckTitle => 'To check';
+
+  @override
+  String toCheckCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count amounts to check',
+      one: '$count amount to check',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String toCheckWithout(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Without $count amounts to check',
+      one: 'Without $count amount to check',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String checkRight(String amount) {
+    return 'It is $amount';
+  }
+
+  @override
+  String get checkReal => 'Give the exact amount';
+
+  @override
+  String get checkNotReceived => 'Not received yet';
+
+  @override
+  String get checkNotPaid => 'Not paid yet';
+
+  @override
+  String get checkAgain => 'Asked again tomorrow';
+
+  @override
+  String get checkOther => 'It is another entry';
+
+  @override
+  String get checkMaybe => 'Is it this entry?';
+
+  @override
+  String get checkYes => 'Yes, this one';
+
+  @override
+  String get checkNo => 'No, something else';
+
+  @override
+  String reminderCheck(String day) {
+    return 'Expected on $day. What is the amount?';
+  }
+
+  @override
+  String reminderCheckAmount(String day, String amount) {
+    return 'Expected on $day, about $amount. What is the amount?';
+  }
+
+  @override
+  String get reminderAmount => 'Give the amount';
+
+  @override
+  String get reminderKindCheck => 'Amounts to check';
+
+  @override
+  String get reminderKindCheckNote =>
+      'On its day, when the amount changes each time';
+
+  @override
+  String get seriesUsualAmount => 'Usual amount';
+
+  @override
+  String get seriesEstimate => 'Count this amount from its day on';
+
+  @override
+  String get seriesEstimateHelp =>
+      'It is in the balance, to check, until you answer. Otherwise nothing counts before that.';
+
+  @override
+  String get seriesLowest => 'Lowest amount';
+
+  @override
+  String get seriesHighest => 'Highest amount';
+
+  @override
+  String get seriesOptional => 'Optional';
+
+  @override
+  String get seriesCarefulHelp =>
+      'What can be spent counts this one until the amount is checked.';
+
+  @override
+  String get seriesGapLowest => 'The lowest is below the usual amount';
+
+  @override
+  String get seriesGapHighest => 'The highest is above the usual amount';
+
+  @override
+  String get usualTitle => 'A closer usual amount';
+
+  @override
+  String usualSaid(int count, String now, String before) {
+    return 'The last $count amounts are about $now. You count on $before.';
+  }
+
+  @override
+  String usualKeep(String amount) {
+    return 'Count on $amount';
+  }
+
+  @override
+  String get usualKept => 'Usual amount changed';
+
+  @override
+  String usualWhy(int count) {
+    return 'It is the middle one of the last $count amounts. The app says so from three on, when it is at least 3% away from the one you count on.';
+  }
+
+  @override
+  String get safeAdded => 'Added, to check';
+
+  @override
+  String get countedLowest => 'counted at its lowest';
+
+  @override
+  String get countedHighest => 'counted at its highest';
+
+  @override
+  String get insightsUsual => 'Usual amounts to look at again';
+
+  @override
+  String get insightsUsualHelp =>
+      'A salary or a bill that has moved away from its usual amount';
+
+  @override
+  String get toCheckInside => 'to check';
+
+  @override
+  String pocketApart(String amount) {
+    return 'Apart: $amount that only works in some places';
+  }
 }

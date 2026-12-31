@@ -1,6 +1,8 @@
 import 'package:drift/drift.dart';
 import 'package:engines/engines.dart' hide Series;
-import 'package:engines/engines.dart' as engines show Series, newPrice;
+import 'package:engines/engines.dart'
+    as engines
+    show Series, betterUsual, newPrice;
 import 'package:store/src/change.dart';
 import 'package:store/src/database.dart';
 import 'package:store/src/repositories/budget_repository.dart';
@@ -31,6 +33,10 @@ typedef SeriesFacts = ({
 
   /// Whether what can be spent waits for this income.
   bool isCountedOn,
+
+  /// Whether the balance counts the usual amount until the real one is told,
+  /// when it varies.
+  bool isEstimateCounted,
 });
 
 /// Until when a trial lasts, and what it costs.
@@ -52,6 +58,9 @@ typedef Agreed = ({
   /// The name of who is paid, or of who pays. For everything but a transfer.
   String? payee,
   bool isAmountVariable,
+
+  /// The least of an income, or the most of a bill, when the amount varies.
+  Money? careful,
   bool isChargeUnknown,
   Trial? trial,
 });
@@ -63,6 +72,10 @@ enum SeriesProblem {
 
   /// Nobody is paid, or a transfer goes nowhere or to its own account.
   nobody,
+
+  /// The least of an income is not below the usual amount, or the most of a
+  /// bill not above it.
+  oddCareful,
 
   /// The trial is in another currency, or costs less than nothing.
   oddTrial,
@@ -97,6 +110,8 @@ final class Followed {
     required this.today,
     required this.series,
     required this.isAccountClosed,
+    this.toCheck = const [],
+    this.putOff = const {},
     this.keepsPast = false,
     this.endedOn,
     this.payee,
@@ -111,6 +126,12 @@ final class Followed {
   /// The oldest first.
   final List<DueDate> dates;
   final Day today;
+
+  /// Those whose amount is asked for now (`ENG-035`), the oldest first.
+  final List<ToCheck> toCheck;
+
+  /// "Later": the day it comes back, for some of the dates.
+  final Map<Day, Day> putOff;
 
   /// The last day that something is expected. The user said so.
   final Day? endedOn;
@@ -137,6 +158,9 @@ final class Followed {
   /// What is still to be paid and whose day has come, the oldest first.
   Iterable<DueDate> get waiting =>
       dates.where((date) => date.isOpen && date.day <= today);
+
+  /// A better guess of an amount that varies.
+  BetterUsual? get betterUsual => engines.betterUsual(dates, today: today);
 
   NewPrice? get newPrice => engines.newPrice(dates, today: today);
 
@@ -169,6 +193,7 @@ final class Followed {
     toAccountId: terms.toAccountId,
     payee: payee,
     isAmountVariable: terms.isAmountVariable,
+    careful: terms.careful,
     isChargeUnknown: terms.isChargeUnknown,
     trial: switch (terms.trialEndsOn) {
       final end? => (endsOn: end, price: terms.trialPrice!),
@@ -215,6 +240,7 @@ Terms _termsOf(
   toAccountId: agreed.toAccountId,
   payeeId: payeeId,
   isAmountVariable: agreed.isAmountVariable,
+  careful: agreed.careful,
   isChargeUnknown: agreed.isChargeUnknown,
   toleranceBp: toleranceBp,
   trialEndsOn: agreed.trial?.endsOn,
@@ -285,6 +311,8 @@ final class SeriesRepository {
     _terms,
     _occurrences,
     _refusals,
+    _db.snoozeTable,
+    _db.cashCountTable,
     _db.accountTable,
     _db.budgetTable,
     _db.budgetCycleTable,
@@ -335,11 +363,12 @@ final class SeriesRepository {
     )..where((row) => row.deletedAt.isNull())).get()) {
       (refused[row.seriesId] ??= {}).add(row.transactionId);
     }
+    final accounts = {
+      for (final row in await _db.select(_db.accountTable).get()) row.id: row,
+    };
     final closed = {
-      for (final row in await (_db.select(
-        _db.accountTable,
-      )..where((row) => row.archivedAt.isNotNull())).get())
-        row.id: _dayOf(row.archivedAt!),
+      for (final row in accounts.values)
+        if (row.archivedAt case final at?) row.id: _dayOf(at),
     };
     final all = [
       for (final row in rows)
@@ -351,9 +380,21 @@ final class SeriesRepository {
             said: said[row.id] ?? const {},
             refused: refused[row.id] ?? const {},
             endedOn: _earliest([row.endedOn, ..._closing(its, closed)]),
+            askedFrom: row.askedFrom,
           ),
     ];
-    final dates = follow(all, await payments(), today: today, until: until);
+    final payments = await this.payments();
+    final dates = follow(all, payments, today: today, until: until);
+    final settling = {
+      for (final its in dates.values)
+        for (final date in its) ?date.paidBy?.id,
+    };
+    final free = [
+      for (final one in payments)
+        if (!settling.contains(one.id)) one,
+    ];
+    final putOff = await _putOff();
+    final proven = await _provenOn(accounts.values);
     final payees = {
       for (final row in await (_db.select(
         _db.payeeTable,
@@ -372,12 +413,68 @@ final class SeriesRepository {
             today,
             payees,
             isAccountClosed: _closing(terms[row.id]!, closed).isNotEmpty,
+            putOff: putOff[row.id] ?? const {},
+            toCheck: _closing(terms[row.id]!, closed).isNotEmpty
+                ? const []
+                : toCheck(
+                    dates[row.id]!,
+                    today: today,
+                    putOff: putOff[row.id] ?? const {},
+                    codeOf: (id) => accounts[id]?.currency,
+                    isCounted: row.isEstimateCounted,
+                    isSure: row.isIncomeGuaranteed,
+                    free: free,
+                    provenOn: (id) => proven[id],
+                  ),
             // What was typed wrong a moment ago is put right everywhere.
             keepsPast:
                 followed.contains(row.id) && _dayOf(row.createdAt) != today,
           ),
     };
   }
+
+  /// The dates of each series that the user put off, and to which day.
+  Future<Map<String, Map<Day, Day>>> _putOff() async {
+    final all = <String, Map<Day, Day>>{};
+    for (final row
+        in await (_db.select(_db.snoozeTable)..where(
+              (row) =>
+                  row.targetType.equals('occurrence') & row.deletedAt.isNull(),
+            ))
+            .get()) {
+      final [id, day] = row.targetId.split('/');
+      (all[id] ??= {})[Day.parse(day)] = row.untilOn;
+    }
+    return all;
+  }
+
+  /// The last day until which the user or the bank said what each account
+  /// holds: its last statement or count, or the day before its opening balance.
+  Future<Map<String, Day>> _provenOn(Iterable<AccountRow> accounts) async {
+    final counted = {
+      for (final row
+          in await _db
+              .customSelect(
+                'SELECT account_id, max(counted_on) AS day FROM cash_count '
+                'WHERE deleted_at IS NULL GROUP BY account_id',
+              )
+              .get())
+        row.read<String>('account_id'): Day.parse(row.read<String>('day')),
+    };
+    return {
+      for (final row in accounts)
+        row.id: ?_latest([
+          row.lastReconciledOn,
+          counted[row.id],
+          if (row.isOpeningKnown) row.openingDate.addDays(-1),
+        ]),
+    };
+  }
+
+  static Day? _latest(Iterable<Day?> days) => days.nonNulls.fold(
+    null,
+    (last, day) => last == null || last < day ? day : last,
+  );
 
   Followed _followed(
     SeriesRow row,
@@ -387,6 +484,8 @@ final class SeriesRepository {
     Map<String, PayeeRow> payees, {
     required bool isAccountClosed,
     required bool keepsPast,
+    required List<ToCheck> toCheck,
+    required Map<Day, Day> putOff,
   }) {
     final next = firstOpen(dates, today: today)?.day ?? today;
     final payee = payees[series.termsOn(next).payeeId];
@@ -402,6 +501,7 @@ final class SeriesRepository {
         isReminderOn: row.isReminderOn,
         leadDays: row.reminderLeadDays,
         isCountedOn: row.isIncomeGuaranteed,
+        isEstimateCounted: row.isEstimateCounted,
       ),
       series: series,
       dates: dates,
@@ -409,6 +509,8 @@ final class SeriesRepository {
       endedOn: row.endedOn,
       isAccountClosed: isAccountClosed,
       keepsPast: keepsPast,
+      toCheck: toCheck,
+      putOff: putOff,
       payee: payee?.displayName,
       cancelUrl: payee?.cancelUrl,
       cancelNotes: payee?.cancelNotes,
@@ -437,7 +539,8 @@ final class SeriesRepository {
 
   /// Every payment that could settle a date, in the order they were made:
   /// those of the payees and of the ways between accounts that a series has,
-  /// and those that the user named.
+  /// and those that the user named. The incomes that an income to check may be
+  /// are among them, whoever paid.
   Future<List<Settlement>> payments() async {
     // Money that comes back for a purchase.
     final paysBack =
@@ -447,7 +550,7 @@ final class SeriesRepository {
         .customSelect(
           'WITH agreed AS (SELECT t.payee_id, t.account_id, t.to_account_id '
           'FROM series_terms t WHERE t.deleted_at IS NULL), '
-          'since AS (SELECT date(min(anchor_date), ?) AS day '
+          'since AS (SELECT date(min(anchor_date), ?1) AS day '
           'FROM series_terms WHERE deleted_at IS NULL) '
           'SELECT t.id, t.date, t.account_id, t.amount_minor AS amount, '
           't.currency, t.original_amount_minor AS original, '
@@ -468,6 +571,13 @@ final class SeriesRepository {
           'AND b.date >= (SELECT day FROM since) '
           'AND b.transfer_peer_id IS NOT NULL AND b.amount_minor < 0 '
           'AND b.rest_of_id IS NULL '
+          'UNION ALL SELECT b.id FROM series s '
+          'JOIN series_terms a ON a.series_id = s.id '
+          'AND a.deleted_at IS NULL AND a.is_amount_variable '
+          'JOIN "transaction" b ON b.account_id = a.account_id '
+          "WHERE s.deleted_at IS NULL AND s.kind = 'income' "
+          'AND b.date >= date(s.asked_from, ?1) AND ${isIncoming('b')} '
+          'AND NOT $paysBack '
           'UNION ALL SELECT b.id FROM occurrence c '
           'JOIN "transaction" b ON b.id = c.matched_transaction_id '
           'WHERE c.deleted_at IS NULL '
@@ -522,6 +632,7 @@ final class SeriesRepository {
               id: Value(id),
               householdId: Value(await _db.household()),
               createdAt: Value(change.at),
+              askedFrom: Value(change.today),
             ),
           );
       await _writeTerms(id, [
@@ -586,19 +697,63 @@ final class SeriesRepository {
       id,
       now.facts,
       change,
-      agreed: (
-        first: was.first,
-        recurrence: was.recurrence,
-        price: price.now,
-        accountId: was.accountId,
-        toAccountId: was.toAccountId,
-        payee: was.payee,
-        isAmountVariable: was.isAmountVariable,
-        isChargeUnknown: was.isChargeUnknown,
-        trial: was.trial,
+      agreed: _priced(was, price.now, was.careful),
+    );
+  }
+
+  /// The series of a ledger from before amounts were asked for are asked about
+  /// from [today] on (`ENG-035` rule 1). It does nothing to the others.
+  Future<void> askFrom(Day today) =>
+      (_db.update(_series)..where((row) => row.askedFrom.isNull())).write(
+        SeriesTableCompanion(askedFrom: Value(today)),
+      );
+
+  /// The usual amount is what the last payments say, from the next date on
+  /// (`ENG-035` rule 6). An amount to be careful with that it passes is
+  /// dropped.
+  Future<SeriesUndo> keepUsual(String id, Change change) async {
+    final now = await _db.transaction(() => _one(id, change));
+    final (better, was) = (now.betterUsual, now.agreed);
+    if (better == null) throw const SeriesRefused(SeriesProblem.alreadySaid);
+    final careful = was.careful;
+    return await this.change(
+      id,
+      now.facts,
+      change,
+      agreed: _priced(
+        was,
+        better.now,
+        careful != null &&
+                _isCareful(careful, better.now, isIncome: now.isIncome)
+            ? careful
+            : null,
       ),
     );
   }
+
+  static Agreed _priced(Agreed was, Money price, Money? careful) => (
+    first: was.first,
+    recurrence: was.recurrence,
+    price: price,
+    accountId: was.accountId,
+    toAccountId: was.toAccountId,
+    payee: was.payee,
+    isAmountVariable: was.isAmountVariable,
+    careful: careful,
+    isChargeUnknown: was.isChargeUnknown,
+    trial: was.trial,
+  );
+
+  /// Whether [careful] is the least of an income, or the most of a bill, that
+  /// is usually of [price].
+  static bool _isCareful(
+    Money careful,
+    Money price, {
+    required bool isIncome,
+  }) =>
+      careful.currency.code == price.currency.code &&
+      careful.minor > 0 &&
+      (isIncome ? careful < price : careful > price);
 
   /// Nothing is to be paid on [day].
   Future<SeriesUndo> skip(String id, Day day, Change change) =>
@@ -801,6 +956,14 @@ final class SeriesRepository {
               isTransfer == hasPayee ||
               agreed.toAccountId == agreed.accountId
         ? SeriesProblem.nobody
+        : agreed.careful != null &&
+              (!agreed.isAmountVariable ||
+                  !_isCareful(
+                    agreed.careful!,
+                    agreed.price,
+                    isIncome: facts.kind == SeriesKind.income,
+                  ))
+        ? SeriesProblem.oddCareful
         : trial != null &&
               (trial.price.isNegative ||
                   trial.price.currency.code != agreed.price.currency.code)
@@ -822,6 +985,7 @@ final class SeriesRepository {
       isReminderOn: Value(facts.isReminderOn),
       reminderLeadDays: Value(facts.leadDays),
       isIncomeGuaranteed: Value(facts.isCountedOn),
+      isEstimateCounted: Value(facts.isEstimateCounted),
       updatedAt: Value(change.at),
     );
   }
@@ -901,6 +1065,7 @@ final class SeriesRepository {
           amountToleranceBp: Value(one.toleranceBp),
           trialEndsOn: Value(one.trialEndsOn),
           trialAmountMinor: Value(one.trialPrice?.minor),
+          carefulMinor: Value(one.careful?.minor),
         ),
         change,
       );
@@ -1097,6 +1262,7 @@ final class SeriesRepository {
 Terms termsOfRow(SeriesTermsRow row) {
   final currency = Currency.of(row.chargeCurrency);
   final trial = row.trialAmountMinor;
+  final careful = row.carefulMinor;
   return Terms(
     from: row.effectiveFrom,
     anchor: row.anchorDate,
@@ -1110,7 +1276,34 @@ Terms termsOfRow(SeriesTermsRow row) {
     toleranceBp: row.amountToleranceBp,
     trialEndsOn: row.trialEndsOn,
     trialPrice: trial == null ? null : Money(trial, currency),
+    careful: careful == null ? null : Money(careful, currency),
   );
+}
+
+/// What the amounts to check do to what is ahead, as [pocketFlows] takes it.
+extension AmountsToCheck on Iterable<Followed> {
+  Iterable<(String, ToCheck)> get _incomes => [
+    for (final one in this)
+      if (one.isIncome)
+        for (final check in one.toCheck) (one.id, check),
+  ];
+
+  /// The incomes that the balance holds until their amount is told.
+  Set<(String, Day)> get estimated => {
+    for (final (id, one) in _incomes)
+      if (one.estimate != null) (id, one.date.day),
+  };
+
+  /// Those whose day has come, and that it does not hold.
+  Set<(String, Day)> get late => {
+    for (final (id, one) in _incomes)
+      if (one.estimate == null) (id, one.date.day),
+    for (final one in this)
+      if (one.isIncome)
+        for (final MapEntry(key: day, value: later) in one.putOff.entries)
+          if (later > one.today && day <= one.today && one.series.isAsked(day))
+            (one.id, day),
+  };
 }
 
 extension SeriesTermsRead on StoreDatabase {

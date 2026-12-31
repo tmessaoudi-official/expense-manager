@@ -61,7 +61,9 @@ class ReminderTile extends ConsumerWidget {
   Widget _ofSeries(BuildContext context, WidgetRef ref, Followed of) {
     final texts = context.texts;
     final date = switch (kind) {
-      .due || .missed => of.dates.where((one) => one.day == about).firstOrNull,
+      .due ||
+      .missed ||
+      .check => of.dates.where((one) => one.day == about).firstOrNull,
       _ => null,
     };
     return LedgerTile(

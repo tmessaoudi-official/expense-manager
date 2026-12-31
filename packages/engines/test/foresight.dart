@@ -31,6 +31,7 @@ DueDate date(
   String? to,
   bool isIncome = false,
   bool isVariable = false,
+  Money? careful,
   Money? paid,
 }) {
   final series = Series(
@@ -45,7 +46,8 @@ DueDate date(
         accountId: account,
         payeeId: to == null ? 'payee' : null,
         toAccountId: to,
-        isAmountVariable: isVariable,
+        isAmountVariable: isVariable || careful != null,
+        careful: careful,
       ),
     ],
   );

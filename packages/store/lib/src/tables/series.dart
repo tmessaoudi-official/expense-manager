@@ -51,6 +51,16 @@ class SeriesTable extends SyncedTable {
   /// did not ask.
   BoolColumn get isIncomeGuaranteed =>
       boolean().withDefault(const Constant(true))();
+
+  /// Whether the balance counts the usual amount from its day on, until the
+  /// user tells the real one (`ENG-035`).
+  BoolColumn get isEstimateCounted =>
+      boolean().withDefault(const Constant(true))();
+
+  /// No amount is asked for before this day. Null when it is not known: then
+  /// none is.
+  TextColumn get askedFrom =>
+      text().check(isDay(askedFrom)).map(const DayConverter()).nullable()();
 }
 
 /// The terms of a series from a day on, until a newer row.
@@ -82,6 +92,11 @@ class SeriesTermsTable extends SyncedTable {
       text().check(isDay(trialEndsOn)).map(const DayConverter()).nullable()();
   IntColumn get trialAmountMinor =>
       integer().check(trialAmountMinor.isBiggerOrEqualValue(0)).nullable()();
+
+  /// The least that an income can be, or the most of a bill. Only of an amount
+  /// that varies.
+  IntColumn get carefulMinor =>
+      integer().check(carefulMinor.isBiggerThanValue(0)).nullable()();
 
   @override
   List<Set<Column<Object>>> get uniqueKeys => [

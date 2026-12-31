@@ -327,6 +327,7 @@ Future<void> _withoutRate(Store store) async {
       isReminderOn: false,
       leadDays: 3,
       isCountedOn: true,
+      isEstimateCounted: true,
     ),
     (
       first: Day(2026, 12, 25),
@@ -336,6 +337,7 @@ Future<void> _withoutRate(Store store) async {
       toAccountId: null,
       payee: 'Dakar',
       isAmountVariable: false,
+      careful: null,
       isChargeUnknown: false,
       trial: null,
     ),

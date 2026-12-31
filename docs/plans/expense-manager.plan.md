@@ -395,6 +395,15 @@
 - [2026-12-30 21:36] ASSUMED (review): gift card worth more than its price: the gain is a separate income in 'other income', asked for only when the receiving account has a place, and saved and undone with the transfer; less arriving than sent is refused, with a hint to add a fee. Basis: ruling 20:13 (the 2 euros are added as a gain), LED-005. Alternatives: a transfer with two amounts in one currency
 - [2026-12-30 21:36] ASSUMED (review): money past its last day stays in the balance, said apart, until one prefilled entry takes it off; that entry counts as an expense, names the day, is not judged by the limits, and is never proposed as one side of a transfer. Basis: shops extend dates, and the app never removes money by itself. Alternatives: taken off without asking
 - [2026-12-30 21:36] ASSUMED (review): a purchase above the balance of an account whose money works in some places is stopped or shared: nobody lends there. The place is a label, no purchase is judged by the name of its shop, and it is not repeated on the line when it is the account's own name. Basis: ruling 20:13, reuse of the limits; pictures. Alternatives: a check of the payee
+- [2026-12-30 22:14] ASSUMED (review): Amounts to check (DCN-037): the usual amount counts in the balance from its day on, marked to check, and becomes an entry only when the user answers; no entry is written before — because two design reviewers showed that a stored estimate can be counted twice, orphaned or deleted by an undo, an import, a count or a deleted series, while what the user sees in the ruled example stays the same. Alternatives: an entry written by the app with a mark (as first worded).
+- [2026-12-30 22:14] ASSUMED (review): One careful amount (the least an income can be, the most a bill can be) in place of a lowest and a highest — because the other bound is used by no figure once an estimate is no entry. Alternatives: two fields.
+- [2026-12-30 22:18] ASSUMED (review): An entry that may be the awaited amount (same payee with an odd amount, or an income of anybody with a likely amount) stops the estimate and is asked about first — because the money would count twice until then. Alternatives: count both until the user looks.
+- [2026-12-30 23:05] AGREED: On the Accounts page, the total of a currency leaves out the money that is set apart (an account with limits or places); a line of its own below says how much of it there is. Goes with the APK of the amounts to check
+- [2026-12-30 23:05] AGREED: Money past its last day of use stays in the balance until the user takes it off with one entry already filled in, and that entry counts as an expense of the month (as built)
+- [2026-12-30 23:17] ASSUMED (review): An amount to check is asked about in the balance only: no entry, no month and no budget hold it before the answer; not counted after a count, a statement or an opening balance of that day; nothing is asked of a closed account
+- [2026-12-30 23:17] ASSUMED (review): The exact amount is the first answer, before 'it is right'; the first key typed replaces the usual amount that is filled in; an amount put off to tomorrow leaves the first page until then
+- [2026-12-30 23:17] ASSUMED (review): A better usual amount is proposed from 3 answers on, when it is 3 percent away, with a switch of its own among the insights
+- [2026-12-30 23:17] ASSUMED (review): The ledger is told since when amounts are asked for by the start of the app, not by the change of the tables: a change of the tables knows no day
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -509,8 +518,8 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 | 48 | Whom an account belongs to (a label) | S | done | 4b16c80 | packages/store/lib/src/tables/**, app/lib/ui/accounts/** |
 | 49 | WPK-032 Suggestions and proof | L | done | 60a4a0c | packages/engines/lib/src/coach/**, packages/store/lib/src/repositories/suggestion_repository.dart, app/lib/ledger/suggestions.dart, app/lib/ui/insights/** |
 | 50 | WPK-026 Limits of an account | L | done | ed39857 | packages/engines/lib/src/ledger/account_limits.dart, packages/store/lib/src/repositories/covering.dart, app/lib/ledger/shares.dart, app/lib/ui/accounts/** |
-| 51 | WPK-027 Money that works in some places, or until a date | L | doing | - | packages/engines/lib/src/ledger/last_days.dart, app/lib/ui/accounts/last_day.dart, app/lib/ui/entry/** |
-| 52 | Amounts that are to be checked (ruled 2026-12-30 20:14) | L | todo | - | packages/store/**, app/lib/ui/series/** |
+| 51 | WPK-027 Money that works in some places, or until a date | L | done | 3dd5bd6 | packages/engines/lib/src/ledger/last_days.dart, app/lib/ui/accounts/last_day.dart, app/lib/ui/entry/** |
+| 52 | WPK-028 Amounts that are to be checked | L | doing | - | packages/store/**, app/lib/ui/series/** |
 <!-- /progress-block -->
 
 Rows 15 to 21 are built and their acceptance tests pass on the build server. Rows 22 to 28 are built in part: what

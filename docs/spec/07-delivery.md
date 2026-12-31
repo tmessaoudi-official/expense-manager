@@ -17,7 +17,7 @@ the user remarks comes first. What needs a file of the user is skipped until it 
 |---|---|---|---|---|
 | Ground | An empty app installed on an Android phone, a passing iPhone build, and a proven stack | WPK-001 to WPK-006 | 112 / 184 / 306 | A written "go"; `VER-001`, `VER-007`, `VER-010` and `VER-011` closed |
 | A, the notebook that knows you | Every expense in, by hand, by photo, by file, with years of history from the old app already sorted | WPK-010 to WPK-019 | 244 / 398 / 646 | The user's own export is in, the balances matched the old app four weeks in a row, and the app was then used for 14 days with the old one closed |
-| B, the look ahead | Bills, budgets, a first screen that shows the next 45 days, and the result of each month and of the year | WPK-020 to WPK-027 | 168 / 280 / 470 | One full month in which no bill came as a surprise and no wanted reminder was lost |
+| B, the look ahead | Bills, budgets, a first screen that shows the next 45 days, and the result of each month and of the year | WPK-020 to WPK-028 | 180 / 300 / 504 | One full month in which no bill came as a surprise and no wanted reminder was lost |
 | C, the coach | Facts worth knowing, at most three suggestions a week, and proof when one worked | WPK-030 to WPK-034 | 88 / 146 / 240 | Thirty days of daily use, the `NFR` targets measured, no open bug on money |
 | D, the lunar year | Hijri dates, and zakat on money | WPK-035, WPK-036 | 16 / 28 / 48 | The user's own figures, typed in, give the amount they worked out by hand |
 | Across all four | The non-functional tests and the reserve | WPK-040, WPK-041 | 86 / 181 / 362 | Spent in each milestone, closed with D |
@@ -39,6 +39,7 @@ milestones are judged on Android, and that row closes in step 2 (`DCN-029`).
 | Item | Part that arrives later | Until then | Closed by |
 |---|---|---|---|
 | `CAP-012` acceptance 9: no imported row raises a prompt | The prompts, insights and notifications | `is_history` is set at import and tested. Nothing exists that could prompt | WPK-034, when `guard_history_inert` runs against the real insights, suggestions and rating question. WPK-030 writes the guard |
+| `OBL-009` acceptance 6: a line of a bank file whose label names nobody the app knows takes the place of an estimate | The import screens | An entry of the same payee does it by itself, and an entry of an income near the date asks whether it is the one, and the user can say that another one is it | WPK-014: a line of the same account and sign, near a date that is asked about, asks "Is this your {name}?" |
 | `ENG-027` rule 15: the user records recurring bills | The import report, which says so | The first page offers it to a ledger that has none | WPK-015 |
 | `TRU-002` acceptance 7: the photos in a backup, and the offer of one without them | Kept receipt photos (`CAP-007`) | No photo exists. The size of the file is shown before it is saved | WPK-017 |
 | `TRU-003`: photos in an export, and an export that comes back; the share sheet of the iPhone, and "share" on `SCR-023` | Kept receipt photos; the import of a former app (`CAP-012`); a real iPhone | The file is saved where the user picks, on both systems. The two readings that the layout needs are tested | WPK-017 for the photos, WPK-015 for the return, WPK-056 for the share sheet |
@@ -54,10 +55,10 @@ because nothing existed yet has proved nothing.
 
 | Phase | Ruled | Planned | Decision |
 |---|---|---|---|
-| **Foundations + MVP-1** | 562 / 958 / 1641 | 714 / 1217 / 2072 | `DCN-015`: committed to all of step 1 on 2026-12-27, six additions included; `DCN-033` added 14 likely hours, `DCN-035` 18, `DCN-036` 14 |
+| **Foundations + MVP-1** | 562 / 958 / 1641 | 726 / 1237 / 2106 | `DCN-015`: committed to all of step 1 on 2026-12-27, six additions included; `DCN-033` added 14 likely hours, `DCN-035` 18, `DCN-036` 14, `DCN-037` 20 |
 | **MVP-2** | 94 / 170 / 285 | 87 / 151 / 260 | Within `DCN-005` |
 
-Of the planned total, Foundations is 112 / 184 / 306 and step 1 is 602 / 1033 / 1766.
+Of the planned total, Foundations is 112 / 184 / 306 and step 1 is 614 / 1053 / 1800.
 
 | Pace | Checkpoint A1 | End of step 1 | End of step 2 |
 |---|---|---|---|
@@ -89,6 +90,7 @@ answer. The checker refuses an empty cell, and a package of step 1 that no row n
 | The month and the year: WPK-025 | The month on the first page follows the save | The difference of the month so far | Month by month, and what the month and the year may end with | One sentence on each month that is over | None: it is worked out again from the ledger |
 | Limits of an account: WPK-026 | What each account pays, or why it stops | What the account still pays today | None: a limit is of one day | None: it says what the account pays, and nothing else | In the backup |
 | Money with a place or a last day: WPK-027 | An income or a transfer can have a last day of use | Where the money works, and the nearest last day | None: it is worked out again from the ledger | A reminder a month and a week before | In the backup |
+| Amounts to check: WPK-028 | "It is right", or the real amount | How many are to be checked, on the balance and on the first page | A better usual amount, after three | One on the day | In the backup |
 | Keeping and leaving: WPK-018, WPK-019 | None: writing changes nothing here | A line on the settings when a backup is due, or when Google Drive needs the user | The date of the last backup, and the list on Google Drive | It says when a backup is due | The backup itself, and the page that brings it back |
 | Facts and suggestions: WPK-030, WPK-031, WPK-032, WPK-034 | While it is typed: what the user usually pays there | What is odd among the last payments, the newest three | What became of each choice, checked in the payments | The insights, and what one can do about them | What was put away, answered or switched off, in the backup |
 | Hijri dates and zakat: WPK-035, WPK-036 | None: an entry keeps its own date | Later: the day the year is complete, WPK-036 | Later: one sum for each year, WPK-036 | None: the app calculates and gives no ruling (`DCN-031`) | Later: in the backup, WPK-036 |
@@ -367,6 +369,18 @@ Builds: the place where the money of an account works, the last day of use of an
 then, its reminder, and the gain on a gift card.
 
 Done when: every vector of `ENG-034` passes, and the reminder of an amount that was used never comes.
+
+### WPK-028 — Amounts to check
+- **Phase:** MVP-1
+- **Milestone:** B
+- **Hours:** 12 / 20 / 34
+- **Requirements:** OBL-009, ENG-035, SUG-014
+
+Builds: the usual amount that counts in a balance from its day on, the list and the answers, the reminder, the careful amount
+in what can be spent, and the better usual amount.
+
+Done when: every vector of `ENG-035` passes, and a naive ledger that plays estimates, answers and late payments agrees with
+the app on each balance, each day.
 
 ### Milestone C
 
@@ -818,6 +832,7 @@ spec. Arithmetic, legal facts and limits of the phones are not listed.
 | Occasional expenses (ruled 2026-12-27) | Out of usual spending; in reports and budgets | LED-013 | Setting, three switches |
 | Limits of an account (ruled 2026-12-30) | None; the button for a meal card fills in 25,00 EUR a day, no Sundays, no public holidays of France | LED-014, ENG-033 | On each account |
 | Last day of use (ruled 2026-12-30) | None; told 30 and 7 days before; the oldest amount is used first | LED-015, ENG-034, ENG-012 | On each amount received |
+| Amounts to check (ruled 2026-12-30) | Counted in the balance from its day on; a better usual amount after 3 checked ones, from 3 % away | OBL-009, ENG-035 | Switch on each bill or income |
 | End of the year (added 2026-12-27) | After 3 full months; guaranteed income only | ENG-030 | Fixed |
 | What came back (added 2026-12-27) | Lowers the spending of the day of the purchase; beyond it, money in | LED-011, DCN-032 | Fixed |
 | Empty budget screen | Offers the three categories that cost the most | SCR-013 | Fixed |

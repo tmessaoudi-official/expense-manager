@@ -88,6 +88,17 @@ void main() {
     expect(fitted(TypedAmount.read('14'), 'JPY'), '14');
   });
 
+  test('a usual amount goes when a digit is typed', () {
+    final usual = TypedAmount.guess(Money(231450, eur));
+    expect((usual.money(eur), usual.isKept), (Money(231450, eur), true));
+    expect(usual.digit(9, eur).digit(8, eur).money(eur), Money(9800, eur));
+    expect(usual.point(eur).digit(5, eur).money(eur), Money(50, eur));
+    // Or it is corrected from its end.
+    final less = usual.erase();
+    expect(less.money(eur), Money(231450, eur));
+    expect(less.digit(7, eur).money(eur), Money(231457, eur));
+  });
+
   test('categories are offered by payee first, then by use', () {
     Payment to(String? payee, String category) => Payment(
       accountId: 'a',

@@ -5,9 +5,15 @@ import 'package:engines/src/money/money.dart';
 /// An amount being typed on the keypad, key by key. The keypad knows the
 /// currency, so nothing typed on it is ambiguous.
 final class TypedAmount {
-  const new() : _text = '', isKept = false;
+  const new() : _text = '', isKept = false, _isGuess = false;
 
-  const new _(this._text, {this.isKept = false});
+  const new _(this._text, {this.isKept = false}) : _isGuess = false;
+
+  /// A usual amount in the place of the real one: the first digit starts anew.
+  new guess(Money money)
+    : _text = TypedAmount.of(money)._text,
+      isKept = true,
+      _isGuess = true;
 
   /// What the keys would be for [money], without its sign. One that was worked
   /// out from what is typed now is not [isKept].
@@ -35,6 +41,8 @@ final class TypedAmount {
   /// so until a key changes it (`TRU-004`).
   final bool isKept;
 
+  final bool _isGuess;
+
   String get saved => _text;
   bool get isEmpty => _text.isEmpty;
   bool get hasPoint => _text.contains('.');
@@ -43,6 +51,7 @@ final class TypedAmount {
   static const _mostWhole = 12;
 
   TypedAmount digit(int digit, Currency currency) {
+    if (_isGuess) return const TypedAmount().digit(digit, currency);
     final point = _text.indexOf('.');
     if (point >= 0
         ? _text.length - point > currency.storageExponent
@@ -52,8 +61,9 @@ final class TypedAmount {
     return TypedAmount._(_text == '0' ? '$digit' : '$_text$digit');
   }
 
-  TypedAmount point(Currency currency) =>
-      hasPoint || currency.storageExponent == 0
+  TypedAmount point(Currency currency) => _isGuess
+      ? const TypedAmount().point(currency)
+      : hasPoint || currency.storageExponent == 0
       ? this
       : TypedAmount._('${isEmpty ? '0' : _text}.');
 

@@ -32,7 +32,8 @@ final class Horizon {
     final last = today.addDays(ahead);
     final shown = [
       for (final one in flows)
-        if (one.day <= last && (one.day >= today || one.kind == .out)) one,
+        if (one.day <= last)
+          if (_isDue(one.kind) || one.day >= today && !one.isLate) one,
     ]..sort((a, b) => a.day.compareTo(b.day));
     final moved = List.filled(ahead + 1, Money.zero(balance.currency));
     for (final one in shown) {
@@ -42,7 +43,7 @@ final class Horizon {
       final at = one.day < today ? 0 : one.day.daysSince(today);
       moved[at] += switch (one.kind) {
         .out => -amount,
-        .moveIn || .sureIncome => amount,
+        .moveIn || .sureIncome || .toCheck => amount,
         .otherIncome => Money.zero(balance.currency),
       };
     }
@@ -80,6 +81,9 @@ final class Horizon {
   }
 
   static const daysShown = 45;
+
+  /// What counts today when its day is over.
+  static bool _isDue(FlowKind kind) => kind == .out || kind == .toCheck;
 
   /// Today first.
   final List<HorizonDay> days;

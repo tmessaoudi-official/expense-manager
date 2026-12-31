@@ -174,6 +174,7 @@ void main() {
               isReminderOn: true,
               leadDays: 3,
               isCountedOn: true,
+              isEstimateCounted: true,
             ),
             (
               first: testDay,
@@ -183,6 +184,7 @@ void main() {
               toAccountId: null,
               payee: who,
               isAmountVariable: false,
+              careful: null,
               isChargeUnknown: false,
               trial: null,
             ),

@@ -5,6 +5,7 @@ import 'package:expense_manager/ledger/foresight.dart';
 import 'package:expense_manager/ledger/insights.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/months.dart';
+import 'package:expense_manager/ledger/to_check.dart';
 import 'package:expense_manager/ui/accounts/account_form.dart';
 import 'package:expense_manager/ui/accounts/accounts_screen.dart';
 import 'package:expense_manager/ui/backup/drive_screen.dart';
@@ -20,6 +21,7 @@ import 'package:expense_manager/ui/rates/rate_words.dart';
 import 'package:expense_manager/ui/reminders/missed_card.dart';
 import 'package:expense_manager/ui/series/first_steps_card.dart';
 import 'package:expense_manager/ui/series/series_lists.dart';
+import 'package:expense_manager/ui/series/to_check_card.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -45,7 +47,8 @@ class HomeView extends ConsumerWidget {
     int place(Pocket pocket) => ahead.indexWhere(
       (one) => one.safe.balance.currency.code == pocket.currency.code,
     );
-    final pockets = pocketsOf(statesOf(accounts))
+    final asked = ref.watch(askedProvider);
+    final pockets = pocketsOf(statesOf(accounts, balanceOf: asked.shownOn))
       ..sort((a, b) => place(a).compareTo(place(b)));
     if (pockets.isEmpty) {
       return Message(
@@ -67,6 +70,7 @@ class HomeView extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [
+        const ToCheckCard(),
         const MissedCard(),
         const LimitsCard(),
         for (final pocket in pockets)
@@ -101,10 +105,15 @@ class HomeView extends ConsumerWidget {
                         texts.pocketTotalBlocked(context.money(pocket.total))
                       else
                         texts.pocketTotal(context.money(pocket.total)),
+                    if (pocket.apart case final apart?)
+                      texts.pocketApart(context.money(apart)),
                     if (pocket.isLocalOnly)
                       texts.pocketAllLocalOnly
                     else if (pocket.hasLocalOnly)
                       texts.pocketLocalOnly,
+                    if (asked.of(pocket.currency, inTotal(accounts))
+                        case final some when some.isNotEmpty)
+                      texts.toCheckCount(some.length),
                     ...doubtsOf(texts, [
                       for (final held in accounts)
                         if (!held.account.isArchived &&

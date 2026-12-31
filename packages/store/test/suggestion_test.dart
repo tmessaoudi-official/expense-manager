@@ -87,6 +87,7 @@ Future<String> _subscribe(Day first, {int price = 1349}) async =>
         isReminderOn: false,
         leadDays: 3,
         isCountedOn: true,
+        isEstimateCounted: true,
       ),
       (
         first: first,
@@ -96,6 +97,7 @@ Future<String> _subscribe(Day first, {int price = 1349}) async =>
         toAccountId: null,
         payee: 'Musique',
         isAmountVariable: false,
+        careful: null,
         isChargeUnknown: false,
         trial: null,
       ),

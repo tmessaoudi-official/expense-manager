@@ -40,6 +40,7 @@ final class AccountState {
     required this.convertibility,
     required this.isOnBudget,
     required this.isArchived,
+    this.isApart = false,
   });
 
   final Money balance;
@@ -47,6 +48,12 @@ final class AccountState {
   final Convertibility convertibility;
   final bool isOnBudget;
   final bool isArchived;
+
+  /// Whether its money does not work everywhere (`LED-014`).
+  final bool isApart;
+
+  /// Such money is in no total, unless the user counts it in what can be spent.
+  bool get isInTotal => isOnBudget || !isApart;
 
   /// Whether its money is counted in what can be spent.
   bool get isSpendable =>
@@ -60,14 +67,19 @@ final class AccountState {
 final class Pocket {
   const new _({
     required this.total,
+    required this.apart,
     required this.spendable,
     required this.movable,
     required this.hasLocalOnly,
     required this.isLocalOnly,
   });
 
-  /// Every account that is not archived, savings and loans included.
+  /// Every account that is not archived, savings and loans included, but for
+  /// what is [apart].
   final Money total;
+
+  /// What does not work everywhere. Null when no account holds such money.
+  final Money? apart;
   final Money spendable;
 
   /// What of [spendable] may be converted: money that stays in its country
@@ -95,7 +107,13 @@ List<Pocket> pocketsOf(Iterable<AccountState> accounts) {
   return [
     for (final held in byCurrency.values)
       Pocket._(
-        total: _sum(held),
+        total: _sum(
+          held.where((account) => account.isInTotal),
+          held.first.balance.currency,
+        ),
+        apart: held.every((account) => account.isInTotal)
+            ? null
+            : _sum(held.where((account) => !account.isInTotal)),
         spendable: _sum(
           held.where((account) => account.isSpendable),
           held.first.balance.currency,

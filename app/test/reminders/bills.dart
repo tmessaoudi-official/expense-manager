@@ -27,6 +27,7 @@ Future<String> remindedBill(
   Day first, {
   String payee = 'Énergie',
   bool isAutopay = false,
+  bool isVariable = false,
   SeriesKind kind = .bill,
   int? noticeDays,
   Day? commitmentEndsOn,
@@ -45,6 +46,7 @@ Future<String> remindedBill(
       isReminderOn: true,
       leadDays: 3,
       isCountedOn: true,
+      isEstimateCounted: true,
     ),
     (
       first: first,
@@ -53,7 +55,8 @@ Future<String> remindedBill(
       accountId: bank,
       toAccountId: null,
       payee: payee,
-      isAmountVariable: false,
+      isAmountVariable: isVariable,
+      careful: null,
       isChargeUnknown: false,
       trial: trial,
     ),

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
+import 'package:engines/engines.dart' show Day;
 import 'package:sqlite3/sqlite3.dart' as raw;
 import 'package:store/src/database.dart';
 import 'package:store/store.dart';
@@ -156,6 +157,30 @@ void main() {
       () => db.execute("UPDATE import_batch SET profile_id = 'nobody'"),
       throwsA(isA<raw.SqliteException>()),
     );
+  });
+
+  test('version 18 asks for no amount of the days before it', () async {
+    final db = raw.sqlite3.openInMemory();
+    addTearDown(db.close);
+    creation(schemas[17]!).forEach(db.execute);
+    db
+      ..execute(samples(17))
+      ..userVersion = 17;
+    final store = StoreDatabase(
+      NativeDatabase.opened(db, closeUnderlyingOnClose: false),
+    );
+    addTearDown(store.close);
+    List<String?> asked() => [
+      for (final row in db.select('SELECT asked_from FROM series ORDER BY id'))
+        row['asked_from'] as String?,
+    ];
+    final ledger = Store(store);
+    await ledger.series.askFrom(Day(2026, 12, 31));
+    expect(asked(), isNotEmpty);
+    expect(asked(), everyElement('2026-12-31'));
+    // The first day it is told holds.
+    await ledger.series.askFrom(Day(2027, 2, 1));
+    expect(asked(), everyElement('2026-12-31'));
   });
 
   group('the harness notices', () {

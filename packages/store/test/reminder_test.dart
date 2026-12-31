@@ -70,14 +70,20 @@ void main() {
   });
   tearDown(() => db.close());
 
-  Agreed agreed(int day, {String payee = 'Énergie', Trial? trial}) => (
+  Agreed agreed(
+    int day, {
+    String payee = 'Énergie',
+    Trial? trial,
+    bool isVariable = false,
+  }) => (
     first: Day(2026, 3, day),
     recurrence: Yearly(month: 3, day: day),
     price: Money(8000, Currency.of('EUR')),
     accountId: bank,
     toAccountId: null,
     payee: payee,
-    isAmountVariable: false,
+    isAmountVariable: isVariable,
+    careful: null,
     isChargeUnknown: false,
     trial: trial,
   );
@@ -90,6 +96,8 @@ void main() {
     Day? plannedEndOn,
     Trial? trial,
     SeriesKind kind = .bill,
+    bool isVariable = false,
+    bool isReminderOn = true,
   }) async => (await store.series.create(
     (
       kind: kind,
@@ -99,11 +107,12 @@ void main() {
       noticeDays: noticeDays,
       commitmentEndsOn: null,
       plannedEndOn: plannedEndOn,
-      isReminderOn: true,
+      isReminderOn: isReminderOn,
       leadDays: 3,
       isCountedOn: true,
+      isEstimateCounted: true,
     ),
-    agreed(day, payee: payee, trial: trial),
+    agreed(day, payee: payee, trial: trial, isVariable: isVariable),
     change(),
   )).id;
 
@@ -140,6 +149,32 @@ void main() {
     final before = await rows();
     await settle();
     expect(await rows(), before);
+  });
+
+  test('an amount that changes is asked for on its day', () async {
+    final id = await bill(10, isVariable: true);
+    await bill(12, payee: 'Bureau', kind: .income, isVariable: true);
+    await bill(11, payee: 'Eau', isVariable: true, isReminderOn: false);
+    // Never said to be absent: the question says it.
+    expect(said(await settle()), [
+      'due 7 9h',
+      'check 10 9h',
+      'check 11 9h',
+      'check 12 9h',
+    ]);
+    goTo(10, 10);
+    await settle();
+    final day = Day(2026, 3, 10);
+    Future<List<ReminderKind>> missed(Day on) async => [
+      for (final one in await reminders.watchMissed(on).first) one.kind,
+    ];
+    expect(await missed(day), [ReminderKind.check]);
+    // "Not paid yet": it is asked for again the next day.
+    await reminders.putOff(id, day, until: Day(2026, 3, 11), change: change());
+    expect(await missed(day), isEmpty);
+    expect(said(await settle()), ['check 11 9h', 'check 11 9h', 'check 12 9h']);
+    await store.series.pay(id, day, on: day, change: change());
+    expect(said(await settle()), ['check 11 9h', 'check 12 9h']);
   });
 
   test('eng_012_v_2', () async {
@@ -681,6 +716,7 @@ void main() {
         isReminderOn: false,
         leadDays: 3,
         isCountedOn: true,
+        isEstimateCounted: true,
       ),
       (
         first: Day(2026, 3, day),
@@ -690,6 +726,7 @@ void main() {
         toAccountId: null,
         payee: 'Loyer',
         isAmountVariable: false,
+        careful: null,
         isChargeUnknown: false,
         trial: null,
       ),

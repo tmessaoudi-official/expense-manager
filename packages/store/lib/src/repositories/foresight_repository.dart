@@ -66,6 +66,8 @@ final class ForesightRepository {
             Unconverted() => null,
           },
       ahead: await _dated(household, today),
+      estimated: all.estimated,
+      late: all.late,
     );
 
     final week = await _db.usualRowsOn(household, today, all, accounts);

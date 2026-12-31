@@ -2,6 +2,7 @@ import 'package:engines/engines.dart' hide Series;
 import 'package:expense_manager/ledger/foresight.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/series.dart';
+import 'package:expense_manager/ledger/to_check.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/entry/keypad.dart';
@@ -85,14 +86,27 @@ class _Calculation extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final texts = context.texts;
     final spent = safe.perDay - safe.leftToday;
+    final asking = ref
+        .watch(askedProvider)
+        .of(
+          safe.balance.currency,
+          ref.watch(accountsProvider).value ?? const [],
+        )
+        .length;
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
       children: [
         LedgerTile(
           title: texts.safeOnAccounts,
+          subtitle: asking > 0 ? texts.toCheckWithout(asking) : null,
           money: safe.balance,
           onTap: null,
         ),
+        if (safe.toCheck.isNotEmpty) ...[
+          FlowsTitle(texts.safeAdded),
+          for (final one in safe.toCheck)
+            FlowTile(one, today: safe.today, isCareful: true),
+        ],
         FlowsTitle(
           texts.safeTaken(context.dayInside(safe.lastDay, today: safe.today)),
         ),
@@ -101,7 +115,8 @@ class _Calculation extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: Text(texts.safeNothing),
           ),
-        for (final one in safe.taken) FlowTile(one, today: safe.today),
+        for (final one in safe.taken)
+          FlowTile(one, today: safe.today, isCareful: true),
         if (safe.buffer.isZero)
           LedgerTile(
             leading: const Icon(Icons.savings_outlined),

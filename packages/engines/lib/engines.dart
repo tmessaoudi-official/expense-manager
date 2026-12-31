@@ -74,6 +74,7 @@ export 'src/series/expected.dart';
 export 'src/series/paydays.dart';
 export 'src/series/recurrence.dart';
 export 'src/series/series.dart';
+export 'src/series/to_check.dart';
 export 'src/time/day.dart';
 export 'src/time/holidays.dart';
 export 'src/time/month.dart';

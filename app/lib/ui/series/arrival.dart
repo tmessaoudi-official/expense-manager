@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:engines/engines.dart' show Currency;
 import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/ledger/to_check.dart';
 import 'package:expense_manager/lock/gate.dart';
 import 'package:expense_manager/reminders/reminders.dart';
 import 'package:expense_manager/start/start.dart';
@@ -95,7 +96,9 @@ class _ArrivalDeskState extends ConsumerState<ArrivalDesk> {
     if (of == null) return _say(texts.reminderGone);
 
     final date = switch (kind) {
-      .due || .missed => of.dates.where((one) => one.day == about).firstOrNull,
+      .due ||
+      .missed ||
+      .check => of.dates.where((one) => one.day == about).firstOrNull,
       _ => null,
     };
     if (date == null) {
@@ -111,8 +114,13 @@ class _ArrivalDeskState extends ConsumerState<ArrivalDesk> {
     // Whatever was done of it since the reminder was shown, the page says it.
     final button = date.isOpen ? arrival.button : null;
     switch (button) {
-      case .paid || .received || .moved:
+      // An entry may be the one: that is asked first.
+      case .amount when of.askedOn(date.day)?.maybe != null:
+        await openDate(context, ref, coming, withSeries: true);
+      case .paid || .received || .moved || .amount:
         await payDate(context, ref, coming);
+      case .notReceived || .notPaid:
+        await askTomorrow(context, ref, coming);
       case .skip:
         await skipDate(context, ref, coming);
       case .tomorrow:

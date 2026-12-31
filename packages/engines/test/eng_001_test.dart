@@ -11,12 +11,14 @@ AccountState account(
   Convertibility convertibility = Convertibility.unknown,
   bool isOnBudget = true,
   bool isArchived = false,
+  bool isApart = false,
 }) => AccountState(
   balance: balance,
   type: type,
   convertibility: convertibility,
   isOnBudget: isOnBudget,
   isArchived: isArchived,
+  isApart: isApart,
 );
 
 void main() {
@@ -68,6 +70,34 @@ void main() {
       Money(508050, eur),
       Money(120000, tnd),
     ]);
+  });
+
+  test('eng_001_v_5', () {
+    final pocket = pocketsOf([
+      account(Money(150000, eur)),
+      account(Money(500000, eur), type: AccountType.savings, isOnBudget: false),
+      account(Money(8000, eur), isOnBudget: false, isApart: true),
+      account(Money(4000, eur), isOnBudget: false, isApart: true),
+      account(
+        Money(900, eur),
+        isOnBudget: false,
+        isApart: true,
+        isArchived: true,
+      ),
+    ]).single;
+    expect(pocket.total, Money(650000, eur));
+    expect(pocket.apart, Money(12000, eur));
+    expect(pocket.spendable, Money(150000, eur));
+    // None is not the same as nothing left.
+    expect(pocketsOf([account(Money(1, eur))]).single.apart, isNull);
+    final alone = pocketsOf([
+      account(Money.zero(tnd), isOnBudget: false, isApart: true),
+    ]).single;
+    expect((alone.total, alone.apart), (Money.zero(tnd), Money.zero(tnd)));
+    // One that the user counts in what can be spent is in the total too.
+    final counted = pocketsOf([account(Money(8000, eur), isApart: true)]);
+    expect(counted.single.total, Money(8000, eur));
+    expect(counted.single.apart, isNull);
   });
 
   test('a loan, blocked money and an archived account are not spendable', () {

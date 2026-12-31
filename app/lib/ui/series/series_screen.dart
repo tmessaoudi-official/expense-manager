@@ -149,6 +149,15 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
           ),
         ),
         if (of.newPrice case final price?) _NewPriceCard(of, price),
+        if (of.betterUsual case final better?)
+          _Note(
+            title: texts.usualTitle,
+            body: context.usualSaid(better),
+            action: (
+              texts.usualKeep(context.money(better.now)),
+              () => keepUsual(context, ref, of),
+            ),
+          ),
         if (terms.isChargeUnknown)
           _Note(
             title: texts.seriesPriceUnwatched,

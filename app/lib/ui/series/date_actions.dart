@@ -1,7 +1,9 @@
 import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/entry_form.dart';
+import 'package:expense_manager/ledger/foresight.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/series.dart';
+import 'package:expense_manager/ledger/to_check.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/entry/entry_list.dart';
@@ -60,6 +62,41 @@ Future<void> keepPrice(BuildContext context, WidgetRef ref, Followed of) =>
       ref,
       done: context.texts.seriesPriceKept,
       change: (series, change) => series.keepPrice(of.id, change),
+    );
+
+/// The usual amount is what the last ones say, from the next date on
+/// (`OBL-009` acceptance 7).
+Future<void> keepUsual(BuildContext context, WidgetRef ref, Followed of) =>
+    changeSeries(
+      context,
+      ref,
+      done: context.texts.usualKept,
+      change: (series, change) => series.keepUsual(of.id, change),
+    );
+
+/// The usual amount of a date that is asked about is the real one, on its own
+/// day (`ENG-035` rule 5).
+Future<void> sayRight(BuildContext context, WidgetRef ref, Coming coming) =>
+    changeSeries(
+      context,
+      ref,
+      done: context.settleName(coming.of),
+      change: (series, change) => series.pay(
+        coming.of.id,
+        coming.date.day,
+        on: coming.date.day,
+        change: change,
+      ),
+    );
+
+/// Nothing came, or nothing was paid: it is asked again tomorrow.
+Future<void> askTomorrow(BuildContext context, WidgetRef ref, Coming coming) =>
+    putOffDate(
+      context,
+      ref,
+      coming,
+      until: ref.read(todayProvider).addDays(1),
+      done: context.texts.checkAgain,
     );
 
 /// Says that a date was paid (`OBL-006`). What was paid is written when
@@ -121,7 +158,9 @@ EntryForm _formOf(
   final (:of, :date) = coming;
   final terms = date.terms;
   final price = date.price;
-  final typed = TypedAmount.of(price);
+  final typed = terms.isAmountVariable
+      ? TypedAmount.guess(price)
+      : TypedAmount.of(price);
   final day = date.day < today ? date.day : null;
   if (terms.toAccountId != null) {
     // What is sent and what arrives are not in the same currency.
@@ -165,12 +204,15 @@ Future<void> putOffDate(
   WidgetRef ref,
   Coming coming, {
   required Day until,
+  String? done,
 }) async {
   final messenger = undoMessenger(context);
   final texts = context.texts;
-  final done = texts.reminderPutOff(
-    context.dayInside(until, today: ref.read(todayProvider)),
-  );
+  final said =
+      done ??
+      texts.reminderPutOff(
+        context.dayInside(until, today: ref.read(todayProvider)),
+      );
   final (reminders, newChange) = (
     ref.read(storeProvider).reminders,
     ref.read(changeProvider),
@@ -184,7 +226,7 @@ Future<void> putOffDate(
   offerUndo(
     messenger,
     texts,
-    done: (_) => done,
+    done: (_) => said,
     onUndo: () => reminders.putOff(id, day, until: before, change: newChange()),
   );
 }
@@ -372,6 +414,7 @@ Future<void> openDate(
   bool withSeries = false,
 }) async {
   final (:of, :date) = coming;
+  final maybe = of.askedOn(date.day)?.maybe;
   final chosen = await showSheet<Future<void> Function()>(
     context,
     _DateSheet(
@@ -379,6 +422,21 @@ Future<void> openDate(
       withSeries: withSeries,
       // What is chosen runs once the sheet is gone, over the page under it.
       onPay: () => payDate(context, ref, coming),
+      onRight: () => sayRight(context, ref, coming),
+      onTomorrow: () => askTomorrow(context, ref, coming),
+      onYes: () => changeSeries(
+        context,
+        ref,
+        done: context.texts.seriesLinked,
+        change: (series, change) =>
+            series.link(of.id, date.day, maybe!.id, change),
+      ),
+      onNo: () => changeSeries(
+        context,
+        ref,
+        done: context.texts.seriesRefused,
+        change: (series, change) => series.refuse(of.id, maybe!.id, change),
+      ),
       onSkip: () => skipDate(context, ref, coming),
       onLater: () => _askLater(context, ref, coming),
       onLink: () => _link(context, ref, coming),
@@ -419,6 +477,10 @@ class _DateSheet extends ConsumerWidget {
     this.coming, {
     required this.withSeries,
     required this.onPay,
+    required this.onRight,
+    required this.onTomorrow,
+    required this.onYes,
+    required this.onNo,
     required this.onSkip,
     required this.onLater,
     required this.onLink,
@@ -431,6 +493,10 @@ class _DateSheet extends ConsumerWidget {
   final Coming coming;
   final bool withSeries;
   final Future<void> Function() onPay;
+  final Future<void> Function() onRight;
+  final Future<void> Function() onTomorrow;
+  final Future<void> Function() onYes;
+  final Future<void> Function() onNo;
   final Future<void> Function() onSkip;
   final Future<void> Function() onLater;
   final Future<void> Function() onLink;
@@ -443,10 +509,18 @@ class _DateSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final texts = context.texts;
     final (:of, :date) = coming;
-    final name = context.seriesName(
-      of,
-      ref.watch(accountsProvider).value ?? const [],
-    );
+    final accounts = ref.watch(accountsProvider).value ?? const [];
+    final name = context.seriesName(of, accounts);
+    final asked = of.askedOn(date.day);
+    // The usual amount can be written as it is in the currency of the account.
+    final isWritable =
+        accountOf(accounts, date.terms.accountId)?.currency.code ==
+        date.price.currency.code;
+    final read = switch (asked?.maybe?.id) {
+      final id? => ref.watch(datedProvider(id)),
+      null => null,
+    };
+    final maybe = read?.value;
     return ListView(
       shrinkWrap: true,
       padding: const EdgeInsets.only(bottom: 16),
@@ -460,21 +534,57 @@ class _DateSheet extends ConsumerWidget {
           ].join(' · '),
           hasAmounts: true,
         ),
-        for (final (icon, label, action) in [
-          if (date.isOpen) ...[
-            (Icons.check, context.settleName(of), onPay),
-            (Icons.link, texts.seriesLink, onLink),
-            if (of.facts.isReminderOn)
-              (Icons.snooze, texts.reminderLater, onLater),
-            (Icons.redo, texts.seriesSkip, onSkip),
-          ] else if (date.paidBy != null) ...[
-            (Icons.receipt_long_outlined, texts.seriesSeeEntry, onEntry),
-            (Icons.link_off, texts.seriesRefuse, onRefuse),
-          ] else
-            (Icons.undo, texts.seriesUnskip, onUnskip),
-          if (withSeries)
-            (Icons.event_repeat_outlined, texts.seriesSee, onSeries),
-        ])
+        if (maybe != null) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Text(
+              texts.checkMaybe,
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+          ),
+          EntryTile(
+            maybe,
+            first: [
+              context.dayInside(maybe.day, today: ref.watch(todayProvider)),
+            ],
+          ),
+        ],
+        for (final (icon, label, action)
+            in <(IconData, String, Future<void> Function())>[
+              if (maybe != null) ...[
+                (Icons.check, texts.checkYes, onYes),
+                (Icons.close, texts.checkNo, onNo),
+              ] else if (read?.isLoading ?? false) ...[
+                // Nothing to touch that would be something else in a moment.
+              ] else if (asked != null) ...[
+                (Icons.edit_outlined, texts.checkReal, onPay),
+                if (isWritable)
+                  (
+                    Icons.check,
+                    texts.checkRight(context.money(date.price)),
+                    onRight,
+                  ),
+                (
+                  Icons.schedule,
+                  of.isIncome ? texts.checkNotReceived : texts.checkNotPaid,
+                  onTomorrow,
+                ),
+                (Icons.link, texts.checkOther, onLink),
+                (Icons.redo, texts.seriesSkip, onSkip),
+              ] else if (date.isOpen) ...[
+                (Icons.check, context.settleName(of), onPay),
+                (Icons.link, texts.seriesLink, onLink),
+                if (of.facts.isReminderOn)
+                  (Icons.snooze, texts.reminderLater, onLater),
+                (Icons.redo, texts.seriesSkip, onSkip),
+              ] else if (date.paidBy != null) ...[
+                (Icons.receipt_long_outlined, texts.seriesSeeEntry, onEntry),
+                (Icons.link_off, texts.seriesRefuse, onRefuse),
+              ] else
+                (Icons.undo, texts.seriesUnskip, onUnskip),
+              if (withSeries)
+                (Icons.event_repeat_outlined, texts.seriesSee, onSeries),
+            ])
           ListTile(
             leading: Icon(icon),
             title: Text(label),

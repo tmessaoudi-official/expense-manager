@@ -1,6 +1,7 @@
 import 'package:engines/engines.dart';
 import 'package:expense_manager/l10n/app_localizations.dart';
 import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/ledger/to_check.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/entry/keypad.dart';
@@ -79,6 +80,7 @@ class _CountScreenState extends ConsumerState<CountScreen> with SavingForm {
         body: all.hasError ? Message(sentence: texts.notRead) : null,
       );
     }
+    final toCheck = ref.watch(askedProvider).on(widget.accountId).length;
     final counted = _typed?.money(held.account.currency);
     final gap = counted == null
         ? null
@@ -105,6 +107,7 @@ class _CountScreenState extends ConsumerState<CountScreen> with SavingForm {
                         subtitle: Text(
                           [
                             context.money(held.balance),
+                            if (toCheck > 0) texts.toCheckWithout(toCheck),
                             ...doubtsOf(texts, [held]),
                           ].join(' · '),
                         ),

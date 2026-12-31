@@ -276,6 +276,9 @@ final class BackupRepository {
               ))
               .go();
           final breaches = await _fill(rows, steps);
+          await (_db.update(_db.seriesTable)
+                ..where((row) => row.askedFrom.isNull()))
+              .write(SeriesTableCompanion(askedFrom: Value(change.today)));
           if (_blockingOf(breaches).isNotEmpty) {
             throw const RowsRefused(LoadProblem.damaged);
           }
@@ -524,10 +527,21 @@ final class BackupRepository {
     14: _asItWas,
     15: _fromFifteen,
     16: _fromSixteen,
+    17: _fromSeventeen,
   };
 
   static _Step _asItWas(LedgerRows _) =>
       (row: (_, row) => row, isWhole: () => true);
+
+  /// No amount was asked for. [restore] says from when on they are.
+  static _Step _fromSeventeen(LedgerRows _) => (
+    row: (table, row) => switch (table) {
+      'series' => {...row, 'is_estimate_counted': 1, 'asked_from': null},
+      'series_terms' => {...row, 'careful_minor': null},
+      _ => row,
+    },
+    isWhole: () => true,
+  );
 
   /// Money worked everywhere, and for ever.
   static _Step _fromSixteen(LedgerRows _) => (

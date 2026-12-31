@@ -49,6 +49,9 @@ final class ReminderWords {
           .skip => texts.reminderSkip,
           .plan => texts.reminderPlan,
           .ended => texts.reminderEnded,
+          .amount => texts.reminderAmount,
+          .notReceived => texts.checkNotReceived,
+          .notPaid => texts.checkNotPaid,
         },
     },
   );
@@ -73,7 +76,7 @@ final class ReminderWords {
 
   /// Whether what is said of that [kind] holds an amount.
   bool saysAmount(ReminderKind kind) =>
-      showsAmounts && (kind == .due || kind == .expires);
+      showsAmounts && (kind == .due || kind == .expires || kind == .check);
 
   String bodyOf(ReminderKind kind, Day about, ReminderSubject subject) =>
       switch (subject) {
@@ -96,6 +99,7 @@ final class ReminderWords {
     final day = dayAlone(texts, about);
     return switch (kind) {
       .due => _dueOn(day, about, of),
+      .check => _checkOn(day, about, of),
       .missed => texts.reminderMissed(day),
       .trialEnds => texts.reminderTrialEnds(day),
       .lastDay => texts.reminderLastDay(day),
@@ -105,11 +109,22 @@ final class ReminderWords {
     };
   }
 
-  String _dueOn(String day, Day about, Followed of) {
+  /// Null when it may not be said.
+  String? _priceOn(Day about, Followed of) {
     final date = of.dates.where((date) => date.day == about).firstOrNull;
-    final amount = date == null || !showsAmounts
+    return date == null || !showsAmounts
         ? null
         : formatMoney(date.price, locale: _moneyLocale);
+  }
+
+  String _checkOn(String day, Day about, Followed of) =>
+      switch (_priceOn(about, of)) {
+        final amount? => texts.reminderCheckAmount(day, amount),
+        null => texts.reminderCheck(day),
+      };
+
+  String _dueOn(String day, Day about, Followed of) {
+    final amount = _priceOn(about, of);
     if (of.facts.kind == .transfer) {
       return amount == null
           ? texts.reminderMoves(day)
@@ -141,6 +156,10 @@ final class ReminderWords {
         .bill || .subscription => .missed,
       },
       AboutLimit() || AboutShortfall() || AboutLastDay() => .none,
+    },
+    .check => switch (subject) {
+      AboutSeries(:final of) when of.isIncome => .checkIncome,
+      _ => .check,
     },
     .trialEnds => .trial,
     .lastDay || .pace || .shortfall || .expires => .none,

@@ -79,8 +79,11 @@ class SafeFigure extends ConsumerWidget {
               Text(context.safeDay(safe), style: words),
             if (safe.withoutRate.isNotEmpty)
               Text(texts.safeUnknown(safe.withoutRate.length), style: words),
-            if (safe.balance != safe.safe)
-              Text(texts.safeHeld(context.money(safe.balance)), style: words),
+            if (pocket.spendable != safe.safe)
+              Text(
+                texts.safeHeld(context.money(pocket.spendable)),
+                style: words,
+              ),
           ],
           for (final note in notes) Text(note, style: words),
         ],

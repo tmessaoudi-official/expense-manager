@@ -101,6 +101,7 @@ void main() {
       isReminderOn: true,
       leadDays: 3,
       isCountedOn: isCountedOn,
+      isEstimateCounted: true,
     ),
     (
       first: Day(2026, 10, day),
@@ -110,6 +111,7 @@ void main() {
       toAccountId: to,
       payee: to == null ? '$kind $day' : null,
       isAmountVariable: false,
+      careful: null,
       isChargeUnknown: false,
       trial: null,
     ),

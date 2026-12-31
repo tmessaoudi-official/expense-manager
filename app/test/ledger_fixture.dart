@@ -749,6 +749,7 @@ Future<void> fillSeries(Store store) async {
       isReminderOn: true,
       leadDays: 3,
       isCountedOn: true,
+      isEstimateCounted: true,
     ),
     (
       first: first,
@@ -758,6 +759,7 @@ Future<void> fillSeries(Store store) async {
       toAccountId: accounts[to],
       payee: payee,
       isAmountVariable: isVariable,
+      careful: null,
       isChargeUnknown: isUnknown,
       trial: trial,
     ),
@@ -936,6 +938,7 @@ Future<void> fillAhead(Store store, {int bank = 190000}) async {
         isReminderOn: false,
         leadDays: 3,
         isCountedOn: isCountedOn,
+        isEstimateCounted: true,
       ),
       (
         first: day,
@@ -945,6 +948,7 @@ Future<void> fillAhead(Store store, {int bank = 190000}) async {
         toAccountId: null,
         payee: payee,
         isAmountVariable: false,
+        careful: null,
         isChargeUnknown: false,
         trial: null,
       ),
@@ -1069,6 +1073,7 @@ Future<void> fillYear(Store store, {bool isLimited = true}) async {
         isReminderOn: false,
         leadDays: 3,
         isCountedOn: isCountedOn,
+        isEstimateCounted: true,
       ),
       (
         first: day,
@@ -1078,6 +1083,7 @@ Future<void> fillYear(Store store, {bool isLimited = true}) async {
         toAccountId: null,
         payee: payee,
         isAmountVariable: false,
+        careful: null,
         isChargeUnknown: false,
         trial: null,
       ),
@@ -1140,6 +1146,7 @@ Future<void> fillShort(Store store) async {
         isReminderOn: false,
         leadDays: 3,
         isCountedOn: true,
+        isEstimateCounted: true,
       ),
       (
         first: day,
@@ -1149,6 +1156,7 @@ Future<void> fillShort(Store store) async {
         toAccountId: kind == .transfer ? savings : null,
         payee: payee,
         isAmountVariable: false,
+        careful: null,
         isChargeUnknown: false,
         trial: null,
       ),
@@ -1182,6 +1190,7 @@ Future<String> comesBack(
     isReminderOn: false,
     leadDays: 3,
     isCountedOn: true,
+    isEstimateCounted: true,
   ),
   (
     first: first,
@@ -1191,6 +1200,7 @@ Future<String> comesBack(
     toAccountId: toAccountId,
     payee: payee ?? (toAccountId == null ? 'Club' : null),
     isAmountVariable: false,
+    careful: null,
     isChargeUnknown: false,
     trial: trial,
   ),
@@ -1458,4 +1468,156 @@ Future<void> fillCovered(Store store, {Day? day}) async {
       cover: (accountId: ids['Compte courant']!, amount: Money(2200, eur)),
     ),
   ], testChange(later: const Duration(minutes: -1)));
+}
+
+/// Amounts that wait for an answer (`OBL-009`): a salary and a bill that count
+/// until then, and one of which nothing is counted.
+Future<void> fillToCheck(
+  Store store, {
+  AccountType type = AccountType.current,
+}) async {
+  await fillOwner(store);
+  final eur = Currency.of('EUR');
+  final bank = await store.accounts.save(
+    Account(
+      name: 'Banque',
+      type: type,
+      country: 'FR',
+      opening: Money(60000, eur),
+      openingDay: Day(2025, 1, 1),
+    ),
+    testChange(),
+  );
+  for (final (:kind, :payee, :day, :price, :careful, :isCounted) in [
+    (
+      kind: SeriesKind.income,
+      payee: 'Employeur',
+      day: 21,
+      price: 240000,
+      careful: 210000,
+      isCounted: true,
+    ),
+    (
+      kind: SeriesKind.bill,
+      payee: 'Énergie',
+      day: 22,
+      price: 12000,
+      careful: 16000,
+      isCounted: true,
+    ),
+    (
+      kind: SeriesKind.bill,
+      payee: 'Eau',
+      day: 20,
+      price: 4500,
+      careful: null,
+      isCounted: false,
+    ),
+  ]) {
+    await store.series.create(
+      (
+        kind: kind,
+        name: null,
+        categoryId: null,
+        isAutopay: kind == SeriesKind.bill,
+        noticeDays: null,
+        commitmentEndsOn: null,
+        plannedEndOn: null,
+        isReminderOn: true,
+        leadDays: 3,
+        isCountedOn: true,
+        isEstimateCounted: isCounted,
+      ),
+      (
+        first: Day(2026, 12, day),
+        recurrence: Monthly(day: day),
+        price: Money(price, eur),
+        accountId: bank,
+        toAccountId: null,
+        payee: payee,
+        isAmountVariable: true,
+        careful: careful == null ? null : Money(careful, eur),
+        isChargeUnknown: false,
+        trial: null,
+      ),
+      // What was due before nobody asks.
+      testChange(on: Day(2026, 12, 1)),
+    );
+  }
+}
+
+/// The same, with money of another name that may be the salary.
+Future<void> fillMaybeIt(Store store) async {
+  await fillToCheck(store);
+  final bank = (await store.accounts.watch().first).single.id!;
+  await store.entries.save([
+    Payment(
+      accountId: bank,
+      day: Day(2026, 12, 21),
+      amount: Money(231500, Currency.of('EUR')),
+      splits: [Split(amount: Money(231500, Currency.of('EUR')))],
+      payee: 'Virement reçu',
+    ),
+  ], testChange());
+}
+
+/// A salary whose last amounts are not the one that is counted on
+/// (`SUG-014`).
+Future<void> fillUsual(Store store) async {
+  await fillOwner(store);
+  final eur = Currency.of('EUR');
+  final bank = await store.accounts.save(
+    Account(
+      name: 'Banque',
+      type: AccountType.current,
+      country: 'FR',
+      opening: Money(60000, eur),
+      openingDay: Day(2025, 1, 1),
+    ),
+    testChange(),
+  );
+  await store.series.create(
+    (
+      kind: SeriesKind.income,
+      name: null,
+      categoryId: null,
+      isAutopay: false,
+      noticeDays: null,
+      commitmentEndsOn: null,
+      plannedEndOn: null,
+      isReminderOn: true,
+      leadDays: 3,
+      isCountedOn: true,
+      isEstimateCounted: true,
+    ),
+    (
+      first: Day(2026, 9, 21),
+      recurrence: const Monthly(day: 21),
+      price: Money(240000, eur),
+      accountId: bank,
+      toAccountId: null,
+      payee: 'Bureau',
+      isAmountVariable: true,
+      careful: null,
+      isChargeUnknown: false,
+      trial: null,
+    ),
+    testChange(on: Day(2026, 9, 1)),
+  );
+  for (final (month, minor) in [
+    (9, 230000),
+    (10, 230500),
+    (11, 229000),
+    (12, 231000),
+  ]) {
+    await store.entries.save([
+      Payment(
+        accountId: bank,
+        day: Day(2026, month, 21),
+        amount: Money(minor, eur),
+        splits: [Split(amount: Money(minor, eur))],
+        payee: 'Bureau',
+      ),
+    ], testChange());
+  }
 }

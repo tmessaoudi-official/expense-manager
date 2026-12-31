@@ -24,8 +24,12 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      user typed already holds it. While `is_opening_known = 0` nothing was typed, and every transaction with
      `date` ≤ `d` counts.
   2. A pocket is one currency. Its spendable balance = the sum of the balances of accounts in that currency with
-     `is_on_budget = 1`, not archived, of type other than `loan`, and with convertibility other than `blocked`.
-  3. Pockets are never added together. A combined figure exists only for display (`ENG-002`, rule 7).
+     `is_on_budget = 1`, not archived, of type other than `loan`, and with convertibility other than `blocked`. Its total
+     = every account in that currency that is not archived, savings and debts included, but for money that does not work
+     everywhere: an account with limits or a place (`LED-014`, `LED-015`) that the user leaves out of what can be spent.
+     What those hold is a figure of its own, said beside the total.
+  3. Pockets are never added together. A combined figure exists only for display (`ENG-002`, rule 7), and says apart too what
+     does not work everywhere.
   4. An account with convertibility `local_only` counts in its own pocket and is labelled "local only" wherever its
      pocket is shown.
 - **Test vectors:**
@@ -35,6 +39,8 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   3. A soft-deleted transaction changes no balance.
   4. Opening 100,00 EUR typed on 10 March; −14,50 dated 5 March; −5,00 on 12 March. Balance on 10 March = 10000, on
      12 March = 9500, on 5 March = 10000, on 4 March = 11450. With no opening balance given, on 12 March = −1950.
+  5. EUR current account 1500,00 + savings 5000,00 + a meal card 80,00 and a gift card 40,00, both left out of what can
+     be spent → total 6500,00, apart 120,00, spendable 1500,00. The meal card counted in what can be spent → in the total.
 - **Source:** research 04 §6.3, 07 §5.3
 
 ### ENG-002 — Conversion and rounding
@@ -419,7 +425,9 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   4. A transaction matches an occurrence when it is on the account of its terms, its date lies from 5 days before to
      10 days after the due date, the payee matches (for a transfer, the account it goes to), and the amount is within
      `amount_tolerance_bp` of the price. The amount test uses the charge currency when the transaction carries an
-     amount in that currency. Otherwise, and when `is_amount_variable` is set, the amount says nothing. A fee, the
+     amount in that currency. When
+     `is_amount_variable` is set it says nothing, but for a date that is asked about (`ENG-035` rule 1): there it is between half of
+     the price and twice the price, or no farther than the careful one, since the refund of a small expense is no salary. Without an amount in the charge currency, it says nothing. A fee, the
      repayment of a purchase and a payment refused to this series never match.
   5. One transaction settles one occurrence, over all the series. What the user said comes first. Then, of all that
      could match: the exact amount before another one, so that two contracts with one company are not taken for each
@@ -467,7 +475,9 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      closed app of neither (not tested; observed after step 1, `DCN-029`), so there the correction comes at the next
      opening or refresh.
   3. Wanted set for the next 60 days: a bill the user must pay, `reminder_lead_days` before
-     and on the due date; an automatic charge, the day before; income never; both only when `Series.is_reminder_on` is set; a
+     and on the due date; an automatic charge, the day before; both only when `Series.is_reminder_on` is set; an amount that is asked about (`ENG-035`), of an income
+     too and whatever that switch says, on the day it is asked for: it takes the place of the one of the due date and of the one
+     that says it is absent; nothing else of an income whose amount is fixed, but that it is absent; a
      trial ending, 3 days and 1 day before; a cancel-by date, 7 days and 1 day before; a planned cancellation
      (`Series.planned_end_on`), 3 days before; a missed occurrence, once; an expected shortfall, when
      `ENG-010` expects a day below zero after today and within 10 days: at the first reminder time after it is seen, once
@@ -526,7 +536,8 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   1. The window runs from `today` to the day before the next occurrence of a **guaranteed** income series paid into
      an on-budget account of this pocket. With no such income, or one that is more than 90 days away, the window is 30
      days and the figure is labelled "no income planned". One of today that has not come yet makes a window of one day.
-     One that is late is listed, and neither counted nor waited for: the window runs to the next one.
+     One that is late is listed, and neither counted nor waited for: the window runs to the next one. So is one whose amount is asked
+     for and that the balance does not hold (`ENG-035`), from its own day on.
   2. `safe = balance − committed − owed − buffer`, where `committed` is the sum of occurrences that take money out
      of the pocket (bills, subscriptions, transfers out, savings) due inside the window and not yet paid, and
      `owed` is the sum of the occurrences before today that are neither paid nor skipped. A transfer between two
@@ -550,6 +561,10 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
       out is subtracted, money in is income the user counts on, and a repayment or a transfer from elsewhere is
       added to the horizon only. One that settles a date of a series is counted once.
   11. A series paid from or into a closed account is not waited for.
+  12. What varies is counted with care. An open date of a bill whose amount varies counts the most that it can be, when the
+      user gave it (`SeriesTerms.careful_minor`). An income that is estimated in the balance (`ENG-035` rule 3) is added
+      with the least that it can be, on a line of its own; it is not late, and the window runs to the next one. `ENG-010`
+      counts the usual amount of both.
 - **Test vectors:**
   1. EUR pocket 1 240,00; rent 650,00 due in 4 days; phone 19,99 due in 9 days; buffer 100,00; salary in 12 days →
      window 12 days; safe 470,01 → 47001; per day 3916.
@@ -558,6 +573,8 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      the EUR pocket is unchanged; the combined view shows the TND shortfall line.
   4. No income series → window 30 days, label "no income planned".
   5. A missed 35,00 bill from last week is still subtracted.
+  6. EUR 600,00 recorded; a salary of today of usually 2 400,00 and at least 2 200,00 that is estimated; an electricity bill
+     of usually 80,00 and at most 120,00 in 4 days; no reserve; the next salary in 30 days → safe 2 680,00 → 268000.
 - **Source:** research 04 §2.5, 07 §5.3
 
 ### ENG-010 — Horizon and low point
@@ -571,8 +588,8 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
 - **Rules:**
   1. `expected(d) = balance today + scheduled inflows up to d − scheduled outflows up to d − variable(d)`.
   2. Scheduled flows are unpaid occurrences. Guaranteed income is in the expected line. Other income is drawn as a
-     separate dashed marker and is not in the line. A payment that is late counts today; an income that is late does not
-     count. A transfer that comes from another pocket, or from money put aside, is in the line.
+     separate dashed marker and is not in the line. A payment that is late counts today; an income that is late, or asked about and not in the balance, does not
+     count, but one that is estimated in the balance (`ENG-035` rule 3) counts today. A transfer that comes from another pocket, or from money put aside, is in the line.
   3. `variable(d)` = typical weekly variable spending ÷ 7 × days from today to `d`. The low edge uses the high
      weekly figure and the high edge the low weekly figure from `ENG-016`.
   4. Until the model has enough data the horizon shows scheduled flows only, labelled "bills only, still learning
@@ -1371,7 +1388,7 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
 - **Rules:**
   1. End of the month = the expected balance of `ENG-010` on the last day of the month, with its two edges. While
      `ENG-010` knows bills only, so does this figure, and it says so. On the last day it is the balance of the day.
-  2. End of the year = result since 1 January, today included, + income to come that is guaranteed − bills to come −
+  2. End of the year = result since 1 January, today included, + income to come that is guaranteed, or estimated in the balance (`ENG-035`) − bills to come −
      usual spending × days left ÷ 7. The two edges use the high and the low week of `ENG-016`.
   3. "If the budgets are kept" puts the limits in place of usual spending, for the categories that have one: what is left
      of the current period or year, plus the limits of the periods to come, cut to the days they have in the year. Usual
@@ -1519,3 +1536,53 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
   7. 30,00 until 2026-12-15 and 40,00 until 2027-06-30, both on 2026-12-01; 30,00 that names 2026-12-15 leaves on
      2026-12-20 → 4000 until 2027-06-30, and nothing passed.
 - **Source:** DCN-036
+
+### ENG-035 — Amounts to check
+- **Phase:** MVP-1
+- **Basis:** account currency
+- **Data:** `Series`, `SeriesTerms`, `Snooze`, `Transaction`
+- **Inputs:** the series whose amount varies with their dates and what settled them; what the user put off; `today`.
+- **Outputs:** the dates that are asked about; the estimates that count in each balance; a better usual amount.
+- **Rules:**
+  1. A date is asked about when it is of a bill, a subscription or an income, its amount varies, it is open, and it is not
+     before `Series.asked_from`. A transfer never is, nor a date in a trial: its price is known.
+  2. It is asked about on its own day, or on the day it was put off to when that one is later, and from then on until the
+     user answers or an entry settles it (`ENG-008`).
+  3. From its own day on, the usual amount of such a date counts in the balance of its account: an income is added, a bill taken off.
+     Not when its switch is off, when it was put off to a later day than its own, when the user does not count on the income, when the price
+     is in another currency than the account, when the account was counted or its statement confirmed on that day or later, when its opening
+     balance is of a later day, or when an entry may be it (rule 7). The date is asked about all the same. Nothing is asked of an account
+     that is closed.
+  4. An estimate is no entry. It is worked out at each read and kept nowhere. The balance that a statement or a count is compared
+     with, the month, the budgets, the search, the export and what an account with limits still pays hold entries only. Where such
+     a balance is shown and an amount of the account is to be checked, the screen says that it is without it.
+  5. "It is right" writes the entry with the usual amount, on the day of the date. "The real amount" writes what the user types. "Not received"
+     and "not paid yet" put the date off to tomorrow. "None this time" skips it. "It is another entry" says which one settled
+     it. Each is what the user can say of any date (`OBL-002`), with its undo.
+  6. A better usual amount is the median of the last 6 payments since the price was agreed, once there are 3, to the nearest minor
+     unit, half away from zero. It is said when it is at least 300 basis points away from the usual one. Once accepted, it holds from the
+     next date on; a careful amount that it passes is dropped.
+  7. An entry may be the one of a date when it settles nothing, the user did not say that it is something else, it moves the
+     account of the date the same way, and its day is from 5 days before the date to 30 days after: one of the same payee,
+     whatever its amount, or, for an income, one of anybody whose amount rule 4 of `ENG-008` takes. The app asks about the nearest
+     one first: "Is this it?". A yes settles the date with it. After a no it is not asked about again. Until
+     then such an income is not added to what can be spent, and such a bill is still taken off.
+- **Test vectors:**
+  1. Salary of usually 2 400,00 on the 28th, open. The 27th → neither asked about nor counted. The 28th, and any day after →
+     asked about, +240000 in the balance.
+  2. The same, put off to the 29th. The 28th → neither. From the 29th on → asked about, not counted. Put off to the 26th,
+     from an earlier reminder → as in vector 1.
+  3. The switch is off, the 28th → asked about, not counted. The same for an income that nobody counts on, for a price in
+     another currency. The account was closed → not asked about.
+  4. `asked_from` is the 29th → never asked about, never counted.
+  5. An electricity bill of usually 80,00, open since yesterday → −8000 in the balance. An entry of 96,40 of its payee today →
+     the date is settled, nothing is counted.
+  6. The same bill; a refund of 5,00 → the date stays open and counted. A payment of 12,00 to the payee → still asked about, with
+     that payment, and not counted; the user says that it is something else → counted again. At most 200,00 was given, and 190,00
+     was paid → settled.
+  7. Checked amounts 2 310,00, 2 290,00 and 2 305,00 for a usual 2 400,00 → 2 305,00 is said (396 basis points). 2 390,00,
+     2 380,00 and 2 385,00 → nothing. Two amounts → nothing.
+  8. The salary of vector 1; 1 100,00 comes from its payer on the 30th, or 2 315,00 from another name → asked about with that entry,
+     not counted. 45,00 from another name → counted.
+  9. Cash wages of usually 300,00 on the 28th; the cash is counted on the 28th or later → asked about, not counted.
+- **Source:** DCN-037

@@ -128,6 +128,11 @@ class RemindersScreen extends ConsumerWidget {
         for (final (kind, title, note) in [
           (ReminderKind.due, texts.reminderKindDue, texts.reminderKindDueNote),
           (
+            ReminderKind.check,
+            texts.reminderKindCheck,
+            texts.reminderKindCheckNote,
+          ),
+          (
             ReminderKind.missed,
             texts.reminderKindMissed,
             texts.reminderKindMissedNote,

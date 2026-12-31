@@ -7870,6 +7870,234 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Dernier jour pour utiliser {amount} : {day}.'**
   String reminderExpiresAmount(String amount, String day);
+
+  /// Over the amounts that are asked for, and of a date whose amount is.
+  ///
+  /// In fr, this message translates to:
+  /// **'À vérifier'**
+  String get toCheckTitle;
+
+  /// Beside a balance: how many amounts of it are guesses until the user answers.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{{count} montant à vérifier} other{{count} montants à vérifier}}'**
+  String toCheckCount(int count);
+
+  /// Beside a balance that holds entries only: how many amounts that are asked for are not in it.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{Sans {count} montant à vérifier} other{Sans {count} montants à vérifier}}'**
+  String toCheckWithout(int count);
+
+  /// An answer: the usual amount is the real one.
+  ///
+  /// In fr, this message translates to:
+  /// **'C’est bien {amount}'**
+  String checkRight(String amount);
+
+  /// An answer: the real amount is typed next.
+  ///
+  /// In fr, this message translates to:
+  /// **'Donner le montant exact'**
+  String get checkReal;
+
+  /// An answer, about an income. The question comes back the next day.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas encore reçu'**
+  String get checkNotReceived;
+
+  /// An answer, about a bill. The question comes back the next day.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas encore payé'**
+  String get checkNotPaid;
+
+  /// Said after “Not received yet” or “Not paid yet”, with an undo.
+  ///
+  /// In fr, this message translates to:
+  /// **'La question revient demain'**
+  String get checkAgain;
+
+  /// An answer: the money is in an entry that is there already. It is chosen next.
+  ///
+  /// In fr, this message translates to:
+  /// **'C’est une autre opération'**
+  String get checkOther;
+
+  /// Over an entry that may be the salary or the bill that is expected.
+  ///
+  /// In fr, this message translates to:
+  /// **'Est-ce cette opération ?'**
+  String get checkMaybe;
+
+  /// The entry is the salary or the bill that is expected.
+  ///
+  /// In fr, this message translates to:
+  /// **'Oui, c’est elle'**
+  String get checkYes;
+
+  /// The entry is not the salary or the bill that is expected.
+  ///
+  /// In fr, this message translates to:
+  /// **'Non, c’est autre chose'**
+  String get checkNo;
+
+  /// In a notification.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prévu le {day}. Quel est le montant ?'**
+  String reminderCheck(String day);
+
+  /// In a notification, when it may show amounts.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prévu le {day}, environ {amount}. Quel est le montant ?'**
+  String reminderCheckAmount(String day, String amount);
+
+  /// A button under a notification. Short.
+  ///
+  /// In fr, this message translates to:
+  /// **'Donner le montant'**
+  String get reminderAmount;
+
+  /// A switch, among what is announced.
+  ///
+  /// In fr, this message translates to:
+  /// **'Montants à vérifier'**
+  String get reminderKindCheck;
+
+  /// Under that switch.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le jour prévu, quand le montant change à chaque fois'**
+  String get reminderKindCheckNote;
+
+  /// A field, when the amount changes each time.
+  ///
+  /// In fr, this message translates to:
+  /// **'Montant habituel'**
+  String get seriesUsualAmount;
+
+  /// A switch, when the amount changes each time.
+  ///
+  /// In fr, this message translates to:
+  /// **'Compter ce montant dès sa date'**
+  String get seriesEstimate;
+
+  /// Under that switch.
+  ///
+  /// In fr, this message translates to:
+  /// **'Il est dans le solde, à vérifier, jusqu’à votre réponse. Sinon, rien ne compte avant elle.'**
+  String get seriesEstimateHelp;
+
+  /// A field: the least that an income can be.
+  ///
+  /// In fr, this message translates to:
+  /// **'Montant le plus bas'**
+  String get seriesLowest;
+
+  /// A field: the most that a bill can be.
+  ///
+  /// In fr, this message translates to:
+  /// **'Montant le plus haut'**
+  String get seriesHighest;
+
+  /// In a field that can stay empty.
+  ///
+  /// In fr, this message translates to:
+  /// **'Facultatif'**
+  String get seriesOptional;
+
+  /// Under the lowest or the highest amount.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce qui peut être dépensé compte celui-ci tant que le montant n’est pas vérifié.'**
+  String get seriesCarefulHelp;
+
+  /// On the button, when the lowest amount is not below the usual one: what to change.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le plus bas est sous le montant habituel'**
+  String get seriesGapLowest;
+
+  /// On the button, when the highest amount is not above the usual one: what to change.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le plus haut dépasse le montant habituel'**
+  String get seriesGapHighest;
+
+  /// Over a card that proposes one.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un montant habituel plus juste'**
+  String get usualTitle;
+
+  /// What a card says of a bill or an income whose amount changes.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les {count} derniers montants sont autour de {now}. Vous comptez sur {before}.'**
+  String usualSaid(int count, String now, String before);
+
+  /// A button of that card.
+  ///
+  /// In fr, this message translates to:
+  /// **'Compter sur {amount}'**
+  String usualKeep(String amount);
+
+  /// Said after that button, with an undo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Montant habituel changé'**
+  String get usualKept;
+
+  /// Why it is proposed.
+  ///
+  /// In fr, this message translates to:
+  /// **'C’est le montant du milieu des {count} derniers. L’application le dit à partir de trois, quand il s’éloigne d’au moins 3 % de celui sur lequel vous comptez.'**
+  String usualWhy(int count);
+
+  /// Over the incomes that the balance counts until their amount is told.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouté, à vérifier'**
+  String get safeAdded;
+
+  /// Beside an income to check, where its lowest amount is counted.
+  ///
+  /// In fr, this message translates to:
+  /// **'compté au plus bas'**
+  String get countedLowest;
+
+  /// Beside a bill, where its highest amount is counted.
+  ///
+  /// In fr, this message translates to:
+  /// **'compté au plus haut'**
+  String get countedHighest;
+
+  /// A switch: whether a closer usual amount is proposed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Montants habituels à revoir'**
+  String get insightsUsual;
+
+  /// Under that switch.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un salaire ou une facture qui s’éloigne du montant habituel'**
+  String get insightsUsualHelp;
+
+  /// After a date, inside a line: the amount is asked for.
+  ///
+  /// In fr, this message translates to:
+  /// **'à vérifier'**
+  String get toCheckInside;
+
+  /// Under the total of a currency: money of accounts with limits or places, which is not in it.
+  ///
+  /// In fr, this message translates to:
+  /// **'À part : {amount} utilisables à certains endroits'**
+  String pocketApart(String amount);
 }
 
 class _AppLocalizationsDelegate

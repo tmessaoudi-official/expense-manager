@@ -26,7 +26,10 @@ enum SuggestionKind {
   awaited('SUG-007'),
 
   /// `SUG-008`.
-  yearly('SUG-008');
+  yearly('SUG-008'),
+
+  /// `SUG-014`.
+  usual('SUG-014');
 
   new(this.key);
 

@@ -152,6 +152,7 @@ final class ReminderRepository {
     .pace: 'NTF-007',
     .plannedEnd: 'NTF-008',
     .expires: 'NTF-009',
+    .check: 'NTF-010',
   };
 
   static final Map<String, ReminderKind> _kinds = {
@@ -333,7 +334,7 @@ final class ReminderRepository {
         return false;
       }
       final later = one.snoozed[about];
-      return kind != .due || later == null || later <= today;
+      return kind != .due && kind != .check || later == null || later <= today;
     }
     return false;
   }
@@ -362,6 +363,7 @@ final class ReminderRepository {
     .shortfall => _pocket,
     .expires => _account,
     .due || .trialEnds || .lastDay || .missed || .plannedEnd => _series,
+    .check => _series,
   };
 
   /// Those that the phone has shown, or should have. One whose hour has passed
@@ -506,20 +508,23 @@ final class ReminderRepository {
             .get();
     if (rows.isEmpty) return const [];
     final all = await _reminded(today);
-    // Due, then absent: the same payment, and the last word holds.
+    // Due, then asked about or absent: the same payment, and the last word
+    // holds.
     final kinds = <(ReminderKind, String, Day), ReminderKind>{};
     final ids = <(ReminderKind, String, Day), List<String>>{};
     final replaced = <(ReminderKind, String, Day), List<String>>{};
     for (final row in rows) {
       if (_keyOf(row) case (final kind, final id, final about, final step)?) {
         final later = all[id]?.$1.snoozed[about];
-        if (kind == .due && isReplaced(about, step: step, later: later)) {
+        if ((kind == .due || kind == .check) &&
+            isReplaced(about, step: step, later: later)) {
           (replaced[(kind, id, about)] ??= []).add(row.id);
           continue;
         }
-        final same = (kind == .missed ? ReminderKind.due : kind, id, about);
+        final isOfDate = kind == .missed || kind == .check;
+        final same = (isOfDate ? ReminderKind.due : kind, id, about);
         (ids[same] ??= []).add(row.id);
-        if (kinds[same] != .missed) kinds[same] = kind;
+        if (isOfDate || kinds[same] == null) kinds[same] = kind;
       }
     }
     return [
@@ -680,32 +685,21 @@ final class ReminderRepository {
 
   /// Every series, and every account whose money has a last day, as what can
   /// remind of itself, by its identifier.
-  Future<Map<String, (Reminded, ReminderSubject)>> _reminded(Day today) async {
-    final snoozed = <String, Map<Day, Day>>{};
-    for (final row
-        in await (_db.select(_snoozes)..where(
-              (row) =>
-                  row.targetType.equals(_occurrence) & row.deletedAt.isNull(),
-            ))
-            .get()) {
-      final [id, day] = row.targetId.split('/');
-      (snoozed[id] ??= {})[Day.parse(day)] = row.untilOn;
-    }
-    return {
-      for (final of in await SeriesRepository(_db).all(today))
-        of.id: (_remindedOf(of, snoozed[of.id] ?? const {}), AboutSeries(of)),
-      for (final of in await AccountRepository(_db).limitedOn(today))
-        of.account.id!: (
-          Reminded(
-            id: of.account.id!,
-            lastDays: [for (final (:on, left: _) in of.days.open) on],
+  Future<Map<String, (Reminded, ReminderSubject)>> _reminded(Day today) async =>
+      {
+        for (final of in await SeriesRepository(_db).all(today))
+          of.id: (_remindedOf(of), AboutSeries(of)),
+        for (final of in await AccountRepository(_db).limitedOn(today))
+          of.account.id!: (
+            Reminded(
+              id: of.account.id!,
+              lastDays: [for (final (:on, left: _) in of.days.open) on],
+            ),
+            AboutLastDay(of),
           ),
-          AboutLastDay(of),
-        ),
-    };
-  }
+      };
 
-  static Reminded _remindedOf(Followed of, Map<Day, Day> snoozed) {
+  static Reminded _remindedOf(Followed of) {
     // Nothing is paid from an account that is closed.
     if (of.isAccountClosed) return Reminded(id: of.id);
     final goesOn = of.endedOn == null && of.next != null;
@@ -719,7 +713,11 @@ final class ReminderRepository {
         for (final date in of.dates)
           if (date.isOpen) date.day,
       ],
-      snoozed: snoozed,
+      asked: {
+        for (final date in of.dates)
+          if (date.isOpen && of.series.isAsked(date.day)) date.day,
+      },
+      snoozed: of.putOff,
       trialEndsOn: goesOn ? of.terms.trialEndsOn : null,
       cancelBefore: goesOn ? of.cancelBefore : null,
       plannedEndOn: goesOn ? of.facts.plannedEndOn : null,

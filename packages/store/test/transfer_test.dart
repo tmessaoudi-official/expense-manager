@@ -105,6 +105,7 @@ const SeriesFacts _bill = (
   isReminderOn: true,
   leadDays: 3,
   isCountedOn: true,
+  isEstimateCounted: true,
 );
 
 Agreed _terms(String payee) => (
@@ -115,6 +116,7 @@ Agreed _terms(String payee) => (
   toAccountId: null,
   payee: payee,
   isAmountVariable: false,
+  careful: null,
   isChargeUnknown: false,
   trial: null,
 );
@@ -231,6 +233,7 @@ void main() {
           isReminderOn: true,
           leadDays: 3,
           isCountedOn: true,
+          isEstimateCounted: true,
         ),
         (
           first: _day(20),
@@ -240,6 +243,7 @@ void main() {
           toAccountId: null,
           payee: 'Assurance',
           isAmountVariable: false,
+          careful: null,
           isChargeUnknown: false,
           trial: null,
         ),

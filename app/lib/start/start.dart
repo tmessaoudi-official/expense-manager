@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/platform/backup_files.dart';
 import 'package:expense_manager/platform/phone_reminders.dart';
 import 'package:expense_manager/platform/secure_key_vault.dart';
@@ -59,6 +60,17 @@ final class ErasedAndNotOpen implements Exception {
   String toString() => 'Erased, not open'; // not shown: a log
 }
 
+/// What was made before amounts were asked for (`ENG-035`) is asked about from
+/// the first start of a version that asks.
+Future<void> askFromNow(Store store, DateTime Function() clock) async {
+  try {
+    await store.series.askFrom(dayOf(clock()));
+  } on Exception catch (_) {
+    // A full phone. The ledger opens all the same: nothing of them is asked
+    // until a start can say since when.
+  }
+}
+
 base class Opening extends AsyncNotifier<StoreOpening> {
   @override
   Future<StoreOpening> build() async {
@@ -99,7 +111,10 @@ base class Opening extends AsyncNotifier<StoreOpening> {
         when isErased(folder)) {
       throw const ErasedAndNotOpen();
     }
-    if (opening is StoreOpened) ref.onDispose(opening.store.close);
+    if (opening case StoreOpened(:final store)) {
+      ref.onDispose(store.close);
+      await askFromNow(store, ref.read(clockProvider));
+    }
     return opening;
   }
 

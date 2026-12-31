@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/entry_form.dart';
 import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/ledger/to_check.dart';
 import 'package:expense_manager/rates/rates.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/accounts/account_form.dart';
@@ -17,6 +18,7 @@ import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/look.dart';
 import 'package:expense_manager/ui/message.dart';
 import 'package:expense_manager/ui/rates/rate_words.dart';
+import 'package:expense_manager/ui/series/to_check_card.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' show toBeginningOfSentenceCase;
 import 'package:material_ui/material_ui.dart';
@@ -78,7 +80,8 @@ class _List extends ConsumerWidget {
       for (final held in all)
         if (held.account.isArchived) held,
     ];
-    final pockets = pocketsOf(statesOf(open));
+    final asked = ref.watch(askedProvider);
+    final pockets = pocketsOf(statesOf(open, balanceOf: asked.shownOn));
     List<AccountBalance> of(Pocket pocket) => [
       for (final held in open)
         if (held.balance.currency.code == pocket.currency.code) held,
@@ -106,7 +109,13 @@ class _List extends ConsumerWidget {
           ),
         if (rates != null && common != null)
           SliverToBoxAdapter(
-            child: _Combined(open, into: common, rates: rates, day: today),
+            child: _Combined(
+              open,
+              asked: asked,
+              into: common,
+              rates: rates,
+              day: today,
+            ),
           ),
         for (final pocket in pockets) ...[
           SliverToBoxAdapter(
@@ -125,7 +134,20 @@ class _List extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  MoneyText(pocket.total, style: theme.textTheme.titleSmall),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      MoneyText(
+                        pocket.total,
+                        style: theme.textTheme.titleSmall,
+                      ),
+                      if (asked.of(pocket.currency, inTotal(open))
+                          case final some when some.isNotEmpty)
+                        Text(texts.toCheckCount(some.length)),
+                    ],
+                  ),
+                  if (pocket.apart case final apart?)
+                    Text(texts.pocketApart(context.money(apart))),
                 ],
               ),
             ),
@@ -141,7 +163,12 @@ class _List extends ConsumerWidget {
                   held,
                   worth: rates == null || common == null
                       ? null
-                      : convert(held.balance, common, rates: rates, day: today),
+                      : convert(
+                          asked.shownOn(held),
+                          common,
+                          rates: rates,
+                          day: today,
+                        ),
                 ),
               );
             },
@@ -183,12 +210,14 @@ class _List extends ConsumerWidget {
 class _Combined extends StatelessWidget {
   const new(
     this.held, {
+    required this.asked,
     required this.into,
     required this.rates,
     required this.day,
   });
 
   final List<AccountBalance> held;
+  final List<Asked> asked;
   final Currency into;
   final List<FxRate> rates;
   final Day day;
@@ -197,33 +226,44 @@ class _Combined extends StatelessWidget {
   Widget build(BuildContext context) {
     final texts = context.texts;
     final theme = Theme.of(context);
-    final all = combine(
-      [for (final one in held) one.balance],
+    Combined together(Iterable<AccountBalance> some) => combine(
+      [for (final one in some) asked.shownOn(one)],
       into,
       rates: rates,
       day: day,
     );
+    final counted = inTotal(held).toList();
+    final all = together(counted);
+    final others = held.where((one) => !counted.contains(one)).toList();
+    final apart = together(others);
+    final used = {...all.rates, ...apart.rates};
+    final leftOut = all.leftOut + apart.leftOut;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       child: MergeSemantics(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            for (final MapEntry(key: code, value: rate) in all.rates.entries)
+            for (final MapEntry(key: code, value: rate) in used.entries)
               Text(
                 texts.combinedAt(
                   '${context.rate(Currency.of(code), into, rate)} '
                   '(${context.sourceAndDay(rate, today: day)})',
                 ),
               ),
-            if (all.rates.isNotEmpty)
+            if (used.isNotEmpty)
               FittedBox(
                 child: MoneyText(
                   all.total,
                   style: theme.textTheme.headlineMedium,
                 ),
               ),
-            if (all.leftOut > 0) Text(texts.combinedLeftOut(all.leftOut)),
+            if (used.isNotEmpty && apart.leftOut < others.length)
+              Text(texts.pocketApart(context.money(apart.total))),
+            if (leftOut > 0) Text(texts.combinedLeftOut(leftOut)),
+            if (counted.expand((one) => asked.on(one.account.id))
+                case final some when some.isNotEmpty)
+              Text(texts.toCheckCount(some.length)),
             if (held.any(
               (one) => one.account.convertibility == Convertibility.localOnly,
             ))
@@ -254,8 +294,10 @@ class AccountTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final texts = context.texts;
-    final AccountBalance(:account, :balance) = held;
+    final AccountBalance(:account) = held;
     final today = ref.watch(todayProvider);
+    final asked = ref.watch(askedProvider);
+    final toCheck = asked.on(account.id).length;
     final limited = account.limits == null
         ? null
         : ref.watch(limitedProvider).value?[account.id];
@@ -307,6 +349,7 @@ class AccountTile extends ConsumerWidget {
           Unconverted() => [texts.unconverted],
           _ => const <String>[],
         },
+        if (toCheck > 0) texts.toCheckCount(toCheck),
         ...doubtsOf(texts, [held]),
         if (held.statement case (:final day, balance: _))
           if (held.agrees)
@@ -316,7 +359,7 @@ class AccountTile extends ConsumerWidget {
         if (held.count case (:final day, counted: _))
           texts.accountCountedOn(context.dayInside(day, today: today)),
       ].join(' · '),
-      money: balance,
+      money: asked.shownOn(held),
       onTap: () => openPage(context, AccountScreen(account.id!)),
     );
   }
@@ -338,6 +381,8 @@ class AccountScreen extends ConsumerWidget {
         ?.where((held) => held.account.id == id)
         .firstOrNull;
     if (held == null) return Scaffold(appBar: AppBar());
+    final asked = ref.watch(askedProvider);
+    final toCheck = asked.on(id);
     return Scaffold(
       appBar: AppBar(
         title: PageTitle(held.account.title),
@@ -353,17 +398,18 @@ class AccountScreen extends ConsumerWidget {
       ),
       body: EntryListView(
         accountId: id,
-        header: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        header: _WithToCheck(
+          toCheck,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               FittedBox(
                 child: MoneyText(
-                  held.balance,
+                  asked.shownOn(held),
                   style: theme.textTheme.headlineMedium,
                 ),
               ),
+              if (toCheck.isNotEmpty) Text(texts.toCheckCount(toCheck.length)),
               for (final doubt in doubtsOf(texts, [held])) Text(doubt),
               if (held.account.limits != null) _LimitsLines(held.account),
               if (!held.account.isOpeningKnown)
@@ -405,6 +451,23 @@ class AccountScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// What is said of an account, then the amounts of it that are to be checked.
+class _WithToCheck extends StatelessWidget {
+  const new(this.asked, {required this.child});
+
+  final List<Asked> asked;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8), child: child),
+      for (final one in asked) ToCheckTile(one),
+    ],
+  );
 }
 
 /// Where the money of an account works, and until when (`LED-015`).

@@ -119,6 +119,21 @@ final class PriceProposal extends Proposal {
   bool get isHistory => price.on.paidBy!.isHistory;
 }
 
+/// The amount that is counted on is not the usual one any more (`SUG-014`).
+final class UsualProposal extends Proposal {
+  const new(this.of, this.better);
+
+  final Followed of;
+  final BetterUsual better;
+
+  @override
+  SuggestionKind get kind => .usual;
+  @override
+  String get target => of.id;
+  @override
+  Currency get pocket => better.now.currency;
+}
+
 /// The same amount was paid twice in a few days (`SUG-006`).
 final class DoubledProposal extends Proposal {
   const new(this.odd);
@@ -193,6 +208,7 @@ extension SuggestionSwitch on SuggestionKind {
     .doubled => .again,
     .awaited => .awaited,
     .yearly => .yearly,
+    .usual => .usual,
   };
 }
 
@@ -225,6 +241,9 @@ List<Proposal> proposalsOf({
       if (of.newPrice case final price? when price.now > price.before)
         PriceProposal(of, price),
     ],
+  for (final of in series)
+    if (of.betterUsual case final better? when of.endedOn == null)
+      UsualProposal(of, better),
   for (final one in ahead) ?_putOff(one, series, accounts),
   for (final one in odd)
     if (one is SameAgain) DoubledProposal(one),
@@ -455,7 +474,10 @@ List<Proposal> _stillAsked(
       PriceProposal(:final of, :final price) =>
         state == null && putAway.contains(PriceInsight(of, price).key),
       AwaitedProposal() => state == null && !awaited.add(one.pocket.code),
-      TrialProposal() || CancelByProposal() || YearlyProposal() => false,
+      TrialProposal() ||
+      CancelByProposal() ||
+      YearlyProposal() ||
+      UsualProposal() => false,
     };
     if (!isOver) left.add(one);
   }
