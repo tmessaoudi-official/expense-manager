@@ -170,6 +170,8 @@ void main() {
     expect(find.text(texts.eraseDriveAccess), findsOneWidget);
     // This ledger never went there: older copies may be there all the same.
     expect(find.text(texts.eraseDriveKeeps), findsOneWidget);
+    expect(find.text(texts.lockEraseKeeps), findsNothing);
+    expect(find.text(texts.lockEraseNone), findsNothing);
   });
 
   testWidgets('asks who is there last, and a no erases nothing', (

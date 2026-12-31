@@ -10,6 +10,7 @@ import 'package:expense_manager/start/start.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:store/store.dart';
+import 'package:store/testing.dart';
 
 import '../backup/fake_drive.dart';
 import '../backup/fake_files.dart' show FakeFiles, cheap;
@@ -25,8 +26,12 @@ final class _Vault implements KeyVault {
   /// The phone says yes, and keeps nothing.
   bool isForgetful = false;
 
+  /// The phone answers with an error.
+  bool isBroken = false;
+
   @override
   Future<void> write(Uint8List key) async {
+    if (isBroken) throw const FileSystemException('full');
     if (!isForgetful) reading = KeyFound(key);
   }
 }
@@ -188,6 +193,46 @@ void main() {
       final again = phone(secrets);
       addTearDown(again.dispose);
       await expectFirstDay(again);
+    });
+
+    test('all is gone, and nothing says otherwise when the new ledger does '
+        'not open', () async {
+      final app = await used();
+      await beginErasing(folder);
+      await close(app);
+      // Closed in the middle: nobody remembers what was asked.
+      vault.isBroken = true;
+      final again = phone(secrets);
+      addTearDown(again.dispose);
+      expect(await viewOf(again), StartView.startedOver);
+      expect(folder.listSync(), isEmpty);
+      vault.isBroken = false;
+      again.read(openingProvider.notifier).tryAgain();
+      await expectFirstDay(again);
+    });
+
+    test('a ledger that does not close is erased all the same', () async {
+      final app = await used();
+      addTearDown(app.dispose);
+      app.read(openingProvider.notifier).state = AsyncData(
+        StoreOpened(storeThatStaysOpen(), isFirstRun: false),
+      );
+      await app.read(openingProvider.notifier).erase();
+      await expectFirstDay(app);
+    });
+
+    test('what could not begin leaves all as it was', () async {
+      final app = await used();
+      Directory('${folder.path}/${LedgerFiles.erasing}').createSync();
+      await expectLater(
+        app.read(openingProvider.notifier).erase(),
+        throwsA(isA<FileSystemException>()),
+      );
+      await close(app);
+      final again = phone(secrets);
+      addTearDown(again.dispose);
+      expect(await viewOf(again), StartView.ready);
+      expect(secrets.kept, isNotEmpty);
     });
 
     test('what does not go keeps the ledger shut, until it does', () async {

@@ -112,7 +112,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recoveryFailed => 'Opening failed. Your data was not changed.';
 
   @override
-  String get recoveryKept => 'Nothing is deleted until you ask for it.';
+  String get recoveryKept => 'Nothing is erased until you ask for it.';
 
   @override
   String get startOver => 'Start over';
@@ -2897,7 +2897,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get eraseDriveKeeps =>
-      'The backups that are already on Google Drive stay there.';
+      'The app knows of no backup of this data. If there are already some on Google Drive, they stay there. Each one opens only with its own passphrase.';
 
   @override
   String get eraseDriveAccess =>
@@ -3691,4 +3691,55 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get seriesRepeat => 'It comes back';
+
+  @override
+  String get exportTitle => 'Export';
+
+  @override
+  String get exportHint => 'An Excel, CSV or JSON file, to read elsewhere';
+
+  @override
+  String get exportNotSealed =>
+      'The file is not protected: whoever opens it can read all of it. The app keeps no copy.';
+
+  @override
+  String get exportFormat => 'Format';
+
+  @override
+  String get exportExcel => 'Excel';
+
+  @override
+  String get exportCsv => 'CSV';
+
+  @override
+  String get exportJson => 'JSON';
+
+  @override
+  String get exportRowsNote =>
+      'One line for each transaction, or for each part of one that is split. To change phones, make a backup instead.';
+
+  @override
+  String get exportJsonNote =>
+      'All the data of the app, for another program. To change phones, make a backup instead.';
+
+  @override
+  String get exportEverything =>
+      'Choose nothing below, and everything is in the file.';
+
+  @override
+  String get exportNoTransfers =>
+      'Transfers have no category: they will not be in the file.';
+
+  @override
+  String get exportWorking => 'Preparing the file…';
+
+  @override
+  String get exportNothing => 'No transaction matches these choices.';
+
+  @override
+  String get exportFailed =>
+      'The file could not be saved. Try again, or choose another place.';
+
+  @override
+  String get exportDone => 'File saved';
 }

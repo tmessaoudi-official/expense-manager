@@ -44,12 +44,10 @@ class _PartsScreenState extends ConsumerState<PartsScreen> {
         ]
       : widget.form.parts;
 
-  Money get _left =>
-      widget.form.copyWith(parts: _parts).leftToAssign(widget.currency);
+  /// What is typed with the parts as they are here.
+  EntryForm get _divided => widget.form.copyWith(parts: _parts);
 
-  /// Whether what is left tells of an amount that was kept.
-  bool get _isLeftKept =>
-      widget.form.amount.isKept || _parts.any((one) => one.amount.isKept);
+  Money get _left => _divided.leftToAssign(widget.currency);
 
   void _change(List<FormPart> parts) {
     setState(() => _parts = parts);
@@ -79,7 +77,7 @@ class _PartsScreenState extends ConsumerState<PartsScreen> {
       currency: widget.currency,
       // An empty part starts with what is left.
       start: part.amount.isEmpty && _left.minor > 0
-          ? TypedAmount.of(_left, isKept: _isLeftKept)
+          ? TypedAmount.of(_left, isKept: _divided.isLeftKept)
           : part.amount,
     );
     if (amount == null) return;
@@ -206,10 +204,16 @@ class _PartsScreenState extends ConsumerState<PartsScreen> {
                           ? texts.nothingLeft
                           : left.isNegative
                           ? texts.tooMuch(
-                              context.money(-left, isTyped: !_isLeftKept),
+                              context.money(
+                                -left,
+                                isTyped: !_divided.isLeftKept,
+                              ),
                             )
                           : texts.gapParts(
-                              context.money(left, isTyped: !_isLeftKept),
+                              context.money(
+                                left,
+                                isTyped: !_divided.isLeftKept,
+                              ),
                             ),
                       textAlign: TextAlign.center,
                       style: theme.textTheme.titleMedium,

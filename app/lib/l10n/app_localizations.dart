@@ -4603,7 +4603,7 @@ abstract class AppLocalizations {
   /// Before everything is erased, when Google Drive is connected and this ledger was never saved
   ///
   /// In fr, this message translates to:
-  /// **'Les sauvegardes qui sont déjà sur Google Drive y restent.'**
+  /// **'L’application ne connaît aucune sauvegarde de ces données. S’il y en a déjà sur Google Drive, elles y restent. Chacune ne s’ouvre qu’avec sa phrase secrète.'**
   String get eraseDriveKeeps;
 
   /// On the page that erases everything, when a Google account is connected. The app cannot take that access back by itself.
@@ -5869,6 +5869,96 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Se répète'**
   String get seriesRepeat;
+
+  /// Name of the page that writes the entries in a file other programs read, and of the way to it
+  ///
+  /// In fr, this message translates to:
+  /// **'Exporter'**
+  String get exportTitle;
+
+  /// What the way to the export gives
+  ///
+  /// In fr, this message translates to:
+  /// **'Un fichier Excel, CSV ou JSON, à lire ailleurs'**
+  String get exportHint;
+
+  /// Always said on the export page
+  ///
+  /// In fr, this message translates to:
+  /// **'Le fichier n’est pas protégé : qui l’ouvre peut tout y lire. L’application n’en garde pas de copie.'**
+  String get exportNotSealed;
+
+  /// Title above the formats of a file
+  ///
+  /// In fr, this message translates to:
+  /// **'Format'**
+  String get exportFormat;
+
+  /// A format of file
+  ///
+  /// In fr, this message translates to:
+  /// **'Excel'**
+  String get exportExcel;
+
+  /// A format of file
+  ///
+  /// In fr, this message translates to:
+  /// **'CSV'**
+  String get exportCsv;
+
+  /// A format of file
+  ///
+  /// In fr, this message translates to:
+  /// **'JSON'**
+  String get exportJson;
+
+  /// Under the formats Excel and CSV
+  ///
+  /// In fr, this message translates to:
+  /// **'Une ligne par opération, ou par partie d’une opération divisée. Pour changer de téléphone, faites plutôt une sauvegarde.'**
+  String get exportRowsNote;
+
+  /// Under the format JSON
+  ///
+  /// In fr, this message translates to:
+  /// **'Toutes les données de l’application, pour un autre programme. Pour changer de téléphone, faites plutôt une sauvegarde.'**
+  String get exportJsonNote;
+
+  /// Above the days, accounts and categories to export
+  ///
+  /// In fr, this message translates to:
+  /// **'Sans choix ci-dessous, tout est dans le fichier.'**
+  String get exportEverything;
+
+  /// Shown once a category is chosen
+  ///
+  /// In fr, this message translates to:
+  /// **'Les virements n’ont pas de catégorie : ils ne seront pas dans le fichier.'**
+  String get exportNoTransfers;
+
+  /// On the button, while the file is made
+  ///
+  /// In fr, this message translates to:
+  /// **'Préparation du fichier…'**
+  String get exportWorking;
+
+  /// Nothing to export
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune opération ne correspond à ces choix.'**
+  String get exportNothing;
+
+  /// The export did not succeed
+  ///
+  /// In fr, this message translates to:
+  /// **'Le fichier n’a pas pu être enregistré. Réessayez, ou choisissez un autre endroit.'**
+  String get exportFailed;
+
+  /// Said once an exported file was saved
+  ///
+  /// In fr, this message translates to:
+  /// **'Fichier enregistré'**
+  String get exportDone;
 }
 
 class _AppLocalizationsDelegate

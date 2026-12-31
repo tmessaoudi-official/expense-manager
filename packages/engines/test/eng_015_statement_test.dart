@@ -465,6 +465,23 @@ void main() {
           reason: name,
         );
       }
+      // The side of what is left is not the way of the movement, whether it
+      // changes or not.
+      for (final name in [
+        'Sens du solde',
+        'Solde (sens)',
+        'solde_sens',
+        'Balance direction',
+        'BalanceDirection',
+      ]) {
+        for (final sides in [
+          [('C', 'a'), ('C', 'b')],
+          [('D', 'a'), ('C', 'b')],
+        ]) {
+          expect(column('$name;Lieu', sides), isNull, reason: name);
+        }
+      }
+      expect(column('Sens;Sens du solde', [('D', 'C'), ('C', 'C')]), 3);
       // Two cards.
       for (final name in [
         'Type de carte',

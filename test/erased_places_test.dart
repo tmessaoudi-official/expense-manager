@@ -17,31 +17,83 @@ void main() {
     caseSensitive: false,
   );
 
+  const folders = [
+    'app/lib', 'app/android/app/src/main', 'app/ios/Runner', //
+    'packages/engines/lib', 'packages/store/lib',
+    'packages/drive_access/lib', 'packages/drive_access/android', //
+  ];
+  final files = {
+    for (final folder in folders)
+      for (final file in Directory(folder).listSync(recursive: true))
+        if (file is File &&
+            RegExp(r'\.(dart|kt|java|swift)$').hasMatch(file.path))
+          file.path: file.readAsStringSync(),
+  };
+
   test('the app keeps things in the places that erasing knows', () {
-    final found = {
-      for (final folder in [
-        'app/lib', 'app/android/app/src/main', 'app/ios/Runner', //
-        'packages/engines/lib', 'packages/store/lib',
-        'packages/drive_access/lib', 'packages/drive_access/android', //
-      ])
-        for (final file in Directory(
-          folder,
-        ).listSync(recursive: true).whereType<File>())
-          if (RegExp(r'\.(dart|kt|java|swift)$').hasMatch(file.path))
-            for (final match in places.allMatches(file.readAsStringSync()))
-              '${file.path}: ${match[0]}',
-    };
+    // One by one: a second use may be for another place.
+    final found = [
+      for (final MapEntry(key: path, value: text) in files.entries)
+        for (final match in places.allMatches(text)) '$path: ${match[0]}',
+    ];
     const dialogs = 'app/lib/platform/backup_files.dart';
-    expect(found, {
-      // The folder of the ledger.
-      'app/lib/start/start.dart: getApplicationSupportDirectory',
-      // Its key, and the secrets.
-      'app/lib/platform/secure_key_vault.dart: FlutterSecureStorage(',
-      'app/lib/platform/secure_key_vault.dart: SecureKeyVault.storage',
-      // What the dialogs of the phone left.
-      '$dialogs: getTemporaryDirectory',
-      '$dialogs: package:android_file_picker/android_file_picker',
-      '$dialogs: package:file_picker/file_picker',
-    });
+    expect(
+      found,
+      unorderedEquals([
+        // The folder of the ledger.
+        'app/lib/start/start.dart: getApplicationSupportDirectory',
+        // Its key, and the secrets.
+        'app/lib/platform/secure_key_vault.dart: FlutterSecureStorage(',
+        // Read, written and forgotten.
+        for (var use = 0; use < 3; use++)
+          'app/lib/platform/secure_key_vault.dart: SecureKeyVault.storage',
+        // What the dialogs of the phone left.
+        '$dialogs: getTemporaryDirectory',
+        '$dialogs: package:android_file_picker/android_file_picker',
+        '$dialogs: package:file_picker/file_picker',
+      ]),
+    );
+  });
+
+  test('no other package may keep something by itself', () {
+    // A new one comes here once its code was read. The reminders of
+    // flutter_local_notifications stay in a file of its own, say.
+    expect(
+      {
+        for (final MapEntry(key: path, value: text) in files.entries)
+          if (path.endsWith('.dart'))
+            for (final match in RegExp(
+              '^(?:import|export) .package:([a-z0-9_]+)/',
+              multiLine: true,
+            ).allMatches(text))
+              match[1],
+      },
+      {
+        // Ours.
+        'drive_access', 'engines', 'expense_manager', 'store', //
+        // Code alone.
+        'archive',
+        'crypto',
+        'cryptography',
+        'decimal',
+        'drift',
+        'flutter',
+        'flutter_riverpod',
+        'go_router',
+        'http',
+        'intl',
+        'material_ui',
+        'sqlite3',
+        'uuid',
+        'xml', //
+        // What they keep is erased.
+        'android_file_picker', 'file_picker', 'flutter_secure_storage',
+        'path_provider', //
+        // They ask the phone, and keep nothing.
+        'local_auth', 'local_auth_android', 'local_auth_darwin', //
+        // When the next backup is due, and nothing of the user.
+        'workmanager', //
+      },
+    );
   });
 }

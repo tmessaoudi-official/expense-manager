@@ -52,6 +52,10 @@ void main() {
       'driveFileFrom',
       'lockMinutes',
       'seriesLeavingNotes',
+      'exportFormat',
+      'exportExcel',
+      'exportCsv',
+      'exportJson',
     };
     expect({
       for (final key in french.keys)

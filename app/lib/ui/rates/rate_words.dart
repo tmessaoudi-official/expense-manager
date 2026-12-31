@@ -64,44 +64,49 @@ extension RateWords on BuildContext {
     return rate.isDerived ? texts.sourceDerived(name) : name;
   }
 
-  /// The cost, then what it was measured against, a line each.
+  /// The cost, then what it was measured against, a line each. When all of it
+  /// comes from what was typed now, it [isTyped] too.
   List<String> cost(
     ConversionCost cost, {
     required Currency from,
     required Currency to,
     required Day today,
-  }) => [
-    ...switch (cost) {
-      UnknownCost() => [texts.costUnknown],
-      KnownCost(:final amount, :final total, :final rate) => [
-        if (amount.isZero)
-          texts.costNone
-        else if (amount.isNegative)
-          switch (_percent(cost)) {
-            final share? => texts.costBetter(money(-amount), share),
-            null => texts.costBetterAlone(money(-amount)),
-          }
-        else
-          switch (_percent(cost)) {
-            final share? => texts.costIs(money(amount), share),
-            null => texts.costIsAlone(money(amount)),
-          },
-        if (total != amount)
-          if (total.isZero)
-            texts.costWithFeesNone
-          else if (total.isNegative)
-            texts.costWithFeesBetter(money(-total))
+    bool isTyped = false,
+  }) {
+    String said(Money money) => this.money(money, isTyped: isTyped);
+    return [
+      ...switch (cost) {
+        UnknownCost() => [texts.costUnknown],
+        KnownCost(:final amount, :final total, :final rate) => [
+          if (amount.isZero)
+            texts.costNone
+          else if (amount.isNegative)
+            switch (_percent(cost)) {
+              final share? => texts.costBetter(said(-amount), share),
+              null => texts.costBetterAlone(said(-amount)),
+            }
           else
-            texts.costWithFees(money(total)),
-        texts.referenceRate(
-          this.rate(from, to, rate),
-          source(rate),
-          _dayOf(rate, today: today),
-        ),
-      ],
-    },
-    for (final fee in cost.otherFees) texts.feesAre(money(fee)),
-  ];
+            switch (_percent(cost)) {
+              final share? => texts.costIs(said(amount), share),
+              null => texts.costIsAlone(said(amount)),
+            },
+          if (total != amount)
+            if (total.isZero)
+              texts.costWithFeesNone
+            else if (total.isNegative)
+              texts.costWithFeesBetter(said(-total))
+            else
+              texts.costWithFees(said(total)),
+          texts.referenceRate(
+            this.rate(from, to, rate),
+            source(rate),
+            _dayOf(rate, today: today),
+          ),
+        ],
+      },
+      for (final fee in cost.otherFees) texts.feesAre(said(fee)),
+    ];
+  }
 
   /// Null when the reference rounds to nothing: there is no share of nothing.
   String? _percent(KnownCost cost) => switch (cost.basisPoints) {

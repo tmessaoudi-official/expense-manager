@@ -2907,7 +2907,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get eraseDriveKeeps =>
-      'Les sauvegardes qui sont déjà sur Google Drive y restent.';
+      'L’application ne connaît aucune sauvegarde de ces données. S’il y en a déjà sur Google Drive, elles y restent. Chacune ne s’ouvre qu’avec sa phrase secrète.';
 
   @override
   String get eraseDriveAccess =>
@@ -3712,4 +3712,55 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get seriesRepeat => 'Se répète';
+
+  @override
+  String get exportTitle => 'Exporter';
+
+  @override
+  String get exportHint => 'Un fichier Excel, CSV ou JSON, à lire ailleurs';
+
+  @override
+  String get exportNotSealed =>
+      'Le fichier n’est pas protégé : qui l’ouvre peut tout y lire. L’application n’en garde pas de copie.';
+
+  @override
+  String get exportFormat => 'Format';
+
+  @override
+  String get exportExcel => 'Excel';
+
+  @override
+  String get exportCsv => 'CSV';
+
+  @override
+  String get exportJson => 'JSON';
+
+  @override
+  String get exportRowsNote =>
+      'Une ligne par opération, ou par partie d’une opération divisée. Pour changer de téléphone, faites plutôt une sauvegarde.';
+
+  @override
+  String get exportJsonNote =>
+      'Toutes les données de l’application, pour un autre programme. Pour changer de téléphone, faites plutôt une sauvegarde.';
+
+  @override
+  String get exportEverything =>
+      'Sans choix ci-dessous, tout est dans le fichier.';
+
+  @override
+  String get exportNoTransfers =>
+      'Les virements n’ont pas de catégorie : ils ne seront pas dans le fichier.';
+
+  @override
+  String get exportWorking => 'Préparation du fichier…';
+
+  @override
+  String get exportNothing => 'Aucune opération ne correspond à ces choix.';
+
+  @override
+  String get exportFailed =>
+      'Le fichier n’a pas pu être enregistré. Réessayez, ou choisissez un autre endroit.';
+
+  @override
+  String get exportDone => 'Fichier enregistré';
 }

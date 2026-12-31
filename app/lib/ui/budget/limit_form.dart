@@ -236,7 +236,8 @@ class _LimitFormState extends ConsumerState<LimitForm> with SavingForm {
                 Text(
                   texts.limitInProportion(
                     context.dayInside(one.from, today: today),
-                    context.money(one.amount),
+                    // From the amount typed above, and the days.
+                    context.money(one.amount, isTyped: !amount.isKept),
                   ),
                 ),
               if (isReplaced) Text(texts.limitReplaces),

@@ -95,6 +95,7 @@ class _EraseEverythingState extends ConsumerState<EraseEverything> {
   Widget build(BuildContext context) {
     final texts = context.texts;
     final last = ref.watch(lastBackupProvider);
+    final isOnDrive = ref.watch(driveAccountProvider).value != null;
     final word = texts.startOverWord;
     final isSure = _typed.trim().toUpperCase() == word;
     return ListView(
@@ -102,21 +103,18 @@ class _EraseEverythingState extends ConsumerState<EraseEverything> {
       children: [
         Semantics(header: true, child: Headline(texts.startOverTitle)),
         const SizedBox(height: 16),
-        Text(
-          last == null
-              ? texts.lockEraseNone
-              : texts.lockEraseLast(context.instant(last.at)),
-        ),
+        Text(switch (last) {
+          final last? => texts.lockEraseLast(context.instant(last.at)),
+          // An older ledger may have sent some there.
+          null when isOnDrive => texts.eraseDriveKeeps,
+          null => texts.lockEraseNone,
+        }),
         if (last != null) ...[
           const SizedBox(height: 8),
           Text(texts.lockEraseKeeps),
         ],
-        if (ref.watch(driveAccountProvider).value != null) ...[
+        if (isOnDrive) ...[
           const SizedBox(height: 8),
-          if (last == null) ...[
-            Text(texts.eraseDriveKeeps),
-            const SizedBox(height: 8),
-          ],
           Text(texts.eraseDriveAccess),
         ],
         if (widget.before case final before?) ...[

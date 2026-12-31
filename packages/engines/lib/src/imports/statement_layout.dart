@@ -231,7 +231,7 @@ String foldDirection(String text) =>
   final others = <_Ways>[];
   for (var column = 0; column < width; column++) {
     final name = header == null ? '' : foldName(cellOf(header, column).text);
-    if (_isOfCard.hasMatch(name)) continue;
+    if (_isOfCard.hasMatch(name) || _isOfBalance.hasMatch(name)) continue;
     final ways = _waysOf(moves, column);
     if (ways == null) continue;
     if (_saysDirection.hasMatch(name)) {
@@ -283,6 +283,9 @@ final _saysDirection = RegExp(
   '$_direction|'
   r'\bdebit\b.*\bcredit\b|\bcredit\b.*\bdebit\b',
 );
+
+/// The side of what is left on the account says nothing of the movement.
+final _isOfBalance = RegExp('solde|balance');
 
 /// A card, an account and a way to pay are of debit or of credit too. A name
 /// may be written in one word.

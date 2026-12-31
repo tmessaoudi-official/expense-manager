@@ -316,7 +316,52 @@ void main() {
     await tapAndSettle(tester, find.text('Plus'));
     await tapAndSettle(tester, find.text('Ajouter des frais'));
     await answer(tester, '2');
-    expect(says('Frais : 2,00 €'), findsOneWidget);
+    expect(says('Frais : 2,00 €'), findsWidgets);
+    // What it cost comes from these, and from a rate that anyone can read.
+    expect(says('Coût : 3,530 TND'), findsOneWidget);
+    expect(says('•••'), findsNothing);
+  });
+
+  testWidgets('what an exchange cost is not, once one amount was kept', (
+    tester,
+  ) async {
+    await showApp(
+      tester,
+      ledger: (store) async {
+        await fillTravels(store);
+        await _hide(store);
+      },
+    );
+    await tapAndSettle(tester, find.byIcon(Icons.receipt_long_outlined));
+    await tester.drag(find.text('Libreria'), const Offset(0, -300));
+    await tester.pumpAndSettle();
+    await tapAndSettle(tester, find.byIcon(Icons.swap_horiz).first);
+    expect(_figures(tester), isEmpty);
+    expect(says('Taux obtenu'), findsOneWidget);
+    await tapAndSettle(tester, find.byIcon(Icons.backspace_outlined));
+    expect(_figures(tester), hasLength(1));
+    // With it, the rate would tell the other one.
+    expect(says('Taux obtenu'), findsNothing);
+    expect(says('•••'), findsWidgets);
+  });
+
+  testWidgets('no amount of the bank leaves what was paid abroad hidden', (
+    tester,
+  ) async {
+    await showApp(
+      tester,
+      ledger: (store) async {
+        await fillTravels(store);
+        await _hide(store);
+      },
+    );
+    await tapAndSettle(tester, find.byIcon(Icons.receipt_long_outlined));
+    await tapAndSettle(tester, find.text('Libreria').first);
+    expect(_figures(tester), isEmpty);
+    await tapAndSettle(tester, find.text('Débité de Compte courant'));
+    await answer(tester, '0');
+    expect(says('Estimé à '), findsOneWidget);
+    expect(_figures(tester), isEmpty);
   });
 
   testWidgets('what a rate makes of a typed amount is read', (tester) async {
@@ -356,6 +401,9 @@ void main() {
     await tapAndSettle(tester, find.text('Ajouter une part'));
     await tapAndSettle(tester, find.text('Parts égales'));
     expect(says('45 €'), findsNWidgets(2));
+    await tapAndSettle(tester, find.byType(BackButton));
+    await type(tester, '1');
+    expect(says('Reste 811,00 € à répartir'), findsOneWidget);
   });
 
   testWidgets('what is typed now is read, what was kept is not', (

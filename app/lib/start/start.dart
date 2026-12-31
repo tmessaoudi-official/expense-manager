@@ -48,13 +48,23 @@ final class NotErased implements Exception {
   String toString() => 'Not erased'; // not shown: a log
 }
 
+/// All was erased as asked, and the new ledger does not open. The old one is
+/// no more: nobody may say that it was not changed.
+final class ErasedAndNotOpen implements Exception {
+  const new();
+
+  @override
+  String toString() => 'Erased, not open'; // not shown: a log
+}
+
 base class Opening extends AsyncNotifier<StoreOpening> {
   @override
   Future<StoreOpening> build() async {
     final folder = await ref.watch(ledgerFolderProvider);
     final opener = ref.watch(openerProvider);
     final vault = ref.watch(keyVaultProvider);
-    if (opener == .app && isErasing(folder)) {
+    final isToErase = opener == .app && isErasing(folder);
+    if (isToErase) {
       // Before the ledger: killed in between, the next start does both again.
       final secrets = ref.read(secretsProvider);
       for (final secret in Secret.values) {
@@ -76,6 +86,7 @@ base class Opening extends AsyncNotifier<StoreOpening> {
       );
     } on Exception {
       if (isErasing(folder)) throw const NotErased();
+      if (isToErase) throw const ErasedAndNotOpen();
       rethrow;
     }
     if (opening is StoreOpened) ref.onDispose(opening.store.close);
@@ -91,7 +102,11 @@ base class Opening extends AsyncNotifier<StoreOpening> {
   Future<void> readAgain() async {
     final opening = state.value;
     state = const AsyncLoading();
-    if (opening is StoreOpened) await opening.store.close();
+    try {
+      if (opening is StoreOpened) await opening.store.close();
+      // The next opening says whether it stands in the way.
+      // ignore: avoid_catches_without_on_clauses
+    } catch (_) {}
     ref.invalidateSelf();
     await future.then<void>((_) {}, onError: (_, _) {});
   }
@@ -164,6 +179,9 @@ enum StartView {
   /// What was to be erased is not all gone.
   notErased,
 
+  /// All was erased, and the new ledger does not open.
+  startedOver,
+
   /// Anything else, such as a phone with no space left.
   failed,
 }
@@ -172,7 +190,11 @@ final startViewProvider = Provider<StartView>((ref) {
   final opening = ref.watch(openingProvider);
   if (opening.isLoading) return StartView.opening;
   if (opening.hasError) {
-    return opening.error is NotErased ? StartView.notErased : StartView.failed;
+    return switch (opening.error) {
+      NotErased() => StartView.notErased,
+      ErasedAndNotOpen() => StartView.startedOver,
+      _ => StartView.failed,
+    };
   }
   return switch (opening.requireValue) {
     StoreOpened() => StartView.ready,

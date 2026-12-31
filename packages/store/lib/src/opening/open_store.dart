@@ -143,29 +143,36 @@ Future<StoreOpening> _openStore(
 /// From here on the ledger in [folder] is no more: the next opening by the app
 /// deletes it before anything else, however often it is killed, and starts as
 /// on the first day. For the user who asked for it, and closes it first.
-Future<void> beginErasing(Directory folder) =>
-    File('${folder.path}/${LedgerFiles.erasing}')
-        .writeAsString('', flush: true);
+/// When it throws, nothing began.
+Future<void> beginErasing(Directory folder) async {
+  final mark = File('${folder.path}/${LedgerFiles.erasing}');
+  try {
+    await mark.writeAsString('', flush: true);
+  } on FileSystemException {
+    if (mark.existsSync()) await mark.delete();
+    rethrow;
+  }
+}
 
 bool isErasing(Directory folder) =>
     File('${folder.path}/${LedgerFiles.erasing}').existsSync();
 
 Future<void> _erase(Directory folder) async {
-  // The database first: without its log it would open, as it once was.
-  final all = _allOf(folder)
-    ..sort((a, b) => _isDatabase(a) ? -1 : (_isDatabase(b) ? 1 : 0));
-  for (final one in all) {
-    await one.delete(recursive: true);
-  }
+  await deleteLedger(folder);
   await File('${folder.path}/${LedgerFiles.erasing}').delete();
 }
 
 /// Deletes the ledger, for the user who confirmed "start over". The next
 /// opening is a first run with a new key.
 Future<void> deleteLedger(Directory folder) async {
-  // The database last: killed in between, the next start still asks.
-  final all = _allOf(folder)
-    ..sort((a, b) => _isDatabase(a) ? 1 : (_isDatabase(b) ? -1 : 0));
+  // The database first: without its log it would open, as it once was. The
+  // other files of the ledger last: killed in between, the next start asks.
+  int turnOf(FileSystemEntity one) => _isDatabase(one)
+      ? 0
+      : _isOfLedger(one)
+      ? 2
+      : 1;
+  final all = _allOf(folder)..sort((a, b) => turnOf(a).compareTo(turnOf(b)));
   for (final one in all) {
     await one.delete(recursive: true);
   }
@@ -182,12 +189,15 @@ List<FileSystemEntity> _allOf(Directory folder) => folder.existsSync()
 List<File> _ledgerFiles(Directory folder) => folder.existsSync()
     ? [
         for (final file in folder.listSync().whereType<File>())
-          if (file.uri.pathSegments.last.startsWith('ledger.')) file,
+          if (_isOfLedger(file)) file,
       ]
     : [];
 
 bool _isDatabase(FileSystemEntity one) =>
     one.uri.pathSegments.last == LedgerFiles.database;
+
+bool _isOfLedger(FileSystemEntity one) =>
+    one is File && one.uri.pathSegments.last.startsWith('ledger.');
 
 Future<bool> _keeps(KeyVault vault, Uint8List key) async {
   await vault.write(key);
