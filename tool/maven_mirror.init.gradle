@@ -4,10 +4,14 @@
 import org.gradle.api.initialization.resolve.RepositoriesMode
 
 def mirror = { repositories ->
-    repositories.maven {
+    def copy = repositories.maven {
         name = 'GoogleCopyOfMavenCentral'
         url = 'https://maven-central.storage-download.googleapis.com/maven2/'
     }
+    // The build of the app names the repositories of each part before this one is told of it: put last, the copy is asked
+    // once Maven Central has refused, which is too late.
+    repositories.remove(copy)
+    repositories.addFirst(copy)
 }
 def projectsMayDeclare = true
 
