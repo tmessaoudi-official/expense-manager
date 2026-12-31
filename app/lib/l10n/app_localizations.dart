@@ -719,6 +719,12 @@ abstract class AppLocalizations {
   /// **'{category}, proposée'**
   String suggested(String category);
 
+  /// On money that comes in: the category of the last purchase at this payee.
+  ///
+  /// In fr, this message translates to:
+  /// **'{category}, remboursement'**
+  String refundTo(String category);
+
   /// In the list, an entry without category.
   ///
   /// In fr, this message translates to:
@@ -1697,6 +1703,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, one{Contient un montant estimé} other{Contient {count} montants estimés}}'**
   String holdsEstimates(int count);
 
+  /// Under the total of a search: what came back for the purchases that were found.
+  ///
+  /// In fr, this message translates to:
+  /// **'Remboursé sur ces dépenses : {amount}'**
+  String foundPaidBack(String amount);
+
   /// Under a balance.
   ///
   /// In fr, this message translates to:
@@ -2650,6 +2662,30 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Catégories proposées et gardées, parmi les dernières : {kept} sur {all}'**
   String keptProposals(int kept, int all);
+
+  /// In the settings: what the app learned of the categories teaches nothing any more.
+  ///
+  /// In fr, this message translates to:
+  /// **'Oublier ce que l’application a appris'**
+  String get forgetTitle;
+
+  /// Under it: what it does, and what it leaves alone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les catégories proposées repartent de zéro. Vos opérations ne changent pas, ni la catégorie habituelle d’un commerce.'**
+  String get forgetNote;
+
+  /// Under it once it was done, with that day.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’application apprend depuis le {day}.'**
+  String forgetSince(String day);
+
+  /// Once it is done, beside the button that takes it back.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’application repart de zéro'**
+  String get forgetDone;
 
   /// Settings: opens the page that says whether the ledger holds together. Also its title.
   ///

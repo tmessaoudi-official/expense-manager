@@ -288,12 +288,14 @@ void main() {
 
   testWidgets('the settings say how many proposals were kept', (tester) async {
     await showApp(tester, ledger: fillLedger);
-    Future<void> buy(String name, {String? tapped}) async {
+    Future<void> buy(String name, {String? tapped, bool isSeen = true}) async {
       await add(tester);
       await type(tester, '9');
       await tester.enterText(find.byType(TextField), name);
-      await tester.pump(const Duration(milliseconds: 300));
-      await work(tester);
+      if (isSeen) {
+        await tester.pump(const Duration(milliseconds: 300));
+        await work(tester);
+      }
       if (tapped != null) await tapAndSettle(tester, chip(tapped));
       await save(tester);
       await work(tester);
@@ -314,14 +316,70 @@ void main() {
     await buy('Pharmacie A', tapped: 'Pharmacie, proposée');
     await expectKept('1 sur 1');
     // One that waits is neither.
-    await buy('Pharmacie B');
+    await buy('Pharmacie B', isSeen: false);
     await expectKept('1 sur 1');
     await buy('Pharmacie C', tapped: 'Courses');
     await expectKept('1 sur 2');
+    // Saving one that is there keeps it.
+    await buy('Boulangerie D');
+    await expectKept('2 sur 3');
     await tapAndSettle(tester, find.byIcon(Icons.receipt_long_outlined));
     await tapAndSettle(tester, find.text('Une catégorie à confirmer'));
     await tapAndSettle(tester, find.text('Confirmer'));
     await tapAndSettle(tester, find.byType(BackButton));
-    await expectKept('2 sur 3');
+    await expectKept('3 sur 4');
+  });
+
+  testWidgets('what the app learned is forgotten, and comes back', (
+    tester,
+  ) async {
+    await showApp(tester, ledger: fillLedger);
+    Future<void> buy(String name) async {
+      await add(tester);
+      await type(tester, '9');
+      await tester.enterText(find.byType(TextField), name);
+      await tester.pump(const Duration(milliseconds: 300));
+      await work(tester);
+    }
+
+    Future<void> goes(String name, {required bool isOffered}) async {
+      await buy(name);
+      expect(says('proposée'), isOffered ? findsWidgets : findsNothing);
+      await tapAndSettle(tester, find.byType(CloseButton));
+    }
+
+    for (var i = 0; i < 3; i++) {
+      await buy('Zorglub ${i + 1}');
+      // Its chip says so once two of them say the same.
+      await tapAndSettle(
+        tester,
+        find.widgetWithText(RawChip, i < 2 ? 'Courses' : 'Courses, proposée'),
+      );
+      await save(tester);
+      await work(tester);
+    }
+    await goes('Zorglub 7', isOffered: true);
+    Future<void> settings() async {
+      await tapAndSettle(tester, find.byIcon(Icons.account_circle_outlined));
+      await work(tester);
+      await tester.scrollUntilVisible(says('Oublier ce que'), 200);
+    }
+
+    await settings();
+    expect(says('repartent de zéro'), findsOneWidget);
+    await tapAndSettle(tester, says('Oublier ce que'));
+    await work(tester);
+    expect(says('L’application apprend depuis le 22 déc'), findsOneWidget);
+    await tapAndSettle(tester, find.byType(BackButton));
+    await goes('Zorglub 8', isOffered: false);
+    await settings();
+    await tapAndSettle(tester, says('Oublier ce que'));
+    await work(tester);
+    // The second one alone is taken back.
+    await tapAndSettle(tester, find.text('Annuler'));
+    await work(tester);
+    expect(says('L’application apprend depuis le 22 déc'), findsOneWidget);
+    await tapAndSettle(tester, find.byType(BackButton));
+    await goes('Zorglub 9', isOffered: false);
   });
 }

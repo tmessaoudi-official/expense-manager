@@ -160,6 +160,31 @@ final class GuessRepository {
     );
   });
 
+  /// The category of the last purchase at a payee, for the money that comes
+  /// back from there (`RUL-004` acceptance 9). Of several, that of the largest
+  /// part. One that can not be picked any more is passed over.
+  Future<String?> lastBought(String payeeId) async {
+    final row = await _db
+        .customSelect(
+          'SELECT s.category_id FROM transaction_split s '
+          'JOIN "transaction" t ON t.id = s.transaction_id '
+          'JOIN category c ON c.id = s.category_id '
+          'WHERE t.payee_id = ?1 AND t.deleted_at IS NULL '
+          'AND s.deleted_at IS NULL '
+          // What waits for a rate took nothing yet, and says what was typed.
+          'AND COALESCE(NULLIF(t.amount_minor, 0), '
+          't.original_amount_minor) < 0 '
+          "AND c.kind = 'expense' "
+          'AND c.deleted_at IS NULL AND c.archived_at IS NULL '
+          'ORDER BY t.date DESC, t.created_at DESC, t.id DESC, '
+          'COALESCE(NULLIF(s.amount_minor, 0), s.original_amount_minor), '
+          's.sort_order LIMIT 1',
+          variables: [Variable(payeeId)],
+        )
+        .getSingleOrNull();
+    return row?.read<String>('category_id');
+  }
+
   /// How many parts wait.
   Stream<int> count() => _db.watching({_splits, _entries}, () async {
     final count = countAll();
@@ -198,6 +223,7 @@ final class GuessRepository {
         TransactionSplitTableCompanion(
           categoryId: Value(categoryId),
           categorySource: const Value(CategorySource.user),
+          confirmedAt: Value(change.at),
           confidenceBp: const Value(null),
           evidence: const Value(null),
         ),

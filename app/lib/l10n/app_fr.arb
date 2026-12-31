@@ -477,6 +477,15 @@
       }
     }
   },
+  "refundTo": "{category}, remboursement",
+  "@refundTo": {
+    "description": "On money that comes in: the category of the last purchase at this payee.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
   "noCategory": "Sans catégorie",
   "@noCategory": {
     "description": "In the list, an entry without category."
@@ -1328,6 +1337,15 @@
     "placeholders": {
       "count": {
         "type": "int"
+      }
+    }
+  },
+  "foundPaidBack": "Remboursé sur ces dépenses : {amount}",
+  "@foundPaidBack": {
+    "description": "Under the total of a search: what came back for the purchases that were found.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
       }
     }
   },
@@ -2248,6 +2266,27 @@
         "type": "int"
       }
     }
+  },
+  "forgetTitle": "Oublier ce que l’application a appris",
+  "@forgetTitle": {
+    "description": "In the settings: what the app learned of the categories teaches nothing any more."
+  },
+  "forgetNote": "Les catégories proposées repartent de zéro. Vos opérations ne changent pas, ni la catégorie habituelle d’un commerce.",
+  "@forgetNote": {
+    "description": "Under it: what it does, and what it leaves alone."
+  },
+  "forgetSince": "L’application apprend depuis le {day}.",
+  "@forgetSince": {
+    "description": "Under it once it was done, with that day.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "forgetDone": "L’application repart de zéro",
+  "@forgetDone": {
+    "description": "Once it is done, beside the button that takes it back."
   },
   "healthTitle": "État des données",
   "@healthTitle": {

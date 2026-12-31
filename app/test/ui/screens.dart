@@ -140,6 +140,15 @@ Future<void> _search(WidgetTester tester, String text) async {
   await tester.pumpAndSettle();
 }
 
+/// The same for a dinner that was paid back in part.
+Future<void> _searchPaidBack(WidgetTester tester) async {
+  await _path([_transactions])(tester);
+  await tester.enterText(find.byType(TextField), 'nadia');
+  await tester.pump(const Duration(milliseconds: 300));
+  await letLedgerWork(tester);
+  await tester.pumpAndSettle();
+}
+
 /// The form of a purchase at [payee], a name that the ledger does not know.
 ScreenUnderTest _newName(
   String name,
@@ -309,6 +318,12 @@ final List<ScreenUnderTest> _ledgerScreens = [
     view: StartView.ready,
     ledger: fillTravels,
     open: (tester) => _search(tester, 'dar'),
+  ),
+  (
+    name: 'transactions, paid back',
+    view: StartView.ready,
+    ledger: fillPaidBack,
+    open: _searchPaidBack,
   ),
   (
     name: 'transactions, nothing found',

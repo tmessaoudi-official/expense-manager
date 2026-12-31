@@ -1097,7 +1097,7 @@ them uses a model, a network request or a paid service.
      is kept when it has at least 3 letters, is not a number and is not on the stop list (`CARTE`, `PAIEMENT`,
      `ACHAT`, `FACTURE`, `SARL`, and the like). The stop list is data.
   2. Learning: a split teaches when it is confirmed, because the user chose or confirmed its category or because
-     it arrived as `imported`, and when that was after the day of "forget the learned words", if there is one. Each word of its label is one hit of (`label`, word, category). The label is the
+     it arrived as `imported`, and when that was after the moment of "forget the learned words", if there is one. Each word of its label is one hit of (`label`, word, category). The label is the
      text of the bank, or the name of the payee when there is none. A receipt line the user moved is one hit of
      (`line`, word, category). A fee and the difference of a cash count teach nothing: the app itself chose where they go.
   3. Scoring: only words with at least 2 hits in all categories together count. A category's score is the sum,

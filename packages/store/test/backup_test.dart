@@ -258,6 +258,7 @@ void main() {
       SettingKey.budgetsOccasionalOut,
       SettingKey.lastAccount,
       SettingKey.lastCurrency,
+      SettingKey.learnsSince,
       SettingKey.insightsPutAway,
       SettingKey.insightsOff,
       SettingKey.firstStepsPutAway,

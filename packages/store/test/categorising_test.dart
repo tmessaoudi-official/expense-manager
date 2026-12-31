@@ -39,6 +39,7 @@ String _id(String category) =>
 Future<String> _typed(
   String payee,
   String? category, {
+  int minor = -1000,
   Day? day,
   String? id,
   String? text,
@@ -49,7 +50,7 @@ Future<String> _typed(
     id: id,
     accountId: _bank,
     day: day ?? today.addDays(-40),
-    amount: _money(-1000),
+    amount: _money(minor),
     payee: payee,
     rawText: text,
     fees: fees,
@@ -57,7 +58,7 @@ Future<String> _typed(
         splits ??
         [
           Split(
-            amount: _money(-1000),
+            amount: _money(minor),
             categoryId: _id(category!),
             source: CategorySource.user,
           ),
@@ -531,6 +532,172 @@ void main() {
           {_id('groceries'): 1},
         ],
       );
+    });
+  });
+
+  group('what was last bought from a payee', () {
+    Future<String?> last(String payee) async {
+      final id = await _store.guesses.lastBought(await _payee(payee));
+      return _ids.entries.where((one) => one.value == id).firstOrNull?.key;
+    }
+
+    test('is the newest purchase, whenever it was typed', () async {
+      await _typed('Zorglub', 'groceries', day: today.addDays(-2));
+      await _typed('Zorglub', 'pets', day: today.addDays(-9));
+      await _typed('Autre', 'restaurants', day: today);
+      expect(await last('Zorglub'), 'groceries');
+      final newest = await _typed(
+        'Zorglub',
+        'pets',
+        minor: -10,
+        day: today.addDays(-2),
+        fees: [Fee(accountId: _bank, amount: _money(900))],
+      );
+      expect(await last('Zorglub'), 'pets');
+      await _store.entries.delete(newest, _change());
+      expect(await last('Zorglub'), 'groceries');
+    });
+
+    test('of several parts, the largest', () async {
+      Future<String> parts(int pets, int groceries, {String? id}) => _typed(
+        'Zorglub',
+        null,
+        id: id,
+        splits: [
+          for (final (category, minor) in [
+            ('pets', pets),
+            ('groceries', groceries),
+          ])
+            Split(
+              amount: _money(minor),
+              categoryId: _id(category),
+              source: CategorySource.user,
+            ),
+        ],
+      );
+      final id = await parts(-300, -700);
+      expect(await last('Zorglub'), 'groceries');
+      // One that was taken away is none.
+      await _typed('Zorglub', 'pets', id: id, minor: -500);
+      expect(await last('Zorglub'), 'pets');
+    });
+
+    test('is never money that came in, nor what can not be picked', () async {
+      Future<void> comes(String category) async => await _store.entries.save([
+        Payment(
+          accountId: _bank,
+          day: today,
+          amount: _money(500),
+          payee: 'Zorglub',
+          splits: [
+            Split(
+              amount: _money(500),
+              categoryId: _id(category),
+              source: CategorySource.user,
+            ),
+          ],
+        ),
+      ], _change());
+      await comes('salary');
+      await comes('pets');
+      await _typed('Zorglub', 'salary');
+      expect(await last('Zorglub'), isNull);
+      await _typed('Zorglub', 'groceries');
+      await _typed('Zorglub', 'restaurants', day: today);
+      expect(await last('Zorglub'), 'restaurants');
+      await _store.categories.archive(_id('restaurants'), _change());
+      expect(await last('Zorglub'), 'groceries');
+    });
+
+    test('waits for no rate', () async {
+      await _store.entries.save([
+        Payment(
+          accountId: _bank,
+          day: today,
+          amount: _money(0),
+          foreign: ForeignAmount(
+            original: Money(-20000, Currency.of('TND')),
+            status: FxStatus.unconverted,
+          ),
+          payee: 'Zorglub',
+          splits: [
+            Split(
+              amount: _money(0),
+              categoryId: _id('groceries'),
+              source: CategorySource.user,
+            ),
+          ],
+        ),
+      ], _change());
+      expect(await last('Zorglub'), 'groceries');
+    });
+  });
+
+  group('to learn from today on', () {
+    Future<void> forget() => _store.settings.write(
+      SettingKey.learnsSince,
+      '${_change().at.millisecondsSinceEpoch}',
+      now: now,
+    );
+
+    test('what was chosen before teaches nothing, and stays', () async {
+      final ids = [
+        for (var i = 0; i < 4; i++) await _typed('Zorglub', 'groceries'),
+      ];
+      expect((await _given('ZORGLUB')).$1, 'groceries');
+      final payee = await _payee('Zorglub');
+      await forget();
+      expect(await _hits('ZORGLUB'), isEmpty);
+      expect(await _given('ZORGLUB 12'), _nothing);
+      expect((await _db.payeeMemories(today))[payee]!.confirmed, isEmpty);
+      expect(await _db.timesChosen(payee, _id('groceries')), 0);
+      for (final id in ids) {
+        expect(_said(await _read(id)).$1, 'groceries');
+      }
+      await _typed('Zorglub', 'groceries');
+      expect(await _hits('ZORGLUB'), {'groceries': 1});
+    });
+
+    test('what is said again of an old one teaches', () async {
+      final typed = await _typed('Monoprix', 'groceries');
+      final same = await _typed('Picard', 'groceries');
+      for (final payee in ['Naturalia', 'Biocoop']) {
+        await _typed(
+          payee,
+          null,
+          splits: [
+            Split(
+              amount: _money(-1000),
+              categoryId: _id('groceries'),
+              source: CategorySource.words,
+            ),
+          ],
+        );
+      }
+      await forget();
+      await _typed('Monoprix', 'restaurants', id: typed);
+      // Its day changed, not what was said of it.
+      await _typed('Picard', 'groceries', id: same, day: today);
+      final waiting = await _store.guesses.watch().first;
+      Guess of(String payee) =>
+          waiting.singleWhere((one) => one.payee == payee);
+      await _store.guesses.correct(of('Naturalia'), _id('pets'), _change());
+      await _store.guesses.confirm(of('Biocoop'), _change());
+      expect(await _hits('MONOPRIX'), {'restaurants': 1});
+      expect(await _hits('PICARD'), isEmpty);
+      expect(await _hits('NATURALIA'), {'pets': 1});
+      expect(await _hits('BIOCOOP'), {'groceries': 1});
+    });
+
+    test('what the app did is not newer than the word of the user', () async {
+      // One of a ledger of before, where a choice had no moment of its own.
+      await _typed('Monoprix', 'groceries');
+      await _db.customStatement(
+        'UPDATE transaction_split SET confirmed_at = NULL',
+      );
+      expect(await _hits('MONOPRIX'), {'groceries': 1});
+      await forget();
+      expect(await _hits('MONOPRIX'), isEmpty);
     });
   });
 

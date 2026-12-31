@@ -361,6 +361,11 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String refundTo(String category) {
+    return '$category, remboursement';
+  }
+
+  @override
   String get noCategory => 'Sans catégorie';
 
   @override
@@ -940,6 +945,11 @@ class AppLocalizationsFr extends AppLocalizations {
       one: 'Contient un montant estimé',
     );
     return '$_temp0';
+  }
+
+  @override
+  String foundPaidBack(String amount) {
+    return 'Remboursé sur ces dépenses : $amount';
   }
 
   @override
@@ -1579,6 +1589,21 @@ class AppLocalizationsFr extends AppLocalizations {
   String keptProposals(int kept, int all) {
     return 'Catégories proposées et gardées, parmi les dernières : $kept sur $all';
   }
+
+  @override
+  String get forgetTitle => 'Oublier ce que l’application a appris';
+
+  @override
+  String get forgetNote =>
+      'Les catégories proposées repartent de zéro. Vos opérations ne changent pas, ni la catégorie habituelle d’un commerce.';
+
+  @override
+  String forgetSince(String day) {
+    return 'L’application apprend depuis le $day.';
+  }
+
+  @override
+  String get forgetDone => 'L’application repart de zéro';
 
   @override
   String get healthTitle => 'État des données';

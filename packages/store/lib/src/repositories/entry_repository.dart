@@ -524,7 +524,8 @@ final class EntryRepository {
             source: split.categorySource,
             confidence: split.confidenceBp,
             evidence: readTexts(split.evidence),
-            isConfirmed: split.confirmedAt != null,
+            isConfirmed:
+                isGuess(split.categorySource) && split.confirmedAt != null,
           ),
       ],
       payee: payees[row.payeeId],
@@ -1102,7 +1103,9 @@ final class _Writer {
           row != null &&
           row.categoryId == split.categoryId &&
           row.categorySource == source;
-      final isAgreed = split.isConfirmed && isGuess(source);
+      final isAgreed = isGuess(source)
+          ? split.isConfirmed
+          : source != CategorySource.none;
       // How sure the app was, and the user's word, were about another one. What
       // it proposed stays, to know how often it was right.
       final said = isSame

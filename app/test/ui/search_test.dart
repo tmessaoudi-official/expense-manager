@@ -45,6 +45,17 @@ void main() {
       (tile.title! as Text).data,
   ];
 
+  /// What is told above them.
+  List<String> summary(WidgetTester tester) => [
+    for (final text in tester.widgetList<Text>(
+      find.descendant(
+        of: find.byType(FoundSummary),
+        matching: find.byType(Text),
+      ),
+    ))
+      text.data!.replaceAll(RegExp('[\u00a0\u202f]'), ' '),
+  ];
+
   Future<void> filter(WidgetTester tester) =>
       tapAndSettle(tester, find.byTooltip('Filtrer'));
   Future<void> apply(WidgetTester tester) =>
@@ -133,24 +144,29 @@ void main() {
     await filter(tester);
     await tapAndSettle(tester, find.text('Ce mois-ci'));
     await apply(tester);
-    final summary = [
-      for (final text in tester.widgetList<Text>(
-        find.descendant(
-          of: find.byType(FoundSummary),
-          matching: find.byType(Text),
-        ),
-      ))
-        text.data!.replaceAll(RegExp('[\u00a0\u202f]'), ' '),
-    ];
     // 2,314.00 of salary, less 32.15, 2.50, 86.40, 200.00, 3.00, 50.00 and
     // 30.50. What went from one account to another in euros is not in it.
-    expect(summary, [
+    expect(summary(tester), [
       '11 opérations',
       '+1 909,45 €',
       '+616,250 TND',
       'Contient un montant estimé',
       'Une opération sans taux n’est pas comptée',
     ]);
+  });
+
+  testWidgets('what was paid back is told under the total', (tester) async {
+    await open(tester, fillPaidBack);
+    await look(tester, 'nadia');
+    // The dinner of 45.00, and the 31.50 that came back for it. So did 10.00
+    // from somebody else.
+    expect(summary(tester), [
+      '2 opérations',
+      '-13,50 €',
+      'Remboursé sur ces dépenses : 41,50 €',
+    ]);
+    await look(tester, 'train');
+    expect(says('Remboursé sur'), findsNothing);
   });
 
   testWidgets('each filter is a chip that takes itself away', (tester) async {

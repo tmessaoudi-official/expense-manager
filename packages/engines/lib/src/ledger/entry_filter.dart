@@ -118,11 +118,16 @@ final class EntryFilter {
 final class FilterTotal {
   const new({
     required this.total,
+    required this.paidBack,
     required this.estimated,
     required this.unconverted,
   });
 
   final Money total;
+
+  /// What came back for the purchases in it, never more than they cost. When
+  /// what repaid them is in [total] too, it is there already.
+  final Money paidBack;
 
   /// How many of its amounts may still move with a rate.
   final int estimated;

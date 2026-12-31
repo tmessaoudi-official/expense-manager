@@ -356,6 +356,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String refundTo(String category) {
+    return '$category, refund';
+  }
+
+  @override
   String get noCategory => 'No category';
 
   @override
@@ -935,6 +940,11 @@ class AppLocalizationsEn extends AppLocalizations {
       one: 'Includes one estimated amount',
     );
     return '$_temp0';
+  }
+
+  @override
+  String foundPaidBack(String amount) {
+    return 'Paid back for these expenses: $amount';
   }
 
   @override
@@ -1575,6 +1585,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String keptProposals(int kept, int all) {
     return 'Suggested categories you kept, among the latest: $kept of $all';
   }
+
+  @override
+  String get forgetTitle => 'Forget what the app learned';
+
+  @override
+  String get forgetNote =>
+      'Suggested categories start from scratch. Your transactions do not change, nor does the usual category of a shop.';
+
+  @override
+  String forgetSince(String day) {
+    return 'The app has been learning since $day.';
+  }
+
+  @override
+  String get forgetDone => 'The app starts from scratch';
 
   @override
   String get healthTitle => 'Data health';
