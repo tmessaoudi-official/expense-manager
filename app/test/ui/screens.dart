@@ -442,7 +442,7 @@ final List<ScreenUnderTest> _ledgerScreens = [
       name: 'a backup that comes back, $name',
       view: view,
       ledger: ledger,
-      open: (tester) => _restore(tester, steps),
+      open: (tester) => _restore(tester, steps, hasLedger: ledger != null),
     ),
   for (final (name, ledger, steps)
       in <(String, Future<void> Function(Store), List<Object>)>[
@@ -911,10 +911,13 @@ Future<void> _seal(WidgetTester tester, String words, String name) async {
 
 /// Picks a backup, then goes as far as [steps]: a wrong passphrase, the right
 /// one, the button that puts it back.
-Future<void> _restore(WidgetTester tester, int steps) async {
+Future<void> _restore(
+  WidgetTester tester,
+  int steps, {
+  required bool hasLedger,
+}) async {
   _files.picked = await sealedBackup(tester);
-  if (find.byIcon(_profile).evaluate().isNotEmpty &&
-      find.byType(TextButton).evaluate().isEmpty) {
+  if (hasLedger) {
     await _path([_profile, Icons.save_outlined, OutlinedButton])(tester);
   } else {
     await tapAndSettle(tester, find.byType(TextButton).first);
