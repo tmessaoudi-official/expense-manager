@@ -29,11 +29,28 @@ Future<void> openSeriesForm(
   Entry? from,
   bool resumes = false,
   SeriesKind kind = .bill,
+  Tried? tried,
+  VoidCallback? onSaved,
 }) => openPage(
   context,
-  SeriesForm(of: of, from: from, resumes: resumes, kind: kind),
+  SeriesForm(
+    of: of,
+    from: from,
+    resumes: resumes,
+    kind: kind,
+    tried: tried,
+    onSaved: onSaved,
+  ),
   isForm: true,
 );
+
+/// A purchase that was only tried, and that is planned (`ASK-001`).
+typedef Tried = ({
+  TypedAmount amount,
+  Currency currency,
+  Day day,
+  String accountId,
+});
 
 class SeriesForm extends ConsumerStatefulWidget {
   const new({
@@ -41,6 +58,8 @@ class SeriesForm extends ConsumerStatefulWidget {
     this.from,
     this.resumes = false,
     this.kind = .bill,
+    this.tried,
+    this.onSaved,
     super.key,
   }) : assert(
          of == null || from == null,
@@ -58,6 +77,12 @@ class SeriesForm extends ConsumerStatefulWidget {
 
   /// What a new one is taken for, until the user says otherwise.
   final SeriesKind kind;
+
+  /// What a new one begins with: it is paid once.
+  final Tried? tried;
+
+  /// Told once it is saved and closed, before anything else is asked.
+  final VoidCallback? onSaved;
 
   /// A new one does not begin longer ago: what was not written down would all
   /// be missed.
@@ -114,6 +139,14 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
     _payeeFocus.addListener(() => setState(() {}));
     if (widget.of case final of?) _startOf(of, _was!);
     if (widget.from case final entry?) _startFrom(entry);
+    if (widget.tried
+        case (:final amount, :final currency, :final day, :final accountId)?) {
+      _amount = amount;
+      _currency = currency;
+      _first = day;
+      _accountId = accountId;
+      _schedule = .once;
+    }
   }
 
   void _startOf(Followed of, Agreed was) {
@@ -285,6 +318,7 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
     final texts = context.texts;
     final (store, change) = (ref.read(storeProvider), ref.read(changeProvider));
     final (facts, of, resumes) = (_facts, widget.of, widget.resumes);
+    final onSaved = widget.onSaved;
     final undos = <SeriesUndo>[];
     final keepsOpen = _keepsOpen ?? _keepsByItself(agreed);
     final (navigator, container) = (
@@ -318,6 +352,7 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
       }),
     );
     if (!isDone) return;
+    onSaved?.call();
     // That nothing came is announced of each of them.
     await askForReminders(navigator, container);
     offerUndo(

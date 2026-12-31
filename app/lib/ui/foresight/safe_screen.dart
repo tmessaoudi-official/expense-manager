@@ -5,6 +5,7 @@ import 'package:expense_manager/ledger/series.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/entry/keypad.dart';
+import 'package:expense_manager/ui/foresight/afford_screen.dart';
 import 'package:expense_manager/ui/foresight/flow_tile.dart';
 import 'package:expense_manager/ui/foresight/safe_words.dart';
 import 'package:expense_manager/ui/formats.dart';
@@ -142,6 +143,7 @@ class _Calculation extends ConsumerWidget {
             money: safe.leftToday.abs(),
             onTap: null,
           ),
+        AffordTile(safe.balance.currency),
         if (safe.withoutRate.isNotEmpty) ...[
           FlowsTitle(texts.safeNoRate),
           for (final one in safe.withoutRate) FlowTile(one, today: safe.today),

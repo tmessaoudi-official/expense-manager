@@ -1,0 +1,248 @@
+import 'package:engines/engines.dart' hide Series;
+import 'package:expense_manager/ui/foresight/afford_screen.dart';
+import 'package:expense_manager/ui/foresight/horizon_chart.dart';
+import 'package:expense_manager/ui/foresight/safe_figure.dart';
+import 'package:expense_manager/ui/foresight/shortfall_screen.dart';
+import 'package:expense_manager/ui/series/series_form.dart';
+import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Split;
+import 'package:store/store.dart';
+
+import '../ledger_fixture.dart';
+import '../phone.dart';
+import 'screens.dart';
+import 'steps.dart';
+
+/// A purchase that is tried before it is made (`ASK-001`). Today is Tuesday 22
+/// December 2026.
+void main() {
+  const tall = Size(412, 2600);
+  final page = find.byType(AffordScreen);
+
+  Future<Store> open(
+    WidgetTester tester, {
+    Future<void> Function(Store) ledger = fillAhead,
+  }) async {
+    final store = await showApp(tester, phone: tall, ledger: ledger);
+    await tapAndSettle(tester, find.byType(SafeFigure).first);
+    await tapAndSettle(tester, find.byType(AffordTile));
+    return store;
+  }
+
+  Future<void> price(WidgetTester tester, String amount) async {
+    await tapAndSettle(tester, find.text('Montant'));
+    await answer(tester, amount);
+  }
+
+  Future<void> on(WidgetTester tester, String day, {bool isNext = true}) async {
+    await tapAndSettle(tester, find.text('Date de l’achat'));
+    if (isNext) {
+      await tapAndSettle(tester, find.byIcon(Icons.chevron_right).last);
+    }
+    await tester.tap(find.text(day).last);
+    await tester.pump();
+    await tapAndSettle(tester, find.text('OK'));
+  }
+
+  Future<void> currency(WidgetTester tester, String name) async {
+    await tapAndSettle(tester, find.text('Devise'));
+    await pickInList(tester, name);
+  }
+
+  LineChartData drawn(WidgetTester tester) =>
+      tester.widget<LineChart>(find.byType(LineChart)).data;
+
+  testWidgets('nothing is said before there is an amount', (tester) async {
+    await open(tester);
+    expect(find.text('Puis-je l’acheter\u00a0?'), findsOneWidget);
+    expect(linesOf(tester, page), contains(startsWith('Entrez un montant')));
+    expect(find.byType(HorizonChart), findsNothing);
+    expect(find.text('Prévoir cet achat'), findsNothing);
+    // One currency: nothing to choose.
+    expect(find.text('Payé avec'), findsNothing);
+  });
+
+  testWidgets('says what can be spent and the lowest day, with and without', (
+    tester,
+  ) async {
+    final store = await open(tester);
+    await price(tester, '120');
+    expect(
+      linesOf(tester, page),
+      containsAllInOrder([
+        'Avec cet achat',
+        'Assez pour tout ce qui est prévu',
+        'À dépenser',
+        'Jusqu’au 15 janv. 2027 : Employeur',
+        '458,60 € sans cet achat',
+        '338,60 €',
+        'Par jour',
+        '19,10 € sans cet achat',
+        '14,10 €',
+        'Au plus bas, le 14 janv. 2027',
+        '232,00 € le 14 janv. 2027 sans cet achat',
+        '112,00 €',
+        'Sans cet achat',
+      ]),
+    );
+    expect(await entries(tester, store), hasLength(27));
+    expect(await readLedger(tester, store.series.watch(testDay).first), [
+      for (var known = 0; known < 4; known++) anything,
+    ]);
+  });
+
+  testWidgets('one that comes after the income changes nothing before it', (
+    tester,
+  ) async {
+    await open(tester);
+    await price(tester, '120');
+    await on(tester, '20');
+    const same = 'Ne change pas : l’achat vient après';
+    expect(
+      linesOf(tester, page),
+      containsAllInOrder([
+        same,
+        '458,60 €',
+        same,
+        '19,10 €',
+        // 232,00 + 840,00 - 410,00 - 22 days of 99,40 a week, less the 120,00.
+        'Au plus bas, le 5 févr. 2027',
+        '232,00 € le 14 janv. 2027 sans cet achat',
+        '229,60 €',
+      ]),
+    );
+  });
+
+  testWidgets('a small one comes before the income all the same', (
+    tester,
+  ) async {
+    await open(tester);
+    await price(tester, '0,01');
+    final lines = linesOf(tester, page);
+    expect(
+      lines,
+      containsAllInOrder(['458,59 €', '19,10 € sans cet achat', '19,10 €']),
+    );
+  });
+
+  testWidgets('money that would be missing is said, with the day', (
+    tester,
+  ) async {
+    await open(tester);
+    await price(tester, '400');
+    // 400,00 less the 232,00 of the lowest day.
+    expect(says('Il manquerait 168,00 € le 14 janv. 2027'), findsOneWidget);
+    expect(
+      linesOf(tester, page),
+      contains('Serré par rapport à vos habitudes'),
+    );
+    // What could be done there is worked out without this purchase.
+    expect(find.byType(ShortfallButton), findsNothing);
+  });
+
+  testWidgets('a day of the chart is told with and without', (tester) async {
+    await open(tester);
+    await price(tester, '120');
+    expect(drawn(tester).lineBarsData.length, 4);
+    await tester.tapAt(tester.getCenter(find.byType(LineChart)));
+    await letLedgerWork(tester);
+    expect(
+      linesOf(tester, page),
+      containsAllInOrder([
+        '11 janv. 2027',
+        '154,60 € attendus en fin de journée, entre 135,74 € et 182,31 €',
+        '274,60 € sans cet achat',
+      ]),
+    );
+  });
+
+  testWidgets('another currency is an estimate, with its rate', (tester) async {
+    await open(tester, ledger: _withRate);
+    await price(tester, '100');
+    await currency(tester, 'Dinar tunisien');
+    // 100,00 is not 100,000.
+    expect(find.byType(HorizonChart), findsNothing);
+    await price(tester, '100');
+    expect(
+      linesOf(tester, page),
+      containsAllInOrder([
+        '29,98 € environ, estimé à 1 € = 3,3353 TND',
+        '458,60 € sans cet achat',
+        '428,62 €',
+      ]),
+    );
+    await currency(tester, 'Franc suisse');
+    await price(tester, '100');
+    expect(linesOf(tester, page), contains(startsWith('Aucun taux connu')));
+    expect(find.text('Avec cet achat'), findsNothing);
+    expect(find.text('Prévoir cet achat'), findsNothing);
+  });
+
+  testWidgets('the money that pays can be chosen', (tester) async {
+    await open(tester, ledger: fillShort);
+    await price(tester, '10');
+    // Short already: it says by how much more.
+    expect(says('Il manquerait 728,00 €'), findsOneWidget);
+    expect(says('-718,00 €'), findsOneWidget);
+    expect(find.text('Payé avec'), findsOneWidget);
+    await tapAndSettle(tester, chip('Dinar tunisien'));
+    expect(says('Aucun taux connu entre'), findsOneWidget);
+  });
+
+  testWidgets('it can be planned, and then it is counted once', (tester) async {
+    final store = await open(tester);
+    await price(tester, '120');
+    await on(tester, '20');
+    await tapAndSettle(tester, find.text('Prévoir cet achat'));
+    final form = find.byType(SeriesForm);
+    expect(
+      linesOf(tester, form),
+      containsAllInOrder(['120,00 €', 'Euro', 'Mercredi 20 janvier 2027']),
+    );
+    await tester.enterText(find.byType(TextField).first, 'Vélo');
+    await tester.pump();
+    await save(tester);
+    expect(form, findsNothing);
+    expect(page, findsNothing);
+    final planned = (await readLedger(
+      tester,
+      store.series.watch(testDay).first,
+    )).singleWhere((one) => one.facts.name == 'Vélo' || one.payee == 'Vélo');
+    final terms = planned.series.terms.single;
+    expect(terms.recurrence, isA<Once>());
+    expect(
+      (terms.price, planned.dates.single.day),
+      (Money(12000, Currency.of('EUR')), Day(2027, 1, 20)),
+    );
+    // The page that opened the first one counts it from now on.
+    expect(linesOf(tester, find.byType(ListView)), contains('458,60 €'));
+  });
+
+  testWidgets('leaving its form keeps the purchase that was tried', (
+    tester,
+  ) async {
+    await open(tester);
+    await price(tester, '120');
+    await tapAndSettle(tester, find.text('Prévoir cet achat'));
+    await tapAndSettle(tester, find.byType(CloseButton));
+    expect(linesOf(tester, page), contains('338,60 €'));
+  });
+}
+
+Future<void> _withRate(Store store) async {
+  await fillAhead(store);
+  final day = Day(2026, 12, 18);
+  await store.rates.keep([
+    DatedRate(
+      day: day,
+      rate: FxRate(
+        base: Currency.of('EUR'),
+        quote: Currency.of('TND'),
+        value: Decimal.parse('3.3353'),
+        day: day,
+        provider: FxProvider.bct,
+      ),
+    ),
+  ], testChange());
+}

@@ -112,7 +112,7 @@ void main() {
     final bill = await plan(4, _euros(60000));
     await plan(12, _euros(5000), payee: 'Eau');
     await plan(10, _euros(200000), kind: .income, payee: 'Employeur');
-    final (:safe, :horizon) = await pocket();
+    final PocketAhead(:safe, :horizon) = await pocket();
     // 1000 - 600. The other one is after the income.
     expect(safe.safe, _euros(40000));
     expect((safe.days, safe.perDay), (10, _euros(4000)));
@@ -132,7 +132,7 @@ void main() {
       payee: 'Employeur',
       isCountedOn: false,
     );
-    final (:safe, :horizon) = await pocket();
+    final PocketAhead(:safe, :horizon) = await pocket();
     expect((safe.income, safe.days), (null, 30));
     expect(horizon.days.last.expected, _euros(100000));
     expect(horizon.flows.single.kind, FlowKind.otherIncome);
@@ -141,7 +141,7 @@ void main() {
   test('what was paid is not taken off again', () async {
     final id = await plan(2, _euros(60000));
     await store.series.pay(id, on(2), on: today, change: change());
-    final (:safe, horizon: _) = await pocket();
+    final PocketAhead(:safe) = await pocket();
     expect((safe.balance, safe.safe), (_euros(40000), _euros(40000)));
     // It was planned: it is not a purchase of today.
     expect(safe.leftToday, safe.perDay);
@@ -150,7 +150,7 @@ void main() {
   test('a purchase of today is off the money of today', () async {
     await pay(0, _euros(-1000));
     await pay(0, _euros(-500), isOccasional: true);
-    final (:safe, horizon: _) = await pocket();
+    final PocketAhead(:safe) = await pocket();
     // 1000 for 30 days, and 15 are gone.
     expect(safe.perDay, _euros(3333));
     expect(safe.leftToday, _euros(1833));
@@ -190,7 +190,7 @@ void main() {
 
     test('are not in the pocket, and what goes there leaves', () async {
       await plan(3, _euros(20000), kind: .transfer, to: savings);
-      final (:safe, :horizon) = await pocket();
+      final PocketAhead(:safe, :horizon) = await pocket();
       expect(safe.balance, _euros(100000));
       expect(safe.safe, _euros(80000));
       expect(horizon.lowPoint.expected, _euros(80000));
@@ -198,7 +198,7 @@ void main() {
 
     test('are spent without touching a usual week', () async {
       await pay(0, _euros(-7000), from: savings);
-      final (:safe, horizon: _) = await pocket();
+      final PocketAhead(:safe) = await pocket();
       expect(safe.leftToday, safe.perDay);
     });
   });
@@ -215,7 +215,7 @@ void main() {
     test('is not in the balance, and is expected', () async {
       final id = await pay(5, _euros(-30000), payee: 'Voyage');
       await pay(8, _euros(150000), payee: 'Vente');
-      final (:safe, :horizon) = await pocket();
+      final PocketAhead(:safe, :horizon) = await pocket();
       expect(safe.balance, _euros(100000));
       expect((safe.safe, safe.days), (_euros(70000), 8));
       expect(safe.taken.single.entryId, id);
@@ -281,7 +281,7 @@ void main() {
           ),
         ),
       ], change());
-      final (:safe, horizon: _) = await pocket();
+      final PocketAhead(:safe) = await pocket();
       expect(safe.withoutRate, isEmpty);
       expect(safe.safe, _euros(99000));
       expect(safe.taken.single.isEstimate, isTrue);

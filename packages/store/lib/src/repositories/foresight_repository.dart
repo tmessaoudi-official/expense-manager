@@ -7,10 +7,6 @@ import 'package:store/src/repositories/rate_repository.dart';
 import 'package:store/src/repositories/series_repository.dart';
 import 'package:store/src/repositories/usual_rows.dart';
 
-/// What a pocket leaves until the next income, and what it is expected to hold
-/// in the days to come.
-typedef PocketAhead = ({SafeToSpend safe, Horizon horizon});
-
 /// What is ahead (`FOR-001`, `FOR-002`). Worked out from the rows at each read,
 /// and never kept: nothing here can be older than the ledger.
 final class ForesightRepository {
@@ -76,8 +72,8 @@ final class ForesightRepository {
 
     return byNeed([
       for (final pocket in pocketsOf(spendable.values))
-        _ahead(
-          pocket.spendable,
+        PocketAhead(
+          balance: pocket.spendable,
           buffer: Money(buffers[pocket.currency.code] ?? 0, pocket.currency),
           flows: flows[pocket.currency.code] ?? const [],
           week: week.of(pocket.currency),
@@ -86,31 +82,6 @@ final class ForesightRepository {
         ),
     ]);
   }
-
-  static PocketAhead _ahead(
-    Money balance, {
-    required Money buffer,
-    required List<PocketFlow> flows,
-    required Week week,
-    required Money spentToday,
-    required Day today,
-  }) => (
-    safe: .of(
-      balance: balance,
-      buffer: buffer,
-      flows: flows,
-      spentToday: spentToday,
-      week: week,
-      today: today,
-    ),
-    horizon: .of(
-      balance: balance,
-      buffer: buffer,
-      flows: flows,
-      week: week,
-      today: today,
-    ),
-  );
 
   /// The user never wants this [buffer] counted in what can be spent.
   Future<void> keepAside(Money buffer, Change change) async {

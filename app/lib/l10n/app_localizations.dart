@@ -6920,7 +6920,7 @@ abstract class AppLocalizations {
   /// Under an amount of zero: no income that comes back is counted on, so the result is low.
   ///
   /// In fr, this message translates to:
-  /// **'Aucun revenu attendu d’ici la fin de l’année'**
+  /// **'Aucun revenu compté d’ici la fin de l’année'**
   String get yearNoIncome;
 
   /// Until 31 December, those that are late included.
@@ -6994,6 +6994,114 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Si les limites sont tenues'**
   String get yearIfKeptHere;
+
+  /// Title of the page where a purchase is tried before it is made
+  ///
+  /// In fr, this message translates to:
+  /// **'Puis-je l’acheter ?'**
+  String get affordTitle;
+
+  /// Opens the page where a purchase is tried before it is made
+  ///
+  /// In fr, this message translates to:
+  /// **'Essayer un achat'**
+  String get affordOpen;
+
+  /// Under the line that opens the page where a purchase is tried
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir ce qu’il changerait, sans rien enregistrer'**
+  String get affordOpenHelp;
+
+  /// Before an amount was typed on the page where a purchase is tried
+  ///
+  /// In fr, this message translates to:
+  /// **'Entrez un montant : l’application montre ce que cet achat changerait. Rien n’est enregistré.'**
+  String get affordHelp;
+
+  /// The day of a purchase that is tried
+  ///
+  /// In fr, this message translates to:
+  /// **'Date de l’achat'**
+  String get affordDay;
+
+  /// Title over the currencies of the money that could pay a purchase
+  ///
+  /// In fr, this message translates to:
+  /// **'Payé avec'**
+  String get affordWith;
+
+  /// Title over what a purchase that is tried would change. Also what the main line of the chart is
+  ///
+  /// In fr, this message translates to:
+  /// **'Avec cet achat'**
+  String get affordResult;
+
+  /// What the grey line of the chart is
+  ///
+  /// In fr, this message translates to:
+  /// **'Sans cet achat'**
+  String get affordWithout;
+
+  /// Under an amount: what it would be if the purchase was not made
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} sans cet achat'**
+  String affordBefore(String amount);
+
+  /// Under what can be spent until the next income, when the purchase is planned after that income
+  ///
+  /// In fr, this message translates to:
+  /// **'Ne change pas : l’achat vient après'**
+  String get affordSame;
+
+  /// The day that is expected to hold the least once the purchase is made. The day is "on 4 Jan" or "today"
+  ///
+  /// In fr, this message translates to:
+  /// **'Au plus bas, {day}'**
+  String affordLow(String day);
+
+  /// Under the lowest point: what it would be, and when, if the purchase was not made. The day is "on 4 Jan" or "today"
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} {day} sans cet achat'**
+  String affordBeforeOn(String amount, String day);
+
+  /// What a purchase in another currency would cost in the currency that pays it
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} environ, estimé à {rate}'**
+  String affordInto(String amount, String rate);
+
+  /// A purchase in another currency is tried, and no rate is known
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun taux connu entre ces deux devises : ce que l’achat changerait ne peut pas être calculé'**
+  String get affordNoRate;
+
+  /// Under the chart with and without the purchase
+  ///
+  /// In fr, this message translates to:
+  /// **'Touchez un jour du graphique pour comparer les deux lignes'**
+  String get affordTouch;
+
+  /// Button: opens the form of a payment planned once, filled in with the purchase that was tried
+  ///
+  /// In fr, this message translates to:
+  /// **'Prévoir cet achat'**
+  String get affordPlan;
+
+  /// Under the button that plans the purchase that was tried
+  ///
+  /// In fr, this message translates to:
+  /// **'Il sera compté dans les jours à venir'**
+  String get affordPlanHelp;
+
+  /// Under an income that was expected and did not arrive: how many of its dates are behind
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{{count} date passée} other{{count} dates passées}}'**
+  String yearLateDates(int count);
 }
 
 class _AppLocalizationsDelegate

@@ -68,6 +68,15 @@ extension HorizonWords on BuildContext {
         : texts.horizonOn(dayInside(day, today: today));
   }
 
+  /// What is expected at the end of [of], in its range when it has one.
+  String horizonExpected(HorizonDay of) => of.low == of.high
+      ? texts.horizonExpected(money(of.expected))
+      : texts.horizonExpectedBetween(
+          money(of.expected),
+          money(of.low),
+          money(of.high),
+        );
+
   /// What the range rests on, or how far the app is from having one.
   String horizonWeek(Week week) => switch (week) {
     UsualWeek(:final low, :final high, :final weeks) => texts.horizonRange(

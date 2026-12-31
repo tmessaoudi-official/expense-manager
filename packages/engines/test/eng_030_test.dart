@@ -304,13 +304,13 @@ void main() {
 
   group('ENG-030 rule 3, what a limit allows until the end of the year', () {
     const cycle = BudgetCycle.monthly();
-    Limits limits(Map<Day, num?> amounts) => Limits([
+    Limits limits(Map<Day, num?> amounts, {CarryOver carry = .none}) => Limits([
       for (final MapEntry(:key, :value) in amounts.entries)
         (
           from: key,
           amount: value == null ? null : _e(value),
           basis: .accountAmount,
-          carry: .none,
+          carry: carry,
         ),
     ]);
     Money? until(
@@ -335,6 +335,21 @@ void main() {
 
     test('a limit that is over leaves nothing, and takes nothing', () {
       expect(until(limits({Day(2026, 1, 1): 600}), remaining: -80), _e(1800));
+    });
+
+    test('what is over is taken off the next ones, when it is wanted', () {
+      final all = limits({Day(2026, 1, 1): 600}, carry: .carryBoth);
+      expect(until(all, remaining: -80), _e(1720));
+      // More than a whole period: the next one leaves nothing either.
+      expect(until(all, remaining: -700), _e(1100));
+      expect(until(all, remaining: 45.5), _e(1845.5));
+      expect(
+        until(
+          limits({Day(2026, 1, 1): 600}, carry: .carrySurplus),
+          remaining: -80,
+        ),
+        _e(1800),
+      );
     });
 
     test('another amount from a later period on', () {

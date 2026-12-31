@@ -4472,7 +4472,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get yearIncome => 'Revenus à venir';
 
   @override
-  String get yearNoIncome => 'Aucun revenu attendu d’ici la fin de l’année';
+  String get yearNoIncome => 'Aucun revenu compté d’ici la fin de l’année';
 
   @override
   String get yearBills => 'Factures et abonnements à venir';
@@ -4529,4 +4529,78 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get yearIfKeptHere => 'Si les limites sont tenues';
+
+  @override
+  String get affordTitle => 'Puis-je l’acheter ?';
+
+  @override
+  String get affordOpen => 'Essayer un achat';
+
+  @override
+  String get affordOpenHelp =>
+      'Voir ce qu’il changerait, sans rien enregistrer';
+
+  @override
+  String get affordHelp =>
+      'Entrez un montant : l’application montre ce que cet achat changerait. Rien n’est enregistré.';
+
+  @override
+  String get affordDay => 'Date de l’achat';
+
+  @override
+  String get affordWith => 'Payé avec';
+
+  @override
+  String get affordResult => 'Avec cet achat';
+
+  @override
+  String get affordWithout => 'Sans cet achat';
+
+  @override
+  String affordBefore(String amount) {
+    return '$amount sans cet achat';
+  }
+
+  @override
+  String get affordSame => 'Ne change pas : l’achat vient après';
+
+  @override
+  String affordLow(String day) {
+    return 'Au plus bas, $day';
+  }
+
+  @override
+  String affordBeforeOn(String amount, String day) {
+    return '$amount $day sans cet achat';
+  }
+
+  @override
+  String affordInto(String amount, String rate) {
+    return '$amount environ, estimé à $rate';
+  }
+
+  @override
+  String get affordNoRate =>
+      'Aucun taux connu entre ces deux devises : ce que l’achat changerait ne peut pas être calculé';
+
+  @override
+  String get affordTouch =>
+      'Touchez un jour du graphique pour comparer les deux lignes';
+
+  @override
+  String get affordPlan => 'Prévoir cet achat';
+
+  @override
+  String get affordPlanHelp => 'Il sera compté dans les jours à venir';
+
+  @override
+  String yearLateDates(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dates passées',
+      one: '$count date passée',
+    );
+    return '$_temp0';
+  }
 }

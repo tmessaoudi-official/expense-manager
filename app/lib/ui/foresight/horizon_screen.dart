@@ -1,6 +1,8 @@
 import 'package:engines/engines.dart' hide Series;
 import 'package:expense_manager/ledger/foresight.dart';
 import 'package:expense_manager/ui/amounts_scope.dart';
+import 'package:expense_manager/ui/foresight/afford_screen.dart';
+import 'package:expense_manager/ui/foresight/chart_key.dart';
 import 'package:expense_manager/ui/foresight/flow_tile.dart';
 import 'package:expense_manager/ui/foresight/horizon_chart.dart';
 import 'package:expense_manager/ui/foresight/horizon_words.dart';
@@ -8,10 +10,8 @@ import 'package:expense_manager/ui/foresight/shortfall_screen.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/message.dart';
-import 'package:expense_manager/ui/month/month_bars.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:store/store.dart';
 
 /// The 45 days ahead of a pocket: the line, its lowest point in words, and what
 /// is due on each day (`FOR-002`, `FOR-003`).
@@ -55,17 +55,6 @@ class _Days extends ConsumerStatefulWidget {
 }
 
 class _DaysState extends ConsumerState<_Days> {
-  static String _expected(BuildContext context, HorizonDay of) {
-    final amount = context.money(of.expected);
-    return of.low == of.high
-        ? context.texts.horizonExpected(amount)
-        : context.texts.horizonExpectedBetween(
-            amount,
-            context.money(of.low),
-            context.money(of.high),
-          );
-  }
-
   /// The day that was touched. Null shows all those on which money moves.
   Day? _touched;
 
@@ -96,7 +85,7 @@ class _DaysState extends ConsumerState<_Days> {
           ),
         ),
         const SizedBox(height: 4),
-        _Padded(child: _State(widget.ahead)),
+        _Padded(child: HorizonEnough(widget.ahead)),
         const SizedBox(height: 16),
         _Padded(
           child: HorizonChart.large(
@@ -116,16 +105,16 @@ class _DaysState extends ConsumerState<_Days> {
                 runSpacing: 4,
                 children: [
                   if (horizon.week is UsualWeek)
-                    _Key(texts.horizonTypical, _Mark.range),
+                    ChartKey(texts.horizonTypical, ChartMark.range),
                   if (!reserve.isZero)
-                    _Key(
+                    ChartKey(
                       '${texts.safeReserve} · ${context.money(reserve)}',
-                      _Mark.reserve,
+                      ChartMark.reserve,
                     ),
                   if (horizon.flows.any(
                     (one) => one.kind == FlowKind.otherIncome,
                   ))
-                    _Key(texts.horizonOther, _Mark.other),
+                    ChartKey(texts.horizonOther, ChartMark.other),
                 ],
               ),
               const SizedBox(height: 8),
@@ -155,11 +144,12 @@ class _DaysState extends ConsumerState<_Days> {
               ),
             ),
           ),
+        if (chosen == null) AffordTile(widget.ahead.balance.currency),
         if (days.isEmpty) _Padded(child: Text(texts.horizonNothing)),
         for (final day in days) ...[
           FlowsTitle(
             context.shortDay(day, today: today),
-            under: _expected(context, horizon.days[day.daysSince(today)]),
+            under: context.horizonExpected(horizon.days[day.daysSince(today)]),
           ),
           if (!horizon.flows.any((one) => dayOf(one) == day))
             _Padded(child: Text(texts.horizonNothingThen)),
@@ -173,10 +163,13 @@ class _DaysState extends ConsumerState<_Days> {
 }
 
 /// Whether there is enough, in words and with a picture.
-class _State extends StatelessWidget {
-  const new(this.ahead);
+class HorizonEnough extends StatelessWidget {
+  const new(this.ahead, {this.isTried = false, super.key});
 
   final PocketAhead ahead;
+
+  /// It holds a purchase that is only tried: no other page knows of it.
+  final bool isTried;
 
   @override
   Widget build(BuildContext context) {
@@ -188,9 +181,19 @@ class _State extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ShortfallWarning(texts.horizonShort(context.money(-lowest))),
-          const SizedBox(height: 8),
-          ShortfallButton(lowest.currency),
+          ShortfallWarning(
+            // The page of the 45 days has just named the day.
+            isTried
+                ? texts.shortfallMissing(
+                    context.money(-lowest),
+                    context.horizonDay(horizon, horizon.lowPoint.day),
+                  )
+                : texts.horizonShort(context.money(-lowest)),
+          ),
+          if (!isTried) ...[
+            const SizedBox(height: 8),
+            ShortfallButton(lowest.currency),
+          ],
         ],
       );
     }
@@ -267,54 +270,4 @@ class _Padded extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 16),
     child: child,
   );
-}
-
-enum _Mark { range, reserve, other }
-
-/// What a mark of the chart stands for.
-class _Key extends StatelessWidget {
-  const new(this.text, this.mark);
-
-  final String text;
-  final _Mark mark;
-
-  @override
-  Widget build(BuildContext context) {
-    final grey = Theme.of(context).colorScheme.onSurfaceVariant;
-    Widget dash(double width, double height) => SizedBox(
-      width: width,
-      height: height,
-      child: ColoredBox(color: grey),
-    );
-    return ExcludeSemantics(
-      excluding: mark == _Mark.range,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox(
-            width: 16,
-            height: 12,
-            child: switch (mark) {
-              .range => DecoratedBox(
-                decoration: BoxDecoration(
-                  color: barColour(context, isIn: true).withValues(alpha: 0.25),
-                  borderRadius: BorderRadius.circular(3),
-                ),
-              ),
-              .reserve => Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [dash(6, 1.5), dash(6, 1.5)],
-              ),
-              .other => Column(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [dash(1.5, 3), dash(1.5, 3)],
-              ),
-            },
-          ),
-          const SizedBox(width: 8),
-          Flexible(child: Text(text)),
-        ],
-      ),
-    );
-  }
 }

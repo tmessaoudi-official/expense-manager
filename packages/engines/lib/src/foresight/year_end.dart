@@ -2,6 +2,7 @@ import 'package:engines/src/foresight/pocket_flow.dart';
 import 'package:engines/src/foresight/usual_week.dart';
 import 'package:engines/src/ledger/budget.dart';
 import 'package:engines/src/ledger/budget_line.dart';
+import 'package:engines/src/ledger/kinds.dart';
 import 'package:engines/src/money/money.dart';
 import 'package:engines/src/time/day.dart';
 
@@ -221,8 +222,10 @@ final class KeptYear {
 
 /// What a limit allows from [today] to the end of the year: what is left of the
 /// [period] that runs, then each one to come. A period that goes on after the
-/// year counts for its days in it. There are no [periods] for a limit of the
-/// year. Null for one that ends before: what is spent then is not limited.
+/// year counts for its days in it. What was spent over the limit is taken off
+/// the next one when the user wants it so. There are no [periods] for a limit
+/// of the year. Null for one that ends before: what is spent then is not
+/// limited.
 Money? limitAhead(
   Limits limits, {
   required Periods? periods,
@@ -235,16 +238,24 @@ Money? limitAhead(
       ? amount
       : amount.share(last.daysSince(first) + 1, end.daysSince(first) + 1);
   final none = Money.zero(remaining.currency);
-  var sum = within(remaining.isNegative ? none : remaining, today, period.last);
+  var (left, sum) = (remaining, none);
+  void allow(Day first, Day end) {
+    if (!left.isNegative) sum += within(left, first, end);
+  }
+
+  allow(today, period.last);
   if (periods == null) return sum;
   for (
     var one = periods.after(period);
     one.first <= last;
     one = periods.after(one)
   ) {
-    final amount = limits.on(one.first)?.amount;
+    final limit = limits.on(one.first);
+    final amount = limit?.amount;
     if (amount == null) return null;
-    sum += within(amount, one.first, one.last);
+    final isTaken = left.isNegative && limit!.carry == CarryOver.carryBoth;
+    left = isTaken ? amount + left : amount;
+    allow(one.first, one.last);
   }
   return sum;
 }

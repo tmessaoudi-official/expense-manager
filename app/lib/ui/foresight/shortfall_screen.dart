@@ -62,7 +62,7 @@ class _Shortfall extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final texts = context.texts;
-    final (:safe, :horizon) = ahead;
+    final PocketAhead(:safe, :horizon) = ahead;
     final today = safe.today;
     final low = horizon.lowPoint;
     final followed = ref.watch(seriesProvider).value ?? const <Followed>[];

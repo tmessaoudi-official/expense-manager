@@ -121,12 +121,17 @@ void main() {
     int minor, {
     LimitSpan span = .period,
     CountBasis basis = .accountAmount,
+    CarryOver? carry,
+    Day? from,
   }) => store.budgets.save(
     (categoryId: categories[category]!, currency: _eur, span: span),
     amount: _euros(minor),
-    from: span == .year ? Day(2026, 1, 1) : Day(2026, 9, 1),
+    from: span == .year ? Day(2026, 1, 1) : from ?? Day(2026, 9, 1),
     basis: basis,
-    change: change(),
+    carry: carry,
+    change: from == null
+        ? change()
+        : Change(at: change().at, today: from, newId: change().newId),
   );
 
   Future<YearAhead> year([Currency? currency]) async =>
@@ -157,7 +162,14 @@ void main() {
       payment(Day(2026, 7, 2), 1000),
       ...weeks(),
     ]);
-    final (:end, :since, currency: _, occasional: _, unknown: _) = await year();
+    final (
+      :end,
+      :since,
+      currency: _,
+      occasional: _,
+      unknown: _,
+      unknownLater: _,
+    ) = await year();
     expect(end, isA<YearWaits>());
     expect(end.wholeMonths, 2);
     expect(since, Day(2026, 6, 2));
@@ -177,7 +189,14 @@ void main() {
     });
 
     test('vector 2, from the rows', () async {
-      final (:end, :since, currency: _, :occasional, :unknown) = await year();
+      final (
+        :end,
+        :since,
+        currency: _,
+        :occasional,
+        :unknown,
+        unknownLater: _,
+      ) = await year();
       expect((since, occasional.isZero, unknown), (Day(2026, 1, 1), true, 0));
       final known = end as YearEstimate;
       // Of December, May, August and those since: December and May are whole.
@@ -198,7 +217,7 @@ void main() {
     test('vector 3, with a limit on what is usual', () async {
       await limit('food.groceries', 60000);
       final kept = (await known()).kept!;
-      // Of September, 600 - 840 is nothing left.
+      // Of September, 600 - 855 is nothing left.
       expect(kept.limits, _euros(180000));
       expect(kept.usual, _euros(0));
       expect(kept.bills, _euros(195000));
@@ -258,6 +277,90 @@ void main() {
       final end = await known();
       expect(end.result, _euros(160000));
       expect(end.recorded, _euros(15000));
+    });
+
+    group('money that comes back can be spent again in its limit', () {
+      Future<void> buy(Day day, {required Day backOn}) async {
+        final [bought, back] = await store.entries.save([
+          payment(day, -10000, category: 'food.groceries'),
+          payment(backOn, 6000),
+        ], change());
+        await store.repayments.link(bought, back, change());
+      }
+
+      Future<Money> limitsOn(Day day) async =>
+          ((await store.year.on(day))
+                      .singleWhere((one) => one.currency.code == 'EUR')
+                      .end
+                  as YearEstimate)
+              .kept!
+              .limits;
+
+      test('of the year', () async {
+        await limit('food.groceries', 300000, span: .year);
+        await buy(Day(2026, 9, 5), backOn: Day(2026, 10, 20));
+        final end = await known();
+        // 3000 less the 1660 of the weeks and the 100, and the 60 again.
+        expect(end.kept!.limits, _euros(130000));
+        // 1700 + 60 + 6000 - 1950 - 1300: what the page will say once the 60
+        // are there.
+        expect(end.kept!.expected.expected, _euros(451000));
+      });
+
+      test('of the period, while it runs', () async {
+        await limit('food.groceries', 100000);
+        final day = Day(2026, 9, 24);
+        await buy(Day(2026, 9, 5), backOn: Day(2026, 9, 28));
+        // 1000 less 765 of the weeks and the 100, the 60 again, three months.
+        expect(await limitsOn(day), _euros(319500));
+      });
+
+      test('of the period, and not once it is over', () async {
+        await limit('food.groceries', 100000);
+        await buy(Day(2026, 9, 5), backOn: Day(2026, 10, 20));
+        // 1000 - 855 - 100.
+        expect((await known()).kept!.limits, _euros(304500));
+      });
+
+      test('of the period before, when what is left is carried', () async {
+        await limit(
+          'food.groceries',
+          100000,
+          carry: .carrySurplus,
+          from: Day(2026, 8, 1),
+        );
+        // August leaves 1000 - 805, and September 1000 - 855.
+        expect((await known()).kept!.limits, _euros(334000));
+        await buy(Day(2026, 8, 20), backOn: Day(2026, 10, 20));
+        expect((await known()).kept!.limits, _euros(330000));
+      });
+    });
+
+    test('what was spent over a limit is taken off the next period', () async {
+      await limit('food.groceries', 60000, carry: .carryBoth);
+      // September is 255 over.
+      expect((await known()).kept!.limits, _euros(154500));
+    });
+
+    test('an entry of a later day without a rate is told apart', () async {
+      final before = await year();
+      expect((before.unknown, before.unknownLater), (0, 0));
+      await store.entries.save([
+        for (final day in [Day(2026, 9, 29), Day(2026, 12, 28)])
+          Payment(
+            accountId: bank,
+            day: day,
+            amount: Money.zero(_eur),
+            splits: [Split(amount: Money.zero(_eur))],
+            foreign: ForeignAmount(
+              original: Money(-90000, Currency.of('XOF')),
+              status: FxStatus.unconverted,
+            ),
+          ),
+      ], change());
+      final after = await year();
+      expect((after.unknown, after.unknownLater), (1, 1));
+      expect((after.end as YearEstimate).recorded, _euros(0));
     });
 
     test('says what a list kept by hand says, whatever is written', () async {
@@ -373,8 +476,14 @@ void main() {
       'occasional expenses are in the result, and none is foreseen',
       () async {
         await save([payment(Day(2026, 9, 2), -40000, isOccasional: true)]);
-        final (:end, :occasional, currency: _, since: _, unknown: _) =
-            await year();
+        final (
+          :end,
+          :occasional,
+          currency: _,
+          since: _,
+          unknown: _,
+          unknownLater: _,
+        ) = await year();
         expect(occasional, _euros(40000));
         expect((end as YearEstimate).result, _euros(140000));
         expect(end.usual, _euros(276000));
