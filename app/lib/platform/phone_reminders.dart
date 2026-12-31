@@ -7,13 +7,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 /// A button under a reminder. Each one opens the app, which does the rest.
-enum ReminderButton { paid, tomorrow, skip, plan, ended }
+enum ReminderButton { paid, received, moved, tomorrow, skip, plan, ended }
 
 /// The buttons a reminder can carry, together.
 enum ReminderButtons {
   none([]),
   due([.paid, .tomorrow]),
+  dueMove([.moved, .tomorrow]),
   missed([.paid, .skip]),
+  missedIncome([.received, .skip]),
+  missedMove([.moved, .skip]),
   trial([.plan]),
   planned([.ended]);
 
@@ -67,7 +70,7 @@ abstract interface class PhoneReminders {
   Future<void> hold(PhoneReminder one);
 
   /// One that waits, or that is shown.
-  Future<void> drop(int number);
+  Future<void> drop(HeldReminder one);
   Future<void> dropAll();
 
   Future<Allowed> allowed();
@@ -160,7 +163,13 @@ final class PluginReminders implements PhoneReminders {
   Future<List<HeldReminder>> shown() async => [
     for (final one in await _plugin.getActiveNotifications())
       if (one.id case final number?)
-        (number: number, title: one.title, body: one.body, mark: one.payload),
+        (
+          number: number,
+          title: one.title,
+          body: one.body,
+          // Android gives the tag of what it shows, and not the payload.
+          mark: one.payload ?? one.tag,
+        ),
   ];
 
   @override
@@ -178,6 +187,7 @@ final class PluginReminders implements PhoneReminders {
         android: AndroidNotificationDetails(
           _channel,
           _names.channel,
+          tag: one.mark,
           category: AndroidNotificationCategory.reminder,
           // The locked screen says that there is one, and not of what.
           visibility: NotificationVisibility.private,
@@ -206,7 +216,8 @@ final class PluginReminders implements PhoneReminders {
   }
 
   @override
-  Future<void> drop(int number) => _plugin.cancel(id: number);
+  Future<void> drop(HeldReminder one) =>
+      _plugin.cancel(id: one.number, tag: one.mark);
 
   @override
   Future<void> dropAll() => _plugin.cancelAll();

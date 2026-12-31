@@ -9,6 +9,7 @@ import 'package:expense_manager/ui/entry/entry_screen.dart';
 import 'package:expense_manager/ui/entry/pickers.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/message.dart';
+import 'package:expense_manager/ui/reminders/ask_for_reminders.dart';
 import 'package:expense_manager/ui/series/series_screen.dart';
 import 'package:expense_manager/ui/series/series_words.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -222,12 +223,18 @@ Future<void> planToLeave(
     last: Day(of.today.year + 5, 12, 31),
   );
   if (day == null || !context.mounted) return;
-  await changeSeries(
+  final (navigator, container) = (
+    Navigator.of(context),
+    ProviderScope.containerOf(context, listen: false),
+  );
+  final isKept = await changeSeries(
     context,
     ref,
     done: texts.seriesPlanKept,
     change: (series, change) => series.planEnd(of.id, day, change),
   );
+  // That day is announced.
+  if (isKept) await askForReminders(navigator, container);
 }
 
 /// Asks for the last date of it.

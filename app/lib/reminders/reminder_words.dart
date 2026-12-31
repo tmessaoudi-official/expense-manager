@@ -42,6 +42,8 @@ final class ReminderWords {
       for (final button in ReminderButton.values)
         button: switch (button) {
           .paid => texts.seriesPaid,
+          .received => texts.seriesReceived,
+          .moved => texts.seriesMoved,
           .tomorrow => texts.reminderTomorrow,
           .skip => texts.reminderSkip,
           .plan => texts.reminderPlan,
@@ -63,6 +65,9 @@ final class ReminderWords {
             .transfer => texts.kindTransfer,
           },
   };
+
+  /// Whether what is said of that [kind] holds an amount.
+  bool saysAmount(ReminderKind kind) => showsAmounts && kind == .due;
 
   String bodyOf(ReminderKind kind, Day about, ReminderSubject subject) =>
       switch (subject) {
@@ -111,10 +116,18 @@ final class ReminderWords {
     ReminderSubject subject,
   ) => switch (kind) {
     .due => switch (subject) {
-      AboutSeries(:final of) when !of.facts.isAutopay => .due,
+      AboutSeries(:final of) when !of.facts.isAutopay =>
+        of.facts.kind == .transfer ? .dueMove : .due,
       _ => .none,
     },
-    .missed => .missed,
+    .missed => switch (subject) {
+      AboutSeries(:final of) => switch (of.facts.kind) {
+        .income => .missedIncome,
+        .transfer => .missedMove,
+        .bill || .subscription => .missed,
+      },
+      AboutLimit() => .none,
+    },
     .trialEnds => .trial,
     .lastDay || .pace => .none,
     .plannedEnd => .planned,

@@ -107,17 +107,10 @@ void main() {
   Future<HandedOver> look({
     Set<String> waiting = const {},
     Set<String> shown = const {},
-    bool wasAllowed = true,
-  }) => reminders.settle((
-    waiting: waiting,
-    shown: shown,
-    wasAllowed: wasAllowed,
-  ), change());
+  }) => reminders.settle((waiting: waiting, shown: shown), change());
 
-  Future<List<HandedReminder>> settle({
-    Set<String> waiting = const {},
-    bool wasAllowed = true,
-  }) async => (await look(waiting: waiting, wasAllowed: wasAllowed)).waiting;
+  Future<List<HandedReminder>> settle({Set<String> waiting = const {}}) async =>
+      (await look(waiting: waiting)).waiting;
 
   String sayLine(HandedReminder one) {
     final (:day, :minute) = wall.of(one.at);
@@ -157,7 +150,9 @@ void main() {
       change: change(),
     );
     expect(await settle(), isEmpty);
-    expect(await states(), ['3 delivered']);
+    // Its day passed, and it is paid: nothing to say of it.
+    expect(await states(), ['3 missed']);
+    expect(await reminders.watchMissed(Day(2026, 3, 8)).first, isEmpty);
   });
 
   test('eng_012_v_3', () async {
@@ -182,8 +177,8 @@ void main() {
     await bill(10, payee: 'Eau');
     await settle();
     goTo(7, 12);
-    // The phone was not allowed to show any.
-    await settle(wasAllowed: false);
+    // Not in sight, and never opened.
+    await settle();
     Future<List<String?>> missed() async => [
       for (final one in await reminders.watchMissed(Day(2026, 3, 7)).first)
         one.of.payee,
@@ -199,7 +194,7 @@ void main() {
     final [last] = await reminders.watchMissed(Day(2026, 3, 7)).first;
     await reminders.close(last.ids, now: now);
     expect(await missed(), isEmpty);
-    await settle(wasAllowed: false);
+    await settle();
     expect(await missed(), isEmpty);
   });
 
@@ -215,6 +210,20 @@ void main() {
     await settle();
     expect(await states(), ['3 opened', '0 scheduled', '0 scheduled']);
     expect(await reminders.open(changeAt(1).newId(), now: now), isNull);
+    // Android gives an app that it brings back what had started it.
+    expect(await reminders.open(first.id, now: now), isNull);
+  });
+
+  test('who flies east finds it there, where it is tomorrow', () async {
+    wall.hours = -8;
+    goTo(8, 12);
+    await store.settings.write(.reminderMinute, '1200', now: now);
+    await bill(10);
+    goTo(10, 10);
+    expect(said(await settle()), ['due 10 20h', 'missed 16 20h']);
+    wall.hours = 9;
+    expect(wall.of(now).day, Day(2026, 3, 11));
+    expect(said(await settle()), ['due 11 8h', 'missed 16 20h']);
   });
 
   test('one that is still waited for has two hours', () async {
@@ -354,7 +363,7 @@ void main() {
     await bill(10);
     await settle();
     goTo(17, 12);
-    await settle(wasAllowed: false);
+    await settle();
     Stream<List<MissedReminder>> missed() =>
         reminders.watchMissed(Day(2026, 3, 17));
     final [one] = await missed().first;
@@ -369,7 +378,7 @@ void main() {
     await settle();
     now = DateTime.utc(2027, 2);
     await settle();
-    expect((await rows()).first.state, PlannedState.delivered);
+    expect((await rows()).first.state, PlannedState.missed);
     now = DateTime.utc(2027, 6);
     await settle();
     expect((await rows()).where((row) => row.aboutOn.year == 2026), isEmpty);
@@ -481,7 +490,7 @@ void main() {
       await spend(20000);
       final [one] = await settle();
       goTo(11, 12);
-      await settle(wasAllowed: false);
+      await settle();
       expect(await reminders.watchMissed(Day(2026, 3, 11)).first, isEmpty);
       expect((await reminders.open(one.id, now: now))?.kind, ReminderKind.pace);
     });

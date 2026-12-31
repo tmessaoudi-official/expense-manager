@@ -46,7 +46,8 @@ Future<void> askForReminders(
 }
 
 /// The user wants them shown. A phone that was told no too often says nothing
-/// more: its own page is left.
+/// more: its own page is left. It does not tell whether it asked, so that page
+/// comes after a no as well.
 Future<void> allowReminders(ProviderContainer container) =>
     _tell(container, (phone) async {
       await phone.askToShow();

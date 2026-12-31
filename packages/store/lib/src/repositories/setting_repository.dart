@@ -42,7 +42,6 @@ enum SettingKey {
 
   /// The phone let the app show none, when it was last asked: what it was given
   /// then was not shown.
-  remindersRefused('reminders.refused', travels: false),
 
   /// The user was told why the phone asks for them, once.
   remindersAsked('reminders.asked', travels: false),
