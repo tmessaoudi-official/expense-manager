@@ -39,7 +39,7 @@ String? hijriOf(BuildContext context, WidgetRef ref, Day day) {
   return date == null ? null : context.hijri(date);
 }
 
-/// The Hijri date of [day], small, for beside the one of every day.
+/// The Hijri date of [day], in grey, for beside the one of every day.
 class HijriText extends ConsumerWidget {
   const new(this.day, {super.key});
 
@@ -51,7 +51,7 @@ class HijriText extends ConsumerWidget {
     return switch (hijriOf(context, ref, day)) {
       final said? => Text(
         said,
-        style: theme.textTheme.bodySmall?.copyWith(
+        style: theme.textTheme.bodyMedium?.copyWith(
           color: theme.colorScheme.onSurfaceVariant,
         ),
       ),
