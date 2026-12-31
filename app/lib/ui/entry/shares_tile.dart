@@ -121,7 +121,8 @@ class SharesView extends StatelessWidget {
         ),
         Chips(
           children: [
-            if (others.length > 1)
+            // Also when the one that paid was put away since.
+            if (others.any((one) => one.id != other.id))
               ActionChip(
                 avatar: Icon(accountIcon(other.type).icon, size: 18),
                 label: ChipText(texts.sharesAccount(other.title)),
