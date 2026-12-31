@@ -8,6 +8,10 @@ final DateTime _now = DateTime.utc(2026, 3, 8, 12);
 ReminderKey _key(int number) => (.due, 'a$number', Day(2026, 3, 10), '0');
 DateTime _in(int minutes) => _now.add(Duration(minutes: minutes));
 
+/// The hour it had, when that comes sooner.
+DateTime Function(DateTime) _notBefore(DateTime soonest) =>
+    (at) => at.isBefore(soonest) ? at : soonest;
+
 Map<ReminderKey, Planned> _plan({
   Map<int, int> wanted = const {},
   Map<int, (int, PlannedState)> plan = const {},
@@ -24,7 +28,7 @@ Map<ReminderKey, Planned> _plan({
   },
   phone: phone,
   now: _now,
-  soonest: _in(soonest),
+  atOnce: _notBefore(_in(soonest)),
   most: most,
 );
 
@@ -53,7 +57,7 @@ void main() {
       plan: next,
       phone: const OnPhone(),
       now: _now.add(const Duration(seconds: 20)),
-      soonest: _now.add(const Duration(seconds: 80)),
+      atOnce: _notBefore(_now.add(const Duration(seconds: 80))),
     );
     expect(again, next);
   });
@@ -123,7 +127,7 @@ void main() {
       plan: first,
       phone: OnPhone(shown: {for (var i = 1; i <= 10; i++) _key(i)}),
       now: _in(105),
-      soonest: _in(106),
+      atOnce: _notBefore(_in(106)),
     );
     expect(
       [
@@ -174,7 +178,7 @@ void main() {
         plan: first,
         phone: phone,
         now: _now,
-        soonest: _in(1),
+        atOnce: _notBefore(_in(1)),
         most: 5,
       );
       expect(second, first, reason: 'round $round');

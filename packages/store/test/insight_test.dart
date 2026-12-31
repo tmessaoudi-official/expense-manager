@@ -81,15 +81,21 @@ Future<String> _payee(String name) async => (await (_db.select(
   _db.payeeTable,
 )..where((row) => row.displayName.equals(name))).getSingle()).id;
 
+Future<UsualBefore> _usualHere({
+  Currency? currency,
+  Day? day,
+  String? without,
+}) async => await _store.insights
+    .watchUsual(
+      await _payee('Marché'),
+      currency ?? _eur,
+      day: day ?? today,
+      without: without,
+    )
+    .first;
+
 Future<Usual> _usual({Currency? currency, Day? day, String? without}) async =>
-    await _store.insights
-        .watchUsual(
-          await _payee('Marché'),
-          currency ?? _eur,
-          day: day ?? today,
-          without: without,
-        )
-        .first;
+    (await _usualHere(currency: currency, day: day, without: without)).usual;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -197,6 +203,7 @@ void main() {
     expect(one.last.id, dear);
     expect(one.typical.count, 50);
     expect(one.typical.median.minor, 3024);
+    expect(one.occasional?.minor, 3049);
     final usual = await _usual(without: dear);
     expect((usual.count, (usual as Typical).median.minor), (50, 3024));
   });
@@ -349,6 +356,7 @@ void main() {
     await _pay(3, 9000, isOccasional: true);
     expect(await _odd(), isEmpty);
     expect((await _usual()).count, 6);
+    expect((await _usualHere()).occasional?.minor, 9000);
   });
 
   test('an occasional one is both once the user says so', () async {
@@ -367,6 +375,7 @@ void main() {
     expect([for (final one in seen) one.length], [0, 1]);
     expect(seen.last.single.last.id, dear);
     expect((await _usual()).count, 7);
+    expect((await _usualHere()).occasional, isNull);
   });
 
   test('the same amount twice within two days', () async {

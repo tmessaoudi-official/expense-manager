@@ -49,12 +49,15 @@ String _odd(BuildContext context, OddCharge odd, Day today) {
   String day(Charge charge) => context.dayInside(charge.day, today: today);
   final cost = context.money(odd.last.cost);
   return switch (odd) {
-    UnusualAmount(:final typical) => texts.insightUnusual(
-      cost,
-      day(odd.last),
-      context.money(typical.median),
-      typical.count,
-    ),
+    UnusualAmount(:final typical, :final occasional) => [
+      texts.insightUnusual(
+        cost,
+        day(odd.last),
+        context.money(typical.median),
+        typical.count,
+      ),
+      if (occasional != null) texts.monthLeftOut(context.money(occasional)),
+    ].join('\n'),
     SameAgain(:final charges) when charges.first.day == odd.last.day =>
       texts.insightAgainThatDay(cost, charges.length, day(odd.last)),
     SameAgain(:final charges) => texts.insightAgain(

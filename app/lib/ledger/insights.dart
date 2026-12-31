@@ -293,7 +293,7 @@ typedef UsualOf = ({String payeeId, String currency, Day day, String? without});
 
 // The type of a family is not exported.
 // ignore: specify_nonobvious_property_types
-final usualProvider = StreamProvider.autoDispose.family<Usual, UsualOf>(
+final usualProvider = StreamProvider.autoDispose.family<UsualBefore, UsualOf>(
   (ref, of) => ref
       .watch(storeProvider)
       .insights

@@ -137,6 +137,10 @@ void main() {
         ], testChange());
       },
     );
+    expect(
+      said(tester, _market),
+      contains('Dépenses occasionnelles laissées de côté : 7,00 €'),
+    );
     await tapAndSettle(tester, inCard(_market, 'Voir les paiements'));
     await letLedgerWork(tester);
     await tester.pumpAndSettle();

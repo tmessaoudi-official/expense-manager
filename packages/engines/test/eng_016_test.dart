@@ -139,6 +139,21 @@ void main() {
       expect(one.typical.count, 6);
     });
 
+    test('what was occasional among them is told', () {
+      final [first, ...others] = six();
+      final all = odd([
+        charge(150, 70000, isOccasional: true),
+        first,
+        charge(90, 4000, isOccasional: true),
+        ...others,
+        charge(3, 1500, isOccasional: true),
+        charge(2, 5800),
+        charge(1, 9900, isOccasional: true),
+      ]);
+      final one = all.single as UnusualAmount;
+      expect((one.before.length, one.occasional?.minor), (6, 5500));
+    });
+
     test('what was usual long ago does not count', () {
       final all = odd([
         for (var day = 200; day > 150; day--) charge(day, 1000 + day),
