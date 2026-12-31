@@ -9,7 +9,8 @@ const _inDark = Color(0xFF5C9BE0);
 const _outLight = Color(0xFFA84C06);
 const _outDark = Color(0xFFD97B3F);
 
-Color _colour(BuildContext context, {required bool isIn}) =>
+/// The colour of what came in, or of what went out.
+Color barColour(BuildContext context, {required bool isIn}) =>
     switch ((Theme.of(context).brightness, isIn)) {
       (Brightness.light, true) => _inLight,
       (Brightness.light, false) => _outLight,
@@ -78,7 +79,7 @@ class MonthBars extends StatelessWidget {
                       width: 12,
                       height: 12,
                       decoration: BoxDecoration(
-                        color: _colour(context, isIn: isIn),
+                        color: barColour(context, isIn: isIn),
                         borderRadius: BorderRadius.circular(3),
                       ),
                     ),
@@ -233,7 +234,7 @@ class _Bar extends StatelessWidget {
               flex: length,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: _colour(context, isIn: isIn),
+                  color: barColour(context, isIn: isIn),
                   // Flat where it starts, round where it ends.
                   borderRadius: const BorderRadiusDirectional.horizontal(
                     end: Radius.circular(3),

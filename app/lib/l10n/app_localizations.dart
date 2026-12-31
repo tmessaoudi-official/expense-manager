@@ -6547,6 +6547,160 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Dépensé aujourd’hui sans être prévu : {amount}'**
   String safeTodaySpent(String amount);
+
+  /// The title of a page.
+  ///
+  /// In fr, this message translates to:
+  /// **'{currency} : les 45 prochains jours'**
+  String horizonTitle(String currency);
+
+  /// A day inside a sentence.
+  ///
+  /// In fr, this message translates to:
+  /// **'le {day}'**
+  String horizonOn(String day);
+
+  /// A day inside a sentence.
+  ///
+  /// In fr, this message translates to:
+  /// **'aujourd’hui'**
+  String get horizonToday;
+
+  /// The lowest expected balance. The day is 'on 4 Jan' or 'today'.
+  ///
+  /// In fr, this message translates to:
+  /// **'Au plus bas : {amount} {day}'**
+  String horizonLow(String amount, String day);
+
+  /// The lowest expected balance, and the largest payment before it.
+  ///
+  /// In fr, this message translates to:
+  /// **'Au plus bas : {amount} {day}, après {out}'**
+  String horizonLowAfter(String amount, String day, String out);
+
+  /// The lowest expected balance, and the income after it.
+  ///
+  /// In fr, this message translates to:
+  /// **'Au plus bas : {amount} {day}, avant {income}'**
+  String horizonLowBefore(String amount, String day, String income);
+
+  /// The lowest expected balance, the largest payment before it and the income after it.
+  ///
+  /// In fr, this message translates to:
+  /// **'Au plus bas : {amount} {day}, après {out} et avant {income}'**
+  String horizonLowBetween(
+    String amount,
+    String day,
+    String out,
+    String income,
+  );
+
+  /// What the band of the chart rests on.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fourchette habituelle : de {low} à {high} dépensés par semaine, d’après {weeks} semaines'**
+  String horizonRange(String low, String high, int weeks);
+
+  /// Before there is a typical range.
+  ///
+  /// In fr, this message translates to:
+  /// **'Seulement ce qui est prévu : l’application apprend vos dépenses habituelles ({weeks} semaines sur {weeksNeeded}, {purchases} achats sur {purchasesNeeded})'**
+  String horizonLearning(
+    int weeks,
+    int weeksNeeded,
+    int purchases,
+    int purchasesNeeded,
+  );
+
+  /// The key of the band of the chart.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fourchette habituelle'**
+  String get horizonTypical;
+
+  /// The key of a mark of the chart.
+  ///
+  /// In fr, this message translates to:
+  /// **'Revenu possible, non compté'**
+  String get horizonOther;
+
+  /// Beside an income that the user does not count on.
+  ///
+  /// In fr, this message translates to:
+  /// **'non compté'**
+  String get horizonNotCounted;
+
+  /// Beside a payment in another currency without a rate.
+  ///
+  /// In fr, this message translates to:
+  /// **'sans taux, non compté'**
+  String get horizonNoRate;
+
+  /// Under the chart.
+  ///
+  /// In fr, this message translates to:
+  /// **'Touchez un jour du graphique pour ne voir que lui'**
+  String get horizonTouch;
+
+  /// A button, once a day was touched.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir tous les jours'**
+  String get horizonAllDays;
+
+  /// In place of the list.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien de prévu dans les 45 prochains jours'**
+  String get horizonNothing;
+
+  /// Under a day that was touched.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien de prévu ce jour-là'**
+  String get horizonNothingThen;
+
+  /// Under a day.
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} attendus en fin de journée'**
+  String horizonExpected(String amount);
+
+  /// Under a day, with its typical range.
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} attendus en fin de journée, entre {low} et {high}'**
+  String horizonExpectedBetween(String amount, String low, String high);
+
+  /// The pocket is expected to go below zero.
+  ///
+  /// In fr, this message translates to:
+  /// **'Il manquerait {amount} ce jour-là'**
+  String horizonShort(String amount);
+
+  /// The lowest balance is under the reserve that the user chose.
+  ///
+  /// In fr, this message translates to:
+  /// **'Moins que votre réserve de {amount}'**
+  String horizonUnderReserve(String amount);
+
+  /// The typical range goes below zero.
+  ///
+  /// In fr, this message translates to:
+  /// **'Assez si vos dépenses restent habituelles, pas si elles sont élevées'**
+  String get horizonDearWeek;
+
+  /// Nothing is short in the days ahead.
+  ///
+  /// In fr, this message translates to:
+  /// **'Assez pour tout ce qui est prévu'**
+  String get horizonClear;
+
+  /// What a touch does, for a screen reader.
+  ///
+  /// In fr, this message translates to:
+  /// **'voir les 45 prochains jours'**
+  String get horizonSee;
 }
 
 class _AppLocalizationsDelegate

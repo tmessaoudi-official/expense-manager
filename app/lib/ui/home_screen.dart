@@ -9,6 +9,7 @@ import 'package:expense_manager/ui/accounts/account_form.dart';
 import 'package:expense_manager/ui/accounts/accounts_screen.dart';
 import 'package:expense_manager/ui/backup/drive_screen.dart';
 import 'package:expense_manager/ui/budget/limits_card.dart';
+import 'package:expense_manager/ui/foresight/horizon_screen.dart';
 import 'package:expense_manager/ui/foresight/safe_figure.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/insights/insights_card.dart';
@@ -110,6 +111,15 @@ class HomeView extends ConsumerWidget {
                     ]),
                   ],
                 ),
+                if (ahead
+                        .where(
+                          (one) =>
+                              one.safe.balance.currency.code ==
+                              pocket.currency.code,
+                        )
+                        .firstOrNull
+                    case final one?)
+                  HorizonGlance(one.horizon),
                 if (months?.results[(month, pocket.currency.code)]
                     case final result?)
                   LedgerTile(

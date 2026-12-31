@@ -870,3 +870,70 @@ Future<void> fillPairs(Store store, {bool withGuesses = false}) async {
     one('Espèces', 13, 4000, payee: 'Retrait'),
   ], testChange());
 }
+
+/// Eight weeks of shopping that make a usual week, and bills, an income that is
+/// counted on and one that is not in the weeks to come. [bank] is what the
+/// account held on the first day.
+Future<void> fillAhead(Store store, {int bank = 190000}) async {
+  await fillOwner(store);
+  final eur = Currency.of('EUR');
+  final account = await store.accounts.save(
+    Account(
+      name: 'Compte courant',
+      type: AccountType.current,
+      country: 'FR',
+      opening: Money(bank, eur),
+      openingDay: Day(2026, 10, 19),
+    ),
+    testChange(),
+  );
+  await store.entries.save([
+    for (var week = 0; week < 9; week++)
+      for (final (day, minor) in [
+        (0, 1850 + 310 * (week % 3)),
+        (3, 2600 + 450 * (week % 4)),
+        (5, 3900 + 900 * (week % 2)),
+      ])
+        Payment(
+          accountId: account,
+          day: Day(2026, 10, 19).addDays(7 * week + day),
+          amount: Money(-minor, eur),
+          splits: [Split(amount: Money(-minor, eur))],
+          payee: 'Marché Vauban',
+        ),
+  ], testChange());
+  for (final (payee, kind, day, minor, isCountedOn) in [
+    ('Loyer', SeriesKind.bill, Day(2027, 1, 3), 41000, true),
+    ('Assurance', SeriesKind.bill, Day(2027, 1, 9), 6200, true),
+    ('Employeur', SeriesKind.income, Day(2027, 1, 15), 84000, true),
+    ('Cours particuliers', SeriesKind.income, Day(2027, 1, 24), 12000, false),
+  ]) {
+    await store.series.create(
+      (
+        kind: kind,
+        name: null,
+        categoryId: null,
+        isAutopay: true,
+        noticeDays: null,
+        commitmentEndsOn: null,
+        plannedEndOn: null,
+        isReminderOn: false,
+        leadDays: 3,
+        isCountedOn: isCountedOn,
+      ),
+      (
+        first: day,
+        recurrence: Monthly(day: day.day),
+        price: Money(minor, eur),
+        accountId: account,
+        toAccountId: null,
+        payee: payee,
+        isAmountVariable: false,
+        isChargeUnknown: false,
+        trial: null,
+      ),
+      testChange(),
+    );
+  }
+  await store.foresight.keepAside(Money(10000, eur), testChange());
+}

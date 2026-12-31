@@ -362,6 +362,7 @@
 - [2026-12-30 14:30] ASSUMED (review): The build server's run of fb5dcb0 failed on one test of 4179, 'the first start creates the ledger, and the next one opens it': the second opening, made while the first was still closing, ended in an error the log does not name. Not seen again in 5908 + 1292 openings of the file during a closing, nor in 767 runs of that test here. Nothing is changed in the app: the test now prints the error — because a cause that is not known is not repaired by a guess. The first screen then offers to try again, and nothing is lost. Alternatives: a longer wait, or a second try, without knowing what for
 - [2026-12-30 14:32] AGREED: A reminder that was swiped away without a touch on its buttons stays listed as maybe missed (ENG-012 rule 7, OBL-003 acceptance 3 kept as they are)
 - [2026-12-30 14:32] AGREED: An income is counted on from the start (switch 'Je compte dessus' on), those already recorded included; the user switches off the uncertain ones
+- [2026-12-30 14:59] ASSUMED (review): The chart of the first page opens a page; a day is touched on the large chart there, not on the small one — because 45 days in 340 points are 7 points each, too small for a finger beside a scroll. The sentence that explains the range is always shown instead of on a touch. Alternatives: a touch on the small chart; an explanation behind a touch.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.

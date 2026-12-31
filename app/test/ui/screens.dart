@@ -11,6 +11,8 @@ import 'package:expense_manager/ui/budget/limit_view.dart';
 import 'package:expense_manager/ui/categories/merge_limits.dart';
 import 'package:expense_manager/ui/entry/entry_list.dart';
 import 'package:expense_manager/ui/entry/keypad.dart';
+import 'package:expense_manager/ui/foresight/horizon_chart.dart';
+import 'package:expense_manager/ui/foresight/horizon_screen.dart';
 import 'package:expense_manager/ui/foresight/safe_figure.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/lock/pin_pad.dart';
@@ -719,6 +721,7 @@ final List<ScreenUnderTest> _ledgerScreens = [
     ('home, bills, due soon', [Icons.event_outlined]),
     ('what can be spent', [SafeFigure]),
     ('what can be spent, a reserve', [SafeFigure, Icons.savings_outlined]),
+    ('the days ahead, bills', [HorizonGlance]),
     ('insights, bills', [_advice]),
     (
       'insights, bills, subscriptions',
@@ -726,6 +729,12 @@ final List<ScreenUnderTest> _ledgerScreens = [
     ),
   ])
     _filled(name, path, ledger: fillSeries),
+  for (final (name, path) in <(String, List<Object>)>[
+    ('home, the days ahead', []),
+    ('the days ahead', [HorizonGlance]),
+    ('the days ahead, one of them', [HorizonGlance, HorizonChart]),
+  ])
+    _filled(name, path, ledger: fillAhead),
   for (final (name, path) in <(String, List<Object>)>[
     ('what is upcoming', []),
     ('what comes back', [(series: 'Salle Vauban'), BackButton]),

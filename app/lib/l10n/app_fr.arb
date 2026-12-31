@@ -5832,5 +5832,233 @@
         "example": "12,50 €"
       }
     }
+  },
+  "horizonTitle": "{currency}\u00a0: les 45 prochains jours",
+  "@horizonTitle": {
+    "description": "The title of a page.",
+    "placeholders": {
+      "currency": {
+        "type": "String",
+        "example": "Euro"
+      }
+    }
+  },
+  "horizonOn": "le {day}",
+  "@horizonOn": {
+    "description": "A day inside a sentence.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "4 janv."
+      }
+    }
+  },
+  "horizonToday": "aujourd’hui",
+  "@horizonToday": {
+    "description": "A day inside a sentence."
+  },
+  "horizonLow": "Au plus bas\u00a0: {amount} {day}",
+  "@horizonLow": {
+    "description": "The lowest expected balance. The day is 'on 4 Jan' or 'today'.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "260,00 €"
+      },
+      "day": {
+        "type": "String",
+        "example": "le 4 janv."
+      }
+    }
+  },
+  "horizonLowAfter": "Au plus bas\u00a0: {amount} {day}, après {out}",
+  "@horizonLowAfter": {
+    "description": "The lowest expected balance, and the largest payment before it.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "260,00 €"
+      },
+      "day": {
+        "type": "String",
+        "example": "le 4 janv."
+      },
+      "out": {
+        "type": "String",
+        "example": "Loyer"
+      }
+    }
+  },
+  "horizonLowBefore": "Au plus bas\u00a0: {amount} {day}, avant {income}",
+  "@horizonLowBefore": {
+    "description": "The lowest expected balance, and the income after it.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "260,00 €"
+      },
+      "day": {
+        "type": "String",
+        "example": "le 4 janv."
+      },
+      "income": {
+        "type": "String",
+        "example": "Salaire"
+      }
+    }
+  },
+  "horizonLowBetween": "Au plus bas\u00a0: {amount} {day}, après {out} et avant {income}",
+  "@horizonLowBetween": {
+    "description": "The lowest expected balance, the largest payment before it and the income after it.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "260,00 €"
+      },
+      "day": {
+        "type": "String",
+        "example": "le 4 janv."
+      },
+      "out": {
+        "type": "String",
+        "example": "Loyer"
+      },
+      "income": {
+        "type": "String",
+        "example": "Salaire"
+      }
+    }
+  },
+  "horizonRange": "Fourchette habituelle\u00a0: de {low} à {high} dépensés par semaine, d’après {weeks} semaines",
+  "@horizonRange": {
+    "description": "What the band of the chart rests on.",
+    "placeholders": {
+      "low": {
+        "type": "String",
+        "example": "120,00 €"
+      },
+      "high": {
+        "type": "String",
+        "example": "280,00 €"
+      },
+      "weeks": {
+        "type": "int",
+        "example": "8"
+      }
+    }
+  },
+  "horizonLearning": "Seulement ce qui est prévu\u00a0: l’application apprend vos dépenses habituelles ({weeks} semaines sur {weeksNeeded}, {purchases} achats sur {purchasesNeeded})",
+  "@horizonLearning": {
+    "description": "Before there is a typical range.",
+    "placeholders": {
+      "weeks": {
+        "type": "int",
+        "example": "3"
+      },
+      "weeksNeeded": {
+        "type": "int",
+        "example": "4"
+      },
+      "purchases": {
+        "type": "int",
+        "example": "12"
+      },
+      "purchasesNeeded": {
+        "type": "int",
+        "example": "20"
+      }
+    }
+  },
+  "horizonTypical": "Fourchette habituelle",
+  "@horizonTypical": {
+    "description": "The key of the band of the chart."
+  },
+  "horizonOther": "Revenu possible, non compté",
+  "@horizonOther": {
+    "description": "The key of a mark of the chart."
+  },
+  "horizonNotCounted": "non compté",
+  "@horizonNotCounted": {
+    "description": "Beside an income that the user does not count on."
+  },
+  "horizonNoRate": "sans taux, non compté",
+  "@horizonNoRate": {
+    "description": "Beside a payment in another currency without a rate."
+  },
+  "horizonTouch": "Touchez un jour du graphique pour ne voir que lui",
+  "@horizonTouch": {
+    "description": "Under the chart."
+  },
+  "horizonAllDays": "Voir tous les jours",
+  "@horizonAllDays": {
+    "description": "A button, once a day was touched."
+  },
+  "horizonNothing": "Rien de prévu dans les 45 prochains jours",
+  "@horizonNothing": {
+    "description": "In place of the list."
+  },
+  "horizonNothingThen": "Rien de prévu ce jour-là",
+  "@horizonNothingThen": {
+    "description": "Under a day that was touched."
+  },
+  "horizonExpected": "{amount} attendus en fin de journée",
+  "@horizonExpected": {
+    "description": "Under a day.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "260,00 €"
+      }
+    }
+  },
+  "horizonExpectedBetween": "{amount} attendus en fin de journée, entre {low} et {high}",
+  "@horizonExpectedBetween": {
+    "description": "Under a day, with its typical range.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "260,00 €"
+      },
+      "low": {
+        "type": "String",
+        "example": "150,00 €"
+      },
+      "high": {
+        "type": "String",
+        "example": "320,00 €"
+      }
+    }
+  },
+  "horizonShort": "Il manquerait {amount} ce jour-là",
+  "@horizonShort": {
+    "description": "The pocket is expected to go below zero.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "120,00 €"
+      }
+    }
+  },
+  "horizonUnderReserve": "Moins que votre réserve de {amount}",
+  "@horizonUnderReserve": {
+    "description": "The lowest balance is under the reserve that the user chose.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "200,00 €"
+      }
+    }
+  },
+  "horizonDearWeek": "Assez si vos dépenses restent habituelles, pas si elles sont élevées",
+  "@horizonDearWeek": {
+    "description": "The typical range goes below zero."
+  },
+  "horizonClear": "Assez pour tout ce qui est prévu",
+  "@horizonClear": {
+    "description": "Nothing is short in the days ahead."
+  },
+  "horizonSee": "voir les 45 prochains jours",
+  "@horizonSee": {
+    "description": "What a touch does, for a screen reader."
   }
 }
