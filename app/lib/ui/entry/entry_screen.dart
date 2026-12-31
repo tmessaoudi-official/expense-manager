@@ -693,7 +693,9 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     final total = (entry.foreign?.original ?? entry.amount).abs();
     if (!_isNew ||
         !entry.amount.isNegative ||
-        (hand.draft?.day == entry.day && hand.draft?.total?.abs() == total)) {
+        (!hand.isReadAgain &&
+            hand.draft?.day == entry.day &&
+            hand.draft?.total?.abs() == total)) {
       return true;
     }
     final texts = context.texts;
@@ -1630,8 +1632,43 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
       selected: _form!.currencyOn(from),
     );
     if (picked == null) return;
-    _change(_form!.withCurrency(picked, from));
+    await _changeMoney((form) => form.withCurrency(picked, from), from);
     _askRates();
+  }
+
+  /// Changes the account or the currency, [account] being the one it is on from
+  /// now on. The receipt is read again when the amount is in another currency
+  /// from then on. What the user typed stays.
+  Future<void> _changeMoney(
+    EntryForm Function(EntryForm form) change,
+    Account account,
+  ) async {
+    final receipt = _review?.hand;
+    final before = ref
+        .read(accountsProvider)
+        .value
+        ?.map((one) => one.account)
+        .where((one) => one.id == _form!.accountId)
+        .firstOrNull;
+    final currency = change(_form!).currencyOn(account);
+    final hand =
+        receipt == null ||
+            before == null ||
+            _form!.currencyOn(before).code == currency.code
+        ? null
+        : await ref
+              .read(receiptDeskProvider)
+              .readIn(receipt, currency, country: account.country);
+    if (!mounted) return;
+    final form = change(_form!);
+    if (hand == null) return _change(form);
+    _say(_review!.readAgain(hand));
+    final isAsRead =
+        _form!.parts.isEmpty && _form!.amount == receipt!.form.amount;
+    if (!isAsRead) return _change(form);
+    final amount = hand.form.amount;
+    if (amount.isEmpty) _showsKeys = true;
+    _change(form.copyWith(amount: amount));
   }
 
   /// The account, the other account of a transfer, and the day.
@@ -1671,16 +1708,18 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
                 selected: form.accountId,
               );
               if (picked == null) return;
-              _change(
-                _form!.withAccount(
-                  accounts[picked]!,
-                  printed:
-                      from != null &&
-                          (_review?.hand.draft?.isCurrencyPrinted ?? false)
-                      ? _form!.currencyOn(from)
+              final account = accounts[picked]!;
+              final isPrinted = _review?.hand.draft?.isCurrencyPrinted ?? false;
+              await _changeMoney(
+                (form) => form.withAccount(
+                  account,
+                  printed: from != null && isPrinted
+                      ? form.currencyOn(from)
                       : null,
                 ),
+                account,
               );
+              if (!mounted) return;
               // What is printed may be in another currency than its own.
               if (_form!.currency != null) _askRates();
             },

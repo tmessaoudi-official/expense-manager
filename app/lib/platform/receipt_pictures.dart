@@ -205,20 +205,24 @@ final class PhonePictures implements ReceiptPictures {
       throw const PhotoNotRead();
     } finally {
       await _delete(asked);
-      // A copy that broke off is left there, and nobody is told where.
-      for (final one in (await _copies()).difference(before)) {
-        await _delete(Directory(one));
+      // A copy that broke off is left there, or the photo of a camera that the
+      // user left, and nobody is told where.
+      for (final one in await _copies()) {
+        if (!before.any((other) => other.path == one.path)) await _delete(one);
       }
     }
   }
 
-  /// Where Android copies a picture of the user: a folder for each.
-  static Future<Set<String>> _copies() async => {
+  /// Where Android puts what was picked, a folder for each, and what the camera
+  /// takes, a file for each.
+  static Future<List<FileSystemEntity>> _copies() async => [
     for (final one in await _inFolder())
-      if (one is Directory && _copy.hasMatch(one.path)) one.path,
-  };
+      if (_copy.hasMatch(one.path)) one,
+  ];
 
-  static final _copy = RegExp(r'/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$');
+  static final _copy = RegExp(
+    r'/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}[^/]*$',
+  );
 
   static int _asks = 0;
 

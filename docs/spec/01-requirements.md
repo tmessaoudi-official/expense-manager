@@ -484,7 +484,9 @@ later are at feature level: a title, a phase and a short description.
      is left empty and marked; it is never filled with a guess. Without a date the day of today is proposed, as on any new
      entry, and the form says that it was not found until the user picks one.
   4. The currency is the one printed on the receipt, or else the chosen account's. It never comes from the
-     phone's region. A dinar receipt keeps three decimals.
+     phone's region. A dinar receipt keeps three decimals. When none is printed and another account or currency is chosen,
+     the receipt is read again in it, because 12,500 is not the same amount in dinars and in euros; an amount that the
+     user typed stays.
   5. Reading works with no network and makes no network request. The language data ships inside the app.
   6. A receipt for a payment that is already in the ledger, whether typed, captured or imported, is attached
      to that transaction through `ENG-006` and does not create a second one. It can be taken off again: it then waits as a

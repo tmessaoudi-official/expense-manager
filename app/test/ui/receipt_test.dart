@@ -473,6 +473,70 @@ void main() {
       expect(paid.foreign, isNull);
     });
 
+    testWidgets('without a sign is read again for another account', (
+      tester,
+    ) async {
+      // In euros, a comma before three digits parts the thousands.
+      receipts.lines = ['CHEZ LEA', '21/12/2026', 'TOTAL 12,345'];
+      final store = await show(tester);
+      await photograph(tester, form);
+      for (final (from, to) in const [
+        ('Compte courant', 'Compte à Tunis'),
+        ('Compte à Tunis', 'Compte courant'),
+        ('Compte courant', 'Compte à Tunis'),
+      ]) {
+        await tapAndSettle(tester, chip(from));
+        await tapAndSettle(tester, find.text(to).last);
+        await letLedgerWork(tester);
+        expect(says('Comparez le total'), findsOneWidget);
+      }
+      await tapAndSettle(tester, chip('Courses'));
+      await saveIt(tester);
+      final paid = (await entries(
+        tester,
+        store,
+      )).whereType<Payment>().firstWhere((one) => one.payee == 'Chez Lea');
+      expect(paid.amount, Money(-12345, Currency.of('TND')));
+    });
+
+    testWidgets('read again keeps the amount that was typed', (tester) async {
+      final store = await show(tester);
+      await photograph(tester, form);
+      await tapAndSettle(tester, find.byType(TypedAmountText).first);
+      await type(tester, '9');
+      await tapAndSettle(tester, chip('Compte courant'));
+      await tapAndSettle(tester, find.text('Compte à Tunis').last);
+      await letLedgerWork(tester);
+      await tapAndSettle(tester, chip('Courses'));
+      await saveIt(tester);
+      final paid = (await entries(
+        tester,
+        store,
+      )).whereType<Payment>().firstWhere((one) => one.payee == 'Chez Lea');
+      expect(paid.amount, Money(-189000, Currency.of('TND')));
+    });
+
+    testWidgets('read again shows the two ways that paid', (tester) async {
+      receipts.lines = someReceiptOfTwo;
+      await show(
+        tester,
+        ledger: (store) async {
+          await fillReceiptPaid(store, minor: 100);
+          final there = (await store.accounts.watch().first).firstWhere(
+            (one) => one.name == 'Compte à Tunis',
+          );
+          await store.settings.write(.lastAccount, there.id!, now: testNow);
+        },
+      );
+      // Read in dinars, whose accounts have no meal card.
+      await photograph(tester, form);
+      expect(says('TITRES RESTAURANT'), findsNothing);
+      await tapAndSettle(tester, chip('Compte à Tunis'));
+      await tapAndSettle(tester, find.text('Compte courant').last);
+      await letLedgerWork(tester);
+      expect(says('TITRES RESTAURANT'), findsWidgets);
+    });
+
     testWidgets('keeps its currency when only its lines were read', (
       tester,
     ) async {
@@ -914,6 +978,39 @@ void main() {
       await letLedgerWork(tester);
       await tester.pumpAndSettle();
       expect(await entries(tester, store), hasLength(before.length + 1));
+    });
+
+    testWidgets('is asked about again once it was read again', (tester) async {
+      final store = await show(
+        tester,
+        ledger: (store) async {
+          await fillLedger(store);
+          final there = (await store.accounts.watch().first).firstWhere(
+            (one) => one.name == 'Compte à Tunis',
+          );
+          final amount = Money(-18000, Currency.of('TND'));
+          await store.entries.save([
+            Payment(
+              accountId: there.id!,
+              day: Day(2026, 12, 21),
+              amount: amount,
+              splits: [Split(amount: amount)],
+              payee: 'Chez Lea',
+            ),
+          ], testChange());
+        },
+      );
+      final before = await entries(tester, store);
+      await photograph(tester, form);
+      // Nobody paid 18 euros, but there it is in dinars.
+      await tapAndSettle(tester, chip('Compte courant'));
+      await tapAndSettle(tester, find.text('Compte à Tunis').last);
+      await letLedgerWork(tester);
+      await tapAndSettle(tester, chip('Courses'));
+      await saveIt(tester);
+      expect(find.text('Déjà dans vos opérations ?'.nbsp), findsOneWidget);
+      await tapAndSettle(tester, find.text('Annuler'));
+      expect(await entries(tester, store), hasLength(before.length));
     });
 
     testWidgets('twice is asked about twice once the total was typed', (

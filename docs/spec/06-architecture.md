@@ -229,7 +229,7 @@ finds an image header. A photo that was taken while the phone had closed the app
 temporary files go; an empty file that stands there while the user is at the camera, one for each time, says that one may still come. It is asked for again for a
 few seconds, and when it does not come the folder waits for the start after. The user is told, in words that are true too when they had left the camera without a photo. Until a page reads it, it is in memory alone, and so is what is to be told: both
 are gone when the phone closes the app again before that, and when all is erased. The folder is not emptied while a camera is open. A copy of a picture that broke off is
-deleted at once. A picture of more than 40 million points that is no JPEG is refused with a sentence: the phone would open it whole, and close the app. On an iPhone the picker writes in a folder that iOS empties itself; what the app reads there is deleted at once.
+deleted at once. A picture of more than 40 million points that is no JPEG is refused with a sentence, from what its head says before anything opens it: the phone would open it whole, and close the app. On an iPhone the picker writes in a folder that iOS empties itself; what the app reads there is deleted at once.
 
 System backups are switched off for the app's data on Android, for cloud backup and for phone-to-phone transfer. The
 second needs a rules file of its own: on some makes `allowBackup="false"` does not stop it. On

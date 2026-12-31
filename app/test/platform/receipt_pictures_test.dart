@@ -56,6 +56,16 @@ void main() {
     expect(await pictures.pick(), isNull);
   });
 
+  test('what the camera wrote is deleted when they left it', () async {
+    answer(() {
+      File('${folder.path}/123e4567-e89b-12d3-a456-4266141740001234.jpg')
+          .writeAsBytesSync([1]);
+      return null;
+    });
+    expect(await pictures.take(), isNull);
+    expect(folder.listSync().map((one) => one.path), [photo.path]);
+  });
+
   test('the camera is refused', () async {
     answer(() => throw PlatformException(code: 'camera_access_denied'));
     await expectLater(pictures.take(), throwsA(isA<NoCamera>()));
