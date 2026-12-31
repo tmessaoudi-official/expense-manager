@@ -3222,5 +3222,9 @@
   "recoveryErased": "Les données de ce téléphone ont été effacées, mais la sauvegarde n’est pas encore revenue. Réessayez, puis restaurez-la : votre fichier n’a pas changé.",
   "@recoveryErased": {
     "description": "Shown when the new ledger does not open, after the old one was erased to restore a backup"
+  },
+  "recoveryRestored": "Votre sauvegarde a remplacé les données de ce téléphone, mais elles ne s’ouvrent pas encore. Réessayez.",
+  "@recoveryRestored": {
+    "description": "Shown when the ledger does not open again, after a backup took its place"
   }
 }

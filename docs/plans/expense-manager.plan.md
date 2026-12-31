@@ -276,6 +276,14 @@
 - [2026-12-29 14:59] AGREED: Google Drive: the app lists the backups there with date and size and deletes the ones chosen, each after a question; older ones also go beyond the number to keep; it refuses to delete the last one.
 - [2026-12-29 14:59] AGREED: Google Drive: the backups sit in a folder the user can see, named after the app; the app sees its own files only; encrypted all the same.
 - [2026-12-29 14:59] AGREED: app lock: the fingerprint first where the phone has it, otherwise a PIN of digits, as TRU-001 says; off until switched on.
+- [2026-12-29 20:41] AGREED: keep going through the whole order of 2026-12-29 14:58 without a stop, with a test APK as a zip in the chat after each finished step; questions are asked while the user is awake, and none once the user says they sleep.
+- [2026-12-29 20:41] AGREED: cloud test APKs are signed with the debug key of the PC, given by the user for this, so that they open over the test app on the phone; the key is never committed.
+- [2026-12-29 20:41] AGREED: backup reminder: also for a ledger that was never saved, once it is a month old. No line on Home and no button to undo a restore.
+- [2026-12-29 20:41] AGREED: budgets, another kind of period once limits exist (BUD-002 acceptance 2): the app proposes amounts in proportion and the user confirms or corrects each; past periods stay as they were.
+- [2026-12-29 20:41] AGREED: budgets, two categories with a limit that become one (LED-003 acceptance 2): the question of the merge asks for the limit, with the sum offered first, then the one of the category that stays, then another amount.
+- [2026-12-29 20:41] AGREED: Google Drive, design: connect on the backup page; every day (first choice), week, month or never; sealed on the phone, then sent to a visible folder named after the app; the key made from the passphrase is kept in secure storage, never the passphrase; nothing is sent when nothing changed; an empty new install sends and deletes nothing before the choice between restoring and starting fresh; the list shows date, size and phone; never the last one deleted; 10 are kept, older ones go to the trash of Drive once the new one is checked; when the phone refuses to connect with the app closed, the backup runs at the next opening.
+- [2026-12-29 20:41] AGREED: app lock, a forgotten PIN: the fingerprint or the passphrase of the last backup lets the user set a new one; with neither, erase the app and restore a backup. The app says so when the lock is switched on.
+- [2026-12-29 20:41] AGREED: insights, design: one fact, what it means, one action; order: over budget, unusual amount, possible double charge, then bills due this week and price changes, then subscriptions; Conseils lists all, Home shows the newest three; each can be hidden or its kind switched off; no notification; while there is not enough data the app says it is learning.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -397,17 +405,12 @@ Only the user can do these. None of them stops the next package.
 - **Budgets, for information** (2026-12-29): merged at the user's word. No reviewer has read the last two repairs (a limit that begins
   again; a later choice that was not said); each has a test seen red first. `BUD-004` acceptance 2 was reworded on the way: a choice
   of "what is left carries over" counts from the period after the one it is said of.
-- **Backup: three questions** (2026-12-29). (1) A button to go back to the ledger of before a restore: it is kept until the next start,
-  and nothing offers it. (2) The reminder also as a line on Home. (3) A reminder for a ledger that was never saved: the spec
-  speaks of the last backup only. Recommended: no, no, yes.
-
-- **Budgets: another kind of period once limits exist** (2026-12-29, `BUD-002` acceptance 2). Today months or weeks, and the first day,
-  are chosen before the first limit and fixed from then on; the app says so before that limit. To change them later, one of three:
-  the limits start again with new amounts that you type (a monthly 400 is no weekly 100 by itself); the app proposes amounts in
-  proportion and you confirm each; or it stays fixed.
-- **Budgets: two categories with a limit that become one** (2026-12-29, `LED-003` acceptance 2). Today the limit of the category that stays
-  holds, and that of the other only where the first has none, past periods too; the question before the merge says so. The other ways: add the
-  two limits, or ask each time.
+- RULED 2026-12-29 20:41: a ledger that was never saved gets the reminder too, after a month of use. No line on Home and no button
+  to go back to the ledger of before a restore. The automatic backup can also be daily. (Backup: three questions)
+- RULED 2026-12-29 20:41: the app proposes amounts in proportion and the user confirms each; past periods stay as they were.
+  (Budgets: another kind of period once limits exist)
+- RULED 2026-12-29 20:41: the merge asks for the amount, the sum of the two first, then the one of the category that stays, then
+  another. (Budgets: two categories with a limit that become one)
 
 - **Android signing key.** Nobody else should make it. Without it a release carries another identity (`.nokey`) and
   must not hold real data. The two places where it is kept are the user's choice (06 §11.4). RULED 2026-12-27: a script is
@@ -581,7 +584,10 @@ pace (`WPK-020`), backup and restore by hand (`WPK-018` slice 3), and the questi
 keep the data. The user tested the budgets and said: "it works now, but it lacks real insight". The rulings of 2026-12-29
 (the last at 14:58) give the order below. The user is there to answer: ask with `AskUserQuestion`, one short design for each step.
 
-1. **The proof of the cloud, once, before the first change.** The user selects the kit as the second repository of the
+1. **DONE 2026-12-29 in the cloud session.** Both lines are in `/tmp/ccs-setup.log` ("Flutter is ready after 48 s", "cloud-setup:
+   expense-manager done"). `tool/check code` on the untouched tree: all green but three tests that take a right away with `chmod`, which
+   root does not feel; `tool/check` now gives that power up first, and they pass. The message after a restore is corrected. What it was:
+   **the proof of the cloud, once, before the first change.** The user selects the kit as the second repository of the
    environment, and pastes the kit's current `cloud/setup-stub.sh` as its setup script with one comment line more, such as the date: an
    environment is built again only when that text changes, or after about two days. Quote from `/tmp/ccs-setup.log` the line
    "expense-manager: Flutter is ready after ... s" and the line "cloud-setup: expense-manager done"; without them run `tool/setup` by

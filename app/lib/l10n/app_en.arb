@@ -601,5 +601,6 @@
   "backupPrepare": "Prepare the backup",
   "backupKeeping": "Saving…",
   "backupNotMade": "The backup could not be prepared. Nothing was saved.",
-  "recoveryErased": "The data on this phone was erased, but the backup is not back yet. Try again, then restore it: your file has not changed."
+  "recoveryErased": "The data on this phone was erased, but the backup is not back yet. Try again, then restore it: your file has not changed.",
+  "recoveryRestored": "Your backup has replaced the data on this phone, but it does not open yet. Try again."
 }

@@ -268,6 +268,17 @@ final List<ScreenUnderTest> _ledgerScreens = [
         await tester.pumpAndSettle();
       },
     ),
+  (
+    name: 'a backup that came back, nothing opens',
+    view: StartView.failed,
+    ledger: null,
+    open: (tester) async {
+      ProviderScope.containerOf(tester.element(find.byType(Scaffold).last))
+          .read(restoreNewsProvider.notifier)
+          .tell(const BackupCameBack(12));
+      await tester.pumpAndSettle();
+    },
+  ),
   _filled('settings, an old backup', [_profile], ledger: _fillSaved),
   _filled(
     'data health, with a backup',

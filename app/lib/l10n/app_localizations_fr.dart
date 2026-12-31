@@ -2307,4 +2307,8 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get recoveryErased =>
       'Les données de ce téléphone ont été effacées, mais la sauvegarde n’est pas encore revenue. Réessayez, puis restaurez-la : votre fichier n’a pas changé.';
+
+  @override
+  String get recoveryRestored =>
+      'Votre sauvegarde a remplacé les données de ce téléphone, mais elles ne s’ouvrent pas encore. Réessayez.';
 }

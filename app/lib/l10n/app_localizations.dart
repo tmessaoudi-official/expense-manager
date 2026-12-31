@@ -3711,6 +3711,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Les données de ce téléphone ont été effacées, mais la sauvegarde n’est pas encore revenue. Réessayez, puis restaurez-la : votre fichier n’a pas changé.'**
   String get recoveryErased;
+
+  /// Shown when the ledger does not open again, after a backup took its place
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre sauvegarde a remplacé les données de ce téléphone, mais elles ne s’ouvrent pas encore. Réessayez.'**
+  String get recoveryRestored;
 }
 
 class _AppLocalizationsDelegate
