@@ -9108,5 +9108,33 @@
   "entryMovedOn": "Rien n’a été enregistré\u00a0: cette opération a changé entre-temps. Fermez-la, puis rouvrez-la.",
   "@entryMovedOn": {
     "description": "Said when a form is saved while the same transaction was changed somewhere else since the form was opened."
+  },
+  "formMovedOn": "Rien n’a été enregistré\u00a0: ceci a changé entre-temps. Fermez l’écran, puis rouvrez-le.",
+  "@formMovedOn": {
+    "description": "Said when a form about a series, an account or something typed for zakat is saved while the same thing was changed somewhere else since the form was opened."
+  },
+  "safeDaySpent": "Y compris ce qui a été dépensé aujourd’hui\u00a0: {amount}",
+  "@safeDaySpent": {
+    "description": "Under the amount a day: today is one of its days, so what was spent today is part of what is divided.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "10,00 €"
+      }
+    }
+  },
+  "affordMayReserve": "Il peut rester moins que votre réserve de {amount} d’ici au {day}",
+  "@affordMayReserve": {
+    "description": "Each amount at its worst, bills at their most and incomes at their least, takes some of the reserve, though the usual amounts do not.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "100,00 €"
+      },
+      "day": {
+        "type": "String",
+        "example": "3 janv."
+      }
+    }
   }
 }

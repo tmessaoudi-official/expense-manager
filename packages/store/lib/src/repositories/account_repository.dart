@@ -71,6 +71,15 @@ final class Account {
   /// otherwise.
   Day? lastDayOf(Day arrival) => limits?.expiry?.of(arrival);
 
+  /// Whether nothing of it changed since it was [before].
+  bool isStill(Account before) => _all == before._all;
+
+  Object get _all => (
+    (id, name, type, country, opening, openingDay, isOpeningKnown),
+    (convertibility, isOnBudget, institution, owner, isArchived),
+    (limits, openingExpiresOn),
+  );
+
   /// Whether it can cover what [other] does not pay.
   bool covers(Account other) =>
       id != other.id &&

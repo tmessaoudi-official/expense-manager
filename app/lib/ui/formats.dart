@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:engines/engines.dart';
 import 'package:expense_manager/l10n/app_localizations.dart';
-import 'package:expense_manager/ledger/entry_form.dart' show EntryMoved;
+import 'package:expense_manager/ledger/moved.dart';
 import 'package:expense_manager/ledger/places.dart';
 import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:intl/intl.dart' hide TextDirection;
@@ -207,10 +207,21 @@ Future<void> openPage(
   BuildContext context,
   Widget page, {
   bool isForm = false,
-}) => Navigator.of(
-  context,
-  rootNavigator: true,
-).push(_routeOf(page, isForm: isForm));
+}) => Navigator.of(context, rootNavigator: true).push(
+  _routeOf(switch (ModalRoute.of(context)) {
+    PageRoute(fullscreenDialog: true) when isForm => _Part(child: page),
+    _ => page,
+  }, isForm: isForm),
+);
+
+/// A form that was opened from another one: what it saved is seen there, and
+/// needs no word over it.
+final class _Part extends InheritedWidget {
+  const new({required super.child});
+
+  @override
+  bool updateShouldNotify(_Part old) => false;
+}
 
 /// Opens [form] in the place of the one that is open.
 Future<void> replaceForm(BuildContext context, Widget form) =>
@@ -221,9 +232,35 @@ Route<void> _routeOf(Widget page, {required bool isForm}) => MaterialPageRoute(
   builder: (context) => isForm ? ScaffoldMessenger(child: page) : page,
 );
 
-/// Where an undo is offered: over what is left once a form is closed.
-ScaffoldMessengerState undoMessenger(BuildContext context) =>
-    ScaffoldMessenger.of(Navigator.of(context, rootNavigator: true).context);
+/// Where an undo is offered: at the bottom of what is left once a form is
+/// closed, or over the form that is open there.
+final class UndoPlace {
+  const new _(this._messenger, this._over, {required this._isPart});
+
+  final ScaffoldMessengerState _messenger;
+  final NavigatorState _over;
+  final bool _isPart;
+
+  bool get _isUnder => !_isPart && _over.mounted && _isCovered(_over);
+
+  void say(String Function(BuildContext) words) {
+    if (_isUnder) return _inform(_over, words);
+    _messenger
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(content: Builder(builder: (context) => Text(words(context)))),
+      );
+  }
+}
+
+UndoPlace undoMessenger(BuildContext context) {
+  final navigator = Navigator.of(context, rootNavigator: true);
+  return UndoPlace._(
+    ScaffoldMessenger.of(navigator.context),
+    navigator,
+    isPart: context.getInheritedWidgetOfExactType<_Part>() != null,
+  );
+}
 
 /// Runs a change of the ledger. A failure is said, never swallowed: the user
 /// must not believe something was saved.
@@ -244,6 +281,7 @@ Future<bool> tryToSave(
       SeriesRefused() => texts.seriesMovedOn,
       BalanceMoved() => texts.balanceMoved,
       EntryMoved() => texts.entryMovedOn,
+      FormMoved() => texts.formMovedOn,
       _ => texts.notSaved,
     };
     if (context.mounted && _isApart(context)) {
@@ -301,11 +339,13 @@ bool _isCovered(NavigatorState navigator) {
 /// What was said last over a sheet. The next one takes its place.
 DialogRoute<void>? _said;
 
-/// Says [words] over everything, with the way to [undo] what they tell.
+/// Says [words] over everything, with the way to [undo] what they tell and the
+/// one to [other].
 void _inform(
   NavigatorState navigator,
   String Function(BuildContext) words, {
   VoidCallback? undo,
+  (String, VoidCallback)? other,
 }) {
   if (_said case final before? when before.isActive) {
     before.navigator?.removeRoute(before);
@@ -315,13 +355,16 @@ void _inform(
     builder: (context) => AlertDialog(
       content: SingleChildScrollView(child: Text(words(context))),
       actions: [
-        if (undo != null)
+        for (final (label, onPressed) in [
+          if (undo != null) (context.texts.undo, undo),
+          ?other,
+        ])
           TextButton(
             onPressed: () {
               Navigator.of(context).pop();
-              undo();
+              onPressed();
             },
-            child: Text(context.texts.undo),
+            child: Text(label),
           ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(),
@@ -347,19 +390,18 @@ final class UndoTooLate implements Exception {
 ///
 /// [done] is asked again when the amounts are hidden while it is there.
 ///
-/// With [over], it is said above the form or the sheet that is open there: a
-/// reminder is answered whatever is on the screen.
+/// It is said above the form or the sheet that is open there: a reminder is
+/// answered whatever is on the screen.
 ///
 /// With [onSeeBudget] a limit was crossed: the message is a warning, and has a
 /// second button. [onUndo] is null when there is nothing to take back.
 void offerUndo(
-  ScaffoldMessengerState messenger,
+  UndoPlace place,
   AppLocalizations texts, {
   required String Function(BuildContext) done,
   required Future<void> Function()? onUndo,
   String? entryId,
   VoidCallback? onSeeBudget,
-  NavigatorState? over,
 }) {
   // The button stays while the message goes away: a second touch is no second
   // undo.
@@ -378,20 +420,20 @@ void offerUndo(
         PassedChanged() => texts.undoTooLate,
         _ => texts.notSaved,
       };
-      if (over != null && over.mounted && _isCovered(over)) {
-        _inform(over, (_) => sentence);
-      } else {
-        messenger.showSnackBar(SnackBar(content: Text(sentence)));
-      }
+      place.say((_) => sentence);
     }
   }
 
-  if (over != null && over.mounted && _isCovered(over)) {
-    _inform(over, done, undo: onUndo == null ? null : undo);
-    return;
+  if (place._isUnder) {
+    return _inform(
+      place._over,
+      done,
+      undo: onUndo == null ? null : undo,
+      other: onSeeBudget == null ? null : (texts.budgetSee, onSeeBudget),
+    );
   }
 
-  messenger.clearSnackBars();
+  final messenger = place._messenger..clearSnackBars();
   final colors = Theme.of(messenger.context).colorScheme;
   final shown = messenger.showSnackBar(
     SnackBar(
@@ -471,8 +513,8 @@ final _offers = Expando<({String entryId, VoidCallback close})>();
 
 /// Takes back the undo of what an entry was before it was changed. That of
 /// another entry stays.
-void withdrawUndo(ScaffoldMessengerState messenger, String entryId) {
-  if (_offers[messenger] case (entryId: final about, :final close)
+void withdrawUndo(UndoPlace place, String entryId) {
+  if (_offers[place._messenger] case (entryId: final about, :final close)
       when about == entryId) {
     close();
   }

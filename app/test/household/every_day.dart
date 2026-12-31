@@ -29,12 +29,12 @@ final class EveryDay {
     expect(await _store.health.check(), isEmpty, reason: _when);
     await _entries();
     await balances();
-    await _card();
+    await card();
     await figures();
     await limits();
     await _dates();
     await ahead();
-    await _coach();
+    await coach();
     await _reminders();
   }
 
@@ -68,7 +68,7 @@ final class EveryDay {
   }
 
   /// What a card that is limited each day still pays, and what is on it.
-  Future<void> _card() async {
+  Future<void> card() async {
     final card = (await _store.accounts.limitedOn(of.today)).single;
     final held = of.balances()[of.meals]!;
     expect(
@@ -271,7 +271,8 @@ final class EveryDay {
   }
 
   /// What can be spent, and each of the 45 days, as this person would work them
-  /// out on paper: day after day, without the engines.
+  /// out on paper: day after day, without the engines. The usual week is the
+  /// one that the app says: how it is found is not looked at here.
   void _onPaper(PocketAhead ahead, Set<String> accounts) {
     final today = of.today;
     int until(Day day) => day.daysSince(today);
@@ -360,7 +361,11 @@ final class EveryDay {
         UsualWeek(:final typical) => typical.share(at, 7).minor,
         _ => 0,
       };
-      expect(day.expected.minor, planned - usual, reason: '$_when, at $at');
+      expect(
+        day.expected.minor,
+        planned - usual,
+        reason: '$_when, $code at $at',
+      );
     }
   }
 
@@ -372,7 +377,7 @@ final class EveryDay {
   }
 
   /// At most three new suggestions a week, besides those with a near date.
-  Future<void> _coach() async {
+  Future<void> coach() async {
     final container = ProviderContainer(
       overrides: [
         storeProvider.overrideWithValue(_store),

@@ -2,6 +2,7 @@ import 'package:engines/engines.dart';
 import 'package:expense_manager/l10n/app_localizations.dart';
 import 'package:expense_manager/ledger/budgets.dart';
 import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/ledger/moved.dart';
 import 'package:expense_manager/ledger/series.dart';
 import 'package:expense_manager/rates/rates.dart';
 import 'package:expense_manager/start/start.dart';
@@ -384,6 +385,12 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
             undos.add(await store.series.end(id, until, change()));
           }
           return;
+        }
+        final now = (await store.series.all(change().today))
+            .where((one) => one.id == of.id)
+            .firstOrNull;
+        if (now?.facts != of.facts || now?.agreed != _was) {
+          throw const FormMoved();
         }
         if (resumes) undos.add(await store.series.end(of.id, null, change()));
         undos.add(

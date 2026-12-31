@@ -292,6 +292,38 @@ void main() {
     expect(gold(await kept(tester, store)).until, isNull);
   });
 
+  testWidgets('an older form of something typed does not take its place', (
+    tester,
+  ) async {
+    final store = await showApp(tester, ledger: fillZakat);
+    await openPage(tester);
+    await seek(tester, find.text('Ajouter hors des comptes'));
+    await seek(tester, find.text('Or').last);
+    await tapAndSettle(tester, find.text('Or').last);
+    ZakatItem gold(ZakatBook book) =>
+        book.items.firstWhere((one) => one.label.startsWith('Or'));
+    final before = gold(await kept(tester, store));
+    await readLedger(
+      tester,
+      store.zakat.saveItem(
+        ZakatItem(
+          id: before.id,
+          label: 'Or de famille',
+          kind: before.kind,
+          amount: before.amount,
+          from: before.from,
+        ),
+        testChange(later: const Duration(minutes: 1)),
+      ),
+    );
+    await tester.enterText(find.byType(TextField).first, 'Bijoux');
+    await tester.pump();
+    await tapAndSettle(tester, find.text('Enregistrer'));
+    await letLedgerWork(tester);
+    expect(find.text(AppLocalizationsFr().formMovedOn), findsOneWidget);
+    expect(gold(await kept(tester, store)).label, 'Or de famille');
+  });
+
   testWidgets('changes a threshold where it is, deletes it and brings it '
       'back', (tester) async {
     final store = await showApp(tester, ledger: fillZakat);

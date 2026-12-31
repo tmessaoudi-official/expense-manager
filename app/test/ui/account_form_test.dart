@@ -1,6 +1,8 @@
 import 'package:engines/engines.dart';
+import 'package:expense_manager/l10n/app_localizations_fr.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:store/store.dart';
 
 import '../ledger_fixture.dart';
 import '../phone.dart';
@@ -86,6 +88,43 @@ void main() {
       (await accounts(tester, store)).where((one) => one.owner != null),
       hasLength(1),
     );
+  });
+
+  testWidgets('an older form of an account does not take its place', (
+    tester,
+  ) async {
+    final store = await showApp(tester, ledger: fillLedger);
+    await openSetting(tester, Icons.account_balance_outlined);
+    await tapAndSettle(tester, find.text('Compte courant').first);
+    await tapAndSettle(tester, find.byIcon(Icons.edit_outlined));
+    final before = (await accounts(
+      tester,
+      store,
+    )).firstWhere((one) => one.name == 'Compte courant');
+    // A reminder leads to the same account, over the form.
+    await readLedger(
+      tester,
+      store.accounts.save(
+        Account(
+          id: before.id,
+          name: before.name,
+          type: before.type,
+          country: before.country,
+          opening: before.opening,
+          openingDay: before.openingDay,
+          owner: 'Femme',
+        ),
+        testChange(later: const Duration(minutes: 1)),
+      ),
+    );
+    await tester.enterText(field('Nom'), 'Banque');
+    await save(tester);
+    expect(find.text(AppLocalizationsFr().formMovedOn), findsOneWidget);
+    final now = (await accounts(
+      tester,
+      store,
+    )).firstWhere((one) => one.id == before.id);
+    expect(now.title, 'Compte courant · Femme');
   });
 
   testWidgets('whose account it is, is said where one is picked', (

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:engines/engines.dart';
 import 'package:expense_manager/l10n/app_localizations.dart';
 import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/ledger/moved.dart';
 import 'package:expense_manager/ledger/places.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/accounts/date_what_is_there.dart';
@@ -205,10 +206,22 @@ class _AccountFormState extends ConsumerState<AccountForm> with SavingForm {
       ? _limits.expiry?.of(openingDay)
       : null;
 
+  /// What the form was opened on, or what it saved last.
+  late Account? _opened = widget.account;
+
   Future<void> _write() async {
     final before = widget.account;
     final typed = _typed;
-    final id = await saveAccount(ref, typed, locale: context.moneyLocale);
+    final locale = context.moneyLocale;
+    final store = ref.read(storeProvider);
+    final id = await store.together(() async {
+      if (_opened case final opened?) {
+        final now = await store.accounts.read(opened.id!);
+        if (now == null || !now.isStill(opened)) throw const FormMoved();
+      }
+      return await saveAccount(ref, typed, locale: locale);
+    });
+    _opened = await store.accounts.read(id);
     final (was, rule) = (before?.limits?.expiry, typed.limits?.expiry);
     // Nothing is asked of an account that is put away: each day stays as it is.
     if (before == null || before.isArchived) return;

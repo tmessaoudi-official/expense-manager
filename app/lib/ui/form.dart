@@ -287,7 +287,7 @@ Future<bool> deleteEntry(
 }
 
 void offerUndoOfDelete(
-  ScaffoldMessengerState messenger,
+  UndoPlace messenger,
   AppLocalizations texts,
   EntryRepository entries,
   Change Function() change,

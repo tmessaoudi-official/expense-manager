@@ -194,6 +194,7 @@ void main() {
         '390,00 €',
         'Par jour',
         'Pour 10 jours, aujourd’hui compris',
+        'Y compris ce qui a été dépensé aujourd’hui : 10,00 €',
         '40,00 €',
         'Encore aujourd’hui',
         'Dépensé aujourd’hui sans être prévu : 10,00 €',
@@ -228,6 +229,26 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('what is short has no amount a day on its page either', (
+    tester,
+  ) async {
+    await showApp(
+      tester,
+      phone: tall,
+      ledger: (store) async {
+        final account = await bank(store, 70000);
+        await plan(store, account, 4, _euros(60000));
+        // What was spent today is a part of a day, not money that is left.
+        await pay(store, account, 0, -20000, 'Boulangerie');
+      },
+    );
+    await tapAndSettle(tester, find.byType(SafeFigure));
+    final lines = linesOf(tester, find.byType(SafeScreen));
+    expect(lines, containsAllInOrder(['À dépenser', '-700,00 €']));
+    expect(lines, isNot(contains('Par jour')));
+    expect(lines, isNot(contains('À répartir sur 46 jours')));
   });
 
   testWidgets('more than the day had is said', (tester) async {
@@ -324,7 +345,10 @@ void main() {
     await tapAndSettle(tester, find.byType(SafeFigure));
     expect(
       linesOf(tester, find.byType(SafeScreen)),
-      containsAllInOrder(['Taux manquant, non retiré', 'Loyer']),
+      allOf(
+        containsAllInOrder(['Taux manquant, non retiré', 'Loyer']),
+        isNot(contains('Rien à payer d’ici là')),
+      ),
     );
   });
 

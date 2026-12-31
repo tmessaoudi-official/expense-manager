@@ -6152,4 +6152,18 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get entryMovedOn =>
       'Nothing was saved: this transaction has changed meanwhile. Close it, then open it again.';
+
+  @override
+  String get formMovedOn =>
+      'Nothing was saved: this has changed meanwhile. Close the screen, then open it again.';
+
+  @override
+  String safeDaySpent(String amount) {
+    return 'Including what was spent today: $amount';
+  }
+
+  @override
+  String affordMayReserve(String amount, String day) {
+    return 'Less than your reserve of $amount may be left by $day';
+  }
 }

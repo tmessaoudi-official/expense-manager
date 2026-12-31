@@ -77,9 +77,8 @@ Future<void> openPassed(
   await chosen();
 }
 
-void _say(ScaffoldMessengerState messenger, String sentence) => messenger
-  ..clearSnackBars()
-  ..showSnackBar(SnackBar(content: Text(sentence)));
+void _say(UndoPlace messenger, String sentence) =>
+    messenger.say((_) => sentence);
 
 /// The day that is proposed for what was kept, when the account has a rule.
 Day? _proposed(Passed passed, Day today) =>
@@ -191,17 +190,9 @@ Future<void> _keepPart(
   final kept = typed.money(left.currency);
   if (kept.isZero) return _say(messenger, texts.passedPartNone);
   if (kept > left) {
-    messenger
-      ..clearSnackBars()
-      ..showSnackBar(
-        SnackBar(
-          content: Builder(
-            builder: (context) =>
-                Text(texts.passedPartMost(context.money(left))),
-          ),
-        ),
-      );
-    return;
+    return messenger.say(
+      (context) => texts.passedPartMost(context.money(left)),
+    );
   }
   final proposed = _proposed(passed, today);
   final until = await (proposed == null

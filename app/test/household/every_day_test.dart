@@ -1,4 +1,5 @@
 import 'package:engines/engines.dart' hide Series;
+import 'package:expense_manager/ledger/insights.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:store/store.dart';
 import 'package:store/testing.dart';
@@ -24,6 +25,12 @@ void main() {
     }
     await EveryDay(household).look();
   });
+
+  Future<void> next() async {
+    household.sleep();
+    await household.begin();
+    await household.live();
+  }
 
   Future<void> isSeen(String where, {Future<void> Function()? by}) =>
       expectLater(
@@ -71,6 +78,52 @@ void main() {
             .day =
         household.today;
     await isSeen(', EUR a day', by: EveryDay(household).ahead);
+  });
+
+  test('an account that lost a cent', () async {
+    final one = household.written.lastWhere((one) => one.minor != null);
+    one.minor = one.minor! - 1;
+    await isSeen('', by: EveryDay(household).balances);
+  });
+
+  test('a meal of another day, taken for one of today', () async {
+    // The card pays today, and holds more than a meal.
+    while (household.balances()[household.meals]! < 6000 ||
+        household.mealsLeft() == 0) {
+      await next();
+    }
+    household.written
+            .lastWhere(
+              (one) =>
+                  one.account == household.meals &&
+                  one.minor! < 0 &&
+                  one.day < household.today,
+            )
+            .day =
+        household.today;
+    await isSeen(', the card for meals', by: EveryDay(household).card);
+  });
+
+  test('an amount of the days to come', () async {
+    household.habits.singleWhere((one) => one.payee == 'Atelier Escaut').said +=
+        1;
+    await isSeen(', EUR at ', by: EveryDay(household).ahead);
+  });
+
+  test('something said of an entry that nobody wrote', () async {
+    final everyDay = EveryDay(household);
+    bool rests() => everyDay.said.intersection({
+      InsightKind.unusual,
+      InsightKind.prices,
+      InsightKind.currencies,
+    }).isNotEmpty;
+    for (var day = 0; day < 200 && !rests(); day++) {
+      await next();
+      await everyDay.coach();
+    }
+    expect(rests(), isTrue);
+    household.written.clear();
+    await isSeen('', by: everyDay.coach);
   });
 
   test('a date that another entry paid', () async {

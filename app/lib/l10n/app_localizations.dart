@@ -9448,6 +9448,24 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Rien n’a été enregistré : cette opération a changé entre-temps. Fermez-la, puis rouvrez-la.'**
   String get entryMovedOn;
+
+  /// Said when a form about a series, an account or something typed for zakat is saved while the same thing was changed somewhere else since the form was opened.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien n’a été enregistré : ceci a changé entre-temps. Fermez l’écran, puis rouvrez-le.'**
+  String get formMovedOn;
+
+  /// Under the amount a day: today is one of its days, so what was spent today is part of what is divided.
+  ///
+  /// In fr, this message translates to:
+  /// **'Y compris ce qui a été dépensé aujourd’hui : {amount}'**
+  String safeDaySpent(String amount);
+
+  /// Each amount at its worst, bills at their most and incomes at their least, takes some of the reserve, though the usual amounts do not.
+  ///
+  /// In fr, this message translates to:
+  /// **'Il peut rester moins que votre réserve de {amount} d’ici au {day}'**
+  String affordMayReserve(String amount, String day);
 }
 
 class _AppLocalizationsDelegate

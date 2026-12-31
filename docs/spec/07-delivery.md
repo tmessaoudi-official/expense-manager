@@ -486,6 +486,17 @@ it can tell the cold start, the add button and the scrolling.
 | `NFR-006` acceptance 1: the daily task in under 10 seconds | 1.6 s: the reminders 0.1, the look at the ledger 0.2, a sealed backup of 829 KiB 1.3; the network comes on top |
 | `NFR-004` acceptance 1: an import that is killed | All of it or nothing, before each of its statements and killed for real at the last one: `import_killed_test.dart` |
 
+Still open, each with what it waits for:
+
+- `NFR-001` acceptance 1, 2 and 4, and every speed above: a real phone.
+- `NFR-002`: the whole suite runs with the network cut off, on this computer; airplane mode on a phone is not tried.
+- `NFR-006` acceptance 2: the reminders, the alerts and the backup are looked at when the app opens, and tests hold it;
+  a phone that never runs the background task is not tried. Acceptance 3: the receipt reader is not built (`WPK-017`).
+
+Held by a check at each change, without a figure: `NFR-003` (`tool/check_vectors.dart`, `tool/check_engine_code.dart`),
+`NFR-004` acceptance 2 (the simulated household looks at the integrity of the ledger every day) and `NFR-005`
+(`tool/check_platforms.dart`).
+
 ### WPK-041 — Hardening of step 1
 - **Phase:** MVP-1
 - **Milestone:** A, B and C

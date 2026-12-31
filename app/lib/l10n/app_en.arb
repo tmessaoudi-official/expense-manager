@@ -1553,5 +1553,8 @@
   "safeThenLeft": "To divide over {days} days",
   "safeTodayBack": "Spent today, part of these days",
   "affordMayLack": "{amount} may be missing by {day}",
-  "entryMovedOn": "Nothing was saved: this transaction has changed meanwhile. Close it, then open it again."
+  "entryMovedOn": "Nothing was saved: this transaction has changed meanwhile. Close it, then open it again.",
+  "formMovedOn": "Nothing was saved: this has changed meanwhile. Close the screen, then open it again.",
+  "safeDaySpent": "Including what was spent today: {amount}",
+  "affordMayReserve": "Less than your reserve of {amount} may be left by {day}"
 }

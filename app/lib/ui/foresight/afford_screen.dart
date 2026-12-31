@@ -232,6 +232,7 @@ class _AffordScreenState extends ConsumerState<AffordScreen> {
     final lowBefore = before.horizon.lowPoint;
     String without(Money was, {required bool isSame}) =>
         isSame ? texts.affordSame : texts.affordBefore(context.money(was));
+    final spent = safe.perDay - safe.leftToday;
     final isLonger = safe.isPaceLonger || before.safe.isPaceLonger;
     final read = switch (_touched) {
       // The date of the phone may have moved, either way.
@@ -293,23 +294,25 @@ class _AffordScreenState extends ConsumerState<AffordScreen> {
         money: safe.safe,
         onTap: null,
       ),
-      LedgerTile(
-        title: texts.safeEachDay,
-        subtitle: [
-          if (safe.state == SafeState.careful) texts.safeCareful,
-          if (isLonger) texts.safeDays(safe.pace.days),
-          without(
-            before.safe.perDay,
-            // A small one changes no whole cent of a day, and still comes
-            // before.
-            isSame:
-                safe.pace.left == before.safe.pace.left &&
-                safe.pace.days == before.safe.pace.days,
-          ),
-        ].join('\n'),
-        money: safe.perDay,
-        onTap: null,
-      ),
+      if (safe.state != .short)
+        LedgerTile(
+          title: texts.safeEachDay,
+          subtitle: [
+            if (safe.state == SafeState.careful) texts.safeCareful,
+            if (isLonger) texts.safeDays(safe.pace.days),
+            without(
+              before.safe.perDay,
+              // A small one changes no whole cent of a day, and still comes
+              // before.
+              isSame:
+                  safe.pace.left == before.safe.pace.left &&
+                  safe.pace.days == before.safe.pace.days,
+            ),
+            if (!spent.isZero) texts.safeDaySpent(context.money(spent)),
+          ].join('\n'),
+          money: safe.perDay,
+          onTap: null,
+        ),
       LedgerTile(
         title: texts.affordLow(context.horizonDay(horizon, low.day)),
         subtitle: [

@@ -28,7 +28,6 @@ Future<bool> changeSeries(
   required Future<SeriesUndo> Function(SeriesRepository, Change) change,
 }) async {
   final messenger = undoMessenger(context);
-  final over = Navigator.of(context, rootNavigator: true);
   final texts = context.texts;
   // Read now: the row that asked may be gone when the user changes their mind.
   final (series, newChange) = (
@@ -46,7 +45,6 @@ Future<bool> changeSeries(
   offerUndo(
     messenger,
     texts,
-    over: over,
     done: (_) => done,
     entryId: undo.entryId,
     onUndo: () => series.undo(undo, newChange()),
@@ -244,7 +242,6 @@ Future<void> putOffDate(
   String? done,
 }) async {
   final messenger = undoMessenger(context);
-  final over = Navigator.of(context, rootNavigator: true);
   final texts = context.texts;
   final said =
       done ??
@@ -264,7 +261,6 @@ Future<void> putOffDate(
   offerUndo(
     messenger,
     texts,
-    over: over,
     done: (_) => said,
     onUndo: () => reminders.putOff(id, day, until: before, change: newChange()),
   );

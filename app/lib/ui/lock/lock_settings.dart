@@ -58,9 +58,7 @@ class _LockSettingsState extends ConsumerState<LockSettings> {
     if (mounted) setState(() => _hasFinger = hasFinger);
   }
 
-  void _say(String sentence) => undoMessenger(context)
-    ..clearSnackBars()
-    ..showSnackBar(SnackBar(content: Text(sentence)));
+  void _say(String sentence) => undoMessenger(context).say((_) => sentence);
 
   Future<bool> _write(Map<SettingKey, String?> values) => tryToSave(
     context,

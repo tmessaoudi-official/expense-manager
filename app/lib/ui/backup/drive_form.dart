@@ -68,10 +68,8 @@ class _DriveFormState extends ConsumerState<DriveForm> {
         said = context.driveRun(run, DriveTrouble.of(trouble));
       }
       if (!mounted) return;
-      messenger
-        ..clearSnackBars()
-        ..showSnackBar(SnackBar(content: Text(said)));
       close();
+      messenger.say((_) => said);
       return;
       // The phone and the ledger can each refuse.
       // ignore: avoid_catches_without_on_clauses

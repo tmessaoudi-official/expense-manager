@@ -5,6 +5,7 @@ import 'package:expense_manager/platform/phone_reminders.dart';
 import 'package:expense_manager/ui/accounts/accounts_screen.dart';
 import 'package:expense_manager/ui/budget/budget_screen.dart';
 import 'package:expense_manager/ui/entry/entry_screen.dart';
+import 'package:expense_manager/ui/series/series_form.dart';
 import 'package:expense_manager/ui/series/series_screen.dart';
 import 'package:expense_manager/ui/zakat/zakat_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,6 +19,8 @@ import '../reminders/bills.dart';
 import '../reminders/fake_reminders.dart';
 import 'screens.dart';
 import 'steps.dart';
+
+final _none = Money(0, Currency.of('EUR'));
 
 /// The user comes by a reminder, or by one of its buttons (`OBL-003`).
 void main() {
@@ -171,6 +174,56 @@ void main() {
     expect((await date(tester, store)).isOpen, isTrue);
     expect(find.byType(AlertDialog), findsNothing);
     expect(find.byType(EntryScreen), findsOneWidget);
+  });
+
+  testWidgets('an amount typed from a button is said over the form that is '
+      'open', (tester) async {
+    final store = await open(
+      tester,
+      bills: (store, bank) => remindedBill(store, bank, due, isVariable: true),
+    );
+    await add(tester);
+    await touch(tester, 'Quel est le montant', .amount);
+    expect(find.byType(EntryScreen, skipOffstage: false), findsNWidgets(2));
+    await save(tester);
+    expect((await date(tester, store)).charged, isNotNull);
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await tapAndSettle(tester, find.text('Annuler'));
+    expect((await date(tester, store)).charged, isNull);
+    expect(find.byType(EntryScreen), findsOneWidget);
+  });
+
+  testWidgets('an older form of a series does not undo what a button said', (
+    tester,
+  ) async {
+    final store = await open(
+      tester,
+      bills: (store, bank) => remindedBill(
+        store,
+        bank,
+        Day(2027, 1, 20),
+        kind: .subscription,
+        trial: (endsOn: Day(2027, 1, 20), price: _none),
+      ),
+    );
+    await tapAndSettle(tester, find.byIcon(Icons.event_note_outlined));
+    await tapAndSettle(tester, find.text('Énergie').last);
+    await tapAndSettle(tester, find.byIcon(Icons.edit_outlined));
+    expect(find.byType(SeriesForm), findsOneWidget);
+    // Its reminder leads to the same series, over the form.
+    final leaving = Day(2027, 1, 18);
+    await readLedger(tester, () async {
+      final [one] = await store.series.all(testDay);
+      return await store.series.planEnd(one.id, leaving, testChange());
+    }());
+    Future<Day?> planned() async => (await readLedger(
+      tester,
+      store.series.all(testDay),
+    )).single.facts.plannedEndOn;
+    await save(tester);
+    expect(find.text(AppLocalizationsFr().formMovedOn), findsOneWidget);
+    expect(find.byType(SeriesForm), findsOneWidget);
+    expect(await planned(), leaving);
   });
 
   testWidgets('what a button could not write is said over the form that is '

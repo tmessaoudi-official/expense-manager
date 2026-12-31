@@ -86,10 +86,8 @@ class _BackupFormState extends ConsumerState<BackupForm> {
         .read(backupsProvider)
         .keep(ref.read(storeProvider), sealed);
     if (!isKept || !mounted) return;
-    messenger
-      ..clearSnackBars()
-      ..showSnackBar(SnackBar(content: Text(context.texts.backupSaved)));
     close();
+    messenger.say((context) => context.texts.backupSaved);
   });
 
   @override
