@@ -139,7 +139,12 @@ class _Paused extends ConsumerWidget {
         crossAxisAlignment: WrapCrossAlignment.center,
         spacing: 8,
         children: [
-          Text(texts.insightsPausedUntil(day)),
+          // "Your week" goes on: what it leads to is what waits.
+          Text(
+            kind == .unused
+                ? texts.insightsUnusedPausedUntil(day)
+                : texts.insightsPausedUntil(day),
+          ),
           TextButton(
             onPressed: () => unawaited(_resume(context, ref)),
             child: Text(texts.insightsResume),

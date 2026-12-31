@@ -349,6 +349,24 @@ void main() {
       expect(rateEffectBp(one.dates[1], one.dates), 272);
       expect(one.newPrice, isNull);
 
+      // What the bank took tells what the rate did, never what was worked out.
+      expect(one.rateEffect, isNull, reason: 'less than 3 %');
+      final far = await _create(
+        _agreed(_nov, price: Money(1000, _usd), payee: 'Serveur'),
+      );
+      Future<String> server(Day day, int minor, FxStatus status) => _pay(
+        day,
+        minor,
+        payee: 'Serveur',
+        foreign: dollars(1000, status: status),
+      );
+      await server(_nov, 920, .realised);
+      final guessed = await server(_dec, 990, .estimated);
+      expect((await _one(far)).rateEffect, isNull);
+      await _store.entries.delete(guessed, _change());
+      await server(_dec, 990, .realised);
+      expect((await _one(far)).rateEffect?.effectBp, 761);
+
       // One that waits for its rate cost nobody knows how many euros.
       final euros = await _create(_agreed(_dec, payee: 'Loin'));
       await _pay(

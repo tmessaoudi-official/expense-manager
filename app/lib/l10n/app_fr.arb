@@ -6829,10 +6829,6 @@
   "@insightsCancelBy": {
     "description": "A kind of suggestion that can be switched off."
   },
-  "insightsCancelByHelp": "Pour ce que vous comptez résilier, deux semaines avant.",
-  "@insightsCancelByHelp": {
-    "description": "Under insightsCancelBy."
-  },
   "insightsPutOff": "Épargne avant un manque",
   "@insightsPutOff": {
     "description": "A kind of suggestion that can be switched off."
@@ -8109,10 +8105,6 @@
   "@insightsReviewHelp": {
     "description": "What the switch of the weekly review does."
   },
-  "insightsUnused": "Abonnements non utilisés",
-  "@insightsUnused": {
-    "description": "Not used."
-  },
   "seriesAskUse": "Demander si vous l’utilisez",
   "@seriesAskUse": {
     "description": "A switch in the form of a subscription."
@@ -8156,5 +8148,29 @@
   "worthOkay": "Ça va",
   "@worthOkay": {
     "description": "A purchase was okay."
+  },
+  "suggestWhyCancelUnused": "Vous avez répondu ne pas l’avoir utilisé, et la date limite arrive dans les {days} jours. Elle vient du préavis ou de l’engagement que vous avez saisi.",
+  "@suggestWhyCancelUnused": {
+    "description": "Why a suggestion is made.",
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "example": "14"
+      }
+    }
+  },
+  "insightsCancelByHelp": "Pour ce que vous comptez résilier, ou dites ne pas utiliser, deux semaines avant.",
+  "@insightsCancelByHelp": {
+    "description": "Under insightsCancelBy."
+  },
+  "insightsUnusedPausedUntil": "Abonnements non utilisés\u00a0: en pause jusqu’au {day}",
+  "@insightsUnusedPausedUntil": {
+    "description": "Under “Your week”, once that suggestion was refused three times in a row.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "22 mars 2027"
+      }
+    }
   }
 }

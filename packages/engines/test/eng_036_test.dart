@@ -94,6 +94,36 @@ void main() {
     expect(usable(Day(2026, 1, 5), Day(2026, 11, 29)), isFalse);
   });
 
+  test('a subscription runs before its first date when it renews', () {
+    final typed = Day(2026, 12, 10);
+    Day from(Day first, Recurrence recurrence, {bool isTrial = false}) =>
+        usableFrom(
+          first: first,
+          recurrence: recurrence,
+          recordedOn: typed,
+          isTrial: isTrial,
+        );
+    const monthly = Monthly(day: 5);
+    expect(from(Day(2026, 10, 5), monthly), Day(2026, 10, 5));
+    // The month that ends on 5 January began on 5 December.
+    expect(from(Day(2027, 1, 5), monthly), typed);
+    expect(from(Day(2027, 2, 5), monthly), Day(2027, 2, 5));
+    expect(from(Day(2027, 1, 5), monthly, isTrial: true), Day(2027, 1, 5));
+    expect(from(Day(2027, 6, 1), const Yearly(month: 6, day: 1)), typed);
+    expect(
+      from(Day(2027, 12, 31), const Yearly(month: 12, day: lastDayOfMonth)),
+      Day(2027, 12, 31),
+    );
+    expect(
+      from(Day(2027, 3, 31), const Monthly(day: lastDayOfMonth, every: 3)),
+      Day(2027, 3, 31),
+    );
+    final weekly = Weekly(weekdays: const [DateTime.tuesday], every: 2);
+    expect(from(Day(2026, 12, 22), weekly), typed);
+    expect(from(Day(2026, 12, 29), weekly), Day(2026, 12, 29));
+    expect(from(Day(2026, 12, 11), const Once()), Day(2026, 12, 11));
+  });
+
   // What one time cost.
   test('eng_036_v_6', () {
     final month = Money(1349, Currency.of('EUR'));

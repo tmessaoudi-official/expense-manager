@@ -36,7 +36,10 @@ void main() {
     savings = await account('Livret', AccountType.savings);
   });
 
-  Future<List<Proposal>> on([Day? day]) async {
+  Future<List<Proposal>> on([
+    Day? day,
+    Set<SuggestionKind> quiet = const {},
+  ]) async {
     final today = day ?? testDay;
     return proposalsOf(
       series: await store.series.watch(today).first,
@@ -47,6 +50,7 @@ void main() {
       uses: await store.ratings.watchUses().first,
       categories: await store.categories.watch().first,
       today: today,
+      quiet: quiet,
     );
   }
 
@@ -228,6 +232,31 @@ void main() {
       expect(await kinds(), isNot(contains(SuggestionKind.unused)));
       await says(id, [(11, .often)]);
       expect(await kinds(), isNot(contains(SuggestionKind.cancelBy)));
+    });
+
+    test('says why its last day is told', () async {
+      final id = await films(noticeDays: 10);
+      await says(id, [(11, .never)]);
+      Future<CancelByProposal> told() async =>
+          (await on()).whereType<CancelByProposal>().single;
+      expect((await told()).isUnused, isTrue);
+      await store.series.planEnd(id, Day(2027, 1, 4), testChange());
+      expect((await told()).isUnused, isFalse);
+    });
+
+    test('is told while its last day to cancel is not', () async {
+      final id = await films(noticeDays: 10);
+      await says(id, [(10, .never), (11, .never)]);
+      expect([
+        for (final one in await on(null, {SuggestionKind.cancelBy})) one.kind,
+      ], contains(SuggestionKind.unused));
+    });
+
+    test('is not told of one whose account is closed', () async {
+      final id = await films(noticeDays: 10);
+      await says(id, [(10, .never), (11, .never)]);
+      await store.accounts.archive(current, testChange());
+      expect(await on(), isEmpty);
     });
   });
 

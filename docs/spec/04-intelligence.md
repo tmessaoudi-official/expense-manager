@@ -374,7 +374,8 @@ exists, and a statement of how it is proved afterwards.
 - **Basis:** charge currency
 - **Data:** `Series.notice_period_days`, `Series.commitment_ends_on`, `Rating.use_level`, `Rating.use_count`
 - **Trigger:** A subscription's cancel-by date is within 14 days, and the user said they plan to cancel it, or
-  that they never used it in the last month they answered for (`ENG-036`).
+  that they never used it in the last month they answered for (`ENG-036`). The reason that is given says which.
+  An answer counts while the weekly review is on.
 - **Text:** "{series}: {cancel_by_date} is the last day to cancel before it renews for {price}."
 - **Action:** "I cancelled it" (`end_series`), or "Remind me on {cancel_by_date}" (`plan_cancel`).
 - **Impact:** The renewal price, labelled as an estimate.
@@ -403,7 +404,8 @@ exists, and a statement of how it is proved afterwards.
 - **Basis:** charge currency
 - **Data:** `Rating.use_level`, `Series`
 - **Trigger:** The user answered "never", or no use at all, to the usage check two months in a row for the same
-  subscription (`ENG-036` rule 7), and did not say that they plan to cancel it. Not while `SUG-002` is said of it.
+  subscription (`ENG-036` rule 7), and did not say that they plan to cancel it. Not while `SUG-002` is said of it, or
+  was answered; it is, when that kind is switched off or paused.
 - **Text:** "You said you did not use {series} in {month_one} or {month_two}. It costs {price} a {period}."
 - **Action:** "I plan to cancel" (`plan_cancel`), or "I cancelled it" (`end_series`).
 - **Impact:** The price for a year, labelled as an estimate.

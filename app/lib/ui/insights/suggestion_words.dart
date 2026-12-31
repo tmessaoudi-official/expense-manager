@@ -93,6 +93,9 @@ String whyOf(BuildContext context, Proposal of) {
   final texts = context.texts;
   return switch (of) {
     TrialProposal() => texts.suggestWhyTrial(trialDays),
+    CancelByProposal(isUnused: true) => texts.suggestWhyCancelUnused(
+      cancelDays,
+    ),
     CancelByProposal() => texts.suggestWhyCancelBy(cancelDays),
     UnusedProposal() => texts.suggestWhyUnused,
     PriceProposal() => texts.suggestWhyPrice,

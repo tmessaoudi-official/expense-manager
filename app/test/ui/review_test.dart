@@ -223,6 +223,54 @@ void main() {
     expect(films.endedOn, testDay);
   });
 
+  testWidgets('goes on while what it leads to is quiet', (tester) async {
+    await open(
+      tester,
+      isPage: false,
+      ledger: (store) async {
+        await fillUnused(store);
+        final current = (await store.accounts.watch().first).first.id!;
+        for (final name in ['Un', 'Deux']) {
+          final id = await comesBack(
+            store,
+            accountId: current,
+            payee: name,
+            price: Money(500, Currency.of('EUR')),
+            first: Day(2026, 10, 5),
+          );
+          for (final month in const [Month(2026, 10), Month(2026, 11)]) {
+            await store.ratings.tellUse(
+              id,
+              month,
+              const Use.level(UseLevel.never),
+              testChange(),
+            );
+          }
+        }
+      },
+    );
+    for (final name in [_films, 'Un', 'Deux']) {
+      await findAndTap(
+        tester,
+        find.descendant(
+          of: find.ancestor(
+            of: find.text(name),
+            matching: find.byType(SuggestionCard),
+          ),
+          matching: find.text('Pas maintenant'),
+        ),
+      );
+      await letLedgerWork(tester);
+      await tester.pumpAndSettle();
+    }
+    expect(find.byType(ReviewCard), findsOneWidget);
+    await findAndTap(tester, find.text('Ce qui est signalé'));
+    expect(
+      says('Abonnements non utilisés : en pause jusqu’au 22 mars 2027'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('has its switch in the form of a subscription, and of no bill', (
     tester,
   ) async {

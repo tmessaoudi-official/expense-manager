@@ -39,7 +39,8 @@ final class RatingRepository {
 
   /// The purchases of the days [from] to [to] of which every part is of a
   /// category that is a choice (`GRD-008`). Never one that was recorded late
-  /// (`GRD-016`), nor one of which nobody knows yet what it cost. Those that
+  /// (`GRD-016`), nor one of which nobody knows yet what it cost, or what came
+  /// back of it. Those that
   /// settle a date of a series are among them: only its dates tell.
   Stream<List<Purchase>> watchPurchases(Day from, Day to) => _db.watching(
     {..._entries.readTables, _db.categoryTable, _rows},
@@ -62,7 +63,7 @@ final class RatingRepository {
       };
       return [
         for (final MapEntry(key: id, value: sum) in costs.entries)
-          if (sum != null)
+          if (sum != null && sum.unconverted == 0)
             if (await _entries.read(id) case final Payment payment)
               (payment: payment, cost: sum.missing, judged: said[id]),
       ];

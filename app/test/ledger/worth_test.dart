@@ -1,6 +1,7 @@
 import 'package:engines/engines.dart' hide Series;
 import 'package:expense_manager/ledger/insights.dart';
 import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/ledger/suggestions.dart';
 import 'package:expense_manager/ledger/worth.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,6 +15,7 @@ import '../phone.dart';
 /// What the review of a week asks (`WTH-001`, `WTH-002`). Today is Tuesday 22
 /// December 2026.
 void main() {
+  final eur = Currency.of('EUR');
   late Store store;
 
   setUp(() async {
@@ -22,7 +24,7 @@ void main() {
     await fillReview(store);
   });
 
-  Future<WeekReview?> on([Day? day]) async {
+  Future<T> read<T>(Provider<AsyncValue<T>> provider, [Day? day]) async {
     final container = ProviderContainer(
       overrides: [
         storeProvider.overrideWithValue(store),
@@ -30,12 +32,14 @@ void main() {
       ],
     );
     addTearDown(container.dispose);
-    final held = container.listen(reviewProvider, (_, _) {});
+    final held = container.listen(provider, (_, _) {});
     for (var turn = 0; turn < 200 && !held.read().hasValue; turn++) {
       await Future<void>.delayed(const Duration(milliseconds: 5));
     }
     return held.read().requireValue;
   }
+
+  Future<WeekReview?> on([Day? day]) => read(reviewProvider, day);
 
   List<String?> purchases(WeekReview? review) => [
     for (final one in review!.purchases) one.payment.payee,
@@ -117,7 +121,7 @@ void main() {
         store,
         accountId: current,
         payee: 'Musique',
-        price: Money(999, Currency.of('EUR')),
+        price: Money(999, eur),
         first: Day(2026, 11, 2),
       );
       expect(uses(await on()), contains('Musique'));
@@ -127,4 +131,107 @@ void main() {
       expect(uses(await on()), isNot(contains('Musique')));
     },
   );
+
+  group('a subscription', () {
+    late String current;
+
+    setUp(() async {
+      current = (await store.accounts.watch().first).first.id!;
+    });
+
+    Future<String> gym(Day first, {Recurrence? recurrence, Trial? trial}) =>
+        comesBack(
+          store,
+          accountId: current,
+          payee: 'Salle',
+          price: Money(12000, eur),
+          first: first,
+          recurrence: recurrence,
+          trial: trial,
+        );
+
+    test('that was only one payment is not asked about', () async {
+      await gym(Day(2026, 11, 2), recurrence: const Once());
+      expect(uses(await on()), isNot(contains('Salle')));
+    });
+
+    test('whose account was closed is not asked about any more', () async {
+      await gym(Day(2026, 11, 2));
+      await store.accounts.archive(current, testChange());
+      expect(uses(await on(Day(2027, 2, 2))), isEmpty);
+    });
+
+    test('that renews in months is used from the day it was typed', () async {
+      await gym(Day(2027, 6, 10), recurrence: const Yearly(month: 6, day: 10));
+      // It was typed on 22 December.
+      expect(uses(await on(Day(2027, 1, 5))), isNot(contains('Salle')));
+      expect(uses(await on(Day(2027, 2, 2))), contains('Salle'));
+    });
+
+    test('cost what it cost in that month, a trial included', () async {
+      final id = await gym(
+        Day(2026, 10, 5),
+        trial: (endsOn: Day(2026, 11, 2), price: Money.zero(eur)),
+      );
+      Future<Money> of(Month month) async =>
+          costIn(month, await followed('Salle'));
+      expect(await of(const Month(2026, 10)), Money.zero(eur));
+      expect(await of(const Month(2026, 11)), Money(12000, eur));
+      final now = await followed('Salle');
+      final was = now.agreed;
+      await store.series.change(
+        id,
+        now.facts,
+        testChange(),
+        agreed: (
+          first: Day(2027, 1, 5),
+          recurrence: was.recurrence,
+          price: Money(15000, eur),
+          accountId: was.accountId,
+          toAccountId: null,
+          payee: was.payee,
+          isAmountVariable: false,
+          careful: null,
+          isChargeUnknown: false,
+          trial: null,
+        ),
+      );
+      expect(await of(const Month(2026, 11)), Money(12000, eur));
+      expect(await of(const Month(2027, 1)), Money(15000, eur));
+    });
+
+    test('of which one said never is to be left soon, and not once the '
+        'review is off', () async {
+      final id = await comesBack(
+        store,
+        accountId: current,
+        price: Money(999, eur),
+        first: Day(2026, 10, 5),
+        noticeDays: 10,
+      );
+      await store.ratings.tellUse(
+        id,
+        const Month(2026, 11),
+        const Use.level(UseLevel.never),
+        testChange(),
+      );
+      Future<Iterable<String>> toLeave() async => [
+        for (final one in (await read(proposedProvider)).shown)
+          if (one is CancelByProposal) one.of.id,
+      ];
+      expect(await toLeave(), [id]);
+      await store.settings.change(
+        SettingKey.insightsOff,
+        (_) => InsightKind.review.key,
+        now: testChange().at,
+      );
+      expect(await toLeave(), isEmpty);
+    });
+
+    test('that begins in months is asked about once it has begun', () async {
+      await gym(Day(2027, 6, 10));
+      expect(uses(await on(Day(2027, 2, 2))), isNot(contains('Salle')));
+      expect(uses(await on(Day(2027, 7, 2))), contains('Salle'));
+    });
+  });
 }

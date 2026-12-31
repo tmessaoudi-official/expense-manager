@@ -107,6 +107,7 @@ final class Settlement {
     this.categoryId,
     this.isIncome = false,
     this.isHistory = false,
+    this.isEstimated = false,
   });
 
   final String id;
@@ -120,6 +121,9 @@ final class Settlement {
 
   /// What the merchant charged in another currency, above zero.
   final Money? charged;
+
+  /// [amount] was worked out with a reference rate: the account did not say it.
+  final bool isEstimated;
   final String accountId;
   final String? toAccountId;
   final String? payeeId;
