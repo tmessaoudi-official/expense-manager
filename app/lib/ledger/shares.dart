@@ -135,7 +135,8 @@ Shares? sharesOf(
 
 /// Whether the share that was typed in [form] still holds: a draft can come
 /// back after the account began to stop or lost its limits, or after the
-/// [other] one was put away. What is saved stays.
+/// [other] one was put away. What is saved shared stays so, whoever pays the
+/// rest now.
 bool _isStillGiven(
   EntryForm form,
   Account account,
@@ -143,11 +144,14 @@ bool _isStillGiven(
   LimitsOnDay? limits,
 ) {
   if (other == null || limits?.limits.beyond == BeyondLimit.stop) return false;
-  return account.limits != null && other.covers(account) ||
-      switch (form.saved) {
-        Payment(cover: (:final accountId, amount: _)) => accountId == other.id,
-        _ => false,
-      };
+  final payer = switch (form.saved) {
+    Payment(accountId: final on, cover: (:final accountId, amount: _))
+        when on == account.id =>
+      accountId,
+    _ => null,
+  };
+  return payer == other.id ||
+      (payer != null || account.limits != null) && other.covers(account);
 }
 
 /// The estimate of a purchase in another currency moves with its rate: it is

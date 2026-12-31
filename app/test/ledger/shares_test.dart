@@ -148,6 +148,14 @@ void main() {
       paid(cover: (accountId: 'bank', amount: Money(700, eur))),
     ).copyWith(cover: () => (accountId: 'bank', amount: typed(1200)));
     expect(of(saved)?.rest.minor, 1200);
+    // The rest may come from another one than before.
+    final other = sharesOf(
+      saved.copyWith(cover: () => (accountId: 'cash', amount: typed(700))),
+      accounts: {...plain, 'cash': account('cash')},
+      limits: null,
+      day: day,
+    );
+    expect(other?.cover, (accountId: 'cash', amount: Money(700, eur)));
   });
 
   test('what was shared by hand is kept in a draft, not on another day', () {
