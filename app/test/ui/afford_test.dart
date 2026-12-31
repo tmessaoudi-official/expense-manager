@@ -11,6 +11,7 @@ import 'package:store/store.dart';
 
 import '../ledger_fixture.dart';
 import '../phone.dart';
+import '../rates/network.dart';
 import 'screens.dart';
 import 'steps.dart';
 
@@ -24,12 +25,14 @@ void main() {
     WidgetTester tester, {
     Future<void> Function(Store) ledger = fillAhead,
     DateTime Function()? clock,
+    RecordingNetwork? network,
   }) async {
     final store = await showApp(
       tester,
       phone: tall,
       ledger: ledger,
       clock: clock,
+      network: network,
     );
     await tapAndSettle(tester, find.byType(SafeFigure).first);
     await tapAndSettle(tester, find.byType(AffordTile));
@@ -259,6 +262,24 @@ void main() {
     expect(linesOf(tester, page), contains(startsWith('Aucun taux connu')));
     expect(find.text('Avec cet achat'), findsNothing);
     expect(find.text('Prévoir cet achat'), findsNothing);
+  });
+
+  testWidgets('a currency that is new to the phone gets its rate at once', (
+    tester,
+  ) async {
+    final network = RecordingNetwork()
+      ..answer = ratesOf({'EURUSD': '1.25'}, ['2026-12-21']);
+    await open(tester, network: network);
+    await price(tester, '100');
+    network.asked.clear();
+    await currency(tester, 'Dollar des États-Unis');
+    await letLedgerWork(tester);
+    await tester.pumpAndSettle();
+    expect(network.asked, isNotEmpty);
+    expect(
+      linesOf(tester, page),
+      contains(r'80,00 € environ, estimé à 1 € = 1,2500 $US'),
+    );
   });
 
   testWidgets('the money that pays can be chosen', (tester) async {

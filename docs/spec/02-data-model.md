@@ -691,7 +691,7 @@ in `SeriesTerms`.* Source: research 04 §6, 07 §3.b.
 | `is_estimate_counted` | INTEGER | no | 1 by default: when the amount varies, the usual one counts in the balance from its day on, to be checked (`ENG-035`). Says nothing of a transfer, of a fixed price, nor of an income the user does not count on |
 | `is_use_asked` | INTEGER | no | 1 by default: once a month the app asks how much it is used (`WTH-002`). Says nothing of anything but a subscription |
 | `asked_from` | TEXT | yes | The day the series was made, or the day the version of the app that asks first opened the ledger, whether the amount varies or not: no date before it is asked about (`ENG-035`). Never changed after. Null when it is not known: nothing is asked |
-| `is_income_guaranteed` | INTEGER | no | The user counts on this income: only such income begins a window of `ENG-009` and is in the line of `ENG-010`. 1 unless they say otherwise; read for an income only |
+| `is_income_guaranteed` | INTEGER | no | The user counts on this income: only such income ends a window of `ENG-009` and is in the line of `ENG-010`. 1 unless they say otherwise; read for an income only |
 | `is_reminder_on` | INTEGER | no | 1 by default when the user pays by hand, 0 when `is_autopay` = 1. |
 | `reminder_lead_days` | INTEGER | no | 3 by default. Used for bills paid by hand; an automatic charge is announced the day before. |
 | `origin` | TEXT | no | `user` or `detected`. Comes with `WPK-050` |

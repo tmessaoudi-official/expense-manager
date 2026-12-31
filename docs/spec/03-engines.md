@@ -533,17 +533,21 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
 - **Data:** `Account`, `Occurrence`, `Series.is_income_guaranteed`, `PocketSetting.buffer_minor`
 - **Inputs:** `ENG-001` pocket balance; upcoming and missed occurrences; the pocket's buffer; `today`.
 - **Outputs:** for each pocket: the safe-to-spend amount, the amount per day, what is left for today, the end of
-  the window, a state, and the list of items subtracted.
+  the window, a state, and the lists of items added and subtracted.
 - **Rules:**
-  1. The window runs from `today` to the day before the next occurrence of a **guaranteed** income series paid into
-     an on-budget account of this pocket. With no such income, or one that is more than 90 days away, the window is 30
-     days and the figure is labelled "no income planned". One of today that has not come yet makes a window of one day.
-     One that is late is listed, and neither counted nor waited for: the window runs to the next one. So is one whose amount is asked
-     for and that the balance does not hold (`ENG-035`), from its own day on.
-  2. `safe = balance − committed − owed − buffer`, where `committed` is the sum of occurrences that take money out
-     of the pocket (bills, subscriptions, transfers out, savings) due inside the window and not yet paid, and
-     `owed` is the sum of the occurrences before today that are neither paid nor skipped. A transfer between two
-     accounts of the pocket changes nothing; one that comes from elsewhere is not added.
+  1. A window runs from `today` to the day before an occurrence of a **guaranteed** income series paid into an on-budget
+     account of this pocket. There is one for the next income, when it is at most 90 days away, and one for each other
+     income of the next 45 days. When the next one is among those 45 days, a last window holds them all, day 45 included. The
+     figure is that of the window that leaves least, the soonest of those that leave as little: a small income hides no bill that comes
+     after it. With no income within 90 days, the only window is 30 days and the figure is labelled "no income planned". An income of today that
+     has not come yet makes a window of one day. One that is late is listed, and neither counted nor waited for. So is
+     one whose amount is asked for and that the balance does not hold (`ENG-035`), from its own day on.
+  2. `safe = balance + earned − committed − owed − buffer`. `earned` is the sum of the guaranteed incomes that come inside
+     the window, before the income that ends it, each on a line of its own: the first window has none. One without
+     a rate adds nothing, and the screen says so. `committed` is the sum of occurrences that take money out of the pocket (bills,
+     subscriptions, transfers out, savings) due inside the window and not yet paid, and `owed` is the sum of the occurrences
+     before today that are neither paid nor skipped. A transfer between two accounts of the pocket changes nothing; one that
+     comes from elsewhere is listed and not added.
   3. An occurrence charged in another currency is counted at the account amount of its last paid occurrence, or,
      with none, at the reference conversion marked as an estimate. The last paid one counts when its price was the same.
      Without a rate either, it is not subtracted, and the screen says so.
@@ -562,11 +566,12 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   10. An entry that the user dated after today is in no balance yet. It counts like a planned date of its day: money
       out is subtracted, money in is income the user counts on, and a repayment or a transfer from elsewhere is
       added to the horizon only. One that settles a date of a series is counted once.
+      A transfer between two accounts of the pocket that has left and not arrived is like one from elsewhere.
   11. A series paid from or into a closed account is not waited for.
   12. What varies is counted with care. An open date of a bill whose amount varies counts the most that it can be, when the
       user gave it (`SeriesTerms.careful_minor`). An income that is estimated in the balance (`ENG-035` rule 3) is added
-      with the least that it can be, on a line of its own; it is not late, and the window runs to the next one. `ENG-010`
-      counts the usual amount of both.
+      with the least that it can be, on a line of its own; it is not late, and the window runs to the next one. So is an
+      income inside the window (`earned`). `ENG-010` counts the usual amount of all three.
 - **Test vectors:**
   1. EUR pocket 1 240,00; rent 650,00 due in 4 days; phone 19,99 due in 9 days; buffer 100,00; salary in 12 days →
      window 12 days; safe 470,01 → 47001; per day 3916.
@@ -577,6 +582,9 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   5. A missed 35,00 bill from last week is still subtracted.
   6. EUR 600,00 recorded; a salary of today of usually 2 400,00 and at least 2 200,00 that is estimated; an electricity bill
      of usually 80,00 and at most 120,00 in 4 days; no reserve; the next salary in 30 days → safe 2 680,00 → 268000.
+  7. EUR 1 000,00; no reserve; 20,00 to come in 2 days; rent 900,00 in 5 days; salary in 12 days → 12 days; safe 120,00 → 12000;
+     per day 1000. The window of 2 days would have said 1 000,00.
+  8. The same without the salary → 46 days, day 45 included; safe 120,00 → 12000.
 - **Source:** research 04 §2.5, 07 §5.3
 
 ### ENG-010 — Horizon and low point
@@ -601,8 +609,8 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   6. State: `shortfall expected` when the expected line goes below zero; `at risk` when only the low edge does, or
      the expected line goes below the buffer; otherwise `clear`.
   7. Hypothetical entries are added to the scheduled flows of a copy; nothing is saved. The result reports the new
-     safe-to-spend, the new low point and how both moved. One that comes after the next income leaves the safe-to-spend as
-     it was, and the result says so. It can be of today or of any day that the horizon holds.
+     safe-to-spend, the new low point and how both moved. One that comes after the window leaves the safe-to-spend as
+     it was, unless it makes a later window leave less (`ENG-009` rule 1); the result says so when nothing changed. It can be of today or of any day that the horizon holds.
   8. The horizon is recomputed from the ledger at each reading, on any change and on a new day. It is stored nowhere.
   9. The band is called a "typical range" everywhere. It is never called a probability or a confidence level.
 - **Test vectors:**

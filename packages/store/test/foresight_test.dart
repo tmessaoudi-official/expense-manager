@@ -279,6 +279,25 @@ void main() {
       });
     }
 
+    test('that left and has not arrived comes back in its day', () async {
+      final other = await account(_euros(0), name: 'Autre banque');
+      await store.entries.save([
+        Transfer(
+          fromId: bank,
+          toId: other,
+          day: today,
+          arrivalDay: on(2),
+          sent: _euros(80000),
+          received: _euros(80000),
+        ),
+      ], change());
+      final PocketAhead(safe: found, :horizon) = await pocket();
+      expect(found.safe, _euros(20000));
+      expect(found.moves.single.amount, _euros(80000));
+      expect(horizon.days[1].expected, _euros(20000));
+      expect(horizon.days[2].expected, _euros(100000));
+    });
+
     test('that settles a bill is counted once', () async {
       final bill = await plan(5, _euros(30000));
       final id = await pay(5, _euros(-31000), payee: 'Énergie');

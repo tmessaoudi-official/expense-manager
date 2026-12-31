@@ -23,13 +23,13 @@ class RemindersScreen extends ConsumerWidget {
   Future<void> _choose(
     BuildContext context,
     WidgetRef ref,
-    ReminderChoices chosen,
+    ReminderChoices Function(ReminderChoices kept) become,
   ) => tryToSave(
     context,
     () => ref
         .read(storeProvider)
         .reminders
-        .choose(chosen, now: ref.read(clockProvider)().toUtc()),
+        .change(become, now: ref.read(clockProvider)().toUtc()),
   );
 
   @override
@@ -61,18 +61,23 @@ class RemindersScreen extends ConsumerWidget {
     final coming = ref.watch(comingRemindersProvider);
     void save({
       int? at,
-      QuietHours? calm,
-      Set<ReminderKind>? without,
+      QuietHours Function(QuietHours kept)? calm,
+      Set<ReminderKind> Function(Set<ReminderKind> kept)? without,
       bool? withAmounts,
     }) => unawaited(
-      _choose(context, ref, (
-        rules: ReminderRules(
-          minute: at ?? minute,
-          quiet: calm ?? quiet,
-          off: without ?? off,
+      // Another one may have been made just before.
+      _choose(
+        context,
+        ref,
+        (kept) => (
+          rules: ReminderRules(
+            minute: at ?? kept.rules.minute,
+            quiet: calm?.call(kept.rules.quiet) ?? kept.rules.quiet,
+            off: without?.call(kept.rules.off) ?? kept.rules.off,
+          ),
+          showsAmounts: withAmounts ?? kept.showsAmounts,
         ),
-        showsAmounts: withAmounts ?? showsAmounts,
-      )),
+      ),
     );
     Widget padded(Widget child) => Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -95,7 +100,8 @@ class RemindersScreen extends ConsumerWidget {
           subtitle: Text(texts.quietHoursNote),
           value: isQuietOn,
           onChanged: (isOn) => save(
-            calm: isOn ? const QuietHours() : const QuietHours(from: 0, to: 0),
+            calm: (_) =>
+                isOn ? const QuietHours() : const QuietHours(from: 0, to: 0),
           ),
         ),
         if (isQuietOn) ...[
@@ -103,14 +109,14 @@ class RemindersScreen extends ConsumerWidget {
             title: texts.quietFrom,
             minute: quiet.from,
             onChanged: (at) => save(
-              calm: QuietHours(from: at, to: quiet.to),
+              calm: (kept) => QuietHours(from: at, to: kept.to),
             ),
           ),
           _TimeLine(
             title: texts.quietTo,
             minute: quiet.to,
             onChanged: (at) => save(
-              calm: QuietHours(from: quiet.from, to: at),
+              calm: (kept) => QuietHours(from: kept.from, to: at),
             ),
           ),
         ],
@@ -177,8 +183,10 @@ class RemindersScreen extends ConsumerWidget {
             title: Text(title),
             subtitle: Text(note),
             value: !off.contains(kind),
-            onChanged: (isOn) =>
-                save(without: isOn ? off.difference({kind}) : {...off, kind}),
+            onChanged: (isOn) => save(
+              without: (kept) =>
+                  isOn ? kept.difference({kind}) : {...kept, kind},
+            ),
           ),
         padded(FormTitle(texts.remindersNext)),
         ...switch (coming.value) {

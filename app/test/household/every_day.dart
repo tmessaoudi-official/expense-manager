@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:engines/engines.dart' hide Series;
 import 'package:expense_manager/ledger/insights.dart';
 import 'package:expense_manager/ledger/ledger.dart';
@@ -252,6 +254,75 @@ final class EveryDay {
         isTrue,
         reason: '$_when: ${one.safe.safe} of $most',
       );
+      _onPaper(one, switch (one.balance.currency.code) {
+        'EUR' => {of.bank, of.purse},
+        _ => {of.tunis, of.dinars},
+      });
+    }
+  }
+
+  /// What can be spent, and each of the 45 days, as this person would work them
+  /// out on paper: day after day, without the engines.
+  void _onPaper(PocketAhead ahead, Set<String> accounts) {
+    final today = of.today;
+    int until(Day day) => day.daysSince(today);
+    final all = of.planned(accounts, today.addDays(90));
+    // The balance has the salary from its day on, and waits for no other.
+    final salary = of.habits.singleWhere(
+      (one) => one.payee == 'Atelier Escaut',
+    );
+    final isHeld = accounts.contains(salary.account);
+    final held = [
+      if (isHeld)
+        for (final day in salary.until(today))
+          if (!salary.paid.containsKey(day)) salary.said,
+    ].fold(0, (sum, minor) => sum + minor);
+    final incomes = [
+      for (final one in all)
+        if (one.isIncome &&
+            (one.day > today ||
+                one.day == today && !(isHeld && one.minor == salary.said)))
+          one,
+    ]..sort((a, b) => a.day.compareTo(b.day));
+    final start = ahead.balance.minor + held;
+
+    int leftAt(Day end, {required Day before}) =>
+        start +
+        [
+          for (final one in all)
+            if (!one.isIncome && !one.isMove && one.day < end) one.minor,
+          for (final one in incomes)
+            if (one.day < before) one.minor,
+        ].fold(0, (sum, minor) => sum + minor);
+
+    final ends = [
+      for (final (index, one) in incomes.indexed)
+        if (index == 0 || until(one.day) <= 45) one.day,
+    ];
+    final left = [
+      for (final day in ends)
+        leftAt(day == today ? today.addDays(1) : day, before: day),
+      if (ends.isEmpty)
+        leftAt(today.addDays(30), before: today)
+      else if (until(ends.first) <= 45)
+        leftAt(today.addDays(46), before: today.addDays(46)),
+    ];
+    expect(ahead.safe.safe.minor, left.reduce(min), reason: _when);
+
+    var planned = start;
+    for (final (at, day) in ahead.horizon.days.indexed) {
+      for (final one in all) {
+        // What is late is paid today, and an income that is late is not there.
+        final on = one.day < today && !one.isIncome ? 0 : until(one.day);
+        if (on == at && (!one.isIncome || incomes.contains(one))) {
+          planned += one.minor;
+        }
+      }
+      final usual = switch (ahead.week) {
+        UsualWeek(:final typical) => typical.share(at, 7).minor,
+        _ => 0,
+      };
+      expect(day.expected.minor, planned - usual, reason: '$_when, at $at');
     }
   }
 

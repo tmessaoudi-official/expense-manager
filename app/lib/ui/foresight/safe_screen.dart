@@ -107,6 +107,11 @@ class _Calculation extends ConsumerWidget {
           for (final one in safe.toCheck)
             FlowTile(one, today: safe.today, isCareful: true),
         ],
+        if (safe.counted.isNotEmpty) ...[
+          FlowsTitle(texts.safeIncomeAdded),
+          for (final one in safe.counted)
+            FlowTile(one, today: safe.today, isCareful: true),
+        ],
         FlowsTitle(
           texts.safeTaken(context.dayInside(safe.lastDay, today: safe.today)),
         ),
@@ -162,6 +167,15 @@ class _Calculation extends ConsumerWidget {
         if (safe.withoutRate.isNotEmpty) ...[
           FlowsTitle(texts.safeNoRate),
           for (final one in safe.withoutRate) FlowTile(one, today: safe.today),
+        ],
+        if (safe.incomeWithoutRate.isNotEmpty) ...[
+          FlowsTitle(texts.safeIncomeNoRate),
+          for (final one in safe.incomeWithoutRate)
+            FlowTile(one, today: safe.today),
+        ],
+        if (safe.moves.isNotEmpty) ...[
+          FlowsTitle(texts.safeMoves),
+          for (final one in safe.moves) FlowTile(one, today: safe.today),
         ],
         if (safe.lateIncome.isNotEmpty) ...[
           FlowsTitle(texts.safeLateIncome),

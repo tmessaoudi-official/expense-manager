@@ -389,6 +389,17 @@ final class ZakatRepository {
             ),
           );
 
+  /// The account [id] counts from now on, or not. The others stay as they are.
+  Future<void> countOne(String id, Change change, {required bool isOn}) =>
+      (_db.update(
+        _db.accountTable,
+      )..where((row) => row.deletedAt.isNull() & row.id.equals(id))).write(
+        AccountTableCompanion(
+          isZakatCounted: Value(isOn),
+          updatedAt: Value(change.at),
+        ),
+      );
+
   /// What `zakat.rule` holds when only the start and the end count.
   static const _ends = 'start_and_end';
 

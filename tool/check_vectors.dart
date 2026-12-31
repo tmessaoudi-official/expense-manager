@@ -20,6 +20,7 @@ const testFolders = [
 /// and the restore that restoring_test.dart runs in a process it kills.
 const _programs = {
   'app/test/ui/pictures.dart',
+  'packages/store/test/killed_import.dart',
   'packages/store/test/killed_restore.dart',
 };
 

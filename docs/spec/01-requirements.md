@@ -970,17 +970,19 @@ later are at feature level: a title, a phase and a short description.
 - **Phase:** MVP-1
 - **Depends:** OBL-002, CUR-001
 - **Data:** `PocketSetting.buffer_minor`, `Occurrence`, `Series.is_income_guaranteed`
-- **Android:** The home screen shows, for each pocket, what can be spent until the next income, per day and for
-  today.
+- **Android:** The home screen shows, for each pocket, what can be spent until an income, the one
+  before which the pocket leaves least, per day and for today.
 - **iOS:** Same
 - **Acceptance:**
   1. Every test vector of `ENG-009` passes.
-  2. Tapping the figure lists every amount subtracted, each opening its source.
+  2. Tapping the figure lists every amount added or subtracted, each opening its source.
   3. A shortfall in one pocket is shown even when another pocket has plenty; covering it reads "needs a
      conversion".
   4. With no income recorded the figure says "no income planned" and uses a 30-day window.
   5. State is shown with a word and an icon, never by colour alone.
-- **Source:** research 04 §2.5, 07 §5.3
+  6. A small income that comes before a large bill does not hide the bill: the figure is that of the days that leave
+     least, and the screen says until when it counts.
+- **Source:** research 04 §2.5, 07 §5.3; milestone review of 2026-12-31
 
 ### FOR-002 — The horizon: the next 45 days with the low point marked
 - **Phase:** MVP-1

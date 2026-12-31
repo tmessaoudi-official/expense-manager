@@ -7,7 +7,7 @@ import 'package:expense_manager/ui/formats.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// At the top of the card of a pocket: what can be spent until the next income
+/// At the top of the card of a pocket: what can be spent until an income
 /// (`FOR-001`). A touch opens how it was worked out.
 class SafeFigure extends ConsumerWidget {
   const new({

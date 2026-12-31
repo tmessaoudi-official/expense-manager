@@ -9370,6 +9370,30 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'L’application ne sait pas si le seuil était déjà atteint avant le {day} : l’année a pu commencer plus tôt. Si vous savez quand, le jour se change plus bas, dans « Début de l’année ».'**
   String zakatMaybeEarlier(String day);
+
+  /// What can be spent: an income is near, but the money is lowest at the end of the days that are looked at.
+  ///
+  /// In fr, this message translates to:
+  /// **'Compté jusqu’au {day}, avec les revenus prévus d’ici là'**
+  String safeWholeHorizon(String day);
+
+  /// What can be spent: above the incomes that come before the last day and were added, each for the least that it can be.
+  ///
+  /// In fr, this message translates to:
+  /// **'Revenus prévus avant, au plus bas'**
+  String get safeIncomeAdded;
+
+  /// What can be spent: above the incomes in another currency that could not be added.
+  ///
+  /// In fr, this message translates to:
+  /// **'Revenu dont le taux manque, non compté'**
+  String get safeIncomeNoRate;
+
+  /// What can be spent: above the money that will come from an account that is not counted in it.
+  ///
+  /// In fr, this message translates to:
+  /// **'Virement prévu d’un autre compte, non compté'**
+  String get safeMoves;
 }
 
 class _AppLocalizationsDelegate

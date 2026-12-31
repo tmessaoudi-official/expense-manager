@@ -131,7 +131,7 @@ pick, not a ruling, until accepted there.
 |---|---|
 | **Minor unit** | The smallest unit of a currency: cent for EUR (2 decimals), millime for TND (3 decimals). All amounts are stored as integers of minor units |
 | **Pocket** | All on-budget accounts in one currency. A person living between France and Tunisia has a EUR pocket and a TND pocket |
-| **Safe-to-spend (STS)** | What can be spent in a pocket until the next income without touching bills, goals or the buffer |
+| **Safe-to-spend (STS)** | What can be spent in a pocket until an income, the one before which it leaves least, without touching bills, goals or the buffer |
 | **Horizon** | The day-by-day projected balance of a pocket for the next 45 days |
 | **Low point** | The lowest projected balance on the horizon and its date |
 | **Series** | A recurring bill, subscription, income or transfer |
