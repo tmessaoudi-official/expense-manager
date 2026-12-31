@@ -92,7 +92,7 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
                     ),
                   const SizedBox(height: 16),
                   if (budget.since case final since?
-                      when since < budget.cycle.holding(today).first)
+                      when since < budget.calendar.holding(today).first)
                     LedgerTile(
                       leading: const Icon(Icons.history),
                       title: texts.budgetPast,
@@ -102,12 +102,14 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
                     leading: const Icon(Icons.date_range),
                     title: texts.budgetPeriods,
                     subtitle: [
-                      context.cycleName(budget.cycle),
-                      if (!budget.isCycleFree) texts.budgetPeriodsFixed,
-                    ].join('. '),
-                    onTap: budget.isCycleFree
-                        ? () => openCycleForm(context, budget.cycle)
-                        : null,
+                      context.cycleName(budget.calendar.on(today)),
+                      if (budget.calendar.nextAfter(today) case final next?)
+                        texts.budgetPeriodsNext(
+                          context.dayInside(next.from, today: today),
+                          context.cycleInside(next.cycle),
+                        ),
+                    ].join('\n'),
+                    onTap: () => openCycleForm(context, budget),
                   ),
                 ],
               ),
@@ -161,8 +163,8 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
     required bool isWithout,
   }) {
     final texts = context.texts;
-    final Budget(:cycle, :period, :lines, :coming, :since) = budget;
-    final running = cycle.holding(today);
+    final Budget(:calendar, :period, :lines, :coming, :since) = budget;
+    final running = calendar.holding(today);
     List<BudgetLine> of(LimitSpan span, {String? code}) => [
       for (final line in lines)
         if (line.key.span == span &&
@@ -178,11 +180,11 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
       _PeriodPicker(
         context.periodName(period, today: today),
         onPrevious: since != null && since < period.first
-            ? () => setState(() => _on = cycle.before(period).first)
+            ? () => setState(() => _on = calendar.before(period).first)
             : null,
         onNext: period.first < running.first
             ? () => setState(() {
-                final next = cycle.after(period);
+                final next = calendar.after(period);
                 _on = next == running ? null : next.first;
               })
             : null,

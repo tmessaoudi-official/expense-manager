@@ -45,7 +45,9 @@ class SettingsScreen extends ConsumerWidget {
           if (ref.watch(backupDueProvider).value ?? false)
             LedgerTile(
               leading: const Icon(Icons.history),
-              title: texts.backupDue,
+              title: ref.watch(lastBackupProvider) == null
+                  ? texts.backupNone
+                  : texts.backupDue,
               onTap: () => openPage(context, const BackupScreen()),
             ),
           for (final (icon, name, page) in [

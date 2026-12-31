@@ -10,6 +10,7 @@ import 'package:expense_manager/ui/form.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/message.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:store/store.dart';
@@ -66,13 +67,13 @@ class _LimitFormState extends ConsumerState<LimitForm> with SavingForm {
   };
 
   /// The first days of the running period and of the two after it.
-  List<Period> _choices(BudgetCycle cycle, Day today) {
+  List<Period> _choices(BudgetCalendar calendar, Day today) {
     Period after(Period one) => switch (_span) {
-      LimitSpan.period => cycle.after(one),
+      LimitSpan.period => calendar.after(one),
       LimitSpan.year => Period.year(one.first.year + 1),
     };
     final running = switch (_span) {
-      LimitSpan.period => cycle.holding(today),
+      LimitSpan.period => calendar.holding(today),
       LimitSpan.year => Period.year(today.year),
     };
     final next = after(running);
@@ -162,8 +163,8 @@ class _LimitFormState extends ConsumerState<LimitForm> with SavingForm {
     final texts = context.texts;
     final key = _key;
     final isNew = widget.line == null;
-    final Budget(:cycle, :isCycleFree) = budget;
-    final choices = _choices(cycle, today);
+    final Budget(:calendar, :isCycleFree) = budget;
+    final choices = _choices(calendar, today);
     final from = choices.any((one) => one.first == _from)
         ? _from!
         : choices.first.first;
@@ -180,6 +181,27 @@ class _LimitFormState extends ConsumerState<LimitForm> with SavingForm {
     final carry = _carry ?? held.carryInto(next);
     final basis = _basis ?? now?.basis ?? CountBasis.accountAmount;
     final category = categoryOf(ref, _categoryId);
+    Limits holding(Money amount) => _span == LimitSpan.period
+        ? held.withAmountIn(calendar, amount, from: from)
+        : held.withAmount(amount, from: from);
+    final chosen = _amount == null || money.isZero ? null : holding(money);
+    // The amounts of later, an end too. What only follows the one of now was
+    // not planned.
+    List<(Day, Money?)> later(Limits limits) => [
+      for (final (index, one) in limits.all.indexed)
+        if (one.from > from &&
+            one.amount != (index == 0 ? null : limits.all[index - 1].amount))
+          (one.from, one.amount),
+    ];
+    final isReplaced =
+        chosen != null &&
+        !listEquals(
+          later(held),
+          later(switch (now?.amount) {
+            final amount? => holding(amount),
+            null => Limits(const []),
+          }),
+        );
     return Column(
       children: [
         Expanded(
@@ -204,9 +226,16 @@ class _LimitFormState extends ConsumerState<LimitForm> with SavingForm {
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => _typeAmount(amount),
               ),
-              if (_amount != null &&
-                  held.all.any((one) => one.from > from && one.amount != money))
-                Text(texts.limitReplaces),
+              for (final one
+                  in chosen?.amountsAfter(from) ??
+                      const <({Day from, Money amount})>[])
+                Text(
+                  texts.limitInProportion(
+                    context.dayInside(one.from, today: today),
+                    context.money(one.amount),
+                  ),
+                ),
+              if (isReplaced) Text(texts.limitReplaces),
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(texts.accountCurrency),
@@ -221,7 +250,9 @@ class _LimitFormState extends ConsumerState<LimitForm> with SavingForm {
                     for (final (span, name) in [
                       (
                         LimitSpan.period,
-                        cycle.isWeekly ? texts.everyWeek : texts.everyMonth,
+                        calendar.on(from).isWeekly
+                            ? texts.everyWeek
+                            : texts.everyMonth,
                       ),
                       (LimitSpan.year, texts.wholeYear),
                     ])
@@ -253,7 +284,7 @@ class _LimitFormState extends ConsumerState<LimitForm> with SavingForm {
               if (_span == LimitSpan.period) ...[
                 if (isCycleFree) ...[
                   const SizedBox(height: 8),
-                  Text(texts.limitFirst(context.cycleName(cycle))),
+                  Text(texts.limitFirst(context.cycleName(calendar.on(from)))),
                 ],
                 FormTitle(texts.limitCarry),
                 RadioGroup<CarryOver>(

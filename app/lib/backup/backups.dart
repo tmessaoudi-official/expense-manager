@@ -48,17 +48,20 @@ final backupReminderProvider = Provider<BackupReminder>((ref) {
   return BackupReminder.values.asNameMap()[chosen] ?? BackupReminder.month;
 });
 
-/// Whether the last backup is too old, and something was written since.
+/// Whether the last backup is too old and something was written since, or there
+/// has been something for as long and no backup at all.
 // The type of an automatically disposed provider is not exported.
 // ignore: specify_nonobvious_property_types
 final backupDueProvider = FutureProvider.autoDispose<bool>((ref) async {
   ref.watch(todayProvider);
   final last = ref.watch(lastBackupProvider);
   final delay = ref.watch(backupReminderProvider).delay;
-  if (last == null || delay == null) return false;
+  if (delay == null) return false;
   final now = ref.watch(clockProvider)();
-  if (last.at.add(delay).isAfter(now)) return false;
-  return await ref.watch(storeProvider).backup.changedSince(last.at, now: now);
+  final backup = ref.watch(storeProvider).backup;
+  final since = last?.at ?? await backup.beganAt();
+  if (since == null || since.add(delay).isAfter(now)) return false;
+  return last == null || await backup.changedSince(last.at, now: now);
 }, retry: (_, _) => null);
 
 /// The ledger does not hold together: what is wrong would come back with it

@@ -269,6 +269,24 @@ final class BackupRepository {
     return found.read<bool>('found');
   }
 
+  /// Since when there is something here that a loss would take, null while
+  /// there is nothing. When a clock was ahead on the first day, it is the first
+  /// of what was written once it was right.
+  Future<DateTime?> beganAt() => _db.transaction(() async {
+    if (!await hasSomething()) return null;
+    final found = await _db
+        .customSelect(
+          'SELECT min(created_at) AS first FROM (SELECT created_at FROM '
+          'household UNION ALL SELECT created_at FROM account UNION ALL '
+          'SELECT created_at FROM "transaction")',
+        )
+        .getSingle();
+    return DateTime.fromMillisecondsSinceEpoch(
+      found.read<int>('first'),
+      isUtc: true,
+    );
+  });
+
   /// What the user is told, of an [error] that ended a restore.
   static Object _reasonOf(Object error) {
     var cause = error;

@@ -862,8 +862,8 @@ void main() {
     await tapAndSettle(tester, find.byIcon(Icons.add));
     expect(
       says(
-        'Chaque mois, à partir du 1er. Après une première limite, ces périodes '
-        'ne changent plus',
+        'Chaque mois, à partir du 1er. Les périodes se changent sur la page '
+        'Budgets.',
       ),
       findsOneWidget,
     );
@@ -899,6 +899,10 @@ void main() {
       find.widgetWithText(ChoiceChip, 'Décembre 2026'),
     );
     expect(find.text('Retirer cette limite'), findsNothing);
+    await tapAndSettle(tester, find.text('Montant'));
+    await type(tester, '50');
+    await tapAndSettle(tester, find.text('OK'));
+    expect(says('Remplace aussi ce qui était prévu ensuite'), findsOneWidget);
   });
 
   testWidgets('the periods are chosen before the first limit', (tester) async {
@@ -919,15 +923,165 @@ void main() {
     expect(find.text('Chaque semaine, à partir du lundi'), findsOneWidget);
   });
 
-  testWidgets('the periods are fixed once a limit rests on them', (
+  /// The amount that is proposed for a category.
+  Finder proposed(String name) => find.widgetWithText(ListTile, name);
+
+  Future<void> erase(WidgetTester tester, int digits) async {
+    for (var left = digits; left > 0; left--) {
+      await tester.tap(find.byIcon(Icons.backspace_outlined));
+      await tester.pump();
+    }
+  }
+
+  Future<void> choose(WidgetTester tester, String kind) async {
+    await tapAndSettle(tester, tile('Périodes'));
+    await tapAndSettle(tester, find.widgetWithText(ChoiceChip, kind));
+  }
+
+  testWidgets('other periods come with an amount for each limit', (
+    tester,
+  ) async {
+    final store = await open(tester);
+    await choose(tester, 'Chaque semaine');
+    expect(find.text('Commence le 28 déc.'), findsOneWidget);
+    expect(says('Les périodes d’avant gardent leurs limites'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: proposed('Courses'),
+        matching: says('69,00 € au lieu de 300,00 €'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: proposed('Restaurants'), matching: says('46,000')),
+      findsOneWidget,
+    );
+    // It was to begin in January: with the first of the weeks then.
+    expect(
+      find.descendant(of: proposed('Transports'), matching: says('14,00 €')),
+      findsOneWidget,
+    );
+    await tapAndSettle(tester, proposed('Courses'));
+    await erase(tester, 2);
+    await type(tester, '75');
+    await tapAndSettle(tester, find.text('OK'));
+    expect(says('75,00 € au lieu de 300,00 €'), findsOneWidget);
+    await save(tester);
+    expect(
+      find.descendant(
+        of: tile('Périodes'),
+        matching: says(
+          'Chaque mois, à partir du 1er\n'
+          'Dès le 28 déc. : chaque semaine, à partir du lundi',
+        ),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Du 1er déc. au 27 déc.'), findsOneWidget);
+    expect(said(tester, limit('Courses')), contains('limite 300,00 €'));
+    final then = await read(tester, store, on: Day(2026, 12, 30));
+    expect(then.period, Period(Day(2026, 12, 28), Day(2027, 1, 3)));
+    expect(then.groceries.state.limit.minor, 7500);
+  });
+
+  testWidgets('a proposed amount of nothing is not saved', (tester) async {
+    await open(tester);
+    await choose(tester, 'Chaque semaine');
+    await tapAndSettle(tester, proposed('Courses'));
+    await erase(tester, 2);
+    await type(tester, '0');
+    await tapAndSettle(tester, find.text('OK'));
+    expect(find.text('Indiquer un montant'), findsNWidgets(2));
+    expect(
+      tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+      isNull,
+    );
+    // Another kind asks for its own amounts.
+    await tapAndSettle(tester, find.widgetWithText(ChoiceChip, 'Chaque mois'));
+    expect(find.text('Indiquer un montant'), findsNothing);
+  });
+
+  testWidgets('another first day keeps the amounts', (tester) async {
+    final store = await open(tester);
+    // Transport begins in January: it would be told its new first day.
+    final transport = (await read(tester, store)).coming.single.key;
+    await tester.runAsync(
+      () => store.budgets.end(
+        transport,
+        from: Day(2027, 1, 1),
+        change: testChange(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tapAndSettle(tester, tile('Périodes'));
+    await tapAndSettle(tester, find.text('Premier jour'));
+    await tapAndSettle(tester, find.text('25'));
+    expect(find.text('Commence le 25 déc.'), findsOneWidget);
+    expect(
+      find.text('Les montants proposés'),
+      findsNothing,
+      reason: 'each limit keeps its own',
+    );
+    expect(find.text('Chaque limite garde son montant.'), findsOneWidget);
+    await save(tester);
+    final then = await read(tester, store, on: Day(2026, 12, 30));
+    expect(then.period, Period(Day(2026, 12, 25), Day(2027, 1, 24)));
+    expect(then.groceries.state.limit.minor, 30000);
+  });
+
+  testWidgets('a change of the periods is taken back before it begins', (
+    tester,
+  ) async {
+    final store = await open(tester);
+    await choose(tester, 'Chaque semaine');
+    expect(find.text('Garder les périodes actuelles'), findsNothing);
+    await save(tester);
+    await tapAndSettle(tester, tile('Périodes'));
+    expect(says('Prévu dès le 28 déc.'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Garder les périodes actuelles'));
+    expect(find.text('Chaque mois, à partir du 1er'), findsOneWidget);
+    expect(find.text('Le changement prévu n’aura pas lieu.'), findsOneWidget);
+    // Those that ran before are as they were. The one that did not is asked.
+    expect(proposed('Courses'), findsNothing);
+    expect(proposed('Transports'), findsOneWidget);
+    await save(tester);
+    expect(find.text('Décembre 2026'), findsOneWidget);
+    expect(says('Dès le 28 déc.'), findsNothing);
+    final then = await read(tester, store, on: Day(2027, 1, 4));
+    expect(then.period, Period(Day(2027, 1, 1), Day(2027, 1, 31)));
+    expect(then.groceries.state.limit.minor, 30000);
+  });
+
+  testWidgets('an amount says what it is once the periods change', (
     tester,
   ) async {
     await open(tester);
-    expect(says('Fixées depuis la première limite'), findsOneWidget);
-    await tapAndSettle(tester, find.byIcon(Icons.add));
-    expect(says('Après une première limite'), findsNothing);
-    await tapAndSettle(tester, find.byType(CloseButton));
-    expect(tester.widget<LedgerTile>(tile('Périodes')).onTap, isNull);
+    await choose(tester, 'Chaque semaine');
+    await save(tester);
+    await tapAndSettle(tester, limit('Courses'));
+    await tapAndSettle(tester, find.byIcon(Icons.edit_outlined));
+    for (final name in [
+      'Du 1er déc. au 27 déc.',
+      'Du 28 déc. au 3 janv. 2027',
+      'Du 4 janv. 2027 au 10 janv. 2027',
+    ]) {
+      expect(find.widgetWithText(ChoiceChip, name), findsOneWidget);
+    }
+    await tapAndSettle(tester, find.text('Montant'));
+    await erase(tester, 3);
+    await type(tester, '400');
+    await tapAndSettle(tester, find.text('OK'));
+    expect(says('En proportion dès le 28 déc. : 92,00 €'), findsOneWidget);
+    // What was there only followed the amount of before.
+    expect(
+      find.text('Remplace aussi ce qui était prévu ensuite.'),
+      findsNothing,
+    );
+    await tapAndSettle(
+      tester,
+      find.widgetWithText(ChoiceChip, 'Du 28 déc. au 3 janv. 2027'),
+    );
+    expect(says('En proportion'), findsNothing);
   });
 
   testWidgets('nothing is said of the pace on the first days', (tester) async {

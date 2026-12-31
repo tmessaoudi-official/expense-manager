@@ -76,6 +76,12 @@ extension BudgetWords on BuildContext {
       ? texts.budgetWeekly(weekday(cycle.startDay))
       : texts.budgetMonthly(cycle.startDay);
 
+  /// The same in the middle of a sentence.
+  String cycleInside(BudgetCycle cycle) {
+    final name = cycleName(cycle);
+    return '${name[0].toLowerCase()}${name.substring(1)}';
+  }
+
   /// Its name in the middle of a sentence, 1 for Monday.
   String weekday(int day) =>
       // The 5th of January 2026 is a Monday.

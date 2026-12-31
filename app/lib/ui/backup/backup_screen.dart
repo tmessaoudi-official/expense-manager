@@ -122,11 +122,18 @@ class BackupScreen extends ConsumerWidget {
   }
 }
 
-/// Says that the last backup is old, and that something was written since.
-class BackupDue extends StatelessWidget {
+/// Says that the last backup is old and that something was written since, or
+/// that there is none.
+class BackupDue extends ConsumerWidget {
   const new({super.key});
 
   @override
-  Widget build(BuildContext context) =>
-      Semantics(liveRegion: true, child: WholeWords(context.texts.backupDue));
+  Widget build(BuildContext context, WidgetRef ref) => Semantics(
+    liveRegion: true,
+    child: WholeWords(
+      ref.watch(lastBackupProvider) == null
+          ? context.texts.backupNone
+          : context.texts.backupDue,
+    ),
+  );
 }

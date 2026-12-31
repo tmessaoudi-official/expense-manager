@@ -53,6 +53,18 @@ final pastBudgetsProvider = StreamProvider.autoDispose<List<Budget>>(
   retry: (_, _) => null,
 );
 
+/// What another kind of period would change, from today on (`BUD-002`).
+// The type of a family is not exported.
+// ignore: specify_nonobvious_property_types
+final cyclePlanProvider = FutureProvider.autoDispose
+    .family<CyclePlan, BudgetCycle>(
+      (ref, cycle) => ref
+          .watch(storeProvider)
+          .budgets
+          .planCycle(cycle, today: ref.watch(todayProvider)),
+      retry: (_, _) => null,
+    );
+
 /// Every limit of a line, through time.
 // The type of a family is not exported.
 // ignore: specify_nonobvious_property_types

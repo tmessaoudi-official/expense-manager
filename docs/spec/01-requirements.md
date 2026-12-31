@@ -651,7 +651,8 @@ later are at feature level: a title, a phase and a short description.
 - **iOS:** Same
 - **Acceptance:**
   1. A pay-cycle budget starts on the day the guaranteed income series is due.
-  2. Changing the period type keeps past periods readable.
+  2. Changing the period type keeps past periods readable. Each amount is proposed in proportion, and the user confirms or
+     corrects each (`ENG-011` rule 14).
 - **Source:** research 04 §2.3
 
 ### BUD-003 — Pace instead of percentages
@@ -1151,7 +1152,8 @@ later are at feature level: a title, a phase and a short description.
   4. A backup is refused while the ledger has an open integrity breach (`ENG-014` rule 4).
   5. The app reminds the user when the last backup is older than a month and something changed since. The delay can be
      changed, and the reminder switched off. What the app settles by itself when a rate comes does not count. A last
-     backup dated after today, by a clock that was ahead, counts as made today.
+     backup dated after today, by a clock that was ahead, counts as made today. With no backup at all, the reminder comes
+     once there has been something to lose for as long.
   6. The passphrase has at least 12 characters and is typed twice. A space at its end is pointed out: the user keeps it
      or takes it off.
   7. The backup holds the kept receipt photos. The app shows its size before saving and offers a backup

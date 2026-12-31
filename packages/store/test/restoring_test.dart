@@ -215,6 +215,25 @@ void main() {
     expect(kept(), isEmpty);
   });
 
+  test('says since when there is something to lose', () async {
+    final store = await opened();
+    expect(await store.backup.beganAt(), isNull);
+    // By a clock that was ahead.
+    await store.identity.createOwner(owner, changeAt(900));
+    expect(await store.backup.beganAt(), isNull);
+    await store.accounts.save(
+      Account(
+        name: 'bank',
+        type: AccountType.current,
+        country: 'FR',
+        opening: Money(100, eur),
+        openingDay: day,
+      ),
+      changeAt(5),
+    );
+    expect(await store.backup.beganAt(), changeAt(5).at);
+  });
+
   test('a category alone, or a limit alone, is something to keep', () async {
     final first = await opened();
     await first.identity.createOwner(owner, changeAt(0));

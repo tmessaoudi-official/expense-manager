@@ -3166,11 +3166,71 @@ abstract class AppLocalizations {
   /// **'Chaque semaine, à partir du {weekday}'**
   String budgetWeekly(String weekday);
 
-  /// Under the periods, once they cannot change.
+  /// Under the periods, when others are to begin. The cycle is said like budgetMonthly, inside a sentence
   ///
   /// In fr, this message translates to:
-  /// **'Fixées depuis la première limite'**
-  String get budgetPeriodsFixed;
+  /// **'Dès le {day} : {cycle}'**
+  String budgetPeriodsNext(String day, String cycle);
+
+  /// Of the periods that are shown, when they have not begun
+  ///
+  /// In fr, this message translates to:
+  /// **'Prévu dès le {day}'**
+  String cyclePlanned(String day);
+
+  /// Button: takes back a change of the periods that has not begun
+  ///
+  /// In fr, this message translates to:
+  /// **'Garder les périodes actuelles'**
+  String get cycleKeep;
+
+  /// Before that is saved
+  ///
+  /// In fr, this message translates to:
+  /// **'Le changement prévu n’aura pas lieu.'**
+  String get cycleTakenBack;
+
+  /// On the page of the periods: the day another kind of them begins
+  ///
+  /// In fr, this message translates to:
+  /// **'Commence le {day}'**
+  String cycleBegins(String day);
+
+  /// Under the day another kind of period begins
+  ///
+  /// In fr, this message translates to:
+  /// **'Les périodes d’avant gardent leurs limites ; la dernière finit la veille.'**
+  String get cycleBefore;
+
+  /// Above the amount of each limit, once the periods change
+  ///
+  /// In fr, this message translates to:
+  /// **'Les montants proposés'**
+  String get cycleAmounts;
+
+  /// Under that title
+  ///
+  /// In fr, this message translates to:
+  /// **'Calculés en proportion. Touchez un montant pour le corriger.'**
+  String get cycleAmountsHelp;
+
+  /// Instead of the amounts, when none changes
+  ///
+  /// In fr, this message translates to:
+  /// **'Chaque limite garde son montant.'**
+  String get cycleSameAmounts;
+
+  /// The new amount of a limit, and the one it takes the place of
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} au lieu de {before}'**
+  String cycleInstead(String amount, String before);
+
+  /// Under the amount of a limit, when another kind of period begins later
+  ///
+  /// In fr, this message translates to:
+  /// **'En proportion dès le {day} : {amount}'**
+  String limitInProportion(String day, String amount);
 
   /// Choice.
   ///
@@ -3385,7 +3445,7 @@ abstract class AppLocalizations {
   /// In the form of the first limit. The periods are said like budgetMonthly
   ///
   /// In fr, this message translates to:
-  /// **'{cycle}. Après une première limite, ces périodes ne changent plus : choisissez-les avant, sur la page Budgets.'**
+  /// **'{cycle}. Les périodes se changent sur la page Budgets.'**
   String limitFirst(String cycle);
 
   /// On the page that asks for the limit, when two categories with one each become one
@@ -3501,6 +3561,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Votre dernière sauvegarde n’est plus toute jeune, et vous avez écrit depuis.'**
   String get backupDue;
+
+  /// The reminder in the same places, when no backup was ever made
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos données n’existent que sur ce téléphone. Sauvegardez-les.'**
+  String get backupNone;
 
   /// The app was closed while the phone asked where to save
   ///

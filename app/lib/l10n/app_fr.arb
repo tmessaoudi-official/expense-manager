@@ -2800,9 +2800,83 @@
       }
     }
   },
-  "budgetPeriodsFixed": "Fixées depuis la première limite",
-  "@budgetPeriodsFixed": {
-    "description": "Under the periods, once they cannot change."
+  "budgetPeriodsNext": "Dès le {day} : {cycle}",
+  "@budgetPeriodsNext": {
+    "description": "Under the periods, when others are to begin. The cycle is said like budgetMonthly, inside a sentence",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "cycle": {
+        "type": "String"
+      }
+    }
+  },
+  "cyclePlanned": "Prévu dès le {day}",
+  "@cyclePlanned": {
+    "description": "Of the periods that are shown, when they have not begun",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "cycleKeep": "Garder les périodes actuelles",
+  "@cycleKeep": {
+    "description": "Button: takes back a change of the periods that has not begun"
+  },
+  "cycleTakenBack": "Le changement prévu n’aura pas lieu.",
+  "@cycleTakenBack": {
+    "description": "Before that is saved"
+  },
+  "cycleBegins": "Commence le {day}",
+  "@cycleBegins": {
+    "description": "On the page of the periods: the day another kind of them begins",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "cycleBefore": "Les périodes d’avant gardent leurs limites ; la dernière finit la veille.",
+  "@cycleBefore": {
+    "description": "Under the day another kind of period begins"
+  },
+  "cycleAmounts": "Les montants proposés",
+  "@cycleAmounts": {
+    "description": "Above the amount of each limit, once the periods change"
+  },
+  "cycleAmountsHelp": "Calculés en proportion. Touchez un montant pour le corriger.",
+  "@cycleAmountsHelp": {
+    "description": "Under that title"
+  },
+  "cycleSameAmounts": "Chaque limite garde son montant.",
+  "@cycleSameAmounts": {
+    "description": "Instead of the amounts, when none changes"
+  },
+  "cycleInstead": "{amount} au lieu de {before}",
+  "@cycleInstead": {
+    "description": "The new amount of a limit, and the one it takes the place of",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "before": {
+        "type": "String"
+      }
+    }
+  },
+  "limitInProportion": "En proportion dès le {day} : {amount}",
+  "@limitInProportion": {
+    "description": "Under the amount of a limit, when another kind of period begins later",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
   },
   "everyMonth": "Chaque mois",
   "@everyMonth": {
@@ -2974,7 +3048,7 @@
   "@limitLater": {
     "description": "Under what a limit carries, when a later month was given another choice and nothing was chosen here"
   },
-  "limitFirst": "{cycle}. Après une première limite, ces périodes ne changent plus : choisissez-les avant, sur la page Budgets.",
+  "limitFirst": "{cycle}. Les périodes se changent sur la page Budgets.",
   "@limitFirst": {
     "description": "In the form of the first limit. The periods are said like budgetMonthly",
     "placeholders": {
@@ -3133,6 +3207,10 @@
   "backupDue": "Votre dernière sauvegarde n’est plus toute jeune, et vous avez écrit depuis.",
   "@backupDue": {
     "description": "The reminder, on that page and at the top of the settings"
+  },
+  "backupNone": "Vos données n’existent que sur ce téléphone. Sauvegardez-les.",
+  "@backupNone": {
+    "description": "The reminder in the same places, when no backup was ever made"
   },
   "backupUnfinished": "La sauvegarde commencée le {when} n’est pas allée au bout. Si vous aviez choisi un endroit, son fichier est peut-être vide.",
   "@backupUnfinished": {
