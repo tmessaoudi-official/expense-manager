@@ -21,7 +21,7 @@ final class _Running {
   final Limits limits;
 
   /// Null for a limit of the year.
-  final BudgetCycle? cycle;
+  final Periods? cycle;
   final Period period;
   final Set<String?> categories;
   final Map<CountBasis, List<Spending>> spending = {};
@@ -34,7 +34,7 @@ final class _Running {
 final class RunningLimits {
   new({
     required Map<LineKey, Limits> limits,
-    required BudgetCycle cycle,
+    required Periods calendar,
     required Period Function(LineKey) periodOf,
     required Map<String, Set<String?>> categories,
     required this._entries,
@@ -47,7 +47,7 @@ final class RunningLimits {
            _Running(
              key,
              value,
-             key.span == LimitSpan.year ? null : cycle,
+             key.span == LimitSpan.year ? null : calendar,
              periodOf(key),
              categories[key.categoryId]!,
            ),

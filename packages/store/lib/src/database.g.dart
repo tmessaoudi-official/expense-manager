@@ -18484,6 +18484,596 @@ class BudgetLineTableCompanion extends UpdateCompanion<BudgetLineRow> {
   }
 }
 
+class $BudgetCycleTableTable extends BudgetCycleTable
+    with TableInfo<$BudgetCycleTableTable, BudgetCycleRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BudgetCycleTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _householdIdMeta = const VerificationMeta(
+    'householdId',
+  );
+  @override
+  late final GeneratedColumn<String> householdId = GeneratedColumn<String>(
+    'household_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES household (id)',
+    ),
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    check: () => isIdentifier(id),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> createdAt =
+      GeneratedColumn<int>(
+        'created_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($BudgetCycleTableTable.$convertercreatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> updatedAt =
+      GeneratedColumn<int>(
+        'updated_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($BudgetCycleTableTable.$converterupdatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime?, int> deletedAt =
+      GeneratedColumn<int>(
+        'deleted_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>($BudgetCycleTableTable.$converterdeletedAtn);
+  static const VerificationMeta _budgetIdMeta = const VerificationMeta(
+    'budgetId',
+  );
+  @override
+  late final GeneratedColumn<String> budgetId = GeneratedColumn<String>(
+    'budget_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES budget (id)',
+    ),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<Day, String> effectiveFrom =
+      GeneratedColumn<String>(
+        'effective_from',
+        aliasedName,
+        false,
+        check: () => isDay(effectiveFrom),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<Day>($BudgetCycleTableTable.$convertereffectiveFrom);
+  @override
+  late final GeneratedColumnWithTypeConverter<BudgetPeriod, String> period =
+      GeneratedColumn<String>(
+        'period',
+        aliasedName,
+        false,
+        check: () =>
+            period.isIn(const ['monthly', 'weekly', 'pay_cycle', 'custom']),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<BudgetPeriod>($BudgetCycleTableTable.$converterperiod);
+  static const VerificationMeta _startDayMeta = const VerificationMeta(
+    'startDay',
+  );
+  @override
+  late final GeneratedColumn<int> startDay = GeneratedColumn<int>(
+    'start_day',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(startDay).isBetweenValues(1, 28),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    budgetId,
+    effectiveFrom,
+    period,
+    startDay,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'budget_cycle';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<BudgetCycleRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('household_id')) {
+      context.handle(
+        _householdIdMeta,
+        householdId.isAcceptableOrUnknown(
+          data['household_id']!,
+          _householdIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_householdIdMeta);
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('budget_id')) {
+      context.handle(
+        _budgetIdMeta,
+        budgetId.isAcceptableOrUnknown(data['budget_id']!, _budgetIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_budgetIdMeta);
+    }
+    if (data.containsKey('start_day')) {
+      context.handle(
+        _startDayMeta,
+        startDay.isAcceptableOrUnknown(data['start_day']!, _startDayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startDayMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {budgetId, effectiveFrom},
+  ];
+  @override
+  BudgetCycleRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BudgetCycleRow(
+      householdId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}household_id'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: $BudgetCycleTableTable.$convertercreatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}created_at'],
+        )!,
+      ),
+      updatedAt: $BudgetCycleTableTable.$converterupdatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}updated_at'],
+        )!,
+      ),
+      deletedAt: $BudgetCycleTableTable.$converterdeletedAtn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}deleted_at'],
+        ),
+      ),
+      budgetId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}budget_id'],
+      )!,
+      effectiveFrom: $BudgetCycleTableTable.$convertereffectiveFrom.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}effective_from'],
+        )!,
+      ),
+      period: $BudgetCycleTableTable.$converterperiod.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}period'],
+        )!,
+      ),
+      startDay: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}start_day'],
+      )!,
+    );
+  }
+
+  @override
+  $BudgetCycleTableTable createAlias(String alias) {
+    return $BudgetCycleTableTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $convertercreatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterupdatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterdeletedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime?, int?> $converterdeletedAtn =
+      NullAwareTypeConverter.wrap($converterdeletedAt);
+  static TypeConverter<Day, String> $convertereffectiveFrom =
+      const DayConverter();
+  static TypeConverter<BudgetPeriod, String> $converterperiod =
+      const EnumConverter(BudgetPeriod.values);
+  @override
+  bool get isStrict => true;
+}
+
+class BudgetCycleRow extends DataClass implements Insertable<BudgetCycleRow> {
+  final String householdId;
+  final String id;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String budgetId;
+  final Day effectiveFrom;
+  final BudgetPeriod period;
+  final int startDay;
+  const BudgetCycleRow({
+    required this.householdId,
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.budgetId,
+    required this.effectiveFrom,
+    required this.period,
+    required this.startDay,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['household_id'] = Variable<String>(householdId);
+    map['id'] = Variable<String>(id);
+    {
+      map['created_at'] = Variable<int>(
+        $BudgetCycleTableTable.$convertercreatedAt.toSql(createdAt),
+      );
+    }
+    {
+      map['updated_at'] = Variable<int>(
+        $BudgetCycleTableTable.$converterupdatedAt.toSql(updatedAt),
+      );
+    }
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<int>(
+        $BudgetCycleTableTable.$converterdeletedAtn.toSql(deletedAt),
+      );
+    }
+    map['budget_id'] = Variable<String>(budgetId);
+    {
+      map['effective_from'] = Variable<String>(
+        $BudgetCycleTableTable.$convertereffectiveFrom.toSql(effectiveFrom),
+      );
+    }
+    {
+      map['period'] = Variable<String>(
+        $BudgetCycleTableTable.$converterperiod.toSql(period),
+      );
+    }
+    map['start_day'] = Variable<int>(startDay);
+    return map;
+  }
+
+  BudgetCycleTableCompanion toCompanion(bool nullToAbsent) {
+    return BudgetCycleTableCompanion(
+      householdId: Value(householdId),
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      budgetId: Value(budgetId),
+      effectiveFrom: Value(effectiveFrom),
+      period: Value(period),
+      startDay: Value(startDay),
+    );
+  }
+
+  factory BudgetCycleRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BudgetCycleRow(
+      householdId: serializer.fromJson<String>(json['householdId']),
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      budgetId: serializer.fromJson<String>(json['budgetId']),
+      effectiveFrom: serializer.fromJson<Day>(json['effectiveFrom']),
+      period: serializer.fromJson<BudgetPeriod>(json['period']),
+      startDay: serializer.fromJson<int>(json['startDay']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'householdId': serializer.toJson<String>(householdId),
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'budgetId': serializer.toJson<String>(budgetId),
+      'effectiveFrom': serializer.toJson<Day>(effectiveFrom),
+      'period': serializer.toJson<BudgetPeriod>(period),
+      'startDay': serializer.toJson<int>(startDay),
+    };
+  }
+
+  BudgetCycleRow copyWith({
+    String? householdId,
+    String? id,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? budgetId,
+    Day? effectiveFrom,
+    BudgetPeriod? period,
+    int? startDay,
+  }) => BudgetCycleRow(
+    householdId: householdId ?? this.householdId,
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    budgetId: budgetId ?? this.budgetId,
+    effectiveFrom: effectiveFrom ?? this.effectiveFrom,
+    period: period ?? this.period,
+    startDay: startDay ?? this.startDay,
+  );
+  BudgetCycleRow copyWithCompanion(BudgetCycleTableCompanion data) {
+    return BudgetCycleRow(
+      householdId: data.householdId.present
+          ? data.householdId.value
+          : this.householdId,
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      budgetId: data.budgetId.present ? data.budgetId.value : this.budgetId,
+      effectiveFrom: data.effectiveFrom.present
+          ? data.effectiveFrom.value
+          : this.effectiveFrom,
+      period: data.period.present ? data.period.value : this.period,
+      startDay: data.startDay.present ? data.startDay.value : this.startDay,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BudgetCycleRow(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('budgetId: $budgetId, ')
+          ..write('effectiveFrom: $effectiveFrom, ')
+          ..write('period: $period, ')
+          ..write('startDay: $startDay')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    budgetId,
+    effectiveFrom,
+    period,
+    startDay,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BudgetCycleRow &&
+          other.householdId == this.householdId &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.budgetId == this.budgetId &&
+          other.effectiveFrom == this.effectiveFrom &&
+          other.period == this.period &&
+          other.startDay == this.startDay);
+}
+
+class BudgetCycleTableCompanion extends UpdateCompanion<BudgetCycleRow> {
+  final Value<String> householdId;
+  final Value<String> id;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> budgetId;
+  final Value<Day> effectiveFrom;
+  final Value<BudgetPeriod> period;
+  final Value<int> startDay;
+  final Value<int> rowid;
+  const BudgetCycleTableCompanion({
+    this.householdId = const Value.absent(),
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.budgetId = const Value.absent(),
+    this.effectiveFrom = const Value.absent(),
+    this.period = const Value.absent(),
+    this.startDay = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  BudgetCycleTableCompanion.insert({
+    required String householdId,
+    required String id,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String budgetId,
+    required Day effectiveFrom,
+    required BudgetPeriod period,
+    required int startDay,
+    this.rowid = const Value.absent(),
+  }) : householdId = Value(householdId),
+       id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       budgetId = Value(budgetId),
+       effectiveFrom = Value(effectiveFrom),
+       period = Value(period),
+       startDay = Value(startDay);
+  static Insertable<BudgetCycleRow> custom({
+    Expression<String>? householdId,
+    Expression<String>? id,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? deletedAt,
+    Expression<String>? budgetId,
+    Expression<String>? effectiveFrom,
+    Expression<String>? period,
+    Expression<int>? startDay,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (householdId != null) 'household_id': householdId,
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (budgetId != null) 'budget_id': budgetId,
+      if (effectiveFrom != null) 'effective_from': effectiveFrom,
+      if (period != null) 'period': period,
+      if (startDay != null) 'start_day': startDay,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  BudgetCycleTableCompanion copyWith({
+    Value<String>? householdId,
+    Value<String>? id,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? budgetId,
+    Value<Day>? effectiveFrom,
+    Value<BudgetPeriod>? period,
+    Value<int>? startDay,
+    Value<int>? rowid,
+  }) {
+    return BudgetCycleTableCompanion(
+      householdId: householdId ?? this.householdId,
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      budgetId: budgetId ?? this.budgetId,
+      effectiveFrom: effectiveFrom ?? this.effectiveFrom,
+      period: period ?? this.period,
+      startDay: startDay ?? this.startDay,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (householdId.present) {
+      map['household_id'] = Variable<String>(householdId.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(
+        $BudgetCycleTableTable.$convertercreatedAt.toSql(createdAt.value),
+      );
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(
+        $BudgetCycleTableTable.$converterupdatedAt.toSql(updatedAt.value),
+      );
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(
+        $BudgetCycleTableTable.$converterdeletedAtn.toSql(deletedAt.value),
+      );
+    }
+    if (budgetId.present) {
+      map['budget_id'] = Variable<String>(budgetId.value);
+    }
+    if (effectiveFrom.present) {
+      map['effective_from'] = Variable<String>(
+        $BudgetCycleTableTable.$convertereffectiveFrom.toSql(
+          effectiveFrom.value,
+        ),
+      );
+    }
+    if (period.present) {
+      map['period'] = Variable<String>(
+        $BudgetCycleTableTable.$converterperiod.toSql(period.value),
+      );
+    }
+    if (startDay.present) {
+      map['start_day'] = Variable<int>(startDay.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BudgetCycleTableCompanion(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('budgetId: $budgetId, ')
+          ..write('effectiveFrom: $effectiveFrom, ')
+          ..write('period: $period, ')
+          ..write('startDay: $startDay, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$StoreDatabase extends GeneratedDatabase {
   _$StoreDatabase(QueryExecutor e) : super(e);
   late final $CurrencyTableTable currencyTable = $CurrencyTableTable(this);
@@ -18526,6 +19116,9 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
   );
   late final $BudgetTableTable budgetTable = $BudgetTableTable(this);
   late final $BudgetLineTableTable budgetLineTable = $BudgetLineTableTable(
+    this,
+  );
+  late final $BudgetCycleTableTable budgetCycleTable = $BudgetCycleTableTable(
     this,
   );
   late final Index accountOrder = Index(
@@ -18637,6 +19230,7 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
     importMergeTable,
     budgetTable,
     budgetLineTable,
+    budgetCycleTable,
     accountOrder,
     payeeAliasPattern,
     transactionAccountDate,

@@ -34,6 +34,27 @@ class BudgetTable extends SyncedTable {
   BoolColumn get isActive => boolean()();
 }
 
+/// Another kind of period from a day on, until a newer row. What the budget
+/// itself says holds until the oldest one.
+@DataClassName('BudgetCycleRow')
+class BudgetCycleTable extends SyncedTable {
+  @override
+  String get tableName => 'budget_cycle';
+
+  TextColumn get budgetId => text().references(BudgetTable, #id)();
+  TextColumn get effectiveFrom =>
+      text().check(isDay(effectiveFrom)).map(const DayConverter())();
+  TextColumn get period => text()
+      .check(period.isIn(const ['monthly', 'weekly', 'pay_cycle', 'custom']))
+      .map(const EnumConverter(BudgetPeriod.values))();
+  IntColumn get startDay => integer().check(startDay.isBetweenValues(1, 28))();
+
+  @override
+  List<Set<Column<Object>>> get uniqueKeys => [
+    {budgetId, effectiveFrom},
+  ];
+}
+
 /// A limit from a period on, until a newer row of the same line.
 @DataClassName('BudgetLineRow')
 class BudgetLineTable extends SyncedTable {

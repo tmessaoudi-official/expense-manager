@@ -106,11 +106,13 @@ final class Limits {
   /// These and those of the [other] line, once what is spent in both counts in
   /// one. Where both have an amount, the two are added up, in the periods
   /// before [from] whatever was chosen: that is what could be spent then. From
-  /// that day on [choice] says it (rule 13).
+  /// that day on [choice] says it (rule 13). Another amount is told [asOn] a
+  /// day, when the periods change after it was given.
   Limits joinedWith(
     Limits other, {
     required Day from,
     JoinedLimit choice = const SumOfLimits(),
+    Money Function(Money amount, Day day)? asOn,
   }) => _joined(other, (day, mine, its) {
     if ((mine?.amount, its?.amount) case (final one?, final two?)) {
       return (
@@ -120,7 +122,7 @@ final class Limits {
             : switch (choice) {
                 SumOfLimits() => one + two,
                 FirstLimit() => one,
-                OtherLimit(:final amount) => amount,
+                OtherLimit(:final amount) => asOn?.call(amount, day) ?? amount,
               },
         basis: mine!.basis,
         carry: mine.carry,

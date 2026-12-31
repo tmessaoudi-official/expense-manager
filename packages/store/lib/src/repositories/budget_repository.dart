@@ -31,7 +31,7 @@ typedef Cost = ({String categoryId, Money spent});
 /// The budget in one of its periods.
 final class Budget {
   const new({
-    required this.cycle,
+    required this.calendar,
     required this.period,
     required this.lines,
     required this.coming,
@@ -42,8 +42,11 @@ final class Budget {
     this.together,
   });
 
-  final BudgetCycle cycle;
+  final BudgetCalendar calendar;
   final Period period;
+
+  /// The kind of this period.
+  BudgetCycle get cycle => calendar.on(period.first);
 
   /// In the order of the categories, and of the codes of the currencies. The
   /// one of the period comes before the one of the year.
@@ -55,7 +58,7 @@ final class Budget {
   /// The first day that has a limit. Null when there is none at all.
   final Day? since;
 
-  /// Whether the periods can still be chosen: no line rests on them.
+  /// Whether another kind of period holds at once: no line rests on them.
   final bool isCycleFree;
 
   /// When there is no line: the three categories that cost the most in the
@@ -102,7 +105,15 @@ final class BudgetRefused implements Exception {
 
 /// What a change left of a line, and the periods it rests on: what an undo of
 /// that change must find.
-typedef LimitsLeft = ({Limits limits, BudgetCycle cycle});
+typedef LimitsLeft = ({Limits limits, BudgetCalendar calendar});
+
+/// An amount that another kind of period brings to a line, from a day on. It
+/// was another one before, or none.
+typedef ProposedLimit = ({LineKey key, Day from, Money? before, Money amount});
+
+/// The periods with another kind of them to come, or without one that was to
+/// come, and the amounts that this brings.
+typedef CyclePlan = ({BudgetCalendar calendar, List<ProposedLimit> amounts});
 
 /// Two limits of which one will be left from a day on: the one of the category
 /// that stays, and the one of the category that goes.
@@ -136,6 +147,7 @@ final class BudgetRepository {
       _db.categoryTable,
       _db.budgetTable,
       _db.budgetLineTable,
+      _db.budgetCycleTable,
     },
     () => _db.budgetOn(
       on,
@@ -155,6 +167,7 @@ final class BudgetRepository {
     _db.categoryTable,
     _db.budgetTable,
     _db.budgetLineTable,
+    _db.budgetCycleTable,
   }, () => _db.runningOn(today, isWithoutOccasional: isWithoutOccasional));
 
   /// The budget of each period that is over and has limits, the last one first,
@@ -169,10 +182,11 @@ final class BudgetRepository {
       _db.categoryTable,
       _db.budgetTable,
       _db.budgetLineTable,
+      _db.budgetCycleTable,
     },
     () async {
       final past = <Budget>[];
-      var on = (await _db._cycle()).holding(today).first.addDays(-1);
+      var on = (await _db._calendar()).holding(today).first.addDays(-1);
       while (past.length < most) {
         final budget = await _db.budgetOn(
           on,
@@ -228,7 +242,11 @@ final class BudgetRepository {
       throw ArgumentError.notNull('amount');
     }
     var limits = before;
-    if (amount != null) limits = limits.withAmount(amount, from: from);
+    if (amount != null) {
+      limits = key.span == LimitSpan.period
+          ? limits.withAmountIn(await _db._calendar(), amount, from: from)
+          : limits.withAmount(amount, from: from);
+    }
     if (basis != null) limits = limits.withBasis(basis, from: from);
     if (carry != null && key.span == LimitSpan.period) {
       // Nothing comes into the first one of a line. One that ended just before
@@ -255,7 +273,7 @@ final class BudgetRepository {
     if (before.all.isNotEmpty) {
       await _db._writeLimits(key, before.withAmount(null, from: from), change);
     }
-    return (limits: await limitsOf(key), cycle: await _db._cycle());
+    return (limits: await limitsOf(key), calendar: await _db._calendar());
   });
 
   /// Makes a line say [limits] again, as before a change [left] it as it is: an
@@ -275,7 +293,8 @@ final class BudgetRepository {
     if (category == null ||
         !(await limitsOf(key)).isSameAs(left.limits) ||
         // An amount of a month is none of a week.
-        key.span == LimitSpan.period && await _db._cycle() != left.cycle) {
+        key.span == LimitSpan.period &&
+            await _db._calendar() != left.calendar) {
       throw const BudgetRefused(BudgetProblem.changedSince);
     }
     await _db._writeLimits(key, limits, change);
@@ -295,13 +314,13 @@ final class BudgetRepository {
     required Day today,
   }) => _db.transaction(() async {
     if (await _db.isInside(from, into)) return const [];
-    final (all, cycle) = (await _db._limits(), await _db._cycle());
+    final (all, calendar) = (await _db._limits(), await _db._calendar());
     return [
       for (final MapEntry(:key, value: goes) in all.entries)
         if (key.categoryId == from)
           if (all[key.of(into)]?.clashWith(
                 goes,
-                from: _runningFrom(key.span, cycle, today),
+                from: _runningFrom(key.span, calendar, today),
               )
               case (
                 :final from,
@@ -321,6 +340,80 @@ final class BudgetRepository {
     ];
   });
 
+  /// What becomes of the limits when the periods are of the kind [cycle], as
+  /// soon as they can be (`ENG-011` rule 14). Taken back, a change that has not
+  /// begun is planned the same way.
+  Future<CyclePlan> planCycle(BudgetCycle cycle, {required Day today}) =>
+      _db.transaction(() async => (await _planned(cycle, today)).plan);
+
+  Future<({CyclePlan plan, Map<LineKey, Limits> limits})> _planned(
+    BudgetCycle cycle,
+    Day today,
+  ) async {
+    final held = await _db._calendar();
+    final eve = held.changesFrom(cycle, today: today).addDays(-1);
+    final order = (await _db._spendingCategories()).keys.toList();
+    final limits = {
+      for (final MapEntry(:key, :value)
+          in (await _db._limits()).entries.toList()
+            ..sort((a, b) => _inOrder(order, a.key, b.key)))
+        if (key.span == LimitSpan.period)
+          key: value.changedTo(cycle, held: held, today: today),
+    };
+    return (
+      plan: (
+        calendar: held.changedTo(cycle, today: today),
+        amounts: [
+          for (final MapEntry(:key, :value) in limits.entries)
+            for (final (from: day, :amount) in value.amountsAfter(eve))
+              (
+                key: key,
+                from: day,
+                before: value.on(day.addDays(-1))?.amount,
+                amount: amount,
+              ),
+        ],
+      ),
+      limits: limits,
+    );
+  }
+
+  /// Does what was planned, with the amounts that the user [agreed] to: each
+  /// one of the plan, or another in its place. It is refused when the plan is
+  /// no more what they saw.
+  Future<void> changeCycle(
+    CyclePlan agreed,
+    BudgetCycle cycle,
+    Change change,
+  ) => _db.transaction(() async {
+    final (:plan, :limits) = await _planned(cycle, change.today);
+    Set<(LineKey, Day)> asked(CyclePlan plan) => {
+      for (final one in plan.amounts) (one.key, one.from),
+    };
+    final wanted = asked(plan);
+    if (plan.calendar != agreed.calendar ||
+        wanted.length != agreed.amounts.length ||
+        !wanted.containsAll(asked(agreed))) {
+      throw const BudgetRefused(BudgetProblem.changedSince);
+    }
+    for (final (:key, from: _, before: _, :amount) in agreed.amounts) {
+      if (amount.minor <= 0 || amount.currency.code != key.currency.code) {
+        throw ArgumentError.value(amount, 'agreed');
+      }
+    }
+    for (final MapEntry(:key, :value) in limits.entries) {
+      await _db._writeLimits(
+        key,
+        value.corrected({
+          for (final one in agreed.amounts)
+            if (one.key == key) one.from: one.amount,
+        }),
+        change,
+      );
+    }
+    await _db._writeChanges(plan.calendar.changes, change);
+  });
+
   /// Chooses the periods, as long as no line rests on them.
   Future<void> chooseCycle(BudgetCycle cycle, Change change) =>
       _db.transaction(() async {
@@ -337,6 +430,7 @@ final class BudgetRepository {
             updatedAt: Value(change.at),
           ),
         );
+        await _db._writeChanges(const [], change);
       });
 
   /// Declares what two currencies are seen at together. Null for the average of
@@ -359,9 +453,9 @@ final class BudgetRepository {
   /// The period or the year that begins on the day [from], once it is known not
   /// to be over.
   Future<Period> _periodFrom(LimitSpan span, Day from, Change change) async {
-    final cycle = await _db._cycle();
+    final calendar = await _db._calendar();
     Period holding(Day day) => switch (span) {
-      LimitSpan.period => cycle.holding(day),
+      LimitSpan.period => calendar.holding(day),
       LimitSpan.year => Period.year(day.year),
     };
     final period = holding(from);
@@ -376,14 +470,26 @@ final class BudgetRepository {
 }
 
 /// The first day of the period or of the year that holds [day].
-Day _runningFrom(LimitSpan span, BudgetCycle cycle, Day day) => switch (span) {
-  LimitSpan.period => cycle.holding(day).first,
+Day _runningFrom(LimitSpan span, Periods periods, Day day) => switch (span) {
+  LimitSpan.period => periods.holding(day).first,
   LimitSpan.year => Period.year(day.year).first,
 };
 
 /// A year is the one of the calendar, whatever the periods are.
 bool _isFree(Map<LineKey, Limits> lines) =>
     lines.keys.every((key) => key.span == LimitSpan.year);
+
+/// In the [order] of the categories, then of the codes of the currencies. The
+/// one of the period comes before the one of the year.
+int _inOrder(List<String> order, LineKey a, LineKey b) => switch (order
+    .indexOf(a.categoryId)
+    .compareTo(order.indexOf(b.categoryId))) {
+  0 => switch (a.currency.code.compareTo(b.currency.code)) {
+    0 => a.span.index.compareTo(b.span.index),
+    final other => other,
+  },
+  final other => other,
+};
 
 extension BudgetsRead on StoreDatabase {
   /// The entries that a line counts in one of its periods.
@@ -410,7 +516,7 @@ extension BudgetsRead on StoreDatabase {
   /// The limits that hold in the period of a [day], and what is spent on them.
   Future<
     ({
-      BudgetCycle cycle,
+      BudgetCalendar calendar,
       Period period,
       Period year,
       Map<LineKey, Limits> all,
@@ -421,8 +527,8 @@ extension BudgetsRead on StoreDatabase {
     })
   >
   _heldOn(Day day, {required Day today}) async {
-    final cycle = await _cycle();
-    final period = cycle.holding(day);
+    final calendar = await _calendar();
+    final period = calendar.holding(day);
     final all = await _limits();
     final categories = await _spendingCategories();
     // The year that runs, or the one in which a period that is over ended.
@@ -435,7 +541,7 @@ extension BudgetsRead on StoreDatabase {
           key: limits,
     };
     return (
-      cycle: cycle,
+      calendar: calendar,
       period: period,
       year: year,
       all: all,
@@ -444,7 +550,7 @@ extension BudgetsRead on StoreDatabase {
       entries: running.isEmpty || since == null
           ? const <MonthEntry>[]
           : await entriesBetween(
-              _reach(running, cycle, period, year, today),
+              _reach(running, calendar, period, year, today),
               today,
               until: today,
             ),
@@ -460,7 +566,7 @@ extension BudgetsRead on StoreDatabase {
     final rows = await select(categoryTable).get();
     return RunningLimits(
       limits: held.running,
-      cycle: held.cycle,
+      calendar: held.calendar,
       periodOf: (key) => _spanOf(key, held.period, held.year),
       categories: held.categories,
       entries: held.entries,
@@ -481,7 +587,7 @@ extension BudgetsRead on StoreDatabase {
     Currency? into,
   }) async {
     final (
-      :cycle,
+      :calendar,
       :period,
       :year,
       :all,
@@ -506,17 +612,7 @@ extension BudgetsRead on StoreDatabase {
             key: (key: key, limits: limits, from: from),
     };
     final keys = [...running.keys, ...coming.keys]
-      ..sort(
-        (a, b) => switch (order
-            .indexOf(a.categoryId)
-            .compareTo(order.indexOf(b.categoryId))) {
-          0 => switch (a.currency.code.compareTo(b.currency.code)) {
-            0 => a.span.index.compareTo(b.span.index),
-            final other => other,
-          },
-          final other => other,
-        },
-      );
+      ..sort((a, b) => _inOrder(order, a, b));
     final lines = <BudgetLine>[
       for (final key in keys)
         if (running.containsKey(key))
@@ -525,7 +621,7 @@ extension BudgetsRead on StoreDatabase {
             limits: running[key]!,
             state: stateOf(
               running[key]!,
-              cycle: key.span == LimitSpan.year ? null : cycle,
+              cycle: key.span == LimitSpan.year ? null : calendar,
               period: _spanOf(key, period, year),
               spending: (basis) => spendingOf(
                 entries,
@@ -541,7 +637,7 @@ extension BudgetsRead on StoreDatabase {
           ),
     ];
     return Budget(
-      cycle: cycle,
+      calendar: calendar,
       period: period,
       lines: lines,
       together: into == null
@@ -656,14 +752,14 @@ extension BudgetsRead on StoreDatabase {
   /// what says how much is usual.
   static Day _reach(
     Map<LineKey, Limits> lines,
-    BudgetCycle cycle,
+    Periods periods,
     Period period,
     Period year,
     Day today,
   ) {
     var first = period;
     for (var back = 0; back < 3; back++) {
-      first = cycle.before(first);
+      first = periods.before(first);
     }
     return [
       first.first,
@@ -767,15 +863,75 @@ extension BudgetsRead on StoreDatabase {
     return await query.getSingleOrNull();
   }
 
-  /// Monthly from the 1st, until the user says otherwise.
-  Future<BudgetCycle> _cycle() async => switch (await _budget()) {
-    BudgetRow(period: .weekly, :final startDay) => .weekly(startDay: startDay),
-    BudgetRow(period: .monthly, :final startDay) => .monthly(
-      startDay: startDay,
-    ),
-    null => const .monthly(),
-    BudgetRow(:final period) => throw StateError('No such period: $period'),
-  };
+  /// Monthly from the 1st, until the user says otherwise, and every change of
+  /// it since.
+  Future<BudgetCalendar> _calendar() async {
+    final budget = await _budget();
+    if (budget == null) return BudgetCalendar(const .monthly());
+    final query = select(budgetCycleTable)
+      ..where((row) => row.budgetId.equals(budget.id) & row.deletedAt.isNull());
+    return BudgetCalendar(_cycleOf(budget.period, budget.startDay), [
+      for (final row in await query.get())
+        (from: row.effectiveFrom, cycle: _cycleOf(row.period, row.startDay)),
+    ]);
+  }
+
+  static BudgetCycle _cycleOf(BudgetPeriod period, int startDay) =>
+      switch (period) {
+        .weekly => .weekly(startDay: startDay),
+        .monthly => .monthly(startDay: startDay),
+        .payCycle ||
+        .custom => throw StateError('No such period: ${period.name}'),
+      };
+
+  /// Makes the rows of the budget say just these [changes] of its periods.
+  Future<void> _writeChanges(List<CycleChange> changes, Change change) async {
+    final budget = await _budgetId(change);
+    final query = select(budgetCycleTable)
+      ..where((row) => row.budgetId.equals(budget));
+    // A deleted one still holds its day: it is the one that comes back.
+    final held = {for (final row in await query.get()) row.effectiveFrom: row};
+    final wanted = {for (final one in changes) one.from: one.cycle};
+    for (final day in {...held.keys, ...wanted.keys}) {
+      final (row, cycle) = (held[day], wanted[day]);
+      if (cycle == null) {
+        if (row!.deletedAt != null) continue;
+        await _changeCycle(
+          row.id,
+          BudgetCycleTableCompanion(
+            deletedAt: Value(change.at),
+            updatedAt: Value(change.at),
+          ),
+        );
+        continue;
+      }
+      final values = BudgetCycleTableCompanion(
+        period: Value(cycle.isWeekly ? .weekly : .monthly),
+        startDay: Value(cycle.startDay),
+        updatedAt: Value(change.at),
+        deletedAt: const Value(null),
+      );
+      if (row == null) {
+        await into(budgetCycleTable).insert(
+          values.copyWith(
+            householdId: Value(await household()),
+            id: Value(change.newId()),
+            createdAt: Value(change.at),
+            budgetId: Value(budget),
+            effectiveFrom: Value(day),
+          ),
+        );
+      } else if (row.deletedAt != null ||
+          _cycleOf(row.period, row.startDay) != cycle) {
+        await _changeCycle(row.id, values);
+      }
+    }
+  }
+
+  Future<void> _changeCycle(String id, BudgetCycleTableCompanion values) =>
+      (update(
+        budgetCycleTable,
+      )..where((row) => row.id.equals(id))).write(values);
 
   /// The one budget, made when it is first needed.
   Future<String> _budgetId(Change change) async {
@@ -916,7 +1072,7 @@ extension BudgetsRead on StoreDatabase {
         throw ArgumentError.value(amount, 'chosen');
       }
     }
-    final (all, cycle) = (await _limits(), await _cycle());
+    final (all, calendar) = (await _limits(), await _calendar());
     final isInside = await this.isInside(from, into);
     for (final kept in {
       for (final key in all.keys)
@@ -927,15 +1083,23 @@ extension BudgetsRead on StoreDatabase {
       final goes = all[key] ?? Limits(const []);
       if (!isInside) {
         final stays = all[kept] ?? Limits(const []);
-        final running = _runningFrom(key.span, cycle, change.today);
+        final running = _runningFrom(key.span, calendar, change.today);
         final choice = chosen[kept];
-        if (choice == null && stays.clashWith(goes, from: running) != null) {
+        final clash = stays.clashWith(goes, from: running);
+        if (choice == null && clash != null) {
           throw const BudgetRefused(BudgetProblem.noAnswer);
         }
         final joined = stays.joinedWith(
           goes,
           from: running,
           choice: choice ?? const SumOfLimits(),
+          asOn: clash == null || key.span == LimitSpan.year
+              ? null
+              : (amount, day) => inProportion(
+                  amount,
+                  from: calendar.on(clash.from),
+                  to: calendar.on(day),
+                ),
         );
         await _writeLimits(
           kept,
@@ -944,13 +1108,13 @@ extension BudgetsRead on StoreDatabase {
                     joined,
                     (key: kept, limits: stays),
                     (key: key, limits: goes),
-                    cycle: cycle,
+                    periods: calendar,
                     running: running,
                   )
               ? joined
               : joined.startingAgain(
                   running,
-                  next: cycle.after(cycle.holding(running)).first,
+                  next: calendar.after(calendar.holding(running)).first,
                 ),
           change,
         );
@@ -969,7 +1133,7 @@ extension BudgetsRead on StoreDatabase {
     Limits joined,
     ({LineKey key, Limits limits}) one,
     ({LineKey key, Limits limits}) two, {
-    required BudgetCycle cycle,
+    required Periods periods,
     required Day running,
   }) async {
     if (joined.all.isEmpty || joined.carryInto(running) == CarryOver.none) {
@@ -992,9 +1156,9 @@ extension BudgetsRead on StoreDatabase {
         );
     var isTrue = true;
     for (
-      var period = cycle.holding(joined.all.first.from);
+      var period = periods.holding(joined.all.first.from);
       period.first < running;
-      period = cycle.after(period)
+      period = periods.after(period)
     ) {
       final day = period.first;
       if (joined.carryInto(day) == CarryOver.none) isTrue = true;

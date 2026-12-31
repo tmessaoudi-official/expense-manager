@@ -606,6 +606,20 @@ Index: `(receipt_id, sort_order)`.
 | `planning_rate_quote` | TEXT(3) | yes | The currency the planning rate is told in. References `Currency.code` |
 | `is_active` | INTEGER | no | |
 
+### Entity: BudgetCycle
+
+*Phase: MVP-1 · Synced: yes · Another kind of period, valid from a day until a newer row replaces it (`ENG-011` rule 14).
+What `Budget` says holds until the oldest one: a budget that never changed has none.* Source: ruling of 2026-12-29.
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `budget_id` | TEXT | no | References `Budget.id` |
+| `effective_from` | TEXT | no | First day of the first period of this kind. The period before ends the day before it |
+| `period` | TEXT | no | `monthly`, `weekly`, `pay_cycle`, `custom` |
+| `start_day` | INTEGER | no | Day of month (1 to 28) or of week the period starts |
+
+Unique: `(budget_id, effective_from)`.
+
 ### Entity: BudgetLine
 
 *Phase: MVP-1 · Synced: yes · One limit for one category in one currency, valid from a period until a newer row for

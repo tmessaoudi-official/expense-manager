@@ -83,11 +83,13 @@ final class BackupRepository {
     'payee', 'payee_alias', 'transaction', 'transaction_split', 'tag',
     'transaction_tag', 'conversion', 'cash_count', 'fx_rate',
     'import_profile', 'import_batch', 'import_merge', 'budget',
-    'budget_line', //
+    'budget_line', 'budget_cycle', //
   };
 
   /// The version that brought a table, when backups are older than it is.
-  static const Map<String, int> _since = {'budget': 7, 'budget_line': 7};
+  static const Map<String, int> _since = {
+    'budget': 7, 'budget_line': 7, 'budget_cycle': 8, //
+  };
 
   /// The tables that a backup of a [version] has.
   static Set<String> carriedAt(int version) => {
@@ -420,9 +422,13 @@ final class BackupRepository {
   /// as the step of the database, on rows that never were in one.
   static final Map<int, _Step Function(LedgerRows)> _steps = {
     5: _fromFive,
-    // Two new tables, and nothing else.
-    6: (_) => (row: (_, row) => row, isWhole: () => true),
+    // Two new tables, then one, and nothing else.
+    6: _asItWas,
+    7: _asItWas,
   };
+
+  static _Step _asItWas(LedgerRows _) =>
+      (row: (_, row) => row, isWhole: () => true);
 
   /// A purchase named its one repayment. Now the repayment names the purchase.
   static _Step _fromFive(LedgerRows rows) {
