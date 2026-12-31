@@ -322,7 +322,7 @@ has exactly one. Budgets and reports read splits, never transactions.*
 | `sort_order` | INTEGER | no | |
 | `proposed_category_id` | TEXT | yes | References `Category.id`. What the app applied by itself, kept when the user corrects it, to know how often it was right (`RUL-004`) |
 | `evidence` | TEXT | yes | JSON list of the words that pointed to the category, for "why this category?". Not worked out again: the words may point elsewhere since |
-| `person_id` | TEXT | yes | References `Person.id`. For whom this part was paid (`LED-016`). Only on a part of money that left, and never on a fee |
+| `person_id` | TEXT | yes | References `Person.id`. For whom this part was paid (`LED-016`). Only on a part of money that left, and never on a fee. Comes with `WPK-029` |
 
 Indexes: `(transaction_id)`, `(category_id)`, and `(person_id)`, which holds only the rows that have one.
 
