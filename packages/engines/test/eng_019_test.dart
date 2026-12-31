@@ -152,6 +152,51 @@ void main() {
       expect(proof.realised, _euros(1349));
     });
 
+    test('goes by what was agreed for later', () {
+      Proof after(Terms later) => _ended(
+        _series([_terms(from, 1349), later], endedOn: Day(2026, 3, 10)),
+        before,
+        Day(2026, 6, 20),
+      )!;
+      Terms later(int price, Recurrence recurrence, {Day? trialEndsOn}) =>
+          Terms(
+            from: Day(2026, 4, 5),
+            anchor: Day(2026, 4, 5),
+            recurrence: recurrence,
+            price: _euros(price),
+            accountId: 'bank',
+            payeeId: 'film',
+            trialEndsOn: trialEndsOn,
+            trialPrice: trialEndsOn == null ? null : _euros(0),
+          );
+      final cheaper = after(later(999, const Monthly(day: 5)));
+      expect((cheaper.baseline, cheaper.realised), (_euros(999), _euros(2997)));
+      expect(
+        after(later(9999, const Yearly(month: 12, day: 5))).state,
+        ProofState.pending,
+      );
+      final free = later(
+        1349,
+        const Monthly(day: 5),
+        trialEndsOn: Day(2026, 5, 5),
+      );
+      expect(after(free).times, 1);
+    });
+
+    test('spares nothing on a date that was skipped', () {
+      final skipped = Series(
+        id: 's',
+        terms: [_terms(from, 1349)],
+        said: {Day(2026, 4, 5): const Skipped()},
+        endedOn: Day(2026, 3, 10),
+      );
+      expect(
+        _ended(skipped, before, Day(2026, 5, 15))!.state,
+        ProofState.pending,
+      );
+      expect(_ended(skipped, before, Day(2026, 5, 16))!.times, 1);
+    });
+
     test('says when all that came again was written down late', () {
       Settlement late(Day day) => Settlement(
         id: '$day',

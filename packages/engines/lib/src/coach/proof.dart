@@ -44,7 +44,7 @@ final class Proof {
   /// counts, and it is no news (`GRD-016`).
   final bool isBackKnownLate;
 
-  /// What was not paid so far, [times] the [baseline].
+  /// What was not paid so far, [times] in all.
   final Money realised;
   final int times;
 }
@@ -67,14 +67,19 @@ Proof? proofOfEnd(
 }) {
   final endedOn = series.endedOn;
   if (endedOn == null) return null;
-  final terms = series.termsOn(endedOn);
   final last = _aYearAfter(endedOn);
+  // As it would have gone on, with the terms that were agreed for later. A
+  // date of a trial, or one that was skipped, would have cost nothing.
+  final open = Series(id: series.id, terms: series.terms);
   final dues = [
-    for (final day in terms.recurrence.days(terms.anchor, until: last))
-      // A date of the trial would have cost nothing.
-      if (day > endedOn && !terms.isTrialOn(day)) day,
+    for (final day in open.days(until: last))
+      if (day > endedOn &&
+          !open.termsOn(day).isTrialOn(day) &&
+          series.said[day] is! Skipped)
+        day,
   ];
   if (dues.isEmpty) return null;
+  final terms = open.termsOn(dues.first);
   final checkAfter = dues.first.addDays(daysToProve);
   final own = {
     for (final date in dates)
@@ -83,14 +88,24 @@ Proof? proofOfEnd(
   final again = [
     for (final one in payments)
       if (one.day > endedOn && one.day <= last && one.day <= today)
-        if (!own.contains(one.id) && _isOneMore(one, series, terms)) one,
+        if (!own.contains(one.id) &&
+            _isOneMore(one, series, open.termsOn(one.day)))
+          one,
   ];
   final back = again
       .map((one) => one.day)
       .fold<Day?>(null, (a, b) => a == null || b < a ? b : a);
   final usual = terms.isAmountVariable ? _usual(dates, terms) : null;
   final baseline = usual ?? terms.price;
-  Proof proof(ProofState state, {int times = 0}) => Proof(
+  Money spared(Iterable<Day> days) => usual != null
+      ? usual.share(days.length, 1)
+      : Money.sum(
+          days
+              .map((day) => open.termsOn(day).price)
+              .where((one) => one.currency.code == baseline.currency.code),
+          baseline.currency,
+        );
+  Proof proof(ProofState state, [List<Day> days = const []]) => Proof(
     state: state,
     baseline: baseline,
     isAbout: terms.isAmountVariable,
@@ -101,20 +116,20 @@ Proof? proofOfEnd(
         : null,
     reversedOn: state == .reversed ? back : null,
     isBackKnownLate: again.isNotEmpty && again.every((one) => one.isHistory),
-    realised: baseline.share(times, 1),
-    times: times,
+    realised: spared(days),
+    times: days.length,
   );
 
   if (back != null && back <= checkAfter) return proof(.notConfirmed);
   if (today <= checkAfter) return proof(.pending);
   if (back == null) {
-    return proof(.verified, times: dues.where((day) => day <= today).length);
+    return proof(.verified, [...dues.where((day) => day <= today)]);
   }
   // The date that this charge pays was not spared.
   final paid = dues.reduce(
     (a, b) => b.daysSince(back).abs() < a.daysSince(back).abs() ? b : a,
   );
-  return proof(.reversed, times: dues.where((day) => day < paid).length);
+  return proof(.reversed, [...dues.where((day) => day < paid)]);
 }
 
 /// Each time the price of [series] went down, and what the payments since say
