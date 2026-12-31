@@ -40,13 +40,14 @@ if ! $reads_screen; then
 fi
 
 # A reminder that no ledger knows, as the package keeps one. The app has to read it and to drop it, which also shows that
-# what makes the release smaller left the package whole.
+# what makes the release smaller left the package whole. It has a date: at a restart, which the emulator can tell late, the
+# package sets again all that waits, and one without a date stops it (run 52742070846).
 "$adb" shell am force-stop "$name"
 waiting=$data/shared_prefs/scheduled_notifications.xml
 "$adb" shell "cat >$waiting" <<'XML'
 <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
 <map>
-    <string name="scheduled_notifications">[{&quot;id&quot;:7,&quot;title&quot;:&quot;Left&quot;,&quot;body&quot;:&quot;Left&quot;,&quot;payload&quot;:&quot;left&quot;}]</string>
+    <string name="scheduled_notifications">[{&quot;id&quot;:7,&quot;title&quot;:&quot;Left&quot;,&quot;body&quot;:&quot;Left&quot;,&quot;payload&quot;:&quot;left&quot;,&quot;timeZoneName&quot;:&quot;UTC&quot;,&quot;scheduledDateTime&quot;:&quot;2100-01-01T09:00:00&quot;,&quot;scheduleMode&quot;:&quot;inexactAllowWhileIdle&quot;}]</string>
 </map>
 XML
 "$adb" shell "chown \$(stat -c %u:%g $data/files) $waiting; restorecon $waiting; chmod 660 $waiting"
