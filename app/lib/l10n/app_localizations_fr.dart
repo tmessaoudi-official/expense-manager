@@ -6120,11 +6120,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get zakatRecordDelete => 'Supprimer cette trace';
 
   @override
-  String zakatMaybeEarlier(String day) {
-    return 'Vos soldes ne sont connus que depuis le $day : l’année a pu commencer avant. Si vous savez quand, le jour se change plus bas, dans « Début de l’année ».';
-  }
-
-  @override
   String zakatSettledDone(String day) {
     return 'L’année repart du $day, sans trace de ce qui précède.';
   }
@@ -6155,4 +6150,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get zakatRecordDeleted => 'Trace supprimée.';
+
+  @override
+  String zakatMaybeEarlier(String day) {
+    return 'L’application ne sait pas si le seuil était déjà atteint avant le $day : l’année a pu commencer plus tôt. Si vous savez quand, le jour se change plus bas, dans « Début de l’année ».';
+  }
 }

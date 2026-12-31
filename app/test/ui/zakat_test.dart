@@ -294,13 +294,31 @@ void main() {
       'knows, until the day is typed', (tester) async {
     final store = await showApp(tester, ledger: fillZakat);
     await openPage(tester);
-    final before = says('Vos soldes ne sont connus que depuis le 27 juin 2025');
+    final before = says('déjà atteint avant le 27 juin 2025');
     expect(before, findsOneWidget);
     await tester.runAsync(
       () => store.zakat.startOn(Day(2025, 6, 27), now: testNow),
     );
     await letLedgerWork(tester);
     expect(before, findsNothing);
+  });
+
+  testWidgets('a threshold without its source is one line', (tester) async {
+    final store = await showApp(tester, ledger: fillZakat);
+    final (tnd, from) = (Currency.of('TND'), Day(2026, 11, 2));
+    await tester.runAsync(
+      () => store.zakat.saveThreshold(
+        TypedThreshold(country: 'TN', amount: Money(31000000, tnd), from: from),
+        testChange(),
+      ),
+    );
+    await openPage(tester);
+    await seek(tester, says('2 novembre 2026'));
+    final line = find.ancestor(
+      of: says('2 novembre 2026'),
+      matching: find.byType(ListTile),
+    );
+    expect(tester.widget<ListTile>(line.first).subtitle, isNull);
   });
 
   testWidgets('one that is settled takes the older ones with it, and asks '
@@ -346,20 +364,29 @@ void main() {
       'before one takes the place of another', (tester) async {
     final store = await showApp(tester, ledger: fillZakat);
     await openPage(tester);
+    Future<List<int>> french() async => [
+      for (final one in (await kept(tester, store)).thresholds)
+        if (one.country == 'FR') one.amount.minor,
+    ];
     for (var time = 0; time < 2; time++) {
       await seek(tester, find.text('Ajouter un seuil'));
       await tapAndSettle(tester, find.text('Ajouter un seuil'));
       await tapAndSettle(tester, find.text('France'));
       await tapAndSettle(tester, find.text('Montant'));
-      await answer(tester, '7000');
+      await answer(tester, time == 0 ? '7000' : '8000');
       await tapAndSettle(tester, find.text('Enregistrer'));
       await letLedgerWork(tester);
       await tester.pumpAndSettle();
       final asked = says('Remplacer l’autre seuil ?');
       expect(asked, time == 0 ? findsNothing : findsOneWidget);
     }
+    // A no keeps the other one, and the form as it is.
+    await tapAndSettle(tester, find.text('Annuler'));
+    expect(await french(), [700000]);
+    await tapAndSettle(tester, find.text('Enregistrer'));
     await tapAndSettle(tester, find.text('Remplacer'));
     await letLedgerWork(tester);
+    expect(await french(), [800000]);
     await seek(tester, says('France : ne s’applique pas'));
     expect((await kept(tester, store)).thresholds, hasLength(2));
     expect((await kept(tester, store)).country, 'TN');

@@ -9317,12 +9317,6 @@ abstract class AppLocalizations {
   /// **'Supprimer cette trace'**
   String get zakatRecordDelete;
 
-  /// Under the oldest lunar year of zakat, when the total was already above the threshold on the first day the app knows anything.
-  ///
-  /// In fr, this message translates to:
-  /// **'Vos soldes ne sont connus que depuis le {day} : l’année a pu commencer avant. Si vous savez quand, le jour se change plus bas, dans « Début de l’année ».'**
-  String zakatMaybeEarlier(String day);
-
   /// Said once a lunar year of zakat was told to be settled.
   ///
   /// In fr, this message translates to:
@@ -9370,6 +9364,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Trace supprimée.'**
   String get zakatRecordDeleted;
+
+  /// Zakat: under a year that was found, when the day before its first one is not known.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’application ne sait pas si le seuil était déjà atteint avant le {day} : l’année a pu commencer plus tôt. Si vous savez quand, le jour se change plus bas, dans « Début de l’année ».'**
+  String zakatMaybeEarlier(String day);
 }
 
 class _AppLocalizationsDelegate
