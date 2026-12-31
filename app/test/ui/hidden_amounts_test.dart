@@ -338,11 +338,37 @@ void main() {
     await tapAndSettle(tester, find.byIcon(Icons.swap_horiz).first);
     expect(_figures(tester), isEmpty);
     expect(says('Taux obtenu'), findsOneWidget);
-    await tapAndSettle(tester, find.byIcon(Icons.backspace_outlined));
-    expect(_figures(tester), hasLength(1));
+    // A key begins anew: with the old one, it would show the whole of it.
+    await type(tester, '1');
+    expect(_figures(tester), {'1\u00a0€'});
     // With it, the rate would tell the other one.
     expect(says('Taux obtenu'), findsNothing);
     expect(says('•••'), findsWidgets);
+    // Both are typed now. Only the fee is still a secret.
+    await type(tester, '00');
+    await tapAndSettle(tester, find.text('Arrivé sur Compte à Tunis'));
+    await answer(tester, '330');
+    expect(says('Taux obtenu : 1 € = 3,3000 TND'), findsOneWidget);
+    expect(says('Coût : 3,530 TND'), findsOneWidget);
+    expect(says('Frais : •••'), findsWidgets);
+  });
+
+  testWidgets('with amounts that are shown, a rate stays while one is typed', (
+    tester,
+  ) async {
+    await showApp(tester, ledger: fillTravels);
+    await tapAndSettle(tester, find.byIcon(Icons.receipt_long_outlined));
+    await tester.drag(find.text('Libreria'), const Offset(0, -300));
+    await tester.pumpAndSettle();
+    await tapAndSettle(tester, find.byIcon(Icons.swap_horiz).first);
+    expect(says('Taux obtenu'), findsOneWidget);
+    await type(tester, '1');
+    expect(
+      _figures(tester).any((one) => RegExp(r'^2\D?001\D').hasMatch(one)),
+      isTrue,
+    );
+    expect(says('Taux obtenu'), findsOneWidget);
+    expect(says('Coût : '), findsOneWidget);
   });
 
   testWidgets('no amount of the bank leaves what was paid abroad hidden', (
@@ -404,6 +430,9 @@ void main() {
     await tapAndSettle(tester, find.byType(BackButton));
     await type(tester, '1');
     expect(says('Reste 811,00 € à répartir'), findsOneWidget);
+    await tapAndSettle(tester, find.byIcon(Icons.backspace_outlined));
+    await tapAndSettle(tester, find.byIcon(Icons.backspace_outlined));
+    expect(says('81,00 € de trop'), findsOneWidget);
   });
 
   testWidgets('what is typed now is read, what was kept is not', (
@@ -423,10 +452,10 @@ void main() {
     await tapAndSettle(tester, find.text('Opérations'));
     await tapAndSettle(tester, find.text('Épicerie Barbès').first);
     expect(_figures(tester), isEmpty);
-    // Its two decimals are there: this key changes nothing.
-    await type(tester, '7');
-    expect(_figures(tester), isEmpty);
+    // Not one digit of it: the keys begin anew, the one that erases too.
     await tapAndSettle(tester, find.byIcon(Icons.backspace_outlined));
-    expect(_figures(tester), hasLength(1));
+    expect(_figures(tester), {'0\u00a0€'});
+    await type(tester, '7');
+    expect(_figures(tester), {'7\u00a0€'});
   });
 }

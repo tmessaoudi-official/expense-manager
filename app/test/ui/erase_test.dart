@@ -130,7 +130,7 @@ void main() {
   testWidgets('offers a backup first', (tester) async {
     await show(tester);
     await openErase(tester);
-    expect(says('Vous n’avez aucune sauvegarde'), findsOneWidget);
+    expect(says('Sans sauvegarde, tout sera perdu'), findsOneWidget);
     await tapAndSettle(tester, find.text(texts.eraseBackupFirst));
     await tapAndSettle(
       tester,
@@ -150,7 +150,7 @@ void main() {
     while (button.evaluate().isEmpty) {
       await tapAndSettle(tester, find.byType(BackButton).last);
     }
-    expect(says('Vous n’avez aucune sauvegarde'), findsNothing);
+    expect(says('Sans sauvegarde, tout sera perdu'), findsNothing);
     expect(says('Votre dernière sauvegarde est du'), findsOneWidget);
     expect(opening.erased, 0);
   });

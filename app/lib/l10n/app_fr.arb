@@ -120,7 +120,7 @@
   "@recoveryDoesNotOpen": {
     "description": "The key does not open the file."
   },
-  "recoveryHalfRestored": "Le fichier de vos données manque, mais d’autres fichiers à elles sont là. Rien n’a été effacé.",
+  "recoveryHalfRestored": "Le fichier de vos données manque, mais d’autres fichiers à elles sont là.",
   "@recoveryHalfRestored": {
     "description": "A restore left files behind."
   },
@@ -4059,9 +4059,9 @@
       }
     }
   },
-  "lockEraseNone": "Vous n’avez aucune sauvegarde\u00a0: tout sera perdu.",
+  "lockEraseNone": "L’application ne connaît aucune sauvegarde de ces données. Sans sauvegarde, tout sera perdu.",
   "@lockEraseNone": {
-    "description": "Before the app is erased, when no backup was ever made"
+    "description": "Before the app is erased, when it knows of no backup. There may be some that it does not know"
   },
   "lockEraseKeeps": "Vos sauvegardes gardées dans un fichier ou sur Google Drive restent où elles sont. Chacune ne s’ouvre qu’avec sa phrase secrète.",
   "@lockEraseKeeps": {

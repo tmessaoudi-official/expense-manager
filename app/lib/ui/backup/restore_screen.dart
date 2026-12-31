@@ -149,7 +149,7 @@ class _RestoreScreenState extends ConsumerState<RestoreScreen> {
           case StartedOver.notFilled:
             news.tell(const BackupDidNotComeBack());
           case StartedOver.notErased:
-            // The first page says that nothing changed.
+            // The first page says what became of the ledger.
             break;
         }
       } else {

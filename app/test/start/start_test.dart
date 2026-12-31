@@ -203,12 +203,24 @@ void main() {
       // Closed in the middle: nobody remembers what was asked.
       vault.isBroken = true;
       final again = phone(secrets);
-      addTearDown(again.dispose);
       expect(await viewOf(again), StartView.startedOver);
-      expect(folder.listSync(), isEmpty);
-      vault.isBroken = false;
+      expect(secrets.kept, isEmpty);
       again.read(openingProvider.notifier).tryAgain();
-      await expectFirstDay(again);
+      expect(await viewOf(again), StartView.startedOver);
+      again.dispose();
+      // Nor does the next start, or a key that is not kept.
+      final third = phone(secrets);
+      addTearDown(third.dispose);
+      expect(await viewOf(third), StartView.startedOver);
+      vault
+        ..isBroken = false
+        ..isForgetful = true;
+      third.read(openingProvider.notifier).tryAgain();
+      expect(await viewOf(third), StartView.startedOver);
+      vault.isForgetful = false;
+      third.read(openingProvider.notifier).tryAgain();
+      await expectFirstDay(third);
+      expect(isErased(folder), isFalse);
     });
 
     test('a ledger that does not close is erased all the same', () async {
@@ -297,12 +309,29 @@ void main() {
     expect(File('${folder.path}/ledger.db').existsSync(), isTrue);
     fourth.dispose();
 
+    // It lets the ledger go, and not what is beside it: a part is erased.
+    final beside = Directory('${folder.path}/photos/1')
+      ..createSync(recursive: true);
+    Process.runSync('chmod', ['555', beside.parent.path]);
+    final half = await withoutKey();
+    try {
+      expect(await startOver(half), StartedOver.notErased);
+    } finally {
+      Process.runSync('chmod', ['755', beside.parent.path]);
+    }
+    expect(half.read(startViewProvider), StartView.notErased);
+    half.dispose();
+    beside.parent.deleteSync(recursive: true);
+    final whole = phone();
+    await viewOf(whole);
+    await close(whole);
+
     // The new one does not even open.
     final fifth = await withoutKey();
     addTearDown(fifth.dispose);
     vault.isForgetful = true;
     expect(await startOver(fifth), StartedOver.notFilled);
-    expect(fifth.read(startViewProvider), StartView.keyNotKept);
+    expect(fifth.read(startViewProvider), StartView.startedOver);
   });
 
   test('starting over does nothing to a ledger that opens', () async {

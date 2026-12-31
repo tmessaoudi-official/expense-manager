@@ -599,6 +599,16 @@ void main() {
       says('compte pour 40,00 € · il manquera 5,00 € · estimé'),
       findsOneWidget,
     );
+    // Hidden, only what was typed now is read: what is missing tells the price.
+    await readLedger(
+      tester,
+      store.settings.write(.amountsHidden, 'yes', now: testNow).then((_) => 0),
+    );
+    await tester.pumpAndSettle();
+    expect(says('compte pour •••'), findsOneWidget);
+    await type(tester, '136');
+    await tester.pumpAndSettle();
+    expect(says('compte pour 40,00 € · il manquera •••'), findsOneWidget);
   });
 
   testWidgets('what rests on the rate of the entry itself is estimated', (

@@ -27,16 +27,21 @@ class Keypad extends StatelessWidget {
       context.moneyLocale,
       currency,
     ).decimalSeparator;
+    // A key would show the whole of an amount that is hidden: like a password,
+    // it is written anew.
+    final typed = amount.isKept && AmountsScope.hides(context)
+        ? const TypedAmount()
+        : amount;
     return DigitPad(
-      onDigit: (digit) => onChanged(amount.digit(digit, currency)),
-      onErase: () => onChanged(amount.erase()),
+      onDigit: (digit) => onChanged(typed.digit(digit, currency)),
+      onErase: () => onChanged(typed.erase()),
       onEraseAll: () => onChanged(const TypedAmount()),
       corner: currency.storageExponent == 0
           ? null
           : _Key(
               label: separator,
               meaning: texts.decimalKey,
-              onTap: () => onChanged(amount.point(currency)),
+              onTap: () => onChanged(typed.point(currency)),
             ),
     );
   }

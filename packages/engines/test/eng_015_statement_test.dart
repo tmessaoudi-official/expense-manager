@@ -482,6 +482,14 @@ void main() {
         }
       }
       expect(column('Sens;Sens du solde', [('D', 'C'), ('C', 'C')]), 3);
+      // Nor is it the balance.
+      for (final name in ['Sens du solde', 'Balance direction']) {
+        final (:layout, open: _, isOfSeveral: _) = _guess(
+          'Date;Libellé;Montant;$name;Solde\n'
+          '13/03/2026;Pain;-12,50;C;100,00',
+        );
+        expect(layout.columns[StatementField.balance], 4, reason: name);
+      }
       // Two cards.
       for (final name in [
         'Type de carte',

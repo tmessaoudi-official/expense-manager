@@ -336,6 +336,8 @@
 - [2026-12-30 10:10] ASSUMED (review): the eye of an entry stands beside its amount, not in the top bar - because at the largest text the title could not be read. Alternatives: top bar
 - [2026-12-30 10:10] ASSUMED (review): an answer on the list to confirm pauses the next one for 600 ms - because a late second tap answered another entry. Alternatives: an undo only
 - [2026-12-30 10:10] ASSUMED (review): undoing an import asks when either side of a transfer it made is on a statement - because parting by hand does (LED-010). Alternatives: ask only when the deleted side is
+- [2026-12-30 11:14] ASSUMED (review): While amounts are hidden, the first key pressed on an amount that was kept begins a new amount, and the key that erases empties it — because adding to the old one showed all of it at one touch (found by the fourth review, which proposed this). Alternatives: keep adding digits and show the whole amount; ask first.
+- [2026-12-30 11:14] ASSUMED (review): While amounts are hidden, an income still proposes the purchases that miss exactly the same amount — because a proposal is of no use otherwise; whoever types the amount learns that a purchase is the same. Alternatives: propose nothing while hidden; propose every purchase that waits.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.

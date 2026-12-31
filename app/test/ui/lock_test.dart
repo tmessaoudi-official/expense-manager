@@ -748,7 +748,7 @@ void main() {
       expect(find.text('Empreinte ou visage'), findsNothing);
       expect(says('Sinon'), findsNothing);
       await tapAndSettle(tester, find.text('Tout effacer'));
-      expect(says('Vous n’avez aucune sauvegarde'), findsOneWidget);
+      expect(says('Sans sauvegarde, tout sera perdu'), findsOneWidget);
     });
 
     testWidgets('erasing needs the word, and then begins', (tester) async {

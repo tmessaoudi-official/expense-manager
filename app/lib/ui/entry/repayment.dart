@@ -149,9 +149,17 @@ Repays _repays(WidgetRef ref, EntryForm form, Returned? total, Day day) {
 
 /// Which purchase an income repays, to tick or untick.
 class RepaysTile extends ConsumerWidget {
-  const new({required this.repays, required this.onChanged, super.key});
+  const new({
+    required this.repays,
+    required this.onChanged,
+    this.isTyped = false,
+    super.key,
+  });
 
   final Repays repays;
+
+  /// Whether what comes back was typed now, and is no secret.
+  final bool isTyped;
   final ValueChanged<String?> onChanged;
 
   @override
@@ -196,7 +204,8 @@ class RepaysTile extends ConsumerWidget {
       if (isBefore) texts.repaidBefore(context.money(sum.back)),
       if (sum == null) texts.missingUnknown,
       if (worth?.value is Unconverted) texts.countsNotYet,
-      if (isConverted) texts.countsFor(context.money(counted!)),
+      if (isConverted)
+        texts.countsFor(context.money(counted!, isTyped: isTyped)),
       if (isSaid && gap.isNegative)
         texts.repaidMore(context.money(sum!.beyond - gap))
       else if (isSaid)
