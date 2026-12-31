@@ -652,7 +652,11 @@ void main() {
     });
   });
 
-  for (final view in [StartView.failed, StartView.keyNotKept]) {
+  for (final view in [
+    StartView.failed,
+    StartView.keyNotKept,
+    StartView.startedOver,
+  ]) {
     testWidgets('a ledger erased for a backup is never said unchanged: $view', (
       tester,
     ) async {
