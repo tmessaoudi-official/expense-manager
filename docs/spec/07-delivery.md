@@ -17,7 +17,7 @@ the user remarks comes first. What needs a file of the user is skipped until it 
 |---|---|---|---|---|
 | Ground | An empty app installed on an Android phone, a passing iPhone build, and a proven stack | WPK-001 to WPK-006 | 112 / 184 / 306 | A written "go"; `VER-001`, `VER-007`, `VER-010` and `VER-011` closed |
 | A, the notebook that knows you | Every expense in, by hand, by photo, by file, with years of history from the old app already sorted | WPK-010 to WPK-019 | 244 / 398 / 646 | The user's own export is in, the balances matched the old app four weeks in a row, and the app was then used for 14 days with the old one closed |
-| B, the look ahead | Bills, budgets, a first screen that shows the next 45 days, and the result of each month and of the year | WPK-020 to WPK-028 | 190 / 317 / 533 | One full month in which no bill came as a surprise and no wanted reminder was lost |
+| B, the look ahead | Bills, budgets, a first screen that shows the next 45 days, and the result of each month and of the year | WPK-020 to WPK-029 | 198 / 331 / 557 | One full month in which no bill came as a surprise and no wanted reminder was lost |
 | C, the coach | Facts worth knowing, at most three suggestions a week, and proof when one worked | WPK-030 to WPK-034 | 88 / 146 / 240 | Thirty days of daily use, the `NFR` targets measured, no open bug on money |
 | D, the lunar year | Hijri dates, and zakat on money | WPK-035, WPK-036 | 16 / 28 / 48 | The user's own figures, typed in, give the amount they worked out by hand |
 | Across all four | The non-functional tests and the reserve | WPK-040, WPK-041 | 86 / 181 / 362 | Spent in each milestone, closed with D |
@@ -58,15 +58,15 @@ because nothing existed yet has proved nothing.
 
 | Phase | Ruled | Planned | Decision |
 |---|---|---|---|
-| **Foundations + MVP-1** | 562 / 958 / 1641 | 736 / 1254 / 2135 | `DCN-015`: committed to all of step 1 on 2026-12-27, six additions included; `DCN-033` added 14 likely hours, `DCN-035` 18, `DCN-036` 14, `DCN-037` 20, `DCN-038` 17 |
+| **Foundations + MVP-1** | 562 / 958 / 1641 | 744 / 1268 / 2159 | `DCN-015`: committed to all of step 1 on 2026-12-27, six additions included; `DCN-033` added 14 likely hours, `DCN-035` 18, `DCN-036` 14, `DCN-037` 20, `DCN-038` 17, `DCN-039` 14 |
 | **MVP-2** | 94 / 170 / 285 | 87 / 151 / 260 | Within `DCN-005` |
 
-Of the planned total, Foundations is 112 / 184 / 306 and step 1 is 624 / 1070 / 1829.
+Of the planned total, Foundations is 112 / 184 / 306 and step 1 is 632 / 1084 / 1853.
 
 | Pace | Checkpoint A1 | End of step 1 | End of step 2 |
 |---|---|---|---|
-| 10 focused hours a week | about 45 weeks | about 119 weeks | about 134 weeks |
-| 35 focused hours a week | about 13 weeks | about 34 weeks | about 38 weeks |
+| 10 focused hours a week | about 45 weeks | about 127 weeks | about 142 weeks |
+| 35 focused hours a week | about 13 weeks | about 36 weeks | about 41 weeks |
 
 Two warnings on these figures. The research estimated notification capture and receipts with ready-made packages.
 Reading their source showed that capture needs a service of our own and that the iPhone reader may too
@@ -94,6 +94,7 @@ answer. The checker refuses an empty cell, and a package of step 1 that no row n
 | Limits of an account: WPK-026 | What each account pays, or why it stops | What the account still pays today | None: a limit is of one day | None: it says what the account pays, and nothing else | In the backup |
 | Money with a place or a last day: WPK-027 | An income or a transfer can have a last day of use | Where the money works, and the nearest last day | None: it is worked out again from the ledger | A reminder a month and a week before | In the backup |
 | Amounts to check: WPK-028 | "It is right", or the real amount | How many are to be checked, on the balance and on the first page | A better usual amount, after three | One on the day | In the backup |
+| For whom: WPK-029 | The names used at that shop are offered, never filled in | None: a name has no figure of its own on the first page | What was noted for each name, month by month | None: the app does not judge what is spent for a person | In the backup |
 | Keeping and leaving: WPK-018, WPK-019 | None: writing changes nothing here | A line on the settings when a backup is due, or when Google Drive needs the user | The date of the last backup, and the list on Google Drive | It says when a backup is due | The backup itself, and the page that brings it back |
 | Facts and suggestions: WPK-030, WPK-031, WPK-032, WPK-034 | While it is typed: what the user usually pays there | What is odd among the last payments, the newest three | What became of each choice, checked in the payments | The insights, what one can do about them, and each week what was worth it | What was put away, answered or switched off, in the backup |
 | Hijri dates and zakat: WPK-035, WPK-036 | The Hijri date beside the day | The day the year is complete, on the line of its page and in a reminder | One sum for each year that was kept | None: the app calculates and gives no ruling (`DCN-031`) | In the backup: the months that were moved, the accounts, thresholds, items and records |
@@ -386,6 +387,17 @@ in what can be spent, and the better usual amount.
 
 Done when: every vector of `ENG-035` passes, and a naive ledger that plays estimates, answers and late payments agrees with
 the app on each balance, each day.
+
+### WPK-029 — For whom an expense was paid
+- **Phase:** MVP-1
+- **Milestone:** B
+- **Hours:** 8 / 14 / 24
+- **Requirements:** LED-016, ENG-038
+
+Builds: the names, the one page that divides a purchase by category and by name, the filter, the totals of a month by name,
+and the change or the removal of a name.
+
+Done when: every vector of `ENG-038` passes, and the sums of a random month add up to its money out in `ENG-029`.
 
 ### Milestone C
 

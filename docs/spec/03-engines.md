@@ -1429,7 +1429,7 @@ them uses a model, a network request or a paid service.
   1. Columns, in this order: `date`, `account`, `account_currency`, `type`, `amount`, `currency`,
      `original_amount`, `original_currency`, `payee`, `category`, `subcategory`, `note`, `tags`,
      `transfer_account`, `transfer_amount`, `transfer_currency`, `transfer_date`, `status`, `transaction_id`,
-     `split_index`. The header names are the same in every interface language. `status` is empty for a transfer:
+     `split_index`, `paid_for`. The header names are the same in every interface language. `status` is empty for a transfer:
      each of its two sides has its own.
   2. `type` is `expense`, `income`, `transfer` or `opening`. A transfer is one row: `account` is where the money
      left, `transfer_account` where it arrived, `amount` what left, `transfer_amount` and `transfer_currency`
@@ -1841,3 +1841,22 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
      out 700,00; the 29th and the 30th have a mark.
   5. A bill of 30,00 that was due on the 20th and is not paid → planned out 30,00 today.
 - **Source:** DCN-030
+
+### ENG-038 — What was paid for each person
+- **Phase:** MVP-1
+- **Basis:** pocket
+- **Data:** `Transaction`, `TransactionSplit`, `Person`
+- **Inputs:** the entries of a calendar month in one currency, the names of their parts, what was paid back (`LED-011`).
+- **Outputs:** a sum for each name, one for what has no name, and how many entries have no known amount.
+- **Rules:**
+  1. What counts, and on which day, is what counts as money out of `ENG-029`. So the sums of a month, the one without a name
+     included, add up to its money out.
+  2. What was paid back for a purchase lowers its parts as in `LED-011`, and with them the sums of their names.
+  3. A refund and a fee have no name.
+  4. Names come by their sum, the largest first, then by name. What has no name comes last.
+- **Test vectors:**
+  1. 40,00 for Lea and 60,00 without a name → Lea 40,00, no name 60,00; money out 100,00.
+  2. One purchase of 30,00 in one category, 18,00 for Lea and 12,00 for Sami → Lea 18,00, Sami 12,00.
+  3. 50,00 for Lea in March, 20,00 of it paid back in April → March: Lea 30,00. April: nothing.
+  4. 40,00 for Lea and a refund of 10,00 → Lea 40,00, no name −10,00; money out 30,00.
+- **Source:** DCN-039
