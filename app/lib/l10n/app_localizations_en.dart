@@ -6442,8 +6442,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get receiptSplitWays => 'Split between two accounts';
 
   @override
-  String receiptGapWay(String label) {
-    return 'Which account for “$label”?';
+  String receiptGapWay(String label, String amount) {
+    return 'Which account for “$label” ($amount)?';
   }
 
   @override
@@ -6565,4 +6565,32 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get photosStay =>
       'The photos of the receipts are not in the file: they stay on this phone.';
+
+  @override
+  String budgetIn(String currency, String pace) {
+    return 'In $currency: $pace';
+  }
+
+  @override
+  String rateFar(String rate) {
+    return 'Far from the known rate: $rate. Check it.';
+  }
+
+  @override
+  String get receiptNoDay => 'The date was not found. Check the one proposed.';
+
+  @override
+  String receiptBothAsk(String payee, String amount, String day) {
+    return '$payee, $amount, $day: is it the other part of this receipt?';
+  }
+
+  @override
+  String get receiptBothYes => 'Yes, both';
+
+  @override
+  String get receiptBothNo => 'No';
+
+  @override
+  String get receiptAttachedBoth =>
+      'Receipt attached. Both payments stay as they are.';
 }

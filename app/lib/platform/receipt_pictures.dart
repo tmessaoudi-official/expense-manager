@@ -1,20 +1,24 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
 
 /// Where the photo of a receipt comes from: the camera or the pictures of the
 /// phone. Nothing of it stays in a file that is not sealed.
 abstract interface class ReceiptPictures {
-  /// Null when the user came back without one.
+  /// Null when the user came back without one. Throws [NoCamera], or
+  /// [PhotoNotRead].
   Future<Uint8List?> take();
 
-  /// Null when the user picked none.
+  /// Null when the user picked none. Throws [PhotoNotRead].
   Future<Uint8List?> pick();
 
   /// The one that was taken while the phone closed the app to make room for the
-  /// camera. Asked for once, when the app starts.
+  /// camera. Asked for once, when the app starts. Throws [PhotoNotRead] when
+  /// one was asked for and none came: the phone may still be writing it.
   Future<Uint8List?> lost();
 }
 
@@ -32,16 +36,29 @@ base class PhotoWaiting extends Notifier<Uint8List?> {
   @override
   Uint8List? build() => null;
 
-  /// Before the folder where the phone put it is emptied.
-  Future<void> find() async {
-    final Uint8List? photo;
+  /// What was looked for before the last [forget] is of no use.
+  int _round = 0;
+
+  /// Before the folder where the phone puts it is emptied. False when it may
+  /// still be written there: the folder waits for the next start.
+  Future<bool> find() async {
+    final round = _round;
     try {
-      photo = await ref.read(receiptPicturesProvider).lost();
+      final photo = await ref.read(receiptPicturesProvider).lost();
+      if (ref.mounted && round == _round && photo != null) state = photo;
+    } on PhotoNotRead {
+      return false;
       // It could not be read: the user takes another one.
     } on Exception {
-      return;
+      return true;
     }
-    if (ref.mounted && photo != null) state = photo;
+    return true;
+  }
+
+  /// All that the phone holds of the user goes, this too.
+  void forget() {
+    _round++;
+    state = null;
   }
 
   Uint8List? take() {
@@ -59,41 +76,95 @@ final class NoCamera implements Exception {
   String toString() => 'NoCamera';
 }
 
-final class PhonePictures implements ReceiptPictures {
+/// The phone did not give the photo: it is on a server, say, and there is no
+/// network.
+final class PhotoNotRead implements Exception {
   const new();
+
+  @override
+  String toString() => 'PhotoNotRead';
+}
+
+final class PhonePictures implements ReceiptPictures {
+  const new({this.pause = const Duration(milliseconds: 250)});
+
+  /// Between two times that a photo which is to come is asked for.
+  final Duration pause;
+
+  /// A slow phone copies a large photo in less.
+  static const _times = 20;
 
   static final _picker = ImagePicker();
 
   @override
   Future<Uint8List?> take() async {
     try {
-      return await _read(
-        await _picker.pickImage(
-          source: ImageSource.camera,
-          requestFullMetadata: false,
-        ),
-      );
+      return await _ask(ImageSource.camera);
     } on PlatformException {
       throw const NoCamera();
     }
   }
 
   @override
-  Future<Uint8List?> pick() async => await _read(
-    await _picker.pickImage(
-      source: ImageSource.gallery,
-      requestFullMetadata: false,
-    ),
-  );
+  Future<Uint8List?> pick() async {
+    try {
+      return await _ask(ImageSource.gallery);
+      // It is on a server, say, and there is no network.
+    } on PlatformException {
+      throw const PhotoNotRead();
+    }
+  }
 
   @override
   Future<Uint8List?> lost() async {
-    if (!Platform.isAndroid) return null;
+    // An iPhone does not close the app for its camera.
+    if (defaultTargetPlatform != TargetPlatform.android) return null;
+    final asked = await _asked();
+    final wasAsked = asked.existsSync();
     try {
-      return await _read((await _picker.retrieveLostData()).file);
+      for (var time = 0; ; time++) {
+        final found = await _picker.retrieveLostData();
+        if (found.file case final file?) return await _read(file);
+        if (found.exception != null || !wasAsked) return null;
+        // The phone writes it while the app starts.
+        if (time == _times) throw const PhotoNotRead();
+        await Future<void>.delayed(pause);
+      }
       // It could not be given back: the user takes another one.
     } on PlatformException {
       return null;
+    } finally {
+      if (wasAsked) await _delete(asked);
+    }
+  }
+
+  static Future<Uint8List?> _ask(ImageSource source) async {
+    final asked = await _asked();
+    try {
+      await asked.create();
+      // Without it, a photo that the phone gives late is not waited for.
+    } on FileSystemException catch (_) {}
+    try {
+      return await _read(
+        await _picker.pickImage(source: source, requestFullMetadata: false),
+      );
+    } on FileSystemException {
+      throw const PhotoNotRead();
+    } finally {
+      await _delete(asked);
+    }
+  }
+
+  /// An empty file, there while the user is at the camera or at their pictures.
+  /// It goes with the folder.
+  static Future<File> _asked() async =>
+      File('${(await getTemporaryDirectory()).path}/photo-asked');
+
+  static Future<void> _delete(File file) async {
+    try {
+      await file.delete();
+    } on FileSystemException {
+      // The next start of the app empties the folder.
     }
   }
 
@@ -103,11 +174,7 @@ final class PhonePictures implements ReceiptPictures {
     try {
       return await picture.readAsBytes();
     } finally {
-      try {
-        await File(picture.path).delete();
-      } on FileSystemException {
-        // The next start of the app empties the folder.
-      }
+      await _delete(File(picture.path));
     }
   }
 }

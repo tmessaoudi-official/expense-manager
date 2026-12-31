@@ -271,6 +271,7 @@ class _RateFormState extends ConsumerState<RateForm> with SavingForm {
                     RateField(
                       base: base,
                       quote: quote,
+                      day: day,
                       controller: _text,
                       onChanged: (_) => touch(() {}),
                     ),

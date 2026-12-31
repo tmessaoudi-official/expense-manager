@@ -38,6 +38,7 @@ void main() {
         for (final match in places.allMatches(text)) '$path: ${match[0]}',
     ];
     const dialogs = 'app/lib/platform/backup_files.dart';
+    const pictures = 'app/lib/platform/receipt_pictures.dart';
     const android =
         'app/android/app/src/main/kotlin/io/github/tmessaoudiofficial/'
         'expense_manager';
@@ -61,8 +62,9 @@ void main() {
         '$android/ReceiptReader.kt: codeCacheDir',
         // The photo of a receipt: deleted once it is read, and with the
         // temporary files when it was not.
-        'app/lib/platform/receipt_pictures.dart: '
-            'package:image_picker/image_picker',
+        '$pictures: package:image_picker/image_picker',
+        // An empty file, that says one may still come: a temporary one too.
+        '$pictures: getTemporaryDirectory',
         // What the dialogs of the phone left.
         '$dialogs: getTemporaryDirectory',
         '$dialogs: package:android_file_picker/android_file_picker',

@@ -224,8 +224,11 @@ sight for the delay. If it cannot be read whether there is a lock, the ledger is
 
 **Receipt photos.** Each is a separate file sealed with XChaCha20-Poly1305 under a key derived from the database key
 (HKDF-SHA256, with its own label), with a fresh random nonce stored in front. There is no second key to lose. The
-picker's temporary copy is deleted once the sealed file is written. A test reads the stored file and fails when it
-finds an image header.
+picker's temporary copy is deleted once it is read into memory. A test reads the stored file and fails when it
+finds an image header. A photo that was taken while the phone had closed the app is asked for at the next start, before the
+temporary files go; an empty file that stands there while the user is at the camera says that one may still come. It is asked for again for a
+few seconds, and when it does not come the folder waits for the start after. Until a page reads it, it is in memory alone, and
+goes when all is erased. On an iPhone the picker writes in a folder that iOS empties itself; what the app reads there is deleted at once.
 
 System backups are switched off for the app's data on Android, for cloud backup and for phone-to-phone transfer. The
 second needs a rules file of its own: on some makes `allowBackup="false"` does not stop it. On

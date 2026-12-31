@@ -223,9 +223,18 @@ final class _Part extends InheritedWidget {
   bool updateShouldNotify(_Part old) => false;
 }
 
-/// Opens [form] in the place of the one that is open.
-Future<void> replaceForm(BuildContext context, Widget form) =>
-    Navigator.of(context).pushReplacement(_routeOf(form, isForm: true));
+/// Opens [form] in the place of the page of [context], and of nothing else: the
+/// user may have closed that one, or another may have opened above it.
+Future<void> replaceForm(BuildContext context, Widget form) async {
+  final navigator = Navigator.of(context);
+  final route = ModalRoute.of(context)!;
+  if (!route.isActive) return;
+  final next = _routeOf(form, isForm: true);
+  if (route.isCurrent) {
+    return await navigator.pushReplacement<void, void>(next);
+  }
+  navigator.replace(oldRoute: route, newRoute: next);
+}
 
 Route<void> _routeOf(Widget page, {required bool isForm}) => MaterialPageRoute(
   fullscreenDialog: isForm,

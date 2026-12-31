@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -45,15 +46,27 @@ final class _Vault implements KeyVault {
 
 /// A photo that the camera took before the app was closed.
 final class _Pictures implements ReceiptPictures {
-  new(this._files, {this.isBroken = false});
+  new(this._files, {this.isBroken = false, this.isLate = false, this.waits});
 
   final FakeFiles _files;
   final bool isBroken;
+
+  /// The phone may still be writing it.
+  final bool isLate;
+
+  /// It comes once this ends.
+  final Future<void>? waits;
   int? tidiedBefore;
+
+  /// The phone gives it once.
+  bool isGone = false;
 
   @override
   Future<Uint8List?> lost() async {
     if (isBroken) throw const FileSystemException('gone');
+    if (isLate) throw const PhotoNotRead();
+    if (isGone) return null;
+    await waits;
     await pumpEventQueue(times: 2);
     tidiedBefore = _files.tidied;
     return Uint8List.fromList([1, 2, 3]);
@@ -313,6 +326,7 @@ void main() {
         final app = phone();
         addTearDown(app.dispose);
         expect(await viewOf(app), isNot(StartView.ready));
+        await pumpEventQueue();
         expect(files.tidied, 1);
       },
     );
@@ -339,6 +353,56 @@ void main() {
       await pumpEventQueue();
       expect(files.tidied, 1);
       expect(app.read(photoWaitingProvider), isNull);
+    });
+
+    test('one that may still come keeps its folder', () async {
+      final app = phone(pictures: _Pictures(files, isLate: true));
+      addTearDown(app.dispose);
+      expect(await viewOf(app), StartView.ready);
+      await pumpEventQueue();
+      expect(files.tidied, 0);
+    });
+
+    test('a photo that nobody saw yet goes too', () async {
+      final app = phone(pictures: _Pictures(files));
+      addTearDown(app.dispose);
+      await viewOf(app);
+      await pumpEventQueue();
+      expect(app.read(photoWaitingProvider), isNotNull);
+      await app.read(openingProvider.notifier).erase();
+      expect(app.read(photoWaitingProvider), isNull);
+    });
+
+    test('a photo that comes while all is erased goes too', () async {
+      final camera = Completer<void>();
+      final app = phone(pictures: _Pictures(files, waits: camera.future));
+      addTearDown(app.dispose);
+      await viewOf(app);
+      await app.read(openingProvider.notifier).erase();
+      camera.complete();
+      await pumpEventQueue();
+      expect(app.read(photoWaitingProvider), isNull);
+    });
+
+    test('starting over keeps no photo of the ledger before', () async {
+      final app = phone(pictures: _Pictures(files));
+      addTearDown(app.dispose);
+      await viewOf(app);
+      await pumpEventQueue();
+      await close(app);
+      vault.reading = const KeyAbsent();
+      final again = phone(pictures: _Pictures(files));
+      addTearDown(again.dispose);
+      expect(await viewOf(again), StartView.keyAbsent);
+      await pumpEventQueue();
+      expect(again.read(photoWaitingProvider), isNotNull);
+      (again.read(receiptPicturesProvider) as _Pictures).isGone = true;
+      expect(
+        await again.read(openingProvider.notifier).startOver(),
+        StartedOver.done,
+      );
+      await pumpEventQueue();
+      expect(again.read(photoWaitingProvider), isNull);
     });
 
     test('what could not begin leaves all as it was', () async {

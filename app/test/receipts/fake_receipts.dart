@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
@@ -75,12 +76,18 @@ final class FakeReceipts
   Uint8List? before;
 
   bool hasCamera = true;
+
+  /// The picture is on a server that cannot be reached.
+  bool isAway = false;
   bool isPicture = true;
   bool isPaperFound = true;
   final _Vault _vault = _Vault();
 
   bool get isLocked => _vault.isLocked;
   set isLocked(bool isLocked) => _vault.isLocked = isLocked;
+
+  /// The reader ends once this does.
+  Completer<void>? holds;
 
   int timesRead = 0;
 
@@ -138,7 +145,8 @@ final class FakeReceipts
   Future<Uint8List?> take() async => hasCamera ? photo : throw const NoCamera();
 
   @override
-  Future<Uint8List?> pick() async => photo;
+  Future<Uint8List?> pick() async =>
+      isAway ? throw const PhotoNotRead() : photo;
 
   @override
   Future<Uint8List?> lost() async => before;
@@ -176,6 +184,7 @@ final class FakeReceipts
     required int height,
   }) async {
     timesRead++;
+    await holds?.future;
     return lines;
   }
 }

@@ -53,6 +53,8 @@ final class _Again extends _Way {
   final String id;
 }
 
+enum _From { camera, pictures }
+
 class _Ways extends ConsumerStatefulWidget {
   const new({required this.offersDrafts});
 
@@ -67,12 +69,16 @@ class _WaysState extends ConsumerState<_Ways> {
   bool _isAsking = false;
   bool _hasNoCamera = false;
 
-  Future<void> _ask(Future<Uint8List?> Function() from) async {
+  /// The way that gave a photo that could not be read.
+  _From? _unread;
+
+  Future<void> _ask(_From way, Future<Uint8List?> Function() from) async {
     if (_isAsking) return;
     final navigator = Navigator.of(context);
     setState(() {
       _isAsking = true;
       _hasNoCamera = false;
+      _unread = null;
     });
     try {
       final photo = await from();
@@ -80,6 +86,8 @@ class _WaysState extends ConsumerState<_Ways> {
       if (photo != null) return navigator.pop(_Photo(photo));
     } on NoCamera {
       if (mounted) setState(() => _hasNoCamera = true);
+    } on PhotoNotRead {
+      if (mounted) setState(() => _unread = way);
     } finally {
       if (mounted) setState(() => _isAsking = false);
     }
@@ -103,14 +111,18 @@ class _WaysState extends ConsumerState<_Ways> {
           title: texts.receiptTake,
           subtitle: _hasNoCamera
               ? texts.receiptNoCamera
+              : _unread == _From.camera
+              ? texts.receiptNotOpened
               : texts.receiptTakeHint,
-          onTap: () => _ask(pictures.take),
+          onTap: () => _ask(.camera, pictures.take),
         ),
         LedgerTile(
           leading: const Icon(Icons.image_outlined),
           title: texts.receiptPick,
-          subtitle: texts.receiptPickHint,
-          onTap: () => _ask(pictures.pick),
+          subtitle: _unread == _From.pictures
+              ? texts.receiptNotOpened
+              : texts.receiptPickHint,
+          onTap: () => _ask(.pictures, pictures.pick),
         ),
         _padded(Text(texts.receiptPrivate)),
         if (drafts.isNotEmpty) _padded(FormTitle(texts.receiptWaiting)),

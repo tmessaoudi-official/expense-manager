@@ -567,6 +567,7 @@ confirmed; a field the reader was not sure of stays null.* Source: research 02 Â
 |---|---|---|---|
 | `transaction_id` | TEXT | yes | References `Transaction.id`. Null while the receipt is a draft |
 | `attachment_id` | TEXT | yes | References `Attachment.id`. The kept photo. Null when the user keeps no photos (`DCN-026`) |
+| `is_photo_kept` | INTEGER | no | 1 once it was saved with its photo. A receipt that is taken off its entry and given to another keeps the photo, whatever the setting says by then |
 | `state` | TEXT | no | `draft`, `saved`, `discarded` |
 | `reader` | TEXT | no | `tesseract`, `system` (the reader built into iPhone), `pdf` (the text that a PDF holds) or `none` (typed by hand from the photo) |
 | `reader_languages` | TEXT | yes | The language data used, e.g. `fra+ara`. Null when nothing read the photo |

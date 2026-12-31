@@ -6521,8 +6521,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get receiptSplitWays => 'Répartir entre deux comptes';
 
   @override
-  String receiptGapWay(String label) {
-    return 'Quel compte pour « $label » ?';
+  String receiptGapWay(String label, String amount) {
+    return 'Quel compte pour « $label » ($amount) ?';
   }
 
   @override
@@ -6644,4 +6644,33 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get photosStay =>
       'Les photos des tickets ne sont pas dans le fichier : elles restent sur ce téléphone.';
+
+  @override
+  String budgetIn(String currency, String pace) {
+    return 'En $currency : $pace';
+  }
+
+  @override
+  String rateFar(String rate) {
+    return 'Loin du taux connu : $rate. Vérifiez-le.';
+  }
+
+  @override
+  String get receiptNoDay =>
+      'La date n’a pas été trouvée. Vérifiez celle qui est proposée.';
+
+  @override
+  String receiptBothAsk(String payee, String amount, String day) {
+    return '$payee, $amount, le $day : est-ce l’autre partie de ce ticket ?';
+  }
+
+  @override
+  String get receiptBothYes => 'Oui, les deux';
+
+  @override
+  String get receiptBothNo => 'Non';
+
+  @override
+  String get receiptAttachedBoth =>
+      'Ticket joint. Les deux paiements restent tels quels.';
 }

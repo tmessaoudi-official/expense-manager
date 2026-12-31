@@ -279,8 +279,8 @@ void main() {
       said(tester, together('Restaurants')),
       contains('Dépensé 14,53 €, limite 75,00 €'),
     );
-    // A rate that moves says nothing of a limit.
-    expect(said(tester, together('Réparations')), isNot(contains('Limite')));
+    // What is over in its own currency is over whatever the rate.
+    expect(said(tester, together('Réparations')), contains('Limite dépassée'));
     // The year stays as it is.
     expect(find.byType(LimitView), findsNWidgets(2));
 
@@ -293,9 +293,47 @@ void main() {
       said(tester, together('Restaurants')),
       contains('Dépensé 9,69 €, limite 50,00 €'),
     );
+    expect(said(tester, together('Réparations')), contains('Limite dépassée'));
     expect((await read(tester, store)).lines, hasLength(6));
     await tapAndSettle(tester, find.text('Revenir à la moyenne'));
     expect(says('1 € = 2,6667 TND'), findsOneWidget);
+  });
+
+  testWidgets('of two currencies, the one that is over is named', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      ledger: (store) async {
+        await fillBudget(store);
+        final categories = await store.categories.watch().first;
+        // Next to it, a limit in dinars that is far from spent.
+        await store.budgets.save(
+          (
+            categoryId: categories
+                .singleWhere((one) => one.nameKey == 'housing.repairs')
+                .id!,
+            currency: Currency.of('TND'),
+            span: LimitSpan.period,
+          ),
+          amount: Money(5000000, Currency.of('TND')),
+          from: Day(2026, 12, 1),
+          change: testChange(),
+        );
+      },
+    );
+    await tapAndSettle(tester, find.text('Limites de la période en euro'));
+    final repairs = said(
+      tester,
+      find.ancestor(
+        of: find.text('Réparations'),
+        matching: find.byType(JointView),
+      ),
+    );
+    // Over in euros, although much is left once the two are together.
+    expect(repairs, contains('Reste'));
+    expect(repairs, contains('En euro : Limite dépassée'));
+    expect(repairs, isNot(contains('En dinar')));
   });
 
   testWidgets('seen in one currency, a limit says what it leaves out', (

@@ -24,6 +24,7 @@ final class ReceiptAtHand {
     this.accounts = const {},
     this.opened,
     this.pays,
+    this.isPhotoKept = false,
   });
 
   /// Of its draft.
@@ -38,8 +39,9 @@ final class ReceiptAtHand {
   /// Null when nothing could be read.
   final ReceiptDraft? draft;
 
-  /// The account of each way to pay that is known, by its printed name.
-  final Map<String, String> accounts;
+  /// The account of each way to pay that is known, by its order: two cards can
+  /// print the same name.
+  final Map<int, String> accounts;
 
   /// The photo as it was taken, to look for its paper again. Null for a draft
   /// that was opened again: only its paper was kept.
@@ -48,25 +50,33 @@ final class ReceiptAtHand {
   /// The entry of the ledger that paid a part of it.
   final Payment? pays;
 
+  /// The user kept the photo with another entry, that it was taken off.
+  final bool isPhotoKept;
+
   /// The same receipt for [entry], which paid [part] of it: the entry becomes
   /// the whole purchase, and another account pays the rest (`CAP-007`
   /// acceptance 6 and 11).
-  ReceiptAtHand paidBy(Payment entry, Money part) => ReceiptAtHand(
-    id: id,
-    form: EntryForm.of(entry).copyWith(amount: form.amount),
-    photo: photo,
-    draft: draft,
-    accounts: {
-      for (final way in draft!.paidWith)
-        way.label: ?(way.amount == part
-            ? entry.accountId
-            : accounts[way.label] == entry.accountId
-            ? null
-            : accounts[way.label]),
-    },
-    opened: opened,
-    pays: entry,
-  );
+  ReceiptAtHand paidBy(Payment entry, Money part) {
+    final ways = draft!.paidWith;
+    final paid = ways.indexWhere((way) => way.amount == part);
+    return ReceiptAtHand(
+      id: id,
+      form: EntryForm.of(entry).copyWith(amount: form.amount),
+      photo: photo,
+      draft: draft,
+      accounts: {
+        for (var order = 0; order < ways.length; order++)
+          order: ?(order == paid
+              ? entry.accountId
+              : accounts[order] == entry.accountId
+              ? null
+              : accounts[order]),
+      },
+      opened: opened,
+      pays: entry,
+      isPhotoKept: isPhotoKept,
+    );
+  }
 }
 
 /// Keeps the photos of receipts and has them read (`CAP-007`).
@@ -104,7 +114,12 @@ final class ReceiptDesk {
       final grey = await _ref.read(receiptImagesProvider).again(photo);
       if (grey != null) return await _read(id, grey, photo);
     }
-    return await _made(id, await _understood(kept.lines), photo);
+    return await _made(
+      id,
+      await _understood(kept.lines),
+      photo,
+      isPhotoKept: kept.isPhotoKept,
+    );
   }
 
   /// The payments of the ledger that may be this purchase already, once its
@@ -130,7 +145,8 @@ final class ReceiptDesk {
       hand.id,
       entry.id!,
       _ref.read(changeProvider)(),
-      keepsPhoto: await keepsPhotos(),
+      // No switch was shown: what was kept once stays.
+      keepsPhoto: hand.isPhotoKept || await keepsPhotos(),
       accounts: ReceiptReview.of(hand).namesFor(entry, null),
     );
     await drop(path);
@@ -211,6 +227,7 @@ final class ReceiptDesk {
     ReceiptDraft read,
     Uint8List? photo, {
     OpenedPhoto? opened,
+    bool isPhotoKept = false,
   }) async {
     // A drawing is read as words too: a name alone is nothing.
     final isRead =
@@ -220,15 +237,22 @@ final class ReceiptDesk {
     final known = await _store.receipts.accountsOf([
       for (final way in read.paidWith) way.label,
     ]);
+    final given = [
+      for (final way in read.paidWith)
+        accountOf(way, accounts: accounts, known: known),
+    ];
     return ReceiptAtHand(
       id: id,
       photo: photo,
       draft: draft,
       accounts: {
-        for (final way in read.paidWith)
-          way.label: ?accountOf(way, accounts: accounts, known: known),
+        // One account is not two ways to pay: only the user can say which.
+        for (final (order, id) in given.indexed)
+          if (id != null && given.where((one) => one == id).length == 1)
+            order: id,
       },
       opened: opened,
+      isPhotoKept: isPhotoKept,
       form: formOfReceipt(
         draft,
         account: accountFor(
@@ -301,9 +325,11 @@ final receiptLinesProvider = FutureProvider.autoDispose
       retry: (_, _) => null,
     );
 
-/// Whether a photo is kept: a file that leaves the phone says that it has none.
+/// Whether this phone has a photo: a file that leaves it says that it has none.
 // The type of a provider that is let go is not exported.
 // ignore: specify_nonobvious_property_types
-final hasPhotosProvider = StreamProvider.autoDispose<bool>(
-  (ref) => ref.watch(storeProvider).receipts.watchHasPhotos(),
-);
+final hasPhotosProvider = StreamProvider.autoDispose<bool>((ref) async* {
+  final receipts = ref.watch(storeProvider).receipts;
+  final photos = await ref.watch(receiptPhotosProvider.future);
+  yield* receipts.watchPhotosInUse().map(photos.isAnyHere);
+}, retry: (_, _) => null);

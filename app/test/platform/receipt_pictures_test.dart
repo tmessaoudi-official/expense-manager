@@ -11,21 +11,33 @@ void main() {
   final phone =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   const camera = MethodChannel('plugins.flutter.io/image_picker');
-  const pictures = PhonePictures();
+  const pictures = PhonePictures(pause: Duration.zero);
+  const paths = MethodChannel('plugins.flutter.io/path_provider');
   late File photo;
   late List<Object?> asked;
+  late Directory folder;
+
+  /// What the phone does while the user is at the camera or at their pictures.
+  void answer(Object? Function() answer) =>
+      phone.setMockMethodCallHandler(camera, (_) async => answer());
 
   setUp(() {
-    final folder = Directory.systemTemp.createTempSync('camera');
+    folder = Directory.systemTemp.createTempSync('camera');
     addTearDown(() => folder.deleteSync(recursive: true));
     photo = File('${folder.path}/photo.jpg')..writeAsBytesSync([1, 2, 3]);
     asked = [];
-    phone.setMockMethodCallHandler(camera, (call) async {
-      asked.add((call.arguments as Map<Object?, Object?>)['source']);
-      return photo.path;
-    });
+    phone
+      ..setMockMethodCallHandler(paths, (_) async => folder.path)
+      ..setMockMethodCallHandler(camera, (call) async {
+        asked.add((call.arguments as Map<Object?, Object?>)['source']);
+        return photo.path;
+      });
   });
-  tearDown(() => phone.setMockMethodCallHandler(camera, null));
+  tearDown(
+    () => phone
+      ..setMockMethodCallHandler(camera, null)
+      ..setMockMethodCallHandler(paths, null),
+  );
 
   test('a photo is read, and its file is deleted at once', () async {
     expect(await pictures.take(), [1, 2, 3]);
@@ -38,16 +50,74 @@ void main() {
   });
 
   test('nobody took one', () async {
-    phone.setMockMethodCallHandler(camera, (_) async => null);
+    answer(() => null);
     expect(await pictures.take(), isNull);
     expect(await pictures.pick(), isNull);
   });
 
   test('the camera is refused', () async {
-    phone.setMockMethodCallHandler(
-      camera,
-      (_) => throw PlatformException(code: 'camera_access_denied'),
-    );
+    answer(() => throw PlatformException(code: 'camera_access_denied'));
     await expectLater(pictures.take(), throwsA(isA<NoCamera>()));
+  });
+
+  test('a picture that does not come is said', () async {
+    answer(() => throw PlatformException(code: 'no_valid_image_uri'));
+    await expectLater(pictures.pick(), throwsA(isA<PhotoNotRead>()));
+    answer(() => '${folder.path}/nothing.jpg');
+    await expectLater(pictures.pick(), throwsA(isA<PhotoNotRead>()));
+    await expectLater(pictures.take(), throwsA(isA<PhotoNotRead>()));
+    // Nothing is left to wait for at the next start.
+    expect(folder.listSync().map((one) => one.path), [photo.path]);
+  });
+
+  group('a photo that was taken while the app was closed', () {
+    late int times;
+
+    /// The phone has it from the time [from] on.
+    void giveFrom(int from) {
+      times = 0;
+      phone.setMockMethodCallHandler(camera, (call) async {
+        expect(call.method, 'retrieve');
+        return ++times < from ? null : {'type': 'image', 'path': photo.path};
+      });
+    }
+
+    /// The app is closed while the user is at the camera.
+    Future<void> closeAtCamera() async {
+      late List<int> before;
+      answer(() {
+        // What is there then is all that the next start knows.
+        before = [
+          for (final one in folder.listSync().whereType<File>())
+            if (one.path != photo.path) one.lengthSync(),
+        ];
+        return null;
+      });
+      await pictures.take();
+      expect(before, [0]);
+      File('${folder.path}/photo-asked').createSync();
+    }
+
+    test('is waited for, as the phone still writes it', () async {
+      await closeAtCamera();
+      giveFrom(3);
+      expect(await pictures.lost(), [1, 2, 3]);
+      expect(folder.listSync(), isEmpty);
+    });
+
+    test('is not waited for when none was asked for', () async {
+      giveFrom(3);
+      expect(await pictures.lost(), isNull);
+      expect(times, 1);
+    });
+
+    test('may never come: that is said once', () async {
+      await closeAtCamera();
+      giveFrom(1000);
+      await expectLater(pictures.lost(), throwsA(isA<PhotoNotRead>()));
+      times = 0;
+      expect(await pictures.lost(), isNull);
+      expect(times, 1);
+    });
   });
 }

@@ -111,6 +111,12 @@ final class ReceiptPhotos {
     }
   }
 
+  /// Whether one of [paths] is on this phone: a backup brings the receipts
+  /// without their photos.
+  bool isAnyHere(Iterable<String> paths) => paths.any(
+    (path) => _name.hasMatch(path) && File('${folder.path}/$path').existsSync(),
+  );
+
   /// Deletes the photo that a receipt let go. When it cannot, [tidy] does.
   Future<void> drop(String? path) async {
     if (path == null || !_name.hasMatch(path)) return;

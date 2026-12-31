@@ -217,7 +217,14 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
         ),
       if (budget.together case final together? when canJoin) ...[
         _Rates(together),
-        for (final line in together.lines) JointView(line),
+        for (final line in together.lines)
+          JointView(
+            line,
+            limits: [
+              for (final one in of(LimitSpan.period))
+                if (one.key.categoryId == line.categoryId) one,
+            ],
+          ),
       ] else
         for (final code in codes) ...[
           _Title(context.currencyName(Currency.of(code))),

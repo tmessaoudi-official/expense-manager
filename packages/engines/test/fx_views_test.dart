@@ -69,6 +69,28 @@ void main() {
     }
   });
 
+  test('a rate far from the known one is likely to be a mistake', () {
+    for (final (typed, isFar) in [
+      ('150', true),
+      ('33,3', true),
+      ('0,3', true),
+      // The other way round.
+      ('0,30', true),
+      ('3,3', false),
+      // Half as high again, then a little over, on both sides.
+      ('4,8', false),
+      ('4,81', true),
+      ('2,14', false),
+      ('2,13', true),
+    ]) {
+      expect(
+        isFarFrom(parseRate(typed)!, Decimal.parse('3.2')),
+        isFar,
+        reason: typed,
+      );
+    }
+  });
+
   test('a comma parts the thousands where the language writes them so', () {
     for (final (text, value) in [
       ('1,000', '1000'),
