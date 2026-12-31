@@ -31,6 +31,8 @@ const daysMaybe = 30;
 /// confirmed, or before which its opening balance holds everything. [codeOf]
 /// gives the currency of an account. An income that the user is not [isSure] of
 /// is asked for, and not counted. The bill is of the category [categoryId].
+/// An entry takes the place of one estimate: those that did are [taken], which
+/// all the series share.
 List<ToCheck> toCheck(
   Iterable<DueDate> dates, {
   required Day today,
@@ -39,9 +41,11 @@ List<ToCheck> toCheck(
   required bool isCounted,
   required bool isSure,
   Iterable<Settlement> free = const [],
+  Set<String>? taken,
   Day? Function(String accountId)? provenOn,
   String? categoryId,
 }) {
+  final stood = taken ?? {};
   ToCheck? one(DueDate date) {
     if (!date.isOpen || !date.series.isAsked(date.day)) return null;
     final later = putOff[date.day];
@@ -54,10 +58,11 @@ List<ToCheck> toCheck(
     final counts =
         isCounted &&
         !isLater &&
-        maybe == null &&
         (proven == null || proven < date.day) &&
         (isSure || !isIncome) &&
-        codeOf(date.terms.accountId) == date.price.currency.code;
+        codeOf(date.terms.accountId) == date.price.currency.code &&
+        // The last one: only an estimate that would count gives its place.
+        (maybe == null || !stood.add(maybe.id));
     final careful = date.terms.carefulOn(date.day);
     return (
       date: date,

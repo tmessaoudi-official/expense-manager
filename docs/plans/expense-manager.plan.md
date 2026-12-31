@@ -408,6 +408,8 @@
 - [2026-12-30 23:41] ASSUMED (review): a bill that is asked about today is left out of 'to pay in the next 7 days' - because the same bill stood twice on the first page. Alternatives: keep it in both
 - [2026-12-30 23:41] ASSUMED (review): when the kind of reminder 'to check' is switched off, the day is announced as for any other date - because switching a question off must not silence the bill. Alternatives: silence
 - [2026-12-30 23:41] ASSUMED (review): 'It is right' and 'paid' on a cash account first ask whether a count held it already, as a typed entry does (LED-010) - because the money was written twice. Alternatives: never ask
+- [2026-12-30 23:51] AGREED: Expiry rule of an account: "What arrives here works until", set once on the account (a day of the same or a later year, 'end of February of the next year' included, or so many days, months or years after arrival). It fills in the date of the starting balance, recurring and single incomes and transfers; a single amount can still be changed; amounts already there without a date are dated only after a question. (user, 2026-12-30 23:5x: 'Okay for option 1')
+- [2026-12-30 23:51] AGREED: When a dated amount has expired the app always asks: kept (new date from the rule, can be changed), removed (one entry), only a part kept, or ask me in a week. No limit on how often it is kept; it says when that money was already kept once. 30 and 7 days before, it says to use it or to check whether it moves. Until answered it stays in the balance, marked. (user: 'Yes, exactly that')
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.

@@ -413,6 +413,7 @@ final class SeriesRepository {
     };
     final series = {for (final one in all) one.id: one};
     final followed = await _db.followedIncomes();
+    final taken = <String>{};
     return {
       for (final row in rows)
         if (series[row.id] case final one?)
@@ -434,6 +435,7 @@ final class SeriesRepository {
                     isCounted: row.isEstimateCounted,
                     isSure: row.isIncomeGuaranteed,
                     free: free,
+                    taken: taken,
                     provenOn: (id) => proven[id],
                     categoryId: row.categoryId,
                   ),
@@ -605,7 +607,7 @@ final class SeriesRepository {
           'AND c.category_id = s.category_id AND c.deleted_at IS NULL '
           "WHERE s.deleted_at IS NULL AND s.kind IN ('bill', 'subscription') "
           'AND b.date >= date(s.asked_from, ?1) AND ${isOutgoing('b')} '
-          'AND NOT $isGap '
+          'AND b.fee_of_id IS NULL AND NOT $isGap '
           'UNION ALL SELECT b.id FROM occurrence c '
           'JOIN "transaction" b ON b.id = c.matched_transaction_id '
           'WHERE c.deleted_at IS NULL '

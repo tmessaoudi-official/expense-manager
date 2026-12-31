@@ -37,13 +37,9 @@ Future<bool> changeSeries(
   late final SeriesUndo undo;
   var isAgain = false;
   final isDone = await tryToSave(context, () async {
-    try {
+    isAgain = await _isAgain(() async {
       undo = await change(series, newChange());
-    } on SeriesRefused catch (refused) {
-      // A second touch, before the first one was seen: the undo stays.
-      if (refused.problem != .alreadySaid) rethrow;
-      isAgain = true;
-    }
+    });
   });
   if (!isDone || isAgain) return false;
   offerUndo(
@@ -54,6 +50,18 @@ Future<bool> changeSeries(
     onUndo: () => series.undo(undo, newChange()),
   );
   return true;
+}
+
+/// Whether what [act] says was said already, by a first touch that is not on
+/// the screen yet: the undo of that one stays.
+Future<bool> _isAgain(Future<void> Function() act) async {
+  try {
+    await act();
+    return false;
+  } on SeriesRefused catch (refused) {
+    if (refused.problem != .alreadySaid) rethrow;
+    return true;
+  }
 }
 
 /// The price that was charged is the agreed one from now on (`INS-004`).
@@ -96,12 +104,17 @@ Future<void> _pay(
   final today = ref.read(todayProvider);
   List<ExplainedCount>? explained;
   final isAsked = await tryToSave(context, () async {
-    final held = await store.series.explainedBy(
-      id,
-      day,
-      on: on,
-      change: newChange(),
-    );
+    var held = const <ExplainedCount>[];
+    if (await _isAgain(() async {
+      held = await store.series.explainedBy(
+        id,
+        day,
+        on: on,
+        change: newChange(),
+      );
+    })) {
+      return;
+    }
     if (context.mounted) {
       explained = await askWhichCounted(context, held, today: today);
     }
