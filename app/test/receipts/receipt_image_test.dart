@@ -85,9 +85,37 @@ void main() {
       images.open(heic(12240, 16320)),
       throwsA(isA<PictureTooLarge>()),
     );
+    await expectLater(
+      images.open(heic(0xFFFFFFFF, 0xFFFFFFFF)),
+      throwsA(isA<PictureTooLarge>()),
+    );
     // It is no picture beyond its head.
     expect(await images.open(heic(4032, 3024)), isNull);
+    // The same letters among the points say nothing.
+    final points = [...'....ispe'.codeUnits, for (var i = 0; i < 12; i++) 255];
+    expect(
+      await images.open(Uint8List.fromList([...heic(4032, 3024), ...points])),
+      isNull,
+    );
   });
+
+  test(
+    'a photo made of several passes is held whole, one of one is not',
+    () async {
+      // Up to the size, after a part that says something else.
+      Uint8List jpeg(int kind, int side) => Uint8List.fromList([
+        0xFF, 0xD8, 0xFF, 0xE1, 0, 6, 0xFF, 0xC2, 1, 1, //
+        0xFF, kind, 0, 17, 8, side >> 8, side & 0xFF, side >> 8, side & 0xFF, 3,
+        1, 0x22, 0, 2, 0x11, 1, 3, 0x11, 1,
+      ]);
+      await expectLater(
+        images.open(jpeg(0xC2, 12000)),
+        throwsA(isA<PictureTooLarge>()),
+      );
+      expect(await images.open(jpeg(0xC2, 6000)), isNull);
+      expect(await images.open(jpeg(0xC0, 12000)), isNull);
+    },
+  );
 
   test('a file that is no picture is not opened', () async {
     final words = Uint8List.fromList('not a picture'.codeUnits);

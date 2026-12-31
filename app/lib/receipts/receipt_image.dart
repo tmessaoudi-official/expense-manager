@@ -52,7 +52,8 @@ final class PhoneImages implements ReceiptImages {
   static const _opened = 2400;
 
   /// The most points of a picture that the phone opens whole before it makes it
-  /// smaller, twice at four bytes each. A JPEG is opened small at once.
+  /// smaller, twice at four bytes each. A JPEG of one pass, as a camera makes
+  /// it, is opened small at once.
   static const _whole = 40000000;
 
   /// The long side of the copy that is kept (`CAP-007` acceptance 8).
@@ -112,15 +113,46 @@ final class PhoneImages implements ReceiptImages {
     final bytes = ByteData.sublistView(file);
     var points = 0;
     // The size of the whole, and of each tile and thumbnail, in the head.
-    for (var at = 12; at + 16 <= min(file.length, _head); at++) {
+    for (var at = 12; at + 20 <= min(file.length, _head); at++) {
       if (!_isAt(file, at, _size)) continue;
-      points = max(points, bytes.getUint32(at + 8) * bytes.getUint32(at + 12));
+      points = max(
+        points,
+        _area(bytes.getUint32(at + 12), bytes.getUint32(at + 16)),
+      );
     }
     return points;
   }
 
+  /// How many points a JPEG made of several passes says that it has: all of
+  /// them are held before it is made smaller. Zero for one of a single pass.
+  static int _passesOf(Uint8List file) {
+    final bytes = ByteData.sublistView(file);
+    for (var at = 2; at + 9 <= file.length;) {
+      final kind = file[at + 1];
+      // What stands between two parts is passed over.
+      if (file[at] != 0xFF || kind == 0xFF || kind < 0xC0) {
+        at++;
+      } else if (kind == 0xDA) {
+        return 0;
+      } else if (kind < 0xD0 && kind != 0xC4 && kind != 0xC8 && kind != 0xCC) {
+        return kind < 0xC2
+            ? 0
+            : _area(bytes.getUint16(at + 5), bytes.getUint16(at + 7));
+      } else {
+        at += kind >= 0xD0 && kind < 0xDA ? 2 : 2 + bytes.getUint16(at + 2);
+      }
+    }
+    return 0;
+  }
+
+  /// Two sides of 32 bits are too much for one number.
+  static int _area(int width, int height) =>
+      min(width, _whole + 1) * min(height, _whole + 1);
+
   static const _heif = 'ftyp';
-  static const _size = 'ispe';
+
+  /// The box that says a size: how long it is, its name, and no option.
+  static const _size = '\x00\x00\x00\x14ispe\x00\x00\x00\x00';
   static const _head = 1048576;
 
   static bool _isAt(Uint8List file, int at, String word) {
@@ -133,7 +165,9 @@ final class PhoneImages implements ReceiptImages {
   /// Upright, as the camera was held, and at most [longest] on its long side.
   static Future<Pixels?> _decoded(Uint8List photo, int longest) async {
     ui.Image? picture;
-    if (_pointsOf(photo) > _whole) throw const PictureTooLarge();
+    if ((_isJpeg(photo) ? _passesOf(photo) : _pointsOf(photo)) > _whole) {
+      throw const PictureTooLarge();
+    }
     try {
       final codec = await ui.instantiateImageCodecWithSize(
         await ui.ImmutableBuffer.fromUint8List(photo),

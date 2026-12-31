@@ -167,12 +167,13 @@ final class ReceiptReview {
       items.isNotEmpty &&
       hand.draft!.currency.code == typedIn.code;
 
-  /// What is written of [form] in [currency]: on the account that paid, with
-  /// the lines that were moved. Null when those are worth more than the total.
+  /// What is written of [form] in [currency]: on the account that paid, which
+  /// has no fee of another one, with the lines that were moved. Null when those
+  /// are worth more than the total.
   EntryForm? written(EntryForm form, Currency currency, Shares? shares) {
     final on = shares == null
         ? form
-        : form.copyWith(accountId: shares.account.id);
+        : form.withAccount(shares.account, printed: currency);
     if (moved.isEmpty || !hasLines(form, currency)) return on;
     return withMoved(
       on,

@@ -85,6 +85,12 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
   EntryForm? _form;
   bool _isDraft = false;
   bool _showsMore = false;
+
+  /// The user typed the amount: no other reading of the receipt replaces it.
+  bool _isAmountTyped = false;
+
+  /// The receipt is being read again, for another account or currency.
+  bool _isReading = false;
   final _payee = TextEditingController();
   final _note = TextEditingController();
   final _method = TextEditingController();
@@ -489,7 +495,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     Shares? shares,
   ) async {
     // A second tap that came before a frame: the first one is at work.
-    if (isSaving) return;
+    if (isSaving || _isReading) return;
     var form = _form!;
     // A key that came before a frame: who pays was not seen yet. The next frame
     // says it.
@@ -1139,14 +1145,23 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
         if (current.saved case final Payment paid
             when review == null && paid.feeOfId == null)
           EntryReceipt(paid),
-        _more(context, current, account, isExchange: isExchange),
+        _more(
+          context,
+          current,
+          account,
+          isExchange: isExchange,
+          isShared: ways != null,
+        ),
         const SizedBox(height: 16),
       ],
     );
     final keypad = Keypad(
       amount: current.amount,
       currency: typedIn,
-      onChanged: (amount) => _change(_form!.copyWith(amount: amount)),
+      onChanged: (amount) {
+        _isAmountTyped = true;
+        _change(_form!.copyWith(amount: amount));
+      },
     );
     final left = current.leftToAssign(typedIn);
     final saving = SaveBar(
@@ -1633,7 +1648,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     );
     if (picked == null) return;
     await _changeMoney((form) => form.withCurrency(picked, from), from);
-    _askRates();
+    if (mounted) _askRates();
   }
 
   /// Changes the account or the currency, [account] being the one it is on from
@@ -1643,6 +1658,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     EntryForm Function(EntryForm form) change,
     Account account,
   ) async {
+    if (!mounted || _isReading) return;
     final receipt = _review?.hand;
     final before = ref
         .read(accountsProvider)
@@ -1651,22 +1667,26 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
         .where((one) => one.id == _form!.accountId)
         .firstOrNull;
     final currency = change(_form!).currencyOn(account);
-    final hand =
-        receipt == null ||
-            before == null ||
-            _form!.currencyOn(before).code == currency.code
-        ? null
-        : await ref
-              .read(receiptDeskProvider)
-              .readIn(receipt, currency, country: account.country);
-    if (!mounted) return;
+    ReceiptAtHand? hand;
+    if (receipt != null &&
+        before != null &&
+        _form!.currencyOn(before).code != currency.code) {
+      _isReading = true;
+      final isRead = await tryToSave(context, () async {
+        hand = await ref
+            .read(receiptDeskProvider)
+            .readIn(receipt, currency, country: account.country);
+      });
+      _isReading = false;
+      // What it holds in the other currency is not known: nothing changes.
+      if (!isRead || !mounted) return;
+    }
     final form = change(_form!);
-    if (hand == null) return _change(form);
-    _say(_review!.readAgain(hand));
-    final isAsRead =
-        _form!.parts.isEmpty && _form!.amount == receipt!.form.amount;
-    if (!isAsRead) return _change(form);
-    final amount = hand.form.amount;
+    final again = hand;
+    if (again == null) return _change(form);
+    _say(_review!.readAgain(again));
+    if (_isAmountTyped || _form!.parts.isNotEmpty) return _change(form);
+    final amount = again.form.amount;
     if (amount.isEmpty) _showsKeys = true;
     _change(form.copyWith(amount: amount));
   }
@@ -1949,6 +1969,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     EntryForm form,
     Account account, {
     required bool isExchange,
+    required bool isShared,
   }) {
     final texts = context.texts;
     final currency = form.currencyOn(account);
@@ -1996,7 +2017,9 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
         const SizedBox(height: 8),
         Chips(
           children: [
-            if (form.kind == EntryKind.transfer || form.isForeignOn(account))
+            // Each card pays in its own currency: it takes no fee.
+            if (!isShared &&
+                (form.kind == EntryKind.transfer || form.isForeignOn(account)))
               ActionChip(
                 avatar: const Icon(Icons.toll_outlined, size: 18),
                 label: ChipText(
