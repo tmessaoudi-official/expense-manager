@@ -343,7 +343,7 @@ if the text is hidden, the package stops there.
 - **Phase:** MVP-1
 - **Milestone:** B
 - **Hours:** 10 / 18 / 30
-- **Requirements:** LED-013, BUD-008, FOR-006, FOR-007, ENG-029, ENG-030
+- **Requirements:** LED-013, BUD-008, FOR-006, FOR-007, FOR-008, ENG-029, ENG-030, ENG-037
 
 Builds: the result of each month, what may be left at the end of the month and of the year, the yearly limit, the mark
 for occasional expenses and its three switches.
