@@ -7,6 +7,7 @@ import 'package:expense_manager/ledger/entry_memory.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/places.dart';
 import 'package:expense_manager/ledger/series.dart';
+import 'package:expense_manager/ledger/shares.dart';
 import 'package:expense_manager/rates/rates.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/accounts/account_form.dart';
@@ -19,6 +20,7 @@ import 'package:expense_manager/ui/entry/keypad.dart';
 import 'package:expense_manager/ui/entry/parts_screen.dart';
 import 'package:expense_manager/ui/entry/pickers.dart';
 import 'package:expense_manager/ui/entry/repayment.dart';
+import 'package:expense_manager/ui/entry/shares_tile.dart';
 import 'package:expense_manager/ui/entry/why.dart';
 import 'package:expense_manager/ui/form.dart';
 import 'package:expense_manager/ui/formats.dart';
@@ -410,6 +412,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     Map<String, Account> accounts,
     List<FxRate> rates,
     Repayment? repayment,
+    Shares? shares,
   ) async {
     // A second tap that came before a frame: the first one is at work.
     if (isSaving) return;
@@ -443,11 +446,20 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
           if (form.categoryId == shown) form = form.agreed();
           _answer(found);
         }
+        if (shares != null && shares.isStopped) {
+          final isAgreed = await agreeBeyond(
+            context,
+            shares,
+            form.day ?? today,
+          );
+          if (!isAgreed || !mounted) return false;
+        }
         entry = form.toEntry(
           accounts,
           now: ref.read(clockProvider)(),
           today: today,
           rates: rates,
+          shares: shares,
         );
         // Before the save: after it, the limits hold the entry already.
         said = _saidOf(
@@ -705,12 +717,42 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
       // A tick changes nothing of what is in view.
       isOffering: repayment is Repays && !repayment.isEmpty,
     );
+    final isJudged = isLimited(
+      current,
+      account,
+      isOfSeries:
+          widget.after != null ||
+          switch (current.saved?.id) {
+            final id? => seriesPaidBy(ref, id) != null,
+            null => false,
+          },
+    );
+    final onDay = isJudged
+        ? ref.watch(
+            limitsOnProvider((
+              accountId: account.id!,
+              day: day,
+              but: current.saved?.id,
+            )),
+          )
+        : null;
+    // A purchase is not saved before its limits are known. Those that cannot
+    // be read stop nothing: the save itself says that the ledger is ill.
+    final areLimitsRead = onDay == null || onDay.hasValue || onDay.hasError;
+    final shares = sharesOf(
+      current,
+      accounts: known,
+      limits: onDay?.value,
+      day: day,
+      rates: rates ?? const [],
+    );
     final written = gap == null && rates != null
         ? current.toEntry(
             accounts,
             now: ref.read(clockProvider)(),
             today: today,
             rates: rates,
+            shares: shares,
           )
         : null;
     final said = written == null
@@ -750,6 +792,17 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
           _charged(context, current, account, rates, day),
         if (isExchange)
           _arrived(context, current, account, to, rates ?? const [], day),
+        if (shares != null)
+          SharesView(
+            shares: shares,
+            day: day,
+            others: [
+              for (final one in accounts.values)
+                if (one.covers(account)) one,
+            ],
+            hasLimits: isJudged,
+            onChanged: (cover) => _change(_form!.copyWith(cover: () => cover)),
+          ),
         LimitSaidView(said),
         UsualSaidView(switch (repayment) {
           RepaidBy(linked: [_, ...]) => null,
@@ -817,8 +870,8 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     );
     final left = current.leftToAssign(typedIn);
     final saving = SaveBar(
-      onSave: gap == null && rates != null && !isSaving
-          ? () => _save(accounts, rates, repayment)
+      onSave: gap == null && rates != null && areLimitsRead && !isSaving
+          ? () => _save(accounts, rates, repayment, shares)
           : null,
       label: switch (gap) {
         null => null,

@@ -7546,6 +7546,210 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'De côté pour {name}'**
   String asideName(String name);
+
+  /// Above what each of two accounts pays of one purchase.
+  ///
+  /// In fr, this message translates to:
+  /// **'Payé par deux comptes'**
+  String get sharesTitle;
+
+  /// Above a purchase that another account pays whole, as the first one does not work that day.
+  ///
+  /// In fr, this message translates to:
+  /// **'Payé par {account}'**
+  String sharesOther(String account);
+
+  /// What one of two accounts pays of a purchase.
+  ///
+  /// In fr, this message translates to:
+  /// **'{account} : {amount}'**
+  String sharesOf(String account, String amount);
+
+  /// Above the keypad: the part of a purchase that the second account pays.
+  ///
+  /// In fr, this message translates to:
+  /// **'Part payée par {account}'**
+  String sharesAsk(String account);
+
+  /// A button: the first account pays the whole purchase after all.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout sur {account}'**
+  String sharesAllFirst(String account);
+
+  /// A button: the limits of the account say again what each account pays.
+  ///
+  /// In fr, this message translates to:
+  /// **'Suivre les limites'**
+  String get sharesByLimits;
+
+  /// A button that changes the second account of a purchase.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le reste sur {account}'**
+  String sharesAccount(String account);
+
+  /// Why an account pays nothing of a purchase.
+  ///
+  /// In fr, this message translates to:
+  /// **'{account} ne fonctionne pas le {weekday}.'**
+  String limitWeekday(String account, String weekday);
+
+  /// Why an account pays nothing of a purchase.
+  ///
+  /// In fr, this message translates to:
+  /// **'{account} ne fonctionne pas les jours fériés.'**
+  String limitHoliday(String account);
+
+  /// Why an account does not pay all of a purchase: its most in one day.
+  ///
+  /// In fr, this message translates to:
+  /// **'Il reste {amount} pour ce jour sur {account}.'**
+  String limitDay(String amount, String account);
+
+  /// Why an account does not pay all of a purchase: what it holds.
+  ///
+  /// In fr, this message translates to:
+  /// **'Il reste {amount} sur {account} dans l’application.'**
+  String limitBalance(String amount, String account);
+
+  /// The title of the question before a purchase beyond a limit is saved.
+  ///
+  /// In fr, this message translates to:
+  /// **'{account} ne paie pas tout'**
+  String limitStopTitle(String account);
+
+  /// A button: the purchase beyond the limit happened, and is saved.
+  ///
+  /// In fr, this message translates to:
+  /// **'Payé quand même'**
+  String get limitPaidAnyway;
+
+  /// A button: back to the purchase that is beyond the limit.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier'**
+  String get limitChange;
+
+  /// Under the name of an account that has a most in one day.
+  ///
+  /// In fr, this message translates to:
+  /// **'reste {amount} aujourd’hui'**
+  String limitedLeft(String amount);
+
+  /// Under the name of an account, on a day of the week it does not work.
+  ///
+  /// In fr, this message translates to:
+  /// **'ne fonctionne pas aujourd’hui'**
+  String get limitedWeekday;
+
+  /// Under the name of an account, on a public holiday.
+  ///
+  /// In fr, this message translates to:
+  /// **'ne fonctionne pas aujourd’hui, jour férié'**
+  String get limitedHoliday;
+
+  /// Under the name of an account that is not in what can be spent.
+  ///
+  /// In fr, this message translates to:
+  /// **'compté à part'**
+  String get countedApart;
+
+  /// After what one account paid of a purchase: the whole of it.
+  ///
+  /// In fr, this message translates to:
+  /// **'sur {amount}'**
+  String partOf(String amount);
+
+  /// A switch in the form of an account.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce compte a des limites'**
+  String get accountLimits;
+
+  /// Under the switch of the limits of an account.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un maximum par jour, ou des jours où il ne fonctionne pas.'**
+  String get accountLimitsHelp;
+
+  /// A button that fills in the limits of a French meal card.
+  ///
+  /// In fr, this message translates to:
+  /// **'Remplir pour un titre-restaurant'**
+  String get accountMealCard;
+
+  /// The most the purchases of an account take in one day.
+  ///
+  /// In fr, this message translates to:
+  /// **'Maximum par jour'**
+  String get accountDayMost;
+
+  /// No most in one day.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun'**
+  String get accountDayMostNone;
+
+  /// Above the days of the week, in the form of an account.
+  ///
+  /// In fr, this message translates to:
+  /// **'Jours où il ne fonctionne pas'**
+  String get accountClosedDays;
+
+  /// A chip beside the days of the week, in the form of an account.
+  ///
+  /// In fr, this message translates to:
+  /// **'Jours fériés : {country}'**
+  String accountHolidays(String country);
+
+  /// Above what happens beyond the limits of an account.
+  ///
+  /// In fr, this message translates to:
+  /// **'Au-delà des limites'**
+  String get accountBeyond;
+
+  /// A choice: what happens beyond the limits of an account.
+  ///
+  /// In fr, this message translates to:
+  /// **'M’arrêter avant d’enregistrer'**
+  String get beyondStop;
+
+  /// A choice: what happens beyond the limits of an account.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prendre le reste sur un autre compte'**
+  String get beyondRest;
+
+  /// Under the choice of another account for the rest, when there is none.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun autre compte dans cette devise.'**
+  String get beyondRestNone;
+
+  /// The second account of the limits.
+  ///
+  /// In fr, this message translates to:
+  /// **'Compte qui paie le reste'**
+  String get beyondRestAccount;
+
+  /// Under the second account of the limits, when it was put away.
+  ///
+  /// In fr, this message translates to:
+  /// **'{account} ne peut plus payer le reste : l’application vous arrête à la place.'**
+  String beyondRestGone(String account);
+
+  /// On the button that saves an account whose limits are empty.
+  ///
+  /// In fr, this message translates to:
+  /// **'Indiquez un maximum ou un jour'**
+  String get gapLimits;
+
+  /// On the button that saves an account whose limits have no second account.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisissez le compte du reste'**
+  String get gapRest;
 }
 
 class _AppLocalizationsDelegate

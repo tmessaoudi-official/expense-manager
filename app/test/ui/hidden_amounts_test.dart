@@ -72,6 +72,10 @@ Set<Color?> _coloursOfHidden(WidgetTester tester) => {
 /// What the test types on a screen, or on the page behind it: that stays
 /// readable while it is typed.
 const _typed = {
+  'a purchase for two accounts': '32 €',
+  'a purchase for two accounts, the rest': '32 €',
+  'a purchase beyond a limit': '32 €',
+  'a purchase beyond a limit, asked': '32 €',
   'new entry': '0 €',
   'new entry, more': '0 €',
   'a category for a new name': '9 €',

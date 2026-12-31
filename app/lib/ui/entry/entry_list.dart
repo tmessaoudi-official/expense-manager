@@ -289,7 +289,13 @@ class EntryTile extends ConsumerWidget {
       Payment(:final splits, :final payee, :final foreign) => () {
         final isWaiting = foreign?.status == FxStatus.unconverted;
         // Without a rate, what is known is what was paid.
-        final amount = isWaiting ? foreign!.original : entry.amount;
+        final cover = entry.cover;
+        final whole = isWaiting ? foreign!.original : entry.amount;
+        // In the list of an account, what that account paid of it.
+        final amount = switch (accountId) {
+          final id? when cover != null => entry.ownOf(id),
+          _ => whole,
+        };
         final category = splits.length == 1
             ? categories[splits.single.categoryId]
             : null;
@@ -306,7 +312,13 @@ class EntryTile extends ConsumerWidget {
           payee ?? name,
           [
             if (payee != null) name,
-            if (accountId == null) ?accounts[entry.accountId],
+            if (accountId == null)
+              [
+                ?accounts[entry.accountId],
+                ?accounts[cover?.accountId],
+              ].join(' + ')
+            else if (cover != null)
+              texts.partOf(context.money(whole.abs())),
             if (foreign != null && !isWaiting)
               context.money(foreign.original.abs()),
             if (isWaiting) texts.unconverted,
@@ -314,7 +326,7 @@ class EntryTile extends ConsumerWidget {
             if (entry.isOccasional) texts.occasional,
           ],
           amount,
-          !amount.isNegative,
+          !whole.isNegative,
         );
       }(),
       Transfer(:final fromId, :final toId, :final sent, :final received) => (

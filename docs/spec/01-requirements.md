@@ -292,8 +292,8 @@ later are at feature level: a title, a phase and a short description.
      a file or one the bank confirmed, even changed by hand, nor the entries of a series: they happened, or they are
      planned.
   2. "Take the rest from": while the amount is typed, the form shows what each account pays, and why: when it is the
-     balance that decides, "12,00 € left on it in the app". The user can change the share or give all of it back to the
-     first account. When the first account pays nothing that day, the purchase is one of the other account, and nothing
+     balance that decides, "12,00 € left on it in the app". The user can change the share, take the rest from another
+     account for this purchase only, or give all of it back to the first account. When the first account pays nothing that day, the purchase is one of the other account, and nothing
      links the two.
   3. Saved, it is one purchase of the first account, with its whole amount: one line in the lists, one in the budget and
      in the month, one count, whole in a search. The other account covers its part: a transfer from it to the first one,
