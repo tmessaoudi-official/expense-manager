@@ -301,7 +301,7 @@
   "contactsTitle": "What this app contacts",
   "contactsIntro": "Two addresses: one for exchange rates, the other for your backups, if you connect Google Drive. Your accounts and transactions leave the phone only inside a closed backup.",
   "contactsSends": "What is sent: the codes of your currencies and that of the euro, the source of the rate and the days asked for.",
-  "contactsWhen": "When: if you use two currencies or more, sometimes several times a day, even while the app is closed, and when a transaction needs a currency or a day the phone does not have.",
+  "contactsWhen": "When: if you use two currencies or more, sometimes several times a day, even while the app is closed, and when a transaction, or a purchase you try, needs a currency or a day the phone does not have.",
   "contactsWho": "As with any address on the internet, this service sees the address of your connection.",
   "clearSearch": "Clear the search",
   "filterButton": "Filter",
@@ -1575,5 +1575,7 @@
   "settingsWeekStart": "First day of the week",
   "settingsWeekStartNote": "{day}\nA weekly budget keeps its own.",
   "insightsQuiet": "Nothing to point out for now.",
-  "insightsLearning": "Nothing to point out yet. The app is learning your usual spending: {weeks} of {weeksNeeded} weeks, {purchases} of {purchasesNeeded} purchases."
+  "insightsLearning": "The app is learning your usual spending: {weeks} of {weeksNeeded} weeks, {purchases} of {purchasesNeeded} purchases.",
+  "insightsLearningIn": "The app is learning your usual spending in {currency}: {weeks} of {weeksNeeded} weeks, {purchases} of {purchasesNeeded} purchases.",
+  "calendarTitle": "Pick a day"
 }

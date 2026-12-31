@@ -3,6 +3,7 @@ import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/places.dart';
 import 'package:expense_manager/rates/rates.dart';
 import 'package:expense_manager/start/start.dart';
+import 'package:expense_manager/ui/calendar.dart';
 import 'package:expense_manager/ui/entry/pickers.dart';
 import 'package:expense_manager/ui/form.dart';
 import 'package:expense_manager/ui/formats.dart';
@@ -284,17 +285,12 @@ class _RateFormState extends ConsumerState<RateForm> with SavingForm {
                       ),
                       trailing: const Icon(Icons.event_outlined),
                       onTap: () async {
-                        final picked = await showDatePicker(
-                          context: context,
-                          initialDate: DateTime(day.year, day.month, day.day),
-                          firstDate: DateTime(1990),
-                          lastDate: DateTime(
-                            today.year,
-                            today.month,
-                            today.day,
-                          ),
+                        final picked = await pickDay(
+                          context,
+                          start: day,
+                          last: today,
                         );
-                        if (picked != null) touch(() => _day = dayOf(picked));
+                        if (picked != null) touch(() => _day = picked);
                       },
                     ),
                   ],

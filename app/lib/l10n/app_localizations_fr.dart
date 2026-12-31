@@ -1076,7 +1076,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get contactsWhen =>
-      'Quand : si vous utilisez au moins deux devises, parfois plusieurs fois par jour, même quand l’application est fermée, et quand une opération a besoin d’une devise ou d’un jour que le téléphone n’a pas.';
+      'Quand : si vous utilisez au moins deux devises, parfois plusieurs fois par jour, même quand l’application est fermée, et quand une opération, ou un achat que vous essayez, a besoin d’une devise ou d’un jour que le téléphone n’a pas.';
 
   @override
   String get contactsWho =>
@@ -6315,6 +6315,32 @@ class AppLocalizationsFr extends AppLocalizations {
       other: '$purchases achats',
       one: '$purchases achat',
     );
-    return 'Rien à signaler pour l’instant. L’application apprend vos dépenses habituelles : $_temp0 sur $weeksNeeded, $_temp1 sur $purchasesNeeded.';
+    return 'L’application apprend vos dépenses habituelles : $_temp0 sur $weeksNeeded, $_temp1 sur $purchasesNeeded.';
   }
+
+  @override
+  String insightsLearningIn(
+    String currency,
+    int weeks,
+    int weeksNeeded,
+    int purchases,
+    int purchasesNeeded,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      weeks,
+      locale: localeName,
+      other: '$weeks semaines',
+      one: '$weeks semaine',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      purchases,
+      locale: localeName,
+      other: '$purchases achats',
+      one: '$purchases achat',
+    );
+    return 'L’application apprend vos dépenses habituelles en $currency : $_temp0 sur $weeksNeeded, $_temp1 sur $purchasesNeeded.';
+  }
+
+  @override
+  String get calendarTitle => 'Choisir un jour';
 }

@@ -63,20 +63,34 @@ class _InsightsViewState extends ConsumerState<InsightsView> {
   }
 
   /// What is said when nothing is odd, with how far the app is in learning what
-  /// is usual (`SET-003`). The currency it knows best speaks for all.
-  String _quiet(AppLocalizations texts) {
+  /// is usual (`SET-003`): of the currency it knows best, until it knows one.
+  String _quiet(AppLocalizations texts, {required bool isUntouched}) {
+    final nothing = isUntouched ? texts.insightsQuiet : texts.insightsNone;
     final read = ref.watch(aheadProvider).value;
-    if (read == null) return texts.insightsQuiet;
-    final weeks = [for (final one in read) one.horizon.week];
-    if (weeks.isEmpty) return texts.insightsEmpty;
-    if (weeks.any((week) => week is! Learning)) return texts.insightsQuiet;
-    final best = weeks.reduce((a, b) => b.purchases > a.purchases ? b : a);
-    return texts.insightsLearning(
-      best.weeks.clamp(0, Week.enoughWeeks),
-      Week.enoughWeeks,
-      best.purchases.clamp(0, Week.enoughPurchases),
-      Week.enoughPurchases,
+    if (read == null) return nothing;
+    if (read.isEmpty) return isUntouched ? texts.insightsEmpty : nothing;
+    if (read.any((one) => one.horizon.week is! Learning)) return nothing;
+    final best = read.reduce(
+      (a, b) => b.horizon.week.purchases > a.horizon.week.purchases ? b : a,
     );
+    final week = best.horizon.week;
+    final weeks = week.weeks.clamp(0, Week.enoughWeeks);
+    final purchases = week.purchases.clamp(0, Week.enoughPurchases);
+    final learning = read.length == 1
+        ? texts.insightsLearning(
+            weeks,
+            Week.enoughWeeks,
+            purchases,
+            Week.enoughPurchases,
+          )
+        : texts.insightsLearningIn(
+            context.currencyInside(best.balance.currency),
+            weeks,
+            Week.enoughWeeks,
+            purchases,
+            Week.enoughPurchases,
+          );
+    return '$nothing $learning';
   }
 
   @override
@@ -120,7 +134,7 @@ class _InsightsViewState extends ConsumerState<InsightsView> {
           (ref.watch(keptSuggestionsProvider).value ?? const []).isEmpty &&
           ref.watch(putAwayProvider).isEmpty;
       final message = Message(
-        sentence: isUntouched ? _quiet(texts) : texts.insightsNone,
+        sentence: _quiet(texts, isUntouched: isUntouched),
         actions: [
           FilledButton(
             onPressed: () => addEntry(context),

@@ -82,6 +82,70 @@ void main() {
     expect(says('samedi'), findsNothing);
   });
 
+  testWidgets('a budget of a week finds its own day again', (tester) async {
+    await showApp(tester, ledger: fillWeeks, phone: tall);
+    await open(tester);
+    await choose(tester, 'Dimanche');
+    await tapAndSettle(tester, find.byType(BackButton));
+    await tapAndSettle(tester, find.byIcon(Icons.event_note_outlined));
+    await tapAndSettle(tester, find.byIcon(Icons.speed));
+    await tapAndSettle(tester, find.text('Périodes'));
+    expect(says('à partir du lundi'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Chaque mois'));
+    await tapAndSettle(tester, find.text('Chaque semaine'));
+    expect(says('à partir du lundi'), findsOneWidget);
+  });
+
+  for (final language in [TestLanguage.french, TestLanguage.english]) {
+    testWidgets('a calendar begins on that day, ${language.name}', (
+      tester,
+    ) async {
+      final store = await showApp(
+        tester,
+        ledger: fillLedger,
+        phone: tall,
+        language: language,
+      );
+      Future<double> between() async {
+        await tapAndSettle(tester, find.byIcon(Icons.add));
+        await tapAndSettle(tester, find.byIcon(Icons.event_outlined));
+        final dialog = find.byType(DatePickerDialog);
+        double left(String day) => tester
+            .getCenter(find.descendant(of: dialog, matching: find.text(day)))
+            .dx;
+        // The 20th of December 2026 is a Sunday.
+        final apart = left('21') - left('20');
+        Navigator.of(tester.element(dialog)).pop();
+        await tester.pumpAndSettle();
+        await tapAndSettle(tester, find.byType(CloseButton));
+        return apart;
+      }
+
+      expect(await between(), isNegative);
+      await readLedger(
+        tester,
+        store.identity.startWeeksOn(DateTime.sunday, testChange()),
+      );
+      await tester.pumpAndSettle();
+      expect(await between(), isPositive);
+    });
+  }
+
+  testWidgets('its last line is above the bar of the phone', (tester) async {
+    const bar = FakeViewPadding(bottom: 48);
+    await showApp(tester, ledger: fillLedger);
+    tester.view
+      ..padding = bar
+      ..viewPadding = bar;
+    await open(tester);
+    await tester.drag(find.byType(Scrollable).last, const Offset(0, -9000));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getBottomLeft(find.byType(ListTile).last).dy,
+      lessThanOrEqualTo(tester.view.physicalSize.height - 48),
+    );
+  });
+
   testWidgets('without an account there is no week to change', (tester) async {
     await showApp(tester, phone: tall);
     await open(tester);

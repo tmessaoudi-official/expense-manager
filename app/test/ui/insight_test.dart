@@ -117,7 +117,17 @@ void main() {
     );
     expect(says(' sur 4, '), findsOneWidget);
     expect(says(' achat sur 20.'), findsOneWidget);
-    expect(find.text('Ce qui est signalé'), findsOneWidget);
+    // Euros and dinars are learned apart.
+    expect(says('habituelles en euro'), findsOneWidget);
+    // It still learns once a kind is left out.
+    await findAndTap(tester, find.text('Ce qui est signalé'));
+    await findAndTap(tester, find.byType(Switch).first);
+    await letLedgerWork(tester);
+    await tapAndSettle(tester, find.byType(BackButton));
+    expect(
+      says('Rien d’autre à signaler pour l’instant. L’application apprend '),
+      findsOneWidget,
+    );
     await tapAndSettle(tester, find.text('Ajouter une dépense'));
     expect(find.byType(EntryScreen), findsOneWidget);
   });

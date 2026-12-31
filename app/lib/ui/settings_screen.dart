@@ -98,6 +98,8 @@ class SettingsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: PageTitle(texts.settingsTitle)),
       body: SingleChildScrollView(
+        // The bar of the phone is drawn over the page.
+        padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

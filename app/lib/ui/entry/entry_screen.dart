@@ -16,6 +16,7 @@ import 'package:expense_manager/ui/accounts/last_day.dart';
 import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/budget/budget_words.dart';
 import 'package:expense_manager/ui/budget/limit_said.dart';
+import 'package:expense_manager/ui/calendar.dart';
 import 'package:expense_manager/ui/entry/always.dart';
 import 'package:expense_manager/ui/entry/counted.dart';
 import 'package:expense_manager/ui/entry/keypad.dart';
@@ -1388,15 +1389,12 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
           avatar: const Icon(Icons.event_outlined, size: 18),
           label: ChipText(context.shortDay(form.day ?? today, today: today)),
           onPressed: () async {
-            final day = form.day ?? today;
-            final picked = await showDatePicker(
-              context: context,
-              initialDate: DateTime(day.year, day.month, day.day),
-              firstDate: DateTime(1990),
-              lastDate: DateTime(today.year + 5, 12, 31),
+            final chosen = await pickDay(
+              context,
+              start: form.day ?? today,
+              last: Day(today.year + 5, 12, 31),
             );
-            if (picked == null) return;
-            final chosen = dayOf(picked);
+            if (chosen == null) return;
             _change(
               _form!.copyWith(
                 day: () => _isNew && chosen == today ? null : chosen,

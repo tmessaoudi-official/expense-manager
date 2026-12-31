@@ -5,6 +5,7 @@ import 'package:expense_manager/ledger/places.dart';
 import 'package:expense_manager/ledger/zakat.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/amounts_scope.dart';
+import 'package:expense_manager/ui/calendar.dart';
 import 'package:expense_manager/ui/entry/keypad.dart';
 import 'package:expense_manager/ui/entry/pickers.dart';
 import 'package:expense_manager/ui/entry/repayment.dart';
