@@ -4,8 +4,8 @@ import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/series.dart';
 import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/foresight/flow_tile.dart';
+import 'package:expense_manager/ui/foresight/horizon_screen.dart';
 import 'package:expense_manager/ui/foresight/horizon_words.dart';
-import 'package:expense_manager/ui/foresight/safe_screen.dart';
 import 'package:expense_manager/ui/foresight/safe_words.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
@@ -101,7 +101,7 @@ class _Shortfall extends ConsumerWidget {
             leading: const Icon(Icons.currency_exchange),
             title: context.currencyName(money.currency),
             subtitle: texts.shortfallConvert(context.money(money)),
-            onTap: () => openPage(context, SafeScreen(money.currency)),
+            onTap: () => openPage(context, HorizonScreen(money.currency)),
           ),
     ];
     final days = low.day.daysSince(today);

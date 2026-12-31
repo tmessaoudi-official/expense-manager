@@ -4312,7 +4312,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String shortfallConvert(String amount) {
-    return '$amount to spend, a conversion is needed';
+    return 'Up to $amount to convert without running short in the 45 days';
   }
 
   @override

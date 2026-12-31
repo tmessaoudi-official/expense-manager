@@ -52,8 +52,8 @@ const daysWarned = 10;
 /// its first day [below] zero then. That day moves with each purchase: a
 /// warning that was [told] of a day covers the ten days around it, until that
 /// day has passed and the money is to be missing on another one. One that
-/// [isDueToday] was seen before, and its hour has yet to come. Null when there
-/// is nothing to say.
+/// [isDueToday] was seen before, as a new one, and its hour has yet to come.
+/// Null when there is nothing to say.
 Day? warnedAbout(
   Day? below, {
   required Day today,
@@ -62,15 +62,18 @@ Day? warnedAbout(
 }) {
   if (below == null) return null;
   final ahead = below.daysSince(today);
+  if (ahead == 0 && isDueToday) return below;
   int apart(Day one) => one.daysSince(below).abs();
+  bool isPast(Day one) => one < today;
   final near = [
     for (final one in told)
-      if (apart(one) <= daysWarned && (ahead <= 0 || one >= today)) one,
+      if (apart(one) <= daysWarned && (ahead <= 0 || !isPast(one))) one,
   ]..sort((a, b) => apart(a).compareTo(apart(b)));
-  if (near.isNotEmpty) return near.first;
-  // Below zero since today, nobody needs to be told, unless it was seen before.
-  final isInTime = ahead > 0 || isDueToday && ahead == 0;
-  return isInTime && ahead <= daysWarned ? below : null;
+  // One whose day has passed holds only while no other does.
+  final open = near.where((one) => !isPast(one)).firstOrNull;
+  if (open ?? near.firstOrNull case final one?) return one;
+  // Below zero since today, nobody needs to be told.
+  return ahead > 0 && ahead <= daysWarned ? below : null;
 }
 
 /// The hours when nothing rings, from a minute of the day to another, which can

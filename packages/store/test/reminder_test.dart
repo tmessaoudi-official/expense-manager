@@ -713,6 +713,45 @@ void main() {
       expect((await look(shown: {one.id})).over, isEmpty);
     });
 
+    test('of tomorrow is said although another day was told', () async {
+      await rent(5);
+      final [first] = await warnings();
+      goTo(2, 10);
+      expect(await warnings(shown: {first.id}), isEmpty);
+      await earn(120000);
+      goTo(6, 12);
+      expect((await look(shown: {first.id})).over, {first.id});
+      await rent(7);
+      final [second] = await warnings();
+      expect(sayLine(second), 'shortfall 7 9h');
+      goTo(7, 1);
+      final [still] = await warnings();
+      expect((still.id, sayLine(still)), (second.id, 'shortfall 7 9h'));
+    });
+
+    test('is not lost when its hour is moved to one that is gone', () async {
+      await rent(2);
+      final [one] = await warnings();
+      goTo(2, 8, 30);
+      await reminders.choose((
+        rules: const ReminderRules(minute: 8 * 60),
+        showsAmounts: false,
+      ), now: now);
+      for (var looks = 0; looks < 3; looks++) {
+        final [late] = await warnings();
+        expect((late.id, wall.of(late.at).day), (one.id, Day(2026, 3, 2)));
+        expect(wall.of(late.at).minute, 8 * 60 + 32);
+        final coming = await reminders.watchComing(() => now).first;
+        expect(
+          [
+            for (final (:reminder, of: _) in coming)
+              if (reminder.kind == .shortfall) reminder.at.day,
+          ],
+          [Day(2026, 3, 2)],
+        );
+      }
+    });
+
     test('is not said of a day that is further, or not wanted', () async {
       await rent(12);
       expect(await warnings(), isEmpty);

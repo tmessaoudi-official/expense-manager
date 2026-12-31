@@ -1107,7 +1107,7 @@
   "shortfallTransfer": "{day} · to skip or lower",
   "shortfallMaybe": "{day} · possible income, not counted",
   "shortfallLate": "{day} · expected, not here yet",
-  "shortfallConvert": "{amount} to spend, a conversion is needed",
+  "shortfallConvert": "Up to {amount} to convert without running short in the 45 days",
   "shortfallThen": "Next income",
   "shortfallClear": "Nothing will be missing in the next 45 days",
   "shortfallSee": "See what to do",

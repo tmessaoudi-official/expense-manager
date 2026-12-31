@@ -30,6 +30,8 @@ void main() {
     expect(warned(0, [], true), ahead(0));
     expect(warned(null, [], true), isNull);
     expect(warned(11, [], true), isNull);
+    // It was no part of what was told before: that day had passed.
+    expect(warned(0, [-2], true), ahead(0));
   });
 
   test('one that was told covers the ten days around it', () {
@@ -51,6 +53,8 @@ void main() {
   test('of several that were told, the nearest', () {
     expect(warned(5, [1, 6]), ahead(6));
     expect(warned(0, [-4, -3]), ahead(-3));
+    // One whose day has passed gives way to one that still holds.
+    expect(warned(0, [-2, 3]), ahead(3));
   });
 
   test(

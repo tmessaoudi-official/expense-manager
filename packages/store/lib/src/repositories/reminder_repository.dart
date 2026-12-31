@@ -221,7 +221,9 @@ final class ReminderRepository {
           ))
             one.same: _clock.at(one.at),
           for (final same in standing.keys)
-            same: _clock.at(rules.next(_clock.of(now))),
+            same: _isLeftBehind(rows[same], rules, now)
+                ? now
+                : _clock.at(rules.next(_clock.of(now))),
         },
         plan: {
           for (final MapEntry(:key, value: row) in rows.entries)
@@ -357,6 +359,23 @@ final class ReminderRepository {
       if (value.state != .scheduled || !value.fireAt.isAfter(now)) key,
   };
 
+  /// Whether one that has yet to come today would have to wait for tomorrow:
+  /// its hour was moved to one that is gone. It is late, and not forgotten.
+  bool _isLeftBehind(
+    ScheduledNotificationRow? row,
+    ReminderRules rules,
+    DateTime now,
+  ) {
+    if (row == null || !_isDueToday(row, now)) return false;
+    return rules.next(_clock.of(now)).day > _clock.of(now).day;
+  }
+
+  /// Whether it was given to the phone, for an hour of today that is to come.
+  bool _isDueToday(ScheduledNotificationRow row, DateTime now) =>
+      row.state == .scheduled &&
+      row.fireAt.isAfter(now) &&
+      _clock.of(row.fireAt).day == _clock.of(now).day;
+
   /// The user came by the one with that [id], and it is answered now. Null when
   /// it is not known here: it was of another ledger. Null too when it was
   /// answered before: Android tells an app that it brings back what had started
@@ -410,7 +429,9 @@ final class ReminderRepository {
                 id: same.$2,
                 about: same.$3,
                 step: same.$4,
-                at: rules.next(_clock.of(at)),
+                at: _isLeftBehind(rows[same], rules, at)
+                    ? _clock.of(rows[same]!.fireAt)
+                    : rules.next(_clock.of(at)),
               ),
         ]..sort();
         return [
@@ -547,10 +568,7 @@ final class ReminderRepository {
       told: _toldOf(rows, now),
       dueToday: {
         for (final MapEntry(:key, :value) in rows.entries)
-          if (value.state == .scheduled &&
-              value.fireAt.isAfter(now) &&
-              _clock.of(value.fireAt).day == today)
-            key,
+          if (_isDueToday(value, now)) key,
       },
     ),
   };

@@ -75,7 +75,7 @@ bool isAmount(Expression? node, Set<String> names) {
         when _carries.contains(operator.type) =>
       holds(leftOperand) || holds(rightOperand),
     MethodInvocation(:final target, :final methodName, :final argumentList) =>
-      methodName.name == 'abs' && holds(target) ||
+      _asItIs.contains(methodName.name) && holds(target) ||
           '$target.${methodName.name}' == 'BigInt.from' &&
               argumentList.arguments.any(
                 (one) => one is Expression && holds(one),
@@ -83,6 +83,9 @@ bool isAmount(Expression? node, Set<String> names) {
     _ => false,
   };
 }
+
+/// What gives the same number back, but for its sign or its type.
+const Set<String> _asItIs = {'abs', 'toDouble', 'toInt'};
 
 /// What leaves an amount an amount.
 const Set<TokenType> _carries = {
