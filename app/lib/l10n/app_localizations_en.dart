@@ -2104,7 +2104,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String mergeLimitLater(String currency, String day) {
-    return '$currency, from $day';
+    return '$currency, every period from $day';
   }
 
   @override
@@ -2117,6 +2117,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mergeLimitOther => 'Another amount';
+
+  @override
+  String mergeLimitRules(String into) {
+    return 'What counts and what is carried over: as $into says.';
+  }
+
+  @override
+  String categoryMergeInside(String from, String into) {
+    return 'The limit of $from ends. $into keeps what it had: its limit, or none.';
+  }
 
   @override
   String categoryMergeLimits(String from, String into) {

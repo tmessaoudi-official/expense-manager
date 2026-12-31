@@ -7,6 +7,7 @@ import 'package:expense_manager/ledger/budgets.dart';
 import 'package:expense_manager/ui/budget/budget_screen.dart';
 import 'package:expense_manager/ui/budget/limit_form.dart';
 import 'package:expense_manager/ui/budget/limit_view.dart';
+import 'package:expense_manager/ui/categories/merge_limits.dart';
 import 'package:expense_manager/ui/entry/entry_list.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
@@ -689,6 +690,12 @@ void main() {
     // It has none: nothing becomes of it.
     await merge('Boulangerie', 'Courses');
     expect(says('Là où seule'), findsNothing);
+    await tapAndSettle(tester, find.text('Annuler'));
+    await tapAndSettle(tester, find.byType(CloseButton));
+    // Its own group counted it already.
+    await merge('Café', 'Alimentation');
+    expect(says('La limite de Café s’arrête.'), findsOneWidget);
+    expect(says('Là où seule'), findsNothing);
   });
 
   group('two categories with a limit each', () {
@@ -744,6 +751,47 @@ void main() {
       expect(says('310,00'), findsOneWidget);
       await tapAndSettle(tester, find.text('Fusionner'));
       expect(await limits(tester, store), contains(Money(31000, eur)));
+    });
+
+    testWidgets('each time with what else the answer decides', (tester) async {
+      await merging(tester);
+      final rules = says('Ce qui est compté et ce qui est reporté');
+      final replaces = find.text('Remplace aussi ce qui était prévu ensuite.');
+      // Groceries carry over, and coffee does not.
+      expect(rules, findsOneWidget);
+      expect(replaces, findsNothing);
+      LimitClash clash(
+        LimitSpan span, {
+        bool hasOtherRules = false,
+        bool changesLater = false,
+      }) => (
+        key: (categoryId: 'x', currency: eur, span: span),
+        from: Day(2027, 1, 1),
+        stays: Money(30000, eur),
+        goes: Money(3000, eur),
+        hasOtherRules: hasOtherRules,
+        changesLater: changesLater,
+      );
+      unawaited(
+        askJoinedLimits(
+          tester.element(find.byType(MergeLimitsForm)),
+          from: 'Café',
+          into: 'Courses',
+          clashes: [
+            clash(LimitSpan.period, hasOtherRules: true),
+            clash(LimitSpan.year, changesLater: true),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(says('Euro, à chaque période à partir du'), findsOneWidget);
+      expect(find.text('Euro, pour l’année 2027'), findsOneWidget);
+      expect(rules, findsOneWidget);
+      expect(replaces, findsNothing);
+      await tapAndSettle(tester, find.text('Un autre montant').last);
+      await tapAndSettle(tester, find.text('5').last);
+      await tapAndSettle(tester, find.text('OK'));
+      expect(replaces, findsOneWidget);
     });
 
     testWidgets('and stay two when the page is closed', (tester) async {

@@ -211,6 +211,13 @@ final class CategoryRepository {
     if (children.isNotEmpty && kept.parentId != null) {
       throw const CategoryRefused(CategoryProblem.tooDeep);
     }
+    // While it is still known what was spent on each.
+    await _db.moveLimits(
+      from: from,
+      into: into,
+      change: change,
+      chosen: limits,
+    );
     for (final child in children) {
       await _change(
         child.id,
@@ -265,12 +272,6 @@ final class CategoryRepository {
         ),
       );
     }
-    await _db.moveLimits(
-      from: from,
-      into: into,
-      change: change,
-      chosen: limits,
-    );
     await _change(
       from,
       CategoryTableCompanion(

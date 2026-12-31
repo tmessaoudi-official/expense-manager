@@ -3409,7 +3409,7 @@ abstract class AppLocalizations {
   /// The same when the two limits meet later only
   ///
   /// In fr, this message translates to:
-  /// **'{currency}, à partir du {day}'**
+  /// **'{currency}, à chaque période à partir du {day}'**
   String mergeLimitLater(String currency, String day);
 
   /// First choice: the sum of the two limits, shown under it
@@ -3429,6 +3429,18 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Un autre montant'**
   String get mergeLimitOther;
+
+  /// Under the limits to choose from in a merge, when the two do not count or carry over the same way
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce qui est compté et ce qui est reporté : comme {into}.'**
+  String mergeLimitRules(String into);
+
+  /// In the confirmation before a category goes into its own group, when the category has a limit
+  ///
+  /// In fr, this message translates to:
+  /// **'La limite de {from} s’arrête. {into} garde ce qu’elle avait : sa limite, ou aucune.'**
+  String categoryMergeInside(String from, String into);
 
   /// In the confirmation before two categories become one, when the first has a limit
   ///
