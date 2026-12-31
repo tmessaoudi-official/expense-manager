@@ -2,6 +2,7 @@ import 'package:engines/engines.dart';
 import 'package:expense_manager/l10n/app_localizations.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/start/start.dart';
+import 'package:expense_manager/ui/categories/merge_limits.dart';
 import 'package:expense_manager/ui/entry/pickers.dart';
 import 'package:expense_manager/ui/form.dart';
 import 'package:expense_manager/ui/formats.dart';
@@ -132,18 +133,31 @@ class _CategoryFormState extends ConsumerState<CategoryForm> with SavingForm {
     );
     if (into == null || !mounted) return;
     var hasLimits = false;
-    final isKnown = await tryToSave(
-      context,
-      () async => hasLimits = await ref
-          .read(storeProvider)
-          .budgets
-          .hasLimits(category.id!),
-    );
+    var clashes = const <LimitClash>[];
+    final isKnown = await tryToSave(context, () async {
+      final budgets = ref.read(storeProvider).budgets;
+      hasLimits = await budgets.hasLimits(category.id!);
+      clashes = await budgets.clashes(
+        from: category.id!,
+        into: into,
+        today: ref.read(todayProvider),
+      );
+    });
     if (!isKnown || !mounted) return;
     final name = all
         .firstWhere((one) => one.id == into)
         .nameIn(context.language);
-    final isSure = await confirm(
+    var limits = const <LineKey, JoinedLimit>{};
+    if (clashes.isNotEmpty) {
+      final chosen = await askJoinedLimits(
+        context,
+        from: from,
+        into: name,
+        clashes: clashes,
+      );
+      if (chosen == null) return;
+      limits = chosen;
+    } else if (!await confirm(
       context,
       title: texts.mergeTitle(from, name),
       body: [
@@ -151,13 +165,19 @@ class _CategoryFormState extends ConsumerState<CategoryForm> with SavingForm {
         if (hasLimits) texts.categoryMergeLimits(from, name),
       ].join('\n\n'),
       action: texts.merge,
-    );
-    if (!isSure) return;
+    )) {
+      return;
+    }
     await saveAndClose(
       () => ref
           .read(storeProvider)
           .categories
-          .merge(from: category.id!, into: into, change: _change()),
+          .merge(
+            from: category.id!,
+            into: into,
+            change: _change(),
+            limits: limits,
+          ),
     );
   }
 

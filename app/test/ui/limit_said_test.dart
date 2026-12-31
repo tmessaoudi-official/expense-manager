@@ -1,9 +1,11 @@
 import 'package:engines/engines.dart';
+import 'package:expense_manager/l10n/app_localizations_fr.dart';
 import 'package:expense_manager/ui/budget/budget_screen.dart';
 import 'package:expense_manager/ui/budget/limit_said.dart';
 import 'package:expense_manager/ui/budget/limits_card.dart';
 import 'package:expense_manager/ui/budget/past_screen.dart';
 import 'package:expense_manager/ui/entry/entry_screen.dart';
+import 'package:expense_manager/ui/formats.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Split;
 import 'package:store/store.dart';
@@ -53,6 +55,60 @@ void main() {
       expect(
         said(tester, find.byType(LimitSaidView)),
         'Café, décembre 2026 : il restera 1,05 €',
+      );
+    });
+
+    /// The coffee of 24,00 €, and 10,00 € that came back for it [on] a day.
+    Future<void> openRepaid(WidgetTester tester, {required Day on}) async {
+      await showApp(
+        tester,
+        ledger: (store) async {
+          await fillBudget(store);
+          final eur = Currency.of('EUR');
+          final found = await store.entries
+              .watchFound(const EntryFilter(), limit: 99)
+              .first;
+          final coffee = found.entries.whereType<Payment>().singleWhere(
+            (one) => one.amount.minor == -2400,
+          );
+          final [back] = await store.entries.save([
+            Payment(
+              accountId: coffee.accountId,
+              day: on,
+              amount: Money(1000, eur),
+              splits: [
+                Split(
+                  amount: Money(1000, eur),
+                  categoryId: coffee.splits.single.categoryId,
+                ),
+              ],
+              payee: 'Rendu',
+            ),
+          ], testChange());
+          await store.repayments.link(coffee.id!, back, testChange());
+        },
+        phone: _tall,
+      );
+      await tapAndSettle(tester, find.byIcon(Icons.receipt_long_outlined));
+      await tapAndSettle(tester, amount('-24,00 €'));
+    }
+
+    testWidgets('what came back counts once, linked or not', (tester) async {
+      await openRepaid(tester, on: Day(2026, 12, 12));
+      final line = find.byType(LimitSaidView);
+      expect(said(tester, line), endsWith('il restera 13,50 €'));
+      await tapAndSettle(
+        tester,
+        find.byTooltip(RegExp('^Ce n’est pas son remboursement')),
+      );
+      expect(said(tester, line), endsWith('il restera 13,50 €'));
+    });
+
+    testWidgets('what comes back later does not count yet', (tester) async {
+      await openRepaid(tester, on: Day(2026, 12, 28));
+      expect(
+        said(tester, find.byType(LimitSaidView)),
+        endsWith('il restera 3,50 €'),
       );
     });
 
@@ -157,6 +213,26 @@ void main() {
         find.descendant(of: bar, matching: find.text('Voir le budget')),
         findsNothing,
       );
+    });
+
+    testWidgets('a second touch of the undo does nothing more', (tester) async {
+      await showApp(tester, ledger: fillBudget, phone: _tall);
+      var undone = 0;
+      offerUndo(
+        ScaffoldMessenger.of(tester.element(find.byType(LimitsCard))),
+        AppLocalizationsFr(),
+        done: 'Café',
+        onUndo: () async => undone++,
+        onSeeBudget: () {},
+      );
+      await tester.pumpAndSettle();
+      final undo = find.text('Annuler');
+      await tester.tap(undo);
+      await tester.pump(const Duration(milliseconds: 20));
+      expect(undo, findsOneWidget);
+      await tester.tap(undo);
+      await tester.pumpAndSettle();
+      expect(undone, 1);
     });
 
     testWidgets('what is left is not said again', (tester) async {

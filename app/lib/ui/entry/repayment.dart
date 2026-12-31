@@ -35,6 +35,7 @@ final class RepaidBy extends Repayment {
     required this.linked,
     required this.others,
     required this.sum,
+    required this.sumToday,
     required this.isAwaited,
   });
 
@@ -43,7 +44,14 @@ final class RepaidBy extends Repayment {
 
   /// Null while nobody knows what the purchase cost.
   final CameBack? sum;
+
+  /// The same without what comes after today, which no limit counts yet.
+  final CameBack? sumToday;
   final bool isAwaited;
+
+  /// Those that are linked, or no longer are, once the form is saved.
+  Iterable<CameIn> get taken => linked.where((one) => !one.isLinked);
+  Iterable<CameIn> get freed => others.where((one) => one.isLinked);
 }
 
 /// Null when the form has nothing to say of it, and nothing to save. [total] is
@@ -80,14 +88,17 @@ RepaidBy? _repaidBy(WidgetRef ref, EntryForm form, Returned? total) {
   final cost = _known(total);
   // What came back was compared in the currency the purchase has until now.
   final isKnown = cost?.currency.code == saved.amount.currency.code;
+  CameBack? sumOf(Iterable<CameIn> all) => isKnown
+      ? CameBack.of(-cost!, [
+          for (final one in all) one.returned,
+        ], isEstimated: total!.isEstimated)
+      : null;
+  final today = ref.watch(todayProvider);
   return RepaidBy(
     linked: linked,
     others: [...came.where((one) => !isLinked(one))],
-    sum: isKnown
-        ? CameBack.of(-cost!, [
-            for (final one in linked) one.returned,
-          ], isEstimated: total!.isEstimated)
-        : null,
+    sum: sumOf(linked),
+    sumToday: sumOf(linked.where((one) => one.payment.day <= today)),
     isAwaited: form.isExpectedBack,
   );
 }

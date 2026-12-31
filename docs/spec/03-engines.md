@@ -596,6 +596,10 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   12. The total over the limits of a period is one figure per currency, over the lines of the period only. For a group with a
      limit it is the larger of what the group is over and of the sum of what its categories are over, and what is left is
      what the group has left. Without a limit on the group, its categories are added.
+  13. When a category goes into another (`LED-003`), the limits of the two become one per currency and span. Where one of them
+     has none, the other holds. Where both have one, a period that is over takes the sum, for the spending of the two is in
+     it; from the running period on, the user's answer holds for as long as both have one. A category
+     that goes into its own group changes nothing to the limit of the group, which counted it already.
 - **Test vectors:**
   1. Limit 400,00, 30-day period, day 10, spent 200,00, no history → rate 20,00 a day; projected 600,00; runs out
      in 10 days (day 20); state `runs out`.
@@ -613,6 +617,8 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      crosses nothing.
   9. A group over by 50,00 holds a category over by 30,00 and one with 20,00 left → 50,00 over, nothing left. The same group
      with 40,00 left → 30,00 over, 40,00 left.
+  10. Limits of 300,00 and 30,00 from 1 November, joined in December with the first kept → 330,00 in November, 300,00 from
+     December on.
 - **Source:** research 04 §2.3, 07 §5.2
 
 ## 5. Shared machinery

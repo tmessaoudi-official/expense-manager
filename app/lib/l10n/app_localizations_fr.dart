@@ -1812,12 +1812,12 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String limitWillLeave(String name, String period, String amount) {
-    return '$name, $period : il restera $amount';
+    return '$name, $period : il restera $amount';
   }
 
   @override
   String limitWillExceed(String name, String period, String amount) {
-    return '$name, $period : $amount au-dessus de la limite';
+    return '$name, $period : $amount au-dessus de la limite';
   }
 
   @override
@@ -2094,8 +2094,38 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get mergeLimitsBody =>
+      'Les deux ont une limite. Laquelle garder ? Dans les périodes déjà finies, les deux s’additionnent.';
+
+  @override
+  String mergeLimitPeriod(String currency) {
+    return '$currency, à chaque période';
+  }
+
+  @override
+  String mergeLimitYear(String currency, String year) {
+    return '$currency, pour l’année $year';
+  }
+
+  @override
+  String mergeLimitLater(String currency, String day) {
+    return '$currency, à partir du $day';
+  }
+
+  @override
+  String get mergeLimitSum => 'Les deux ensemble';
+
+  @override
+  String mergeLimitStays(String into) {
+    return 'Celle de $into';
+  }
+
+  @override
+  String get mergeLimitOther => 'Un autre montant';
+
+  @override
   String categoryMergeLimits(String from, String into) {
-    return 'Une limite de $from ne reste que là où $into n’en a pas, périodes passées comprises.';
+    return 'Là où seule $from a une limite, $into la reprend.';
   }
 
   @override
@@ -2375,6 +2405,10 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get recoveryErased =>
       'Les données de ce téléphone ont été effacées, mais la sauvegarde n’est pas encore revenue. Réessayez, puis restaurez-la : votre fichier n’a pas changé.';
+
+  @override
+  String get recoveryStartedOver =>
+      'Vos anciennes données ont été effacées, comme demandé. Les nouvelles ne s’ouvrent pas encore. Réessayez.';
 
   @override
   String get recoveryRestored =>

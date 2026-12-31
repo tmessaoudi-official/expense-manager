@@ -487,17 +487,23 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     );
   }
 
-  /// What [entry] does to the limits that run (`BUD-009`).
+  /// What [entry] does to the limits that run (`BUD-009`). Nothing is said
+  /// while what came back for it cannot be taken off.
   static List<SaidLimit> _saidOf(
     RunningLimits? limits,
     Entry entry,
     Repayment? repayment,
-  ) => limits == null || entry is! Payment
-      ? const []
-      : limits.after(
-          entry,
-          repaid: repayment is RepaidBy ? repayment.sum : null,
-        );
+  ) => switch (repayment) {
+    _ when limits == null || entry is! Payment => const [],
+    RepaidBy(linked: [_, ...], sumToday: null) => const [],
+    RepaidBy(:final sumToday, :final taken, :final freed) => limits.after(
+      entry,
+      repaid: sumToday,
+      taken: {for (final one in taken) one.payment.id!},
+      freed: [for (final one in freed) one.payment],
+    ),
+    _ => limits.after(entry),
+  };
 
   static Future<String?> _payeeNamed(Store store, String name) async {
     try {
@@ -547,6 +553,9 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
       ..watch(entriesProvider(recentEntries))
       ..watch(payeesProvider)
       ..watch(tagNamesProvider);
+    // From the start, and not only while the amounts add up: the line follows
+    // each key, and a save knows what it crosses.
+    final limits = ref.watch(runningLimitsProvider).value;
     if (form == null || all == null || categories == null) {
       return Scaffold(
         appBar: AppBar(leading: const CloseButton()),
@@ -617,7 +626,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     );
     final said = gap == null && rates != null
         ? _saidOf(
-            ref.watch(runningLimitsProvider).value,
+            limits,
             current.toEntry(
               accounts,
               now: ref.read(clockProvider)(),

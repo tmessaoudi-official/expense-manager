@@ -22,6 +22,7 @@ class StartScreen extends ConsumerWidget {
     final sinceRestore = switch (ref.watch(restoreNewsProvider)) {
       BackupDidNotComeBack() => texts.recoveryErased,
       BackupCameBack() => texts.recoveryRestored,
+      LedgerStartedOver() => texts.recoveryStartedOver,
       null => null,
     };
 
@@ -89,7 +90,9 @@ class StartScreen extends ConsumerWidget {
     final news = ref.read(restoreNewsProvider.notifier);
     if (!await agreeToErase(context)) return;
     // A backup that came before was erased with the rest.
-    if (await opening.startOver() == StartedOver.done) news.wasRead();
+    if (await opening.startOver() == StartedOver.done) {
+      news.tell(const LedgerStartedOver());
+    }
   }
 }
 

@@ -548,7 +548,14 @@
   "limitReplaces": "Also replaces what was planned for later.",
   "limitLater": "Another choice is planned for later.",
   "limitFirst": "{cycle}. After a first limit these periods no longer change: choose them before, on the Budgets page.",
-  "categoryMergeLimits": "A limit of {from} stays only where {into} has none, past periods included.",
+  "mergeLimitsBody": "Both have a limit. Which one stays? In the periods that are over, the two are added up.",
+  "mergeLimitPeriod": "{currency}, for each period",
+  "mergeLimitYear": "{currency}, for the year {year}",
+  "mergeLimitLater": "{currency}, from {day}",
+  "mergeLimitSum": "Both together",
+  "mergeLimitStays": "The one of {into}",
+  "mergeLimitOther": "Another amount",
+  "categoryMergeLimits": "Where only {from} has a limit, {into} takes it over.",
   "firstOfMonth": "1",
   "backupTitle": "Backup",
   "backupNever": "No backup yet",
@@ -615,5 +622,6 @@
   "backupKeeping": "Saving…",
   "backupNotMade": "The backup could not be prepared. Nothing was saved.",
   "recoveryErased": "The data on this phone was erased, but the backup is not back yet. Try again, then restore it: your file has not changed.",
+  "recoveryStartedOver": "Your old data was erased, as you asked. The new ledger does not open yet. Try again.",
   "recoveryRestored": "Your backup has replaced the data on this phone, but it does not open yet. Try again."
 }

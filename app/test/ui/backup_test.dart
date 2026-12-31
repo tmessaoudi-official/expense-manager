@@ -633,11 +633,23 @@ void main() {
         await tapAndSettle(tester, find.text('Effacer'));
         expect(
           app.read(restoreNewsProvider),
-          isStuck ? isA<BackupCameBack>() : isNull,
+          isStuck ? isA<BackupCameBack>() : isA<LedgerStartedOver>(),
         );
       },
     );
   }
+
+  testWidgets('a new ledger that does not open says the old one is erased', (
+    tester,
+  ) async {
+    await show(tester, view: StartView.failed);
+    ProviderScope.containerOf(tester.element(find.byType(Scaffold).last))
+        .read(restoreNewsProvider.notifier)
+        .tell(const LedgerStartedOver());
+    await tester.pumpAndSettle();
+    expect(says('Vos anciennes données ont été effacées'), findsOneWidget);
+    expect(says('n’ont pas été modifiées'), findsNothing);
+  });
 
   testWidgets('the page of what is wrong offers the last backup', (
     tester,

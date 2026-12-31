@@ -125,6 +125,53 @@ void main() {
   });
 
   group('an expense', () {
+    test('a repayment that is linked, or no longer, counts once', () async {
+      await _limit(10000);
+      final purchase = await _pay(-9000);
+      final refund = await _pay(3000, day: '2026-12-12');
+      Future<int> left() async =>
+          (await _store.budgets
+                  .watch(on: _d('2026-12-22'), today: _d('2026-12-22'))
+                  .first)
+              .lines
+              .single
+              .state
+              .remaining
+              .minor;
+      expect(await left(), 4000);
+      Future<int> told({
+        Set<String> taken = const {},
+        List<Payment> freed = const [],
+        CameBack? repaid,
+      }) async =>
+          (await _store.budgets.watchRunning(today: _d('2026-12-22')).first)
+              .after(
+                _payment(-9000, id: purchase),
+                repaid: repaid,
+                taken: taken,
+                freed: freed,
+              )
+              .single
+              .effect
+              .after
+              .remaining
+              .minor;
+      CameBack back(int minor) => CameBack.of(_e(9000), [
+        if (minor > 0) (value: Converted(_e(minor), null), isEstimated: false),
+      ]);
+      expect(await told(taken: {refund}, repaid: back(3000)), 4000);
+      await _store.repayments.link(purchase, refund, _on('2026-12-22'));
+      expect(await left(), 4000);
+      expect(
+        await told(
+          freed: [_payment(3000, id: refund, day: '2026-12-12')],
+          repaid: back(0),
+        ),
+        4000,
+      );
+      expect(await told(repaid: back(3000)), 4000);
+    });
+
     test('says what will be left, and what the save then leaves', () async {
       await _limit(10000);
       await _pay(-9000);

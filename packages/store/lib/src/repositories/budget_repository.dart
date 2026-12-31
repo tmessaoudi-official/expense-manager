@@ -101,6 +101,10 @@ final class BudgetRefused implements Exception {
 /// that change must find.
 typedef LimitsLeft = ({Limits limits, BudgetCycle cycle});
 
+/// Two limits of which one will be left from a day on: the one of the category
+/// that stays, and the one of the category that goes.
+typedef LimitClash = ({LineKey key, Day from, Money stays, Money goes});
+
 /// The limits, and where each one stands (`ENG-011`).
 final class BudgetRepository {
   const new(this._db);
@@ -269,6 +273,29 @@ final class BudgetRepository {
   Future<bool> hasLimits(String categoryId) async =>
       (await _db._limits()).keys.any((key) => key.categoryId == categoryId);
 
+  /// Where the category [from] and the category [into] have a limit each, in
+  /// the same currency and for the same time, now or later: what holds once
+  /// they are one is for the user to say. Nowhere when the one that stays is
+  /// the group of the other: its limit counts that one already.
+  Future<List<LimitClash>> clashes({
+    required String from,
+    required String into,
+    required Day today,
+  }) => _db.transaction(() async {
+    if (await _db.isInside(from, into)) return const [];
+    final (all, cycle) = (await _db._limits(), await _db._cycle());
+    return [
+      for (final MapEntry(:key, value: goes) in all.entries)
+        if (key.categoryId == from)
+          if (all[key.of(into)]?.clashWith(
+                goes,
+                from: _runningFrom(key.span, cycle, today),
+              )
+              case (:final from, :final mine, :final its))
+            (key: key.of(into), from: from, stays: mine, goes: its),
+    ];
+  });
+
   /// Chooses the periods, as long as no line rests on them.
   Future<void> chooseCycle(BudgetCycle cycle, Change change) =>
       _db.transaction(() async {
@@ -322,6 +349,12 @@ final class BudgetRepository {
     return period;
   }
 }
+
+/// The first day of the period or of the year that holds [day].
+Day _runningFrom(LimitSpan span, BudgetCycle cycle, Day day) => switch (span) {
+  LimitSpan.period => cycle.holding(day).first,
+  LimitSpan.year => Period.year(day.year).first,
+};
 
 /// A year is the one of the calendar, whatever the periods are.
 bool _isFree(Map<LineKey, Limits> lines) =>
@@ -835,21 +868,44 @@ extension BudgetsRead on StoreDatabase {
         budgetLineTable,
       )..where((row) => row.id.equals(id))).write(values);
 
-  /// Two categories become one: where both have a limit, the one of the
-  /// category that stays holds (`LED-003`).
+  /// Whether the category [id] is one of the [group].
+  Future<bool> isInside(String id, String group) async =>
+      (await (select(
+        categoryTable,
+      )..where((row) => row.id.equals(id))).getSingle()).parentId ==
+      group;
+
+  /// Two categories become one. Where both have a limit, [chosen] says what
+  /// holds from the running period on, and the sum of the two when it does not;
+  /// in the periods before it is the sum (`LED-003`). The limit of a group
+  /// counted its category already: it stays.
   Future<void> moveLimits({
     required String from,
     required String into,
     required Change change,
+    required Map<LineKey, JoinedLimit> chosen,
   }) async {
-    final all = await _limits();
+    for (final MapEntry(:key, value: choice) in chosen.entries) {
+      if (choice case OtherLimit(:final amount)
+          when amount.minor <= 0 || amount.currency.code != key.currency.code) {
+        throw ArgumentError.value(amount, 'chosen');
+      }
+    }
+    final (all, cycle) = (await _limits(), await _cycle());
+    final isInside = await this.isInside(from, into);
     for (final MapEntry(:key, value: limits) in all.entries) {
       if (key.categoryId != from) continue;
-      final (:categoryId, :currency, :span) = key;
-      final kept = (categoryId: into, currency: currency, span: span);
+      final kept = key.of(into);
+      final stays = all[kept] ?? Limits(const []);
       await _writeLimits(
         kept,
-        (all[kept] ?? Limits(const [])).over(limits),
+        isInside
+            ? stays.over(limits)
+            : stays.joinedWith(
+                limits,
+                from: _runningFrom(key.span, cycle, change.today),
+                choice: chosen[kept] ?? const SumOfLimits(),
+              ),
         change,
       );
       await _writeLimits(key, Limits(const []), change);

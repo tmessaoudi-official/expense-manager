@@ -11,7 +11,9 @@ class RestoreNewsBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final news = ref.watch(restoreNewsProvider);
-    if (news == null) return const SizedBox.shrink();
+    if (news == null || news is LedgerStartedOver) {
+      return const SizedBox.shrink();
+    }
     final texts = context.texts;
     final colors = Theme.of(context).colorScheme;
     return Card.filled(
@@ -27,6 +29,7 @@ class RestoreNewsBar extends ConsumerWidget {
               child: Text(switch (news) {
                 BackupCameBack(:final entries) => texts.restored(entries),
                 BackupDidNotComeBack() => texts.restoredNot,
+                LedgerStartedOver() => '',
               }, style: TextStyle(color: colors.onSecondaryContainer)),
             ),
             Align(

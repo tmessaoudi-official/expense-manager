@@ -2089,8 +2089,38 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get mergeLimitsBody =>
+      'Both have a limit. Which one stays? In the periods that are over, the two are added up.';
+
+  @override
+  String mergeLimitPeriod(String currency) {
+    return '$currency, for each period';
+  }
+
+  @override
+  String mergeLimitYear(String currency, String year) {
+    return '$currency, for the year $year';
+  }
+
+  @override
+  String mergeLimitLater(String currency, String day) {
+    return '$currency, from $day';
+  }
+
+  @override
+  String get mergeLimitSum => 'Both together';
+
+  @override
+  String mergeLimitStays(String into) {
+    return 'The one of $into';
+  }
+
+  @override
+  String get mergeLimitOther => 'Another amount';
+
+  @override
   String categoryMergeLimits(String from, String into) {
-    return 'A limit of $from stays only where $into has none, past periods included.';
+    return 'Where only $from has a limit, $into takes it over.';
   }
 
   @override
@@ -2370,6 +2400,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get recoveryErased =>
       'The data on this phone was erased, but the backup is not back yet. Try again, then restore it: your file has not changed.';
+
+  @override
+  String get recoveryStartedOver =>
+      'Your old data was erased, as you asked. The new ledger does not open yet. Try again.';
 
   @override
   String get recoveryRestored =>

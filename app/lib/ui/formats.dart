@@ -217,7 +217,12 @@ void offerUndo(
   String? entryId,
   VoidCallback? onSeeBudget,
 }) {
+  // The button stays while the message goes away: a second touch is no second
+  // undo.
+  var isUndone = false;
   Future<void> undo() async {
+    if (isUndone) return;
+    isUndone = true;
     try {
       await onUndo!();
       // Every failure of the storage ends the same way for the user.

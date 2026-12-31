@@ -3,6 +3,7 @@ import 'package:engines/engines.dart';
 import 'package:store/src/change.dart';
 import 'package:store/src/database.dart';
 import 'package:store/src/repositories/budget_repository.dart';
+import 'package:store/src/repositories/running_limits.dart';
 import 'package:store/src/whole_json.dart';
 
 /// A category or a group of them (`LED-003`).
@@ -184,11 +185,13 @@ final class CategoryRepository {
 
   /// Moves everything of the category [from] to [into] and deletes it, in one
   /// go. The parts of deleted transactions move too, so that an undo never
-  /// brings back a category that is gone.
+  /// brings back a category that is gone. [limits] says what holds where both
+  /// had one ([BudgetRepository.clashes]).
   Future<void> merge({
     required String from,
     required String into,
     required Change change,
+    Map<LineKey, JoinedLimit> limits = const {},
   }) => _db.transaction(() async {
     if (from == into) {
       throw const CategoryRefused(CategoryProblem.sameCategory);
@@ -262,7 +265,12 @@ final class CategoryRepository {
         ),
       );
     }
-    await _db.moveLimits(from: from, into: into, change: change);
+    await _db.moveLimits(
+      from: from,
+      into: into,
+      change: change,
+      chosen: limits,
+    );
     await _change(
       from,
       CategoryTableCompanion(

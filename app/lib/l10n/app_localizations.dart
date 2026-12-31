@@ -2983,13 +2983,13 @@ abstract class AppLocalizations {
   /// Under the amount of an expense that is written. The category of a limit, such as "Restaurants", its period, such as "décembre 2026", and what the expense leaves of it.
   ///
   /// In fr, this message translates to:
-  /// **'{name}, {period} : il restera {amount}'**
+  /// **'{name}, {period} : il restera {amount}'**
   String limitWillLeave(String name, String period, String amount);
 
   /// In the place of limitWillLeave when the expense goes over the limit, and in the message after it is saved.
   ///
   /// In fr, this message translates to:
-  /// **'{name}, {period} : {amount} au-dessus de la limite'**
+  /// **'{name}, {period} : {amount} au-dessus de la limite'**
   String limitWillExceed(String name, String period, String amount);
 
   /// Under limitWillExceed, when the expense counts in several limits that are exceeded.
@@ -3388,10 +3388,52 @@ abstract class AppLocalizations {
   /// **'{cycle}. Après une première limite, ces périodes ne changent plus : choisissez-les avant, sur la page Budgets.'**
   String limitFirst(String cycle);
 
+  /// On the page that asks for the limit, when two categories with one each become one
+  ///
+  /// In fr, this message translates to:
+  /// **'Les deux ont une limite. Laquelle garder ? Dans les périodes déjà finies, les deux s’additionnent.'**
+  String get mergeLimitsBody;
+
+  /// Title above the limits to choose from in a merge
+  ///
+  /// In fr, this message translates to:
+  /// **'{currency}, à chaque période'**
+  String mergeLimitPeriod(String currency);
+
+  /// The same for a limit of the year
+  ///
+  /// In fr, this message translates to:
+  /// **'{currency}, pour l’année {year}'**
+  String mergeLimitYear(String currency, String year);
+
+  /// The same when the two limits meet later only
+  ///
+  /// In fr, this message translates to:
+  /// **'{currency}, à partir du {day}'**
+  String mergeLimitLater(String currency, String day);
+
+  /// First choice: the sum of the two limits, shown under it
+  ///
+  /// In fr, this message translates to:
+  /// **'Les deux ensemble'**
+  String get mergeLimitSum;
+
+  /// Second choice: the limit of the category that stays, shown under it
+  ///
+  /// In fr, this message translates to:
+  /// **'Celle de {into}'**
+  String mergeLimitStays(String into);
+
+  /// Third choice: opens the keypad
+  ///
+  /// In fr, this message translates to:
+  /// **'Un autre montant'**
+  String get mergeLimitOther;
+
   /// In the confirmation before two categories become one, when the first has a limit
   ///
   /// In fr, this message translates to:
-  /// **'Une limite de {from} ne reste que là où {into} n’en a pas, périodes passées comprises.'**
+  /// **'Là où seule {from} a une limite, {into} la reprend.'**
   String categoryMergeLimits(String from, String into);
 
   /// The first day of a month inside a date: « 1er janv. ». The other days are plain numbers
@@ -3789,6 +3831,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Les données de ce téléphone ont été effacées, mais la sauvegarde n’est pas encore revenue. Réessayez, puis restaurez-la : votre fichier n’a pas changé.'**
   String get recoveryErased;
+
+  /// Shown when the new ledger does not open, after the user asked to erase the old one
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos anciennes données ont été effacées, comme demandé. Les nouvelles ne s’ouvrent pas encore. Réessayez.'**
+  String get recoveryStartedOver;
 
   /// Shown when the ledger does not open again, after a backup took its place
   ///

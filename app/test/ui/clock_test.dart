@@ -119,6 +119,9 @@ void main() {
     await letFileWork();
     await tapAndSettle(tester, find.text('Opérations'));
     await letFileShow('Épicerie Barbès');
+    // The first page behind may still read, and a read that has begun stands
+    // still as soon as nothing is drawn: the save would wait for it in vain.
+    await letFileWork();
     final amount = Money(-60000, Currency.of('EUR'));
     await tester.runAsync(
       () => background.entries.save([
@@ -137,6 +140,9 @@ void main() {
     await letFileShow('Loyer');
 
     await tester.pumpWidget(const SizedBox.shrink());
+    // The ledger closes once the timers of its streams have run, and only a
+    // clock that moves runs them.
+    await tester.pump(const Duration(seconds: 1));
     await tester.runAsync(() async {
       await store.close();
       await background.close();

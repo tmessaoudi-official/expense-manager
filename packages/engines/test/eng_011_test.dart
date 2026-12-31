@@ -582,6 +582,78 @@ void main() {
     expect(Limits(const []).over(other).all, other.all);
   });
 
+  group('two lines that become one, where both have an amount', () {
+    final stays = _limits([('2026-10-01', 10000), ('2027-02-01', 12000)]);
+    final goes = _limits([('2026-11-01', 5000), ('2027-03-01', null)]);
+    final now = _d('2026-12-01');
+    List<(String, int?)> said(Limits limits) => [
+      for (final one in limits.all) ('${one.from}', one.amount?.minor),
+    ];
+
+    test('before today they add up, and from today on the choice holds', () {
+      Limits joined(JoinedLimit choice) =>
+          stays.joinedWith(goes, from: now, choice: choice);
+      const before = [('2026-10-01', 10000), ('2026-11-01', 15000)];
+      expect(said(joined(const SumOfLimits())), [
+        ...before,
+        ('2027-02-01', 17000),
+        ('2027-03-01', 12000),
+      ]);
+      expect(said(joined(const FirstLimit())), [
+        ...before,
+        ('2026-12-01', 10000),
+        ('2027-02-01', 12000),
+        ('2027-03-01', 12000),
+      ]);
+      expect(said(joined(OtherLimit(_e(13000)))), [
+        ...before,
+        ('2026-12-01', 13000),
+        ('2027-02-01', 13000),
+        ('2027-03-01', 12000),
+      ]);
+    });
+
+    test('eng_011_v_10', () {
+      final joined = _limits([('2026-11-01', 30000)]).joinedWith(
+        _limits([('2026-11-01', 3000)]),
+        from: now,
+        choice: const FirstLimit(),
+      );
+      expect(joined.on(_d('2026-11-01'))?.amount, _e(33000));
+      expect(joined.on(now)?.amount, _e(30000));
+      expect(joined.on(_d('2027-06-01'))?.amount, _e(30000));
+    });
+
+    test('it is asked from the first day both have one', () {
+      expect(stays.clashWith(goes, from: now), (
+        from: now,
+        mine: _e(10000),
+        its: _e(5000),
+      ));
+      final later = _limits([('2027-02-01', 7000)]);
+      expect(stays.clashWith(later, from: now), (
+        from: _d('2027-02-01'),
+        mine: _e(12000),
+        its: _e(7000),
+      ));
+      expect(stays.clashWith(goes, from: _d('2027-03-01')), isNull);
+      expect(stays.clashWith(Limits(const []), from: now), isNull);
+    });
+
+    test('where one has none, the other holds as it was', () {
+      final one = _limits([('2026-10-01', 10000), ('2026-11-01', null)]);
+      final other = _limits([('2026-12-01', 5000)], carry: CarryOver.carryBoth);
+      final joined = one.joinedWith(other, from: now);
+      expect(said(joined), [
+        ('2026-10-01', 10000),
+        ('2026-11-01', null),
+        ('2026-12-01', 5000),
+      ]);
+      expect(joined.carryInto(now), CarryOver.carryBoth);
+      expect(one.joinedWith(Limits(const []), from: now).all, one.all);
+    });
+  });
+
   group('carried over', () {
     final entries = [
       _entry(_e(-10000), day: '2027-01-10'),
