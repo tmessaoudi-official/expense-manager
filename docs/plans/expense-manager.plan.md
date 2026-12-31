@@ -583,7 +583,7 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 | 53 | WPK-027 The rule of last days | L | done | d9ec496 | packages/engines/lib/src/ledger/expiry_rule.dart, packages/store/lib/src/repositories/expiry_repository.dart, app/lib/ui/accounts/** |
 | 54 | WPK-034 Worth-it | L | done | 2e57fa2 | packages/engines/lib/src/coach/worth.dart, packages/store/lib/src/repositories/rating_repository.dart, app/lib/ledger/worth.dart, app/lib/ui/insights/review_screen.dart |
 | 55 | WPK-035 Hijri dates | M | done | 2e57fa2 | packages/engines/lib/src/time/hijri.dart, app/lib/ledger/hijri.dart, app/lib/ui/hijri.dart, app/lib/ui/hijri_screen.dart |
-| 56 | WPK-036 Zakat on money | L | doing | - | packages/engines/lib/src/zakat/**, packages/store/lib/src/repositories/zakat_repository.dart, app/lib/ledger/zakat.dart, app/lib/ui/zakat/** |
+| 56 | WPK-036 Zakat on money | L | done | 3137c6d | packages/engines/lib/src/zakat/**, packages/store/lib/src/repositories/zakat_repository.dart, app/lib/ledger/zakat.dart, app/lib/ui/zakat/** |
 | 57 | WPK-040 The simulated household, speed, a killed import | M | done | 3c2b579 | app/test/household/**, packages/store/test/import_killed_test.dart, .github/workflows/household.yml |
 <!-- /progress-block -->
 
@@ -786,10 +786,10 @@ The round before the certificate of this step is still to run, on the statement 
 
 **Start here (written 2026-12-31, in the cloud session).** The work is on the branch `claude/zealous-euler-tfx4hk`; `master` is still where
 it was on 2026-12-29. The user has used the app with real money since 2026-12-30: **the ledger they hold must open in every later version,
-and an APK must be signed with the key they have.** A version of the tables that was in an app sent to them never changes any more: the newest is
-in the Status rows. Left, in this order:
+and an APK must be signed with the key they have.** A version of the tables that was in an app sent to them never changes any more: the newest
+is 21, in the app of `3137c6d` sent on 2026-12-31; the next change of a table is version 22. Left, in this order:
 
-1. The panel of milestones B, C and D (three reviewers on a frozen commit, until nothing of weight is found; five rounds at most), then the last APK of it.
+1. DONE 2026-12-31: the panel of milestones B, C and D (three reviewers on a frozen commit, five rounds at most), and the last APK of it, sent.
    The five rounds are done: 11 findings in the third, 13 in the fourth and 9 in the fifth, none of which lost, doubled or hid money; all
    repaired. Nobody but their own tests, each seen red first, has read the repairs of the fifth: the cap is five.
 2. The questions of "Needs input" below, when the user is there; the `ASSUMED (review)` entries of 30 and 31 December are theirs to ratify.
