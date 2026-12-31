@@ -41,6 +41,10 @@ enum SettingKey {
   /// The instant the rows of the last one that is there were read.
   driveSentAt('drive.sent_at', travels: false),
 
+  /// Since when a new one is waited for, whatever changed: the user switched it
+  /// on, or gave another passphrase or account. Gone once one has arrived.
+  driveAwaitedSince('drive.awaited_since', travels: false),
+
   /// Why the last try did not succeed, when the user can do something about it.
   driveTrouble('drive.trouble', travels: false),
 

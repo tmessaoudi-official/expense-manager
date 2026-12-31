@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Exchange rates only (docs/spec/06-architecture.md §7). -->
+    <!-- Exchange rates, and the Google Drive of the user once they connected it (docs/spec/06-architecture.md §7). -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="Expense Manager"

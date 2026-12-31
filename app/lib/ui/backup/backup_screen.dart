@@ -132,7 +132,9 @@ class _DriveTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final texts = context.texts;
-    final (:frequency, :sentAt, trouble: _) = ref.watch(driveSettingsProvider);
+    final (:frequency, :sentAt, awaitedSince: _, trouble: _) = ref.watch(
+      driveSettingsProvider,
+    );
     final notice = ref.watch(driveNoticeProvider).value;
     final isOn = ref.watch(driveAccountProvider).value != null;
     return Padding(

@@ -3973,7 +3973,7 @@ abstract class AppLocalizations {
   /// The same at the top of the settings
   ///
   /// In fr, this message translates to:
-  /// **'Rien n’est envoyé à Google Drive depuis que ces données sont sur ce téléphone.'**
+  /// **'Les sauvegardes automatiques vers Google Drive sont coupées pour ces données.'**
   String get driveOffShort;
 
   /// In the place of the date of the last one
@@ -4093,7 +4093,7 @@ abstract class AppLocalizations {
   /// The last one is much older than the choice of how often
   ///
   /// In fr, this message translates to:
-  /// **'Rien n’est arrivé sur Google Drive depuis trop longtemps, et vous avez écrit depuis.'**
+  /// **'Rien n’est arrivé sur Google Drive depuis trop longtemps, alors qu’une sauvegarde est attendue.'**
   String get driveLate;
 
   /// The page of Google was closed, or answered no
@@ -4225,7 +4225,7 @@ abstract class AppLocalizations {
   /// Under the address of Google
   ///
   /// In fr, this message translates to:
-  /// **'Ce qui est envoyé : vos sauvegardes, fermées par votre phrase secrète, avec leur date et le modèle du téléphone.'**
+  /// **'Ce qui est envoyé : vos sauvegardes, fermées par votre phrase secrète, avec leur date, le modèle du téléphone et un numéro tiré au hasard pour cette installation.'**
   String get contactsDriveSends;
 
   /// Under it
@@ -4251,6 +4251,24 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Un instant…'**
   String get driveWorking;
+
+  /// Why Google Drive cannot be connected
+  ///
+  /// In fr, this message translates to:
+  /// **'Il faut les services Google Play à jour sur ce téléphone pour utiliser Google Drive ici.'**
+  String get driveNoServices;
+
+  /// The phone or the ledger refused something that has to do with Google Drive
+  ///
+  /// In fr, this message translates to:
+  /// **'Cela n’a pas abouti. Vos données sont intactes : réessayez.'**
+  String get driveNotDone;
+
+  /// After another passphrase was chosen, when no backup goes at once
+  ///
+  /// In fr, this message translates to:
+  /// **'La phrase secrète est gardée. Elle fermera les prochaines sauvegardes.'**
+  String get drivePassphraseKept;
 }
 
 class _AppLocalizationsDelegate

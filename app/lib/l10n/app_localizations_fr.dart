@@ -2501,7 +2501,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get driveOffShort =>
-      'Rien n’est envoyé à Google Drive depuis que ces données sont sur ce téléphone.';
+      'Les sauvegardes automatiques vers Google Drive sont coupées pour ces données.';
 
   @override
   String get driveNeverSent => 'Rien n’a encore été envoyé';
@@ -2573,7 +2573,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get driveLate =>
-      'Rien n’est arrivé sur Google Drive depuis trop longtemps, et vous avez écrit depuis.';
+      'Rien n’est arrivé sur Google Drive depuis trop longtemps, alors qu’une sauvegarde est attendue.';
 
   @override
   String get driveNotAllowed =>
@@ -2653,7 +2653,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get contactsDriveSends =>
-      'Ce qui est envoyé : vos sauvegardes, fermées par votre phrase secrète, avec leur date et le modèle du téléphone.';
+      'Ce qui est envoyé : vos sauvegardes, fermées par votre phrase secrète, avec leur date, le modèle du téléphone et un numéro tiré au hasard pour cette installation.';
 
   @override
   String get contactsDriveWhen =>
@@ -2668,4 +2668,16 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get driveWorking => 'Un instant…';
+
+  @override
+  String get driveNoServices =>
+      'Il faut les services Google Play à jour sur ce téléphone pour utiliser Google Drive ici.';
+
+  @override
+  String get driveNotDone =>
+      'Cela n’a pas abouti. Vos données sont intactes : réessayez.';
+
+  @override
+  String get drivePassphraseKept =>
+      'La phrase secrète est gardée. Elle fermera les prochaines sauvegardes.';
 }

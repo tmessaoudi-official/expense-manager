@@ -26,6 +26,9 @@ enum DriveProblem {
 
   /// The file is no backup of this app.
   notABackup,
+
+  /// The phone has no services of Google, or old ones.
+  noServices,
 }
 
 final class DriveRefused implements Exception {
@@ -119,6 +122,8 @@ final class DriveClient {
   /// More than any ledger, and what a phone can still hold at once.
   static const int _largest = 256 << 20;
 
+  static const _mostPages = 50;
+
   static const _folderType = 'application/vnd.google-apps.folder';
   static const _fileType = 'application/octet-stream';
   static const _fields =
@@ -197,7 +202,10 @@ final class DriveClient {
     final opened = await _send(begin);
     await _read(opened, _room);
     final place = Uri.tryParse(opened.headers['location'] ?? '');
-    if (opened.statusCode != 200 || place == null) {
+    // The token goes nowhere else.
+    if (place == null ||
+        !place.isScheme('https') ||
+        place.host != AppHost.drive.address) {
       throw const DriveRefused(.refused);
     }
     final whole = AbortableRequest('PUT', place, abortTrigger: cut)
@@ -250,7 +258,8 @@ final class DriveClient {
   Future<List<Map<String, Object?>>> _find(String kind, String fields) async {
     final found = <Map<String, Object?>>[];
     String? next;
-    do {
+    // One phone sends ten: a list that goes on and on is no answer.
+    for (var pages = 0; pages < _mostPages; pages++) {
       final page = await _ask('GET', '/drive/v3/files', {
         'q':
             "appProperties has { key='$_kind' " // not shown: a query
@@ -266,14 +275,13 @@ final class DriveClient {
       } else {
         throw const DriveRefused(.refused);
       }
-      final after = switch (page['nextPageToken']) {
+      next = switch (page['nextPageToken']) {
         final String token => token,
         _ => null,
       };
-      // The same page for ever would never end.
-      next = after == next ? null : after;
-    } while (next != null && found.length < 10000);
-    return found;
+      if (next == null) return found;
+    }
+    throw const DriveRefused(.refused);
   }
 
   Future<Map<String, Object?>> _ask(
@@ -321,7 +329,8 @@ final class DriveClient {
   Future<StreamedResponse> _send(BaseRequest request) async {
     request.headers['authorization'] = 'Bearer $_token';
     final answer = await _network.send(request);
-    if (answer.statusCode == 200) return answer;
+    // Drive answers 201 to some uploads.
+    if (answer.statusCode case 200 || 201) return answer;
     final said = utf8.decode(await _read(answer, _room), allowMalformed: true);
     throw DriveRefused(_problemOf(answer.statusCode, said));
   }

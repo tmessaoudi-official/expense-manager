@@ -5,7 +5,11 @@ import 'package:expense_manager/backup/backup_file.dart';
 import 'package:expense_manager/backup/drive_backups.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/platform/drive_client.dart';
+import 'package:expense_manager/platform/network.dart';
 import 'package:expense_manager/platform/secure_key_vault.dart';
+import 'package:expense_manager/rates/rates.dart';
+import 'package:expense_manager/start/start.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart';
 import 'package:store/store.dart';
@@ -227,6 +231,94 @@ void main() {
     });
   });
 
+  group('what the user hears', () {
+    /// As the settings say it, [days] after the start.
+    Future<DriveNotice?> notice([int days = 0]) async {
+      now = testNow.add(Duration(days: days));
+      final app = ProviderContainer(
+        overrides: [
+          storeProvider.overrideWithValue(store),
+          clockProvider.overrideWithValue(() => now),
+          networkProvider.overrideWithValue(google),
+          driveAccessProvider.overrideWithValue(access),
+          secretsProvider.overrideWithValue(secrets),
+        ],
+      );
+      addTearDown(app.dispose);
+      app.listen(driveNoticeProvider, (_, _) {});
+      await app.read(settingsProvider.future);
+      await app.pump();
+      return await app.read(driveNoticeProvider.future);
+    }
+
+    test('one that nobody sends any more is late, and not before', () async {
+      await begin();
+      await drive.send(store);
+      now = testNow.add(const Duration(minutes: 1));
+      await write();
+      expect(await notice(3), isNull);
+      expect(await notice(4), DriveNotice.late);
+    });
+
+    test('nothing changed: nothing is late', () async {
+      await begin();
+      await drive.send(store);
+      expect(await notice(40), isNull);
+    });
+
+    test('switched on long after the first entry: the wait begins', () async {
+      await fillOneAccount(store);
+      now = testNow.add(const Duration(days: 40));
+      await drive.connect(store);
+      await drive.choosePassphrase(store, backupWords, .day);
+      google.isAway = true;
+      expect(await drive.send(store), DriveRun.later);
+      expect(await notice(40), isNull);
+      expect(await notice(43), isNull);
+      expect(await notice(44), DriveNotice.late);
+      google.isAway = false;
+      expect(await drive.send(store), DriveRun.sent);
+      expect(await notice(44), isNull);
+    });
+
+    test(
+      'another passphrase: the wait begins, the last one was sent',
+      () async {
+        await begin();
+        await drive.send(store);
+        now = testNow.add(const Duration(days: 40));
+        await write();
+        await drive.choosePassphrase(store, 'une autre phrase', .day);
+        expect(await notice(40), isNull);
+        expect(await setting(.driveSentAt), testNow.toUtc().toIso8601String());
+        expect(await notice(44), DriveNotice.late);
+      },
+    );
+
+    test('switched on again after a pause: the wait begins', () async {
+      await begin();
+      await drive.send(store);
+      await drive.chooseFrequency(store, .never);
+      now = testNow.add(const Duration(days: 40));
+      await write();
+      expect(await notice(40), isNull);
+      await drive.chooseFrequency(store, .week);
+      expect(await notice(40), isNull);
+      expect(await notice(49), isNull);
+      expect(await notice(50), DriveNotice.late);
+    });
+
+    test('all were deleted elsewhere: the wait begins', () async {
+      await begin();
+      await drive.send(store);
+      google.held.clear();
+      now = testNow.add(const Duration(days: 40));
+      await drive.list(store);
+      expect(await notice(40), isNull);
+      expect(await notice(44), DriveNotice.late);
+    });
+  });
+
   group('what is deleted', () {
     test('the oldest of this install, beyond ten', () async {
       final other = [for (var i = 0; i < 12; i++) google.hold()];
@@ -349,6 +441,62 @@ void main() {
       expect(access.pages, 1, reason: 'only the one the user asked for');
     });
 
+    test('to connect again drops a token that is of no use', () async {
+      google.tokens = {'token-2'};
+      await drive.connect(store);
+      expect(await drive.account(), google.address);
+    });
+
+    test('the services of Google do not answer', () async {
+      await begin();
+      access.refuses = .noServices;
+      expect(await drive.send(store), DriveRun.later);
+      expect(await setting(.driveTrouble), isNull);
+      await expectLater(
+        drive.connect(store),
+        throwsA(
+          isA<DriveRefused>().having(
+            (error) => error.problem,
+            'problem',
+            DriveProblem.noServices,
+          ),
+        ),
+      );
+    });
+
+    test('the bytes go to no other address', () async {
+      await begin();
+      for (final place in [
+        'https://api.frankfurter.dev/upload',
+        'http://www.googleapis.com/upload',
+        '/upload',
+      ]) {
+        google.asked.clear();
+        google.refuses = (asked) => asked.url.path.startsWith('/upload')
+            ? Response('', 200, headers: {'location': place})
+            : null;
+        expect(await drive.send(store), DriveRun.trouble, reason: place);
+        expect(google.asked, isEmpty);
+        expect(google.requests.where((one) => one.method == 'PUT'), isEmpty);
+      }
+    });
+
+    test('Drive may say that it made something', () async {
+      await begin();
+      google.says201 = true;
+      expect(await drive.send(store), DriveRun.sent);
+    });
+
+    test('a list without an end is no list', () async {
+      await drive.connect(store);
+      google.requests.clear();
+      var page = 0;
+      google.refuses = (_) =>
+          Response('{"files":[],"nextPageToken":"${page++}"}', 200);
+      await expectLater(drive.list(store), throwsA(isA<DriveRefused>()));
+      expect(google.requests.length, lessThan(100));
+    });
+
     test('the phone lost the key', () async {
       await begin();
       secrets.kept[Secret.driveKey] = 'x';
@@ -422,6 +570,66 @@ void main() {
       expect(await setting(.driveSentAt), isNull);
       expect(await setting(.driveFrequency), isNull);
     });
+
+    for (final (what, change) in <(String, Future<void> Function())>[
+      ('disconnected', () => drive.disconnect(store)),
+      ('switched off', () => drive.chooseFrequency(store, .never)),
+      (
+        'another passphrase',
+        () => drive.choosePassphrase(store, 'une autre phrase', .day),
+      ),
+    ]) {
+      test('$what before the bytes go: they do not', () async {
+        await begin();
+        google.meanwhile = (asked) async {
+          if (!asked.url.query.contains('backups')) return;
+          google.meanwhile = null;
+          await change();
+        };
+        expect(await drive.send(store), DriveRun.later);
+        expect(google.backups, isEmpty);
+        expect(await setting(.driveSentAt), isNull);
+      });
+    }
+
+    test(
+      'another passphrase does not wait for the run of the old one',
+      () async {
+        await begin();
+        DriveRun? second;
+        google.meanwhile = (asked) async {
+          if (asked.method != 'PUT') return;
+          google.meanwhile = null;
+          await drive.choosePassphrase(store, 'une autre phrase', .day);
+          now = now.add(const Duration(seconds: 1));
+          second = await drive.send(store);
+        };
+        expect(await drive.send(store), DriveRun.later);
+        expect(second, DriveRun.sent);
+        expect(await setting(.driveSentAt), now.toUtc().toIso8601String());
+      },
+    );
+
+    test(
+      'the trouble of a former account is not the one of the next',
+      () async {
+        await begin();
+        google.meanwhile = (asked) async {
+          if (!asked.url.path.startsWith('/upload')) return;
+          google
+            ..meanwhile = null
+            ..address = 'autre@example.com';
+          await drive.connect(store);
+        };
+        google.refuses = (asked) => asked.url.path.startsWith('/upload')
+            ? Response('storageQuotaExceeded', 403)
+            : null;
+        await drive.send(store);
+        expect(await setting(.driveTrouble), isNull);
+        google.refuses = null;
+        expect(await drive.send(store), DriveRun.sent);
+      },
+    );
 
     test('disconnected meanwhile', () async {
       await begin();

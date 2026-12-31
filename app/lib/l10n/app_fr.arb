@@ -3528,7 +3528,7 @@
   "@driveOffHere": {
     "description": "After a restore, or a new start: the account is still connected and nothing is sent"
   },
-  "driveOffShort": "Rien n’est envoyé à Google Drive depuis que ces données sont sur ce téléphone.",
+  "driveOffShort": "Les sauvegardes automatiques vers Google Drive sont coupées pour ces données.",
   "@driveOffShort": {
     "description": "The same at the top of the settings"
   },
@@ -3618,7 +3618,7 @@
   "@driveKeyLost": {
     "description": "The secure storage lost the key"
   },
-  "driveLate": "Rien n’est arrivé sur Google Drive depuis trop longtemps, et vous avez écrit depuis.",
+  "driveLate": "Rien n’est arrivé sur Google Drive depuis trop longtemps, alors qu’une sauvegarde est attendue.",
   "@driveLate": {
     "description": "The last one is much older than the choice of how often"
   },
@@ -3724,7 +3724,7 @@
   "@restoreFromFile": {
     "description": "One of the two"
   },
-  "contactsDriveSends": "Ce qui est envoyé : vos sauvegardes, fermées par votre phrase secrète, avec leur date et le modèle du téléphone.",
+  "contactsDriveSends": "Ce qui est envoyé : vos sauvegardes, fermées par votre phrase secrète, avec leur date, le modèle du téléphone et un numéro tiré au hasard pour cette installation.",
   "@contactsDriveSends": {
     "description": "Under the address of Google"
   },
@@ -3743,5 +3743,17 @@
   "driveWorking": "Un instant…",
   "@driveWorking": {
     "description": "While something short is done with Google Drive"
+  },
+  "driveNoServices": "Il faut les services Google Play à jour sur ce téléphone pour utiliser Google Drive ici.",
+  "@driveNoServices": {
+    "description": "Why Google Drive cannot be connected"
+  },
+  "driveNotDone": "Cela n’a pas abouti. Vos données sont intactes : réessayez.",
+  "@driveNotDone": {
+    "description": "The phone or the ledger refused something that has to do with Google Drive"
+  },
+  "drivePassphraseKept": "La phrase secrète est gardée. Elle fermera les prochaines sauvegardes.",
+  "@drivePassphraseKept": {
+    "description": "After another passphrase was chosen, when no backup goes at once"
   }
 }

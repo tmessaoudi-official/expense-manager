@@ -104,9 +104,19 @@ void main() {
       'val a = url.openConnection() as HttpURLConnection',
       'val web = WebView(this)',
       'let task = URLSession.shared.dataTask(with: url)',
+      'val engine = HttpEngine.Builder(this).build()',
+      'val player = MediaPlayer()',
+      'let all = try Data(contentsOf: URL(string: "https://a.example")!)',
     ]) {
       expect(checkNative('a.kt', code), hasLength(1), reason: code);
     }
+  });
+
+  test('guard_no_network: the door is one file', () {
+    for (final path in [door, ...callers]) {
+      expect(checkCode(path, "part 'more.dart';"), hasLength(1), reason: path);
+    }
+    expect(checkCode('app/lib/a.dart', "part 'a.g.dart';"), isEmpty);
   });
 
   test('guard_no_paid_service: only known hosts', () {

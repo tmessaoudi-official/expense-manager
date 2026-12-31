@@ -2495,7 +2495,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get driveOffShort =>
-      'Nothing has been sent to Google Drive since this data came to this phone.';
+      'Automatic backups to Google Drive are off for this data.';
 
   @override
   String get driveNeverSent => 'Nothing sent yet';
@@ -2567,7 +2567,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get driveLate =>
-      'Nothing has reached Google Drive for too long, and you have written since.';
+      'Nothing has reached Google Drive for too long, and a backup is due.';
 
   @override
   String get driveNotAllowed => 'Google did not give access. Nothing changed.';
@@ -2644,7 +2644,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get contactsDriveSends =>
-      'What is sent: your backups, closed by your passphrase, with their date and the model of the phone.';
+      'What is sent: your backups, closed by your passphrase, with their date, the model of the phone and a number drawn at random for this install.';
 
   @override
   String get contactsDriveWhen =>
@@ -2659,4 +2659,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get driveWorking => 'One moment…';
+
+  @override
+  String get driveNoServices =>
+      'Up-to-date Google Play services are needed on this phone to use Google Drive here.';
+
+  @override
+  String get driveNotDone =>
+      'That did not work. Your data is intact: try again.';
+
+  @override
+  String get drivePassphraseKept =>
+      'The passphrase is kept. It will close the next backups.';
 }

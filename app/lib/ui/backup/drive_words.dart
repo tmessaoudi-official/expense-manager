@@ -1,8 +1,10 @@
+import 'package:expense_manager/backup/backup_refused.dart';
 import 'package:expense_manager/backup/drive_backups.dart';
 import 'package:expense_manager/platform/drive_client.dart';
 import 'package:expense_manager/ui/backup/backup_words.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:flutter/widgets.dart';
+import 'package:store/store.dart' show RestoreRefused, RowsRefused;
 
 extension DriveWords on BuildContext {
   String frequencyName(DriveFrequency frequency) => switch (frequency) {
@@ -44,8 +46,13 @@ extension DriveWords on BuildContext {
       DriveProblem.full => texts.driveFull,
       DriveProblem.gone => texts.driveGone,
       DriveProblem.notABackup => texts.backupIsNone,
+      DriveProblem.noServices => texts.driveNoServices,
       DriveProblem.later || DriveProblem.refused => texts.driveNoAnswer,
     },
-    _ => backupProblem(error),
+    BackupRefused() ||
+    RowsRefused() ||
+    RestoreRefused() => backupProblem(error),
+    // The ledger, or the phone.
+    _ => texts.driveNotDone,
   };
 }

@@ -645,7 +645,7 @@
   "driveNoPassphrase": "A passphrase is missing: nothing goes without one.",
   "driveChoosePassphrase": "Choose a passphrase",
   "driveOffHere": "Automatic backups are off for the data on this phone. Choose how often they go.",
-  "driveOffShort": "Nothing has been sent to Google Drive since this data came to this phone.",
+  "driveOffShort": "Automatic backups to Google Drive are off for this data.",
   "driveNeverSent": "Nothing sent yet",
   "driveLastSent": "Last sent: {when}",
   "driveHowOften": "A backup goes",
@@ -665,7 +665,7 @@
   "driveFull": "Your Google Drive is full. Nothing goes until you make room there.",
   "driveRefused": "Google Drive refused the last backup, or did not keep it as it was. The app will try again.",
   "driveKeyLost": "The phone no longer has your passphrase. Give it again: nothing goes until then.",
-  "driveLate": "Nothing has reached Google Drive for too long, and you have written since.",
+  "driveLate": "Nothing has reached Google Drive for too long, and a backup is due.",
   "driveNotAllowed": "Google did not give access. Nothing changed.",
   "driveNotKept": "The phone refused to keep what is needed. Try again.",
   "driveGone": "This backup is no longer on your Google Drive.",
@@ -687,9 +687,12 @@
   "driveDisconnectBody": "Nothing more will go. Your backups stay on your Google Drive. To take back the access too: the settings of your Google account, then the connected apps.",
   "restoreWhere": "Where is your backup?",
   "restoreFromFile": "In a file",
-  "contactsDriveSends": "What is sent: your backups, closed by your passphrase, with their date and the model of the phone.",
+  "contactsDriveSends": "What is sent: your backups, closed by your passphrase, with their date, the model of the phone and a number drawn at random for this install.",
   "contactsDriveWhen": "When: never before you connect Google Drive. Then as often as you chose, and when you open the list of your backups.",
   "contactsDriveWho": "Google sees the address of your connection and the account you chose. Google’s services on the phone make the connection to this account.",
   "driveWhatShort": "Backups that go by themselves",
-  "driveWorking": "One moment…"
+  "driveWorking": "One moment…",
+  "driveNoServices": "Up-to-date Google Play services are needed on this phone to use Google Drive here.",
+  "driveNotDone": "That did not work. Your data is intact: try again.",
+  "drivePassphraseKept": "The passphrase is kept. It will close the next backups."
 }

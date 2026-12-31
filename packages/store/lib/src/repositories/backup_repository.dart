@@ -388,7 +388,11 @@ final class BackupRepository {
   /// since, for as long as it was ahead.
   Future<void> settleDate(Change change) => _db.transaction(() async {
     final settings = SettingRepository(_db);
-    for (final key in const [SettingKey.backupAt, SettingKey.driveSentAt]) {
+    for (final key in const [
+      SettingKey.backupAt,
+      SettingKey.driveSentAt,
+      SettingKey.driveAwaitedSince,
+    ]) {
       final last = DateTime.tryParse(await settings.read(key) ?? '');
       if (last == null || !last.isAfter(change.at)) continue;
       await settings.write(

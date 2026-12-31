@@ -28,9 +28,10 @@ const folders = [
 
 /// The code of ours that runs outside Dart.
 const nativeFolders = [
-  'app/android/app/src/main',
+  // Not `main` alone: what lies in `release` is built too.
+  'app/android/app/src',
   'app/ios/Runner',
-  'packages/drive_access/android/src/main',
+  'packages/drive_access/android',
 ];
 const lock = 'pubspec.lock';
 const manifests = [
@@ -114,8 +115,9 @@ List<String> checkManifest(String path, String text) => [
 final _nativeWays = RegExp(
   r'\b(?:java\.net|javax\.net|okhttp3?|HttpURLConnection|URLConnection|'
   r'SSLSocket\w*|DatagramSocket|DownloadManager|WebView|CronetEngine|'
+  r'HttpEngine|UrlRequest\w*|MediaPlayer|ExoPlayer|openStream|'
   'ConnectivityManager|URLSession|NSURLConnection|NWConnection|WKWebView|'
-  r'CFSocket\w*)\b',
+  r'CFSocket\w*|CFStream\w*|contentsOf(?=:\s*URL\())\b',
 );
 
 List<String> checkNative(String path, String text) => [
@@ -148,6 +150,12 @@ final class _Visitor extends RecursiveAstVisitor<void> {
         found.add((node.offset, '$uri'));
       }
     }
+  }
+
+  /// A part has no imports of its own, and is read as another file.
+  @override
+  void visitPartDirective(PartDirective node) {
+    if (_isNear) found.add((node.offset, 'a part of this file'));
   }
 
   // Without a prefix, so that the names below are recognised.
