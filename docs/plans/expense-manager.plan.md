@@ -492,6 +492,7 @@
 - [2026-12-31 17:12] ASSUMED (review): A receipt photo that was kept with an entry stays when the receipt is moved to another entry, whatever the setting — because the user had kept it and nothing asked to delete it. Alternatives: follow the setting of that moment
 - [2026-12-31 18:09] AGREED: For whom an expense was paid: one optional name per expense, that only says who it was for (what a person owes stays with Lent and borrowed, with the same names). Stored on each part. Expenses only. Built right after the receipts APK, before the calendar. Alternatives: a switch 'they pay me back' now; tags; several names in equal shares; income too.
 - [2026-12-31 18:10] AGREED: One 'Répartir' for categories and people: each part has its amount, its category and an optional name, so two parts may have the same category; from the first version. Without a division, one name for the whole expense. Alternatives: two separate divisions; one name first, dividing later.
+- [2026-12-31 20:04] AGREED: Receipts (WPK-017, first part): the app of dd3b885 is sent (tables version 22, now frozen), and one more review follows, a sixth one, at the user's word: they test it while it is reviewed.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -839,7 +840,7 @@ the user: the calendar of the month (`FOR-008`), what can be gathered by a date 
 **Start here (written 2026-12-31, in the cloud session).** The work is on the branch `claude/zealous-euler-tfx4hk`; `master` is still where
 it was on 2026-12-29. The user has used the app with real money since 2026-12-30: **the ledger they hold must open in every later version,
 and an APK must be signed with the key they have.** A version of the tables that was in an app sent to them never changes any more: the newest
-is 21, in the apps of `3137c6d` and `f76c3ef`, both sent on 2026-12-31; the next change of a table is version 22. Nothing is left that needs
+is 22, in the app of `dd3b885` (receipts), sent on 2026-12-31 at 20:04; the names of `WPK-029` are version 23. Nothing is left that needs
 neither the user, nor a file of theirs, nor their phone: `WPK-019` was the last one (three rounds of review, the third clean). The packages of
 step 2, the month in review and the goals, wait for a month of real data (`DCN-005`). Left, in this order:
 
