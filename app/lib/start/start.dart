@@ -11,8 +11,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:store/store.dart';
 
-/// Where the ledger lives. Android keeps it out of every backup, see
-/// `res/xml/data_extraction_rules.xml`.
+/// Where the ledger lives. The phone keeps it out of every backup: on Android
+/// `res/xml/data_extraction_rules.xml`, on iPhone `AppDelegate.swift`.
 final ledgerFolderProvider = Provider<Future<Directory>>((ref) async {
   final support = await getApplicationSupportDirectory();
   return Directory('${support.path}/ledger');

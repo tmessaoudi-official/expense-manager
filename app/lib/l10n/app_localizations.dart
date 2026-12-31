@@ -9496,6 +9496,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'L’application apprend depuis le {day}'**
   String forgetSince(String day);
+
+  /// The answers of the weekly review, for a screen reader: several on the page have the same words.
+  ///
+  /// In fr, this message translates to:
+  /// **'{name} : {answer}'**
+  String reviewAnswerOf(String name, String answer);
 }
 
 class _AppLocalizationsDelegate

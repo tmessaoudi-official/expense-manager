@@ -77,6 +77,7 @@ const manifest = 'app/android/app/src/main/AndroidManifest.xml';
 const backupRules =
     'app/android/app/src/main/res/xml/data_extraction_rules.xml';
 const xcodeProject = 'app/ios/Runner.xcodeproj/project.pbxproj';
+const appDelegate = 'app/ios/Runner/AppDelegate.swift';
 const List<String> platformFiles = [
   spec,
   appGradle,
@@ -88,6 +89,7 @@ const List<String> platformFiles = [
   manifest,
   backupRules,
   xcodeProject,
+  appDelegate,
 ];
 
 String _read(String pattern, String chapter, String what) {
@@ -109,7 +111,7 @@ String _withoutComments(String path, String text) => switch (path) {
     RegExp(r'<!--[\s\S]*?-->'),
     '',
   ),
-  _ when path.endsWith('.kts') => text.replaceAll(
+  _ when path.endsWith('.kts') || path.endsWith('.swift') => text.replaceAll(
     RegExp(r'/\*[\s\S]*?\*/|(?<!:)//[^\n]*'),
     '',
   ),
@@ -270,6 +272,18 @@ List<String> checkPlatforms(Map<String, String> sources) {
     'IPHONEOS_DEPLOYMENT_TARGET = (.+);',
     ios,
     'every IPHONEOS_DEPLOYMENT_TARGET is $ios',
+  );
+  expectOnly(
+    appDelegate,
+    'isExcludedFromBackup = (.+)',
+    'true',
+    'the ledger must stay out of the backups of the phone',
+  );
+  expectOnly(
+    appDelegate,
+    r'^ {4}(keepOut\w+\(\))$',
+    'keepOutOfBackups()',
+    'the backup must be refused at each start',
   );
   expectOnly(
     gradleWrapper,

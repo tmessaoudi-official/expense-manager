@@ -6241,4 +6241,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String forgetSince(String day) {
     return 'L’application apprend depuis le $day';
   }
+
+  @override
+  String reviewAnswerOf(String name, String answer) {
+    return '$name : $answer';
+  }
 }

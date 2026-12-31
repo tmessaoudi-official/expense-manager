@@ -186,16 +186,24 @@ class _AnswersState extends State<_Answers> {
 
 /// One of the answers.
 class _Answer extends StatelessWidget {
-  const new(this.name, {required this.isGiven, required this.onGiven});
+  const new(
+    this.name, {
+    required this.about,
+    required this.isGiven,
+    required this.onGiven,
+  });
 
   final String name;
+
+  /// The purchase or the subscription: many answers have the same name.
+  final String about;
   final bool isGiven;
   final VoidCallback onGiven;
 
   @override
   Widget build(BuildContext context) => ChoiceChip(
     showCheckmark: false,
-    label: ChipText(name),
+    label: ChipText(name, said: context.texts.reviewAnswerOf(about, name)),
     selected: isGiven,
     onSelected: (_) => onGiven(),
   );
@@ -212,9 +220,10 @@ class _PurchaseRow extends ConsumerWidget {
     final texts = context.texts;
     final payment = of.payment;
     final said = of.judged;
+    final title = context.entryTitle(ref, payment);
     return _Answers(
       about: LedgerTile(
-        title: context.entryTitle(ref, payment),
+        title: title,
         subtitle: [
           context.dayInside(payment.day, today: ref.watch(todayProvider)),
           if (of.cost == null) texts.reviewCostUnknown,
@@ -231,6 +240,7 @@ class _PurchaseRow extends ConsumerWidget {
         ])
           _Answer(
             name,
+            about: title,
             isGiven: said != null && said.judgement == judgement,
             onGiven: () => keep(
               () => ref
@@ -285,16 +295,17 @@ class _UseRow extends ConsumerWidget {
     final use = used?.use;
     final cost = costIn(month, of);
     final each = use?.costEach(cost);
+    final title = context.seriesName(
+      of,
+      ref.watch(accountsProvider).value ?? const [],
+    );
     Future<void> tell(Use? use) => ref
         .read(storeProvider)
         .ratings
         .tellUse(of.id, month, use, ref.read(changeProvider)());
     return _Answers(
       about: LedgerTile(
-        title: context.seriesName(
-          of,
-          ref.watch(accountsProvider).value ?? const [],
-        ),
+        title: title,
         subtitle: [
           texts.reviewAMonth(context.money(cost)),
           if (each != null) texts.reviewEach(use!.times!, context.money(each)),
@@ -309,6 +320,7 @@ class _UseRow extends ConsumerWidget {
         ])
           _Answer(
             name,
+            about: title,
             isGiven: use?.level == level,
             onGiven: () => keep(() => tell(Use.level(level))),
           ),
@@ -317,6 +329,7 @@ class _UseRow extends ConsumerWidget {
             final times? => texts.useTimes(times),
             null => texts.useCount,
           },
+          about: title,
           isGiven: use?.times != null,
           onGiven: () async {
             final times = await showSheet<int>(
@@ -328,12 +341,17 @@ class _UseRow extends ConsumerWidget {
         ),
         _Answer(
           texts.reviewPass,
+          about: title,
           isGiven: used != null && use == null,
           onGiven: () => keep(() => tell(null)),
         ),
         TextButton(
           onPressed: () => unawaited(_stopAsking(context, ref)),
-          child: Text(texts.reviewStop, textAlign: TextAlign.center),
+          child: Text(
+            texts.reviewStop,
+            semanticsLabel: texts.reviewAnswerOf(title, texts.reviewStop),
+            textAlign: TextAlign.center,
+          ),
         ),
       ],
     );

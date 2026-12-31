@@ -343,9 +343,12 @@ class _Room extends InheritedWidget {
 /// The words of a chip. A chip measures them as if they had its whole width,
 /// then hides the lines that do not fit: they are given the width they have.
 class ChipText extends StatelessWidget {
-  const new(this.text, {super.key});
+  const new(this.text, {this.said, super.key});
 
   final String text;
+
+  /// What a screen reader says instead, when the words are not enough alone.
+  final String? said;
 
   @override
   Widget build(BuildContext context) => ConstrainedBox(
@@ -354,6 +357,6 @@ class ChipText extends StatelessWidget {
           context.dependOnInheritedWidgetOfExactType<_Room>()?.width ??
           double.infinity,
     ),
-    child: Text(text, softWrap: true, maxLines: 4),
+    child: Text(text, semanticsLabel: said, softWrap: true, maxLines: 4),
   );
 }
