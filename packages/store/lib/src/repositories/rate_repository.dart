@@ -34,7 +34,13 @@ final class RateRepository {
               'UNION SELECT reporting_currency FROM member '
               'WHERE deleted_at IS NULL '
               'UNION SELECT original_currency FROM "transaction" '
-              'WHERE original_currency IS NOT NULL AND deleted_at IS NULL',
+              'WHERE original_currency IS NOT NULL AND deleted_at IS NULL '
+              // What is planned is shown in the money that will pay it.
+              'UNION SELECT t.charge_currency FROM series_terms t '
+              'JOIN series s ON s.id = t.series_id '
+              'WHERE t.deleted_at IS NULL AND s.deleted_at IS NULL '
+              'AND (s.ended_on IS NULL OR s.ended_on > ?)',
+              variables: [Variable('$today')],
             )
             .get();
         final first = await _db

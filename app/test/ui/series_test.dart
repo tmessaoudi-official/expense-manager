@@ -14,6 +14,7 @@ import 'package:store/store.dart';
 
 import '../ledger_fixture.dart';
 import '../phone.dart';
+import '../rates/network.dart';
 import 'screens.dart';
 import 'steps.dart';
 
@@ -27,8 +28,14 @@ void main() {
   Future<Store> open(
     WidgetTester tester, {
     Future<void> Function(Store) ledger = fillSeries,
+    RecordingNetwork? network,
   }) async {
-    final store = await showApp(tester, ledger: ledger, phone: _tall);
+    final store = await showApp(
+      tester,
+      ledger: ledger,
+      phone: _tall,
+      network: network,
+    );
     await tapAndSettle(tester, find.byIcon(Icons.event_note_outlined));
     return store;
   }
@@ -341,6 +348,20 @@ void main() {
       expect(find.byType(SeriesTile), findsOneWidget);
       await undo(tester);
       expect(await all(tester, store), isEmpty);
+    });
+
+    testWidgets('in a currency that is new to the phone gets its rate', (
+      tester,
+    ) async {
+      final network = RecordingNetwork()
+        ..answer = ratesOf({'EURUSD': '1.25'}, ['2026-12-21']);
+      final store = await open(tester, ledger: fillLedger, network: network);
+      await tapAndSettle(tester, find.text('Ajouter une échéance'));
+      await tapAndSettle(tester, find.text('Facturé en'));
+      await pickInList(tester, 'Dollar des États-Unis');
+      await letLedgerWork(tester);
+      final held = await readLedger(tester, store.rates.held(testNow));
+      expect({for (final one in held) one.quote.code}, contains('USD'));
     });
 
     testWidgets('begins with the payment it was made from', (tester) async {

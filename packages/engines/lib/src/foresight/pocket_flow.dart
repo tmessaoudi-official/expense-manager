@@ -42,7 +42,7 @@ final class PocketFlow {
   final Money? amount;
 
   /// The most that a bill can be when that is above [amount], or the least that
-  /// an income to check can be when that is below it.
+  /// an income can be when that is below it.
   final Money? careful;
 
   /// What it does to what can be spent (`ENG-009` rule 12).
@@ -63,12 +63,13 @@ final class PocketFlow {
 
 /// An entry that the user dated after today, with what it moves on its account:
 /// null while no rate is known. The other account is the one at the other end
-/// of a transfer.
+/// of a transfer, that a balance may hold already.
 typedef Dated = ({
   String id,
   Day day,
   String accountId,
   String? other,
+  bool isOtherHeld,
   Money? amount,
   bool isOut,
   bool isIncome,
@@ -115,7 +116,7 @@ Map<String, List<PocketFlow>> pocketFlows(
             : convert(most, code);
         final isWorse = switch (kind) {
           .out => careful != null && careful > amount!,
-          .toCheck => careful != null && careful < amount!,
+          .toCheck || .sureIncome => careful != null && careful < amount!,
           _ => false,
         };
         (flows[code] ??= []).add(
@@ -153,7 +154,11 @@ Map<String, List<PocketFlow>> pocketFlows(
   for (final one in ahead) {
     final code = codeOf(one.accountId);
     if (code == null) continue;
-    if (one.other case final other? when codeOf(other) == code) continue;
+    // It moves inside the pocket, unless a part of it is on its way.
+    if (one.other case final other?
+        when codeOf(other) == code && !one.isOtherHeld) {
+      continue;
+    }
     (flows[code] ??= []).add(
       PocketFlow(
         kind: one.isOut

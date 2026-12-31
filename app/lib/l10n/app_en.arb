@@ -1540,5 +1540,9 @@
   "zakatThresholdTakenBody": "A threshold of this country already starts on {day}. This one takes its place.",
   "zakatThresholdReplace": "Replace",
   "zakatRecordDeleted": "Record deleted.",
-  "zakatMaybeEarlier": "The app does not know whether the threshold was already reached before {day}: the year may have started earlier. If you know when, the day can be changed further down, in “Start of the year”."
+  "zakatMaybeEarlier": "The app does not know whether the threshold was already reached before {day}: the year may have started earlier. If you know when, the day can be changed further down, in “Start of the year”.",
+  "safeWholeHorizon": "Counted until {day}, with the income planned by then",
+  "safeIncomeAdded": "Income planned before, at its lowest",
+  "safeIncomeNoRate": "Income that has no rate, not counted",
+  "safeMoves": "Transfer planned from another account, not counted"
 }

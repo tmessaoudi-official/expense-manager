@@ -24,6 +24,7 @@ final class Written {
     this.original,
     this.into,
     this.arrived = 0,
+    this.arrivesOn,
     this.repays,
     this.covered = 0,
   });
@@ -42,6 +43,9 @@ final class Written {
   /// The account it went to, and what arrived there.
   final String? into;
   final int arrived;
+
+  /// Null when it is there the same day.
+  final Day? arrivesOn;
 
   /// The purchase it gives money back for.
   final String? repays;
@@ -73,6 +77,9 @@ final class Habit {
   final String payee;
   final String account;
   int minor;
+
+  /// What the phone was told that it costs.
+  late int said = minor;
 
   /// How many months from one date to the next.
   final int every;
@@ -358,6 +365,8 @@ final class Household {
         isVariable: true,
       ),
       await _follow('', .transfer, 15000, _next(2), into: savings),
+      // A small income, that hides none of the bills after it.
+      await _follow('Remise Mobile', .income, 1000, _next(23)),
     ]);
   }
 
@@ -500,11 +509,72 @@ final class Household {
     for (final one in written) {
       if (one.day > today) continue;
       sums[one.account] = sums[one.account]! + (costOf(one) ?? 0);
-      if (one.into case final into?) sums[into] = sums[into]! + one.arrived;
+      if (one.into case final into? when (one.arrivesOn ?? one.day) <= today) {
+        sums[into] = sums[into]! + one.arrived;
+      }
       sums[one.account] = sums[one.account]! + one.covered;
       sums[bank] = sums[bank]! - one.covered;
     }
     return sums;
+  }
+
+  /// What is still to come and to leave in the money of [accounts], in the days
+  /// until [last], as this person would count it.
+  List<({Day day, int minor, bool isIncome, bool isMove})> planned(
+    Set<String> accounts,
+    Day last,
+  ) {
+    int costNow(Habit one) {
+      final paid = [
+        for (final entry in written)
+          if (one.paid.containsValue(entry.id)) entry,
+      ]..sort((a, b) => a.day.compareTo(b.day));
+      return paid.isEmpty || costOf(paid.last) == null
+          ? costOf(
+                  Written(
+                    id: '',
+                    day: today,
+                    account: one.account,
+                    minor: null,
+                    payee: '',
+                    original: (currency: one.currency!, minor: one.said),
+                  ),
+                ) ??
+                0
+          : costOf(paid.last)!;
+    }
+
+    return [
+      for (final one in habits)
+        if (accounts.contains(one.account))
+          for (final day in one.until(last))
+            if (!one.paid.containsKey(day))
+              (
+                day: day,
+                minor: one.currency == null ? one.said : costNow(one),
+                isIncome: one.said > 0,
+                isMove: false,
+              ),
+      if (_trialFirst case final first?)
+        if (accounts.contains(bank))
+          for (var month = first.month - 1; month < 24; month++)
+            if (Day(first.year + month ~/ 12, month % 12 + 1, first.day)
+                case final day when day <= last && first.addDays(30) < day)
+              (day: day, minor: -999, isIncome: false, isMove: false),
+      for (final one in written) ...[
+        if (one.day > today && one.day <= last)
+          if (accounts.contains(one.account))
+            (
+              day: one.day,
+              minor: costOf(one)!,
+              isIncome: one.minor! > 0,
+              isMove: false,
+            ),
+        if (one.arrivesOn case final day? when day > today)
+          if (accounts.contains(one.into))
+            (day: day, minor: one.arrived, isIncome: false, isMove: true),
+      ],
+    ];
   }
 
   /// What the card for meals still pays today.
@@ -671,12 +741,14 @@ final class Household {
     String to,
     int sent, {
     int? received,
+    Day? arrivesOn,
   }) async {
     final [id] = await store.entries.save([
       Transfer(
         fromId: from,
         toId: to,
         day: today,
+        arrivalDay: arrivesOn,
         sent: Money(sent, currencies[from]!),
         received: Money(received ?? sent, currencies[to]!),
       ),
@@ -689,6 +761,7 @@ final class Household {
       payee: '',
       into: to,
       arrived: received ?? sent,
+      arrivesOn: arrivesOn,
     );
     written.add(one);
     return one;
@@ -857,6 +930,8 @@ final class Household {
         await _endTrial();
       case 57:
         await _answerThePassed();
+      case 64:
+        await _move(bank, purse, 9000, arrivesOn: today.addDays(2));
       case 75:
         await _paidBack(8000);
       case 103:
@@ -902,13 +977,16 @@ final class Household {
       trial: (endsOn: today.addDays(30), price: Money.zero(eur)),
     );
     _trial = one.id;
+    _trialFirst = today;
   }
 
   String? _trial;
   String? get trial => _trial;
+  Day? _trialFirst;
 
   Future<void> _endTrial() async {
     await store.series.end(_trial!, today, change);
+    _trialFirst = null;
   }
 
   Future<void> _leaveTheGym() async {
@@ -941,6 +1019,8 @@ final class Household {
     for (final one in await store.series.all(today)) {
       if (one.newPrice != null && one.endedOn == null) {
         await store.series.keepPrice(one.id, change);
+        final of = habits.singleWhere((habit) => habit.id == one.id);
+        of.said = of.minor;
       }
     }
   }

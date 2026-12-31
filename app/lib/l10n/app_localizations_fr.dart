@@ -6155,4 +6155,18 @@ class AppLocalizationsFr extends AppLocalizations {
   String zakatMaybeEarlier(String day) {
     return 'L’application ne sait pas si le seuil était déjà atteint avant le $day : l’année a pu commencer plus tôt. Si vous savez quand, le jour se change plus bas, dans « Début de l’année ».';
   }
+
+  @override
+  String safeWholeHorizon(String day) {
+    return 'Compté jusqu’au $day, avec les revenus prévus d’ici là';
+  }
+
+  @override
+  String get safeIncomeAdded => 'Revenus prévus avant, au plus bas';
+
+  @override
+  String get safeIncomeNoRate => 'Revenu dont le taux manque, non compté';
+
+  @override
+  String get safeMoves => 'Virement prévu d’un autre compte, non compté';
 }

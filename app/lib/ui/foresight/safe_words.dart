@@ -23,6 +23,9 @@ extension SafeWords on BuildContext {
     List<Followed> all,
     List<AccountBalance> accounts,
   ) {
+    if (safe.isWholeHorizon) {
+      return texts.safeWholeHorizon(dayInside(safe.lastDay, today: safe.today));
+    }
     final income = safe.income;
     if (income == null) return texts.safeNoIncome(safe.days);
     final name = switch (comingOf(income, all)) {

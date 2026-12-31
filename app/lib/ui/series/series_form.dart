@@ -3,6 +3,7 @@ import 'package:expense_manager/l10n/app_localizations.dart';
 import 'package:expense_manager/ledger/budgets.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/series.dart';
+import 'package:expense_manager/rates/rates.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/accounts/account_form.dart';
 import 'package:expense_manager/ui/amounts_scope.dart';
@@ -578,6 +579,11 @@ class _SeriesFormState extends ConsumerState<SeriesForm> with SavingForm {
                     _currency = picked;
                     _isChargeUnknown = false;
                   });
+                  // It is there when the amounts to come are shown.
+                  ref
+                      .read(rateRefresherProvider)
+                      .refresh(also: picked)
+                      .ignore();
                 },
               ),
               SwitchListTile(

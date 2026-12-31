@@ -126,13 +126,15 @@ final class ForesightRepository {
           "t.currency, t.fx_status = 'unconverted' AS is_waiting, "
           'coalesce(t.original_amount_minor, t.amount_minor) < 0 AS is_out, '
           't.repays_transaction_id IS NOT NULL AS is_back, '
-          'iif(t.rest_of_id IS NULL, p.account_id, NULL) AS other '
+          'iif(t.rest_of_id IS NULL, p.account_id, NULL) AS other, '
+          'coalesce(p.date <= ?, 0) AS is_other_held '
           'FROM "transaction" t '
           'LEFT JOIN "transaction" p ON p.id = t.transfer_peer_id '
           'WHERE t.household_id = ? AND t.deleted_at IS NULL '
           'AND (t.rest_of_id IS NULL OR t.amount_minor < 0) '
           'AND t.date > ? AND t.date <= ? ORDER BY t.date, t.id',
           variables: [
+            Variable('$today'),
             Variable(household),
             Variable('$today'),
             Variable('${today.addDays(SafeToSpend.farthest)}'),
@@ -146,6 +148,7 @@ final class ForesightRepository {
           day: Day.parse(row.read<String>('date')),
           accountId: row.read<String>('account_id'),
           other: row.read<String?>('other'),
+          isOtherHeld: row.read<bool>('is_other_held'),
           amount: row.read<bool>('is_waiting')
               ? null
               : Money(

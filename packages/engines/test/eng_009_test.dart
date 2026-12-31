@@ -123,14 +123,92 @@ void main() {
     expect(horizon.days.last.expected, euros(292000));
   });
 
+  PocketFlow income(int days, int minor, {int? least}) => PocketFlow(
+    kind: .sureIncome,
+    day: ahead(days),
+    amount: euros(minor),
+    careful: least == null ? null : euros(least),
+  );
+
+  test('eng_009_v_7', () {
+    // A small income hides no rent.
+    final allowance = income(2, 2000);
+    final flows = [allowance, out(5, 90000), income(12, 200000)];
+    final safe = _safe(balance: 100000, buffer: 0, flows: flows);
+    expect((safe.safe, safe.days), (euros(12000), 12));
+    expect(safe.perDay, euros(1000));
+    expect(safe.income, flows.last);
+    expect(safe.counted, [allowance]);
+    expect(safe.taken, [flows[1]]);
+  });
+
+  test('eng_009_v_8', () {
+    // Nor when no other one comes after it.
+    final flows = [income(2, 2000), out(5, 90000)];
+    final safe = _safe(balance: 100000, buffer: 0, flows: flows);
+    expect((safe.safe, safe.days), (euros(12000), 46));
+    expect(safe.lastDay, ahead(45));
+    expect(safe.income, isNull);
+    expect(safe.isWholeHorizon, isTrue);
+    expect(safe.counted, [flows.first]);
+  });
+
+  test('the bill that two salaries do not cover is seen from the start', () {
+    final flows = [
+      income(16, 200000),
+      out(40, 260000),
+      income(46, 200000), //
+    ];
+    final safe = _safe(balance: 50000, buffer: 0, flows: flows);
+    expect(safe.safe, euros(-10000));
+    expect(safe.state, SafeState.short);
+  });
+
+  test('an income inside the days counts for the least that it can be', () {
+    final flows = [
+      income(2, 200000, least: 150000),
+      out(5, 180000),
+      income(30, 200000), //
+    ];
+    final safe = _safe(balance: 100000, buffer: 0, flows: flows);
+    expect((safe.safe, safe.days), (euros(70000), 30));
+  });
+
+  test('an income inside the days that has no rate gives nothing', () {
+    final unknown = PocketFlow(kind: .sureIncome, day: ahead(2), amount: null);
+    final flows = [unknown, out(5, 90000), income(12, 200000)];
+    final safe = _safe(balance: 100000, buffer: 0, flows: flows);
+    expect((safe.safe, safe.days), (euros(10000), 12));
+    expect(safe.counted, isEmpty);
+    expect(safe.incomeWithoutRate, [unknown]);
+  });
+
+  test('one income of today is not counted before it comes', () {
+    final flows = [income(0, 200000), out(1, 150000), income(30, 200000)];
+    final safe = _safe(balance: 10000, buffer: 0, flows: flows);
+    expect((safe.safe, safe.days), (euros(10000), 1));
+    expect(safe.counted, isEmpty);
+  });
+
+  test('an income that covers what follows it changes nothing', () {
+    final flows = [
+      for (var week = 7; week <= 91; week += 7) ...[
+        income(week, 50000),
+        out(week + 1, 30000),
+      ],
+    ];
+    final safe = _safe(balance: 20000, buffer: 0, flows: flows);
+    expect((safe.safe, safe.days), (euros(20000), 7));
+  });
+
   test('an income that was put off is neither waited for nor counted', () {
-    PocketFlow income(int days, {bool isLate = false}) => PocketFlow(
+    PocketFlow full(int days, {bool isLate = false}) => PocketFlow(
       kind: .sureIncome,
       day: ahead(days),
       amount: euros(240000),
       isLate: isLate,
     );
-    final flows = [income(0, isLate: true), out(1, 65000), income(30)];
+    final flows = [full(0, isLate: true), out(1, 65000), full(30)];
     final safe = _safe(balance: 60000, buffer: 0, flows: flows);
     expect((safe.days, safe.safe), (30, euros(-5000)));
     expect(safe.lateIncome, [flows.first]);
@@ -176,7 +254,9 @@ void main() {
 
   test('money that comes from elsewhere is not added', () {
     final move = PocketFlow(kind: .moveIn, day: ahead(2), amount: euros(50000));
-    expect(_safe(flows: [move]).safe, euros(114000));
+    final safe = _safe(flows: [move]);
+    expect(safe.safe, euros(114000));
+    expect(safe.moves, [move]);
   });
 
   test('what has no rate is told apart', () {

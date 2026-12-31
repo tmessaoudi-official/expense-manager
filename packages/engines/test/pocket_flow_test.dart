@@ -140,9 +140,10 @@ void main() {
       final flow = one(paid, isEstimated: true);
       expect((flow.kind, flow.isEstimate), (FlowKind.toCheck, true));
       expect((flow.amount, flow.counted), (euros(9000), euros(7000)));
-      // One that is to come is what is usual: nothing rests on it yet.
+      // One that is to come, too: the bills after it may rest on it.
       final later = one(paid);
-      expect((later.kind, later.counted), (FlowKind.sureIncome, euros(9000)));
+      expect((later.kind, later.counted), (FlowKind.sureIncome, euros(7000)));
+      expect(later.amount, euros(9000));
     });
   });
 
@@ -151,6 +152,7 @@ void main() {
       Money? amount, {
       String account = 'bank',
       String? other,
+      bool isOtherHeld = false,
       bool isOut = false,
       bool isIncome = false,
     }) => [
@@ -165,6 +167,7 @@ void main() {
                     day: ahead(3),
                     accountId: account,
                     other: other,
+                    isOtherHeld: isOtherHeld,
                     amount: amount,
                     isOut: isOut,
                     isIncome: isIncome,
@@ -192,6 +195,10 @@ void main() {
       ]);
       expect(flows(euros(-900), other: 'cash', isOut: true), isEmpty);
       expect(flows(euros(-900), other: 'dinars', isOut: true), hasLength(1));
+      // It left before today, and no balance holds it.
+      expect(flows(euros(900), other: 'cash', isOtherHeld: true), [
+        (FlowKind.moveIn, euros(900)),
+      ]);
     });
 
     test('of money that is not to be spent is in no pocket', () {

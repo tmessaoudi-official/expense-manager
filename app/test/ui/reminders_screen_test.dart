@@ -221,6 +221,28 @@ void main() {
       expect(hours(), {(18, 30)});
     });
 
+    testWidgets('keeps two choices that are made one after the other', (
+      tester,
+    ) async {
+      final store = await open(tester);
+      final kinds = find.byType(SwitchListTile);
+      await tester.scrollUntilVisible(find.text(texts.reminderKindMissed), 200);
+      await tester.pumpAndSettle();
+      final before = await readLedger(tester, store.reminders.choices());
+      expect(before.rules.off, {ReminderKind.pace});
+      // Before the first one is written.
+      for (final title in [texts.reminderKindDue, texts.reminderKindMissed]) {
+        await tester.tap(find.ancestor(of: find.text(title), matching: kinds));
+      }
+      await work(tester);
+      final after = await readLedger(tester, store.reminders.choices());
+      expect(after.rules.off, {
+        ReminderKind.pace,
+        ReminderKind.due,
+        ReminderKind.missed,
+      });
+    });
+
     testWidgets('says when an hour is a quiet one', (tester) async {
       await open(tester);
       await choose(tester, texts.reminderHour, '07', '15');

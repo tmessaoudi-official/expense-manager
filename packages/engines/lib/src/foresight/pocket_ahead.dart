@@ -5,8 +5,8 @@ import 'package:engines/src/foresight/usual_week.dart';
 import 'package:engines/src/money/money.dart';
 import 'package:engines/src/time/day.dart';
 
-/// What a pocket leaves until the next income, and what it is expected to hold
-/// in the days to come: as it is, or as a purchase would make it.
+/// What a pocket leaves until an income, and what it is expected to hold in
+///  the days to come: as it is, or as a purchase would make it.
 final class PocketAhead {
   new({
     required this.balance,

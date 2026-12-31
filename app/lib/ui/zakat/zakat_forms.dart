@@ -44,11 +44,11 @@ class ZakatAccountsSheet extends ConsumerWidget {
             value: book.counted.contains(one.id),
             onChanged: (isOn) => tryToSave(
               context,
-              () => ref.read(storeProvider).zakat.count({
-                for (final id in book.counted)
-                  if (id != one.id) id,
-                if (isOn!) one.id!,
-              }, ref.read(changeProvider)()),
+              // Another one may have been touched just before.
+              () => ref
+                  .read(storeProvider)
+                  .zakat
+                  .countOne(one.id!, ref.read(changeProvider)(), isOn: isOn!),
             ),
           ),
       ],

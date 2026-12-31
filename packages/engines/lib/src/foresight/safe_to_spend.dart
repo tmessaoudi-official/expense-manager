@@ -1,3 +1,4 @@
+import 'package:engines/src/foresight/horizon.dart';
 import 'package:engines/src/foresight/pocket_flow.dart';
 import 'package:engines/src/foresight/usual_week.dart';
 import 'package:engines/src/money/money.dart';
@@ -5,7 +6,17 @@ import 'package:engines/src/time/day.dart';
 
 enum SafeState { calm, careful, short }
 
-/// What a pocket leaves until the next income (`ENG-009`).
+typedef _Window = ({
+  int days,
+  PocketFlow? income,
+  bool isWhole,
+  List<PocketFlow> due,
+  List<PocketFlow> inside,
+  Money safe,
+});
+
+/// What a pocket leaves until an income (`ENG-009`): the one before which it
+/// leaves least. A small one says nothing of the bills that come after it.
 final class SafeToSpend {
   const new _({
     required this.balance,
@@ -17,10 +28,14 @@ final class SafeToSpend {
     required this.leftToday,
     required this.state,
     required this.taken,
+    required this.counted,
     required this.toCheck,
     required this.withoutRate,
+    required this.incomeWithoutRate,
+    required this.moves,
     required this.lateIncome,
     required this.income,
+    required this.isWholeHorizon,
   });
 
   /// The [balance] is that of today, all recorded. [spentToday] is what of it
@@ -34,36 +49,60 @@ final class SafeToSpend {
     required Day today,
   }) {
     final sorted = [...flows]..sort((a, b) => a.day.compareTo(b.day));
-    final incomes = sorted.where((one) => one.kind == .sureIncome);
-    final last = today.addDays(farthest);
     bool isLate(PocketFlow one) => one.day < today || one.isLate;
-    final next = incomes
-        .where((one) => !isLate(one) && one.day <= last)
-        .firstOrNull;
-    // It may still come today: the money has to last until it does.
-    final days = switch (next) {
-      final next? when next.day > today => next.day.daysSince(today),
-      _? => 1,
-      null => withoutIncome,
-    };
-    final end = today.addDays(days);
-    final due = [
+    final incomes = [
       for (final one in sorted)
-        if (one.kind == .out && one.day < end) one,
+        if (one.kind == .sureIncome) one,
     ];
-    final taken = Money.sum(
-      due.map((one) => one.counted).nonNulls,
-      balance.currency,
-    );
+    final coming = [
+      for (final one in incomes)
+        if (!isLate(one)) one,
+    ];
     final toCheck = [
       for (final one in sorted)
         if (one.kind == .toCheck) one,
     ];
-    final counted = Money.sum(
-      toCheck.map((one) => one.counted).nonNulls,
-      balance.currency,
-    );
-    final safe = balance + counted - taken - buffer;
+    Money sum(Iterable<PocketFlow> all) =>
+        Money.sum(all.map((one) => one.counted).nonNulls, balance.currency);
+    final start = balance + sum(toCheck) - buffer;
+
+    _Window window(int days, {PocketFlow? income, bool isWhole = false}) {
+      final end = today.addDays(days);
+      final due = [
+        for (final one in sorted)
+          if (one.kind == .out && one.day < end) one,
+      ];
+      final before = income?.day ?? end;
+      final inside = [
+        for (final one in coming)
+          if (one.day < before) one,
+      ];
+      return (
+        days: days,
+        income: income,
+        isWhole: isWhole,
+        due: due,
+        inside: inside,
+        safe: start + sum(inside) - sum(due),
+      );
+    }
+
+    final windows = [
+      for (final (index, one) in coming.indexed)
+        if (one.day.daysSince(today) case final days
+            when days <= (index == 0 ? farthest : Horizon.daysShown))
+          // It may still come today: the money has to last until it does.
+          window(days == 0 ? 1 : days, income: one),
+    ];
+    if (windows.isEmpty) {
+      windows.add(window(withoutIncome));
+    } else if (coming.first.day.daysSince(today) <= Horizon.daysShown) {
+      windows.add(window(Horizon.daysShown + 1, isWhole: true));
+    }
+    // The soonest of those that leave as little.
+    final least = windows.reduce((a, b) => b.safe < a.safe ? b : a);
+
+    final (:days, :income, :isWhole, :due, :inside, :safe) = least;
     final atStart = safe + spentToday;
     final perDay = atStart.isNegative
         ? Money.zero(atStart.currency)
@@ -81,22 +120,33 @@ final class SafeToSpend {
           : week is UsualWeek && _isLow(perDay, week.typical)
           ? .careful
           : .calm,
-      taken: [
-        for (final one in due)
-          if (one.amount != null) one,
-      ],
+      taken: _known(due),
+      counted: _known(inside),
       toCheck: toCheck,
-      withoutRate: [
-        for (final one in due)
-          if (one.amount == null) one,
+      withoutRate: _unknown(due),
+      incomeWithoutRate: _unknown(inside),
+      moves: [
+        for (final one in sorted)
+          if (one.kind == .moveIn && one.day < today.addDays(days)) one,
       ],
       lateIncome: [
         for (final one in incomes)
           if (isLate(one)) one,
       ],
-      income: next,
+      income: income,
+      isWholeHorizon: isWhole,
     );
   }
+
+  static List<PocketFlow> _known(List<PocketFlow> all) => [
+    for (final one in all)
+      if (one.amount != null) one,
+  ];
+
+  static List<PocketFlow> _unknown(List<PocketFlow> all) => [
+    for (final one in all)
+      if (one.amount == null) one,
+  ];
 
   /// The days that count when no income is planned.
   static const withoutIncome = 30;
@@ -131,14 +181,29 @@ final class SafeToSpend {
   /// The incomes that were added, with the least that they can be.
   final List<PocketFlow> toCheck;
 
-  /// What could not be, for want of a rate.
+  /// The incomes that come before the last day, at the least that they can be:
+  /// they were added.
+  final List<PocketFlow> counted;
+
+  /// What could not be taken off, for want of a rate.
   final List<PocketFlow> withoutRate;
+
+  /// The incomes that could not be added, for the same reason.
+  final List<PocketFlow> incomeWithoutRate;
+
+  /// What comes from money that is not to be spent. It is not counted.
+  final List<PocketFlow> moves;
 
   /// What should have come already. It is not counted.
   final List<PocketFlow> lateIncome;
 
-  /// The one that it has to last until. Null when none is planned.
+  /// The one that it has to last until. Null when none is planned, or when
+  /// [isWholeHorizon].
   final PocketFlow? income;
+
+  /// An income is near, and still it leaves least at the end of all the days
+  /// that are looked at (`ENG-010`).
+  final bool isWholeHorizon;
 
   Day get lastDay => today.addDays(days - 1);
 }

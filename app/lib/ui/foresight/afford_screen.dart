@@ -36,8 +36,8 @@ class AffordTile extends StatelessWidget {
   );
 }
 
-/// What a purchase would change: what can be spent until the next income, and
-/// the lowest of the 45 days. Never a yes or a no, and nothing is saved
+/// What a purchase would change: what can be spent until an income, and the
+/// lowest of the 45 days. Never a yes or a no, and nothing is saved
 /// (`ASK-001`).
 class AffordScreen extends ConsumerStatefulWidget {
   const new(this.currency, {super.key});
@@ -184,6 +184,7 @@ class _AffordScreenState extends ConsumerState<AffordScreen> {
       }
       _currency = picked;
     });
+    ref.read(rateRefresherProvider).refresh(also: picked).ignore();
   }
 
   List<Widget> _answer(

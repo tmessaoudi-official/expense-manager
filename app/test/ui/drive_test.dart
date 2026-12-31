@@ -427,12 +427,12 @@ void main() {
     await tester.tap(button('Commencer les sauvegardes'));
     await waitFor(tester, find.byType(WorkProgress));
     // A reminder that is touched opens its page above.
-    final navigator = tester.state<NavigatorState>(find.byType(Navigator).last);
-    unawaited(
-      navigator.push(
-        MaterialPageRoute(builder: (_) => const Scaffold(body: Text('above'))),
-      ),
-    );
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator).last)
+      ..push(
+        MaterialPageRoute<void>(
+          builder: (_) => const Scaffold(body: Text('above')),
+        ),
+      );
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     answer.complete();

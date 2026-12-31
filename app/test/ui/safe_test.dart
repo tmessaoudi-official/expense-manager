@@ -352,4 +352,134 @@ void main() {
       ]),
     );
   });
+
+  testWidgets('a small income hides no rent', (tester) async {
+    await showApp(
+      tester,
+      phone: tall,
+      ledger: (store) async {
+        final account = await bank(store);
+        await plan(
+          store,
+          account,
+          2,
+          _euros(2000),
+          payee: 'Remise',
+          kind: SeriesKind.income,
+        );
+        await plan(store, account, 5, _euros(90000));
+        await plan(
+          store,
+          account,
+          12,
+          _euros(210000),
+          payee: 'Employeur',
+          kind: SeriesKind.income,
+        );
+      },
+    );
+    expect(figure(tester)[1], '120,00 €');
+    expect(figure(tester), contains('Jusqu’au 3 janv. 2027 : Employeur'));
+    await tapAndSettle(tester, find.byType(SafeFigure));
+    expect(
+      linesOf(tester, find.byType(SafeScreen)),
+      containsAllInOrder([
+        'Revenus prévus avant, au plus bas',
+        'Remise',
+        '24 déc.',
+        '+20,00 €',
+        'Retiré jusqu’au 2 janv. 2027',
+        'Loyer',
+      ]),
+    );
+  });
+
+  testWidgets('the bill after the only income is counted, and says so', (
+    tester,
+  ) async {
+    await showApp(
+      tester,
+      phone: tall,
+      ledger: (store) async {
+        final account = await bank(store, 200000);
+        await plan(
+          store,
+          account,
+          2,
+          _euros(2000),
+          payee: 'Remise',
+          kind: SeriesKind.income,
+        );
+        await plan(store, account, 5, _euros(90000));
+      },
+    );
+    // Both come twice.
+    expect(figure(tester)[1], '240,00 €');
+    expect(
+      figure(tester),
+      contains(
+        'Compté jusqu’au 5 févr. 2027, avec les revenus prévus d’ici là',
+      ),
+    );
+  });
+
+  testWidgets('an income without a rate, and money from savings, are named', (
+    tester,
+  ) async {
+    await showApp(
+      tester,
+      phone: tall,
+      ledger: (store) async {
+        final account = await bank(store);
+        await plan(
+          store,
+          account,
+          2,
+          Money(10000, Currency.of('USD')),
+          payee: 'Client',
+          kind: SeriesKind.income,
+        );
+        await plan(store, account, 5, _euros(90000));
+        await plan(
+          store,
+          account,
+          12,
+          _euros(210000),
+          payee: 'Employeur',
+          kind: SeriesKind.income,
+        );
+        final aside = await store.accounts.save(
+          Account(
+            name: 'Livret',
+            type: AccountType.savings,
+            country: 'FR',
+            opening: _euros(500000),
+            openingDay: Day(2026, 1, 1),
+            isOnBudget: false,
+          ),
+          testChange(),
+        );
+        await store.entries.save([
+          Transfer(
+            fromId: aside,
+            toId: account,
+            day: testDay.addDays(4),
+            sent: _euros(30000),
+            received: _euros(30000),
+          ),
+        ], testChange());
+      },
+    );
+    expect(figure(tester)[1], '100,00 €');
+    await tapAndSettle(tester, find.byType(SafeFigure));
+    final lines = linesOf(tester, find.byType(SafeScreen));
+    expect(
+      lines,
+      containsAllInOrder([
+        'Revenu dont le taux manque, non compté',
+        'Client',
+        'Virement prévu d’un autre compte, non compté',
+      ]),
+    );
+  });
 }

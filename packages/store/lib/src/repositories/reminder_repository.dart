@@ -232,6 +232,15 @@ final class ReminderRepository {
     }, now: now);
   }
 
+  /// Keeps what [become] makes of the choices that are there, so that two that
+  /// are made one after the other both hold.
+  Future<void> change(
+    ReminderChoices Function(ReminderChoices kept) become, {
+    required DateTime now,
+  }) => _db.transaction(
+    () async => await choose(become(await choices()), now: now),
+  );
+
   /// Compares what is wanted now with what the phone was given, and keeps what
   /// became of each.
   Future<HandedOver> settle(PhoneTells phone, Change change) => _db.transaction(

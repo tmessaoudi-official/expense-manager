@@ -73,6 +73,19 @@ void main() {
     expect(says('Année commencée le 1er décembre 2026'), findsOneWidget);
   });
 
+  testWidgets('two accounts that are touched one after the other both count', (
+    tester,
+  ) async {
+    final store = await showApp(tester, ledger: fillLedger);
+    await openPage(tester);
+    await tapAndSettle(tester, find.text('Choisir les comptes'));
+    // Before the first one is written.
+    await tester.tap(find.text('Livret'));
+    await tester.tap(find.text('Compte à Tunis'));
+    await letLedgerWork(tester);
+    expect((await kept(tester, store)).counted, hasLength(2));
+  });
+
   testWidgets('says the year that is complete, the one that goes on, and what '
       'counts today', (tester) async {
     await showApp(tester, ledger: fillZakat);
