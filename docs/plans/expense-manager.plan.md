@@ -289,6 +289,7 @@
 - [2026-12-29 22:26] ASSUMED (review): budget periods, taking a planned change back: limits of before go on as they were; one that began with the change or was set since is told in proportion, so 60 can come back as 61, and it is shown to correct - because only the new amount is stored. Alternatives: keep the former amount in a column of its own.
 - [2026-12-29 22:26] ASSUMED (review): backup, reminder without any backup: it counts from the first thing written, with the same delay, in the same two places - because the user ruled 'remind if never backed up' (2026-12-29 20:3x). Alternatives: remind at once after the first entries.
 - [2026-12-29 22:34] ASSUMED (review): budget periods, taking a planned change back: replaces the bullet of 22:26. The limits are again what they were before it, with what was planned for later; only a line that began or changed since is told in proportion, and shown - because the rows that a change replaced are still in the ledger, and a review found that an amount planned for later was lost without a word.
+- [2026-12-29 22:45] ASSUMED (review): budget periods, how a change is taken back: the change itself keeps what each limit said before it and after it (column budget_cycle.limits, store version 8, not released yet) - because the review showed four cases where reading it from the dates of the rows brings back a wrong amount.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.

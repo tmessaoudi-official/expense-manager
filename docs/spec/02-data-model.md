@@ -617,6 +617,7 @@ What `Budget` says holds until the oldest one: a budget that never changed has n
 | `effective_from` | TEXT | no | First day of the first period of this kind. The period before ends the day before it |
 | `period` | TEXT | no | `monthly`, `weekly`, `pay_cycle`, `custom` |
 | `start_day` | INTEGER | no | Day of month (1 to 28) or of week the period starts |
+| `limits` | TEXT | no | JSON: what each limit said before this change and what the change made of it, so that it can be taken back until it begins |
 
 Unique: `(budget_id, effective_from)`.
 

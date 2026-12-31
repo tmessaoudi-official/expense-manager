@@ -65,21 +65,29 @@ Future<void> _change(
   Map<int, int> others = const {},
 }) async {
   final plan = await _plan(cycle, on);
-  await _store.budgets.changeCycle(_with(plan, others), cycle, _on(_d(on)));
+  await _store.budgets.changeCycle(
+    plan,
+    cycle,
+    _on(_d(on)),
+    others: {
+      for (final MapEntry(key: index, value: minor) in others.entries)
+        if (index < plan.amounts.length)
+          (plan.amounts[index].key, plan.amounts[index].from): _e(minor),
+    },
+  );
 }
 
-CyclePlan _with(CyclePlan plan, Map<int, int> others) => (
-  calendar: plan.calendar,
-  amounts: [
-    for (final (index, one) in plan.amounts.indexed)
-      (
-        key: one.key,
-        from: one.from,
-        before: one.before,
-        amount: others.containsKey(index) ? _e(others[index]!) : one.amount,
-      ),
-  ],
-);
+/// What the page of the change says: the day, the amount before, the new one.
+Future<List<(String, int?, int)>> _asked(BudgetCycle cycle, String on) async =>
+    [
+      for (final one in (await _plan(cycle, on)).amounts)
+        ('${one.from}', one.before?.minor, one.amount.minor),
+    ];
+
+Future<List<(String, int?)>> _limitsNow() async => [
+  for (final one in (await _store.budgets.limitsOf(_key('transport'))).all)
+    ('${one.from}', one.amount?.minor),
+];
 
 List<(String, int, int, int)> _told(List<Budget> all) => [
   for (final one in all)
@@ -191,16 +199,10 @@ void main() {
     final before = await _store.budgets.limitsOf(_key('transport'));
     await _change(const .weekly(), '2026-12-08', others: {0: 12000});
     // Another one in its place starts from the same.
-    expect(
-      [
-        for (final one in (await _plan(
-          const .weekly(startDay: 7),
-          '2026-12-09',
-        )).amounts)
-          ('${one.from}', one.before!.minor, one.amount.minor),
-      ],
-      [('2026-12-27', 40000, 11500), ('2027-04-04', 11500, 13800)],
-    );
+    expect(await _asked(const .weekly(startDay: 7), '2026-12-09'), [
+      ('2026-12-27', 40000, 11500),
+      ('2027-04-04', 11500, 13800),
+    ]);
     await _change(const .weekly(startDay: 7), '2026-12-09');
     await _change(const .monthly(), '2026-12-10');
     expect(
@@ -214,13 +216,9 @@ void main() {
     await _limit(50000, from: '2027-01-01', on: '2026-12-01');
     await _change(const .weekly(), '2026-12-08');
     await _limit(8000, from: '2026-12-28', on: '2026-12-09');
-    expect(
-      [
-        for (final one in (await _plan(const .monthly(), '2026-12-10')).amounts)
-          ('${one.from}', one.before!.minor, one.amount.minor),
-      ],
-      [('2027-01-01', 40000, 34800)],
-    );
+    expect(await _asked(const .monthly(), '2026-12-10'), [
+      ('2027-01-01', 40000, 34800),
+    ]);
     // One that has ended since does not come back.
     await _store.budgets.end(
       _key('transport'),
@@ -229,6 +227,85 @@ void main() {
     );
     await _change(const .monthly(), '2026-12-11');
     expect((await _read('2027-01-10', today: '2026-12-11')).lines, isEmpty);
+  });
+
+  test('there and back, any number of times, changes nothing', () async {
+    await _limit(40000, from: '2026-11-01', on: '2026-11-01');
+    await _limit(45000, from: '2027-01-01', on: '2026-12-01');
+    await _limit(60000, from: '2027-04-01', on: '2026-12-01');
+    final before = await _limitsNow();
+    for (final cycle in const [
+      BudgetCycle.weekly(),
+      BudgetCycle.weekly(startDay: 7),
+      BudgetCycle.weekly(),
+      BudgetCycle.monthly(),
+      BudgetCycle.weekly(),
+      BudgetCycle.monthly(startDay: 15),
+      BudgetCycle.monthly(),
+    ]) {
+      // Taken back, it says the amounts of before, and they are left so.
+      final isBack = cycle == const BudgetCycle.monthly();
+      await _change(cycle, '2026-12-08', others: {if (!isBack) 0: 7700});
+    }
+    expect(await _limitsNow(), before);
+  });
+
+  test('an amount of the very day it begins on comes back', () async {
+    await _limit(40000, from: '2026-11-01', on: '2026-11-01');
+    // A Monday, and the first of a month.
+    await _limit(45000, from: '2027-02-01', on: '2027-01-05');
+    final before = await _limitsNow();
+    await _change(const .weekly(), '2027-01-10', others: {0: 9900});
+    await _change(const .monthly(), '2027-01-11');
+    expect(await _limitsNow(), before);
+  });
+
+  test('a new limit goes with a change that gives its place', () async {
+    await _change(const .weekly(), '2026-12-08');
+    expect((await _read('2026-12-08')).isCycleFree, isTrue);
+    await _limit(40000, from: '2026-12-01', on: '2026-12-08');
+    await _change(const .weekly(), '2026-12-08');
+    await _limit(
+      30000,
+      from: '2026-12-01',
+      on: '2026-12-08',
+      key: _key('housing'),
+    );
+    await _change(const .weekly(startDay: 7), '2026-12-08');
+    await _change(const .monthly(), '2026-12-08');
+    expect(
+      [
+        for (final line in (await _read(
+          '2027-01-10',
+          today: '2026-12-08',
+        )).lines)
+          line.state.limit.minor,
+      ]..sort(),
+      [30000, 40000],
+    );
+  });
+
+  test('what was said since is never lost without a word', () async {
+    await _limit(40000, from: '2026-11-01', on: '2026-11-01');
+    await _change(const .weekly(), '2026-12-08');
+    await _limit(8000, from: '2026-12-28', on: '2026-12-08');
+    await _change(const .weekly(startDay: 3), '2026-12-08');
+    expect(await _asked(const .monthly(), '2026-12-08'), [
+      ('2027-01-01', 40000, 34800),
+    ]);
+  });
+
+  test('a limit that ended since does not come back', () async {
+    await _limit(50000, from: '2027-01-01', on: '2026-12-01');
+    await _limit(50000, from: '2026-12-01', on: '2026-12-01');
+    await _change(const .monthly(startDay: 15), '2026-12-02');
+    await _store.budgets.end(
+      _key('transport'),
+      from: _d('2026-12-01'),
+      change: _on(_d('2026-12-03')),
+    );
+    await _change(const .monthly(), '2026-12-04');
+    expect(await _limitsNow(), isEmpty);
   });
 
   test('one that runs is changed again', () async {
@@ -275,8 +352,16 @@ void main() {
   test('what was not agreed to is not done', () async {
     await _limit(40000, from: '2026-12-01', on: '2026-12-01');
     final plan = await _plan(const .weekly(), '2026-12-08');
-    Future<void> change(CyclePlan plan, {String on = '2026-12-08'}) =>
-        _store.budgets.changeCycle(plan, const .weekly(), _on(_d(on)));
+    Future<void> change(
+      CyclePlan plan, {
+      String on = '2026-12-08',
+      Map<(LineKey, Day), Money> others = const {},
+    }) => _store.budgets.changeCycle(
+      plan,
+      const .weekly(),
+      _on(_d(on)),
+      others: others,
+    );
     final refused = throwsA(
       isA<BudgetRefused>().having(
         (it) => it.problem,
@@ -290,7 +375,11 @@ void main() {
       refused,
     );
     await expectLater(change(plan, on: '2026-12-28'), refused);
-    await expectLater(change(_with(plan, {0: 0})), throwsArgumentError);
+    final (:key, :from, before: _, amount: _) = plan.amounts.single;
+    await expectLater(
+      change(plan, others: {(key, from): _e(0)}),
+      throwsArgumentError,
+    );
     // The same line and the same day, from another amount.
     await _limit(50000, from: '2026-12-01', on: '2026-12-08');
     await expectLater(change(plan), refused);

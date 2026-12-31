@@ -49,6 +49,10 @@ class BudgetCycleTable extends SyncedTable {
       .map(const EnumConverter(BudgetPeriod.values))();
   IntColumn get startDay => integer().check(startDay.isBetweenValues(1, 28))();
 
+  /// What the limits said before it and after it, so that it can be taken back
+  /// until it begins (see `limits_kept.dart`).
+  TextColumn get limits => text()();
+
   @override
   List<Set<Column<Object>>> get uniqueKeys => [
     {budgetId, effectiveFrom},
