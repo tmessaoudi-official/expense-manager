@@ -69,10 +69,10 @@ class _Page extends ConsumerWidget {
 
   final ZakatBook book;
 
-  /// The start of the first year that is told, when it may be older.
+  /// The day from which the first year that is told may be older.
   Day? get _maybeEarlier => switch (book.zakat) {
-    Zakat(waiting: [ZakatYear(:final startedOn, mayBeOlder: true), ...]) ||
-    Zakat(waiting: [], :final startedOn?, mayBeOlder: true) => startedOn,
+    Zakat(waiting: [ZakatYear(:final doubtedOn), ...]) => doubtedOn,
+    Zakat(:final doubtedOn) => doubtedOn,
     _ => null,
   };
 

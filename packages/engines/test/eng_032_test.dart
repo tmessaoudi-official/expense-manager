@@ -562,10 +562,28 @@ void main() {
 
     test('when the day before is not known', () {
       final zakat = _on(_due, [_account(_dinars(32000))]);
-      expect(zakat.waiting.single.mayBeOlder, isTrue);
-      // The next one starts when that one ends.
-      expect(zakat.mayBeOlder, isTrue);
-      expect(_on(_start, [_account(_dinars(32000))]).mayBeOlder, isTrue);
+      expect(zakat.waiting.single.doubtedOn, _start);
+      // The next one starts when that one ends: the doubt is of the first day.
+      expect(zakat.doubtedOn, _start);
+      expect(_on(_start, [_account(_dinars(32000))]).doubtedOn, _start);
+    });
+
+    test('even when the year of that day is not told', () {
+      final first = Day(2025, 1, 10);
+      final zakat = _on(Day(2026, 12, 31), [
+        _account(_dinars(40000), since: first),
+        ZakatHolding.account(
+          'tard',
+          opening: _dinars(5000),
+          since: Day(2026, 3, 1),
+          movements: const [],
+        ),
+      ]);
+      expect(
+        zakat.waiting.single.startedOn,
+        const HijriCalendar().yearAfter(first),
+      );
+      expect(zakat.waiting.single.doubtedOn, first);
     });
 
     test('when another account was not known on it', () {
@@ -574,7 +592,7 @@ void main() {
         _account(_dinars(1), since: june(20)),
       ]);
       expect(zakat.startedOn, june(10));
-      expect(zakat.mayBeOlder, isTrue);
+      expect(zakat.doubtedOn, june(10));
     });
 
     test('when the day before had no rate', () {
@@ -586,7 +604,7 @@ void main() {
         rates: [_rate('3.4', june(10))],
       );
       expect(zakat.startedOn, june(10));
-      expect(zakat.mayBeOlder, isTrue);
+      expect(zakat.doubtedOn, june(10));
     });
 
     test('and not when the total was below the day before', () {
@@ -594,30 +612,30 @@ void main() {
         _account(Money(0, _tnd), since: june(1), moves: [(june(1), 40000000)]),
       ]);
       expect(opened.startedOn, june(1));
-      expect(opened.mayBeOlder, isFalse);
+      expect(opened.doubtedOn, isNull);
       final crossed = _on(june(30), [
         _account(_dinars(10000), since: june(1), moves: [(june(10), 25000000)]),
       ]);
       expect(crossed.startedOn, june(10));
-      expect(crossed.mayBeOlder, isFalse);
+      expect(crossed.doubtedOn, isNull);
       final item = ZakatHolding.item('or', _dinars(40000), from: june(5));
-      expect(_on(june(30), [item]).mayBeOlder, isFalse);
+      expect(_on(june(30), [item]).doubtedOn, isNull);
     });
 
     test('nor when the user said when it started, or kept one', () {
       final all = [_account(_dinars(32000))];
       final typed = _on(_due, all, typedStart: _start);
-      expect(typed.waiting.single.mayBeOlder, isFalse);
-      expect(typed.mayBeOlder, isFalse);
+      expect(typed.waiting.single.doubtedOn, isNull);
+      expect(typed.doubtedOn, isNull);
       final kept = _on(_due, all, kept: [(startedOn: _start, dueOn: _due)]);
       expect(kept.startedOn, _due);
-      expect(kept.mayBeOlder, isFalse);
+      expect(kept.doubtedOn, isNull);
     });
 
     test('nor when it began again after a day below', () {
       final zakat = _on(_due, [dipped]);
       expect(zakat.startedOn, Day(2026, 1, 11));
-      expect(zakat.mayBeOlder, isFalse);
+      expect(zakat.doubtedOn, isNull);
     });
   });
 }
