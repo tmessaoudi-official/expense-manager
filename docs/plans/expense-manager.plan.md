@@ -811,7 +811,7 @@ step 2, the month in review and the goals, wait for a month of real data (`DCN-0
    line then takes the place of an amount that was estimated, and must not be counted beside it. Seen on the way: in the histories made at random, seed 123, a line in
    dollars is judged "new" while a payment with the same text waits for its rate.
 4. On the PC: land the branch with `land.sh`; run the deliberate breaks of the store and engine code written since 2026-12-30, which the session was
-   refused (each new rule has its test, seen red first where it repaired a fault; the breaks after the fact were not made); `household.yml`, the
+   refused (those of the pairs are ready in the project's memory folder: `reports/cloud-2026-12-31/sab21.py`; each new rule has its test, seen red first where it repaired a fault; the breaks after the fact were not made); `household.yml`, the
    simulated years of each night, starts by itself once it is on `master`.
 5. On the user's phone, never seen: reminders after a restart, the finger, the blocked screenshot, a screen reader, the speed.
 
