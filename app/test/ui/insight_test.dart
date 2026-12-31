@@ -251,6 +251,8 @@ void main() {
     await letLedgerWork(tester);
     await tester.pumpAndSettle();
     expect(find.text('Réparations'), findsOneWidget);
+    await tapAndSettle(tester, find.byIcon(Icons.home_outlined));
+    expect(find.text('Réparations'), findsWidgets, reason: 'and here too');
   });
 
   testWidgets('one that was put away is told when it says something else', (

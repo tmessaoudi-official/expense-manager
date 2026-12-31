@@ -31,11 +31,13 @@ final class InsightRepository {
   }) => _watching(() async {
     // One recorded after the entry that is changed is not before it.
     final charges = await _charges(
-      't.id IN ${_lastOf('b.payee_id = ? AND b.currency = ? '
+      // The payee is asked for twice: without it, each payment is looked at.
+      't.payee_id = ? AND t.id IN ${_lastOf('b.payee_id = ? AND b.currency = ? '
       'AND b.id IS NOT ? AND (b.date < ? OR b.date = ? AND NOT EXISTS '
       '(SELECT 1 FROM "transaction" w WHERE w.id = ? '
       'AND (w.created_at, w.id) < (b.created_at, b.id)))')}',
       [
+        Variable(payeeId),
         Variable(payeeId),
         Variable(currency.code),
         Variable(without),
@@ -53,8 +55,9 @@ final class InsightRepository {
   /// One that something came back of may have cost nothing in the end: it is
   /// brought, and takes the place of none. It names them `b`.
   static String _lastOf(String which) =>
-      '(SELECT id FROM (SELECT b.id, sum(b.amount_minor <> 0 AND NOT EXISTS '
-      '(SELECT 1 FROM "transaction" r WHERE r.repays_transaction_id = b.id)) '
+      '(SELECT id FROM (SELECT b.id, count(*) FILTER (WHERE '
+      'b.amount_minor <> 0 AND NOT EXISTS (SELECT 1 FROM "transaction" r '
+      'WHERE r.repays_transaction_id = b.id)) '
       'OVER (PARTITION BY b.payee_id, b.currency '
       'ORDER BY b.date DESC, b.created_at DESC, b.id DESC '
       'ROWS UNBOUNDED PRECEDING) AS place FROM "transaction" b '
