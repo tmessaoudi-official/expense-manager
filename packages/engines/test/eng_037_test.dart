@@ -185,6 +185,23 @@ void main() {
     expect(_was(days, 28), (0, 900));
   });
 
+  test('what comes back beyond a purchase after today is only the rest', () {
+    MonthEntry purchase(int back, {required int day}) => _entry(
+      -5000,
+      day: 20,
+      id: 'purchase',
+      repaid: _repaid(5000, back, day: day),
+      backOn: [_on(21), if (day != 21) _on(day)],
+    );
+    final days = _days(
+      // 60,00 came back until today, and 5,00 more are to come.
+      recorded: [purchase(6000, day: 21)],
+      dated: [purchase(6500, day: 27)],
+      moved: {_on(21), _on(27)},
+    );
+    expect((_was(days, 21), _was(days, 27)), ((1000, 0), (500, 0)));
+  });
+
   test('eng_037_v_4', () {
     final days = _days(
       planned: [

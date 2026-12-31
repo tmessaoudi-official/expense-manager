@@ -316,16 +316,22 @@ Future<ForWhom?> pickPerson(
 }) => showSheet(
   context,
   _PersonSheet(
-    known: {
-      for (final name in [
-        for (final one in peopleAt(ref, payee)) one.name,
-        ...typed,
-      ].reversed)
-        foldName(name): name,
-    }.values.toList().reversed.toList(),
+    known: _eachOnce([
+      for (final one in peopleAt(ref, payee)) one.name,
+      ...typed,
+    ]),
     chosen: chosen,
   ),
 );
+
+/// A name that was typed in other letters is the one that is known.
+List<String> _eachOnce(List<String> names) {
+  final seen = <String>{};
+  return [
+    for (final name in names)
+      if (seen.add(foldName(name))) name,
+  ];
+}
 
 /// The names, in the order they are offered at [payee].
 List<PaidFor> peopleAt(WidgetRef ref, String payee) {

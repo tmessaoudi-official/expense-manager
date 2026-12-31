@@ -377,10 +377,12 @@ Map<(Month, String), MonthResult> monthResults(
 };
 
 /// The same for each day: what came in and what went out (`ENG-037` rule 1).
+/// What came back beyond a purchase in what was [told] before counts once.
 Map<(Day, String), MonthFigures> dayFigures(
   Iterable<MonthEntry> entries, {
   required Day from,
   required Day until,
+  Iterable<MonthEntry> told = const [],
 }) => {
   for (final MapEntry(:key, value: sum) in _sums(
     entries,
@@ -388,6 +390,11 @@ Map<(Day, String), MonthFigures> dayFigures(
     from: from,
     until: until,
     keyOf: (day) => day,
+    told: {
+      for (final entry in told)
+        if (entry.repaid?.sum case final sum? when !sum.beyond.isZero)
+          entry.id: sum.beyond,
+    },
   ).entries)
     key: sum.all,
 };
@@ -398,6 +405,7 @@ Map<(K, String), _Sums> _sums<K>(
   required Day from,
   required Day until,
   required K Function(Day day) keyOf,
+  Map<String, Money> told = const {},
 }) {
   final sums = <(K, String), _Sums>{};
   _Sums? on(Day day, Currency currency) => day < from || day > until
@@ -416,7 +424,16 @@ Map<(K, String), _Sums> _sums<K>(
     if (entry.repaid
         case (:final sum?, last: (:final id, :final day), withoutRate: _)
         when !sum.beyond.isZero) {
-      on(day, entry.currency)?.addBeyond(sum, id);
+      final rest = switch (told[entry.id]) {
+        final before? => sum.beyond - before,
+        null => sum.beyond,
+      };
+      if (!rest.isZero) {
+        on(
+          day,
+          entry.currency,
+        )?.addBeyond(rest, id, isEstimated: sum.isEstimated);
+      }
     }
   }
   for (final move in moves) {
@@ -486,11 +503,11 @@ final class _Sums {
     }
   }
 
-  void addBeyond(CameBack sum, String id) {
-    _in += sum.beyond;
-    _beyond += sum.beyond;
+  void addBeyond(Money beyond, String id, {required bool isEstimated}) {
+    _in += beyond;
+    _beyond += beyond;
     _behind(MonthSide.moneyIn, id);
-    if (sum.isEstimated) _estimated.add(id);
+    if (isEstimated) _estimated.add(id);
   }
 
   void addMove(MonthMove move) {

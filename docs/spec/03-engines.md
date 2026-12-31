@@ -1824,7 +1824,8 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
   1. What was recorded on a day is counted by the rules of `ENG-029`, for that day alone. So the days until today add up to
      the figures of the month.
   2. An entry that is dated after today counts on its own day, and changes nothing of the days until today: a purchase of
-     yesterday that is expected back tomorrow still cost what it cost.
+     yesterday that is expected back tomorrow still cost what it cost. Of what comes back beyond a purchase, each day has
+     its own part.
   3. Planned out = the dates of bills, at their usual amount. Planned in = the income the user counts on, and the income
      that waits for its amount (`ENG-035`). What is late is planned today. A date that was paid is recorded, and not
      planned any more.
