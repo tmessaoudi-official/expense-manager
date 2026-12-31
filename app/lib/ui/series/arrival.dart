@@ -136,9 +136,8 @@ class _ArrivalDeskState extends ConsumerState<ArrivalDesk> {
     }
   }
 
-  void _say(String sentence) => undoMessenger(context)
-    ..clearSnackBars()
-    ..showSnackBar(SnackBar(content: Text(sentence)));
+  /// A form or a sheet may be open: it is said above it.
+  void _say(String sentence) => tell(context, sentence);
 
   @override
   Widget build(BuildContext context) => widget.child;

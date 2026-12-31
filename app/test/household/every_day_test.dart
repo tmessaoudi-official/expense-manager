@@ -57,6 +57,22 @@ void main() {
     await everyDay.balances();
   });
 
+  test('a reserve that this person forgot', () async {
+    household.reserves['EUR'] = 1;
+    await isSeen(', EUR to spend');
+  });
+
+  test('a purchase of another day, taken for one of today', () async {
+    household.written
+            .lastWhere(
+              (one) =>
+                  one.category == 'food.groceries' && one.day < household.today,
+            )
+            .day =
+        household.today;
+    await isSeen(', EUR a day', by: EveryDay(household).ahead);
+  });
+
   test('a date that another entry paid', () async {
     final habit = household.habits.first;
     habit.paid[habit.first] = 'another';

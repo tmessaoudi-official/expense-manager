@@ -830,7 +830,7 @@ spec. Arithmetic, legal facts and limits of the phones are not listed.
 | Choice | Value | Item | Change |
 |---|---|---|---|
 | Horizon | 45 days | ENG-010 | Fixed |
-| No income planned | 30 days | ENG-009 | Fixed |
+| No income planned | 30 days, and day 45 when something is to be paid after them | ENG-009 | Fixed |
 | Incomes that end a window | The next one within 90 days, then those of 45 days, and day 45 | ENG-009 | Fixed |
 | Buffer | 0 | ENG-009 | Setting, per pocket |
 | "Careful" | An amount per day below half of a typical day's variable spending | ENG-009 | Fixed |

@@ -456,6 +456,8 @@ class _ZakatItemFormState extends ConsumerState<ZakatItemForm> with SavingForm {
       until: day,
     );
     final isDone = await saveAndClose(
+      // What was typed is not written: from which day would it count?
+      asks: mayLeave,
       () => zakat.saveItem(until(today.addDays(-1)), change()),
     );
     if (!isDone) return;

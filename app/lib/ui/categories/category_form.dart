@@ -98,12 +98,16 @@ class _CategoryFormState extends ConsumerState<CategoryForm> with SavingForm {
       ref.read(storeProvider).categories,
       ref.read(changeProvider),
     );
-    final isDone = await saveAndClose(() async {
-      if (isTouched && _name.text.trim().isNotEmpty) await _write();
-      await (isArchived
-          ? categories.bringBack(id, change())
-          : categories.archive(id, change()));
-    });
+    final canWrite = _name.text.trim().isNotEmpty;
+    final isDone = await saveAndClose(
+      asks: canWrite ? null : mayLeave,
+      () async {
+        if (isTouched && canWrite) await _write();
+        await (isArchived
+            ? categories.bringBack(id, change())
+            : categories.archive(id, change()));
+      },
+    );
     if (!isDone || isArchived) return;
     offerUndo(
       messenger,

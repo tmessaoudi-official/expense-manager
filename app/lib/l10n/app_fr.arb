@@ -9025,10 +9025,6 @@
       }
     }
   },
-  "safeIncomeAdded": "Revenus prévus avant, au plus bas",
-  "@safeIncomeAdded": {
-    "description": "What can be spent: above the incomes that come before the last day and were added, each for the least that it can be."
-  },
   "safeIncomeNoRate": "Revenu dont le taux manque, non compté",
   "@safeIncomeNoRate": {
     "description": "What can be spent: above the incomes in another currency that could not be added."
@@ -9057,28 +9053,60 @@
   "@safeMoves": {
     "description": "Over the user's own money that comes from an account that is not to be spent, and what is paid back."
   },
-  "safeLasts": "De quoi tenir jusqu’au {day}",
+  "safeLasts": "Le montant par jour compte jusqu’au {day}",
   "@safeLasts": {
-    "description": "Under the amount a day of the first page, when it has to last longer than the days that what can be spent counts.",
+    "description": "What can be spent: the amount for one day was divided over more days than the figure above counts, until this one.",
     "placeholders": {
       "day": {
         "type": "String",
-        "example": "20 janv."
+        "example": "30 janv."
       }
     }
   },
-  "safeThen": "Par jour, compté aussi jusqu’au {day}",
+  "safeIncomeAdded": "Revenus prévus, au plus bas",
+  "@safeIncomeAdded": {
+    "description": "Heading over the incomes that were added to what can be spent, at the least that each can be."
+  },
+  "safeThen": "Compté aussi pour le montant par jour, jusqu’au {day}",
   "@safeThen": {
-    "description": "Over what is planned after the days that leave least, and that what goes each day has to last through too.",
+    "description": "Heading over what comes and goes after the days of what can be spent, and that the amount for one day rests on.",
     "placeholders": {
       "day": {
         "type": "String",
-        "example": "20 janv."
+        "example": "30 janv."
       }
     }
   },
-  "safeThenLeft": "Ce qui reste, à répartir par jour",
+  "safeThenLeft": "À répartir sur {days} jours",
   "@safeThenLeft": {
-    "description": "What the accounts leave at the end of those days, before it is divided by day."
+    "description": "The sum that is divided to give the amount for one day.",
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "example": "40"
+      }
+    }
+  },
+  "safeTodayBack": "Dépensé aujourd’hui, part de ces jours",
+  "@safeTodayBack": {
+    "description": "What was spent today, added back before dividing: today is one of the days."
+  },
+  "affordMayLack": "Il peut manquer {amount} d’ici au {day}",
+  "@affordMayLack": {
+    "description": "Each amount at its worst, bills at their most and incomes at their least, does not suffice, though the usual amounts do.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "100,00 €"
+      },
+      "day": {
+        "type": "String",
+        "example": "3 janv."
+      }
+    }
+  },
+  "entryMovedOn": "Rien n’a été enregistré\u00a0: cette opération a changé entre-temps. Fermez-la, puis rouvrez-la.",
+  "@entryMovedOn": {
+    "description": "Said when a form is saved while the same transaction was changed somewhere else since the form was opened."
   }
 }

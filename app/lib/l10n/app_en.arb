@@ -1540,7 +1540,6 @@
   "zakatRecordDeleted": "Record deleted.",
   "zakatMaybeEarlier": "The app does not know whether the threshold was already reached before {day}: the year may have started earlier. If you know when, the day can be changed further down, in “Start of the year”.",
   "safeWholeHorizon": "Counted until {day}, with the income planned by then",
-  "safeIncomeAdded": "Income planned before, at its lowest",
   "safeIncomeNoRate": "Income that has no rate, not counted",
   "homeInsights": "Worth a check",
   "seriesVariableHelp": "Like electricity or a salary: give a usual amount.",
@@ -1548,7 +1547,11 @@
   "gapAccountName": "Give the account a name",
   "zakatGapLabel": "Say what it is",
   "safeMoves": "Money expected from elsewhere, not counted",
-  "safeLasts": "Enough to last until {day}",
-  "safeThen": "A day also counts, until {day}",
-  "safeThenLeft": "What is left, to divide by day"
+  "safeLasts": "The amount a day counts until {day}",
+  "safeIncomeAdded": "Planned income, at its lowest",
+  "safeThen": "Also counted for the amount a day, until {day}",
+  "safeThenLeft": "To divide over {days} days",
+  "safeTodayBack": "Spent today, part of these days",
+  "affordMayLack": "{amount} may be missing by {day}",
+  "entryMovedOn": "Nothing was saved: this transaction has changed meanwhile. Close it, then open it again."
 }

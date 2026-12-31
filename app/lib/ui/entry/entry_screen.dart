@@ -518,6 +518,10 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
       // Together: an app stopped between the two would offer the entry again
       // as a draft, and it would be saved twice.
       () => store.together(() async {
+        if (form.saved?.id case final id?) {
+          final now = await store.entries.read(id);
+          if (now != null && !form.isStill(now)) throw const EntryMoved();
+        }
         final ids = await store.entries.save(
           [entry, ?gain],
           change(),

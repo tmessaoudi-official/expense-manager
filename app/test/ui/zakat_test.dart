@@ -1,4 +1,5 @@
 import 'package:engines/engines.dart' hide Series;
+import 'package:expense_manager/l10n/app_localizations_fr.dart';
 import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/zakat/zakat_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -278,7 +279,11 @@ void main() {
 
     await seek(tester, find.text('Or').last);
     await tapAndSettle(tester, find.text('Or').last);
+    // What was typed would be lost: that is asked.
+    await tester.enterText(find.byType(TextField).first, 'Bijoux');
+    await tester.pump();
     await tapAndSettle(tester, find.text('Ne compte plus'));
+    await tapAndSettle(tester, find.text(AppLocalizationsFr().leave));
     await letLedgerWork(tester);
     ZakatItem gold(ZakatBook book) =>
         book.items.firstWhere((one) => one.label == 'Or');

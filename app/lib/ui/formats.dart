@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:engines/engines.dart';
 import 'package:expense_manager/l10n/app_localizations.dart';
+import 'package:expense_manager/ledger/entry_form.dart' show EntryMoved;
 import 'package:expense_manager/ledger/places.dart';
 import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:intl/intl.dart' hide TextDirection;
@@ -242,10 +243,11 @@ Future<bool> tryToSave(
       EntryRefused() => texts.notAccepted,
       SeriesRefused() => texts.seriesMovedOn,
       BalanceMoved() => texts.balanceMoved,
+      EntryMoved() => texts.entryMovedOn,
       _ => texts.notSaved,
     };
-    if (context.mounted && _isCovering(context)) {
-      unawaited(_inform(context, sentence));
+    if (context.mounted && _isApart(context)) {
+      _inform(Navigator.of(context, rootNavigator: true), (_) => sentence);
       return false;
     }
     messenger
@@ -262,10 +264,10 @@ Future<bool> tryToSave(
   }
 }
 
-/// Says [sentence] on the page, or over the sheet that covers it.
+/// Says [sentence] on the page, or over what is open above it.
 void tell(BuildContext context, String sentence) {
-  if (_isCovering(context)) {
-    unawaited(_inform(context, sentence));
+  if (_isApart(context)) {
+    _inform(Navigator.of(context, rootNavigator: true), (_) => sentence);
     return;
   }
   ScaffoldMessenger.of(context)
@@ -273,25 +275,54 @@ void tell(BuildContext context, String sentence) {
     ..showSnackBar(SnackBar(content: Text(sentence)));
 }
 
-/// Whether [context] is of a sheet or a dialog that is open: what is said at
-/// the bottom of the page would be under it.
-bool _isCovering(BuildContext context) => switch (ModalRoute.of(context)) {
+/// Whether what is said at the bottom of the page would not be seen: [context]
+/// is of a sheet or a dialog, or something else was opened above it, from a
+/// reminder say.
+bool _isApart(BuildContext context) => switch (ModalRoute.of(context)) {
   PopupRoute(isActive: true) => true,
-  _ => false,
+  final route? => route.isActive && !route.isCurrent,
+  null => false,
 };
+
+/// Whether a form, a sheet or a dialog is what the user sees: what is said on
+/// the pages would be under it, and gone when they come back.
+bool _isCovered(NavigatorState navigator) {
+  Route<void>? top;
+  navigator.popUntil((route) {
+    top = route;
+    return true;
+  });
+  return switch (top) {
+    PopupRoute() || PageRoute(fullscreenDialog: true) => true,
+    _ => false,
+  };
+}
 
 /// What was said last over a sheet. The next one takes its place.
 DialogRoute<void>? _said;
 
-Future<void> _inform(BuildContext context, String sentence) {
+/// Says [words] over everything, with the way to [undo] what they tell.
+void _inform(
+  NavigatorState navigator,
+  String Function(BuildContext) words, {
+  VoidCallback? undo,
+}) {
   if (_said case final before? when before.isActive) {
     before.navigator?.removeRoute(before);
   }
   final route = DialogRoute<void>(
-    context: context,
+    context: navigator.context,
     builder: (context) => AlertDialog(
-      content: SingleChildScrollView(child: Text(sentence)),
+      content: SingleChildScrollView(child: Text(words(context))),
       actions: [
+        if (undo != null)
+          TextButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+              undo();
+            },
+            child: Text(context.texts.undo),
+          ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(),
           child: Text(context.texts.done),
@@ -300,7 +331,7 @@ Future<void> _inform(BuildContext context, String sentence) {
     ),
   );
   _said = route;
-  return Navigator.of(context, rootNavigator: true).push(route);
+  navigator.push(route).ignore();
 }
 
 /// Thrown by an undo that finds something else than what it would take back.
@@ -316,6 +347,9 @@ final class UndoTooLate implements Exception {
 ///
 /// [done] is asked again when the amounts are hidden while it is there.
 ///
+/// With [over], it is said above the form or the sheet that is open there: a
+/// reminder is answered whatever is on the screen.
+///
 /// With [onSeeBudget] a limit was crossed: the message is a warning, and has a
 /// second button. [onUndo] is null when there is nothing to take back.
 void offerUndo(
@@ -325,6 +359,7 @@ void offerUndo(
   required Future<void> Function()? onUndo,
   String? entryId,
   VoidCallback? onSeeBudget,
+  NavigatorState? over,
 }) {
   // The button stays while the message goes away: a second touch is no second
   // undo.
@@ -337,17 +372,23 @@ void offerUndo(
       // Every failure of the storage ends the same way for the user.
       // ignore: avoid_catches_without_on_clauses
     } catch (error) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(switch (error) {
-            SeriesRefused() ||
-            UndoTooLate() ||
-            PassedChanged() => texts.undoTooLate,
-            _ => texts.notSaved,
-          }),
-        ),
-      );
+      final sentence = switch (error) {
+        SeriesRefused() ||
+        UndoTooLate() ||
+        PassedChanged() => texts.undoTooLate,
+        _ => texts.notSaved,
+      };
+      if (over != null && over.mounted && _isCovered(over)) {
+        _inform(over, (_) => sentence);
+      } else {
+        messenger.showSnackBar(SnackBar(content: Text(sentence)));
+      }
     }
+  }
+
+  if (over != null && over.mounted && _isCovered(over)) {
+    _inform(over, done, undo: onUndo == null ? null : undo);
+    return;
   }
 
   messenger.clearSnackBars();

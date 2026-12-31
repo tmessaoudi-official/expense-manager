@@ -390,6 +390,17 @@ final class EntryForm {
       expiresOn == null &&
       tags.isEmpty;
 
+  /// Whether [now] says what [saved] said when the form was opened. What the
+  /// app fills in by itself, the rate of an estimate, may have moved.
+  bool isStill(Entry now) {
+    (String, String?, Money?) typed(Entry entry) => (
+      EntryForm.of(entry).toDraft(today: entry.day),
+      entry is Payment ? entry.cover?.accountId : null,
+      entry is Payment ? entry.cover?.amount : null,
+    );
+    return saved == null || typed(saved!) == typed(now);
+  }
+
   /// What [read] gives back. [today] is the day it is typed on.
   String toDraft({required Day today}) => jsonEncode({
     'kind': kind.name,
@@ -417,7 +428,7 @@ final class EntryForm {
     'on': '$today',
     'note': note,
     'country': country,
-    'tags': [...tags],
+    'tags': [...tags]..sort(),
     'back': isExpectedBack,
     'occasional': isOccasional,
     'repays': link?.id,
@@ -606,11 +617,11 @@ final class EntryForm {
         : null;
   }
 
-  /// The day on which a transfer of [day] was seen to arrive, when it is a
-  /// later one.
+  /// The day on which a transfer of [day] was seen to arrive: what the bank
+  /// said while it still leaves on the same day, and else a later one only.
   Day? _arrivalDay(Day day) => switch (saved) {
-    Transfer(:final arrivalDay?)
-        when kind == EntryKind.transfer && arrivalDay > day =>
+    Transfer(:final arrivalDay?, day: final left)
+        when kind == EntryKind.transfer && (left == day || arrivalDay > day) =>
       arrivalDay,
     _ => null,
   };
@@ -1018,4 +1029,10 @@ final class EntryForm {
     tags: tags,
     country: country,
   );
+}
+
+/// Refuses a form that was opened on something else than what is there now: its
+/// old fields would take the place of the new ones without a word.
+final class EntryMoved implements Exception {
+  const new();
 }

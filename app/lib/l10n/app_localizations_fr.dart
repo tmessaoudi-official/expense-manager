@@ -6155,9 +6155,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get safeIncomeAdded => 'Revenus prévus avant, au plus bas';
-
-  @override
   String get safeIncomeNoRate => 'Revenu dont le taux manque, non compté';
 
   @override
@@ -6182,14 +6179,31 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String safeLasts(String day) {
-    return 'De quoi tenir jusqu’au $day';
+    return 'Le montant par jour compte jusqu’au $day';
   }
+
+  @override
+  String get safeIncomeAdded => 'Revenus prévus, au plus bas';
 
   @override
   String safeThen(String day) {
-    return 'Par jour, compté aussi jusqu’au $day';
+    return 'Compté aussi pour le montant par jour, jusqu’au $day';
   }
 
   @override
-  String get safeThenLeft => 'Ce qui reste, à répartir par jour';
+  String safeThenLeft(int days) {
+    return 'À répartir sur $days jours';
+  }
+
+  @override
+  String get safeTodayBack => 'Dépensé aujourd’hui, part de ces jours';
+
+  @override
+  String affordMayLack(String amount, String day) {
+    return 'Il peut manquer $amount d’ici au $day';
+  }
+
+  @override
+  String get entryMovedOn =>
+      'Rien n’a été enregistré : cette opération a changé entre-temps. Fermez-la, puis rouvrez-la.';
 }

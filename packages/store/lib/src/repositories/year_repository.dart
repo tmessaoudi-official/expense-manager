@@ -74,6 +74,7 @@ final class YearRepository {
     final rates = await _db.ratesOn(today);
     // What goes from an account to another is no result.
     final flows = pocketFlows(
+      today: today,
       [
         for (final one in all)
           if (!one.isAccountClosed)

@@ -16,6 +16,7 @@ import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/message.dart';
 import 'package:expense_manager/ui/rates/rate_words.dart';
+import 'package:expense_manager/ui/rates/rates_screen.dart';
 import 'package:expense_manager/ui/series/date_actions.dart';
 import 'package:expense_manager/ui/series/series_form.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -206,7 +207,21 @@ class _AffordScreenState extends ConsumerState<AffordScreen> {
         _Padded(
           child: Padding(
             padding: const EdgeInsets.only(top: 16),
-            child: Text(texts.affordNoRate),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(texts.affordNoRate),
+                const SizedBox(height: 8),
+                FilledButton.tonal(
+                  onPressed: () => openPage(
+                    context,
+                    RateForm(base: into, quote: price.currency),
+                    isForm: true,
+                  ),
+                  child: Text(texts.rateAdd),
+                ),
+              ],
+            ),
           ),
         ),
       ];

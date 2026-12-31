@@ -1986,3 +1986,47 @@ Future<void> fillUsual(Store store) async {
     ], testChange());
   }
 }
+
+/// 600,00, and a salary due today that is not always the same.
+Future<void> fillUnsure(Store store) async {
+  await fillOwner(store);
+  final account = await store.accounts.save(
+    Account(
+      name: 'Courant',
+      type: AccountType.current,
+      country: 'FR',
+      opening: Money(60000, Currency.of('EUR')),
+      openingDay: testDay,
+    ),
+    testChange(),
+  );
+  await store.series.create(
+    (
+      kind: SeriesKind.income,
+      name: 'Salaire',
+      categoryId: null,
+      isAutopay: false,
+      noticeDays: null,
+      commitmentEndsOn: null,
+      plannedEndOn: null,
+      isReminderOn: false,
+      leadDays: 3,
+      isCountedOn: true,
+      isEstimateCounted: true,
+      isUseAsked: true,
+    ),
+    (
+      first: testDay,
+      recurrence: const Monthly(day: 22),
+      price: Money(240000, Currency.of('EUR')),
+      accountId: account,
+      toAccountId: null,
+      payee: 'Employeur',
+      isAmountVariable: true,
+      careful: Money(210000, Currency.of('EUR')),
+      isChargeUnknown: false,
+      trial: null,
+    ),
+    testChange(),
+  );
+}

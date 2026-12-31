@@ -270,6 +270,28 @@ void main() {
           ),
         );
         expect(until(saved), next);
+        // One that arrived before it left keeps its day too, until the user
+        // changes the day it left.
+        final sooner = Day(2025, 12, 30);
+        final arrived = EntryForm.of(
+          Transfer(
+            id: 'z',
+            fromId: 'courant',
+            toId: 'resto',
+            day: Day(2025, 12, 31),
+            arrivalDay: sooner,
+            sent: Money(3800, eur),
+            received: Money(3800, eur),
+          ),
+        );
+        Day? arrivalOf(EntryForm form) => (form.toEntry(
+          ruled,
+          now: DateTime(2026),
+          today: today,
+        ) as Transfer).arrivalDay;
+        expect(arrivalOf(arrived.copyWith(note: 'x')), sooner);
+        final again = arrived.copyWith(day: () => Day(2026, 1, 3));
+        expect(arrivalOf(again), isNull);
         // It left another day, and arrived the same one.
         final early = Day(2025, 12, 30);
         expect(until(saved.copyWith(day: () => early)), next);
@@ -920,6 +942,28 @@ void main() {
       );
       final kept = saved(EntryForm.of(fromBank)) as Payment;
       expect(kept.foreign!.source, FxSource.statement);
+    });
+
+    test('a form knows whether its entry was changed since', () {
+      Payment bought({int minor = -5000, String? note, bool isReal = false}) =>
+          Payment(
+            id: 'b',
+            accountId: 'courant',
+            day: today,
+            amount: Money(minor, eur),
+            splits: [Split(amount: Money(minor, eur))],
+            note: note,
+            foreign: ForeignAmount(
+              original: Money(-5500, usd),
+              status: isReal ? FxStatus.realised : FxStatus.estimated,
+            ),
+          );
+      final form = EntryForm.of(bought());
+      expect(form.isStill(bought()), isTrue);
+      // A rate came in meanwhile: nobody typed that.
+      expect(form.isStill(bought(minor: -5123)), isTrue);
+      expect(form.isStill(bought(minor: -5123, isReal: true)), isFalse);
+      expect(form.isStill(bought(note: 'pour Léa')), isFalse);
     });
 
     test('the currency of the account is no other currency', () {

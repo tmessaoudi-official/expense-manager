@@ -321,6 +321,24 @@ void main() {
       expect(found.moves, isEmpty);
     });
 
+    test('that arrived before it leaves is in the balance twice', () async {
+      final other = await account(_euros(0), name: 'Autre banque');
+      await store.entries.save([
+        Transfer(
+          fromId: bank,
+          toId: other,
+          day: on(1),
+          arrivalDay: today,
+          sent: _euros(80000),
+          received: _euros(80000),
+        ),
+      ], change());
+      final PocketAhead(safe: found, :horizon) = await pocket();
+      expect(found.balance, _euros(180000));
+      expect(found.safe, _euros(100000));
+      expect(horizon.days[1].expected, _euros(100000));
+    });
+
     test('that settles a bill is counted once', () async {
       final bill = await plan(5, _euros(30000));
       final id = await pay(5, _euros(-31000), payee: 'Énergie');

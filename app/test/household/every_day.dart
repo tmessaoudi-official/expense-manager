@@ -33,7 +33,7 @@ final class EveryDay {
     await figures();
     await limits();
     await _dates();
-    await _ahead();
+    await ahead();
     await _coach();
     await _reminders();
   }
@@ -239,7 +239,7 @@ final class EveryDay {
   }
 
   /// A pocket holds the money of one currency.
-  Future<void> _ahead() async {
+  Future<void> ahead() async {
     final balances = of.balances();
     final pockets = await _store.foresight.on(of.today);
     expect(
@@ -281,11 +281,12 @@ final class EveryDay {
       (one) => one.payee == 'Atelier Escaut',
     );
     final isHeld = accounts.contains(salary.account);
-    final held = [
-      if (isHeld)
-        for (final day in salary.until(today))
-          if (!salary.paid.containsKey(day)) salary.said,
-    ].fold(0, (sum, minor) => sum + minor);
+    final due = !isHeld
+        ? 0
+        : [
+            for (final day in salary.until(today))
+              if (!salary.paid.containsKey(day)) day,
+          ].length;
     final incomes = [
       for (final one in all)
         if (one.isIncome &&
@@ -293,32 +294,60 @@ final class EveryDay {
                 one.day == today && !(isHeld && one.minor == salary.said)))
           one,
     ]..sort((a, b) => a.day.compareTo(b.day));
-    final start = ahead.balance.minor + held;
+    final code = ahead.balance.currency.code;
+    final start =
+        ahead.balance.minor + due * salary.counted - (of.reserves[code] ?? 0);
 
     int leftAt(Day end, {required Day before}) =>
         start +
         [
           for (final one in all)
-            if (!one.isIncome && !one.isMove && one.day < end) one.minor,
+            if (!one.isIncome && !one.isMove && one.day < end) one.counted,
           for (final one in incomes)
-            if (one.day < before) one.minor,
+            if (one.day < before) one.counted,
         ].fold(0, (sum, minor) => sum + minor);
 
     final ends = [
       for (final (index, one) in incomes.indexed)
         if (index == 0 || until(one.day) <= 45) one.day,
     ];
+    int leftIn(int days) =>
+        leftAt(today.addDays(days), before: today.addDays(days));
+    final isLater = all.any(
+      (one) =>
+          !one.isIncome &&
+          !one.isMove &&
+          until(one.day) >= 30 &&
+          until(one.day) <= 45,
+    );
     final left = [
       for (final day in ends)
-        leftAt(day == today ? today.addDays(1) : day, before: day),
-      if (ends.isEmpty)
-        leftAt(today.addDays(30), before: today)
-      else if (until(ends.first) <= 45)
-        leftAt(today.addDays(46), before: today.addDays(46)),
+        if (day == today)
+          (1, leftAt(today.addDays(1), before: day))
+        else
+          (until(day), leftAt(day, before: day)),
+      if (ends.isEmpty) (30, leftIn(30)),
+      if (ends.isEmpty ? isLater : until(ends.first) <= 45) (46, leftIn(46)),
     ];
-    expect(ahead.safe.safe.minor, left.reduce(min), reason: _when);
+    final safe = ahead.safe;
+    expect(
+      safe.safe.minor,
+      [for (final (_, minor) in left) minor].reduce(min),
+      reason: '$_when, $code to spend',
+    );
+    // Today is one of the days, with what it took already.
+    final spent = of.spentToday(accounts);
+    final aDay = max(
+      0,
+      [for (final (days, minor) in left) (minor + spent) ~/ days].reduce(min),
+    );
+    expect(
+      (safe.perDay.minor, safe.leftToday.minor),
+      (aDay, aDay - spent),
+      reason: '$_when, $code a day',
+    );
 
-    var planned = start;
+    var planned = ahead.balance.minor + due * salary.said;
     for (final (at, day) in ahead.horizon.days.indexed) {
       for (final one in all) {
         // What is late is paid today, and an income that is late is not there.

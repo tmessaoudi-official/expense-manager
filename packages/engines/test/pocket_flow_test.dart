@@ -20,6 +20,7 @@ Map<String, List<PocketFlow>> _flows(
   // Two for one, whatever they are.
   convert: (price, code) =>
       hasRates ? Money(price.minor * 2, Currency.of(code)) : null,
+  today: today,
   estimated: {for (final day in estimated) ('series', day)},
 );
 
@@ -161,6 +162,7 @@ void main() {
                 const [],
                 codeOf: (id) => _codes[id],
                 convert: (_, _) => null,
+                today: today,
                 ahead: [
                   (
                     id: 'entry',
@@ -211,6 +213,14 @@ void main() {
       expect(flows(euros(900), other: 'cash', otherOn: 1), [
         (FlowKind.moveIn, euros(900)),
       ]);
+    });
+
+    test('leaves when the balance holds it at the other end already', () {
+      for (final days in [0, -2]) {
+        expect(flows(euros(-900), other: 'cash', otherOn: days, isOut: true), [
+          (FlowKind.out, euros(900)),
+        ]);
+      }
     });
 
     test('of money that is not to be spent is in no pocket', () {

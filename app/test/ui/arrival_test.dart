@@ -1,4 +1,5 @@
 import 'package:engines/engines.dart';
+import 'package:expense_manager/l10n/app_localizations_fr.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/platform/phone_reminders.dart';
 import 'package:expense_manager/ui/accounts/accounts_screen.dart';
@@ -7,7 +8,9 @@ import 'package:expense_manager/ui/entry/entry_screen.dart';
 import 'package:expense_manager/ui/series/series_screen.dart';
 import 'package:expense_manager/ui/zakat/zakat_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Split;
 import 'package:store/store.dart';
+import 'package:store/testing.dart';
 
 import '../lock/fake_lock.dart';
 import '../phone.dart';
@@ -154,6 +157,36 @@ void main() {
     expect({
       for (final one in phone.held.values) dayOf(one.at.toLocal()),
     }, contains(due.addDays(1)));
+  });
+
+  testWidgets('what a button did is said over the form that is open', (
+    tester,
+  ) async {
+    final store = await open(tester);
+    await add(tester);
+    await touch(tester, 'À payer', .paid);
+    expect((await date(tester, store)).isOpen, isFalse);
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await tapAndSettle(tester, find.text('Annuler'));
+    expect((await date(tester, store)).isOpen, isTrue);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(EntryScreen), findsOneWidget);
+  });
+
+  testWidgets('what a button could not write is said over the form that is '
+      'open', (tester) async {
+    final store = await open(tester);
+    await tester.runAsync(
+      () => breakLedger(
+        store,
+        'CREATE TRIGGER full BEFORE INSERT ON snooze '
+        "BEGIN SELECT RAISE(ABORT, 'full'); END",
+      ),
+    );
+    await add(tester);
+    await touch(tester, 'À payer', .tomorrow);
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.text(AppLocalizationsFr().notSaved), findsOneWidget);
   });
 
   testWidgets('a contract is left from its own reminder', (tester) async {
