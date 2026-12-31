@@ -3866,10 +3866,6 @@
   "@drivePassphraseKept": {
     "description": "After another passphrase was chosen, when no backup goes at once"
   },
-  "amountsPrivacy": "Montants à l’écran",
-  "@amountsPrivacy": {
-    "description": "Title in the settings, above the switch that hides the amounts."
-  },
   "hideAmounts": "Masquer les montants",
   "@hideAmounts": {
     "description": "Switch in the settings, and name of the button with an eye once the amounts are shown."
@@ -9219,5 +9215,69 @@
   "savingsNotYetLower": "Pas confirmé\u00a0: aucun paiement n’est encore arrivé à ce prix.",
   "@savingsNotYetLower": {
     "description": "A price that the user said is lower, and that was not charged."
+  },
+  "settingsMoney": "Votre argent",
+  "@settingsMoney": {
+    "description": "Section of the settings: accounts, categories, payees, zakat."
+  },
+  "settingsCurrencies": "Devises",
+  "@settingsCurrencies": {
+    "description": "Section of the settings: rates and what conversions cost."
+  },
+  "settingsDates": "Rappels et dates",
+  "@settingsDates": {
+    "description": "Section of the settings: reminders, first day of the week, Hijri dates."
+  },
+  "settingsLearned": "Ce que l’application apprend",
+  "@settingsLearned": {
+    "description": "Section of the settings: the categories it proposes."
+  },
+  "settingsPrivacy": "Confidentialité",
+  "@settingsPrivacy": {
+    "description": "Section of the settings: hidden amounts, lock, what is contacted."
+  },
+  "settingsData": "Vos données",
+  "@settingsData": {
+    "description": "Section of the settings: backup and data health."
+  },
+  "settingsWeekStart": "Premier jour de la semaine",
+  "@settingsWeekStart": {
+    "description": "Setting: which day weeks are counted from."
+  },
+  "settingsWeekStartNote": "{day}\nUn budget à la semaine garde le sien.",
+  "@settingsWeekStartNote": {
+    "description": "The day that was chosen, and what does not follow it.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "Lundi"
+      }
+    }
+  },
+  "insightsQuiet": "Rien à signaler pour l’instant.",
+  "@insightsQuiet": {
+    "description": "Insights, when there is enough to know what is usual and nothing is odd."
+  },
+  "insightsLearning": "Rien à signaler pour l’instant. L’application apprend vos dépenses habituelles\u00a0: {weeks, plural, one{{weeks} semaine} other{{weeks} semaines}} sur {weeksNeeded}, {purchases, plural, one{{purchases} achat} other{{purchases} achats}} sur {purchasesNeeded}.",
+  "@insightsLearning": {
+    "description": "Insights while the app is learning: what is missing, and how far it is.",
+    "placeholders": {
+      "weeks": {
+        "type": "int",
+        "example": "1"
+      },
+      "weeksNeeded": {
+        "type": "int",
+        "example": "4"
+      },
+      "purchases": {
+        "type": "int",
+        "example": "7"
+      },
+      "purchasesNeeded": {
+        "type": "int",
+        "example": "20"
+      }
+    }
   }
 }

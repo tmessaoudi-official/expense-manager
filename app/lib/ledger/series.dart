@@ -69,10 +69,10 @@ typedef Coming = ({Followed of, DueDate date});
 
 /// What is due in one week, or what waits since before today.
 final class ComingWeek {
-  const new(this.monday, this.rows);
+  const new(this.start, this.rows);
 
-  /// Null for what waits since before today.
-  final Day? monday;
+  /// Its first day, or null for what waits since before today.
+  final Day? start;
 
   /// The oldest first.
   final List<Coming> rows;
@@ -114,7 +114,12 @@ List<Coming> dueSoon(
   required Day today,
   required Set<String> from,
 }) => [
-  for (final week in weeksOf(all, today: today, weeks: 1))
+  for (final week in weeksOf(
+    all,
+    today: today,
+    weeks: 1,
+    weekStart: today.weekday,
+  ))
     for (final coming in week.rows)
       if (coming case (:final of, :final date)
           when of.isContract &&
@@ -185,14 +190,16 @@ List<SubscriptionTotal> costOf(List<Followed> subscriptions) => [
 ];
 
 /// What is still to be paid until [weeks] weeks after this one, by week
-/// (`OBL-006`). What waits since before [today] comes first.
+/// (`OBL-006`). A week begins on [weekStart], 1 for Monday. What waits since
+/// before [today] comes first.
 List<ComingWeek> weeksOf(
   List<Followed> all, {
   required Day today,
   required int weeks,
+  required int weekStart,
 }) {
-  Day mondayOf(Day day) => day.addDays(1 - day.weekday);
-  final until = mondayOf(today).addDays(7 * (weeks + 1) - 1);
+  Day startOf(Day day) => day.addDays(-((day.weekday - weekStart) % 7));
+  final until = startOf(today).addDays(7 * (weeks + 1) - 1);
   final rows =
       [
         for (final (index, of) in all.indexed)
@@ -205,11 +212,11 @@ List<ComingWeek> weeksOf(
   final held = <Day?, List<Coming>>{};
   for (final (_, row) in rows) {
     final day = row.date.day;
-    (held[day < today ? null : mondayOf(day)] ??= []).add(row);
+    (held[day < today ? null : startOf(day)] ??= []).add(row);
   }
   return [
-    for (final MapEntry(key: monday, value: rows) in held.entries)
-      ComingWeek(monday, rows),
+    for (final MapEntry(key: start, value: rows) in held.entries)
+      ComingWeek(start, rows),
   ];
 }
 

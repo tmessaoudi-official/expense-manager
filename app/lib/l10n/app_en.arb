@@ -719,7 +719,6 @@
   "driveNoServices": "Up-to-date Google Play services are needed on this phone to use Google Drive here.",
   "driveNotDone": "That did not work. Your data is intact: try again.",
   "drivePassphraseKept": "This passphrase will close the next backups.",
-  "amountsPrivacy": "Amounts on the screen",
   "hideAmounts": "Hide the amounts",
   "hideAmountsNote": "An eye on the page, or a tap on an amount, shows them all. They are hidden again when you leave the app.",
   "hideAmountsBlocks": "While this is on, screenshots are blocked.",
@@ -1566,5 +1565,15 @@
   "homeSoonLate": "{count, plural, =0{Nothing due these days.} one{Nothing else these days. One payment is still open.} other{Nothing else these days. {count} payments are still open.}}",
   "horizonDearWeekKnown": "Enough for what is counted if you spend as usual, not if you spend more",
   "budgetKeptKnown": "Limits kept for what is counted",
-  "savingsNotYetLower": "Not confirmed: no payment came at this price yet."
+  "savingsNotYetLower": "Not confirmed: no payment came at this price yet.",
+  "settingsMoney": "Your money",
+  "settingsCurrencies": "Currencies",
+  "settingsDates": "Reminders and dates",
+  "settingsLearned": "What the app learns",
+  "settingsPrivacy": "Privacy",
+  "settingsData": "Your data",
+  "settingsWeekStart": "First day of the week",
+  "settingsWeekStartNote": "{day}\nA weekly budget keeps its own.",
+  "insightsQuiet": "Nothing to point out for now.",
+  "insightsLearning": "Nothing to point out yet. The app is learning your usual spending: {weeks} of {weeksNeeded} weeks, {purchases} of {purchasesNeeded} purchases."
 }

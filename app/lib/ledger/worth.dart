@@ -37,10 +37,17 @@ final class WeekReview {
       uses.where((one) => one.used == null).length;
 }
 
+/// The day that the user counts weeks from, 1 for Monday.
+final Provider<int> firstWeekdayProvider = Provider.autoDispose<int>(
+  (ref) => ref.watch(
+    ownerProvider.select((read) => read.value?.weekStart ?? DateTime.monday),
+  ),
+);
+
 /// The first day of the week that runs, as the user counts weeks.
 final Provider<Day> weekStartProvider = Provider.autoDispose<Day>((ref) {
   final today = ref.watch(todayProvider);
-  final first = ref.watch(ownerProvider).value?.weekStart ?? DateTime.monday;
+  final first = ref.watch(firstWeekdayProvider);
   return today.addDays(-((today.weekday - first) % 7));
 });
 

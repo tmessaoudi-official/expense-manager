@@ -143,6 +143,41 @@ void main() {
     expect(all.map((one) => one.state).toSet(), {SuggestionState.shown});
   });
 
+  for (final (start, isFull) in [
+    (DateTime.monday, false),
+    (DateTime.sunday, true),
+  ]) {
+    testWidgets('three were shown on Sunday, a week begins on $start', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        ledger: (store) async {
+          await fillSuggestions(store);
+          final sunday = testChange(on: Day(2026, 12, 20));
+          await store.suggestions.settle(
+            shown: [
+              for (final of in (await store.series.watch(testDay).first).take(
+                3,
+              ))
+                Candidate(
+                  kind: .unused,
+                  target: of.id,
+                  pocket: Currency.of('EUR'),
+                ),
+            ],
+            over: const [],
+            change: sunday,
+          );
+          await store.identity.startWeeksOn(start, sunday);
+        },
+      );
+      // Those with a near date are not counted.
+      expect(names(tester), contains(_trial));
+      expect(card(_tickets), isFull ? findsNothing : findsOneWidget);
+    });
+  }
+
   testWidgets('the first page shows three of them, and keeps none', (
     tester,
   ) async {

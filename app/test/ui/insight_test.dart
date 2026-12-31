@@ -110,7 +110,13 @@ void main() {
 
   testWidgets('an empty ledger is told that it learns', (tester) async {
     await open(tester, ledger: fillLedger);
-    expect(says('Rien à signaler pour l’instant'), findsOneWidget);
+    // What is missing, and how far it is (`SET-003` acceptance 2).
+    expect(
+      says('Rien à signaler pour l’instant. L’application apprend vos '),
+      findsOneWidget,
+    );
+    expect(says(' sur 4, '), findsOneWidget);
+    expect(says(' achat sur 20.'), findsOneWidget);
     expect(find.text('Ce qui est signalé'), findsOneWidget);
     await tapAndSettle(tester, find.text('Ajouter une dépense'));
     expect(find.byType(EntryScreen), findsOneWidget);

@@ -11,7 +11,10 @@ import '../phone.dart';
 void main() {
   final today = testDay;
 
-  Future<List<ComingWeek>> weeks(int count) async {
+  Future<List<ComingWeek>> weeks(
+    int count, {
+    int weekStart = DateTime.monday,
+  }) async {
     final store = memoryStore();
     addTearDown(store.close);
     await fillSeries(store);
@@ -19,6 +22,7 @@ void main() {
       await store.series.watch(today).first,
       today: today,
       weeks: count,
+      weekStart: weekStart,
     );
   }
 
@@ -29,7 +33,7 @@ void main() {
 
   test('what is due is told by week, from Monday on', () async {
     final all = await weeks(2);
-    expect(all.map((week) => week.monday), [
+    expect(all.map((week) => week.start), [
       null,
       Day(2026, 12, 21),
       Day(2026, 12, 28),
@@ -40,6 +44,22 @@ void main() {
       ['Énergie du Port 2026-12-23', 'Réseau Carthage 2026-12-26'],
       ['Atelier Moreau 2026-12-31', 'Loyer 2027-01-03'],
       ['transfer 2027-01-05', 'Nuage 2027-01-07', 'Ciné+ 2027-01-10'],
+    ]);
+  });
+
+  test('or from another day, when the user counts weeks from it', () async {
+    final all = await weeks(2, weekStart: DateTime.sunday);
+    expect(all.map((week) => week.start), [
+      null,
+      Day(2026, 12, 20),
+      Day(2026, 12, 27),
+      Day(2027, 1, 3),
+    ]);
+    expect(all.map(told), [
+      ['Mobile Nord 2026-12-12'],
+      ['Énergie du Port 2026-12-23', 'Réseau Carthage 2026-12-26'],
+      ['Atelier Moreau 2026-12-31'],
+      ['Loyer 2027-01-03', 'transfer 2027-01-05', 'Nuage 2027-01-07'],
     ]);
   });
 
@@ -236,7 +256,7 @@ void main() {
   });
 
   test('no more weeks than were asked for', () async {
-    expect((await weeks(0)).map((week) => week.monday), [
+    expect((await weeks(0)).map((week) => week.start), [
       null,
       Day(2026, 12, 21),
     ]);

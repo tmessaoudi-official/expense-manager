@@ -1,6 +1,7 @@
 import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/series.dart';
+import 'package:expense_manager/ledger/worth.dart';
 import 'package:expense_manager/reminders/reminders.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/hijri.dart';
@@ -63,10 +64,11 @@ class _UpcomingViewState extends ConsumerState<UpcomingView> {
       );
     }
     final today = ref.watch(todayProvider);
-    final weeks = weeksOf(all, today: today, weeks: _weeks);
-    final hasMore =
-        _weeks == _few &&
-        weeksOf(all, today: today, weeks: _all).length > weeks.length;
+    final weekStart = ref.watch(firstWeekdayProvider);
+    List<ComingWeek> next(int weeks) =>
+        weeksOf(all, today: today, weeks: weeks, weekStart: weekStart);
+    final weeks = next(_weeks);
+    final hasMore = _weeks == _few && next(_all).length > weeks.length;
     bool isOver(Followed of) => of.next == null;
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
@@ -178,14 +180,11 @@ class _WeekTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     final texts = context.texts;
     final theme = Theme.of(context);
-    final thisMonday = today.addDays(1 - today.weekday);
-    final name = switch (week.monday) {
+    final name = switch (week.start) {
       null => texts.seriesWaiting,
-      final monday when monday == thisMonday => texts.seriesThisWeek,
-      final monday when monday == thisMonday.addDays(7) => texts.seriesNextWeek,
-      final monday => texts.seriesWeekOf(
-        context.dayInside(monday, today: today),
-      ),
+      final start when start <= today => texts.seriesThisWeek,
+      final start when start <= today.addDays(7) => texts.seriesNextWeek,
+      final start => texts.seriesWeekOf(context.dayInside(start, today: today)),
     };
     final (toPay, toGet) = (week.toPay, week.toGet);
     return Padding(

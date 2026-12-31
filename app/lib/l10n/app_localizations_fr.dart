@@ -2768,9 +2768,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'Cette phrase secrète fermera les prochaines sauvegardes.';
 
   @override
-  String get amountsPrivacy => 'Montants à l’écran';
-
-  @override
   String get hideAmounts => 'Masquer les montants';
 
   @override
@@ -6269,4 +6266,55 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get savingsNotYetLower =>
       'Pas confirmé : aucun paiement n’est encore arrivé à ce prix.';
+
+  @override
+  String get settingsMoney => 'Votre argent';
+
+  @override
+  String get settingsCurrencies => 'Devises';
+
+  @override
+  String get settingsDates => 'Rappels et dates';
+
+  @override
+  String get settingsLearned => 'Ce que l’application apprend';
+
+  @override
+  String get settingsPrivacy => 'Confidentialité';
+
+  @override
+  String get settingsData => 'Vos données';
+
+  @override
+  String get settingsWeekStart => 'Premier jour de la semaine';
+
+  @override
+  String settingsWeekStartNote(String day) {
+    return '$day\nUn budget à la semaine garde le sien.';
+  }
+
+  @override
+  String get insightsQuiet => 'Rien à signaler pour l’instant.';
+
+  @override
+  String insightsLearning(
+    int weeks,
+    int weeksNeeded,
+    int purchases,
+    int purchasesNeeded,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      weeks,
+      locale: localeName,
+      other: '$weeks semaines',
+      one: '$weeks semaine',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      purchases,
+      locale: localeName,
+      other: '$purchases achats',
+      one: '$purchases achat',
+    );
+    return 'Rien à signaler pour l’instant. L’application apprend vos dépenses habituelles : $_temp0 sur $weeksNeeded, $_temp1 sur $purchasesNeeded.';
+  }
 }
