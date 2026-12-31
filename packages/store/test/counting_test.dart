@@ -401,6 +401,26 @@ void main() {
       );
     }
 
+    test('undone, dates nothing that has become money out', () async {
+      final count = (await asked(paid(-400))).single;
+      await _store.entries.save([paid(-400)], _change());
+      await _store.counts.explain(count, _change());
+      final left = (await _store.entries.read(made))! as Payment;
+      await _store.entries.save([
+        Payment(
+          id: made,
+          accountId: _cash,
+          day: left.day,
+          amount: _dinars(300),
+          splits: [left.splits.single.of(_dinars(300))],
+          expiresOn: today.addDays(90),
+        ),
+      ], _change());
+      await _store.counts.unexplain(count, _change());
+      final back = (await _store.entries.read(made))! as Payment;
+      expect((back.amount.minor, back.expiresOn), (-100, null));
+    });
+
     test('asks nothing of a change', () async {
       Payment slip(int minor, {Day? day}) =>
           paid(minor, id: bought, day: day ?? today);

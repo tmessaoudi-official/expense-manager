@@ -244,7 +244,10 @@ final class CountRepository {
         status: booked.status,
         isExpectedBack: booked.isExpectedBack,
         isOccasional: booked.isOccasional,
-        expiresOn: booked.expiresOn,
+        // It is of what arrived: it says something else of what left.
+        expiresOn: gap.isNegative == booked.amount.isNegative
+            ? booked.expiresOn
+            : null,
         country: booked.country,
       ),
     ], change);
