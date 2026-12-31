@@ -5649,12 +5649,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get hijriTitle => 'Hijri dates';
-
-  @override
-  String get hijriShow => 'Show them beside the dates';
-
-  @override
   String get hijriNote =>
       'Hijri dates are calculated. The moon or an authority may say another day: you can then move the start of a month.';
 
@@ -6719,4 +6713,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get receiptKeptPdf => 'Encrypted and on this phone.';
+
+  @override
+  String get hijriTitle => 'Dates shown';
+
+  @override
+  String get datesBoth => 'Both';
+
+  @override
+  String get datesUsual => 'Normal only';
+
+  @override
+  String get datesHijri => 'Hijri only';
+
+  @override
+  String get datesHijriNote =>
+      'Above the days of a list. A bill to come and the day picked for an entry keep the normal date, the one your bank uses.';
+
+  @override
+  String wordAndDate(String word, String date) {
+    return '$word, $date';
+  }
+
+  @override
+  String weekdayAndDate(String weekday, String date) {
+    return '$weekday, $date';
+  }
 }

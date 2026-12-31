@@ -14,7 +14,7 @@ import 'steps.dart';
 void main() {
   Future<void> openPage(WidgetTester tester) async {
     await tapAndSettle(tester, find.byTooltip('Réglages'));
-    await findAndTap(tester, find.text('Dates hégiriennes'));
+    await findAndTap(tester, find.text('Dates affichées'));
   }
 
   Future<String?> kept(WidgetTester tester, Store store) =>
@@ -49,7 +49,7 @@ void main() {
     await openPage(tester);
     expect(says('La lune ou une autorité'), findsOneWidget);
     expect(find.text('Rajab 1448'), findsOneWidget);
-    await tapAndSettle(tester, find.byType(Switch));
+    await tapAndSettle(tester, find.text('Normales seulement'));
     expect(find.text('Rajab 1448'), findsNothing);
     expect(await readLedger(tester, store.settings.read(.hijriDates)), 'no');
     await tester.binding.handlePopRoute();
@@ -58,8 +58,62 @@ void main() {
     await tester.pumpAndSettle();
     await tapAndSettle(tester, find.text('Opérations'));
     expect(says('1448'), findsNothing);
+    expect(find.text('Aujourd’hui'), findsOneWidget);
     await add(tester);
     expect(says('1448'), findsNothing);
+    expect(find.text('Aujourd’hui'), findsOneWidget);
+  });
+
+  testWidgets('comes with the date of every day, today and yesterday '
+      'too', (tester) async {
+    await showApp(tester, ledger: fillLedger);
+    await tapAndSettle(tester, find.text('Opérations'));
+    expect(find.text('Aujourd’hui, mardi 22 décembre'), findsOneWidget);
+    expect(says('Hier, lundi 21 décembre'), findsOneWidget);
+    expect(says('11 rajab 1448'), findsOneWidget);
+    await add(tester);
+    expect(says('Aujourd’hui, 22 déc.'), findsOneWidget);
+    expect(says('12 rajab 1448'), findsOneWidget);
+  });
+
+  testWidgets('comes with it on what is to come', (tester) async {
+    await showApp(tester, ledger: fillSeries);
+    await tapAndSettle(tester, find.text('Prévoir'));
+    expect(
+      find.textContaining(RegExp(r'\d{1,2} (décembre|janvier) · \d+.*1448')),
+      findsWidgets,
+    );
+  });
+
+  testWidgets('can stand alone above the days of a list, never where a day is '
+      'picked or paid', (tester) async {
+    final store = await showApp(tester, ledger: fillLedger);
+    await openPage(tester);
+    await tapAndSettle(tester, find.text('Hégiriennes seulement'));
+    expect(await readLedger(tester, store.settings.read(.hijriDates)), 'only');
+    expect(find.text('Rajab 1448'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tapAndSettle(tester, find.text('Opérations'));
+    expect(says('Aujourd’hui, mardi 12 rajab 1448'), findsOneWidget);
+    expect(says('Hier, lundi 11 rajab 1448'), findsOneWidget);
+    expect(says('décembre'), findsNothing);
+    await add(tester);
+    expect(says('Aujourd’hui, 22 déc.'), findsOneWidget);
+    expect(says('12 rajab 1448'), findsOneWidget);
+  });
+
+  testWidgets('each choice shows what it gives today', (tester) async {
+    await showApp(tester, ledger: fillLedger);
+    await openPage(tester);
+    expect(
+      says('Aujourd’hui, mardi 22 décembre · 12 rajab 1448'),
+      findsOneWidget,
+    );
+    expect(find.text('Aujourd’hui'), findsOneWidget);
+    expect(says('Aujourd’hui, mardi 12 rajab 1448'), findsOneWidget);
   });
 
   group('the start of a month', () {

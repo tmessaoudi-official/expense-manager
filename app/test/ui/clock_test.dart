@@ -45,8 +45,8 @@ void main() {
 
   Future<void> expectNewDay(WidgetTester tester, Store store) async {
     // The coffee of the 22nd.
-    expect(find.text('Aujourd’hui'), findsNothing);
-    expect(find.text('Hier'), findsOneWidget);
+    expect(says('Aujourd’hui'), findsNothing);
+    expect(says('Hier, mardi 22 décembre'), findsOneWidget);
     await add(tester);
     await type(tester, '9');
     await save(tester);
@@ -78,7 +78,7 @@ void main() {
   testWidgets('at midnight, today becomes yesterday', (tester) async {
     final store = await leaveOpen(tester);
     await tapAndSettle(tester, find.text('Opérations'));
-    expect(find.text('Aujourd’hui'), findsOneWidget);
+    expect(says('Aujourd’hui, mardi 22 décembre'), findsOneWidget);
     now = DateTime(2026, 12, 23);
     await tester.pump(const Duration(minutes: 1));
     await letLedgerWork(tester);

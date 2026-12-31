@@ -77,23 +77,47 @@ extension Formats on BuildContext {
   /// "Aujourd'hui", "Hier", or the day in words. The year only when it is not
   /// this one.
   String day(Day day, {required Day today}) {
-    if (day == today) return texts.today;
-    if (day == today.addDays(-1)) return texts.yesterday;
+    if (_wordOf(day, today) case final word?) return word;
+    return toBeginningOfSentenceCase(_inWords(day, today));
+  }
+
+  String _inWords(Day day, Day today) {
     final date = DateTime(day.year, day.month, day.day);
     final written = day.year == today.year
         ? DateFormat.MMMMEEEEd(language)
         : DateFormat.yMMMMEEEEd(language);
-    final text = toBeginningOfSentenceCase(written.format(date));
+    final text = written.format(date);
     // In French the first day of a month is not a plain number.
     return day.day == 1 ? text.replaceFirst('1', texts.firstOfMonth) : text;
   }
 
+  String? _wordOf(Day day, Day today) => day == today
+      ? texts.today
+      : day == today.addDays(-1)
+      ? texts.yesterday
+      : null;
+
+  /// The same, with the date of today and of yesterday too: for where another
+  /// date stands beside it.
+  String dayAndDate(Day day, {required Day today}) =>
+      withWord(day, _inWords(day, today), today: today);
+
+  /// [date], after the word for today or yesterday when [day] is one of them.
+  String withWord(Day day, String date, {required Day today}) =>
+      switch (_wordOf(day, today)) {
+        final word? => texts.wordAndDate(word, date),
+        null => toBeginningOfSentenceCase(date),
+      };
+
   /// A short form for a button.
   String shortDay(Day day, {required Day today}) {
-    if (day == today) return texts.today;
-    if (day == today.addDays(-1)) return texts.yesterday;
+    if (_wordOf(day, today) case final word?) return word;
     return dayInside(day, today: today);
   }
+
+  /// The same, with the date of today and of yesterday too.
+  String shortDayAndDate(Day day, {required Day today}) =>
+      withWord(day, dayInside(day, today: today), today: today);
 
   /// The same in the middle of a sentence, where "today" would not fit.
   String dayInside(Day day, {required Day today}) {

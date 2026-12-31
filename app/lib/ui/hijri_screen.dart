@@ -31,9 +31,10 @@ class _HijriScreenState extends ConsumerState<HijriScreen> {
   @override
   Widget build(BuildContext context) {
     final texts = context.texts;
-    final isOn = ref.watch(showsHijriProvider);
+    final shown = ref.watch(datesShownProvider);
+    final today = ref.watch(todayProvider);
     final calendar = ref.watch(hijriCalendarProvider);
-    final now = calendar.dateOf(ref.watch(todayProvider))!.month;
+    final now = calendar.dateOf(today)!.month;
     const oldest = HijriMonth(1, 1);
     final months = [now];
     while (months.length <= _before && months.first > oldest) {
@@ -58,14 +59,41 @@ class _HijriScreenState extends ConsumerState<HijriScreen> {
         child: ListView(
           padding: const EdgeInsets.only(bottom: 24),
           children: [
-            SwitchListTile(
-              title: Text(texts.hijriShow),
-              value: isOn,
-              onChanged: (isOn) =>
-                  tryToSave(context, () => showHijri(ref, isOn: isOn)),
+            RadioGroup<DatesShown>(
+              groupValue: shown,
+              onChanged: (one) =>
+                  tryToSave(context, () => showDates(ref, one!)),
+              child: Column(
+                children: [
+                  for (final one in DatesShown.values)
+                    RadioListTile(
+                      value: one,
+                      title: Text(switch (one) {
+                        DatesShown.both => texts.datesBoth,
+                        DatesShown.usual => texts.datesUsual,
+                        DatesShown.hijri => texts.datesHijri,
+                      }),
+                      subtitle: Text(
+                        _example(
+                          datesOf(
+                            context,
+                            today,
+                            today: today,
+                            calendar: calendar,
+                            shown: one,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
-            padded(Text(texts.hijriNote)),
-            if (isOn) ...[
+            if (shown == .hijri) ...[
+              padded(Text(texts.datesHijriNote)),
+              const SizedBox(height: 12),
+            ],
+            if (shown != .usual) ...[
+              padded(Text(texts.hijriNote)),
               padded(FormTitle(texts.hijriMonths)),
               if (months.first > oldest)
                 more(
@@ -91,6 +119,10 @@ class _HijriScreenState extends ConsumerState<HijriScreen> {
       ),
     );
   }
+
+  /// What that choice gives for today.
+  String _example(({String first, String? beside}) dates) =>
+      [dates.first, ?dates.beside].join(' · ');
 
   /// Null when the month starts where it is calculated.
   String? _shift(

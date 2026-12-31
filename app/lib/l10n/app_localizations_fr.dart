@@ -5698,12 +5698,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get hijriTitle => 'Dates hégiriennes';
-
-  @override
-  String get hijriShow => 'Les montrer à côté des dates';
-
-  @override
   String get hijriNote =>
       'Les dates hégiriennes sont calculées. La lune ou une autorité peuvent dire un autre jour : vous pouvez alors déplacer le début d’un mois.';
 
@@ -6799,4 +6793,30 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get receiptKeptPdf => 'Chiffré, sur ce téléphone.';
+
+  @override
+  String get hijriTitle => 'Dates affichées';
+
+  @override
+  String get datesBoth => 'Les deux';
+
+  @override
+  String get datesUsual => 'Normales seulement';
+
+  @override
+  String get datesHijri => 'Hégiriennes seulement';
+
+  @override
+  String get datesHijriNote =>
+      'Au-dessus des jours d’une liste. Une facture à venir et le jour choisi pour une opération gardent la date normale, celle de votre banque.';
+
+  @override
+  String wordAndDate(String word, String date) {
+    return '$word, $date';
+  }
+
+  @override
+  String weekdayAndDate(String weekday, String date) {
+    return '$weekday $date';
+  }
 }

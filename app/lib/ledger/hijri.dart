@@ -12,21 +12,37 @@ final hijriCalendarProvider = Provider<HijriCalendar>(
   ),
 );
 
-/// Whether these dates stand beside the others. None does before the choice of
-/// the user is read.
-final showsHijriProvider = Provider<bool>(
-  (ref) => switch (ref.watch(settingsProvider).value) {
-    final settings? => settings[SettingKey.hijriDates] != 'no',
-    null => false,
-  },
-);
+/// Which dates the user wants to read.
+enum DatesShown {
+  both('yes'),
+  usual('no'),
 
-Future<void> showHijri(WidgetRef ref, {required bool isOn}) => ref
+  /// Alone above the days of a list only. Where a day is picked or paid the
+  /// usual date stays: the bank and the bills know no other.
+  hijri('only');
+
+  new(this.kept);
+
+  final String kept;
+}
+
+/// The usual ones alone before the choice of the user is read.
+final datesShownProvider = Provider<DatesShown>((ref) {
+  final settings = ref.watch(settingsProvider).value;
+  if (settings == null) return .usual;
+  final kept = settings[SettingKey.hijriDates];
+  return DatesShown.values.firstWhere(
+    (one) => one.kept == kept,
+    orElse: () => .both,
+  );
+});
+
+Future<void> showDates(WidgetRef ref, DatesShown shown) => ref
     .read(storeProvider)
     .settings
     .write(
       SettingKey.hijriDates,
-      isOn ? 'yes' : 'no',
+      shown.kept,
       now: ref.read(clockProvider)().toUtc(),
     );
 

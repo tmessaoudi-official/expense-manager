@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:engines/engines.dart';
+import 'package:expense_manager/ledger/hijri.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/receipts/receipt_desk.dart';
 import 'package:expense_manager/ui/entry/entry_screen.dart';
@@ -137,6 +138,8 @@ class _EntryListViewState extends ConsumerState<EntryListView> {
           ? nothing
           : ListView(children: [?widget.header, nothing]);
     }
+    final shown = ref.watch(datesShownProvider);
+    final calendar = ref.watch(hijriCalendarProvider);
     return ListView.builder(
       padding: const EdgeInsets.only(bottom: 24),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -150,25 +153,13 @@ class _EntryListViewState extends ConsumerState<EntryListView> {
           });
         }
         return switch (rows[index]) {
-          final Day day => Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-            child: MergeSemantics(
-              child: Semantics(
-                header: true,
-                child: Wrap(
-                  spacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(
-                      context.day(day, today: today),
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                    ),
-                    HijriText(day),
-                  ],
-                ),
-              ),
+          final Day day => _DayTitle(
+            datesOf(
+              context,
+              day,
+              today: today,
+              calendar: calendar,
+              shown: shown,
             ),
           ),
           final Entry entry => Dismissible(
@@ -382,4 +373,32 @@ class EntryTile extends ConsumerWidget {
       onTap: onTap ?? () => openEntry(context, entry),
     );
   }
+}
+
+class _DayTitle extends StatelessWidget {
+  const new(this.dates);
+
+  final ({String first, String? beside}) dates;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+    child: MergeSemantics(
+      child: Semantics(
+        header: true,
+        child: Wrap(
+          spacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              dates.first,
+              style: Theme.of(context).textTheme.titleSmall
+                  ?.copyWith(color: Theme.of(context).colorScheme.primary),
+            ),
+            HijriText(dates.beside),
+          ],
+        ),
+      ),
+    ),
+  );
 }

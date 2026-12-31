@@ -1426,8 +1426,6 @@
   "reviewWaits": "{count, plural, one{{count} question about your purchases or subscriptions} other{{count} questions about your purchases and subscriptions}}",
   "reviewEach": "{count, plural, one{Once: {amount}} other{{count} times: {amount} each time}}",
   "useTimes": "{count, plural, =0{Not once} one{Just once} other{{count} times}}",
-  "hijriTitle": "Hijri dates",
-  "hijriShow": "Show them beside the dates",
   "hijriNote": "Hijri dates are calculated. The moon or an authority may say another day: you can then move the start of a month.",
   "hijriMonths": "The first day of each month",
   "hijriNow": "Current month",
@@ -1697,5 +1695,12 @@
   "receiptKeepPdf": "Keep the PDF",
   "receiptNotKeptPdf": "The PDF will be deleted once the expense is saved.",
   "receiptPdfAway": "The PDF is not on this phone.",
-  "receiptKeptPdf": "Encrypted and on this phone."
+  "receiptKeptPdf": "Encrypted and on this phone.",
+  "hijriTitle": "Dates shown",
+  "datesBoth": "Both",
+  "datesUsual": "Normal only",
+  "datesHijri": "Hijri only",
+  "datesHijriNote": "Above the days of a list. A bill to come and the day picked for an entry keep the normal date, the one your bank uses.",
+  "wordAndDate": "{word}, {date}",
+  "weekdayAndDate": "{weekday}, {date}"
 }

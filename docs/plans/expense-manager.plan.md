@@ -851,8 +851,10 @@ the search for the payment that a receipt goes with. Then the reader on Android 
 expense, a photo or a picture of the phone, the paper found and made straight, what was read filled in and to be confirmed, two ways to
 pay, lines moved to another category, a payment that is there already, the receipt of an old expense, a switch that keeps no photo. The
 reader itself has only run on a computer: the user's phone is its first real one. **Second part of `WPK-017`, still to do** (07 §1.2 names
-each): photos in the backup and in the export, PDF receipts and what another app shares, what is learnt from moved lines, the purge after
-90 days. **For whom an expense was paid (`WPK-029`, `DCN-039`) is built, 2026-12-31**, asked for that evening: a name on a part
+each): photos and PDFs in the backup and in the export, what is learnt from moved lines, the purge after
+90 days. **Built on 2026-12-31 in the evening, for the next app:** four more shops, a discount that follows its article, a receipt that is a
+PDF (its own text is read, no photo needed), a picture or a PDF shared by another app, and the dates of `SET-006` (both, usual or Hijri).
+**For whom an expense was paid (`WPK-029`, `DCN-039`) is built, 2026-12-31**, asked for that evening: a name on a part
 of an expense, one page that divides by category and by name, the list filtered by a name, what each month noted for each, and a name changed,
 joined or removed. Tables version 23; its app is sent. Then the order agreed on 2026-12-31 at 21:47 (Decisions Log): the calendar of the
 month (`FOR-008`), one payment a month with « to check », Lent and borrowed, events, and the import of Money Manager. A bank file is still to come: it begins point 3 below.

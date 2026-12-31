@@ -63,6 +63,9 @@ void main() {
         // The photo of a receipt: deleted once it is read, and with the
         // temporary files when it was not.
         '$pictures: package:image_picker/image_picker',
+        // A receipt picked among the files: the copy that the phone makes of
+        // it is deleted once it is read, as those of the dialogs below.
+        '$pictures: package:file_picker/file_picker',
         // An empty file, that says one may still come: a temporary one too.
         '$pictures: getTemporaryDirectory',
         // What the dialogs of the phone left.
@@ -94,6 +97,7 @@ void main() {
         'cryptography',
         'decimal',
         'drift',
+        'ffi',
         'fl_chart',
         'flutter',
         'flutter_riverpod',
@@ -102,6 +106,7 @@ void main() {
         'image',
         'intl',
         'material_ui',
+        'pdfium_flutter',
         'sqlite3',
         'timezone',
         'uuid',

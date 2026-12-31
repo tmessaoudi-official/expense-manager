@@ -1710,6 +1710,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     required bool isShared,
   }) {
     final texts = context.texts;
+    final hijri = hijriOf(context, ref, form.day ?? ref.watch(todayProvider));
     final today = ref.watch(todayProvider);
     final isTransfer = form.kind == EntryKind.transfer;
     final from = accounts[form.accountId];
@@ -1792,7 +1793,11 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
           ),
         ActionChip(
           avatar: const Icon(Icons.event_outlined, size: 18),
-          label: ChipText(context.shortDay(form.day ?? today, today: today)),
+          label: ChipText(
+            hijri == null
+                ? context.shortDay(form.day ?? today, today: today)
+                : context.shortDayAndDate(form.day ?? today, today: today),
+          ),
           onPressed: () async {
             final chosen = await pickDay(
               context,
@@ -1812,7 +1817,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
             _askRates();
           },
         ),
-        HijriText(form.day ?? today),
+        HijriText(hijri),
         if (form.hasLastDayOn(form.kind == EntryKind.transfer ? to : from))
           LastDayChip(
             day: form.lastDayOn(
