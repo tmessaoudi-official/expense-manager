@@ -27,6 +27,7 @@ final class EveryDay {
     expect(await _store.health.check(), isEmpty, reason: _when);
     await _entries();
     await balances();
+    await _card();
     await figures();
     await limits();
     await _dates();
@@ -37,9 +38,18 @@ final class EveryDay {
 
   /// Those of the days to come too.
   Future<void> _entries() async {
+    final shown = await _store.entries.watchLatest(limit: 5000).first;
     expect(
-      {for (final one in await _store.entries.readAll()) (one.id, one.day)},
+      {for (final one in shown) (one.id, one.day)},
       {for (final one in of.written) (one.id, one.day)},
+      reason: _when,
+    );
+    // For a file, the part of a meal that the bank account paid stands alone.
+    expect(
+      await _store.entries.readAll(),
+      hasLength(
+        of.written.length + of.written.where((one) => one.covered > 0).length,
+      ),
       reason: _when,
     );
   }
@@ -53,6 +63,22 @@ final class EveryDay {
       for (final MapEntry(:key, :value) in of.balances().entries)
         key: (value, of.currencies[key]!.code),
     }, reason: _when);
+  }
+
+  /// What a card that is limited each day still pays, and what is on it.
+  Future<void> _card() async {
+    final card = (await _store.accounts.limitedOn(of.today)).single;
+    final held = of.balances()[of.meals]!;
+    expect(
+      (card.balance.minor, card.left?.minor),
+      (held, of.mealsLeft()),
+      reason: '$_when, the card for meals',
+    );
+    final dated = [
+      for (final one in [...card.days.open, ...card.days.passed])
+        one.left.minor,
+    ].fold(0, (sum, minor) => sum + minor);
+    expect(dated, held, reason: '$_when, what has a last day');
   }
 
   Future<Set<String?>> _found(EntryFilter filter) async => {
@@ -214,8 +240,26 @@ final class EveryDay {
       reason: _when,
     );
     for (final one in pockets) {
-      expect(one.safe.safe <= one.balance, isTrue, reason: _when);
+      // The salary that is due counts before it is written, at its least.
+      var most = one.balance;
+      for (final flow in one.safe.toCheck) {
+        expect(flow.day <= of.today, isTrue, reason: _when);
+        expect(_isDueSalary(flow.day), isTrue, reason: _when);
+        most += flow.counted!;
+      }
+      expect(
+        one.safe.safe <= most,
+        isTrue,
+        reason: '$_when: ${one.safe.safe} of $most',
+      );
     }
+  }
+
+  bool _isDueSalary(Day day) {
+    final salary = of.habits.singleWhere(
+      (one) => one.payee == 'Atelier Escaut',
+    );
+    return !salary.paid.containsKey(day);
   }
 
   /// At most three new suggestions a week, besides those with a near date.

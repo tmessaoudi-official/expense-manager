@@ -25,6 +25,7 @@ final class Written {
     this.into,
     this.arrived = 0,
     this.repays,
+    this.covered = 0,
   });
 
   final String id;
@@ -44,6 +45,10 @@ final class Written {
 
   /// The purchase it gives money back for.
   final String? repays;
+
+  /// What the bank account paid of it, when the card for meals does not pay
+  /// it all.
+  final int covered;
 
   bool isInBank = false;
 }
@@ -104,6 +109,21 @@ final class Household {
   static final Day start = Day(2026, 1, 5);
   static const days = 400;
 
+  /// What the card for meals pays in a day, and the last day of what it held
+  /// at the start.
+  static const _mealsMost = 2500;
+  static final _mealsEnd = Day(2026, 2, 28);
+
+  /// Those of France, read on a calendar.
+  static final Set<Day> _holidays = {
+    for (final (month, day) in [
+      (4, 6), (5, 1), (5, 8), (5, 14), (5, 25), (7, 14), (8, 15), //
+      (11, 1), (11, 11), (12, 25),
+    ])
+      Day(2026, month, day),
+    Day(2027, 1, 1),
+  };
+
   final Store store;
   final int seed;
 
@@ -123,6 +143,7 @@ final class Household {
   late final String purse;
   late final String tunis;
   late final String dinars;
+  late final String meals;
   late final Map<String, String> categories;
 
   /// What each account held on the first day.
@@ -133,6 +154,7 @@ final class Household {
     purse: eur,
     tunis: tnd,
     dinars: tnd,
+    meals: eur,
   };
 
   final List<Written> written = [];
@@ -229,7 +251,28 @@ final class Household {
       .localOnly,
     );
     dinars = await open('Espèces', .cash, 150000, tnd, 'TN', .localOnly);
+    meals = await store.accounts.save(
+      Account(
+        name: 'Titres-repas',
+        type: .card,
+        country: 'FR',
+        opening: Money(40000, eur),
+        openingDay: _openedOn,
+        isOnBudget: false,
+        limits: AccountLimits(
+          beyond: .rest,
+          restAccountId: bank,
+          dayMostMinor: _mealsMost,
+          closedWeekdays: const {DateTime.sunday},
+          holidaysOf: 'FR',
+          expiry: const ExpiresEachYear(month: 2, day: 28, yearsAfter: 1),
+        ),
+        openingExpiresOn: _mealsEnd,
+      ),
+      change,
+    );
     openings = {
+      meals: 40000,
       bank: 185000,
       savings: 320000,
       purse: 8500,
@@ -312,6 +355,7 @@ final class Household {
         235000,
         _next(28),
         category: 'income.salary',
+        isVariable: true,
       ),
       await _follow('', .transfer, 15000, _next(2), into: savings),
     ]);
@@ -457,8 +501,127 @@ final class Household {
       if (one.day > today) continue;
       sums[one.account] = sums[one.account]! + (costOf(one) ?? 0);
       if (one.into case final into?) sums[into] = sums[into]! + one.arrived;
+      sums[one.account] = sums[one.account]! + one.covered;
+      sums[bank] = sums[bank]! - one.covered;
     }
     return sums;
+  }
+
+  /// What the card for meals still pays today.
+  int mealsLeft() {
+    if (today.weekday == DateTime.sunday || _holidays.contains(today)) return 0;
+    final spent = [
+      for (final one in written)
+        if (one.account == meals && one.day == today && one.minor! < 0)
+          one.minor! + one.covered,
+    ].fold(0, (sum, minor) => sum - minor);
+    return max(0, min(_mealsMost - spent, balances()[meals]!));
+  }
+
+  /// A meal: the card pays what it can, the bank account the rest.
+  Future<void> _eat() async {
+    final price = _between(700, 3400);
+    final limits = await store.accounts.limitsOn(meals, today);
+    final (:share, :rest, reason: _) = limits!.shareOf(
+      Money(price, eur),
+      today,
+    );
+    final own = min(price, mealsLeft());
+    if (share.minor != own || rest.minor != price - own) {
+      throw StateError('seed $seed, $today: the card pays $share, not $own');
+    }
+    if (own == 0) {
+      await _pay(bank, -price, payee: 'Cantine du port');
+      return;
+    }
+    final amount = Money(-price, eur);
+    final [id] = await store.entries.save([
+      Payment(
+        accountId: meals,
+        day: today,
+        amount: amount,
+        splits: [Split(amount: amount)],
+        payee: 'Cantine du port',
+        cover: rest.isZero ? null : (accountId: bank, amount: rest),
+      ),
+    ], change);
+    written.add(
+      Written(
+        id: id,
+        day: today,
+        account: meals,
+        minor: -price,
+        payee: 'Cantine du port',
+        covered: price - own,
+      ),
+    );
+  }
+
+  /// What the employer puts on the card, until the end of February of the year
+  /// after.
+  Future<void> _fillCard() async {
+    final amount = Money(18000, eur);
+    final [id] = await store.entries.save([
+      Payment(
+        accountId: meals,
+        day: today,
+        amount: amount,
+        splits: [Split(amount: amount)],
+        payee: 'Titres',
+        expiresOn: Day(today.year + 1, 2, 28),
+      ),
+    ], change);
+    written.add(
+      Written(
+        id: id,
+        day: today,
+        account: meals,
+        minor: 18000,
+        payee: 'Titres',
+      ),
+    );
+  }
+
+  /// Some of the money of the card has passed its last day: half of it could
+  /// still be used, the rest is gone.
+  Future<void> _answerThePassed() async {
+    final used = [
+      for (final one in written)
+        if (one.account == meals && one.day <= _mealsEnd && one.minor! < 0)
+          one.minor! + one.covered,
+    ].fold(0, (sum, minor) => sum - minor);
+    final passed = max(0, openings[meals]! - used);
+    final asked = [
+      for (final one in await store.accounts.limitedOn(today))
+        for (final (:on, :left, keptBefore: _) in one.askedOn(today))
+          (on, left.minor),
+    ];
+    if ('$asked' != '${[if (passed > 0) (_mealsEnd, passed)]}') {
+      throw StateError('seed $seed: asked of $asked, and $passed has passed');
+    }
+    if (passed == 0) return;
+    final kept = passed ~/ 2;
+    final before = {for (final one in await store.entries.readAll()) one.id};
+    await store.expiries.answer(
+      meals,
+      _mealsEnd,
+      note: 'Expiré',
+      kept: Money(kept, eur),
+      until: kept == 0 ? null : Day(2027, 2, 28),
+      change: change,
+    );
+    final gone = (await store.entries.readAll()).singleWhere(
+      (one) => !before.contains(one.id),
+    );
+    written.add(
+      Written(
+        id: gone.id!,
+        day: _mealsEnd.addDays(1),
+        account: meals,
+        minor: kept - passed,
+        payee: '',
+      ),
+    );
   }
 
   Future<Written> _pay(
@@ -596,7 +759,9 @@ final class Household {
       one.paid[day] = entry.id!;
       return;
     }
-    final minor = one.isVariable ? one.minor + _between(-900, 900) : one.minor;
+    final minor = one.isVariable
+        ? one.minor + _between(-one.minor.abs() ~/ 8, one.minor.abs() ~/ 8)
+        : one.minor;
     one.paid[day] = (await _pay(
       one.account,
       minor,
@@ -634,6 +799,7 @@ final class Household {
         category: 'food.groceries',
       );
     }
+    if (_once(35)) await _eat();
     if (_once(30)) {
       await _pay(
         purse,
@@ -663,7 +829,9 @@ final class Household {
     if (_once(3)) {
       final last = [
         for (final one in written)
-          if (one.payee == 'Café Rihour' && !one.isInBank) one,
+          if (const {'Café Rihour', 'Cantine du port'}.contains(one.payee) &&
+              !one.isInBank)
+            one,
       ];
       if (last.isNotEmpty) {
         await store.entries.delete(last.last.id, change);
@@ -673,6 +841,7 @@ final class Household {
   }
 
   Future<void> _tellTheStory() async {
+    if (today.day == 25) await _fillCard();
     if (balances()[purse]! < 3000) await _move(bank, purse, 6000);
     switch (_at) {
       case 20:
@@ -686,6 +855,8 @@ final class Household {
         )).id;
       case 47:
         await _endTrial();
+      case 57:
+        await _answerThePassed();
       case 75:
         await _paidBack(8000);
       case 103:
@@ -794,7 +965,9 @@ final class Household {
 
     for (final one in written) {
       if (one.day < from || one.day > today.addDays(-3)) continue;
-      if (one.account != bank && one.into != bank) continue;
+      if (one.covered == 0 && one.account != bank && one.into != bank) {
+        continue;
+      }
       final label = one.into == null
           ? _asTheBank(one.payee)
           : one.into == purse
@@ -804,7 +977,7 @@ final class Household {
       final minor = switch (one.original) {
         // The bank takes its share.
         _? => costOf(one)! + (costOf(one)! * _between(5, 25) ~/ 1000),
-        null => one.minor!,
+        null => one.covered == 0 ? one.minor! : -one.covered,
       };
       add(booked, minor, label, one, switch (one.original) {
         (:final currency, :final minor) => Money(minor, currency),
@@ -823,14 +996,25 @@ final class Household {
     final seen = await store.imports.judge(bank, [
       for (final one in lines) one.line,
     ]);
+    // What the bank account paid of a meal stands for the meal.
+    final wholes = <String, String>{
+      for (final verdict in seen)
+        for (final KnownEntry(:id) in switch (verdict) {
+          MergeLine(:final entry) => [entry],
+          AskLine(:final entries) => entries,
+          _ => const <KnownEntry>[],
+        })
+          id: (await store.entries.read(id))!.id!,
+    };
+    bool isIts(String id, Written? of) => wholes[id] == of?.id;
     final chosen = <ChosenLine>[];
     for (final (i, verdict) in seen.indexed) {
       final of = lines[i].of;
       final isIt = switch (verdict) {
         NewLine() => false,
         KnownLine() => throw StateError('$seed: a first file knows nothing'),
-        MergeLine(:final entry) => _isSame(entry.id, of),
-        AskLine(:final entries) => entries.any((one) => _isSame(one.id, of)),
+        MergeLine(:final entry) => isIts(entry.id, of),
+        AskLine(:final entries) => entries.any((one) => isIts(one.id, of)),
       };
       if (isIt != (of != null)) {
         throw StateError(
@@ -844,7 +1028,7 @@ final class Household {
             ? const CreateEntry()
             : CompleteEntry(switch (verdict) {
                 AskLine(:final entries) =>
-                  entries.firstWhere((one) => _isSame(one.id, of)).id,
+                  entries.firstWhere((one) => isIts(one.id, of)).id,
                 MergeLine(:final entry) => entry.id,
                 _ => throw StateError('no entry'),
               }),
@@ -862,9 +1046,8 @@ final class Household {
     );
     for (final (:line, :of) in lines) {
       if (of == null) continue;
-      of
-        ..minor = line.amount.minor
-        ..isInBank = true;
+      of.isInBank = true;
+      if (of.covered == 0) of.minor = line.amount.minor;
     }
     final created = [
       for (final one in await store.entries.readAll())
@@ -885,8 +1068,6 @@ final class Household {
       );
     }
   }
-
-  bool _isSame(String id, Written? of) => id == of?.id;
 
   static String _asTheBank(String payee) => cleanLabel(payee).toUpperCase();
 }

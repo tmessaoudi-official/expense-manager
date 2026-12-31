@@ -936,10 +936,12 @@ final class ImportRepository {
         'WHERE b.id = t.import_batch_id AND b.deleted_at IS NOT NULL))';
     final rows = await _db
         .customSelect(
-          'SELECT t.*, p.display_name AS payee_name, '
+          'SELECT t.*, p.id AS named_id, p.display_name AS payee_name, '
           '$holdsMore AS is_needed, $coveredOf AS covered '
           'FROM "transaction" t '
-          'LEFT JOIN payee p ON p.id = t.payee_id '
+          // What covers a part of a purchase is paid where it was made.
+          'LEFT JOIN "transaction" w ON w.id = t.rest_of_id '
+          'LEFT JOIN payee p ON p.id = ifnull(t.payee_id, w.payee_id) '
           // The bank shows it in the line of its purchase.
           'WHERE (t.rest_of_id IS NULL OR t.amount_minor < 0) AND t.id IN '
           '(SELECT n.id FROM "transaction" n WHERE n.household_id = ?1 '
@@ -971,7 +973,7 @@ final class ImportRepository {
               ?found.readNullable<String>('payee_name'),
               ?row.descriptionRaw,
             ],
-            payeeId: row.payeeId,
+            payeeId: found.readNullable<String>('named_id'),
             bookedOn: row.bookedOn,
             importHash: row.importHash,
             isFromFile: row.source == EntrySource.import,

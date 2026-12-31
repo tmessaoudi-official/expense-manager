@@ -413,6 +413,37 @@ void main() {
     await waitFor(tester, button('Connecter Google Drive'));
   });
 
+  testWidgets('its form closes from under another page', (tester) async {
+    await show(tester);
+    await openDrive(tester);
+    await tester.tap(button('Connecter Google Drive'));
+    await waitFor(tester, button('Choisir une phrase secrète'));
+    await tapAndSettle(tester, button('Choisir une phrase secrète'));
+    await tester.enterText(find.byType(TextField).first, backupWords);
+    await tester.enterText(find.byType(TextField).last, backupWords);
+    await tester.pump();
+    final answer = Completer<void>();
+    google.meanwhile = (_) => answer.future;
+    await tester.tap(button('Commencer les sauvegardes'));
+    await waitFor(tester, find.byType(WorkProgress));
+    // A reminder that is touched opens its page above.
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator).last);
+    unawaited(
+      navigator.push(
+        MaterialPageRoute(builder: (_) => const Scaffold(body: Text('above'))),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    answer.complete();
+    await waitFor(tester, says('La sauvegarde est sur votre Google Drive.'));
+    expect(find.text('above'), findsOneWidget);
+    navigator.pop();
+    await tester.pumpAndSettle();
+    expect(says('Dernier envoi : 22 décembre 2026'), findsOneWidget);
+    expect(find.byType(WorkProgress), findsNothing);
+  });
+
   testWidgets('says nothing of a page that was left', (tester) async {
     await show(tester);
     await tapAndSettle(tester, find.byIcon(Icons.account_circle_outlined));

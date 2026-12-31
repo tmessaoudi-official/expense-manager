@@ -81,7 +81,7 @@ class _BackupFormState extends ConsumerState<BackupForm> {
 
   Future<void> _keep(SealedBackup sealed) => _run(() async {
     final messenger = undoMessenger(context);
-    final navigator = Navigator.of(context);
+    final close = closing(context);
     final isKept = await ref
         .read(backupsProvider)
         .keep(ref.read(storeProvider), sealed);
@@ -89,7 +89,7 @@ class _BackupFormState extends ConsumerState<BackupForm> {
     messenger
       ..clearSnackBars()
       ..showSnackBar(SnackBar(content: Text(context.texts.backupSaved)));
-    navigator.pop();
+    close();
   });
 
   @override

@@ -671,13 +671,9 @@ void main() {
 
       test('has its other part on the other account', () async {
         final lines = [_line(3, -700, 'CB BISTROT')];
-        final verdict = (await _store.imports.judge(_other, lines)).single;
-        final leg = switch (verdict) {
-          MergeLine(:final entry) => entry.id,
-          AskLine(:final entries) => entries.single.id,
-          _ => fail('$verdict'),
-        };
-        await _import(lines, account: _other, answers: {0: CompleteEntry(leg)});
+        // It bears the name of its purchase: nothing is asked.
+        expect(await _said(lines, account: _other), ['merge']);
+        await _import(lines, account: _other);
         expect(await said(), [
           (-3200, 'pending'),
           (-700, 'cleared'),

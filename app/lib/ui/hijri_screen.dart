@@ -139,12 +139,12 @@ class _StartSheet extends ConsumerWidget {
         RadioGroup<int>(
           groupValue: calendar.moveOf(month),
           onChanged: (days) async {
-            final navigator = Navigator.of(context);
+            final close = closing(context);
             final isDone = await tryToSave(
               context,
               () => moveHijri(ref, month, days!),
             );
-            if (isDone && navigator.mounted) navigator.pop();
+            if (isDone) close();
           },
           child: Column(
             children: [
