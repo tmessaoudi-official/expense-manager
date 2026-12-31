@@ -1,3 +1,4 @@
+import 'package:expense_manager/backup/drive_backups.dart';
 import 'package:expense_manager/ledger/health.dart';
 import 'package:expense_manager/rates/rates.dart';
 import 'package:expense_manager/start/start.dart';
@@ -57,6 +58,7 @@ Future<void> runDailyTask(
       // Each step stands alone. The app looks again when it opens.
     });
     await phone.read(rateRefresherProvider).refresh(within: within);
+    await phone.read(driveBackupsProvider)?.sendWhenDue(opening.store);
     await opening.store.close();
   } on Object catch (_, trace) {
     // The system writes the words of a failure in its log, and those of a

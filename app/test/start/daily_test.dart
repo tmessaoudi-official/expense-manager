@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:expense_manager/ledger/health.dart';
 import 'package:expense_manager/ledger/ledger.dart';
-import 'package:expense_manager/platform/rate_client.dart';
+import 'package:expense_manager/platform/network.dart';
 import 'package:expense_manager/start/daily.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:flutter/foundation.dart';

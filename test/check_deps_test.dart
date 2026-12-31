@@ -197,6 +197,30 @@ packages:
     expect(pubspecPaths('${root}workspace: [app, x/y]\n'), members);
   });
 
+  test('the way to Google Drive depends on Flutter only', () {
+    List<String> check(String more) => checkDeps(
+      pins: readPins(_table),
+      locked: const {},
+      pubspecs: {
+        'app/pubspec.yaml': _app,
+        'packages/drive_access/pubspec.yaml':
+            '''
+name: drive_access
+environment:
+  sdk: 3.14.3
+  flutter: 3.50.3
+dependencies:
+  flutter:
+    sdk: flutter
+$more
+''',
+      },
+    );
+    expect(check(''), isEmpty);
+    expect(check('  drift: 2.36.0'), hasLength(1));
+    expect(check('  engines: any'), hasLength(1));
+  });
+
   test('refuses a package that nobody said what it may depend on', () {
     expect(
       checkDeps(

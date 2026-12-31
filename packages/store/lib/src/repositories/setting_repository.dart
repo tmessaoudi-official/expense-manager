@@ -34,6 +34,19 @@ enum SettingKey {
   /// How old the last one may be before the user hears of it.
   backupReminder('backup.reminder', travels: true),
 
+  /// How often this ledger goes to the Google Drive of the user. Without it,
+  /// never.
+  driveFrequency('drive.frequency', travels: false),
+
+  /// The instant the rows of the last one that is there were read.
+  driveSentAt('drive.sent_at', travels: false),
+
+  /// Why the last try did not succeed, when the user can do something about it.
+  driveTrouble('drive.trouble', travels: false),
+
+  /// The instant a run began that has not ended.
+  driveRun('drive.running_since', travels: false),
+
   /// When another ledger took the place of the one that was here.
   restoredAt('backup.restored_at', travels: false);
 

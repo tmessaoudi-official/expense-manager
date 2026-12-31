@@ -321,6 +321,41 @@ void main() {
     }
   });
 
+  test('holds the plugin of this repository to the same rules', () {
+    expect(platformFiles, contains(pluginGradle));
+    for (final (from, to, what) in [
+      ('minSdk = 24', 'minSdk = 23', 'minSdk'),
+      ('compileSdk = 37', 'compileSdk = 36', 'compileSdk'),
+      (
+        'play-services-auth:22.0.0',
+        'play-services-auth:+',
+        'play-services-auth',
+      ),
+      (
+        'dependencies {',
+        'dependencies {\n    implementation("com.google.firebase:a:1.0")',
+        'com.google.firebase',
+      ),
+      ('dependencies {', 'apply(plugin = "a.b")\ndependencies {', 'plugin'),
+      ('dependencies {', 'repositories { jcenter() }\ndependencies {', ''),
+    ]) {
+      expect(
+        withChange(pluginGradle, from, to),
+        contains(contains(what)),
+        reason: to,
+      );
+    }
+    for (final other in [
+      '$pluginFolder/settings.gradle.kts',
+      '$pluginFolder/libs/a.jar',
+      '$pluginFolder/src/main/kotlin/Other.kt',
+    ]) {
+      expect(checkAndroidFiles([...androidFiles(), other]), [
+        contains(other),
+      ], reason: other);
+    }
+  });
+
   test('refuses a build plugin that nobody chose', () {
     const last = 'id("com.android.application") version "9.3.1" apply false';
     for (final (path, from, to) in [

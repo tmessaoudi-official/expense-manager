@@ -10,7 +10,7 @@ spec. What is built so far: the status table of the plan.
 - `tool/setup` once, then `tool/check code` before every commit: formats, lint, the project's own checks, every
   test. A new check needs a deliberate break in `test/`. The build server does the Android and iPhone builds.
 - The code follows `docs/spec/06-architecture.md` §4: calculations in `packages/engines`, data in `packages/store`,
-  the phone and the screens in `app`. No text is written in a screen: `app/lib/l10n/app_fr.arb`, then `app_en.arb`.
+  the phone and the screens in `app`, the way to Google Drive in `packages/drive_access`. No text is written in a screen: `app/lib/l10n/app_fr.arb`, then `app_en.arb`.
 - The spec is `docs/spec/` (its README first), complete since 2026-12-21. Checker: `python3 tools/spec_lint.py`;
   it must print 0 findings before a commit that touches the spec. After changing the checker, run
   `python3 tools/test_spec_lint.py`: each rule needs a deliberate break there.
@@ -19,7 +19,7 @@ spec. What is built so far: the status table of the plan.
 
 - The repository is public. Never commit a real export, receipt or statement; keep them in `samples/` (ignored).
 - Free to run and private are rulings (`DCN-021`, `DCN-024`): no paid service, no cloud model, nothing leaves
-  the phone except the exchange-rate request.
+  the phone except the exchange-rate request and, once the user connected it, a sealed backup to their own Google Drive (`DCN-034`).
 - Product decisions belong to the user: they go to the plan's "Needs input", never decided alone.
 - On the developer's machine, commits happen only when the user asks. A cloud session: see below.
 - `.claude/push-batch` is `1`: every push goes through unmarked. It was set when the repo had no CI; it has one since

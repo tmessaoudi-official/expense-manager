@@ -1070,7 +1070,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get contactsIntro =>
-      'Une seule adresse, pour les taux de change. Vos comptes et vos opérations ne quittent jamais le téléphone.';
+      'Deux adresses : une pour les taux de change, l’autre pour vos sauvegardes, si vous connectez Google Drive. Vos comptes et vos opérations ne quittent le téléphone que dans une sauvegarde fermée.';
 
   @override
   String get contactsSends =>
@@ -2469,4 +2469,203 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get recoveryRestored =>
       'Votre sauvegarde a remplacé les données de ce téléphone, mais elles ne s’ouvrent pas encore. Réessayez.';
+
+  @override
+  String get driveTitle => 'Google Drive';
+
+  @override
+  String get driveWhat =>
+      'Une sauvegarde part toute seule vers votre Google Drive quand quelque chose a changé. Votre phrase secrète la ferme avant qu’elle quitte le téléphone : Google ne peut pas la lire. L’application ne voit là-bas que ses propres fichiers.';
+
+  @override
+  String get driveConnect => 'Connecter Google Drive';
+
+  @override
+  String get driveConnecting => 'Connexion à Google…';
+
+  @override
+  String driveAccount(String address) {
+    return 'Compte : $address';
+  }
+
+  @override
+  String get driveNoPassphrase =>
+      'Il manque une phrase secrète : rien ne part sans elle.';
+
+  @override
+  String get driveChoosePassphrase => 'Choisir une phrase secrète';
+
+  @override
+  String get driveOffHere =>
+      'Les sauvegardes automatiques sont coupées pour les données de ce téléphone. Choisissez à quelle fréquence elles partent.';
+
+  @override
+  String get driveOffShort =>
+      'Rien n’est envoyé à Google Drive depuis que ces données sont sur ce téléphone.';
+
+  @override
+  String get driveNeverSent => 'Rien n’a encore été envoyé';
+
+  @override
+  String driveLastSent(String when) {
+    return 'Dernier envoi : $when';
+  }
+
+  @override
+  String get driveHowOften => 'Une sauvegarde part';
+
+  @override
+  String get driveDaily => 'Chaque jour';
+
+  @override
+  String get driveWeekly => 'Chaque semaine';
+
+  @override
+  String get driveMonthly => 'Chaque mois';
+
+  @override
+  String get driveNever => 'Jamais';
+
+  @override
+  String driveOnlyChanges(int count) {
+    return 'Seulement si quelque chose a changé. Google Drive garde les $count dernières de ce téléphone : les plus anciennes vont à sa corbeille.';
+  }
+
+  @override
+  String get driveSendNow => 'Envoyer maintenant';
+
+  @override
+  String get driveSending => 'Envoi vers Google Drive…';
+
+  @override
+  String get driveSent => 'La sauvegarde est sur votre Google Drive.';
+
+  @override
+  String get driveEmpty =>
+      'Il n’y a encore rien à sauvegarder. La première partira dès qu’il y aura quelque chose.';
+
+  @override
+  String get driveBusy => 'Un envoi est déjà en cours.';
+
+  @override
+  String get driveLater =>
+      'Google Drive ne répond pas pour le moment. L’application réessaiera d’elle-même.';
+
+  @override
+  String get driveNoAnswer =>
+      'Google Drive ne répond pas. Vérifiez votre connexion, puis réessayez.';
+
+  @override
+  String get driveReconnect =>
+      'Google demande de vous connecter à nouveau. Rien ne part en attendant.';
+
+  @override
+  String get driveFull =>
+      'Votre Google Drive est plein. Rien ne part en attendant : faites-y de la place.';
+
+  @override
+  String get driveRefused =>
+      'Google Drive a refusé la dernière sauvegarde, ou ne l’a pas gardée telle quelle. L’application réessaiera.';
+
+  @override
+  String get driveKeyLost =>
+      'Le téléphone n’a plus votre phrase secrète. Donnez-la à nouveau : rien ne part en attendant.';
+
+  @override
+  String get driveLate =>
+      'Rien n’est arrivé sur Google Drive depuis trop longtemps, et vous avez écrit depuis.';
+
+  @override
+  String get driveNotAllowed =>
+      'Google n’a pas donné l’accès. Rien n’a changé.';
+
+  @override
+  String get driveNotKept =>
+      'Le téléphone a refusé de garder ce qu’il faut. Réessayez.';
+
+  @override
+  String get driveGone => 'Cette sauvegarde n’est plus sur votre Google Drive.';
+
+  @override
+  String get driveOtherPassphrase => 'Changer de phrase secrète';
+
+  @override
+  String get drivePassphraseHelp =>
+      'Elle ferme chaque sauvegarde qui part. Le téléphone garde la clé qui en vient, jamais la phrase : retenez-la, personne ne peut la retrouver. Sans elle, une sauvegarde ne s’ouvre plus.';
+
+  @override
+  String get drivePassphraseOld =>
+      'Les sauvegardes déjà envoyées gardent leur ancienne phrase.';
+
+  @override
+  String get driveStart => 'Commencer les sauvegardes';
+
+  @override
+  String get driveList => 'Voir les sauvegardes';
+
+  @override
+  String get driveListEmpty =>
+      'Aucune sauvegarde de cette application sur ce Google Drive.';
+
+  @override
+  String get driveListHelp => 'Touchez une sauvegarde pour la restaurer.';
+
+  @override
+  String driveFileFrom(String size, String phone) {
+    return '$size, $phone';
+  }
+
+  @override
+  String get driveDownloading => 'Réception de la sauvegarde…';
+
+  @override
+  String driveDelete(String when) {
+    return 'Supprimer la sauvegarde du $when';
+  }
+
+  @override
+  String get driveDeleteAsk => 'Supprimer cette sauvegarde ?';
+
+  @override
+  String driveDeleteBody(String when) {
+    return 'Celle du $when. Elle va à la corbeille de Google Drive, qui la garde 30 jours.';
+  }
+
+  @override
+  String get driveLastOne =>
+      'C’est la seule qui reste : elle n’est pas supprimée.';
+
+  @override
+  String get driveDisconnect => 'Déconnecter';
+
+  @override
+  String get driveDisconnectAsk => 'Déconnecter Google Drive ?';
+
+  @override
+  String get driveDisconnectBody =>
+      'Plus rien ne partira. Vos sauvegardes restent sur votre Google Drive. Pour retirer aussi l’accès : les réglages de votre compte Google, puis les applications connectées.';
+
+  @override
+  String get restoreWhere => 'Où est votre sauvegarde ?';
+
+  @override
+  String get restoreFromFile => 'Dans un fichier';
+
+  @override
+  String get contactsDriveSends =>
+      'Ce qui est envoyé : vos sauvegardes, fermées par votre phrase secrète, avec leur date et le modèle du téléphone.';
+
+  @override
+  String get contactsDriveWhen =>
+      'Quand : jamais avant que vous connectiez Google Drive. Ensuite, à la fréquence choisie et quand vous ouvrez la liste de vos sauvegardes.';
+
+  @override
+  String get contactsDriveWho =>
+      'Google voit l’adresse de votre connexion et le compte choisi. Les services Google du téléphone font la connexion à ce compte.';
+
+  @override
+  String get driveWhatShort => 'Des sauvegardes qui partent toutes seules';
+
+  @override
+  String get driveWorking => 'Un instant…';
 }

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:expense_manager/backup/drive_backups.dart';
 import 'package:expense_manager/l10n/app_localizations.dart';
 import 'package:expense_manager/ledger/health.dart';
 import 'package:expense_manager/ledger/ledger.dart';
@@ -80,11 +81,16 @@ class _ExpenseManagerAppState extends ConsumerState<ExpenseManagerApp> {
             ref.invalidate(todayProvider);
             ref.read(storeProvider).refresh();
             unawaited(ref.read(rateRefresherProvider).refresh());
+            _sendWhenDue();
           case _:
         }
       },
     );
   }
+
+  void _sendWhenDue() => unawaited(
+    ref.read(driveBackupsProvider)?.sendWhenDue(ref.read(storeProvider)),
+  );
 
   @override
   void dispose() {
@@ -101,7 +107,10 @@ class _ExpenseManagerAppState extends ConsumerState<ExpenseManagerApp> {
         ? Language.system
         : choice?.value;
     if (isReady) {
-      ref.listen(dailyLookProvider, (_, _) {});
+      ref.listen(dailyLookProvider, (_, look) {
+        // Once the date of the last one is known to be right.
+        if (!look.isLoading) _sendWhenDue();
+      });
       // Once the ledger is open, then when an account has another currency.
       ref.listen(
         currenciesProvider,

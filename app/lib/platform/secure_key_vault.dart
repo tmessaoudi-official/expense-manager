@@ -4,6 +4,67 @@ import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:store/store.dart';
 
+/// What else belongs to this phone and outlives the ledger that is on it.
+enum Secret {
+  /// The address of the Google account whose Drive takes the backups.
+  driveAccount('drive_account'),
+
+  /// Tells the backups of this install from those of another one.
+  driveInstall('drive_install'),
+
+  /// What seals the backups that go to Drive (`SharedKey`).
+  driveKey('drive_key');
+
+  new(this.key);
+
+  final String key;
+}
+
+abstract interface class Secrets {
+  /// Null when there is none, and when it cannot be read: both ask the user
+  /// again.
+  Future<String?> read(Secret secret);
+
+  /// False when the phone did not keep it.
+  Future<bool> write(Secret secret, String value);
+
+  /// False when it is still there.
+  Future<bool> forget(Secret secret);
+}
+
+final class SecureSecrets implements Secrets {
+  const new();
+
+  @override
+  Future<String?> read(Secret secret) async {
+    try {
+      return await SecureKeyVault.storage.read(key: secret.key);
+    } on PlatformException {
+      return null;
+    }
+  }
+
+  @override
+  Future<bool> write(Secret secret, String value) async {
+    try {
+      await SecureKeyVault.storage.write(key: secret.key, value: value);
+    } on PlatformException {
+      return false;
+    }
+    return await read(secret) == value;
+  }
+
+  @override
+  Future<bool> forget(Secret secret) async {
+    try {
+      await SecureKeyVault.storage.delete(key: secret.key);
+    } on PlatformException {
+      return false;
+    }
+    return await read(secret) == null;
+  }
+}
+
 /// The database key in the Android Keystore or the iPhone Keychain
 /// (docs/spec/06-architecture.md §5.2). The only file that may name the
 /// storage package: its default options erase the key at the first error.

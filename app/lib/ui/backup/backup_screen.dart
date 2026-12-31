@@ -1,13 +1,15 @@
 import 'dart:async';
 
 import 'package:expense_manager/backup/backups.dart';
+import 'package:expense_manager/backup/drive_backups.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/rates/rates.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/backup/backup_form.dart';
 import 'package:expense_manager/ui/backup/backup_words.dart';
+import 'package:expense_manager/ui/backup/drive_screen.dart';
+import 'package:expense_manager/ui/backup/drive_words.dart';
 import 'package:expense_manager/ui/backup/passphrase_field.dart';
-import 'package:expense_manager/ui/backup/restore_screen.dart';
 import 'package:expense_manager/ui/form.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/health_screen.dart';
@@ -85,9 +87,10 @@ class BackupScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 8),
             OutlinedButton(
-              onPressed: () => unawaited(pickBackup(context, ref)),
+              onPressed: () => unawaited(openBackup(context, ref)),
               child: Text(texts.restoreTitle, textAlign: TextAlign.center),
             ),
+            if (ref.watch(driveBackupsProvider) != null) const _DriveTile(),
             FormTitle(texts.backupRemind),
             Chips(
               children: [
@@ -117,6 +120,38 @@ class BackupScreen extends ConsumerWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// The way to the backups that go by themselves, and how they are doing.
+class _DriveTile extends ConsumerWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final texts = context.texts;
+    final (:frequency, :sentAt, trouble: _) = ref.watch(driveSettingsProvider);
+    final notice = ref.watch(driveNoticeProvider).value;
+    final isOn = ref.watch(driveAccountProvider).value != null;
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.cloud_outlined),
+        title: Text(texts.driveTitle),
+        subtitle: Text(
+          notice != null
+              ? context.driveNotice(notice)
+              : !isOn || frequency == null
+              ? texts.driveWhatShort
+              : sentAt == null
+              ? texts.driveNeverSent
+              : texts.driveLastSent(context.instant(sentAt)),
+        ),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => openPage(context, const DriveScreen()),
       ),
     );
   }

@@ -158,7 +158,7 @@ Future<bool?> ask(
   builder: (context) => AlertDialog(
     // Large already, it grows less with the text size of the phone.
     title: MediaQuery.withClampedTextScaling(
-      maxScaleFactor: 1.4,
+      maxScaleFactor: 1.3,
       child: Text(title),
     ),
     content: SingleChildScrollView(child: Text(body)),
@@ -168,6 +168,15 @@ Future<bool?> ask(
         child: Text(no),
       ),
       FilledButton(
+        // A long word in large letters needs the room of the sides.
+        style: FilledButton.styleFrom(
+          padding: ButtonStyleButton.scaledPadding(
+            const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+            const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+            const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+            MediaQuery.textScalerOf(context).scale(1),
+          ),
+        ),
         onPressed: () => Navigator.of(context).pop(true),
         child: Text(yes),
       ),

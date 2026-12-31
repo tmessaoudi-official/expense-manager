@@ -15,7 +15,8 @@ Three things set it apart. Each is a design commitment, not a slogan:
 2. **It proves what it says.** Every figure opens the transactions behind it. A saving is called a saving only
    when the ledger shows it; otherwise it is called an observed change.
 3. **It keeps the data on the phone.** Every number is computed on the device. Nothing is sent anywhere, in any
-   planned phase, except a request for public exchange rates. No feature depends on a paid service (`DCN-021`).
+   planned phase, except a request for public exchange rates and, if the user asks for it, a sealed backup that goes to
+   their own Google Drive (`DCN-034`). No feature depends on a paid service (`DCN-021`).
 
 It is also built to be easy to move into. It imports the history of the money manager the user already has,
 reads a shop receipt from a photo, and proposes a category for every new expense. All three run on the phone,
@@ -216,7 +217,8 @@ it) or **Open** (needs a ruling; the spec says what it assumes meanwhile).
 ### DCN-016 — Backup before sync exists
 - **Status:** Ruled
 - **Ruling:** Accepted 2026-12-22. Research 06 decision D3, option (c): an encrypted backup file, protected by a
-  passphrase the user chooses, saved wherever the user picks. No server.
+  passphrase the user chooses, saved wherever the user picks. No server. `DCN-034` adds a place the app sends it to by
+  itself.
 
 ### DCN-017 — Licence and legal form
 - **Status:** Ruled
@@ -343,3 +345,15 @@ it) or **Open** (needs a ruling; the spec says what it assumes meanwhile).
   writes, at a glance, over time, as advice, and after a new install. The table is in 07 §1.4. A budget is the first to
   follow it. Its warnings are seen: a colour, an icon and a figure, both under the amount while one types and after the
   save. They stay facts: never blame, never a refusal to save, a sound or a notification nobody asked for.
+
+### DCN-034 — A sealed backup may go to the user's Google Drive
+- **Status:** Ruled
+- **Ruling:** 2026-12-29. The user may connect a Google account and choose how often a backup goes to their Google Drive by
+  itself: every day at first, every week, every month or never. It is sealed on the phone before it leaves it, under a key
+  made from a passphrase; the phone keeps the key and never the passphrase, so that nobody else can open it, Google
+  included. The app sees there only the files it made. The ten latest of each install are kept; older ones go to the trash
+  of Drive, never the last one. Nothing is sent before the user has asked for it, nor when nothing changed. This is the
+  one exception to "nothing leaves the phone" (`TRU-005`, `GRD-011`) beside the exchange rates, and it costs nothing
+  (`DCN-021`). The connection to the account is made by Google's own services on the phone, which `DCN-024` kept out of
+  the reading of receipts: they learn that this app was connected, and nothing of the ledger. An iPhone has no such
+  service, and does not show the feature yet.

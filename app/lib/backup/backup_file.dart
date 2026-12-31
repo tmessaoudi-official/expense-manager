@@ -3,6 +3,7 @@ import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
+import 'package:crypto/crypto.dart';
 import 'package:cryptography/cryptography.dart';
 import 'package:cryptography/dart.dart';
 import 'package:expense_manager/backup/backup_header.dart';
@@ -34,6 +35,70 @@ Future<Uint8List> writeBackup(
   return _apart(_Writing(backup, passphrase, cost), onProgress);
 }
 
+/// The key that several files share, with what makes it again from its
+/// passphrase. It opens them all: only the secure storage of the phone holds
+/// it.
+final class SharedKey {
+  const new(this.bytes, this.salt, this.cost);
+
+  /// What [write] gave. Null for anything else.
+  static SharedKey? read(String? text) {
+    if (text == null) return null;
+    try {
+      if (readWholeJson(text) case {
+        'key': final String key,
+        'salt': final String salt,
+        'memory_kib': final int memory,
+        'passes': final int passes,
+        'lanes': final int lanes,
+      }) {
+        final (bytes, grains) = (base64Decode(key), base64Decode(salt));
+        if (bytes.length == _keyLength && grains.length >= 16) {
+          return SharedKey(bytes, grains, (
+            memory: memory,
+            passes: passes,
+            lanes: lanes,
+          ));
+        }
+      }
+    } on FormatException {
+      // It is asked for again.
+    }
+    return null;
+  }
+
+  final Uint8List bytes;
+  final Uint8List salt;
+  final KeyCost cost;
+
+  String write() => jsonEncode({
+    'key': base64Encode(bytes),
+    'salt': base64Encode(salt),
+    'memory_kib': cost.memory,
+    'passes': cost.passes,
+    'lanes': cost.lanes,
+  });
+}
+
+/// A new key from the [passphrase].
+Future<SharedKey> sharedKeyOf(String passphrase, {KeyCost cost = usualCost}) {
+  if (passphrase.isEmpty) {
+    throw ArgumentError.value('', 'passphrase');
+  }
+  return _apart(_Making(passphrase, cost), null);
+}
+
+/// Whether the [passphrase] opens what is sealed with [key].
+Future<bool> opensWith(SharedKey key, String passphrase) =>
+    _apart(_Trying(key, passphrase), null);
+
+/// A file, and the mark of its bytes: SHA-256, in small hexadecimal digits.
+typedef MarkedFile = ({Uint8List file, String sha256});
+
+/// As [writeBackup], with a [key] that was made before.
+Future<MarkedFile> writeBackupWith(SharedKey key, Backup backup) =>
+    _apart(_WritingWith(key, backup), null);
+
 /// What is in a backup. Throws [BackupRefused] when it cannot be read.
 Future<Backup> readBackup(
   Uint8List file,
@@ -41,13 +106,15 @@ Future<Backup> readBackup(
   Progress? onProgress,
 }) => _apart(_Reading(file, passphrase), onProgress);
 
+const _keyLength = 32;
+
 /// The key of a file. Slow on purpose.
 Future<SecretKeyData> keyOf(String passphrase, BackupHeader header) async {
   final key = await DartArgon2id(
     memory: header.cost.memory,
     iterations: header.cost.passes,
     parallelism: header.cost.lanes,
-    hashLength: 32,
+    hashLength: _keyLength,
   ).deriveKeyFromPassword(password: passphrase, nonce: header.salt);
   return await key.extract();
 }
@@ -84,25 +151,82 @@ final class _Writing extends _Work<Uint8List> {
   @override
   Future<Uint8List> run(Progress onProgress) async {
     final header = BackupHeader.fresh(cost: cost);
-    final key = await keyOf(passphrase, header);
-    final content = pack(backup);
-    final file = sealBlocks(
-      content,
-      key: key,
-      header: header,
-      onProgress: (done) => onProgress(done / 2),
-    );
-    final read = openBlocks(
-      file,
-      key: key,
-      header: BackupHeader.read(file),
-      onProgress: (done) => onProgress((1 + done) / 2),
-    );
-    if (!listEquals(read, content)) {
-      throw StateError('It reads otherwise'); // not shown: a fault of the app
-    }
-    return file;
+    return _sealed(backup, await keyOf(passphrase, header), header, onProgress);
   }
+}
+
+final class _WritingWith extends _Work<MarkedFile> {
+  const new(this.key, this.backup);
+
+  final SharedKey key;
+  final Backup backup;
+
+  @override
+  Future<MarkedFile> run(Progress onProgress) async {
+    final file = _sealed(
+      backup,
+      SecretKeyData(key.bytes),
+      BackupHeader.sharing(salt: key.salt, cost: key.cost),
+      onProgress,
+    );
+    return (file: file, sha256: '${sha256.convert(file)}');
+  }
+}
+
+final class _Making extends _Work<SharedKey> {
+  const new(this.passphrase, this.cost);
+
+  final String passphrase;
+  final KeyCost cost;
+
+  @override
+  Future<SharedKey> run(Progress onProgress) async {
+    final header = BackupHeader.fresh(cost: cost);
+    final key = await keyOf(passphrase, header);
+    return SharedKey(Uint8List.fromList(key.bytes), header.salt, cost);
+  }
+}
+
+final class _Trying extends _Work<bool> {
+  const new(this.key, this.passphrase);
+
+  final SharedKey key;
+  final String passphrase;
+
+  @override
+  Future<bool> run(Progress onProgress) async {
+    // The very line that a file of this key will have.
+    final header = BackupHeader.read(
+      BackupHeader.sharing(salt: key.salt, cost: key.cost).bytes,
+    );
+    return listEquals((await keyOf(passphrase, header)).bytes, key.bytes);
+  }
+}
+
+/// The file of a [backup], opened again before it is given.
+Uint8List _sealed(
+  Backup backup,
+  SecretKeyData key,
+  BackupHeader header,
+  Progress onProgress,
+) {
+  final content = pack(backup);
+  final file = sealBlocks(
+    content,
+    key: key,
+    header: header,
+    onProgress: (done) => onProgress(done / 2),
+  );
+  final read = openBlocks(
+    file,
+    key: key,
+    header: BackupHeader.read(file),
+    onProgress: (done) => onProgress((1 + done) / 2),
+  );
+  if (!listEquals(read, content)) {
+    throw StateError('It reads otherwise'); // not shown: a fault of the app
+  }
+  return file;
 }
 
 final class _Reading extends _Work<Backup> {

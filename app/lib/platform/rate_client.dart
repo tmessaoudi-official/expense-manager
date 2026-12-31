@@ -4,45 +4,8 @@ import 'dart:io' show IOException;
 import 'dart:typed_data' show BytesBuilder;
 
 import 'package:engines/engines.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:expense_manager/platform/network.dart';
 import 'package:http/http.dart';
-
-/// Every host the app may contact (docs/spec/06-architecture.md §7). The page
-/// that lists them is drawn from this.
-const List<String> contactedHosts = [_frankfurter];
-
-/// The rates of the central banks, all in one format.
-const _frankfurter = 'api.frankfurter.dev';
-
-/// The only network client of the app. A test puts a recording one here.
-final networkProvider = Provider<BaseClient>((ref) {
-  final client = Client();
-  ref.onDispose(client.close);
-  return Door(client);
-});
-
-/// Lets a request through to a [contactedHosts] only, encrypted, and never
-/// follows an answer that sends it elsewhere.
-final class Door extends BaseClient {
-  new(this._client);
-
-  final Client _client;
-
-  @override
-  Future<StreamedResponse> send(BaseRequest request) {
-    if (request.url.scheme != 'https' ||
-        !contactedHosts.contains(request.url.host)) {
-      throw ClientException(
-        'Not a host of this app', // not shown: caught by [RateClient]
-        request.url,
-      );
-    }
-    return _client.send(request..followRedirects = false);
-  }
-
-  @override
-  void close() => _client.close();
-}
 
 /// What came back from the service.
 sealed class RateAnswer {
@@ -125,7 +88,7 @@ final class RateClient {
 
   /// Currencies, a provider and days: nothing else ever leaves the phone.
   static Uri addressOf(RateRequest request) =>
-      Uri.https(_frankfurter, '/v2/rates', {
+      Uri.https(AppHost.rates.address, '/v2/rates', {
         'base': request.base.code,
         'quotes': [for (final quote in request.quotes) quote.code].join(','),
         'from': '${request.from}',

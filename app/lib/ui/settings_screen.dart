@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:expense_manager/backup/backups.dart';
+import 'package:expense_manager/backup/drive_backups.dart';
 import 'package:expense_manager/l10n/app_localizations.dart';
 import 'package:expense_manager/ledger/budgets.dart';
 import 'package:expense_manager/ledger/health.dart';
@@ -9,6 +10,8 @@ import 'package:expense_manager/ledger/months.dart';
 import 'package:expense_manager/start/language.dart';
 import 'package:expense_manager/ui/accounts/accounts_screen.dart';
 import 'package:expense_manager/ui/backup/backup_screen.dart';
+import 'package:expense_manager/ui/backup/drive_screen.dart';
+import 'package:expense_manager/ui/backup/drive_words.dart';
 import 'package:expense_manager/ui/categories/categories_screen.dart';
 import 'package:expense_manager/ui/categories/payees_screen.dart';
 import 'package:expense_manager/ui/form.dart';
@@ -49,6 +52,12 @@ class SettingsScreen extends ConsumerWidget {
                   ? texts.backupNone
                   : texts.backupDue,
               onTap: () => openPage(context, const BackupScreen()),
+            ),
+          if (ref.watch(driveNoticeProvider).value case final notice?)
+            LedgerTile(
+              leading: const Icon(Icons.cloud_off_outlined),
+              title: context.driveNotice(notice),
+              onTap: () => openPage(context, const DriveScreen()),
             ),
           for (final (icon, name, page) in [
             (

@@ -1,4 +1,6 @@
 import 'package:expense_manager/backup/backups.dart';
+import 'package:expense_manager/backup/drive_backups.dart';
+import 'package:expense_manager/ui/backup/drive_screen.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -32,6 +34,18 @@ class RestoreNewsBar extends ConsumerWidget {
                 LedgerStartedOver() => '',
               }, style: TextStyle(color: colors.onSecondaryContainer)),
             ),
+            // They stopped with the ledger they came from.
+            if (ref.watch(driveNoticeProvider).value == DriveNotice.off) ...[
+              const SizedBox(height: 8),
+              Text(
+                texts.driveOffShort,
+                style: TextStyle(color: colors.onSecondaryContainer),
+              ),
+              TextButton(
+                onPressed: () => openPage(context, const DriveScreen()),
+                child: Text(texts.driveTitle),
+              ),
+            ],
             Align(
               alignment: AlignmentDirectional.centerEnd,
               child: TextButton(

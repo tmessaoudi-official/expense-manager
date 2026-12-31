@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:engines/engines.dart';
 import 'package:expense_manager/backup/backups.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/backup/backup_words.dart';
+import 'package:expense_manager/ui/backup/new_passphrase.dart';
 import 'package:expense_manager/ui/backup/passphrase_field.dart';
 import 'package:expense_manager/ui/form.dart';
 import 'package:expense_manager/ui/formats.dart';
@@ -90,10 +90,8 @@ class _BackupFormState extends ConsumerState<BackupForm> {
   @override
   Widget build(BuildContext context) {
     final texts = context.texts;
-    final (first, second, sealed) = (_first.text, _second.text, _sealed);
-    final strength = strengthOf(first);
-    final missing = passphraseLength - first.runes.length;
-    final isReady = strength != .tooShort && first == second;
+    final sealed = _sealed;
+    final missing = passphraseMissing(texts, _first.text, _second.text);
     return PopScope(
       canPop: !_isWorking,
       child: Scaffold(
@@ -133,47 +131,12 @@ class _BackupFormState extends ConsumerState<BackupForm> {
                       ] else ...[
                         Text(texts.passphraseHelp),
                         const SizedBox(height: 20),
-                        PassphraseField(
-                          label: texts.passphrase,
-                          controller: _first,
+                        NewPassphrase(
+                          first: _first,
+                          second: _second,
                           isEnabled: !_isWorking,
                           onChanged: () => setState(() {}),
-                        ),
-                        if (first.isNotEmpty) ...[
-                          const SizedBox(height: 12),
-                          Text(switch (strength) {
-                            PassphraseStrength.tooShort =>
-                              texts.passphraseMissing(missing),
-                            PassphraseStrength.weak => texts.passphraseWeak,
-                            PassphraseStrength.good => texts.passphraseGood,
-                            PassphraseStrength.strong => texts.passphraseStrong,
-                          }),
-                        ],
-                        if (first != first.trimRight()) ...[
-                          const SizedBox(height: 8),
-                          Text(texts.passphraseSpace),
-                          Align(
-                            alignment: AlignmentDirectional.centerStart,
-                            child: TextButton(
-                              onPressed: _isWorking
-                                  ? null
-                                  : () => setState(() {
-                                      _first.text = first.trimRight();
-                                      _second.text = second.trimRight();
-                                    }),
-                              child: Text(texts.passphraseSpaceOff),
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: 20),
-                        PassphraseField(
-                          label: texts.passphraseAgain,
-                          controller: _second,
-                          isEnabled: !_isWorking,
-                          onChanged: () => setState(() {}),
-                          onDone: isReady && !_isWorking
-                              ? () => unawaited(_seal())
-                              : () {},
+                          onDone: () => unawaited(_seal()),
                         ),
                       ],
                       if (_problem case final problem?)
@@ -196,12 +159,8 @@ class _BackupFormState extends ConsumerState<BackupForm> {
                 )
               else
                 SaveBar(
-                  label: strength == .tooShort
-                      ? texts.passphraseTooShort
-                      : first != second
-                      ? texts.passphraseDiffers
-                      : texts.backupPrepare,
-                  onSave: isReady ? () => unawaited(_seal()) : null,
+                  label: missing ?? texts.backupPrepare,
+                  onSave: missing == null ? () => unawaited(_seal()) : null,
                 ),
             ],
           ),

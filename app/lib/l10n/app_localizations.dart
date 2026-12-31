@@ -1892,7 +1892,7 @@ abstract class AppLocalizations {
   /// Above the list.
   ///
   /// In fr, this message translates to:
-  /// **'Une seule adresse, pour les taux de change. Vos comptes et vos opérations ne quittent jamais le téléphone.'**
+  /// **'Deux adresses : une pour les taux de change, l’autre pour vos sauvegardes, si vous connectez Google Drive. Vos comptes et vos opérations ne quittent le téléphone que dans une sauvegarde fermée.'**
   String get contactsIntro;
 
   /// Under an address.
@@ -3921,6 +3921,336 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Votre sauvegarde a remplacé les données de ce téléphone, mais elles ne s’ouvrent pas encore. Réessayez.'**
   String get recoveryRestored;
+
+  /// Title of the page of the backups that go to Google Drive
+  ///
+  /// In fr, this message translates to:
+  /// **'Google Drive'**
+  String get driveTitle;
+
+  /// What it does, before an account is connected
+  ///
+  /// In fr, this message translates to:
+  /// **'Une sauvegarde part toute seule vers votre Google Drive quand quelque chose a changé. Votre phrase secrète la ferme avant qu’elle quitte le téléphone : Google ne peut pas la lire. L’application ne voit là-bas que ses propres fichiers.'**
+  String get driveWhat;
+
+  /// The button that opens the page of Google where an account is chosen
+  ///
+  /// In fr, this message translates to:
+  /// **'Connecter Google Drive'**
+  String get driveConnect;
+
+  /// While the page of Google is up
+  ///
+  /// In fr, this message translates to:
+  /// **'Connexion à Google…'**
+  String get driveConnecting;
+
+  /// The account that is connected
+  ///
+  /// In fr, this message translates to:
+  /// **'Compte : {address}'**
+  String driveAccount(String address);
+
+  /// The account is connected, and no passphrase was given on this phone
+  ///
+  /// In fr, this message translates to:
+  /// **'Il manque une phrase secrète : rien ne part sans elle.'**
+  String get driveNoPassphrase;
+
+  /// The button that opens the page of the passphrase
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir une phrase secrète'**
+  String get driveChoosePassphrase;
+
+  /// After a restore, or a new start: the account is still connected and nothing is sent
+  ///
+  /// In fr, this message translates to:
+  /// **'Les sauvegardes automatiques sont coupées pour les données de ce téléphone. Choisissez à quelle fréquence elles partent.'**
+  String get driveOffHere;
+
+  /// The same at the top of the settings
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien n’est envoyé à Google Drive depuis que ces données sont sur ce téléphone.'**
+  String get driveOffShort;
+
+  /// In the place of the date of the last one
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien n’a encore été envoyé'**
+  String get driveNeverSent;
+
+  /// When the last one was sent
+  ///
+  /// In fr, this message translates to:
+  /// **'Dernier envoi : {when}'**
+  String driveLastSent(String when);
+
+  /// Above the choice of how often
+  ///
+  /// In fr, this message translates to:
+  /// **'Une sauvegarde part'**
+  String get driveHowOften;
+
+  /// How often: chip
+  ///
+  /// In fr, this message translates to:
+  /// **'Chaque jour'**
+  String get driveDaily;
+
+  /// How often: chip
+  ///
+  /// In fr, this message translates to:
+  /// **'Chaque semaine'**
+  String get driveWeekly;
+
+  /// How often: chip
+  ///
+  /// In fr, this message translates to:
+  /// **'Chaque mois'**
+  String get driveMonthly;
+
+  /// How often: chip. Nothing goes by itself
+  ///
+  /// In fr, this message translates to:
+  /// **'Jamais'**
+  String get driveNever;
+
+  /// Under the choice of how often
+  ///
+  /// In fr, this message translates to:
+  /// **'Seulement si quelque chose a changé. Google Drive garde les {count} dernières de ce téléphone : les plus anciennes vont à sa corbeille.'**
+  String driveOnlyChanges(int count);
+
+  /// The button that sends one at once
+  ///
+  /// In fr, this message translates to:
+  /// **'Envoyer maintenant'**
+  String get driveSendNow;
+
+  /// While it is made and sent
+  ///
+  /// In fr, this message translates to:
+  /// **'Envoi vers Google Drive…'**
+  String get driveSending;
+
+  /// It arrived, and was checked
+  ///
+  /// In fr, this message translates to:
+  /// **'La sauvegarde est sur votre Google Drive.'**
+  String get driveSent;
+
+  /// Asked for on an empty ledger
+  ///
+  /// In fr, this message translates to:
+  /// **'Il n’y a encore rien à sauvegarder. La première partira dès qu’il y aura quelque chose.'**
+  String get driveEmpty;
+
+  /// Another one is at work
+  ///
+  /// In fr, this message translates to:
+  /// **'Un envoi est déjà en cours.'**
+  String get driveBusy;
+
+  /// No connection, or it is busy
+  ///
+  /// In fr, this message translates to:
+  /// **'Google Drive ne répond pas pour le moment. L’application réessaiera d’elle-même.'**
+  String get driveLater;
+
+  /// The user asked for something that is not tried again by itself
+  ///
+  /// In fr, this message translates to:
+  /// **'Google Drive ne répond pas. Vérifiez votre connexion, puis réessayez.'**
+  String get driveNoAnswer;
+
+  /// The permission ended or was taken back
+  ///
+  /// In fr, this message translates to:
+  /// **'Google demande de vous connecter à nouveau. Rien ne part en attendant.'**
+  String get driveReconnect;
+
+  /// No room left there
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre Google Drive est plein. Rien ne part en attendant : faites-y de la place.'**
+  String get driveFull;
+
+  /// Anything else it answered
+  ///
+  /// In fr, this message translates to:
+  /// **'Google Drive a refusé la dernière sauvegarde, ou ne l’a pas gardée telle quelle. L’application réessaiera.'**
+  String get driveRefused;
+
+  /// The secure storage lost the key
+  ///
+  /// In fr, this message translates to:
+  /// **'Le téléphone n’a plus votre phrase secrète. Donnez-la à nouveau : rien ne part en attendant.'**
+  String get driveKeyLost;
+
+  /// The last one is much older than the choice of how often
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien n’est arrivé sur Google Drive depuis trop longtemps, et vous avez écrit depuis.'**
+  String get driveLate;
+
+  /// The page of Google was closed, or answered no
+  ///
+  /// In fr, this message translates to:
+  /// **'Google n’a pas donné l’accès. Rien n’a changé.'**
+  String get driveNotAllowed;
+
+  /// The secure storage refused
+  ///
+  /// In fr, this message translates to:
+  /// **'Le téléphone a refusé de garder ce qu’il faut. Réessayez.'**
+  String get driveNotKept;
+
+  /// It was deleted meanwhile
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette sauvegarde n’est plus sur votre Google Drive.'**
+  String get driveGone;
+
+  /// A line that opens the page of the passphrase
+  ///
+  /// In fr, this message translates to:
+  /// **'Changer de phrase secrète'**
+  String get driveOtherPassphrase;
+
+  /// Above the two fields
+  ///
+  /// In fr, this message translates to:
+  /// **'Elle ferme chaque sauvegarde qui part. Le téléphone garde la clé qui en vient, jamais la phrase : retenez-la, personne ne peut la retrouver. Sans elle, une sauvegarde ne s’ouvre plus.'**
+  String get drivePassphraseHelp;
+
+  /// Added when there was one before
+  ///
+  /// In fr, this message translates to:
+  /// **'Les sauvegardes déjà envoyées gardent leur ancienne phrase.'**
+  String get drivePassphraseOld;
+
+  /// The button that ends the page of the passphrase
+  ///
+  /// In fr, this message translates to:
+  /// **'Commencer les sauvegardes'**
+  String get driveStart;
+
+  /// A line that opens the list
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir les sauvegardes'**
+  String get driveList;
+
+  /// The list has nothing
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune sauvegarde de cette application sur ce Google Drive.'**
+  String get driveListEmpty;
+
+  /// Above the list
+  ///
+  /// In fr, this message translates to:
+  /// **'Touchez une sauvegarde pour la restaurer.'**
+  String get driveListHelp;
+
+  /// Under the date of a backup: its size, and the phone it came from
+  ///
+  /// In fr, this message translates to:
+  /// **'{size}, {phone}'**
+  String driveFileFrom(String size, String phone);
+
+  /// While it comes from Google Drive
+  ///
+  /// In fr, this message translates to:
+  /// **'Réception de la sauvegarde…'**
+  String get driveDownloading;
+
+  /// The button beside a backup, for a screen reader
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer la sauvegarde du {when}'**
+  String driveDelete(String when);
+
+  /// Question
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer cette sauvegarde ?'**
+  String get driveDeleteAsk;
+
+  /// Under the question
+  ///
+  /// In fr, this message translates to:
+  /// **'Celle du {when}. Elle va à la corbeille de Google Drive, qui la garde 30 jours.'**
+  String driveDeleteBody(String when);
+
+  /// The last one is never deleted
+  ///
+  /// In fr, this message translates to:
+  /// **'C’est la seule qui reste : elle n’est pas supprimée.'**
+  String get driveLastOne;
+
+  /// The button that forgets the account, and the action of the question
+  ///
+  /// In fr, this message translates to:
+  /// **'Déconnecter'**
+  String get driveDisconnect;
+
+  /// Question
+  ///
+  /// In fr, this message translates to:
+  /// **'Déconnecter Google Drive ?'**
+  String get driveDisconnectAsk;
+
+  /// Under the question
+  ///
+  /// In fr, this message translates to:
+  /// **'Plus rien ne partira. Vos sauvegardes restent sur votre Google Drive. Pour retirer aussi l’accès : les réglages de votre compte Google, puis les applications connectées.'**
+  String get driveDisconnectBody;
+
+  /// Title of the choice between Google Drive and a file
+  ///
+  /// In fr, this message translates to:
+  /// **'Où est votre sauvegarde ?'**
+  String get restoreWhere;
+
+  /// One of the two
+  ///
+  /// In fr, this message translates to:
+  /// **'Dans un fichier'**
+  String get restoreFromFile;
+
+  /// Under the address of Google
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce qui est envoyé : vos sauvegardes, fermées par votre phrase secrète, avec leur date et le modèle du téléphone.'**
+  String get contactsDriveSends;
+
+  /// Under it
+  ///
+  /// In fr, this message translates to:
+  /// **'Quand : jamais avant que vous connectiez Google Drive. Ensuite, à la fréquence choisie et quand vous ouvrez la liste de vos sauvegardes.'**
+  String get contactsDriveWhen;
+
+  /// Under it
+  ///
+  /// In fr, this message translates to:
+  /// **'Google voit l’adresse de votre connexion et le compte choisi. Les services Google du téléphone font la connexion à ce compte.'**
+  String get contactsDriveWho;
+
+  /// Under its name, on the page of the backups, before it is switched on
+  ///
+  /// In fr, this message translates to:
+  /// **'Des sauvegardes qui partent toutes seules'**
+  String get driveWhatShort;
+
+  /// While something short is done with Google Drive
+  ///
+  /// In fr, this message translates to:
+  /// **'Un instant…'**
+  String get driveWorking;
 }
 
 class _AppLocalizationsDelegate

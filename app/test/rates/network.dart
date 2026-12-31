@@ -5,7 +5,7 @@ import 'package:http/http.dart';
 /// Stands for the network in every test. It keeps the addresses it was asked,
 /// and answers what the test says: nothing at first, like a phone without a
 /// connection.
-final class RecordingNetwork extends BaseClient {
+base class RecordingNetwork extends BaseClient {
   final List<Uri> asked = [];
   Future<Response> Function(Uri address)? answer;
 

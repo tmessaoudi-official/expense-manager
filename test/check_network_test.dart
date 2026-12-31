@@ -72,8 +72,47 @@ void main() {
     }
   });
 
-  test('guard_no_paid_service: only sources of rates', () {
-    expect(checkCode(door, "const host = 'api.frankfurter.dev';"), isEmpty);
+  test('guard_no_network: who asks through the door makes no client', () {
+    for (final path in callers) {
+      for (final code in [
+        "import 'package:http/http.dart';",
+        'f(BaseClient network) => network.send(request);',
+        "final asked = AbortableRequest('GET', address);",
+        "const host = 'www.googleapis.com';",
+        "const type = 'application/vnd.google-apps.folder';",
+      ]) {
+        expect(checkCode(path, code), isEmpty, reason: code);
+      }
+      for (final code in [
+        'final other = Client();',
+        'final networkProvider = Provider((ref) => Client());',
+        'f() => get(address);',
+        "f() => Request('GET', address).send();",
+        "import 'package:http/io_client.dart';",
+        "const host = 'content.googleapis.com';",
+        "final a = Uri.parse('https://oauth2.googleapis.com/revoke');",
+      ]) {
+        expect(checkCode(path, code), hasLength(1), reason: code);
+      }
+    }
+  });
+
+  test('guard_no_network: the code of the phone opens no connection', () {
+    expect(checkNative('a.kt', 'val a = Identity.getClient(this)'), isEmpty);
+    for (final code in [
+      'import java.net.URL',
+      'val a = url.openConnection() as HttpURLConnection',
+      'val web = WebView(this)',
+      'let task = URLSession.shared.dataTask(with: url)',
+    ]) {
+      expect(checkNative('a.kt', code), hasLength(1), reason: code);
+    }
+  });
+
+  test('guard_no_paid_service: only known hosts', () {
+    for (final host in ['api.frankfurter.dev', 'www.googleapis.com']) {
+      expect(checkCode(door, "const host = '$host';"), isEmpty);
+    }
     for (final host in [
       'api.openai.com',
       'https://a.example.com/v1',

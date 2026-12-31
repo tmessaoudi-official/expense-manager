@@ -5,7 +5,7 @@ import 'dart:io';
 import 'package:engines/engines.dart' show Day;
 import 'package:expense_manager/l10n/app_localizations.dart';
 import 'package:expense_manager/ledger/ledger.dart';
-import 'package:expense_manager/platform/rate_client.dart';
+import 'package:expense_manager/platform/network.dart';
 import 'package:expense_manager/start/language.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/app.dart';

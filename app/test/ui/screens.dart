@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:engines/engines.dart';
 import 'package:expense_manager/backup/backups.dart';
+import 'package:expense_manager/backup/drive_backups.dart';
 import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/platform/secure_key_vault.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/backup/passphrase_field.dart';
 import 'package:expense_manager/ui/budget/limit_view.dart';
@@ -12,10 +14,12 @@ import 'package:expense_manager/ui/entry/keypad.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' show Response;
 import 'package:material_ui/material_ui.dart';
 import 'package:store/store.dart';
 import 'package:store/testing.dart';
 
+import '../backup/fake_drive.dart';
 import '../backup/fake_files.dart';
 import '../ledger_fixture.dart';
 import '../phone.dart';
@@ -338,6 +342,38 @@ final List<ScreenUnderTest> _ledgerScreens = [
       ledger: ledger,
       open: (tester) => _restore(tester, steps),
     ),
+  for (final (name, ledger, steps)
+      in <(String, Future<void> Function(Store), List<Object>)>[
+        ('not connected', fillLedger, []),
+        ('without a passphrase', _connectDrive, []),
+        ('its passphrase', _connectDrive, [FilledButton]),
+        ('on', _switchDriveOn, []),
+        ('asks for the user', _loseDrive, []),
+        ('is full', _fillDrive, []),
+        ('another passphrase', _switchDriveOn, [Icons.key_outlined]),
+        ('to disconnect', _switchDriveOn, [Icons.link_off]),
+        ('nothing there', _connectDrive, [Icons.cloud_outlined]),
+        ('the list', _listDrive, [Icons.cloud_outlined]),
+        (
+          'one to delete',
+          _listDrive,
+          [Icons.cloud_outlined, Icons.delete_outline],
+        ),
+      ])
+    _filled('Google Drive, $name', [
+      _profile,
+      Icons.save_outlined,
+      Icons.cloud_outlined,
+      ...steps,
+    ], ledger: ledger),
+  _filled('backup, Google Drive on', [
+    _profile,
+    Icons.save_outlined,
+  ], ledger: _switchDriveOn),
+  _filled('settings, Google Drive asks for the user', [
+    _profile,
+  ], ledger: _loseDrive),
+  _filled('where a backup is', [_profile, Icons.save_outlined, OutlinedButton]),
   _filled('categories to pick', [Icons.add, Icons.apps]),
   _filled('accounts to pick', [Icons.add, Icons.account_balance_outlined]),
   _filled('tag', [Icons.add, Icons.expand_more, Icons.sell_outlined]),
@@ -598,9 +634,16 @@ Future<void> showScreen(
     ..picked = null
     ..refuses = null
     ..meanwhile = null;
+  _google = FakeDrive();
+  _access = FakeAccess();
+  _secrets = FakeSecrets();
   await showApp(
     tester,
-    overrides: withFiles(_files),
+    network: _google,
+    overrides: [
+      ...withFiles(_files),
+      ...withDrive(_google, access: _access, secrets: _secrets),
+    ],
     view: screen.view,
     language: language,
     brightness: brightness,
@@ -613,6 +656,58 @@ Future<void> showScreen(
 }
 
 final _files = FakeFiles();
+var _google = FakeDrive();
+var _access = FakeAccess();
+var _secrets = FakeSecrets();
+
+Future<DriveBackups> _connect(Store store) async {
+  final drive = DriveBackups(
+    access: _access,
+    secrets: _secrets,
+    network: _google,
+    change: testChange,
+    cost: cheap,
+  );
+  await drive.connect(store);
+  return drive;
+}
+
+Future<void> _connectDrive(Store store) async {
+  await fillLedger(store);
+  await _connect(store);
+}
+
+/// The first one goes as soon as the app is open.
+Future<void> _switchDriveOn(Store store) async {
+  await fillLedger(store);
+  final drive = await _connect(store);
+  await drive.choosePassphrase(store, backupWords, .day);
+}
+
+Future<void> _loseDrive(Store store) async {
+  await _switchDriveOn(store);
+  _access.refuses = .needsUser;
+}
+
+Future<void> _fillDrive(Store store) async {
+  await _switchDriveOn(store);
+  _google.refuses = (asked) => asked.method == 'POST'
+      ? Response(
+          '{"error":{"errors":[{"reason":"storageQuotaExceeded"}]}}',
+          403,
+        )
+      : null;
+}
+
+/// Those of two phones.
+Future<void> _listDrive(Store store) async {
+  await fillLedger(store);
+  _google
+    ..hold(phone: 'Samsung Galaxy S24 Ultra', madeAt: DateTime(2026, 9, 30, 8))
+    ..hold(phone: '', madeAt: DateTime(2026, 11, 30, 23, 59))
+    ..hold(phone: 'Marque Modèle 7', madeAt: DateTime(2026, 12, 21, 6, 12));
+  _secrets.kept[Secret.driveAccount] = _google.address;
+}
 
 /// Types [words] twice for a new backup, and makes it when they will do. Then
 /// it waits for a place, the phone asks for one, or it refuses.
@@ -646,6 +741,10 @@ Future<void> _restore(WidgetTester tester, int steps) async {
     await _path([_profile, Icons.save_outlined, OutlinedButton])(tester);
   } else {
     await tapAndSettle(tester, find.byType(TextButton).first);
+  }
+  // Without a ledger, a file is the only way.
+  if (find.byIcon(Icons.insert_drive_file_outlined).evaluate().isNotEmpty) {
+    await tapAndSettle(tester, find.byIcon(Icons.insert_drive_file_outlined));
   }
   if (steps == 0) return;
   await tester.enterText(
