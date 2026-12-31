@@ -1487,6 +1487,55 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String pairsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count possible transfers to confirm',
+      one: 'A possible transfer to confirm',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get pairsTitle => 'One transfer?';
+
+  @override
+  String get pairsHint =>
+      'The same amount left one account and arrived in another. A transfer counts neither as spending nor as income.';
+
+  @override
+  String get pairJoin => 'It is a transfer';
+
+  @override
+  String pairJoinOf(String amount, String from, String to) {
+    return 'It is a transfer: $amount, from $from to $to';
+  }
+
+  @override
+  String get pairDecline => 'Two transactions';
+
+  @override
+  String pairDeclineOf(String amount, String from, String to) {
+    return 'Two separate transactions: $amount, $from and $to';
+  }
+
+  @override
+  String get pairJoined => 'One transfer now';
+
+  @override
+  String get pairDeclined => 'Two separate transactions, as before';
+
+  @override
+  String get guessesTitle => 'Categories';
+
+  @override
+  String get transferPart => 'These are two separate transactions';
+
+  @override
+  String get transferParted => 'Two separate transactions now';
+
+  @override
   String get allConfirmed => 'Everything is confirmed.';
 
   @override

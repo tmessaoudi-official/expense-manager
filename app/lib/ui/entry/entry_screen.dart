@@ -580,6 +580,32 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     }
   }
 
+  /// Two entries again of the transfer [id] that was made of two (`LED-005`
+  /// acceptance 4). What was typed here would go with it.
+  Future<void> _part(String id) async {
+    final messenger = undoMessenger(context);
+    final texts = context.texts;
+    final (transfers, change) = (
+      ref.read(storeProvider).transfers,
+      ref.read(changeProvider),
+    );
+    if (!await mayLeave() || !mounted) return;
+    Parted? parted;
+    await saveAndClose(() async => parted = await transfers.part(id, change()));
+    if (parted case final parted?) {
+      offerUndo(
+        messenger,
+        texts,
+        done: texts.transferParted,
+        onUndo: () async {
+          if (!await transfers.joinAgain(parted, change())) {
+            throw const UndoTooLate();
+          }
+        },
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final texts = context.texts;
@@ -754,6 +780,17 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
           const SizedBox(height: 8),
           _payeeField(context, current),
         ],
+        if (current.saved?.id case final id?
+            when current.kind == EntryKind.transfer &&
+                (ref.watch(isJoinedProvider(id)).value ?? false))
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              icon: const Icon(Icons.call_split),
+              label: Text(texts.transferPart),
+              onPressed: isSaving ? null : () => _part(id),
+            ),
+          ),
         _more(context, current, account, isExchange: isExchange),
         const SizedBox(height: 16),
       ],

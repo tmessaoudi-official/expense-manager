@@ -83,7 +83,13 @@ class _TransactionsViewState extends ConsumerState<TransactionsView> {
     final texts = context.texts;
     _filter = _held(_filter);
     final chosen = filterWords(context, ref, _filter);
-    final waiting = _filter.isEmpty ? ref.watch(waitingProvider).value ?? 0 : 0;
+    final isWhole = _filter.isEmpty;
+    final waiting = isWhole ? ref.watch(waitingProvider).value ?? 0 : 0;
+    final pairs = isWhole ? ref.watch(pairsCountProvider).value ?? 0 : 0;
+    final toConfirm = [
+      if (waiting > 0) texts.toConfirmCount(waiting),
+      if (pairs > 0) texts.pairsCount(pairs),
+    ];
     final search = Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 8, 8),
       child: Column(
@@ -145,11 +151,12 @@ class _TransactionsViewState extends ConsumerState<TransactionsView> {
       header: Column(
         children: [
           search,
-          if (waiting > 0)
+          if (toConfirm.isNotEmpty)
             LedgerTile(
               leading: const Icon(Icons.auto_awesome_outlined),
               leadingWidth: 24,
-              title: texts.toConfirmCount(waiting),
+              title: toConfirm.first,
+              subtitle: toConfirm.length > 1 ? toConfirm.last : null,
               onTap: () => openPage(context, const ToConfirmScreen()),
             ),
         ],

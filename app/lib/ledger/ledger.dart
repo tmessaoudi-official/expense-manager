@@ -108,6 +108,31 @@ final waitingProvider = StreamProvider.autoDispose<int>(
   retry: _never,
 );
 
+/// Two entries that may be one transfer, that wait for the user (`ENG-006`
+/// rule 8).
+// The type of an automatically disposed provider is not exported.
+// ignore: specify_nonobvious_property_types
+final pairsProvider = StreamProvider.autoDispose<List<ProposedTransfer>>(
+  (ref) => ref.watch(storeProvider).transfers.watchProposed(),
+  retry: _never,
+);
+
+/// How many of them there are.
+// The type of an automatically disposed provider is not exported.
+// ignore: specify_nonobvious_property_types
+final pairsCountProvider = StreamProvider.autoDispose<int>(
+  (ref) => ref.watch(storeProvider).transfers.count(),
+  retry: _never,
+);
+
+/// Whether a transfer was made of two entries (`LED-005` acceptance 4).
+// The type of a family is not exported.
+// ignore: specify_nonobvious_property_types
+final isJoinedProvider = StreamProvider.autoDispose.family<bool, String>(
+  (ref, id) => ref.watch(storeProvider).transfers.watchIsJoined(id),
+  retry: _never,
+);
+
 /// Of the last proposals the user answered, how many they kept (`RUL-004`).
 // The type of an automatically disposed provider is not exported.
 // ignore: specify_nonobvious_property_types

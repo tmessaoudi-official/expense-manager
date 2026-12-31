@@ -1706,7 +1706,7 @@ abstract class AppLocalizations {
   /// Under the total of a search: what came back for the purchases that were found.
   ///
   /// In fr, this message translates to:
-  /// **'Remboursé sur ces dépenses : {amount}'**
+  /// **'Remboursé sur ces dépenses : {amount}'**
   String foundPaidBack(String amount);
 
   /// Under a balance.
@@ -2530,6 +2530,78 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'{count, plural, one{Une catégorie à confirmer} other{{count} catégories à confirmer}}'**
   String toConfirmCount(int count);
+
+  /// Above the transactions: two entries that may be one transfer wait for the user.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{Un virement possible à confirmer} other{{count} virements possibles à confirmer}}'**
+  String pairsCount(int count);
+
+  /// Title of the list of pairs of transactions that may be one transfer.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un seul virement ?'**
+  String get pairsTitle;
+
+  /// Under that title: what a yes changes.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le même montant est parti d’un compte et arrivé sur un autre. Un virement ne compte ni dans les dépenses, ni dans les revenus.'**
+  String get pairsHint;
+
+  /// Button: these two transactions are one transfer.
+  ///
+  /// In fr, this message translates to:
+  /// **'C’est un virement'**
+  String get pairJoin;
+
+  /// The same for a screen reader, with the pair it is about.
+  ///
+  /// In fr, this message translates to:
+  /// **'C’est un virement : {amount}, de {from} vers {to}'**
+  String pairJoinOf(String amount, String from, String to);
+
+  /// Button: these two transactions have nothing to do with each other.
+  ///
+  /// In fr, this message translates to:
+  /// **'Deux opérations'**
+  String get pairDecline;
+
+  /// The same for a screen reader, with the pair it is about.
+  ///
+  /// In fr, this message translates to:
+  /// **'Deux opérations séparées : {amount}, {from} et {to}'**
+  String pairDeclineOf(String amount, String from, String to);
+
+  /// Said after the first button, beside undo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un seul virement maintenant'**
+  String get pairJoined;
+
+  /// Said after the second button, beside undo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Deux opérations séparées, comme avant'**
+  String get pairDeclined;
+
+  /// Title of the list of the categories the app found, when there are pairs above it.
+  ///
+  /// In fr, this message translates to:
+  /// **'Catégories'**
+  String get guessesTitle;
+
+  /// Button of a transfer that was made of two transactions: they are two after all.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce sont deux opérations séparées'**
+  String get transferPart;
+
+  /// Said once it is done, beside undo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Deux opérations séparées maintenant'**
+  String get transferParted;
 
   /// The page when nothing waits.
   ///
