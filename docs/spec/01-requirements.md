@@ -1176,7 +1176,7 @@ later are at feature level: a title, a phase and a short description.
   4. Amounts are in major units with a dot as decimal separator, and the currency code in its own column. In
      Excel, dates are date cells and amounts are number cells.
   5. The JSON export states its schema version.
-  6. The app says once that an exported file is not encrypted.
+  6. The app says that an exported file is not encrypted, before each one.
 - **Source:** DCN-023; research 05 §3
 
 ### TRU-004 — Privacy on screen

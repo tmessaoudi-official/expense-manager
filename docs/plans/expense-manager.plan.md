@@ -338,6 +338,11 @@
 - [2026-12-30 10:10] ASSUMED (review): undoing an import asks when either side of a transfer it made is on a statement - because parting by hand does (LED-010). Alternatives: ask only when the deleted side is
 - [2026-12-30 11:14] ASSUMED (review): While amounts are hidden, the first key pressed on an amount that was kept begins a new amount, and the key that erases empties it — because adding to the old one showed all of it at one touch (found by the fourth review, which proposed this). Alternatives: keep adding digits and show the whole amount; ask first.
 - [2026-12-30 11:14] ASSUMED (review): While amounts are hidden, an income still proposes the purchases that miss exactly the same amount — because a proposal is of no use otherwise; whoever types the amount learns that a purchase is the same. Alternatives: propose nothing while hidden; propose every purchase that waits.
+- [2026-12-30 11:16] ASSUMED (review): Export: opening balances are written only when neither a period nor categories are chosen, and keep their sign for a debt — because vector 8 forbids them with a filter on days, and an unsigned debt would come back as money. Alternatives: always write them; a column of its own.
+- [2026-12-30 11:16] ASSUMED (review): Export: a transfer is in the file of either account, and left out when categories are chosen; a category lets through only its own parts — because a transfer has no category and a whole split entry would give sums that are not of the category. Alternatives: whole entries; transfers always.
+- [2026-12-30 11:16] ASSUMED (review): Export: the page always says that the file is not encrypted and asks for the PIN or the finger when there is a lock — because the file has no lock of its own (the spec said once). Alternatives: say it the first time only; no question.
+- [2026-12-30 11:16] ASSUMED (review): Export: JSON is the whole ledger without deleted rows and without the settings of this phone, and has no filter — because rules 8 and 9 of ENG-028 say so. Alternatives: deleted rows with their date; a filter.
+- [2026-12-30 11:18] ASSUMED (review): While amounts are hidden, the first key on an unfinished entry that came back replaces its amount too, and the former one is lost (the fifth review of hidden amounts found it; the loop is at its limit of five rounds) — because what the page shows is what is kept, and the eye shows the amount first at one touch. TO ASK THE USER. Alternatives: keep the former amount until the new one is confirmed; show the amount of an unfinished entry.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -723,8 +728,9 @@ In order:
    saving confirms a suggestion; the look at Save; "forget" learns from today; the category offered to a refund; what was paid back in the
    search total; a column D or C, in the engine and the kept profile: its page comes with the import screens. The deliberate breaks of the
    new store code of the pairs were not run (the session was refused it): run them on the PC before the milestone.
-3. The rest of `WPK-018`: hidden amounts and delete everything DONE 2026-12-30 (reviewed in three and two rounds, all fixed but two: an upload to
-   Google Drive that has begun is not cut by erasing, written in 06 §5.2, and the first point of "Not proven about erasing" below); then export. After them, as ruled on 2026-12-30: reminders and
+3. The rest of `WPK-018`: hidden amounts and delete everything DONE 2026-12-30 (reviewed in five and four rounds, all fixed but these: an upload to
+   Google Drive that has begun is not cut by erasing, written in 06 §5.2, and the first point of "Not proven about erasing" below); an unfinished entry whose amount a key replaces while hidden, to ask the user); export (`TRU-003`, `ENG-028`) built
+   2026-12-30, without the photos (none are kept yet) and without its way back in, which comes with the import of `CAP-012`: vectors 2 to 5 wait for it. After them, as ruled on 2026-12-30: reminders and
    alerts (`WPK-022`); the import screens (`WPK-014` slice 4) once the user has a file from a bank; then the history of Money Manager; receipts
    once there are some. Then the rest of the notebook without the user's files, milestones B and C, Hijri dates and zakat.
 

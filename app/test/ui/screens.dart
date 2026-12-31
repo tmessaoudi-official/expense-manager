@@ -462,6 +462,14 @@ final List<ScreenUnderTest> _ledgerScreens = [
     },
   ),
   _filled('a new backup', [_profile, Icons.save_outlined, FilledButton]),
+  _filled('export', [_profile, Icons.save_outlined, Icons.table_view_outlined]),
+  _filled('export, of a category', [
+    _profile,
+    Icons.save_outlined,
+    Icons.table_view_outlined,
+    Icons.add,
+    (inSheet: ['Alimentation', 'Food']),
+  ]),
   for (final (name, words) in [
     ('too short', 'Sfax'),
     ('ending with a space', '1234567890123 '),

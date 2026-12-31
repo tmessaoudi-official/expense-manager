@@ -167,6 +167,44 @@ final class BackupRepository {
         );
       });
 
+  /// The rows that are not deleted, also of a ledger that does not hold
+  /// together: this is to look at them elsewhere, not to bring them back.
+  Future<LedgerRows> livingRows() => _db.transaction(
+    () async => (
+      version: _db.schemaVersion,
+      tables: {
+        for (final table in _tables)
+          table.actualTableName: await _lines(
+            table,
+            where: await _alive(table),
+          ),
+      },
+    ),
+  );
+
+  /// What a row of the [table] has when neither it nor anything it is a part of
+  /// is deleted.
+  Future<String> _alive(TableInfo<Table, Object?> table) async {
+    final name = table.actualTableName;
+    bool canBeDeleted(String name) => _db.allTables
+        .firstWhere((table) => table.actualTableName == name)
+        .columnsByName
+        .containsKey('deleted_at');
+    final parts = await _db
+        .customSelect('PRAGMA foreign_key_list("$name")')
+        .get();
+    return [
+      if (canBeDeleted(name)) 'deleted_at IS NULL',
+      for (final QueryRow(:data) in parts)
+        if (data case {'table': final String whole, 'from': final String column}
+            when !table.columnsByName[column]!.$nullable && canBeDeleted(whole))
+          'NOT EXISTS (${_deleted(whole)} AND whole.id = "$name"."$column")',
+    ].join(' AND ');
+  }
+
+  static String _deleted(String table) =>
+      'SELECT 1 FROM "$table" AS whole WHERE whole.deleted_at IS NOT NULL';
+
   /// Fills this database, new and without a ledger, with [rows]: all of them,
   /// or none. Gives what does not hold together in them.
   Future<List<Breach>> fill(LedgerRows rows) async {
@@ -426,8 +464,12 @@ final class BackupRepository {
   /// So many rows at a time: between two of them the screen gets its turn.
   static const _page = 1000; // not money: a number of rows
 
-  /// As SQLite holds them, deleted ones too, in the order they were written.
-  Future<Uint8List> _lines(TableInfo<Table, Object?> table) async {
+  /// As SQLite holds them, deleted ones too unless [where] says otherwise, in
+  /// the order they were written.
+  Future<Uint8List> _lines(
+    TableInfo<Table, Object?> table, {
+    String where = '',
+  }) async {
     final name = table.actualTableName;
     final lines = BytesBuilder(copy: false);
     var last = 0;
@@ -435,7 +477,8 @@ final class BackupRepository {
       final rows = await _db
           .customSelect(
             'SELECT rowid AS $_row, * FROM "$name" '
-            'WHERE rowid > ? ORDER BY rowid LIMIT $_page',
+            'WHERE rowid > ? ${where.isEmpty ? '' : 'AND $where '}'
+            'ORDER BY rowid LIMIT $_page',
             variables: [Variable(last)],
           )
           .get();

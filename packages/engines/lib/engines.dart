@@ -9,6 +9,7 @@ export 'src/categories/categorising.dart';
 export 'src/categories/category_words.dart';
 export 'src/categories/rules.dart';
 export 'src/categories/starter_words.dart';
+export 'src/export/ledger_export.dart';
 export 'src/fx/combined.dart';
 export 'src/fx/conversion.dart';
 export 'src/fx/cost.dart';

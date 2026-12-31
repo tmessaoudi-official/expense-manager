@@ -16,6 +16,7 @@ const folder = 'app/lib';
 const translations = '$folder/l10n';
 
 /// Written at the end of a line whose text nobody reads: a name used by code.
+/// For a text of several lines, at the end of the line before it.
 const exemption = '// not shown:';
 
 final _widgets = RegExp(
@@ -35,9 +36,12 @@ List<String> checkTexts(String path, String source) {
   parsed.unit.accept(visitor);
   final lines = source.split('\n');
   return [
-    for (final (offset, text) in visitor.found)
+    for (final (offset, text, whole) in visitor.found)
       if (parsed.lineInfo.getLocation(offset).lineNumber case final line
-          when !lines[line - 1].contains(exemption))
+          when !lines[line - 1].contains(exemption) &&
+              (whole == null ||
+                  !lines[parsed.lineInfo.getLocation(whole).lineNumber - 2]
+                      .contains(exemption)))
         '$path:$line: "$text" is written here. Move it to $translations',
   ];
 }
@@ -96,14 +100,17 @@ final class _Visitor extends RecursiveAstVisitor<void> {
   new({required this.showsAll});
 
   final bool showsAll;
-  final List<(int, String)> found = [];
 
-  void _text(AstNode node, String text) {
+  /// Each text with its place, and the one of the text of several lines that it
+  /// is a piece of.
+  final List<(int, String, int?)> found = [];
+
+  void _text(AstNode node, String text, {required int? whole}) {
     final isShown = showsAll
         ? _letter.hasMatch(text) && !_route.hasMatch(text)
         : _sentence.hasMatch(text);
     if (isShown || _currencySign.hasMatch(text)) {
-      found.add((node.offset, text));
+      found.add((node.offset, text, whole));
     }
   }
 
@@ -125,11 +132,17 @@ final class _Visitor extends RecursiveAstVisitor<void> {
 
   @override
   void visitSimpleStringLiteral(SimpleStringLiteral node) =>
-      _text(node, node.value);
+      _text(node, node.value, whole: node.isMultiline ? node.offset : null);
 
   @override
-  void visitInterpolationString(InterpolationString node) =>
-      _text(node, node.value);
+  void visitInterpolationString(InterpolationString node) => _text(
+    node,
+    node.value,
+    whole: switch (node.parent) {
+      final StringInterpolation all when all.isMultiline => all.offset,
+      _ => null,
+    },
+  );
 }
 
 Map<String, String> _generated() => {

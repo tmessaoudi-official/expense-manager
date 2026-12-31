@@ -320,6 +320,49 @@ void main() {
     expect((await store.backup.read(changeAt(5))).rows, isNotNull);
   });
 
+  test('rows can be read when the ledger does not hold together', () async {
+    await store.settings.write(.lockPin, 'secret', now: now);
+    final whole = await store.backup.livingRows();
+    expect(whole.tables.keys, BackupRepository.carried);
+    // What only this phone knows is in no file that anyone can read.
+    expect(lines(whole, 'setting'), isNot(contains('lock.')));
+    final [first, ...] = lines(whole, 'transaction').split('\n');
+    await db.customStatement(
+      'UPDATE "transaction" SET amount_minor = amount_minor + 1 WHERE id = ?',
+      [(jsonDecode(first) as Map<String, Object?>)['id']],
+    );
+    expect((await store.backup.read(changeAt(6))).rows, isNull);
+    expect((await store.backup.livingRows()).tables.keys, whole.tables.keys);
+  });
+
+  test('what was deleted is not in the rows to read', () async {
+    final before = await store.backup.livingRows();
+    final gone = [
+      for (final line in lines(before, 'transaction').trim().split('\n'))
+        '${(jsonDecode(line) as Map<String, Object?>)['id']}',
+    ];
+    for (final id in gone) {
+      await db.customStatement(
+        'UPDATE "transaction" SET deleted_at = 1 WHERE id = ?',
+        [id],
+      );
+    }
+    final after = await store.backup.livingRows();
+    expect(lines(after, 'transaction'), isEmpty);
+    // Its parts say of themselves that they are still there.
+    expect(lines(before, 'transaction_split'), isNotEmpty);
+    for (final table in [
+      'transaction_split',
+      'transaction_tag',
+      'conversion',
+    ]) {
+      expect(lines(after, table), isEmpty, reason: table);
+    }
+    expect(lines(after, 'account'), lines(before, 'account'));
+    // A backup has them: they can still be brought back.
+    expect(lines(await out(), 'transaction'), isNotEmpty);
+  });
+
   test('says what does not hold together in what was loaded', () async {
     final rows = await out();
     final other = await empty();

@@ -2,6 +2,7 @@ import 'package:engines/engines.dart';
 import 'package:expense_manager/l10n/app_localizations.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/rates/rates.dart';
+import 'package:expense_manager/ui/entry/period_chips.dart';
 import 'package:expense_manager/ui/entry/pickers.dart';
 import 'package:expense_manager/ui/form.dart';
 import 'package:expense_manager/ui/formats.dart';
@@ -153,22 +154,9 @@ class _FilterFormState extends ConsumerState<FilterForm> {
     Navigator.of(context).pop();
   }
 
-  Future<void> _pickDay(Day? now, void Function(Day) onPicked) async {
-    final today = ref.read(todayProvider);
-    final day = now ?? today;
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: DateTime(day.year, day.month, day.day),
-      firstDate: DateTime(1990),
-      lastDate: DateTime(today.year + 5, 12, 31),
-    );
-    if (picked != null && mounted) onPicked(dayOf(picked));
-  }
-
   @override
   Widget build(BuildContext context) {
     final texts = context.texts;
-    final today = ref.watch(todayProvider);
     final tags = ref.watch(tagNamesProvider).value ?? const [];
     final accounts = ref.watch(accountsProvider).value ?? const [];
     // The one that is chosen is offered, even once nothing is in it.
@@ -183,8 +171,12 @@ class _FilterFormState extends ConsumerState<FilterForm> {
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         children: [
           FormTitle(texts.filterDays),
-          Chips(children: _periods(texts, today)),
-          Chips(children: _days(texts, today)),
+          PeriodChips(
+            from: _filter.from,
+            to: _filter.to,
+            onChanged: (from, to) =>
+                _change(_filter.copyWith(from: () => from, to: () => to)),
+          ),
           FormTitle(texts.amount),
           Text(texts.filterAmountHelp),
           const SizedBox(height: 8),
@@ -242,59 +234,6 @@ class _FilterFormState extends ConsumerState<FilterForm> {
       ),
     );
   }
-
-  List<Widget> _periods(AppLocalizations texts, Day today) => [
-    for (final (name, from, to) in [
-      (
-        texts.periodMonth,
-        Day(today.year, today.month, 1),
-        Day(today.year, today.month + 1, 0),
-      ),
-      (
-        texts.periodLastMonth,
-        Day(today.year, today.month - 1, 1),
-        Day(today.year, today.month, 0),
-      ),
-      (texts.periodYear, Day(today.year, 1, 1), Day(today.year, 12, 31)),
-    ])
-      ChoiceChip(
-        showCheckmark: false,
-        label: ChipText(name),
-        selected: _filter.from == from && _filter.to == to,
-        onSelected: (isOn) => _change(
-          _filter.copyWith(
-            from: () => isOn ? from : null,
-            to: () => isOn ? to : null,
-          ),
-        ),
-      ),
-  ];
-
-  List<Widget> _days(AppLocalizations texts, Day today) => [
-    for (final (day, unset, set, change) in [
-      (
-        _filter.from,
-        texts.dayFirst,
-        texts.daysSince,
-        (Day? day) => _filter.copyWith(from: () => day),
-      ),
-      (
-        _filter.to,
-        texts.dayLast,
-        texts.daysUntil,
-        (Day? day) => _filter.copyWith(to: () => day),
-      ),
-    ])
-      InputChip(
-        avatar: const Icon(Icons.event_outlined, size: 18),
-        label: ChipText(
-          day == null ? unset : set(context.dayInside(day, today: today)),
-        ),
-        deleteButtonTooltipMessage: texts.removeFilter(unset),
-        onDeleted: day == null ? null : () => _change(change(null)),
-        onPressed: () => _pickDay(day, (picked) => _change(change(picked))),
-      ),
-  ];
 
   Widget _amountField(String label, TextEditingController field) => TextField(
     controller: field,

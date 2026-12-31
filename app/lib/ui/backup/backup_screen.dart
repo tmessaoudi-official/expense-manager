@@ -9,6 +9,7 @@ import 'package:expense_manager/ui/backup/backup_form.dart';
 import 'package:expense_manager/ui/backup/backup_words.dart';
 import 'package:expense_manager/ui/backup/drive_screen.dart';
 import 'package:expense_manager/ui/backup/drive_words.dart';
+import 'package:expense_manager/ui/backup/export_screen.dart';
 import 'package:expense_manager/ui/backup/passphrase_field.dart';
 import 'package:expense_manager/ui/form.dart';
 import 'package:expense_manager/ui/formats.dart';
@@ -91,6 +92,14 @@ class BackupScreen extends ConsumerWidget {
               child: Text(texts.restoreTitle, textAlign: TextAlign.center),
             ),
             if (ref.watch(driveBackupsProvider) != null) const _DriveTile(),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.table_view_outlined),
+              title: Text(texts.exportTitle),
+              subtitle: Text(texts.exportHint),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => openPage(context, const ExportScreen()),
+            ),
             FormTitle(texts.backupRemind),
             Chips(
               children: [
