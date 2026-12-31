@@ -717,7 +717,8 @@ In order:
    saving confirms a suggestion; the look at Save; "forget" learns from today; the category offered to a refund; what was paid back in the
    search total; a column D or C, in the engine and the kept profile: its page comes with the import screens. The deliberate breaks of the
    new store code of the pairs were not run (the session was refused it): run them on the PC before the milestone.
-3. The rest of `WPK-018`: hidden amounts DONE 2026-12-30; then delete everything, then export. After them, as ruled on 2026-12-30: reminders and
+3. The rest of `WPK-018`: hidden amounts and delete everything DONE 2026-12-30 (one review each, 6 and 13 findings, all fixed but one: an upload to
+   Google Drive that has begun is not cut by erasing, written in 06 §5.2); then export. After them, as ruled on 2026-12-30: reminders and
    alerts (`WPK-022`); the import screens (`WPK-014` slice 4) once the user has a file from a bank; then the history of Money Manager; receipts
    once there are some. Then the rest of the notebook without the user's files, milestones B and C, Hijri dates and zakat.
 
@@ -895,7 +896,8 @@ whether the difference is in view above the button at text size 2.0: on the page
 3. *Restore*: the swap with its marker, killed at each step; the recovery screen offers it; `SCR-023` without the export; the reminder.
 4. *Lock and privacy* (`TRU-001`, `TRU-004`, `SCR-024`): PIN as a slow hash, waits, fingerprint, delay, covered task switcher, hidden amounts.
 5. *Export* (`ENG-028`, `TRU-003`): CSV, Excel, JSON, filters. Reading it back (vectors 2 to 5) needs `CAP-012` of `WPK-015`.
-6. *Delete everything* (`TRU-006`), and the two guards of the network (`GRD-011`, `GRD-015`).
+6. *Delete everything* (`TRU-006`): built 2026-12-30, in the settings and on the lock (`app/lib/ui/erase_everything.dart`); `test/erased_places_test.dart`
+   lists the places where the app keeps data. And the two guards of the network (`GRD-011`, `GRD-015`).
 
 Receipt photos do not exist yet: the file has a place for them, and what concerns them comes with `WPK-017`.
 

@@ -1027,6 +1027,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
       money: status == null || status == FxStatus.unconverted
           ? null
           : settled!.amount.abs(),
+      isTyped: !(form.other.isEmpty ? form.amount : form.other).isKept,
       lines: switch (settled) {
         null => const [],
         (:final rate?, amount: _, foreign: _) => [
@@ -1067,6 +1068,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
         _SecondAmount(
           title: texts.arrivedOn(to.name),
           money: arrived.isZero ? null : arrived,
+          isTyped: !form.other.isKept,
           placeholder: texts.toFillIn,
           lines: sent.isZero || arrived.isZero
               ? const []
@@ -1125,7 +1127,10 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
                   );
                   _change(
                     _form!.copyWith(
-                      other: TypedAmount.of(typed.apply(sent, to.currency)),
+                      other: TypedAmount.of(
+                        typed.apply(sent, to.currency),
+                        isKept: _form!.amount.isKept,
+                      ),
                     ),
                   );
                 },
@@ -1465,7 +1470,11 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
               ActionChip(
                 avatar: const Icon(Icons.toll_outlined, size: 18),
                 label: ChipText(
-                  fee.isZero ? texts.feeAdd : texts.feesAre(context.money(fee)),
+                  fee.isZero
+                      ? texts.feeAdd
+                      : texts.feesAre(
+                          context.money(fee, isTyped: !form.fee.isKept),
+                        ),
                 ),
                 onPressed: () async {
                   final typed = await askAmount(
@@ -1555,6 +1564,7 @@ class _SecondAmount extends StatelessWidget {
   const new({
     required this.title,
     required this.money,
+    required this.isTyped,
     required this.lines,
     required this.onTap,
     this.placeholder,
@@ -1562,6 +1572,7 @@ class _SecondAmount extends StatelessWidget {
 
   final String title;
   final Money? money;
+  final bool isTyped;
   final String? placeholder;
   final List<String> lines;
   final VoidCallback onTap;
@@ -1579,7 +1590,11 @@ class _SecondAmount extends StatelessWidget {
           if (money != null)
             FittedBox(
               fit: BoxFit.scaleDown,
-              child: MoneyText(money, style: theme.textTheme.titleLarge),
+              child: MoneyText(
+                money,
+                isTyped: isTyped,
+                style: theme.textTheme.titleLarge,
+              ),
             )
           else if (placeholder != null)
             Text(placeholder, style: theme.textTheme.titleLarge),

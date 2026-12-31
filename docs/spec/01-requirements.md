@@ -1186,7 +1186,8 @@ later are at feature level: a title, a phase and a short description.
   blocked while the option is on. Before Android 13 the same system switch hides the app in the task switcher and
   blocks screenshots, so there screenshots are always blocked and Settings says why. A hidden amount keeps its
   currency and loses its sign. An eye on each page, or a tap on an amount that stands alone, shows all of them until
-  the eye is tapped again or the app is left. What the user types now stays readable, and so do bars, shares and rates.
+  the eye is tapped again or the app is left. What the user types now stays readable, and so do bars, shares,
+  rates and the words around an amount. A sheet or a dialog that hides one has an eye of its own.
 - **iOS:** Same, except that screenshots cannot be blocked; the app blurs in the task switcher instead.
 - **Acceptance:**
   1. With "hide amounts" on, no figure that the app kept is readable until tapped, a screen reader included.

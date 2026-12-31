@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:expense_manager/platform/backup_files.dart';
 import 'package:expense_manager/platform/secure_key_vault.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
@@ -58,6 +59,11 @@ base class Opening extends AsyncNotifier<StoreOpening> {
       final secrets = ref.read(secretsProvider);
       for (final secret in Secret.values) {
         if (!await secrets.forget(secret)) throw const NotErased();
+      }
+      try {
+        await ref.read(backupFilesProvider).forget();
+      } on Exception {
+        throw const NotErased();
       }
     }
     final StoreOpening opening;

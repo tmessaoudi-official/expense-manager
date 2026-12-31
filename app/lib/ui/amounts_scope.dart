@@ -36,7 +36,7 @@ class AmountsScope extends InheritedWidget {
 }
 
 /// A figure that stands alone. While it is hidden, a touch shows the amounts
-/// and opens nothing. A screen reader has the button of the page for it.
+/// and opens nothing. A screen reader has the eye for it.
 class Touchable extends StatelessWidget {
   const new({required this.isHidden, required this.child, super.key});
 
@@ -51,6 +51,31 @@ class Touchable extends StatelessWidget {
     onTap: isHidden ? AmountsScope._of(context)?.onToggle : null,
     child: child,
   );
+}
+
+/// Words in a dialog, with the eye under them once they hid a figure: the one
+/// of the page is out of reach.
+class SaidWithAmounts extends StatefulWidget {
+  const new(this.text, {super.key});
+
+  final String text;
+
+  @override
+  State<SaidWithAmounts> createState() => _SaidWithAmountsState();
+}
+
+class _SaidWithAmountsState extends State<SaidWithAmounts> {
+  bool _hidOne = false;
+
+  @override
+  Widget build(BuildContext context) {
+    _hidOne |= widget.text.contains(AmountsScope.mask);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [Text(widget.text), if (_hidOne) const AmountsEye()],
+    );
+  }
 }
 
 /// Shows the amounts, and hides them again. Nothing where they always show.

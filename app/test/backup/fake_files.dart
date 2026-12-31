@@ -45,6 +45,15 @@ final class FakeFiles implements BackupFiles {
     return true;
   }
 
+  /// How many times all that the dialogs left behind was erased.
+  int forgotten = 0;
+
+  @override
+  Future<void> forget() async {
+    if (refuses case final reason?) throw reason;
+    forgotten++;
+  }
+
   @override
   Future<Uint8List?> pick() async {
     picks++;

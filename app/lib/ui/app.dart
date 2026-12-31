@@ -108,6 +108,7 @@ class ExpenseManagerApp extends ConsumerStatefulWidget {
 
 class _ExpenseManagerAppState extends ConsumerState<ExpenseManagerApp> {
   late final AppLifecycleListener _lifecycle;
+  final _messenger = GlobalKey<ScaffoldMessengerState>();
 
   @override
   void initState() {
@@ -115,7 +116,8 @@ class _ExpenseManagerAppState extends ConsumerState<ExpenseManagerApp> {
     _lifecycle = AppLifecycleListener(
       onHide: () {
         ref.read(gateProvider.notifier).wasLeft();
-        if (ref.read(startViewProvider) == StartView.ready) {
+        // Also while a backup takes the place of the ledger.
+        if (ref.read(amountsShownProvider.exists)) {
           ref.read(amountsShownProvider.notifier).wasLeft();
         }
       },
@@ -149,6 +151,13 @@ class _ExpenseManagerAppState extends ConsumerState<ExpenseManagerApp> {
 
   @override
   Widget build(BuildContext context) {
+    // What a message says, and what it takes back, is of the ledger that goes.
+    ref.listen(openingProvider, (_, opening) {
+      if (!opening.isLoading) return;
+      _messenger.currentState
+        ?..clearSnackBars()
+        ..removeCurrentSnackBar();
+    });
     final isReady = ref.watch(startViewProvider) == StartView.ready;
     final choice = isReady ? ref.watch(languageProvider) : null;
     // A preference that cannot be read never keeps the app closed.
@@ -173,6 +182,7 @@ class _ExpenseManagerAppState extends ConsumerState<ExpenseManagerApp> {
     String title(BuildContext context) => AppLocalizations.of(context).appName;
     if (language == null || gate == .reading || gate == .notRead) {
       return MaterialApp(
+        scaffoldMessengerKey: _messenger,
         onGenerateTitle: title,
         debugShowCheckedModeBanner: false,
         builder: _bars,
@@ -185,6 +195,7 @@ class _ExpenseManagerAppState extends ConsumerState<ExpenseManagerApp> {
       );
     }
     return MaterialApp.router(
+      scaffoldMessengerKey: _messenger,
       onGenerateTitle: title,
       debugShowCheckedModeBanner: false,
       builder: _behindGate,

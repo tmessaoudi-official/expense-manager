@@ -152,10 +152,10 @@ bool isErasing(Directory folder) =>
 
 Future<void> _erase(Directory folder) async {
   // The database first: without its log it would open, as it once was.
-  final files = _ledgerFiles(folder)
+  final all = _allOf(folder)
     ..sort((a, b) => _isDatabase(a) ? -1 : (_isDatabase(b) ? 1 : 0));
-  for (final file in files) {
-    await file.delete();
+  for (final one in all) {
+    await one.delete(recursive: true);
   }
   await File('${folder.path}/${LedgerFiles.erasing}').delete();
 }
@@ -164,12 +164,20 @@ Future<void> _erase(Directory folder) async {
 /// opening is a first run with a new key.
 Future<void> deleteLedger(Directory folder) async {
   // The database last: killed in between, the next start still asks.
-  final files = _ledgerFiles(folder)
+  final all = _allOf(folder)
     ..sort((a, b) => _isDatabase(a) ? 1 : (_isDatabase(b) ? -1 : 0));
-  for (final file in files) {
-    await file.delete();
+  for (final one in all) {
+    await one.delete(recursive: true);
   }
 }
+
+/// All that is kept of the user beside the key, whatever put it there.
+List<FileSystemEntity> _allOf(Directory folder) => folder.existsSync()
+    ? [
+        for (final one in folder.listSync(followLinks: false))
+          if (!one.path.endsWith('/${LedgerFiles.erasing}')) one,
+      ]
+    : [];
 
 List<File> _ledgerFiles(Directory folder) => folder.existsSync()
     ? [
@@ -178,8 +186,8 @@ List<File> _ledgerFiles(Directory folder) => folder.existsSync()
       ]
     : [];
 
-bool _isDatabase(File file) =>
-    file.uri.pathSegments.last == LedgerFiles.database;
+bool _isDatabase(FileSystemEntity one) =>
+    one.uri.pathSegments.last == LedgerFiles.database;
 
 Future<bool> _keeps(KeyVault vault, Uint8List key) async {
   await vault.write(key);

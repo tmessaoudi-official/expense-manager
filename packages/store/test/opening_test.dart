@@ -224,6 +224,9 @@ void main() {
         file(name).writeAsStringSync('x');
       }
       file('ledger.replaced.1.db').writeAsStringSync('x');
+      // What a later feature may keep here, whatever its name.
+      Directory('${folder.path}/photos').createSync();
+      file('photos/1').writeAsStringSync('x');
     }
 
     test('ends as on the first day, with a new key', () async {
@@ -234,7 +237,19 @@ void main() {
       expect(await opening.store.identity.watchOwner().first, isNull);
       expect(vault.written.last, keyOf(2));
       expect(isErasing(folder), isFalse);
-      expect(file('ledger.replaced.1.db').existsSync(), isFalse);
+      for (final name in ['ledger.replaced.1.db', 'photos', 'photos/1']) {
+        expect(
+          FileSystemEntity.typeSync('${folder.path}/$name'),
+          FileSystemEntityType.notFound,
+          reason: name,
+        );
+      }
+    });
+
+    test('starting over takes all of it too', () async {
+      await filled();
+      await deleteLedger(folder);
+      expect(folder.listSync(), isEmpty);
     });
 
     test('goes on after a kill, wherever it was', () async {
@@ -267,8 +282,9 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 50));
       await watch.cancel();
       expect(seen.first, database);
-      // After all four of the ledger.
-      expect(seen.indexOf(LedgerFiles.erasing), 4);
+      // After all five of the ledger.
+      expect(seen.indexOf(LedgerFiles.erasing), 5);
+      expect(seen.take(5), contains('photos'));
     });
 
     test('is not for the background task', () async {

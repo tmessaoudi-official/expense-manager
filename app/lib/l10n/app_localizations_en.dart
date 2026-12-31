@@ -118,21 +118,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get startOver => 'Start over';
 
   @override
-  String get startOverTitle => 'Delete all your data?';
+  String get startOverTitle => 'Erase all your data?';
 
   @override
   String startOverBody(String word) {
-    return 'Accounts, transactions and settings will be deleted from this phone. This cannot be undone. To confirm, type $word.';
+    return 'Accounts, transactions and settings will be erased from this phone. This cannot be undone. To confirm, type $word.';
   }
 
   @override
-  String get startOverWord => 'DELETE';
+  String get startOverWord => 'ERASE';
 
   @override
   String get startOverField => 'Confirmation word';
 
   @override
-  String get startOverConfirm => 'Delete';
+  String get startOverConfirm => 'Erase';
 
   @override
   String get cancel => 'Cancel';
@@ -2891,6 +2891,17 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get lockForgottenOnly =>
       'The only way is to erase the app, then restore a backup whose passphrase you know, if you have one.';
+
+  @override
+  String get eraseBackupFirst => 'Make a backup first';
+
+  @override
+  String get eraseDriveKeeps =>
+      'The backups that are already on Google Drive stay there.';
+
+  @override
+  String get eraseDriveAccess =>
+      'The access given to Google Drive stays in your Google account. To remove it: the settings of that account, then the connected apps.';
 
   @override
   String get lockErase => 'Erase everything';

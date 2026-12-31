@@ -9,15 +9,16 @@ final class TypedAmount {
 
   const new _(this._text, {this.isKept = false});
 
-  /// What the keys would be for [money], without its sign.
-  factory of(Money money) {
+  /// What the keys would be for [money], without its sign. One that was worked
+  /// out from what is typed now is not [isKept].
+  factory of(Money money, {bool isKept = true}) {
     final places = money.currency.storageExponent;
     final digits = money.minor.abs().toString().padLeft(places + 1, '0');
     final whole = digits.substring(0, digits.length - places);
     final decimals = digits.substring(digits.length - places);
     return TypedAmount._(
       decimals.replaceAll('0', '').isEmpty ? whole : '$whole.$decimals',
-      isKept: true,
+      isKept: isKept,
     );
   }
 

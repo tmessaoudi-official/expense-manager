@@ -4034,6 +4034,18 @@
   "@lockForgottenOnly": {
     "description": "On the page of the forgotten PIN when neither a finger nor a passphrase can help, above the button that erases"
   },
+  "eraseBackupFirst": "Faire d’abord une sauvegarde",
+  "@eraseBackupFirst": {
+    "description": "Button on the page that erases everything. Opens the page of the backups."
+  },
+  "eraseDriveKeeps": "Les sauvegardes qui sont déjà sur Google Drive y restent.",
+  "@eraseDriveKeeps": {
+    "description": "Before everything is erased, when Google Drive is connected and this ledger was never saved"
+  },
+  "eraseDriveAccess": "L’accès donné à Google Drive reste dans votre compte Google. Pour le retirer\u00a0: les réglages de ce compte, puis les applications connectées.",
+  "@eraseDriveAccess": {
+    "description": "On the page that erases everything, when a Google account is connected. The app cannot take that access back by itself."
+  },
   "lockErase": "Tout effacer",
   "@lockErase": {
     "description": "The button to the page that erases the app"

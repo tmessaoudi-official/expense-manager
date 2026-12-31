@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:expense_manager/backup/backup_file.dart';
 import 'package:expense_manager/backup/drive_backups.dart';
+import 'package:expense_manager/platform/backup_files.dart';
 import 'package:expense_manager/platform/secure_key_vault.dart';
 import 'package:expense_manager/start/language.dart';
 import 'package:expense_manager/start/start.dart';
@@ -11,7 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:store/store.dart';
 
 import '../backup/fake_drive.dart';
-import '../backup/fake_files.dart' show cheap;
+import '../backup/fake_files.dart' show FakeFiles, cheap;
 
 /// Stands in for the key storage of a phone. The real ones are `VER-001` and
 /// `VER-014`.
@@ -34,8 +35,10 @@ final class _Vault implements KeyVault {
 void main() {
   late Directory folder;
   late _Vault vault;
+  late FakeFiles files;
 
   setUp(() {
+    files = FakeFiles();
     folder = Directory.systemTemp.createTempSync('start');
     vault = _Vault();
   });
@@ -48,6 +51,7 @@ void main() {
         keyVaultProvider.overrideWithValue(vault),
         secretsProvider.overrideWithValue(secrets ?? FakeSecrets()),
         driveAccessProvider.overrideWithValue(FakeAccess()),
+        backupFilesProvider.overrideWithValue(files),
       ],
     );
     // As the first screen does.
@@ -154,8 +158,10 @@ void main() {
       final app = await used();
       addTearDown(app.dispose);
       final oldKey = (vault.reading as KeyFound).key;
+      expect(files.forgotten, 0);
       await app.read(openingProvider.notifier).erase();
       await expectFirstDay(app);
+      expect(files.forgotten, 1);
       expect((vault.reading as KeyFound).key, isNot(oldKey));
     });
 
@@ -193,6 +199,10 @@ void main() {
       app.read(openingProvider.notifier).tryAgain();
       expect(await viewOf(app), StartView.notErased);
       secrets.isStuck = false;
+      files.refuses = const FileSystemException('busy');
+      app.read(openingProvider.notifier).tryAgain();
+      expect(await viewOf(app), StartView.notErased);
+      files.refuses = null;
       app.read(openingProvider.notifier).tryAgain();
       await expectFirstDay(app);
     });

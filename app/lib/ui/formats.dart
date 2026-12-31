@@ -120,13 +120,22 @@ TextStyle? asDrawn(BuildContext context, TextStyle? style) =>
 
 /// An amount in digits of equal width, so that a column of them lines up.
 class MoneyText extends StatelessWidget {
-  const new(this.money, {this.style, this.withSign = false, super.key});
+  const new(
+    this.money, {
+    this.style,
+    this.withSign = false,
+    this.isTyped = false,
+    super.key,
+  });
 
   final Money money;
   final TextStyle? style;
 
   /// Shows "+" before money that came in.
   final bool withSign;
+
+  /// The user typed it a moment ago: it stays readable.
+  final bool isTyped;
 
   /// How wide it is on one line.
   double widthIn(BuildContext context) => TextPainter.computeWidth(
@@ -140,7 +149,7 @@ class MoneyText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isHidden = AmountsScope.hides(context);
+    final isHidden = _isHidden(context);
     return Touchable(
       isHidden: isHidden,
       child: Text(
@@ -152,7 +161,10 @@ class MoneyText extends StatelessWidget {
     );
   }
 
-  String _said(BuildContext context) => AmountsScope.hides(context)
+  bool _isHidden(BuildContext context) =>
+      !isTyped && AmountsScope.hides(context);
+
+  String _said(BuildContext context) => _isHidden(context)
       ? context._masked(money)
       : '${withSign && money.minor > 0 ? '+' : ''}'
             '${formatMoney(money, locale: context.moneyLocale)}';

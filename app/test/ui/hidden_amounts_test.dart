@@ -4,6 +4,7 @@ import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/home_screen.dart';
+import 'package:expense_manager/ui/look.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -62,6 +63,12 @@ final _hidden = RegExp(r'•••[\s\u00a0\u202f](?:€|\$|£|\p{L})', unicode:
 
 bool _isHidden(WidgetTester tester) => _written(tester).any(_hidden.hasMatch);
 
+Set<Color?> _coloursOfHidden(WidgetTester tester) => {
+  for (final element in find.textContaining('•••').evaluate())
+    if (element.renderObject case RenderParagraph(:final text))
+      text.style?.color,
+};
+
 /// What the test types on a screen, or on the page behind it: that stays
 /// readable while it is typed.
 const _typed = {
@@ -107,16 +114,27 @@ Future<void> _settle(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 500));
 }
 
+void _leaveNow(WidgetTester tester) => [
+  AppLifecycleState.inactive,
+  AppLifecycleState.hidden,
+  AppLifecycleState.paused,
+  AppLifecycleState.hidden,
+  AppLifecycleState.inactive,
+  AppLifecycleState.resumed,
+].forEach(tester.binding.handleAppLifecycleStateChanged);
+
 Future<void> _leave(WidgetTester tester) async {
-  [
-    AppLifecycleState.inactive,
-    AppLifecycleState.hidden,
-    AppLifecycleState.paused,
-    AppLifecycleState.hidden,
-    AppLifecycleState.inactive,
-    AppLifecycleState.resumed,
-  ].forEach(tester.binding.handleAppLifecycleStateChanged);
+  _leaveNow(tester);
   await tester.pumpAndSettle();
+}
+
+final class _View extends Notifier<StartView> {
+  @override
+  StartView build() => .ready;
+
+  // A test says what the app shows.
+  // ignore: use_setters_to_change_properties
+  void now(StartView view) => state = view;
 }
 
 void main() {
@@ -141,11 +159,27 @@ void main() {
           {?_typed[screen.name]},
         );
         if (!_isHidden(tester)) return;
-        // A sheet or a dialog leaves the button of its page behind it.
-        expect(find.byType(AmountsEye), findsWidgets);
+        // The one of the page is behind a sheet or a dialog.
+        final inReach = find.textContaining('•••').hitTestable();
+        if (inReach.evaluate().isNotEmpty) {
+          expect(find.byType(AmountsEye).hitTestable(), findsWidgets);
+        }
+        expect(
+          _coloursOfHidden(tester),
+          isNot(
+            contains(isIn(Brightness.values.map<Color>(LookColour.green.on))),
+          ),
+          reason: 'green is for what came in',
+        );
+        final hadEye = find.byType(AmountsEye).hitTestable().evaluate();
         app.read(amountsShownProvider.notifier).toggle();
         await _settle(tester);
         expect(_figures(tester), isNotEmpty);
+        // Where it showed them, it hides them again.
+        expect(
+          find.byType(AmountsEye).hitTestable(),
+          hadEye.isEmpty ? anything : findsWidgets,
+        );
       });
     }
   });
@@ -234,6 +268,94 @@ void main() {
     await tapAndSettle(tester, find.byType(BackButton));
     expect(eye, findsNothing);
     expect(_figures(tester), isNotEmpty);
+  });
+
+  testWidgets('they are hidden again when it is left as a backup comes back', (
+    tester,
+  ) async {
+    final view = NotifierProvider<_View, StartView>(_View.new);
+    await showApp(
+      tester,
+      ledger: (store) async {
+        await fillLedger(store);
+        await _hide(store);
+      },
+      views: view,
+    );
+    await tapAndSettle(tester, eye);
+    final app = ProviderScope.containerOf(
+      tester.element(find.byType(AmountsScope)),
+    );
+    app.read(view.notifier).now(.opening);
+    await tester.pump();
+    _leaveNow(tester);
+    await tester.pump();
+    app.read(view.notifier).now(.ready);
+    await _settle(tester);
+    expect(_figures(tester), isEmpty);
+  });
+
+  testWidgets('a second amount and a fee are read while they are typed', (
+    tester,
+  ) async {
+    await showApp(
+      tester,
+      ledger: (store) async {
+        await fillTravels(store);
+        await _hide(store);
+      },
+    );
+    await tapAndSettle(tester, find.byTooltip('Ajouter'));
+    await type(tester, '100');
+    await tapAndSettle(tester, find.text('Virement'));
+    await tapAndSettle(tester, find.textContaining('Vers quel compte'));
+    await tapAndSettle(tester, find.text('Compte à Tunis').last);
+    await tapAndSettle(tester, find.text('À compléter'));
+    await answer(tester, '330');
+    expect(says('330,000 TND'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Plus'));
+    await tapAndSettle(tester, find.text('Ajouter des frais'));
+    await answer(tester, '2');
+    expect(says('Frais : 2,00 €'), findsOneWidget);
+  });
+
+  testWidgets('what a rate makes of a typed amount is read', (tester) async {
+    await showApp(
+      tester,
+      ledger: (store) async {
+        await fillTravels(store);
+        await _hide(store);
+      },
+    );
+    await tapAndSettle(tester, find.byTooltip('Ajouter'));
+    await type(tester, '100');
+    await tapAndSettle(tester, find.text('Virement'));
+    await tapAndSettle(tester, find.textContaining('Vers quel compte'));
+    await tapAndSettle(tester, find.text('Compte à Tunis').last);
+    await tapAndSettle(tester, find.text('Calculer avec un taux'));
+    await tester.enterText(find.byType(TextField).last, '3,3');
+    await tester.pump();
+    await tapAndSettle(tester, find.text('OK'));
+    expect(says('330,000 TND'), findsOneWidget);
+  });
+
+  testWidgets('equal parts of a typed amount are read', (tester) async {
+    await showApp(
+      tester,
+      ledger: (store) async {
+        await fillLedger(store);
+        await _hide(store);
+      },
+    );
+    await tapAndSettle(tester, find.byTooltip('Ajouter'));
+    await type(tester, '90');
+    await tapAndSettle(tester, find.text('Plus'));
+    await tapAndSettle(tester, find.text('Répartir'));
+    await tapAndSettle(tester, find.byTooltip('Retirer la part 1'));
+    expect(says('Reste 90,00 € à répartir'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Ajouter une part'));
+    await tapAndSettle(tester, find.text('Parts égales'));
+    expect(says('45 €'), findsNWidgets(2));
   });
 
   testWidgets('what is typed now is read, what was kept is not', (
