@@ -36,8 +36,10 @@ class SafeScreen extends ConsumerWidget {
       body: SafeArea(
         child: read.hasError
             ? Message(sentence: texts.notRead)
-            : safe == null
+            : !read.hasValue
             ? const SizedBox.shrink()
+            : safe == null
+            ? Message(sentence: texts.pocketGone)
             : _Calculation(safe),
       ),
     );

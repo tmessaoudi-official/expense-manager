@@ -4204,16 +4204,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String horizonLearning(
-    int weeks,
-    int weeksNeeded,
-    int purchases,
-    int purchasesNeeded,
-  ) {
-    return 'Only what is planned: the app is learning your usual spending ($weeks of $weeksNeeded weeks, $purchases of $purchasesNeeded purchases)';
-  }
-
-  @override
   String get horizonTypical => 'Typical range';
 
   @override
@@ -4286,10 +4276,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shortfallWhy => 'What leads to it';
 
   @override
-  String get shortfallTouch =>
-      'Touch a payment if it is already made, or to skip it or put it off';
-
-  @override
   String get shortfallUsual => 'Usual spending';
 
   @override
@@ -4349,4 +4335,22 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get reminderKindShortfallNote =>
       'When your accounts are expected to go below zero within 10 days, only once';
+
+  @override
+  String horizonLearning(
+    int weeks,
+    int weeksNeeded,
+    int purchases,
+    int purchasesNeeded,
+  ) {
+    return 'Only what is planned: the app is learning your usual spending ($weeks of $weeksNeeded weeks, $purchases of $purchasesNeeded purchases)';
+  }
+
+  @override
+  String get shortfallTouch =>
+      'Touch a payment if it is already made, or to skip it';
+
+  @override
+  String get pocketGone =>
+      'No open account in this currency is used for spending';
 }

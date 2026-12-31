@@ -1081,7 +1081,6 @@
   "horizonLowBefore": "Lowest point: {amount} {day}, before {income}",
   "horizonLowBetween": "Lowest point: {amount} {day}, after {out} and before {income}",
   "horizonRange": "Typical range: {low} to {high} spent a week, from {weeks} weeks",
-  "horizonLearning": "Only what is planned: the app is learning your usual spending ({weeks} of {weeksNeeded} weeks, {purchases} of {purchasesNeeded} purchases)",
   "horizonTypical": "Typical range",
   "horizonOther": "Possible income, not counted",
   "horizonNotCounted": "not counted",
@@ -1101,7 +1100,6 @@
   "shortfallMissing": "{amount} would be missing {day}",
   "shortfallSince": "Below zero {day}, if nothing changes",
   "shortfallWhy": "What leads to it",
-  "shortfallTouch": "Touch a payment if it is already made, or to skip it or put it off",
   "shortfallUsual": "Usual spending",
   "shortfallUsualDays": "{days, plural, one{For {days} day} other{For {days} days}}",
   "shortfallLowest": "Lowest point",
@@ -1115,5 +1113,8 @@
   "shortfallSee": "See what to do",
   "reminderShortfall": "Your accounts are expected to go below zero on {day}.",
   "reminderKindShortfall": "Not enough money",
-  "reminderKindShortfallNote": "When your accounts are expected to go below zero within 10 days, only once"
+  "reminderKindShortfallNote": "When your accounts are expected to go below zero within 10 days, only once",
+  "horizonLearning": "Only what is planned: the app is learning your usual spending ({weeks} of {weeksNeeded} weeks, {purchases} of {purchasesNeeded} purchases)",
+  "shortfallTouch": "Touch a payment if it is already made, or to skip it",
+  "pocketGone": "No open account in this currency is used for spending"
 }

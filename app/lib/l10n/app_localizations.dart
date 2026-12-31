@@ -6601,17 +6601,6 @@ abstract class AppLocalizations {
   /// **'Fourchette habituelle : de {low} à {high} dépensés par semaine, d’après {weeks} semaines'**
   String horizonRange(String low, String high, int weeks);
 
-  /// Before there is a typical range.
-  ///
-  /// In fr, this message translates to:
-  /// **'Seulement ce qui est prévu : l’application apprend vos dépenses habituelles ({weeks} semaines sur {weeksNeeded}, {purchases} achats sur {purchasesNeeded})'**
-  String horizonLearning(
-    int weeks,
-    int weeksNeeded,
-    int purchases,
-    int purchasesNeeded,
-  );
-
   /// The key of the band of the chart.
   ///
   /// In fr, this message translates to:
@@ -6726,12 +6715,6 @@ abstract class AppLocalizations {
   /// **'Ce qui y mène'**
   String get shortfallWhy;
 
-  /// Under the title of the list.
-  ///
-  /// In fr, this message translates to:
-  /// **'Touchez un paiement s’il est déjà fait, ou pour le sauter ou le reporter'**
-  String get shortfallTouch;
-
   /// A line of the calculation: what is spent as usual until the lowest point.
   ///
   /// In fr, this message translates to:
@@ -6815,6 +6798,29 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Quand vos comptes devraient passer sous zéro dans les 10 jours, une seule fois'**
   String get reminderKindShortfallNote;
+
+  /// Before there is a typical range.
+  ///
+  /// In fr, this message translates to:
+  /// **'Seulement ce qui est prévu : l’application apprend vos dépenses habituelles ({weeks, plural, one{{weeks} semaine} other{{weeks} semaines}} sur {weeksNeeded}, {purchases, plural, one{{purchases} achat} other{{purchases} achats}} sur {purchasesNeeded})'**
+  String horizonLearning(
+    int weeks,
+    int weeksNeeded,
+    int purchases,
+    int purchasesNeeded,
+  );
+
+  /// Under the title of what leads to a shortfall.
+  ///
+  /// In fr, this message translates to:
+  /// **'Touchez un paiement s’il est déjà fait, ou pour le sauter'**
+  String get shortfallTouch;
+
+  /// The page of a currency whose accounts were put away meanwhile.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun compte ouvert dans cette devise ne sert aux dépenses'**
+  String get pocketGone;
 }
 
 class _AppLocalizationsDelegate

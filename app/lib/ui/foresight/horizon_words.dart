@@ -1,28 +1,39 @@
 import 'package:engines/engines.dart' hide Series;
+import 'package:expense_manager/ledger/foresight.dart';
+import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/ledger/series.dart';
 import 'package:expense_manager/ui/foresight/safe_words.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/series/series_words.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:store/store.dart';
 
 extension HorizonWords on BuildContext {
   /// The chart in one sentence: the lowest point, its day, the payment before
   /// it and the income after it (`FOR-002` acceptance 3).
-  String horizonLow(
-    Horizon horizon,
-    List<Followed> all,
-    List<AccountBalance> accounts,
-  ) {
+  String horizonLow(WidgetRef ref, Horizon horizon) {
     final low = horizon.lowPoint;
     final amount = money(low.expected);
     final day = horizonDay(horizon, low.day);
-    String? nameOf(PocketFlow? flow) => switch (flow) {
-      final flow? => switch (comingOf(flow, all)) {
-        final coming? => seriesName(coming.of, accounts),
+    String? nameOf(PocketFlow? flow) {
+      if (flow == null) return null;
+      if (flow.entryId case final id?) {
+        return _nameOfEntry(
+          ref.watch(datedProvider(id)).value,
+          ref.watch(categoriesProvider).value ?? const [],
+        );
+      }
+      final all = ref.watch(seriesProvider).value ?? const <Followed>[];
+      return switch (comingOf(flow, all)) {
+        final coming? => seriesName(
+          coming.of,
+          ref.watch(accountsProvider).value ?? const [],
+        ),
         null => null,
-      },
-      null => null,
-    };
+      };
+    }
+
     return switch ((nameOf(horizon.mainOut), nameOf(horizon.nextIncome))) {
       (final out?, final income?) => texts.horizonLowBetween(
         amount,
@@ -35,6 +46,19 @@ extension HorizonWords on BuildContext {
       (null, null) => texts.horizonLow(amount, day),
     };
   }
+
+  /// Who is paid, or what for.
+  String? _nameOfEntry(Entry? entry, List<Category> categories) =>
+      switch (entry) {
+        Payment(:final payee?) => payee,
+        Payment(splits: [final only]) =>
+          categories
+              .where((one) => one.id == only.categoryId)
+              .firstOrNull
+              ?.nameIn(language),
+        Transfer() => texts.kindTransfer,
+        _ => null,
+      };
 
   /// "on 4 Jan", or "today".
   String horizonDay(Horizon horizon, Day day) {

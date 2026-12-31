@@ -52,6 +52,7 @@ void main() {
       containsAllInOrder([
         'Il manquerait 718,00 € le 14 janv. 2027',
         'Sous zéro le 29 déc., si rien ne change',
+        'Touchez un paiement s’il est déjà fait, ou pour le sauter',
       ]),
     );
     // 130,60 - 50,00 - 410,00 - 62,00 - 326,60 = -718,00.
@@ -84,6 +85,36 @@ void main() {
     );
     await tapAndSettle(tester, find.text('Dinar tunisien'));
     expect(find.byType(SafeScreen), findsOneWidget);
+  });
+
+  testWidgets('money of another currency that it needs itself is not offered', (
+    tester,
+  ) async {
+    await showApp(
+      tester,
+      phone: tall,
+      ledger: (store) async {
+        await fillShort(store);
+        final tnd = Currency.of('TND');
+        await store.entries.save([
+          Payment(
+            accountId: (await store.accounts.watch().first)
+                .firstWhere((one) => one.name == 'Compte Tunis')
+                .id!,
+            // After the days that its own figure looks at.
+            day: testDay.addDays(40),
+            amount: Money(-1100000, tnd),
+            splits: [Split(amount: Money(-1100000, tnd))],
+          ),
+        ], testChange());
+      },
+    );
+    await tapAndSettle(tester, button);
+    // 340,000 + 900,000 - 1 100,000.
+    expect(
+      linesOf(tester, page),
+      contains('140,000 TND à dépenser, une conversion est nécessaire'),
+    );
   });
 
   testWidgets('a transfer that is skipped is asked for no more', (

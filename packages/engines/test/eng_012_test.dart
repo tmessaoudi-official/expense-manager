@@ -102,8 +102,11 @@ void main() {
     final all = wantedReminders([one], today: _d(1));
     expect(
       {for (final one in all) one.kind},
-      // That one is of a limit.
-      ReminderKind.values.toSet().difference({ReminderKind.pace}),
+      // Those are of a limit and of a pocket.
+      ReminderKind.values.toSet().difference({
+        ReminderKind.pace,
+        ReminderKind.shortfall,
+      }),
     );
     for (final kind in ReminderKind.values) {
       final left = wantedReminders(

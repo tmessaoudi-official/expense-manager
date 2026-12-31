@@ -663,6 +663,56 @@ void main() {
       expect((await reminders.open(one.id, now: now))?.currency, 'EUR');
     });
 
+    test('stays in sight when its day moved before anything looked', () async {
+      await rent(8);
+      final [one] = await warnings();
+      // It rang at 9:00, and nothing has told so yet.
+      goTo(2, 10);
+      await rent(5, 90000);
+      await rent(6, 90000);
+      final next = await look(shown: {one.id});
+      expect(next.over, isEmpty);
+      expect(next.waiting.where((one) => one.kind == .shortfall), isEmpty);
+      goTo(3, 10);
+      expect((await look(shown: {one.id})).over, isEmpty);
+    });
+
+    test('is still to come while the phone is late to show it', () async {
+      await rent(8);
+      final [one] = await warnings();
+      goTo(2, 10);
+      await rent(5, 90000);
+      await rent(6, 90000);
+      final next = await look(waiting: {one.id});
+      expect(next.over, isEmpty);
+      expect(
+        [
+          for (final row in await rows())
+            if (row.notificationKind == 'NTF-005') row.id,
+        ],
+        [one.id],
+      );
+    });
+
+    test('of tomorrow is said tomorrow morning', () async {
+      await rent(2);
+      final [one] = await warnings();
+      expect(sayLine(one), 'shortfall 2 9h');
+      // Someone looks before its hour.
+      goTo(2, 7);
+      final [still] = await warnings();
+      expect((still.id, sayLine(still)), (one.id, 'shortfall 2 9h'));
+      expect(
+        [
+          for (final one in await reminders.watchComing(() => now).first)
+            if (one.reminder.kind == .shortfall) one.reminder.about,
+        ],
+        [Day(2026, 3, 2)],
+      );
+      goTo(2, 10);
+      expect((await look(shown: {one.id})).over, isEmpty);
+    });
+
     test('is not said of a day that is further, or not wanted', () async {
       await rent(12);
       expect(await warnings(), isEmpty);

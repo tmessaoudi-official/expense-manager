@@ -55,8 +55,8 @@ class HorizonChart extends StatelessWidget {
       // with its steps on the other side.
       spots: [
         for (final (x, one) in days.indexed) ...[
-          if (x > 0) FlSpot(x.toDouble(), of(days[x - 1]).minor.toDouble()),
-          FlSpot(x.toDouble(), of(one).minor.toDouble()),
+          if (x > 0) FlSpot(_across(x), _up(of(days[x - 1]).minor)),
+          FlSpot(_across(x), _up(of(one).minor)),
         ],
       ],
       color: isMain ? line : Colors.transparent,
@@ -108,7 +108,7 @@ class HorizonChart extends StatelessWidget {
             HorizontalLine(y: 0, color: colors.outline, strokeWidth: 1),
             if (reserve != null && !reserve.isZero)
               HorizontalLine(
-                y: reserve.minor.toDouble(),
+                y: _up(reserve.minor),
                 color: colors.onSurfaceVariant,
                 strokeWidth: 1.5,
                 dashArray: [6, 4],
@@ -119,14 +119,14 @@ class HorizonChart extends StatelessWidget {
               for (final one in horizon.flows)
                 if (one.kind == FlowKind.otherIncome)
                   VerticalLine(
-                    x: at(one.day).toDouble(),
+                    x: _across(at(one.day)),
                     color: colors.onSurfaceVariant,
                     strokeWidth: 1.5,
                     dashArray: [2, 4],
                   ),
             if (chosen case final day?)
               VerticalLine(
-                x: at(day).toDouble(),
+                x: _across(at(day)),
                 color: colors.onSurface,
                 strokeWidth: 1,
               ),
@@ -163,9 +163,13 @@ class HorizonChart extends StatelessWidget {
           touchSpotThreshold: double.infinity,
           touchCallback: (event, answer) {
             final spot = answer?.lineBarSpots?.firstOrNull;
-            final isOver =
-                !event.isInterestedForInteractions && event is! FlTapUpEvent;
-            if (spot == null || isOver) return;
+            // A finger that is put down may be about to scroll the page.
+            final isMeant =
+                event is FlTapUpEvent ||
+                event is FlPanUpdateEvent ||
+                event is FlLongPressStart ||
+                event is FlLongPressMoveUpdate;
+            if (spot == null || !isMeant) return;
             final day = days[spot.x.round()].day;
             if (day != chosen) onDay?.call(day);
           },
@@ -233,6 +237,10 @@ class HorizonChart extends StatelessWidget {
 
   static const _gap = 8.0;
 
+  static double _across(int days) => days.toDouble(); // only drawn: a place
+
+  static double _up(int minor) => minor.toDouble(); // only drawn: a height
+
   static TextStyle? _small(BuildContext context) =>
       Theme.of(context).textTheme.bodySmall
           ?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
@@ -245,10 +253,10 @@ class _Scale {
 
   /// [unit] is how many of the smallest unit make one euro, or one dinar.
   factory of(List<int> values, {required int unit}) {
-    final least = min(0, values.reduce(min)).toDouble();
-    final most = max(unit, values.reduce(max)).toDouble();
-    final rough = max((most - least) / 3, unit.toDouble());
-    final power = pow(10, (log(rough) / ln10).floor()).toDouble();
+    final least = HorizonChart._up(min(0, values.reduce(min)));
+    final most = HorizonChart._up(max(unit, values.reduce(max)));
+    final rough = max((most - least) / 3, HorizonChart._up(unit));
+    final power = pow(10.0, (log(rough) / ln10).floor()) as double;
     final step =
         power * const [1, 2, 5, 10].firstWhere((by) => by * power >= rough);
     return ._(
