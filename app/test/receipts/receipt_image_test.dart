@@ -23,6 +23,8 @@ Uint8List _photo({int width = 900, int height = 1200, int? turned}) {
 
 /// What is done to a real picture before it is read and kept (`CAP-007`
 /// acceptance 8).
+/// What is done to a real picture before it is read and kept (`CAP-007`
+/// acceptance 8).
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const images = PhoneImages();
@@ -51,6 +53,19 @@ void main() {
     // The camera wrote that the picture is to be turned by a quarter.
     final opened = (await images.open(_photo(turned: 6)))!;
     expect((opened.pixels.width, opened.pixels.height), (1200, 900));
+  });
+
+  test('one that would fill the memory is refused before it is opened', () {
+    // One bit a point: a small file, 192 MB once open.
+    final huge = image.encodePng(
+      image.Image(
+        width: 8000,
+        height: 6000,
+        numChannels: 1,
+        format: image.Format.uint1,
+      ),
+    );
+    expect(images.open(huge), throwsA(isA<PictureTooLarge>()));
   });
 
   test('a file that is no picture is not opened', () async {

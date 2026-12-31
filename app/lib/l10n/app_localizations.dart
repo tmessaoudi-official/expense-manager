@@ -10126,11 +10126,17 @@ abstract class AppLocalizations {
   /// **'Ticket joint. Les deux paiements restent tels quels.'**
   String get receiptAttachedBoth;
 
-  /// Said once, when the app starts again after the phone closed it while the user was at the camera, and no photo came back. The user may have left the camera without one.
+  /// Said once, when the app starts again after the phone closed it while the user was at the camera or at their pictures, and no photo came back. The user may have left without one.
   ///
   /// In fr, this message translates to:
-  /// **'La photo d’un ticket n’est pas revenue de l’appareil photo. Si vous en aviez pris une, reprenez-la.'**
+  /// **'La photo d’un ticket n’est pas arrivée : le téléphone avait fermé l’application. Si vous en aviez pris ou choisi une, recommencez.'**
   String get receiptPhotoLost;
+
+  /// When a picture that was picked has too many points for the memory of a phone
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette image est trop grande pour être lue. Photographiez le ticket avec l’application.'**
+  String get receiptTooLarge;
 }
 
 class _AppLocalizationsDelegate

@@ -165,7 +165,14 @@ final class FakeReceipts
       isLost ? throw const PhotoNotRead() : before;
 
   @override
-  Future<OpenedPhoto?> open(Uint8List photo) async => isPicture
+  Future<bool> isAsking() async => false;
+
+  bool isTooLarge = false;
+
+  @override
+  Future<OpenedPhoto?> open(Uint8List photo) async => isTooLarge
+      ? throw const PictureTooLarge()
+      : isPicture
       ? (
           pixels: Pixels(300, 400, _drawn.getBytes()),
           paper: isPaperFound

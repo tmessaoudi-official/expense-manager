@@ -701,21 +701,22 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
         .read(receiptDeskProvider)
         .alreadyPaid(hand, day: entry.day, total: total);
     if (!mounted) return false;
-    final same = already.firstOrNull?.entry;
-    if (same == null) return true;
     final today = ref.read(todayProvider);
-    return await ask(
-          context,
-          title: texts.receiptAlready,
-          body: (context) => texts.receiptAlreadySame(
-            same.payee ?? same.rawText ?? texts.kindExpense,
-            context.money(same.amount),
-            context.dayInside(same.day, today: today),
-          ),
-          yes: texts.receiptOther,
-          no: texts.cancel,
-        ) ??
-        false;
+    for (final PaidAlready(entry: same) in already) {
+      final isOther = await ask(
+        context,
+        title: texts.receiptAlready,
+        body: (context) => texts.receiptAlreadySame(
+          same.payee ?? same.rawText ?? texts.kindExpense,
+          context.money(same.amount),
+          context.dayInside(same.day, today: today),
+        ),
+        yes: texts.receiptOther,
+        no: texts.cancel,
+      );
+      if (!mounted || !(isOther ?? false)) return false;
+    }
+    return true;
   }
 
   /// What [entry] does to the limits that run (`BUD-009`). Nothing is said
@@ -1329,7 +1330,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
                 if (!await mayLeave() || !context.mounted) return;
                 await replaceForm(
                   context,
-                  ReceiptScreen.cut(opened, instead: hand.id),
+                  ReceiptScreen.cut(opened, instead: {hand.id}),
                 );
               },
       ),
@@ -1340,7 +1341,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
           ? null
           : () async {
               if (!await mayLeave() || !context.mounted) return;
-              await addReceipt(context, isInstead: true, instead: hand.id);
+              await addReceipt(context, isInstead: true, instead: {hand.id});
             },
     ),
     IconButton(
@@ -1673,11 +1674,15 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
               _change(
                 _form!.withAccount(
                   accounts[picked]!,
-                  printed: _review?.hand.draft?.total == null || from == null
-                      ? null
-                      : _form!.currencyOn(from),
+                  printed:
+                      from != null &&
+                          (_review?.hand.draft?.isCurrencyPrinted ?? false)
+                      ? _form!.currencyOn(from)
+                      : null,
                 ),
               );
+              // What is printed may be in another currency than its own.
+              if (_form!.currency != null) _askRates();
             },
           ),
         if (isTransfer)

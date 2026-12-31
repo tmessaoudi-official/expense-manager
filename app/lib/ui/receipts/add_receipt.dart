@@ -14,17 +14,17 @@ import 'package:store/store.dart';
 
 /// Asks where the photo of a receipt comes from, and shows it (`CAP-007`). In
 /// the place of the page of [context] when it is one [isInstead], and of the
-/// draft [instead] when there is one. It is the receipt [of] an entry that is
+/// drafts [instead] when there is one. It is the receipt [of] an entry that is
 /// there, or of a new one.
 Future<void> addReceipt(
   BuildContext context, {
   bool isInstead = false,
-  String? instead,
+  Set<String> instead = const {},
   ReceiptOf? of,
 }) async {
   final way = await showSheet<_Way>(
     context,
-    _Ways(offersDrafts: instead == null),
+    _Ways(offersDrafts: instead.isEmpty),
   );
   if (way == null || !context.mounted) return;
   final page = switch (way) {

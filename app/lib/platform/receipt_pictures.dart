@@ -21,6 +21,9 @@ abstract interface class ReceiptPictures {
   /// one was asked for and none came: the phone may still be writing it. Throws
   /// [PhotoGone] when it will not come.
   Future<Uint8List?> lost();
+
+  /// Whether the user is at the camera or at their pictures now.
+  Future<bool> isAsking();
 }
 
 final receiptPicturesProvider = Provider<ReceiptPictures>(
@@ -52,9 +55,16 @@ base class PhotoWaiting extends Notifier<Uint8List?> {
   /// What was looked for before the last [forget] is of no use.
   int _round = 0;
 
-  /// Before the folder where the phone puts it is emptied. False when it may
-  /// still be written there: the folder waits for the next start.
-  Future<bool> find() async {
+  Future<bool>? _finding;
+
+  /// Before the folder where the phone puts it is emptied. False when one may
+  /// still be written there, this one or that of a camera which was opened
+  /// since: the folder waits for the next start. Two that look at the same time
+  /// look once.
+  Future<bool> find() =>
+      _finding ??= _find().whenComplete(() => _finding = null);
+
+  Future<bool> _find() async {
     final round = _round;
     try {
       final photo = await ref.read(receiptPicturesProvider).lost();
@@ -66,7 +76,12 @@ base class PhotoWaiting extends Notifier<Uint8List?> {
     } on Exception {
       _sayLost(round);
     }
-    return true;
+    try {
+      return !await ref.read(receiptPicturesProvider).isAsking();
+      // Where it would be cannot be told: nothing is there.
+    } on Exception {
+      return true;
+    }
   }
 
   void _sayLost(int round) {
@@ -172,8 +187,12 @@ final class PhonePictures implements ReceiptPictures {
     }
   }
 
+  @override
+  Future<bool> isAsking() async => (await _allAsked()).isNotEmpty;
+
   static Future<Uint8List?> _ask(ImageSource source) async {
     final asked = await _asked();
+    final before = await _copies();
     try {
       await asked.create();
       // Without it, a photo that the phone gives late is not waited for.
@@ -186,8 +205,20 @@ final class PhonePictures implements ReceiptPictures {
       throw const PhotoNotRead();
     } finally {
       await _delete(asked);
+      // A copy that broke off is left there, and nobody is told where.
+      for (final one in (await _copies()).difference(before)) {
+        await _delete(Directory(one));
+      }
     }
   }
+
+  /// Where Android copies a picture of the user: a folder for each.
+  static Future<Set<String>> _copies() async => {
+    for (final one in await _inFolder())
+      if (one is Directory && _copy.hasMatch(one.path)) one.path,
+  };
+
+  static final _copy = RegExp(r'/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$');
 
   static int _asks = 0;
 
@@ -203,20 +234,24 @@ final class PhonePictures implements ReceiptPictures {
 
   static Future<List<File>> _allAsked() async {
     final mark = await _mark();
+    return [
+      for (final one in await _inFolder())
+        if (one is File && one.path.startsWith(mark)) one,
+    ];
+  }
+
+  static Future<List<FileSystemEntity>> _inFolder() async {
     try {
-      return [
-        await for (final one in File(mark).parent.list())
-          if (one is File && one.path.startsWith(mark)) one,
-      ];
+      return await File(await _mark()).parent.list().toList();
       // No folder: nothing was asked for.
     } on FileSystemException {
       return const [];
     }
   }
 
-  static Future<void> _delete(File file) async {
+  static Future<void> _delete(FileSystemEntity file) async {
     try {
-      await file.delete();
+      await file.delete(recursive: true);
     } on FileSystemException {
       // The next start of the app empties the folder.
     }

@@ -216,6 +216,18 @@ void main() {
     expect(euros.isAmbiguous, isTrue);
   });
 
+  test('the currency is that of the paper only when it has one sign', () {
+    for (final (text, isPrinted) in [
+      ('PAIN 2,500 DT / VIN 3,000', true),
+      ('TOTAL 20,00', false),
+      ('TOTAL 20,00 € / 66,000 DT', false),
+    ]) {
+      final draft = read(text, account: dinar);
+      expect(draft.currency, dinar, reason: text);
+      expect(draft.isCurrencyPrinted, isPrinted, reason: text);
+    }
+  });
+
   test('eng_025_v_11', () {
     final draft = read('؟؟ / مرحبا / ۱۲');
     expect([

@@ -6676,5 +6676,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get receiptPhotoLost =>
-      'La photo d’un ticket n’est pas revenue de l’appareil photo. Si vous en aviez pris une, reprenez-la.';
+      'La photo d’un ticket n’est pas arrivée : le téléphone avait fermé l’application. Si vous en aviez pris ou choisi une, recommencez.';
+
+  @override
+  String get receiptTooLarge =>
+      'Cette image est trop grande pour être lue. Photographiez le ticket avec l’application.';
 }

@@ -71,6 +71,21 @@ void main() {
     expect(folder.listSync().map((one) => one.path), [photo.path]);
   });
 
+  test('a part of a picture that did not come goes at once', () async {
+    final other = Directory('${folder.path}/share')..createSync();
+    answer(() {
+      File('${folder.path}/123e4567-e89b-12d3-a456-426614174000/a.jpg')
+        ..parent.createSync()
+        ..writeAsBytesSync([1]);
+      throw PlatformException(code: 'no_valid_image_uri');
+    });
+    await expectLater(pictures.pick(), throwsA(isA<PhotoNotRead>()));
+    expect(
+      {for (final one in folder.listSync()) one.path},
+      {photo.path, other.path},
+    );
+  });
+
   group('a photo that was taken while the app was closed', () {
     late int times;
 
@@ -131,8 +146,10 @@ void main() {
         for (final one in folder.listSync())
           if (one.path != photo.path) one,
       ], hasLength(1));
+      expect(await pictures.isAsking(), isTrue);
       open.complete();
       await taken;
+      expect(await pictures.isAsking(), isFalse);
       expect(folder.listSync().map((one) => one.path), [photo.path]);
     });
 
