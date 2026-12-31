@@ -334,6 +334,21 @@ void main() {
     expect(days.currencies, isEmpty);
   });
 
+  test('nothing is planned after the last day that is known', () {
+    final from = Day(2027, 2, 1);
+    ({String id, List<DueDate> dates, bool isSure}) on(int day) =>
+        _planned(100, day: day, id: '$day');
+    // The 67th of December is the 5th of February.
+    final days = _days(
+      planned: [on(67), on(68)],
+      from: from,
+      until: Day(2027, 2, 28),
+    );
+    expect(days.on(Day(2027, 2, 5), _eur).plannedOut, _e(100));
+    expect(days.on(Day(2027, 2, 6), _eur).plannedOut, _e(0));
+    expect(days.plannedOn(Day(2027, 2, 6)), isEmpty);
+  });
+
   test('the calendar opens months until the last planned day', () {
     expect(MonthDays.lastPlanned(_today), Day(2027, 2, 5));
     expect(_days(recorded: [_entry(-1000, day: 3)]).currencies, {'EUR'});
