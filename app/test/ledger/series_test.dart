@@ -88,6 +88,16 @@ void main() {
       expect(await soon(['Livret']), isEmpty);
     });
 
+    test('an amount to check has its own list', () async {
+      final store = memoryStore();
+      addTearDown(store.close);
+      await fillToCheck(store);
+      final all = await store.series.watch(today).first;
+      final bank = (await store.accounts.watch().first).single.id!;
+      expect(all.expand((of) => of.toCheck), hasLength(3));
+      expect(dueSoon(all, today: today, from: {bank}), isEmpty);
+    });
+
     test('it goes from today to six days later, bills only', () async {
       Future<void> add(
         Store store,

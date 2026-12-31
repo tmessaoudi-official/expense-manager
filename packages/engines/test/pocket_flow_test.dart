@@ -78,6 +78,9 @@ void main() {
         _flows(dates, hasRates: hasRates)['EUR']!.single;
     expect(one([paid, open]).amount, euros(920));
     expect(one([paid, open]).isEstimate, isTrue);
+    // A price that does not vary has nothing worse, whatever the rate.
+    expect(one([paid, open]).counted, euros(920));
+    expect(one([paid, open]).careful, isNull);
     // It was another price.
     final cheaper = date(ahead(-30), _dollars(500), paid: euros(460));
     expect(one([cheaper, open]).amount, euros(2000));

@@ -67,10 +67,14 @@ class _Shortfall extends ConsumerWidget {
     final today = safe.today;
     final low = horizon.lowPoint;
     final followed = ref.watch(seriesProvider).value ?? const <Followed>[];
-    final accounts = ref.watch(accountsProvider).value ?? const [];
-    final asking = ref
-        .watch(askedProvider)
-        .of(safe.balance.currency, accounts)
+    final accounts =
+        ref.watch(accountsProvider).value ?? const <AccountBalance>[];
+    final asked = ref.watch(askedProvider);
+    final asking = asked
+        .of(
+          safe.balance.currency,
+          accounts.where((one) => one.account.isOnBudget),
+        )
         .length;
     final [counted, maybe, withoutRate] = [
       for (final test in <bool Function(PocketFlow)>[
@@ -102,7 +106,7 @@ class _Shortfall extends ConsumerWidget {
       for (final one in safe.lateIncome) ?coming(one, texts.shortfallLate),
       for (final one in maybe) ?coming(one, texts.shortfallMaybe),
       for (final other in others)
-        if (_toConvert(other, accounts) case (
+        if (_toConvert(other, accounts, asked) case (
           :final money,
           :final stays,
           :final reserve,
@@ -189,21 +193,26 @@ class _Shortfall extends ConsumerWidget {
   /// makes it less. When what comes in later makes it less, only the page of
   /// what can be spent until then shows why.
   static ({Money money, Money? stays, Money? reserve, bool isUntilIncome})?
-  _toConvert(PocketAhead other, List<AccountBalance> accounts) {
+  _toConvert(
+    PocketAhead other,
+    List<AccountBalance> accounts,
+    List<Asked> asked,
+  ) {
     final spare = other.horizon.lowPoint.expected - other.safe.buffer;
     final isUntilIncome = other.safe.safe < spare;
     final free = isUntilIncome ? other.safe.safe : spare;
-    final movable = pocketsOf(statesOf(accounts))
-        .where((one) => one.currency.code == free.currency.code)
-        .firstOrNull
-        ?.movable;
-    if (movable == null) return null;
+    final held = pocketsOf(
+      // With what is to be checked: the days ahead start from it.
+      statesOf(accounts, balanceOf: asked.shownOn),
+    ).where((one) => one.currency.code == free.currency.code).firstOrNull;
+    if (held == null) return null;
+    final Pocket(:movable, :spendable) = held;
     final money = free < movable ? free : movable;
     if (money.isNegative || money.isZero) return null;
     final Money(isZero: hasNoReserve) = other.safe.buffer;
     return (
       money: money,
-      stays: movable < free ? other.safe.balance - movable : null,
+      stays: movable < free ? spendable - movable : null,
       reserve: movable < free || hasNoReserve ? null : other.safe.buffer,
       isUntilIncome: isUntilIncome && free <= movable,
     );

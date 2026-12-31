@@ -132,6 +132,15 @@ void main() {
       expect(_wanted(one(putOff: _d(10))), ['3/10 09:00 check 0']);
     });
 
+    test('is told of as any other when nobody wants the question', () {
+      const noQuestion = ReminderRules(off: {.check});
+      List<String> wanted(Reminded one) => _wanted(one, rules: noQuestion);
+      expect(wanted(one()), [
+        '3/7 09:00 due 3', '3/10 09:00 due 0', '3/16 09:00 missed 0', //
+      ]);
+      expect(wanted(one(isIncome: true)), ['3/16 09:00 missed 0']);
+    });
+
     test('waits until the date is settled', () {
       bool isOpen(Reminded one) =>
           isStillOpen(one, kind: .check, about: _d(10), today: _d(20));
@@ -179,7 +188,8 @@ void main() {
         ReminderKind.shortfall,
       }),
     );
-    for (final kind in ReminderKind.values) {
+    // Without that question, its day is told of as any other: see above.
+    for (final kind in {...ReminderKind.values}..remove(ReminderKind.check)) {
       final left = wantedReminders(
         [one],
         today: _d(1),

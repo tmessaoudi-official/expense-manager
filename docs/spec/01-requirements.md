@@ -936,8 +936,10 @@ later are at feature level: a title, a phase and a short description.
   2. On the day, at the reminder time, one notification asks for the amount (`NTF-010`), for an income too.
   3. What is to be checked is listed on the first page until it is answered. The answers are: it is right; the real
      amount and its day; not received, or not paid yet, which asks again the next day; none this time; or it is another
-     entry that is there already. Each one can be undone.
-  4. While an amount in it is to be checked, the balance of an account and the total of its currency say so.
+     entry that is there already. Each one can be undone. When a count of the cash may hold the payment that an answer writes,
+     the app asks that first (`LED-010`), as for any date that is said to be paid.
+  4. While an amount in it is to be checked, the balance of an account and the total of its currency say so, and so does the
+     line of what is apart. A statement and a count say that they are compared without it.
   5. Beside the usual amount the user can give the least that an income can be, or the most that a bill can be. What can be
      spent counts that one until the amount is checked (`ENG-009` rule 12); every other figure counts the usual one.
   6. An entry that settles the date takes the place of the estimate, typed or imported: the money is never counted twice.

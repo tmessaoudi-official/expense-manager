@@ -104,6 +104,7 @@ final class Settlement {
     this.charged,
     this.toAccountId,
     this.payeeId,
+    this.categoryId,
     this.isIncome = false,
     this.isHistory = false,
   });
@@ -122,6 +123,9 @@ final class Settlement {
   final String accountId;
   final String? toAccountId;
   final String? payeeId;
+
+  /// Null when it has several too.
+  final String? categoryId;
   final bool isIncome;
 
   /// What was charged in the currency of [expected]. Null when nobody knows.

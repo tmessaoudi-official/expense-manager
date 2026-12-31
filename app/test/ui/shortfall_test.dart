@@ -93,6 +93,57 @@ void main() {
     );
   });
 
+  testWidgets('dinars that are to be checked can be converted too', (
+    tester,
+  ) async {
+    await showApp(
+      tester,
+      phone: tall,
+      ledger: (store) async {
+        await fillShort(store);
+        await store.series.create(
+          (
+            kind: SeriesKind.income,
+            name: null,
+            categoryId: null,
+            isAutopay: false,
+            noticeDays: null,
+            commitmentEndsOn: null,
+            plannedEndOn: null,
+            isReminderOn: true,
+            leadDays: 3,
+            isCountedOn: true,
+            isEstimateCounted: true,
+          ),
+          (
+            first: testDay,
+            recurrence: const Once(),
+            price: Money(500000, Currency.of('TND')),
+            accountId: (await store.accounts.watch().first)
+                .firstWhere((one) => one.name == 'Compte Tunis')
+                .id!,
+            toAccountId: null,
+            payee: 'Client',
+            isAmountVariable: true,
+            careful: null,
+            isChargeUnknown: false,
+            trial: null,
+          ),
+          testChange(),
+        );
+      },
+    );
+    await tapAndSettle(tester, button);
+    // 340,000 and the 500,000 that count until the answer.
+    expect(
+      linesOf(tester, page),
+      containsAllInOrder([
+        'Jusqu’à 840,000 TND à convertir sans manquer dans les 45 jours',
+        '900,000 TND restent en Tunisie',
+      ]),
+    );
+  });
+
   testWidgets('money of another currency that it needs itself is not offered', (
     tester,
   ) async {
