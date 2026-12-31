@@ -95,8 +95,8 @@ final class TestLock {
 
   /// The app is left for [time], through every state a phone goes by.
   Future<void> leave(WidgetTester tester, Duration time) async {
+    // Nothing is drawn meanwhile: what is said late finds the same pages.
     go(tester, const [.inactive, .hidden, .paused]);
-    await tester.pump();
     uptime += time;
     go(tester, const [.hidden, .inactive, .resumed]);
     await tester.pump();

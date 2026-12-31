@@ -4465,7 +4465,7 @@ abstract class AppLocalizations {
   /// The same while no backup can help yet, when a finger or a face opens the app.
   ///
   /// In fr, this message translates to:
-  /// **'Code oublié : votre empreinte ou votre visage permet d’en choisir un autre. Sinon, la seule issue est d’effacer l’application, puis de restaurer une sauvegarde dont vous connaissez la phrase secrète.'**
+  /// **'Code oublié : votre empreinte ou votre visage permet d’en choisir un autre. Sinon, la seule issue est d’effacer l’application, puis de restaurer une sauvegarde dont vous connaissez la phrase secrète, si vous en avez une.'**
   String get lockForgottenSayFingerOnly;
 
   /// The same while nothing can help yet. A sentence on the last backup follows.
