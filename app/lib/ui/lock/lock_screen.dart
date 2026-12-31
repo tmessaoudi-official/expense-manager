@@ -31,13 +31,15 @@ class LockScreen extends ConsumerStatefulWidget {
 
 class LockScreenState extends ConsumerState<LockScreen> {
   _Page _page = .pin;
+
+  /// Counts those who were here. What one began is not there for the next.
+  int _visit = 0;
   late final AppLifecycleListener _lifecycle;
 
   @override
   void initState() {
     super.initState();
-    // On the way back too: one may be recognised after leaving.
-    _lifecycle = AppLifecycleListener(onHide: _forget, onShow: _forget);
+    _lifecycle = AppLifecycleListener(onHide: _forget);
   }
 
   @override
@@ -47,9 +49,10 @@ class LockScreenState extends ConsumerState<LockScreen> {
   }
 
   /// Who was recognised is not who comes next.
-  void _forget() {
-    if (_page == .newPin) _show(.pin);
-  }
+  void _forget() => setState(() {
+    _visit++;
+    _page = .pin;
+  });
 
   /// One page back. False on the first one.
   bool goBack() {
@@ -69,8 +72,10 @@ class LockScreenState extends ConsumerState<LockScreen> {
   Future<void> _keep(String pin) async {
     final keeper = ref.read(lockKeeperProvider);
     final store = ref.read(storeProvider);
+    final visit = _visit;
     if (await tryToSave(context, () => keeper.switchOn(store, pin)) &&
-        mounted) {
+        mounted &&
+        visit == _visit) {
       _unlock();
     }
   }
@@ -78,6 +83,11 @@ class LockScreenState extends ConsumerState<LockScreen> {
   @override
   Widget build(BuildContext context) {
     final texts = context.texts;
+    final visit = _visit;
+    // An answer can come late, when someone else may be there.
+    VoidCallback here(VoidCallback next) => () {
+      if (visit == _visit) next();
+    };
     return Semantics(
       scopesRoute: true,
       explicitChildNodes: true,
@@ -86,28 +96,30 @@ class LockScreenState extends ConsumerState<LockScreen> {
             ? null
             : AppBar(leading: BackButton(onPressed: goBack)),
         body: SafeArea(
-          child: switch (_page) {
-            _Page.pin => WhoIsThere(
-              isTheLock: true,
-              onKnown: _unlock,
-              under: [
-                const SizedBox(height: 8),
-                TextButton(
-                  onPressed: () => _show(.forgotten),
-                  child: Text(texts.lockForgotten),
-                ),
-              ],
-            ),
-            _Page.forgotten => _Forgotten(
-              onKnown: () => _show(.newPin),
-              onErase: () => _show(.erase),
-            ),
-            _Page.newPin => NewPin(
-              title: texts.lockChooseOther,
-              onChosen: _keep,
-            ),
-            _Page.erase => const _Erase(),
-          },
+          child: KeyedSubtree(
+            key: ValueKey(_visit),
+            child: switch (_page) {
+              _Page.pin => WhoIsThere(
+                onKnown: here(_unlock),
+                under: [
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: () => _show(.forgotten),
+                    child: Text(texts.lockForgotten),
+                  ),
+                ],
+              ),
+              _Page.forgotten => _Forgotten(
+                onKnown: here(() => _show(.newPin)),
+                onErase: () => _show(.erase),
+              ),
+              _Page.newPin => NewPin(
+                title: texts.lockChooseOther,
+                onChosen: _keep,
+              ),
+              _Page.erase => const _Erase(),
+            },
+          ),
         ),
       ),
     );
@@ -138,11 +150,7 @@ class _ForgottenState extends ConsumerState<_Forgotten>
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(
-      onHide: () {
-        unawaited(ref.read(biometricsProvider).stop());
-        _passphrase.clear();
-        setState(() => _isBlocked = false);
-      },
+      onHide: () => unawaited(ref.read(biometricsProvider).stop()),
     );
     unawaited(lookAtWait());
     unawaited(_lookForFinger());

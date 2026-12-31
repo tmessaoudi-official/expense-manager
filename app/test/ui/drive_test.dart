@@ -6,6 +6,7 @@ import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/platform/network.dart';
 import 'package:expense_manager/platform/secure_key_vault.dart';
 import 'package:expense_manager/ui/backup/drive_screen.dart';
+import 'package:expense_manager/ui/backup/passphrase_field.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:store/store.dart';
@@ -14,6 +15,7 @@ import 'package:store/testing.dart';
 import '../backup/fake_drive.dart';
 import '../backup/fake_files.dart';
 import '../ledger_fixture.dart';
+import '../lock/fake_lock.dart';
 import '../phone.dart';
 import 'screens.dart';
 import 'steps.dart';
@@ -24,8 +26,10 @@ void main() {
   late FakeAccess access;
   late FakeSecrets secrets;
   late FakeFiles files;
+  late TestLock lock;
 
   setUp(() {
+    lock = TestLock();
     google = FakeDrive();
     access = FakeAccess();
     secrets = FakeSecrets();
@@ -46,6 +50,7 @@ void main() {
     network: google,
     phone: const Size(412, 1400),
     overrides: [
+      ...lock.overrides,
       ...withFiles(files),
       ...withDrive(
         google,
@@ -125,6 +130,44 @@ void main() {
     // The reminder knows of it.
     await tapAndSettle(tester, find.byType(BackButton));
     expect(says('Dernière sauvegarde : 22 décembre 2026'), findsOneWidget);
+  });
+
+  testWidgets('with a lock, a passphrase is chosen and seen by its owner', (
+    tester,
+  ) async {
+    await show(tester, ledger: lock.on(ledger: fillLedger));
+    await tapPin(tester, 'Ouvrir');
+    await waitFor(tester, find.byTooltip('Ajouter'));
+    await openDrive(tester);
+    await tester.tap(button('Connecter Google Drive'));
+    await waitFor(tester, button('Choisir une phrase secrète'));
+    await tapAndSettle(tester, button('Choisir une phrase secrète'));
+    await tester.enterText(find.byType(TextField).first, backupWords);
+    await tester.enterText(find.byType(TextField).last, backupWords);
+    await tester.pump();
+    final start = button('Commencer les sauvegardes');
+    await tapAndSettle(tester, start);
+    expect(find.text('Votre code'), findsOneWidget);
+    await tapAndSettle(tester, find.byType(CloseButton));
+    expect(google.backups, isEmpty);
+    expect(find.byType(WorkProgress), findsNothing);
+
+    final answer = Completer<void>();
+    google.meanwhile = (_) => answer.future;
+    await tapAndSettle(tester, start);
+    await tapPin(tester, 'Continuer');
+    await waitFor(tester, find.byType(WorkProgress));
+    await lock.leave(tester, const Duration(seconds: 5));
+    final eyes = tester.widgetList<IconButton>(
+      find.descendant(
+        of: find.byType(PassphraseField),
+        matching: find.byType(IconButton),
+      ),
+    );
+    expect(eyes, hasLength(2));
+    expect(eyes.map((eye) => eye.onPressed), everyElement(isNull));
+    answer.complete();
+    await waitFor(tester, says('Dernier envoi : 22 décembre 2026'));
   });
 
   testWidgets('says no more than that when Google says no', (tester) async {

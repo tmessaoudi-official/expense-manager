@@ -727,6 +727,8 @@
   "lockWhat": "The app asks for your fingerprint, your face or a PIN when you come back. This lock closes the screen. Your data is always encrypted, with or without it.",
   "lockForgottenSay": "Forgotten PIN: the passphrase of your last backup lets you choose another one. Without it, the only way is to erase the app, then restore a backup whose passphrase you know.",
   "lockForgottenSayFinger": "Forgotten PIN: your fingerprint or your face, or the passphrase of your last backup, lets you choose another one. With neither, the only way is to erase the app, then restore a backup whose passphrase you know.",
+  "lockForgottenSayFingerOnly": "Forgotten PIN: your fingerprint or your face lets you choose another one. Otherwise the only way is to erase the app, then restore a backup whose passphrase you know.",
+  "lockForgottenSayNothing": "Forgotten PIN: for now, the only way is to erase the app. The passphrase of a backup will let you choose another one.",
   "lockNoBackup": "You have no backup yet. It is better to begin there.",
   "lockOldBackup": "Your last backup cannot replace a forgotten PIN yet. A new one will.",
   "lockFingerAsk": "Also open with your fingerprint or your face?",

@@ -204,10 +204,10 @@ says so first, and the app deletes the ledger, its copies and what it keeps for 
 next start too when it was cut short.
 
 So whoever holds the open phone and does not know the PIN is asked for it, or for the finger, before a new passphrase, a
-restore, a longer delay, another PIN, the finger, or no lock at all. Whoever comes back to the app may be someone else, long before
-it locks: leaving it closes such a question and the page for another PIN, and a page for a new passphrase or a restore asks
-again, unless its work has begun. None of these asks for a finger by itself on the way back, so none takes one meant for the
-lock. On the lock too, leaving the app takes back what is half done there.
+restore, a longer delay, another PIN, the finger, or no lock at all: at the moment it is about to be done, not when its page opens.
+Whoever comes back to the app may be someone else, long before it locks: leaving it closes such a question and the page for
+another PIN, and covers a passphrase that was being typed, which is shown again only to one who is recognised. The lock
+itself begins anew, with nothing of what was half done.
 
 The lock stands above every page, with its own messages and no page of its own to close: what is below stays as it
 was, half typed entries included, unseen, unheard and out of reach. It comes at each start, and when the app was out of

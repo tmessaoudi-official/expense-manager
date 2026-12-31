@@ -105,3 +105,15 @@ List<String> linesOf(WidgetTester tester, Finder tile) => [
   ))
     ...?text.data?.replaceAll(RegExp('[\u00a0\u202f]'), ' ').split('\n'),
 ];
+
+/// Types the PIN of `TestLock`, and says it.
+Future<void> tapPin(WidgetTester tester, String action) async {
+  for (final digit in ['2', '5', '8', '0']) {
+    await tester.tap(
+      find.descendant(of: find.byType(DigitPad), matching: find.text(digit)),
+    );
+    await tester.pump();
+  }
+  await tester.tap(find.text(action));
+  await tester.pump();
+}

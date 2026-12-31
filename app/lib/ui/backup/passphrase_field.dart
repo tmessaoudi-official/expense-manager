@@ -1,8 +1,13 @@
+import 'dart:async';
+
 import 'package:expense_manager/ui/formats.dart';
+import 'package:expense_manager/ui/lock/who_is_there.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Where a passphrase is typed. The keyboard learns nothing from it.
-class PassphraseField extends StatefulWidget {
+/// Where a passphrase is typed. The keyboard learns nothing from it, and
+/// whoever comes back to the app has to be recognised to read it.
+class PassphraseField extends ConsumerStatefulWidget {
   const new({
     required this.label,
     required this.controller,
@@ -21,11 +26,41 @@ class PassphraseField extends StatefulWidget {
   final VoidCallback? onDone;
 
   @override
-  State<PassphraseField> createState() => _PassphraseFieldState();
+  ConsumerState<PassphraseField> createState() => _PassphraseFieldState();
 }
 
-class _PassphraseFieldState extends State<PassphraseField> {
+class _PassphraseFieldState extends ConsumerState<PassphraseField> {
   bool _isShown = false;
+
+  /// Whether the app was left since it was typed.
+  bool _wasLeft = false;
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      onHide: () => setState(() {
+        _isShown = false;
+        _wasLeft = widget.controller.text.isNotEmpty;
+      }),
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  Future<void> _show() async {
+    if (_wasLeft && !await isKnown(context, ref)) return;
+    if (!mounted) return;
+    setState(() {
+      _wasLeft = false;
+      _isShown = true;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -70,7 +105,11 @@ class _PassphraseFieldState extends State<PassphraseField> {
                     ? Icons.visibility_off_outlined
                     : Icons.visibility_outlined,
               ),
-              onPressed: () => setState(() => _isShown = !_isShown),
+              onPressed: !widget.isEnabled
+                  ? null
+                  : _isShown
+                  ? () => setState(() => _isShown = false)
+                  : () => unawaited(_show()),
             ),
           ],
         ),

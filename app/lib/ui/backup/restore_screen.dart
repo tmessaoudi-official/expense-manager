@@ -126,6 +126,9 @@ class _RestoreScreenState extends ConsumerState<RestoreScreen> {
                 action: context.texts.restoreReplace,
               );
     if (!isAgreed || !mounted) return;
+    // Its passphrase opens the lock from then on.
+    if (!widget.isRecovery && !await isKnown(context, ref)) return;
+    if (!mounted) return;
     // Read now: this page is gone when they are needed.
     final (opening, backups, news, router) = (
       ref.read(openingProvider.notifier),
@@ -168,7 +171,7 @@ class _RestoreScreenState extends ConsumerState<RestoreScreen> {
     final texts = context.texts;
     final opened = _opened;
     final isWorking = _work != null;
-    final page = PopScope(
+    return PopScope(
       canPop: !isWorking,
       child: Scaffold(
         appBar: AppBar(
@@ -252,8 +255,5 @@ class _RestoreScreenState extends ConsumerState<RestoreScreen> {
       ),
     );
     // Its passphrase will be one that opens a forgotten lock.
-    return widget.isRecovery
-        ? page
-        : OnlyOnceKnown(isBusy: _work != null, child: page);
   }
 }

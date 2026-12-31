@@ -15,6 +15,7 @@ import 'package:store/testing.dart';
 
 import '../backup/fake_files.dart';
 import '../ledger_fixture.dart';
+import '../lock/fake_lock.dart';
 import '../phone.dart';
 import '../rates/network.dart';
 import 'screens.dart';
@@ -63,7 +64,9 @@ final class _Opening extends Opening {
 void main() {
   late FakeFiles files;
   late _Opening opening;
+  late TestLock lock;
   setUp(() {
+    lock = TestLock();
     files = FakeFiles();
     opening = _Opening(const StoreNotReady());
   });
@@ -82,6 +85,7 @@ void main() {
     view: view,
     phone: const Size(412, 1400),
     overrides: [
+      ...lock.overrides,
       ...withFiles(files),
       openingProvider.overrideWith(() => opening),
     ],
@@ -314,6 +318,36 @@ void main() {
       expect(await readLedger(tester, store.backup.entries()), 3);
       await tapAndSettle(tester, find.text('OK'));
       expect(says('Votre sauvegarde est revenue'), findsNothing);
+    });
+
+    testWidgets('with a lock, asks who is there once it is agreed to', (
+      tester,
+    ) async {
+      files.picked = await sealedBackup(tester);
+      final store = await show(tester, ledger: lock.on(ledger: fillLedger));
+      await tapPin(tester, 'Ouvrir');
+      await waitFor(tester, find.byTooltip('Ajouter'));
+      final here = await readLedger(tester, store.backup.entries());
+      await openFile(tester);
+      await type(tester, backupWords);
+      await tester.tap(button('Ouvrir la sauvegarde'));
+      await waitFor(tester, button('Restaurer cette sauvegarde'));
+      await tapAndSettle(tester, button('Restaurer cette sauvegarde'));
+
+      // Whoever takes the phone now finds the question, and says yes to it.
+      await lock.leave(tester, const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      await tapAndSettle(tester, button('Restaurer'));
+      expect(find.text('Votre code'), findsOneWidget);
+      await tapAndSettle(tester, find.byType(CloseButton));
+      await letLedgerWork(tester);
+      expect(await readLedger(tester, store.backup.entries()), here);
+
+      await tapAndSettle(tester, button('Restaurer cette sauvegarde'));
+      await tapAndSettle(tester, button('Restaurer'));
+      await tapPin(tester, 'Continuer');
+      await waitFor(tester, says('Votre sauvegarde est revenue'));
+      expect(await readLedger(tester, store.backup.entries()), 3);
     });
 
     testWidgets('that the phone refuses says why, and changes nothing', (

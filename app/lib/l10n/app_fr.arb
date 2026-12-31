@@ -3909,6 +3909,14 @@
   "@lockForgottenSayFinger": {
     "description": "What happens when the PIN is forgotten, on the page of the lock, while a finger or a face opens the app too"
   },
+  "lockForgottenSayFingerOnly": "Code oublié\u00a0: votre empreinte ou votre visage permet d’en choisir un autre. Sinon, la seule issue est d’effacer l’application, puis de restaurer une sauvegarde dont vous connaissez la phrase secrète.",
+  "@lockForgottenSayFingerOnly": {
+    "description": "The same while no backup can help yet, when a finger or a face opens the app."
+  },
+  "lockForgottenSayNothing": "Code oublié\u00a0: pour l’instant, la seule issue est d’effacer l’application. La phrase secrète d’une sauvegarde permettra d’en choisir un autre.",
+  "@lockForgottenSayNothing": {
+    "description": "The same while nothing can help yet. A sentence on the last backup follows."
+  },
   "lockNoBackup": "Vous n’avez pas encore de sauvegarde. Mieux vaut commencer par là.",
   "@lockNoBackup": {
     "description": "On the page of the lock, when there is no backup"
