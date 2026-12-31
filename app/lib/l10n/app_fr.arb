@@ -4793,7 +4793,7 @@
   "@seriesNewPrice": {
     "description": "Title of a card."
   },
-  "seriesPriceMore": "{before} avant, {now} maintenant ({share}). Sur un an, {amount} de plus.",
+  "seriesPriceMore": "{before} avant, {now} maintenant ({share}). Sur un an, environ {amount} de plus.",
   "@seriesPriceMore": {
     "description": "Text of the card.",
     "placeholders": {
@@ -4811,7 +4811,7 @@
       }
     }
   },
-  "seriesPriceLess": "{before} avant, {now} maintenant ({share}). Sur un an, {amount} de moins.",
+  "seriesPriceLess": "{before} avant, {now} maintenant ({share}). Sur un an, environ {amount} de moins.",
   "@seriesPriceLess": {
     "description": "Text of the card.",
     "placeholders": {
@@ -8076,7 +8076,7 @@
       }
     }
   },
-  "insightConversionsMore": "{amount} de plus qu’au taux de référence",
+  "insightConversionsMore": "Coût\u00a0: {amount} face au taux de référence",
   "@insightConversionsMore": {
     "description": "What conversions cost together, in one currency.",
     "placeholders": {
@@ -8086,7 +8086,7 @@
       }
     }
   },
-  "insightConversionsLess": "{amount} de moins qu’au taux de référence",
+  "insightConversionsLess": "Gain\u00a0: {amount} face au taux de référence",
   "@insightConversionsLess": {
     "description": "What conversions gave more than the reference, in one currency.",
     "placeholders": {
@@ -8176,7 +8176,7 @@
   "@reviewCostUnknown": {
     "description": "After the day of a purchase, in place of its amount."
   },
-  "costBetter": "{amount} de moins qu’au taux de référence ({percent}\u00a0%)",
+  "costBetter": "Gain\u00a0: {amount} ({percent}\u00a0%)",
   "@costBetter": {
     "description": "The user got more than the reference rate gives. Never called good.",
     "placeholders": {
@@ -8188,7 +8188,7 @@
       }
     }
   },
-  "costBetterAlone": "{amount} de moins qu’au taux de référence",
+  "costBetterAlone": "Gain\u00a0: {amount}",
   "@costBetterAlone": {
     "description": "The same, when the reference is too small for a percentage.",
     "placeholders": {
@@ -8197,7 +8197,7 @@
       }
     }
   },
-  "costWithFeesBetter": "Avec les frais\u00a0: {amount} de moins",
+  "costWithFeesBetter": "Avec les frais, gain\u00a0: {amount}",
   "@costWithFeesBetter": {
     "description": "The same, when the user still got more than the reference rate gives.",
     "placeholders": {

@@ -96,6 +96,12 @@ void main() {
     await tapAndSettle(tester, find.text('Plus'));
     await tapAndSettle(tester, find.text('Ajouter des frais'));
     await answer(tester, '2');
+    // The kind has left the top of the form.
+    await tester.scrollUntilVisible(
+      find.text('Dépense'),
+      -200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tapAndSettle(tester, find.text('Dépense'));
     await pick(tester, 'Dollar des États-Unis');
     await save(tester);

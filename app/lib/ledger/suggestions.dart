@@ -155,6 +155,9 @@ final class UsualProposal extends Proposal {
   String get target => of.id;
   @override
   Currency get pocket => better.now.currency;
+  // Its newest payment is what it speaks of (`GRD-016`).
+  @override
+  bool get isHistory => better.of.last.paidBy?.isHistory ?? false;
 }
 
 /// The same amount was paid twice in a few days (`SUG-006`).

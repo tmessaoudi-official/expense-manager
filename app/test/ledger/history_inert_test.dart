@@ -14,6 +14,7 @@ import '../ledger_fixture.dart';
 import '../phone.dart';
 
 final Currency _eur = Currency.of('EUR');
+final Currency _usd = Currency.of('USD');
 
 /// Two years of a bank, brought in at once (`GRD-016`).
 void main() {
@@ -54,11 +55,21 @@ void main() {
       line(last.addDays(-1), 1250, 'PARKING GAMBETTA'),
       line(last, 48000, 'EPICERIE DU PORT'),
       line(last, 1799, 'CINE PLUS'),
+      // A price that fell, and an amount that varies and is no longer the one
+      // that was counted on.
+      for (final (month, gym, power) in [
+        (0, 3000, 8000),
+        (1, 4000, 8100),
+        (2, 4000, 8200),
+      ]) ...[
+        line(last.addDays(-28 * month), gym, 'SALLE VAUBAN'),
+        line(last.addDays(-28 * month), power, 'ENERGIE'),
+      ],
       for (var month = 1; month < 20; month++)
         line(last.addDays(-28 * month), 1599, 'CINE PLUS'),
       for (var week = 0; week < 90; week++)
         line(last.addDays(-7 * week), 6400 + 13 * week, 'ZENITH BILLETS'),
-      for (var i = 0; i < 1887; i++)
+      for (var i = 0; i < 1881; i++)
         line(
           last.addDays(-2 - i ~/ 3),
           1800 + 7 * (i % 89) + i % 3,
@@ -66,6 +77,19 @@ void main() {
         ),
     ];
   }
+
+  /// A bill in dollars, typed all at once: the rate made its price.
+  Future<void> typeAbroad({required int ago}) => store.entries.save([
+    for (final (month, minor) in [(0, 990), (1, 920), (2, 920)])
+      Payment(
+        accountId: bank,
+        day: testDay.addDays(-ago - 28 * month),
+        amount: Money(-minor, _eur),
+        splits: [Split(amount: Money(-minor, _eur), categoryId: fun)],
+        payee: 'Serveur',
+        foreign: ForeignAmount(original: Money(-1000, _usd), status: .realised),
+      ),
+  ], testChange());
 
   Future<String> payeeOf(String name) async =>
       (await store.payees.watch().first)
@@ -86,6 +110,22 @@ void main() {
       ),
       testChange(on: Day(2024, 1, 1)),
     );
+    await store.rates.keep([
+      for (final (at, value) in [
+        (testDay.addDays(-120), '1.1'),
+        (testDay.addDays(-20), '1.02'),
+      ])
+        DatedRate(
+          day: at,
+          rate: FxRate(
+            base: _eur,
+            quote: _usd,
+            value: Decimal.parse(value),
+            day: at,
+            provider: .ecb,
+          ),
+        ),
+    ], testChange());
     fun = (await store.categories.all())
         .firstWhere((one) => one.nature == CategoryNature.discretionary)
         .id!;
@@ -95,6 +135,8 @@ void main() {
       ('Épicerie du port', 'EPICERIE DU PORT', null),
       ('Parking', 'PARKING GAMBETTA', null),
       ('Ciné+', 'CINE PLUS', fun),
+      ('Salle Vauban', 'SALLE VAUBAN', null),
+      ('Énergie', 'ENERGIE', null),
     ]) {
       await store.entries.save([
         Payment(
@@ -151,20 +193,33 @@ void main() {
     ];
   }
 
-  Future<void> follow({required int ago}) => comesBack(
-    store,
-    accountId: bank,
-    payee: 'Ciné+',
-    price: Money(1599, _eur),
-    first: testDay.addDays(-ago - 28),
-    recurrence: Weekly(weekdays: [testDay.addDays(-ago).weekday], every: 4),
-  );
+  Future<void> follow({required int ago}) async {
+    for (final (payee, price, months) in [
+      ('Ciné+', Money(1599, _eur), 1),
+      ('Salle Vauban', Money(4000, _eur), 2),
+      ('Énergie', Money(6000, _eur), 2),
+      ('Serveur', Money(1000, _usd), 2),
+    ]) {
+      await comesBack(
+        store,
+        // Three subscriptions are a card of their own, about the year to come.
+        kind: .bill,
+        accountId: bank,
+        payee: payee,
+        price: price,
+        first: testDay.addDays(-ago - 28 * months),
+        recurrence: Weekly(weekdays: [testDay.addDays(-ago).weekday], every: 4),
+        isAmountVariable: payee == 'Énergie',
+      );
+    }
+  }
 
   test('guard_history_inert: it says nothing by itself, and teaches what is '
       'usual', () async {
     final lines = years(ago: 15);
     expect(lines, hasLength(2000));
     await bringIn(lines);
+    await typeAbroad(ago: 15);
     expect(await said(), isEmpty);
     // The bill it holds is followed from now on: what it cost is no news.
     await follow(ago: 15);
@@ -212,9 +267,19 @@ void main() {
 
   test('guard_history_inert: the same lines of these days do speak', () async {
     await bringIn(years(ago: 2));
+    await typeAbroad(ago: 2);
     await follow(ago: 2);
     final all = (await said()).join(' ');
-    for (final one in ['unusual', 'doubled', 'price', 'Zénith']) {
+    for (final one in [
+      'unusual',
+      'doubled',
+      'SuggestionKind.price',
+      'SuggestionKind.usual',
+      'prices|',
+      'rate|',
+      'conversions|',
+      'Zénith',
+    ]) {
       expect(all, contains(one));
     }
   });

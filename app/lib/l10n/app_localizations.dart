@@ -5437,7 +5437,7 @@ abstract class AppLocalizations {
   /// Text of the card.
   ///
   /// In fr, this message translates to:
-  /// **'{before} avant, {now} maintenant ({share}). Sur un an, {amount} de plus.'**
+  /// **'{before} avant, {now} maintenant ({share}). Sur un an, environ {amount} de plus.'**
   String seriesPriceMore(
     String before,
     String now,
@@ -5448,7 +5448,7 @@ abstract class AppLocalizations {
   /// Text of the card.
   ///
   /// In fr, this message translates to:
-  /// **'{before} avant, {now} maintenant ({share}). Sur un an, {amount} de moins.'**
+  /// **'{before} avant, {now} maintenant ({share}). Sur un an, environ {amount} de moins.'**
   String seriesPriceLess(
     String before,
     String now,
@@ -8534,13 +8534,13 @@ abstract class AppLocalizations {
   /// What conversions cost together, in one currency.
   ///
   /// In fr, this message translates to:
-  /// **'{amount} de plus qu’au taux de référence'**
+  /// **'Coût : {amount} face au taux de référence'**
   String insightConversionsMore(String amount);
 
   /// What conversions gave more than the reference, in one currency.
   ///
   /// In fr, this message translates to:
-  /// **'{amount} de moins qu’au taux de référence'**
+  /// **'Gain : {amount} face au taux de référence'**
   String insightConversionsLess(String amount);
 
   /// The user opened this from a card, and then changed an entry.
@@ -8624,19 +8624,19 @@ abstract class AppLocalizations {
   /// The user got more than the reference rate gives. Never called good.
   ///
   /// In fr, this message translates to:
-  /// **'{amount} de moins qu’au taux de référence ({percent} %)'**
+  /// **'Gain : {amount} ({percent} %)'**
   String costBetter(String amount, String percent);
 
   /// The same, when the reference is too small for a percentage.
   ///
   /// In fr, this message translates to:
-  /// **'{amount} de moins qu’au taux de référence'**
+  /// **'Gain : {amount}'**
   String costBetterAlone(String amount);
 
   /// The same, when the user still got more than the reference rate gives.
   ///
   /// In fr, this message translates to:
-  /// **'Avec les frais : {amount} de moins'**
+  /// **'Avec les frais, gain : {amount}'**
   String costWithFeesBetter(String amount);
 
   /// What the periods before spent beyond their limit. It lowers this one.

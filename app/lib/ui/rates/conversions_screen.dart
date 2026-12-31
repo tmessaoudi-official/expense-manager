@@ -167,7 +167,7 @@ class _ConversionTile extends ConsumerWidget {
           ...lines,
           for (final fee in entry.fees)
             if (fee.isEstimated && !fee.isWaiting)
-              '${texts.feesAre(context.money(fee.amount))}, ${texts.estimated}',
+              context.feesSaid(fee.amount, isEstimated: true),
           if (waiting > 0) texts.feesWaiting(waiting),
         ].join('\n'),
       ),

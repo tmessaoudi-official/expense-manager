@@ -98,7 +98,8 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      currency; `cost = amount paid − reference`.
   3. `cost_bp = cost × 10000 ÷ reference`, rounded half to even.
   4. Linked fee rows are listed beside the cost and added to the total in the account's currency when they share
-     it; a fee in another currency is shown separately.
+     it; a fee in another currency is shown separately. A fee that was worked out with a reference rate says that it is
+     an estimate, and is in no total.
   5. With no reference rate the cost is "unknown". It is never zero.
   6. The cost is computed on demand and never stored. It appears in the "FX and fees" view; it is not a budget
      line unless the user books it as a split.

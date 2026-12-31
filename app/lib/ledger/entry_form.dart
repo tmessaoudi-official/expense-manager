@@ -716,6 +716,10 @@ final class EntryForm {
     );
   }
 
+  /// Whether the fee that the form shows was worked out with a rate.
+  bool isFeeEstimated(Account account) =>
+      !fee.money(account.currency).isZero && _fees(account).first.isEstimated;
+
   /// The fee of the form, and those it does not show.
   List<Fee> _fees(Account account) {
     final before = switch (saved) {

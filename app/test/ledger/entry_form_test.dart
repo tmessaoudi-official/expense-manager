@@ -1007,6 +1007,34 @@ void main() {
       expect(fees(form.copyWith(fee: const TypedAmount())), [('f1', 5000)]);
     });
 
+    test('a fee that was worked out is told, until another is typed', () {
+      final courant = account('courant', eur);
+      final form = EntryForm.of(
+        Transfer(
+          id: 't',
+          fromId: 'courant',
+          toId: 'dinars',
+          day: today,
+          sent: Money(10000, eur),
+          received: Money(330000, tnd),
+          fees: [
+            Fee(
+              id: 'f',
+              accountId: 'courant',
+              amount: Money(250, eur),
+              isEstimated: true,
+            ),
+          ],
+        ),
+      );
+      expect(form.isFeeEstimated(courant), isTrue);
+      expect(form.copyWith(fee: typed(300)).isFeeEstimated(courant), isFalse);
+      expect(
+        form.copyWith(fee: const TypedAmount()).isFeeEstimated(courant),
+        isFalse,
+      );
+    });
+
     test('a fee says what it was, and one without a rate stays as it '
         'is', () {
       Fee read(String id, int minor) => Fee(
