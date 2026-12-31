@@ -5024,7 +5024,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get gapRest => 'Choisissez le compte du reste';
 
   @override
-  String get accountOnlyAt => 'Cet argent ne s’utilise que chez';
+  String get accountOnlyAt => 'Seulement chez';
 
   @override
   String get accountOnlyAtHint => 'Par exemple, Amazon';

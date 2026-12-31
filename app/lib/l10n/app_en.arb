@@ -1269,7 +1269,7 @@
   "beyondRestAccount": "Account that pays the rest",
   "beyondRestGone": "{account} can no longer pay the rest: the app stops you instead.",
   "gapRest": "Choose the account for the rest",
-  "accountOnlyAt": "This money can only be used at",
+  "accountOnlyAt": "Only at",
   "accountOnlyAtHint": "For instance, Amazon",
   "accountLimitsHelp": "A maximum per day, days it does not work, or the only place to use it.",
   "gapLimits": "Give a maximum, a day or a place",

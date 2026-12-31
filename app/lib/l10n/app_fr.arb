@@ -7269,7 +7269,7 @@
   "@gapRest": {
     "description": "On the button that saves an account whose limits have no second account."
   },
-  "accountOnlyAt": "Cet argent ne s’utilise que chez",
+  "accountOnlyAt": "Seulement chez",
   "@accountOnlyAt": {
     "description": "A field among the limits of an account: the one place where its money works. Followed by the place."
   },

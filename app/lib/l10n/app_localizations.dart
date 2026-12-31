@@ -7742,7 +7742,7 @@ abstract class AppLocalizations {
   /// A field among the limits of an account: the one place where its money works. Followed by the place.
   ///
   /// In fr, this message translates to:
-  /// **'Cet argent ne s’utilise que chez'**
+  /// **'Seulement chez'**
   String get accountOnlyAt;
 
   /// In the empty field of the only place where the money of an account works.
