@@ -148,7 +148,14 @@ LayoutGuess guessLayout(
     final column? => !lines.any((row) => _isBelowZero(cellOf(row, column))),
     null => false,
   };
-  final directions = hasNoSign ? _directionOf(lines, columns, isAmount) : null;
+  final directions = hasNoSign
+      ? _directionOf(
+          lines,
+          columns,
+          isAmount,
+          header: header >= 0 ? rows[header] : null,
+        )
+      : null;
   if (directions case (:final column, texts: _)) {
     columns
       ..removeWhere((_, other) => other == column)
@@ -202,12 +209,14 @@ String foldDirection(String text) =>
     foldName(text).replaceFirst(RegExp('^[$_dashes]\$'), '-');
 
 /// The column where each movement has one of two texts, and what they are. One
-/// of the two may be missing: all the money may have gone one way.
+/// of the two may be missing, as all the money may have gone one way: then the
+/// [header] must say it. The same letter on each line can be anything.
 ({int column, Directions texts})? _directionOf(
   List<SourceRow> rows,
   Map<StatementField, int> columns,
-  bool Function(SourceCell) isAmount,
-) {
+  bool Function(SourceCell) isAmount, {
+  required SourceRow? header,
+}) {
   final moves = [
     for (final row in rows)
       if (_isDay(cellOf(row, columns[StatementField.day])) &&
@@ -222,6 +231,11 @@ String foldDirection(String text) =>
       final text = row.cells[column].text.trim();
       seen.putIfAbsent(foldDirection(text), () => text);
     }
+    if (seen.length == 1 &&
+        (header == null ||
+            !_saysDirection.hasMatch(foldName(cellOf(header, column).text)))) {
+      continue;
+    }
     for (final (:debit, :credit) in _pairs) {
       final (out, into) = (foldDirection(debit), foldDirection(credit));
       if (seen.keys.every((text) => text == out || text == into)) {
@@ -234,6 +248,10 @@ String foldDirection(String text) =>
   }
   return null;
 }
+
+final _saysDirection = RegExp(
+  r'\b(?:sens|direction|types?|signes?|sign|debit|credit|d ?\W? ?c|[cd]r)\b',
+);
 
 /// With any sign that is one: a minus before or after, or brackets.
 bool _isBelowZero(SourceCell cell) => _minus.hasMatch(cell.text.trim());

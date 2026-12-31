@@ -462,7 +462,9 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
           );
         }
         if (!isNew) {
-          final agreed = await agreeToChange(context, store.entries, entry.id!);
+          final agreed = await agreeToChange(context, store.entries, [
+            entry.id!,
+          ]);
           evenReconciled = agreed.evenReconciled;
           if (!agreed.isGiven || !mounted) return false;
         }
@@ -570,7 +572,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     final isDeleted = await saveAndClose(
       () => entries.delete(entry.id!, change(), evenReconciled: evenReconciled),
       asks: () async {
-        final agreed = await agreeToChange(context, entries, entry.id!);
+        final agreed = await agreeToChange(context, entries, [entry.id!]);
         evenReconciled = agreed.evenReconciled;
         return agreed.isGiven;
       },
@@ -590,8 +592,12 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
       ref.read(changeProvider),
     );
     if (!await mayLeave() || !mounted) return;
+    final entries = ref.read(storeProvider).entries;
     Parted? parted;
-    await saveAndClose(() async => parted = await transfers.part(id, change()));
+    await saveAndClose(
+      () async => parted = await transfers.part(id, change()),
+      asks: () async => (await agreeToChange(context, entries, [id])).isGiven,
+    );
     if (parted case final parted?) {
       offerUndo(
         messenger,
@@ -1262,15 +1268,20 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     final refund = form.kind == EntryKind.income && payee != null
         ? ref.watch(lastBoughtProvider(payee.id)).value
         : null;
-    final shown = {
+    final all = {
       ?refund,
-      if (form.categoryId != null &&
-          !_offered.contains(form.categoryId) &&
-          !offered.contains(form.categoryId))
-        form.categoryId!,
+      if (form.categoryId case final id?
+          when !_offered.contains(id) && !offered.contains(id))
+        id,
       ..._offered,
       ...offered,
-    }.take(3);
+    };
+    // Each keeps its place, but what will be saved is never out of view.
+    final first = {...all.take(3)};
+    final shown = switch (form.categoryId) {
+      final id? when !first.contains(id) => {...all.take(2), id},
+      _ => first,
+    };
     return Chips(
       children: [
         for (final id in shown)

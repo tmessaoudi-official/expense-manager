@@ -333,7 +333,8 @@ void main() {
   testWidgets('what the app learned is forgotten, and comes back', (
     tester,
   ) async {
-    await showApp(tester, ledger: fillLedger);
+    var now = testNow;
+    final store = await showApp(tester, ledger: fillLedger, clock: () => now);
     Future<void> buy(String name) async {
       await add(tester);
       await type(tester, '9');
@@ -372,6 +373,7 @@ void main() {
     expect(says('L’application apprend depuis le 22 déc'), findsOneWidget);
     await tapAndSettle(tester, find.byType(BackButton));
     await goes('Zorglub 8', isOffered: false);
+    now = now.add(const Duration(minutes: 5));
     await settings();
     await tapAndSettle(tester, says('Oublier ce que'));
     await work(tester);
@@ -381,5 +383,30 @@ void main() {
     expect(says('L’application apprend depuis le 22 déc'), findsOneWidget);
     await tapAndSettle(tester, find.byType(BackButton));
     await goes('Zorglub 9', isOffered: false);
+
+    // Tapped twice, it is one: its undo gives everything back.
+    await tester.runAsync(() => store.settings.forget(.learnsSince));
+    await work(tester);
+    await settings();
+    await tester.tap(says('Oublier ce que'));
+    await work(tester);
+    now = now.add(const Duration(seconds: 1));
+    await tester.tap(says('Oublier ce que'));
+    await work(tester);
+    await tester.pumpAndSettle();
+    await tapAndSettle(tester, find.text('Annuler'));
+    await work(tester);
+    expect(says('L’application apprend depuis'), findsNothing);
+
+    // Said again elsewhere meanwhile, the undo of the first would lose it.
+    await tapAndSettle(tester, says('Oublier ce que'));
+    await work(tester);
+    await tester.runAsync(
+      () => store.settings.write(.learnsSince, '7', now: now),
+    );
+    await work(tester);
+    await tapAndSettle(tester, find.text('Annuler'));
+    await work(tester);
+    expect(says('Trop tard pour annuler'), findsOneWidget);
   });
 }

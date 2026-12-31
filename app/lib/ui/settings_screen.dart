@@ -32,6 +32,8 @@ import 'package:store/store.dart';
 class SettingsScreen extends ConsumerWidget {
   const new({super.key});
 
+  static const _sameTap = Duration(minutes: 1);
+
   /// Since when, once the user made it forget.
   static DateTime? _learnsSince(WidgetRef ref) {
     final since = int.tryParse(
@@ -45,20 +47,35 @@ class SettingsScreen extends ConsumerWidget {
     final (texts, messenger) = (context.texts, undoMessenger(context));
     final settings = ref.read(storeProvider).settings;
     final now = ref.read(clockProvider)().toUtc();
+    final since = '${now.millisecondsSinceEpoch}';
     String? before;
+    var isAgain = false;
     final isDone = await tryToSave(
       context,
       () => settings.change(.learnsSince, (value) {
         before = value;
-        return '${now.millisecondsSinceEpoch}';
+        // A second tap leaves the undo of the first: nothing was learned since.
+        final last = int.tryParse(value ?? '');
+        isAgain =
+            last != null &&
+            now.millisecondsSinceEpoch - last >= 0 &&
+            now.millisecondsSinceEpoch - last < _sameTap.inMilliseconds;
+        return isAgain ? value : since;
       }, now: now),
     );
-    if (!isDone) return;
+    if (!isDone || isAgain) return;
     offerUndo(
       messenger,
       texts,
       done: texts.forgetDone,
-      onUndo: () => settings.change(.learnsSince, (_) => before, now: now),
+      onUndo: () async {
+        var isOurs = false;
+        await settings.change(.learnsSince, (value) {
+          isOurs = value == since;
+          return isOurs ? before : value;
+        }, now: now);
+        if (!isOurs) throw const UndoTooLate();
+      },
     );
   }
 

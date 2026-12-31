@@ -1119,7 +1119,10 @@ final class _Writer {
       // it proposed stays, to know how often it was right.
       final said = isSame
           ? values.copyWith(
-              confirmedAt: isAgreed && row.confirmedAt == null
+              // A choice of the user without a moment is of a ledger of before:
+              // saved again, it is not said again.
+              confirmedAt:
+                  isAgreed && isGuess(source) && row.confirmedAt == null
                   ? Value(_change.at)
                   : const Value.absent(),
             )

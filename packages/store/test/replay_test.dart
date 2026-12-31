@@ -20,7 +20,7 @@ const _operations = 300;
 /// How many kinds of things a history can meet: what is done, what becomes of
 /// it, what is said of repayments, what becomes of a limit, and what the user
 /// makes of two entries that may be one transfer.
-const int _kinds = 16 + 29 + 8 + 10 + 7 + 1;
+const int _kinds = 17 + 29 + 8 + 10 + 7 + 1;
 
 /// The first meets the undo of the first of two imports on one entry, and a
 /// table corrected after it was carried to another day. A new kind of operation
@@ -367,6 +367,7 @@ Future<Map<String, int>> replay(int seed) async {
     'two again': 0,
     'two again, and undone': 0,
     'not one': 0,
+    'told apart': 0,
     'not one, and undone': 0,
     'one, with two notes': 0,
     // what a search said came back
@@ -2167,14 +2168,15 @@ Future<Map<String, int>> replay(int seed) async {
       ..note = m.note
       ..tags = m.tags
       ..deleted = m.deleted;
-    if (twin.words case (:final own, other: final theirs, :final both)
-        when m.note == both.note && _same(m.tags, both.tags)) {
-      m
-        ..note = own.note
-        ..tags = own.tags;
-      other
-        ..note = theirs.note
-        ..tags = theirs.tags;
+    if (twin.words case (:final own, other: final theirs, :final both)) {
+      if (m.note == both.note) {
+        m.note = own.note;
+        other.note = theirs.note;
+      }
+      if (_same(m.tags, both.tags)) {
+        m.tags = own.tags;
+        other.tags = theirs.tags;
+      }
     }
     m
       ..id = twin.row
@@ -2779,6 +2781,10 @@ Future<Map<String, int>> replay(int seed) async {
       }
       texts[m.id] = one.label;
       all.add(m);
+      if (seen case NewLine(:final peerId?) when choice is CreateEntry) {
+        met['told apart'] = met['told apart']! + 1;
+        notOne.add(minor < 0 ? (m.id, peerId) : (peerId, m.id));
+      }
       shown.add(Shown(one, m, isCreated: true));
     }
     expect(made, isEmpty, reason: log.last);

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/ui/form.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Split;
 import 'package:store/store.dart';
@@ -89,6 +90,57 @@ void main() {
     expect(entry.amount.isNegative, isFalse);
     expect(entry.splits.single.source, CategorySource.user);
     expect(entry.splits.single.categoryId, isNotNull);
+  });
+
+  testWidgets('the refund never hides the category that is picked', (
+    tester,
+  ) async {
+    final store = await showApp(
+      tester,
+      ledger: (store) async {
+        await fillLedger(store);
+        final account = (await store.accounts.watch().first).first;
+        final amount = Money(1000, account.currency);
+        // Each kind of income was used.
+        await store.entries.save([
+          for (final one in await store.categories.watch().first)
+            if (one.kind == CategoryKind.income)
+              Payment(
+                accountId: account.id!,
+                day: testDay,
+                amount: amount,
+                splits: [Split(amount: amount, categoryId: one.id)],
+              ),
+        ], testChange());
+      },
+    );
+    await start(tester);
+    await typePayee(tester, 'Zorglub');
+    await tapAndSettle(tester, chip('Courses'));
+    await save(tester);
+    await start(tester);
+    await tapAndSettle(tester, chip('Revenu'));
+    final names = [
+      for (final chip in tester.widgetList<ChoiceChip>(
+        find.descendant(
+          of: find.ancestor(
+            of: find.text('Toutes les catégories'),
+            matching: find.byType(Chips),
+          ),
+          matching: find.byType(ChoiceChip),
+        ),
+      ))
+        (chip.label as ChipText).text,
+    ];
+    expect(names, hasLength(3));
+    await tapAndSettle(tester, chip(names.last));
+    await typePayee(tester, 'Zorglub');
+    await letLedgerWork(tester);
+    await tester.pumpAndSettle();
+    expect(chip('Courses, remboursement'), findsOneWidget);
+    expect(isOn(tester, names.last), isTrue);
+    await save(tester);
+    expect((await saved(tester, store)).source, CategorySource.user);
   });
 
   testWidgets('what is not sure is only offered', (tester) async {
@@ -379,6 +431,21 @@ void main() {
       await save(tester);
       expect(asked, isEmpty);
       expect((await saved(tester, store)).source, CategorySource.user);
+    });
+
+    testWidgets('holds the form as it is until it is saved', (tester) async {
+      final store = await open(tester);
+      await typePayee(tester, 'Un');
+      await tester.tap(find.text('Enregistrer'));
+      await tester.pump();
+      await tester.tap(chip('Courses'), warnIfMissed: false);
+      await tester.pump();
+      // It would not be saved: it does not look as if it were.
+      expect(isOn(tester, 'Courses'), isFalse);
+      await answer(tester, store, 'Un', 'health.pharmacy');
+      await letLedgerWork(tester);
+      await tester.pumpAndSettle();
+      expect((await saved(tester, store)).source, CategorySource.starter);
     });
 
     testWidgets('and is an error does not stop Save', (tester) async {

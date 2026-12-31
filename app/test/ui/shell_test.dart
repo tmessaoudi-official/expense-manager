@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../phone.dart';
 import 'screens.dart';
+import 'steps.dart';
 
 void main() {
   testWidgets('each tab shows its sentence, and one button at most', (
@@ -79,7 +80,7 @@ void main() {
   ) async {
     await showApp(tester);
     await tapAndSettle(tester, find.byTooltip('Réglages'));
-    await tapAndSettle(tester, find.text('English'));
+    await findAndTap(tester, find.text('English'));
     expect(find.text('Settings'), findsOneWidget);
     await tapAndSettle(tester, find.byType(BackButton));
     expect(

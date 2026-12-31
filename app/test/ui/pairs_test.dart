@@ -111,6 +111,95 @@ void main() {
     expect(await waiting(tester, store), 2);
   });
 
+  testWidgets('it is too late once the transfer was changed', (tester) async {
+    final store = await open(tester);
+    await tapAndSettle(tester, inBlock('Épargne du mois', 'C’est un virement'));
+    final made = (await of(tester, store, 25000)).single as Transfer;
+    await tester.runAsync(
+      () => store.entries.save([
+        Transfer(
+          id: made.id,
+          fromId: made.fromId,
+          toId: made.toId,
+          day: made.day,
+          sent: Money(20000, made.sent.currency),
+          received: Money(20000, made.sent.currency),
+        ),
+      ], testChange(later: const Duration(seconds: 5))),
+    );
+    await letLedgerWork(tester);
+    await tester.pumpAndSettle();
+    await tapAndSettle(tester, find.text('Annuler'));
+    expect(says('Trop tard pour annuler'), findsOneWidget);
+    expect(await of(tester, store, 20000), hasLength(1));
+  });
+
+  testWidgets('a change of the transfer takes the undo away', (tester) async {
+    await open(tester);
+    await tapAndSettle(tester, inBlock('Épargne du mois', 'C’est un virement'));
+    await tapAndSettle(tester, find.byType(BackButton));
+    await findAndTap(tester, says('Compte courant vers Livret'));
+    await type(tester, '9');
+    await save(tester);
+    expect(find.text('Annuler'), findsNothing);
+  });
+
+  testWidgets('a no can not be undone once the two do not fit', (tester) async {
+    final store = await open(tester);
+    await tapAndSettle(tester, inBlock('Retrait', 'Deux opérations'));
+    final one = (await of(tester, store, 4000)).first;
+    await tester.runAsync(() => store.entries.delete(one.id!, testChange()));
+    await letLedgerWork(tester);
+    await tester.pumpAndSettle();
+    await tapAndSettle(tester, find.text('Annuler'));
+    expect(says('Trop tard pour annuler'), findsOneWidget);
+  });
+
+  testWidgets('what a statement confirmed is asked about first', (
+    tester,
+  ) async {
+    final store = await open(tester);
+    final livret = (await readLedger(
+      tester,
+      store.accounts.watchBalances(testDay).first,
+    )).singleWhere((held) => held.account.name == 'Livret');
+    await tester.runAsync(
+      () => store.accounts.reconcile(
+        livret.account.id!,
+        day: testDay,
+        stated: livret.balance,
+        change: testChange(),
+      ),
+    );
+    await letLedgerWork(tester);
+    await tester.pumpAndSettle();
+    final yes = inBlock('Épargne du mois', 'C’est un virement');
+    await tapAndSettle(tester, yes);
+    expect(find.text('Changer ce que le relevé confirme ?'), findsNothing);
+    expect(says('Changer ce que le relevé confirme'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Annuler'));
+    expect(await waiting(tester, store), 2);
+    await tapAndSettle(tester, yes);
+    await tapAndSettle(tester, find.text('Changer'));
+    expect(await waiting(tester, store), 1);
+
+    await tapAndSettle(tester, find.byType(BackButton));
+    await findAndTap(tester, says('Compte courant vers Livret'));
+    final part = find.text('Ce sont deux opérations séparées');
+    await tester.scrollUntilVisible(
+      part,
+      100,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tapAndSettle(tester, part);
+    expect(says('Changer ce que le relevé confirme'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Annuler'));
+    expect(await of(tester, store, 25000), hasLength(1));
+    await tapAndSettle(tester, part);
+    await tapAndSettle(tester, find.text('Changer'));
+    expect(await of(tester, store, 25000), hasLength(2));
+  });
+
   testWidgets('the categories come after, under a title', (tester) async {
     final store = await open(
       tester,

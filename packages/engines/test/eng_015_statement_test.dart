@@ -390,6 +390,32 @@ void main() {
       );
     });
 
+    test('is not one text under a name that says something else', () {
+      for (final (name, text) in [
+        ('Référence', '-'),
+        ('Statut', 'C'),
+        ('Agence', 'D'),
+        ('', 'C'),
+        ('Carte', 'Débit'),
+      ]) {
+        final (:layout, :open, isOfSeveral: _) = _guess(
+          'Date;Libellé;Montant;$name\n'
+          '13/03/2026;Pain;12,50;$text\n14/03/2026;Paie;100,00;$text',
+        );
+        expect(layout.columns, isNot(contains(StatementField.direction)));
+        expect(open, {OpenQuestion.sign}, reason: name);
+      }
+      for (final name in ['Sens', 'Type', 'Débit/Crédit', 'D/C', 'Signe']) {
+        expect(
+          _guess('Date;Libellé;Montant;$name\n13/03/2026;Pain;12,50;D').open,
+          isEmpty,
+          reason: name,
+        );
+      }
+      // Without a header nothing says it.
+      expect(_guess('13/03/2026;Pain;12,50;D').open, {OpenQuestion.sign});
+    });
+
     test('is of no use beside amounts that have their sign', () {
       const text = '${head}13/03/2026;Pain;-12,50;D\n14/03/2026;Paie;100,00;C';
       expect(
