@@ -4,11 +4,12 @@ import 'package:drift/drift.dart';
 import 'package:store/src/database.dart';
 
 /// What another account covers of the purchase `t` (`LED-014`): what arrived on
-/// its own account for it, zero when nothing did.
+/// its own account for it, zero when nothing did. A purchase that was deleted
+/// keeps what was deleted with it.
 const coveredOf =
     '(SELECT ifnull(sum(c.amount_minor), 0) ' // one currency: that of t
     'FROM "transaction" c WHERE c.rest_of_id = t.id '
-    'AND c.deleted_at IS NULL AND c.amount_minor > 0)';
+    'AND c.deleted_at IS t.deleted_at AND c.amount_minor > 0)';
 
 /// What covers a part of a purchase is a transfer of its own, that nobody sees:
 /// both its rows name the purchase.

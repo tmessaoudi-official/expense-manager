@@ -178,11 +178,14 @@ class _AccountFormState extends ConsumerState<AccountForm> with SavingForm {
   /// Money that is limited is no money to spend freely: it is counted apart,
   /// until the user says otherwise.
   void _limit(LimitsTyped limits) => touch(() {
-    if (limits.isOn && !_limits.isOn) {
-      _wasOnBudget = _isOnBudget;
-      _isOnBudget = false;
-    } else if (!limits.isOn && _limits.isOn && widget.account?.limits == null) {
-      _isOnBudget = _wasOnBudget;
+    // One that has some already was put apart, or not, by the user.
+    if (widget.account?.limits == null) {
+      if (limits.isOn && !_limits.isOn) {
+        _wasOnBudget = _isOnBudget;
+        _isOnBudget = false;
+      } else if (!limits.isOn && _limits.isOn) {
+        _isOnBudget = _wasOnBudget;
+      }
     }
     _limits = limits;
   });

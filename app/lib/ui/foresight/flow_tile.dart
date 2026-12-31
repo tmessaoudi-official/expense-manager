@@ -75,8 +75,11 @@ class FlowTile extends ConsumerWidget {
           : EntryTile(
               entry,
               first: [if (!isUnderItsDay) day],
-              // A transfer is seen from the pocket.
+              // A transfer is seen from the pocket, and a purchase that two
+              // accounts pay from the one that pays this.
               accountId: switch (entry) {
+                Payment(cover: (:final accountId, amount: _)) =>
+                  entry.id == id ? entry.accountId : accountId,
                 Transfer(:final fromId) when flow.kind == .out => fromId,
                 Transfer(:final toId) => toId,
                 _ => null,

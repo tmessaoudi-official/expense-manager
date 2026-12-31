@@ -8,7 +8,11 @@ import 'package:store/store.dart';
 void main() {
   final eur = Currency.of('EUR');
   final day = Day(2026, 12, 22);
-  Account account(String id, [AccountLimits? limits]) => Account(
+  Account account(
+    String id, {
+    AccountLimits? limits,
+    bool isArchived = false,
+  }) => Account(
     id: id,
     name: id,
     type: AccountType.card,
@@ -16,6 +20,7 @@ void main() {
     opening: Money.zero(eur),
     openingDay: Day(2026, 12, 1),
     limits: limits,
+    isArchived: isArchived,
   );
   const limits = AccountLimits(
     beyond: BeyondLimit.rest,
@@ -23,7 +28,8 @@ void main() {
     restAccountId: 'bank',
   );
   final accounts = {
-    for (final one in [account('card', limits), account('bank')]) one.id: one,
+    for (final one in [account('card', limits: limits), account('bank')])
+      one.id: one,
   };
   Payment paid({
     int amount = -3200,
@@ -91,6 +97,41 @@ void main() {
     expect(of(form.copyWith(amount: typed(700))), isNull);
     expect(of(form.withAccount(accounts['bank']!)), isNull);
     expect(of(EntryForm.of(paid())), isNull);
+  });
+
+  test('what was shared by hand does not outlive what allowed it', () {
+    final form = EntryForm(
+      kind: EntryKind.expense,
+      amount: typed(3200),
+      accountId: 'card',
+    ).copyWith(cover: () => (accountId: 'bank', amount: typed(0)));
+    Shares? of(AccountLimits limits, {Account? bank}) => sharesOf(
+      form,
+      accounts: {...accounts, 'bank': ?bank},
+      limits: LimitsOnDay(
+        account: accounts['card']!,
+        limits: limits,
+        spent: Money.zero(eur),
+        balance: null,
+      ),
+      day: day,
+    );
+    expect(of(limits)?.own.minor, 3200);
+    // The account stops now: it asks again.
+    const stops = AccountLimits(beyond: BeyondLimit.stop, dayMostMinor: 2500);
+    expect(of(stops)?.isStopped, isTrue);
+    // The other one was put away.
+    final away = account('bank', isArchived: true);
+    expect(of(stops, bank: away)?.isStopped, isTrue);
+    expect(
+      sharesOf(
+        form,
+        accounts: {...accounts, 'bank': away},
+        limits: null,
+        day: day,
+      ),
+      isNull,
+    );
   });
 
   test('what was shared by hand is kept in a draft, not on another day', () {

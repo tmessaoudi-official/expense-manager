@@ -1,4 +1,4 @@
--- Rows as version 15 of the tables stored them. Never edited once version 16 exists: the
+-- Rows as version 16 of the tables stored them. Never edited once version 17 exists: the
 -- migration tests start from this file.
 INSERT INTO currency VALUES ('TND', '788', 3, 3, 3, 0, 'TND', 'Tunisian Dinar', 'dinar tunisien', 'دينار تونسي', 1, '2026-09-17', '49.0.0');
 INSERT INTO currency VALUES ('EUR', '978', 2, 2, 2, 0, '€', 'Euro', 'euro', 'يورو', 1, '2026-09-17', '49.0.0');

@@ -50,6 +50,7 @@ class SharesView extends StatelessWidget {
     required this.others,
     required this.hasLimits,
     required this.onChanged,
+    required this.amountsKey,
     super.key,
   });
 
@@ -65,9 +66,12 @@ class SharesView extends StatelessWidget {
   /// With null, the limits say it.
   final ValueChanged<FormCover?> onChanged;
 
+  /// Of what is to be seen before the purchase is saved.
+  final Key amountsKey;
+
   @override
   Widget build(BuildContext context) => switch (shares.other) {
-    null => _Stopped(whyShared(context, shares, day)!),
+    null => _Stopped(whyShared(context, shares, day)!, key: amountsKey),
     final other => _shared(context, other),
   };
 
@@ -79,17 +83,27 @@ class SharesView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         ListTile(
+          key: amountsKey,
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.call_split),
-          title: Text(
-            own.isZero ? texts.sharesOther(other.title) : texts.sharesTitle,
+          title: Semantics(
+            liveRegion: true,
+            container: true,
+            child: Text(
+              own.isZero
+                  ? texts.sharesOther(other.title)
+                  : rest.isZero
+                  ? texts.sharesOther(account.title)
+                  : texts.sharesTitle,
+            ),
           ),
           subtitle: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (!own.isZero)
                 WholeWords(texts.sharesOf(account.title, context.money(own))),
-              WholeWords(texts.sharesOf(other.title, context.money(rest))),
+              if (!rest.isZero)
+                WholeWords(texts.sharesOf(other.title, context.money(rest))),
               if (why != null) WholeWords(why),
             ],
           ),
@@ -144,7 +158,7 @@ class SharesView extends StatelessWidget {
 }
 
 class _Stopped extends StatelessWidget {
-  const new(this.why);
+  const new(this.why, {super.key});
 
   final String why;
 

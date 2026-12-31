@@ -1,6 +1,8 @@
 import 'package:engines/engines.dart' hide Series;
+import 'package:expense_manager/ledger/series.dart';
 import 'package:expense_manager/ui/accounts/accounts_screen.dart';
 import 'package:expense_manager/ui/entry/entry_list.dart';
+import 'package:expense_manager/ui/entry/keypad.dart';
 import 'package:expense_manager/ui/entry/shares_tile.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Split;
@@ -80,6 +82,44 @@ void main() {
       expect(shares(tester), contains('Compte courant : 100,00 €'));
     });
 
+    testWidgets('waits to be seen when a key comes with the save', (
+      tester,
+    ) async {
+      final store = await payWithCard(tester, '3');
+      expect(find.byType(SharesView), findsNothing);
+      await tester.tap(
+        find.descendant(of: find.byType(Keypad), matching: find.text('2')),
+      );
+      // Before any frame.
+      await save(tester);
+      expect(shares(tester), contains('Compte courant : 22,00 €'));
+      expect(await entries(tester, store), hasLength(7));
+      await save(tester);
+      final paid = await newest<Payment>(tester, store);
+      expect((paid.amount.minor, paid.cover?.amount.minor), (-3200, 2200));
+    });
+
+    testWidgets('is brought into view at the largest text', (tester) async {
+      await showApp(tester, ledger: fillMealCard, textScale: 2);
+      await add(tester);
+      await findAndTap(tester, chip('Compte courant'));
+      await findAndTap(tester, find.text('Carte resto').last);
+      final form = tester.state<ScrollableState>(
+        find
+            .ancestor(
+              of: find.byType(ActionChip, skipOffstage: false).first,
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      form.position.jumpTo(0);
+      await tester.pumpAndSettle();
+      await type(tester, '32');
+      await letLedgerWork(tester);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('22,00').hitTestable(), findsOneWidget);
+    });
+
     testWidgets('can be changed, given back, and left to the limits', (
       tester,
     ) async {
@@ -97,7 +137,12 @@ void main() {
         'Suivre les limites',
       ]);
       await tapAndSettle(tester, chip('Tout sur Carte resto'));
-      expect(shares(tester), contains('Carte resto : 32,00 €'));
+      expect(shares(tester), [
+        'Payé par Carte resto',
+        'Carte resto : 32,00 €',
+        'Le reste sur Compte courant',
+        'Suivre les limites',
+      ]);
       await tapAndSettle(tester, chip('Suivre les limites'));
       expect(shares(tester), contains('Compte courant : 22,00 €'));
       await tapAndSettle(tester, chip('Tout sur Carte resto'));
@@ -255,6 +300,35 @@ void main() {
         ('Avec Leïla', 2200, -3200),
       );
     });
+
+    for (final (how, stream, canSave) in [
+      ('unread', const Stream<List<Followed>>.empty(), false),
+      ('broken', Stream<List<Followed>>.error(StateError('ill')), true),
+    ]) {
+      testWidgets('waits for the series, that may have it: $how', (
+        tester,
+      ) async {
+        await showApp(
+          tester,
+          ledger: fillCovered,
+          phone: _tall,
+          overrides: [seriesProvider.overrideWith((ref) => stream)],
+        );
+        await tapAndSettle(tester, find.byIcon(Icons.receipt_long_outlined));
+        await tapAndSettle(tester, find.text('Chez Zoubida'));
+        await tapAndSettle(tester, find.byIcon(Icons.backspace_outlined));
+        await type(tester, '9');
+        await letLedgerWork(tester);
+        await tester.pumpAndSettle();
+        final button = tester.widget<ButtonStyleButton>(
+          find.ancestor(
+            of: find.text('Enregistrer'),
+            matching: find.bySubtype<ButtonStyleButton>(),
+          ),
+        );
+        expect(button.enabled, canSave);
+      });
+    }
 
     testWidgets('is shared again when its amount changes', (tester) async {
       final store = await showApp(tester, ledger: fillCovered, phone: _tall);

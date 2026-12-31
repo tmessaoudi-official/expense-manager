@@ -81,7 +81,7 @@ extension UsualRead on StoreDatabase {
         ).isSpendable)
           ?account.id,
     ];
-    final paid = await _paidOf(household, first, apart);
+    final paid = await _paidOf(household, first, today, apart);
     return UsualRows._(
       entries: [
         for (final one in await entriesBetween(first, today, until: today))
@@ -131,11 +131,12 @@ extension UsualRead on StoreDatabase {
     ],
   };
 
-  /// What accounts to spend from paid of the purchases that one of [apart], or
-  /// what covers it, is not.
+  /// What accounts to spend from paid of the purchases from [first] to [until]
+  /// that one of [apart], or what covers it, is not.
   Future<Map<String, int>> _paidOf(
     String household,
     Day first,
+    Day until,
     List<String> apart,
   ) async {
     if (apart.isEmpty) return const {};
@@ -147,12 +148,14 @@ extension UsualRead on StoreDatabase {
       'FROM "transaction" c JOIN "transaction" l ON l.id = c.transfer_peer_id '
       'JOIN "transaction" t ON t.id = c.rest_of_id '
       'WHERE c.household_id = ?2 AND c.deleted_at IS NULL '
-      'AND c.rest_of_id IS NOT NULL AND c.amount_minor > 0 AND c.date >= ?3 '
+      'AND c.rest_of_id IS NOT NULL AND c.amount_minor > 0 '
+      'AND t.date BETWEEN ?3 AND ?4 '
       'AND (t.account_id $isApart) <> (l.account_id $isApart)',
       variables: [
         Variable(jsonEncode(apart)),
         Variable(household),
         Variable('$first'),
+        Variable('$until'),
       ],
     ).get();
     return {
