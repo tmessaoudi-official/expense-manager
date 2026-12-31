@@ -65,6 +65,13 @@ final cyclePlanProvider = FutureProvider.autoDispose
       retry: (_, _) => null,
     );
 
+/// The lines of [budget] that are over, or that will run out early, those that
+/// matter most first (`BUD-010`).
+List<BudgetLine> shortOf(Budget? budget) => [
+  for (final line in budget?.lines ?? const <BudgetLine>[])
+    if (line.state.pace.state case PaceState.over || PaceState.runsOut) line,
+]..sort((a, b) => byShareLeft(a.state, b.state));
+
 /// Every limit of a line, through time.
 // The type of a family is not exported.
 // ignore: specify_nonobvious_property_types

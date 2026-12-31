@@ -4581,6 +4581,132 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Verrouiller l’application'**
   String get lockOffer;
+
+  /// Under the name of a payee: a payment that is much higher than the others. {usual} is in the middle of the earlier ones.
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} le {day}, contre environ {usual} d’habitude, d’après {count} paiements.'**
+  String insightUnusual(String amount, String day, String usual, int count);
+
+  /// Under the name of a payee: the same amount again on one day. It blames nobody: both can be right.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count} paiements de {amount} le {day} : l’un a peut-être été saisi ou débité en double.'**
+  String insightAgainThatDay(String amount, int count, String day);
+
+  /// The same over two or three days.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count} paiements de {amount} entre le {first} et le {last} : l’un a peut-être été saisi ou débité en double.'**
+  String insightAgain(String amount, int count, String first, String last);
+
+  /// Opens the payments an insight rests on.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir les paiements'**
+  String get insightSee;
+
+  /// Opens the limit an insight is about.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir la limite'**
+  String get insightSeeLimit;
+
+  /// The insight is right, and is not said again.
+  ///
+  /// In fr, this message translates to:
+  /// **'C’est normal'**
+  String get insightNormal;
+
+  /// Hides an insight about a limit, until it says something else.
+  ///
+  /// In fr, this message translates to:
+  /// **'Masquer'**
+  String get insightPutAway;
+
+  /// After an insight was put away. An undo stands beside it.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce ne sera plus signalé.'**
+  String get insightHidden;
+
+  /// On the page behind an insight, once nothing is left to show.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ces paiements ont changé depuis.'**
+  String get insightGone;
+
+  /// Title of the page where each kind of insight has a switch, and the way to it.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce qui est signalé'**
+  String get insightsChoose;
+
+  /// Switch of a kind of insight.
+  ///
+  /// In fr, this message translates to:
+  /// **'Limites à surveiller'**
+  String get insightsLimits;
+
+  /// Under that switch.
+  ///
+  /// In fr, this message translates to:
+  /// **'Une limite dépassée, ou qui le sera avant la fin de sa période.'**
+  String get insightsLimitsHelp;
+
+  /// Switch of a kind of insight.
+  ///
+  /// In fr, this message translates to:
+  /// **'Montants inhabituels'**
+  String get insightsUnusual;
+
+  /// Under that switch.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un paiement bien plus élevé que d’habitude au même endroit. L’application compare à partir du septième paiement.'**
+  String get insightsUnusualHelp;
+
+  /// Switch of a kind of insight.
+  ///
+  /// In fr, this message translates to:
+  /// **'Paiements en double'**
+  String get insightsAgain;
+
+  /// Under that switch.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le même montant au même endroit, à deux jours d’écart au plus.'**
+  String get insightsAgainHelp;
+
+  /// How many the user has put away.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{{count} conseil est masqué.} other{{count} conseils sont masqués.}}'**
+  String insightsHidden(int count);
+
+  /// Button under that sentence.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les signaler de nouveau'**
+  String get insightsBringBack;
+
+  /// Title of the card of the first page with the payments that are not like the others.
+  ///
+  /// In fr, this message translates to:
+  /// **'À vérifier'**
+  String get homeInsights;
+
+  /// Button of that card.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir les conseils'**
+  String get homeInsightsSee;
+
+  /// Under the amount of an expense that is typed, when it is much higher than the others at that payee.
+  ///
+  /// In fr, this message translates to:
+  /// **'D’habitude, vous y payez environ {amount}.'**
+  String insightUsualHere(String amount);
 }
 
 class _AppLocalizationsDelegate

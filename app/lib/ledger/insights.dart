@@ -1,0 +1,213 @@
+import 'dart:convert';
+
+import 'package:engines/engines.dart';
+import 'package:expense_manager/ledger/budgets.dart';
+import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/rates/rates.dart';
+import 'package:expense_manager/start/start.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:store/store.dart';
+
+/// What the app can point out. Each kind has its switch (`GRD-010`).
+enum InsightKind {
+  limits('limits'),
+  unusual('unusual'),
+  again('again');
+
+  new(this.key);
+
+  /// What it is kept as.
+  final String key;
+}
+
+/// Something worth knowing (`COA-004`). It is worked out from the ledger each
+/// time, and nothing of it is kept but its [key] once the user has seen it.
+sealed class Insight {
+  const new();
+
+  InsightKind get kind;
+
+  /// The same as long as it says the same thing.
+  String get key;
+}
+
+/// A limit that is over, or that runs out before its period ends (`INS-003`).
+final class LimitInsight extends Insight {
+  const new(this.line);
+
+  final BudgetLine line;
+
+  @override
+  InsightKind get kind => .limits;
+
+  @override
+  String get key {
+    final BudgetLine(key: of, :state) = line;
+    return [
+      'b', of.categoryId, of.currency.code, of.span.name, //
+      state.period.first, state.pace.state?.name,
+    ].join('|');
+  }
+}
+
+/// A payment that is not like the others (`INS-007`, `INS-008`).
+final class OddInsight extends Insight {
+  const new(this.odd);
+
+  final OddCharge odd;
+
+  @override
+  InsightKind get kind => switch (odd) {
+    UnusualAmount() => .unusual,
+    SameAgain() => .again,
+  };
+
+  /// A payment that was corrected since is another one.
+  @override
+  String get key => [
+    kind.name,
+    for (final charge in odd.charges) charge.id,
+    odd.last.cost.minor,
+  ].join('|');
+}
+
+/// What is odd among the last payments, whatever the user said of it.
+// The type of a provider is not exported.
+// ignore: specify_nonobvious_property_types
+final _oddProvider = StreamProvider.autoDispose<List<OddCharge>>(
+  (ref) => ref.watch(storeProvider).insights.watchOdd(ref.watch(todayProvider)),
+  retry: (_, _) => null,
+);
+
+/// The kinds the user does not want.
+final quietKindsProvider = Provider<Set<InsightKind>>(
+  (ref) => _readOff(ref.watch(settingsProvider).value?[SettingKey.insightsOff]),
+);
+
+Set<InsightKind> _readOff(String? kept) {
+  final keys = kept?.split(',').toSet() ?? const {};
+  return {
+    for (final kind in InsightKind.values)
+      if (keys.contains(kind.key)) kind,
+  };
+}
+
+/// What the user has seen and put away, the newest last.
+final putAwayProvider = Provider<List<String>>(
+  (ref) => _readPutAway(
+    ref.watch(settingsProvider).value?[SettingKey.insightsPutAway],
+  ),
+);
+
+List<String> _readPutAway(String? kept) {
+  if (kept == null) return const [];
+  try {
+    return [...(jsonDecode(kept) as List).whereType<String>()];
+    // Written by another version: nothing is lost but a word on each.
+    // ignore: avoid_catching_errors
+  } on TypeError {
+    return const [];
+  } on FormatException {
+    return const [];
+  }
+}
+
+/// What is worth a look now: the limits first, those that matter most before
+/// the others, then the payments, the newest first. An error when a part of it
+/// could not be read: "nothing to point out" would not be true.
+final Provider<AsyncValue<List<Insight>>> insightsProvider =
+    Provider.autoDispose<AsyncValue<List<Insight>>>((ref) {
+      final quiet = ref.watch(quietKindsProvider);
+      final putAway = ref.watch(putAwayProvider).toSet();
+      final settings = ref.watch(settingsProvider);
+      final budget = ref.watch(
+        budgetProvider((
+          on: ref.watch(todayProvider),
+          isWithoutOccasional: ref.watch(budgetsLeaveOccasionalOutProvider),
+          into: null,
+        )),
+      );
+      final odd = ref.watch(_oddProvider);
+      for (final part in [settings, budget, odd]) {
+        if (part.hasError) return AsyncError(part.error!, part.stackTrace!);
+      }
+      if (!settings.hasValue || !budget.hasValue || !odd.hasValue) {
+        return const AsyncLoading();
+      }
+      return AsyncData([
+        for (final insight in [
+          for (final line in shortOf(budget.requireValue)) LimitInsight(line),
+          for (final one in odd.requireValue) OddInsight(one),
+        ])
+          if (!quiet.contains(insight.kind) && !putAway.contains(insight.key))
+            insight,
+      ]);
+    });
+
+/// What the user answers to insights.
+final insightMemoryProvider = Provider<InsightMemory>(
+  (ref) => InsightMemory(
+    ref.watch(storeProvider).settings,
+    ref.watch(clockProvider),
+  ),
+);
+
+final class InsightMemory {
+  const new(this._settings, this._clock);
+
+  /// Beyond that many, the oldest go: what they were about is long gone from
+  /// the page.
+  static const _most = 200;
+
+  final SettingRepository _settings;
+  final DateTime Function() _clock;
+
+  /// The user has seen [insight]: it is not said again.
+  Future<void> putAway(Insight insight) =>
+      _change((keys) => {...keys}..add(insight.key));
+
+  /// It is said again after all.
+  Future<void> bringBack(Insight insight) =>
+      _change((keys) => {...keys}..remove(insight.key));
+
+  /// Everything that was put away is said again, if it still holds.
+  Future<void> bringAllBack() => _change((_) => const {});
+
+  Future<void> _change(Set<String> Function(List<String> keys) become) =>
+      _settings.change(.insightsPutAway, (kept) {
+        final keys = become(_readPutAway(kept)).toList();
+        final beyond = keys.length > _most ? keys.length - _most : 0;
+        return keys.isEmpty ? null : jsonEncode(keys.sublist(beyond));
+      }, now: _clock().toUtc());
+
+  /// Whether [kind] is pointed out from now on.
+  Future<void> pointOut(InsightKind kind, {required bool isOn}) =>
+      _settings.change(.insightsOff, (kept) {
+        final off = _readOff(kept);
+        if (isOn) {
+          off.remove(kind);
+        } else {
+          off.add(kind);
+        }
+        return off.isEmpty ? null : [for (final one in off) one.key].join(',');
+      }, now: _clock().toUtc());
+}
+
+/// What the user usually pays somewhere (`ENG-016`), before a day. The entry
+/// that is written is left out.
+typedef UsualOf = ({String payeeId, String currency, Day day, String? without});
+
+// The type of a family is not exported.
+// ignore: specify_nonobvious_property_types
+final usualProvider = StreamProvider.autoDispose.family<Usual, UsualOf>(
+  (ref, of) => ref
+      .watch(storeProvider)
+      .insights
+      .watchUsual(
+        of.payeeId,
+        Currency.of(of.currency),
+        day: of.day,
+        without: of.without,
+      ),
+  retry: (_, _) => null,
+);

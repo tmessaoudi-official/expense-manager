@@ -34,11 +34,7 @@ class LimitsCard extends ConsumerWidget {
           )),
         )
         .value;
-    final short = [
-      for (final line in budget?.lines ?? const <BudgetLine>[])
-        if (line.state.pace.state case PaceState.over || PaceState.runsOut)
-          line,
-    ]..sort((a, b) => byShareLeft(a.state, b.state));
+    final short = shortOf(budget);
     if (short.isEmpty) return const SizedBox.shrink();
     final others = short.length - _most;
     return Card.filled(
@@ -93,14 +89,7 @@ class LimitsCard extends ConsumerWidget {
       leading: Icon(look.icon, color: look.colour),
       leadingWidth: 24,
       title: categoryOf(ref, key.categoryId)?.nameIn(context.language) ?? '',
-      subtitle: [
-        // The same category can have a limit of the month too.
-        if (key.span == LimitSpan.year) '${state.period.first.year}',
-        if (state.remaining.isNegative)
-          context.texts.limitIsOver(context.money(state.remaining.abs()))
-        else
-          ?context.paceOf(line, today: today),
-      ].join(' · '),
+      subtitle: context.shortSaid(line, today: today),
       onTap: () => unawaited(
         openPage(
           context,

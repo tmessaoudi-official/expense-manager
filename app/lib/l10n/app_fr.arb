@@ -3993,5 +3993,138 @@
   "lockOffer": "Verrouiller l’application",
   "@lockOffer": {
     "description": "After a restore, when this phone has no lock: the way to its page"
+  },
+  "insightUnusual": "{amount} le {day}, contre environ {usual} d’habitude, d’après {count} paiements.",
+  "@insightUnusual": {
+    "description": "Under the name of a payee: a payment that is much higher than the others. {usual} is in the middle of the earlier ones.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      },
+      "usual": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "insightAgainThatDay": "{count} paiements de {amount} le {day}\u00a0: l’un a peut-être été saisi ou débité en double.",
+  "@insightAgainThatDay": {
+    "description": "Under the name of a payee: the same amount again on one day. It blames nobody: both can be right.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "insightAgain": "{count} paiements de {amount} entre le {first} et le {last}\u00a0: l’un a peut-être été saisi ou débité en double.",
+  "@insightAgain": {
+    "description": "The same over two or three days.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "first": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "insightSee": "Voir les paiements",
+  "@insightSee": {
+    "description": "Opens the payments an insight rests on."
+  },
+  "insightSeeLimit": "Voir la limite",
+  "@insightSeeLimit": {
+    "description": "Opens the limit an insight is about."
+  },
+  "insightNormal": "C’est normal",
+  "@insightNormal": {
+    "description": "The insight is right, and is not said again."
+  },
+  "insightPutAway": "Masquer",
+  "@insightPutAway": {
+    "description": "Hides an insight about a limit, until it says something else."
+  },
+  "insightHidden": "Ce ne sera plus signalé.",
+  "@insightHidden": {
+    "description": "After an insight was put away. An undo stands beside it."
+  },
+  "insightGone": "Ces paiements ont changé depuis.",
+  "@insightGone": {
+    "description": "On the page behind an insight, once nothing is left to show."
+  },
+  "insightsChoose": "Ce qui est signalé",
+  "@insightsChoose": {
+    "description": "Title of the page where each kind of insight has a switch, and the way to it."
+  },
+  "insightsLimits": "Limites à surveiller",
+  "@insightsLimits": {
+    "description": "Switch of a kind of insight."
+  },
+  "insightsLimitsHelp": "Une limite dépassée, ou qui le sera avant la fin de sa période.",
+  "@insightsLimitsHelp": {
+    "description": "Under that switch."
+  },
+  "insightsUnusual": "Montants inhabituels",
+  "@insightsUnusual": {
+    "description": "Switch of a kind of insight."
+  },
+  "insightsUnusualHelp": "Un paiement bien plus élevé que d’habitude au même endroit. L’application compare à partir du septième paiement.",
+  "@insightsUnusualHelp": {
+    "description": "Under that switch."
+  },
+  "insightsAgain": "Paiements en double",
+  "@insightsAgain": {
+    "description": "Switch of a kind of insight."
+  },
+  "insightsAgainHelp": "Le même montant au même endroit, à deux jours d’écart au plus.",
+  "@insightsAgainHelp": {
+    "description": "Under that switch."
+  },
+  "insightsHidden": "{count, plural, one{{count} conseil est masqué.} other{{count} conseils sont masqués.}}",
+  "@insightsHidden": {
+    "description": "How many the user has put away.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "insightsBringBack": "Les signaler de nouveau",
+  "@insightsBringBack": {
+    "description": "Button under that sentence."
+  },
+  "homeInsights": "À vérifier",
+  "@homeInsights": {
+    "description": "Title of the card of the first page with the payments that are not like the others."
+  },
+  "homeInsightsSee": "Voir les conseils",
+  "@homeInsightsSee": {
+    "description": "Button of that card."
+  },
+  "insightUsualHere": "D’habitude, vous y payez environ {amount}.",
+  "@insightUsualHere": {
+    "description": "Under the amount of an expense that is typed, when it is much higher than the others at that payee.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
   }
 }

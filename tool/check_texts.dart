@@ -1,9 +1,11 @@
 /// Holds the texts of the app to the translation files (`FND-008`
 /// acceptance 1): no text is written in a file that builds widgets, no
 /// sentence and no sign of a currency anywhere in the app, and the generated
-/// code matches the translations. `--write` regenerates that code.
+/// code matches the translations. `--write` regenerates that code. What an
+/// insight says is looked at too.
 library;
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:analyzer/dart/analysis/utilities.dart';
@@ -37,6 +39,44 @@ List<String> checkTexts(String path, String source) {
       if (parsed.lineInfo.getLocation(offset).lineNumber case final line
           when !lines[line - 1].contains(exemption))
         '$path:$line: "$text" is written here. Move it to $translations',
+  ];
+}
+
+/// What an insight says is a fact, never a judgement or an advice, and each of
+/// its figures comes from the ledger (`GRD-001`, `GRD-004`, `GRD-012`,
+/// `GRD-013`).
+final _saidByInsights = RegExp('^insight[A-Z]');
+final _figure = RegExp(r'\d');
+final _filled = RegExp(r'\{[a-zA-Z]+\}');
+final _unwanted = RegExp(
+  '!|'
+  r'(?<!\p{L})(?:'
+  r'should|recommend|suitable|probab|chance|confiden|sure(?!\p{L})|overspen|'
+  'bad|fail|streak|score|other users|better|cheaper|saved|'
+  'devrai|devrie|recommand|il faut|vous devez|tu dois|conseil|adapté|'
+  r'sûr|excès|trop|mauvais|mal(?!\p{L})|échec|échou|série|'
+  'autres utilisateurs|mieux|moins cher|économis'
+  ')',
+  caseSensitive: false,
+  unicode: true,
+);
+
+/// What is wrong in the insights of a translation file, [arb]. A translation
+/// without any is read wrong.
+List<String> checkInsights(String path, String arb) {
+  final texts = {
+    for (final MapEntry(:key, :value)
+        in (jsonDecode(arb) as Map<String, dynamic>).entries)
+      if (_saidByInsights.hasMatch(key)) key: '$value',
+  };
+  return [
+    if (texts.isEmpty) '$path: no insight is found in it',
+    for (final MapEntry(:key, value: text) in texts.entries) ...[
+      if (_figure.hasMatch(text.replaceAll(_filled, '')))
+        '$path: "$key" says a figure that is not from the ledger',
+      if (_unwanted.firstMatch(text)?.group(0) case final word?)
+        '$path: "$key" says "$word", which judges or advises',
+    ],
   ];
 }
 
@@ -128,6 +168,10 @@ void main(List<String> arguments) {
       .toList();
   for (final file in files) {
     problems.addAll(checkTexts(file.path, file.readAsStringSync()));
+  }
+  for (final file in Directory(translations).listSync().whereType<File>()) {
+    if (!file.path.endsWith('.arb')) continue;
+    problems.addAll(checkInsights(file.path, file.readAsStringSync()));
   }
   problems.forEach(stderr.writeln);
   stdout.writeln(

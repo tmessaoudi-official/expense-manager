@@ -90,13 +90,13 @@ answer. The checker refuses an empty cell, and a package of step 1 that no row n
 | Files brought in: WPK-014, WPK-015 | Later: an entry that looks like one of the file is asked about, WPK-014 | Later: how complete each account is, WPK-014 | Later: the list of what was brought in, WPK-014 | None: a file is history, and history is not news (`GRD-016`) | In the backup, with what each file wrote |
 | Categories: WPK-016 | A category is proposed, and why | None: a category has no figure of its own | Later: usual amounts, WPK-023 | "Always?" is asked once | In the backup, with the words that were learned |
 | Receipts: WPK-017 | Later: the total and the date are read, WPK-017 | None: a photo belongs to its entry | Later: the photo of an old entry, WPK-017 | None: a photo gives no advice | Later: in the backup, or left out by choice, WPK-017 |
-| Budgets: WPK-020 | What is left of the limit, or what is over | A card while a limit is over or runs out early | The total over the limits, and the last six periods | Later: WPK-031 | In the backup, past limits too |
+| Budgets: WPK-020 | What is left of the limit, or what is over | A card while a limit is over or runs out early | The total over the limits, and the last six periods | A limit that is over or runs out early, among the insights | In the backup, past limits too |
 | Bills and income: WPK-021, WPK-022 | Later: a bill that was paid is recognised, WPK-021 | Later: what is due this week, WPK-021 | Later: the price of each through time, WPK-021 | Later: WPK-031 | Later: in the backup, WPK-021 |
 | What is ahead: WPK-023, WPK-033 | None: the figure changes with the entry that is saved | Later: what can be spent, WPK-023 | Later: the 45 days ahead, WPK-023 | Later: WPK-031 | None: it is worked out again from the ledger |
 | Capture: WPK-024 | Later: it writes the entry itself, WPK-024 | Later: what waits to be confirmed, WPK-024 | None: once confirmed it is an entry | None: it only records | Later: its settings in the backup, WPK-024 |
 | The month and the year: WPK-025 | The month on the first page follows the save | The difference of the month so far | Month by month; the year later, WPK-025 | One sentence on each month that is over | None: it is worked out again from the ledger |
 | Keeping and leaving: WPK-018, WPK-019 | None: writing changes nothing here | A line on the settings when a backup is due, or when Google Drive needs the user | The date of the last backup, and the list on Google Drive | It says when a backup is due | The backup itself, and the page that brings it back |
-| Facts and suggestions: WPK-030, WPK-031, WPK-032, WPK-034 | Later: an unusual amount, WPK-031 | Later: the newest three, WPK-031 | Later: what became of each suggestion, WPK-032 | Later: WPK-031 and WPK-032 | Later: what was answered, in the backup, WPK-032 |
+| Facts and suggestions: WPK-030, WPK-031, WPK-032, WPK-034 | While it is typed: what the user usually pays there | What is odd among the last payments, the newest three | Later: what became of each suggestion, WPK-032 | The insights; what one can do about them later, WPK-032 | What was put away or switched off, in the backup |
 | Hijri dates and zakat: WPK-035, WPK-036 | None: an entry keeps its own date | Later: the day the year is complete, WPK-036 | Later: one sum for each year, WPK-036 | None: the app calculates and gives no ruling (`DCN-031`) | Later: in the backup, WPK-036 |
 | For all of them: WPK-040, WPK-041 | None: tests, no feature | None: tests, no feature | None: tests, no feature | None: tests, no feature | None: tests, no feature |
 
@@ -794,7 +794,7 @@ spec. Arithmetic, legal facts and limits of the phones are not listed.
 | Shortfall warning | Low point within 10 days, once | FOR-004 | Fixed; can be switched off |
 | Typical week | Middle of the last 8 full weeks; the range runs from the 2nd smallest to the 2nd largest, or from the smallest to the largest with 4 to 7 weeks | ENG-016 | Fixed |
 | Typical category, typical payee | 3 full periods; 6 payments | ENG-016 | Fixed |
-| Unusual amount | 3.5 scaled deviations from the median, or 50 % when all others are alike | ENG-016 | Fixed |
+| Unusual amount | 3.5 scaled deviations from the median, or 50 % when all others are alike; to be said, a quarter above it at least | ENG-016, INS-007 | Fixed |
 | New budget | Monthly, from day 1, no carry-over | BUD-002, BUD-004 | Setting |
 | Yearly limit (added 2026-12-27) | Calendar year; nothing carried; silent before 1 April; "runs out" from 30 days before the end | BUD-008, ENG-011 | Fixed |
 | Result of a month (ruled 2026-12-27) | "About even" within 2 % of money in | ENG-029 | Fixed |
@@ -812,7 +812,8 @@ spec. Arithmetic, legal facts and limits of the phones are not listed.
 | After "not now" | 90 days, or sooner when the impact moved by 20 % | ENG-018 | Fixed |
 | Muted type | After 3 refusals in a row, for 90 days | ENG-018 | Fixed; the mute can be undone |
 | Proof | First due date plus 10 days; counted and watched for 12 months; variable bills from their last 6 payments | ENG-019 | Fixed |
-| Exchange-rate effect, double charge | From 3 %; within 48 hours | INS-005, INS-008 | Fixed |
+| Exchange-rate effect, double charge | From 3 %; each at most 2 days after the one before | INS-005, INS-008 | Fixed |
+| How long what is odd is said (added 2026-12-30) | For the payments of the last 30 days, until the user calls it normal | INS-007, INS-008 | Fixed; each kind has a switch |
 | Incomplete picture | Coverage under 80 %, more than 10 uncategorised, 30 days without a cash count | INS-011 | Fixed |
 | Subscriptions together, week ahead | From 2; next 7 days | INS-009, INS-010 | Fixed |
 | Suggestion lead times | Trial 3 days; cancel-by 14 days; unused after 2 months; money expected back after 30 days, snoozed for 14; yearly charge 2 to 6 months ahead from a tenth of monthly spending | SUG-001, SUG-002, SUG-004, SUG-007, SUG-008 | Fixed |

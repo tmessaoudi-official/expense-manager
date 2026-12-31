@@ -225,8 +225,11 @@ Each guardrail has a test that runs in the build. The tests live in the work pac
 - **Phase:** MVP-1
 - **Basis:** account currency
 - **Data:** `Transaction`, `Payee`
-- **Trigger:** A new transaction is "unusual" for its payee (`ENG-016` rule 2).
-- **Text:** "{payee}: {amount}. You usually pay about {typical_amount} there (based on {count} payments)."
+- **Trigger:** A payment of the last 30 days is "unusual" for its payee (`ENG-016` rule 2), and more than usual by
+  at least a quarter. Less than usual is said to nobody. What came back of a payment is taken off first. A payment
+  is judged by those before it, never by a later one. An occasional expense is neither judged nor counted.
+- **Text:** "{payee}: {amount} on {day}, while you usually pay about {typical_amount} there, based on {count}
+  payments." While one is typed, before it is saved: "You usually pay about {typical_amount} there."
 - **Min data:** Six earlier payments to that payee in the same currency.
 - **Cold start:** Absent.
 - **Drill-down:** The earlier payments to that payee.
@@ -236,9 +239,12 @@ Each guardrail has a test that runs in the build. The tests live in the work pac
 - **Phase:** MVP-1
 - **Basis:** account currency
 - **Data:** `Transaction`
-- **Trigger:** Two cleared transactions with the same payee, amount and account within 48 hours, neither marked
-  as expected.
-- **Text:** "{payee} charged {amount} twice, on {first_date} and {second_date}."
+- **Trigger:** Two or more transactions of the last 30 days with the same payee, amount and account, each at most
+  2 days after the one before, whatever their state: a day is all that is known of most of them. They are one insight.
+  A habit is none: that amount was paid there on two other days of the two weeks before. One the user called normal is
+  not said again.
+- **Text:** "{payee}: {count} payments of {amount} between {first_date} and {last_date}: one may have been typed or
+  charged twice." The app does not know which of the two happened, so it accuses nobody.
 - **Min data:** Two such transactions.
 - **Cold start:** Absent.
 - **Drill-down:** The two transactions.

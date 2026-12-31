@@ -1,0 +1,229 @@
+import 'package:engines/engines.dart';
+import 'package:test/test.dart';
+
+final Currency _eur = Currency.of('EUR');
+
+Money _of(int minor) => Money(minor, _eur);
+
+/// Amounts in whole euros.
+Usual _usual(List<int> euros) =>
+    Usual.of([for (final e in euros) _of(e * 100)]);
+
+/// Typical values (`ENG-016`). The vectors 1 and 3 are of the weeks of a
+/// pocket, which come with the forecast.
+void main() {
+  test('eng_016_v_2', () {
+    final typical = _usual([12, 13, 12, 14, 13, 13]) as Typical;
+    expect(typical.count, 6);
+    expect(typical.median, _of(1300));
+    expect(typical.isUnusual(_of(5800)), isTrue);
+    expect(typical.isUnusual(_of(1400)), isFalse);
+  });
+
+  test('eng_016_v_4', () {
+    final typical = _usual([10, 10, 10, 10, 10, 10]) as Typical;
+    expect(typical.isUnusual(_of(1200)), isFalse);
+    expect(typical.isUnusual(_of(1500)), isFalse, reason: 'just 50 %');
+    expect(typical.isUnusual(_of(1501)), isTrue);
+    expect(typical.isUnusual(_of(1600)), isTrue);
+    expect(typical.isUnusual(_of(499)), isTrue);
+    expect(typical.isMuchMore(_of(499)), isFalse);
+  });
+
+  test('the edge is where the rule puts it', () {
+    // Median 100, deviations 10, 10, 10, 10, 10, 0, 0: MAD 10. The edge is at
+    // 3,5 × 10 ÷ 0,6745 = 51,89 away.
+    final typical = _usual([90, 90, 110, 110, 90, 100, 100]) as Typical;
+    expect(typical.median, _of(10000));
+    expect(typical.isUnusual(_of(15189)), isFalse);
+    expect(typical.isUnusual(_of(15190)), isTrue);
+    expect(typical.isUnusual(_of(4811)), isFalse);
+    expect(typical.isUnusual(_of(4810)), isTrue);
+  });
+
+  test('a few cents more are nothing to tell', () {
+    // Median 1,20, MAD 0,01: 1,30 is unusual, and is no news.
+    final typical = Usual.of([
+      for (final minor in [119, 120, 120, 121, 121, 119]) _of(minor),
+    ]) as Typical;
+    expect(typical.isUnusual(_of(130)), isTrue);
+    expect(typical.isMuchMore(_of(130)), isFalse);
+    expect(typical.isMuchMore(_of(149)), isFalse);
+    expect(typical.isMuchMore(_of(150)), isTrue, reason: 'a quarter more');
+  });
+
+  test('one large purchase does not move it, and the order does not count', () {
+    final typical = _usual([620, 12, 13, 12, 14, 13, 13]) as Typical;
+    expect(typical.median, _of(1300));
+  });
+
+  test('with an even count it lies between the two in the middle', () {
+    final typical = Usual.of([
+      for (final minor in [1, 2, 3, 4, 5, 6]) _of(minor),
+    ]) as Typical;
+    expect(typical.median, _of(4), reason: '3,5 rounded for the eye');
+  });
+
+  test('with too few there is no value, and it says how many', () {
+    final few = _usual([12, 13, 12, 14, 13]) as NotEnough;
+    expect((few.count, few.needed), (5, 6));
+    expect(Usual.of(const []), isA<NotEnough>());
+    expect(Usual.of(const [], enough: 0), isA<NotEnough>());
+  });
+
+  test('two currencies never meet', () {
+    expect(
+      () => Usual.of([_of(1), Money(1, Currency.of('TND'))], enough: 1),
+      throwsA(isA<CurrencyMismatch>()),
+    );
+    final typical = _usual([10, 10, 10, 10, 10, 10]) as Typical;
+    expect(
+      () => typical.isUnusual(Money(1, Currency.of('TND'))),
+      throwsA(isA<CurrencyMismatch>()),
+    );
+  });
+
+  group('odd charges:', () {
+    final today = Day(2026, 12, 30);
+    var count = 0;
+    setUp(() => count = 0);
+
+    Charge charge(
+      int daysAgo,
+      int minor, {
+      String payee = 'shop',
+      String account = 'card',
+      String currency = 'EUR',
+      bool isHistory = false,
+      bool isOccasional = false,
+    }) => Charge(
+      id: '${++count}',
+      day: today.addDays(-daysAgo),
+      cost: Money(minor, Currency.of(currency)),
+      payeeId: payee,
+      accountId: account,
+      isHistory: isHistory,
+      isOccasional: isOccasional,
+    );
+    List<Charge> six({String currency = 'EUR'}) => [
+      for (final (at, minor) in [1200, 1300, 1210, 1400, 1310, 1290].indexed)
+        charge(100 - at * 7, minor, currency: currency),
+    ];
+    List<OddCharge> odd(List<Charge> all) => oddCharges(all, today: today);
+    List<List<String>> ids(List<OddCharge> all) => [
+      for (final one in all) [for (final charge in one.charges) charge.id],
+    ];
+
+    test('far more than usual is told, with what it rests on', () {
+      final all = odd([...six(), charge(2, 5800)]);
+      final one = all.single as UnusualAmount;
+      expect(one.last.id, '7');
+      expect(one.typical.count, 6);
+    });
+
+    test('far less is not, nor is the sixth payment', () {
+      expect(odd([...six(), charge(2, 100)]), isEmpty);
+      expect(odd([...six().skip(1), charge(2, 5800)]), isEmpty);
+    });
+
+    test('what is judged is no part of what it is judged by', () {
+      final all = odd([...six(), charge(3, 5800), charge(2, 5900)]);
+      expect(ids(all), [
+        ['8'],
+        ['7'],
+      ]);
+      expect((all.first as UnusualAmount).typical.count, 7);
+    });
+
+    test('nothing is told of history, of a month ago, or of tomorrow', () {
+      expect(odd([...six(), charge(2, 5800, isHistory: true)]), isEmpty);
+      expect(odd([...six(), charge(30, 5800)]), isEmpty);
+      expect(odd([...six(), charge(29, 5800)]), hasLength(1));
+      expect(odd([...six(), charge(-1, 5800)]), isEmpty);
+      expect(
+        odd([
+          for (final one in six())
+            Charge(
+              id: one.id,
+              day: one.day,
+              cost: one.cost,
+              payeeId: one.payeeId,
+              accountId: one.accountId,
+              isHistory: true,
+            ),
+          charge(2, 5800),
+        ]),
+        hasLength(1),
+        reason: 'history teaches',
+      );
+    });
+
+    test('an occasional one is neither judged nor counted', () {
+      expect(odd([...six(), charge(2, 5800, isOccasional: true)]), isEmpty);
+      expect(
+        odd([
+          ...six().skip(1),
+          charge(10, 1200, isOccasional: true),
+          charge(2, 5800),
+        ]),
+        isEmpty,
+      );
+    });
+
+    test('another currency is another payee', () {
+      expect(odd([...six(currency: 'TND'), charge(2, 5800)]), isEmpty);
+    });
+
+    test('the same twice within two days', () {
+      expect(ids(odd([charge(5, 999), charge(3, 999)])), [
+        ['1', '2'],
+      ]);
+      expect(odd([charge(6, 999), charge(3, 999)]), isEmpty);
+      expect(odd([charge(5, 999), charge(3, 998)]), isEmpty);
+      expect(odd([charge(5, 999), charge(3, 999, account: 'cash')]), isEmpty);
+      expect(odd([charge(5, 999), charge(3, 999, payee: 'other')]), isEmpty);
+      expect(odd([charge(5, 999), charge(3, 999, isHistory: true)]), isEmpty);
+    });
+
+    test('three times is told once', () {
+      final all = odd([charge(5, 999), charge(5, 999), charge(4, 999)]);
+      expect(ids(all).single, hasLength(3));
+    });
+
+    test('a subscription charged twice is told, bread each day is not', () {
+      expect(
+        odd([charge(33, 999), charge(3, 999), charge(3, 999)]),
+        hasLength(1),
+      );
+      expect(
+        odd([
+          for (var day = 12; day > 4; day -= 3) charge(day, 120),
+          charge(3, 120),
+          charge(3, 120),
+        ]),
+        isEmpty,
+      );
+      expect(
+        odd([for (var day = 9; day > 0; day--) charge(day, 120)]),
+        isEmpty,
+      );
+    });
+
+    test('the newest first', () {
+      expect(
+        ids(
+          odd([
+            charge(9, 500, payee: 'a'),
+            charge(9, 500, payee: 'a'),
+            charge(4, 700, payee: 'b'),
+            charge(4, 700, payee: 'b'),
+          ]),
+        ),
+        [
+          ['3', '4'],
+          ['1', '2'],
+        ],
+      );
+    });
+  });
+}
