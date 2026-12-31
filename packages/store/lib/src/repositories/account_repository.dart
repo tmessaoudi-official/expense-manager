@@ -672,8 +672,7 @@ final class AccountRepository {
             limits.closedWeekdays.isNotEmpty ||
             limits.holidaysOf != null ||
             limits.onlyAt != null) &&
-        (place == null ||
-            place.isNotEmpty && place.length <= 100) && // not money: letters
+        (place == null || place.isNotEmpty) &&
         (limits.beyond == BeyondLimit.rest) == (rest != null) &&
         (rest == null ||
             isKept ||

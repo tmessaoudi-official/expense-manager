@@ -153,6 +153,14 @@ void main() {
         expiresOn: june,
       );
       expect(write(EntryForm.of(plain)).expiresOn, june);
+      // It can still be another day, or none.
+      final later = june.addDays(31);
+      final moved = EntryForm.of(plain).copyWith(expiresOn: () => later);
+      expect(moved.hasLastDayOn(all['courant']), isTrue);
+      expect(write(moved).expiresOn, later);
+      final none = EntryForm.of(plain).copyWith(expiresOn: () => null);
+      expect(none.hasLastDayOn(all['courant']), isTrue);
+      expect(write(none).expiresOn, isNull);
       // It does not follow what moves to another one.
       final kept = Payment(
         id: 'y',
