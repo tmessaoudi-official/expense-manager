@@ -77,6 +77,19 @@ List<String> _told(
       ].join(),
 ];
 
+TermsChange _changeTerms(
+  List<DueDate> dates,
+  Terms next, {
+  required Day today,
+  required bool keepsOpen,
+}) => changeTerms(
+  dates.first.series,
+  dates,
+  next,
+  today: today,
+  keepsOpen: keepsOpen,
+);
+
 void main() {
   final sep = Day(2026, 9, 5);
   final oct = Day(2026, 10, 5);
@@ -490,7 +503,7 @@ void main() {
       // The one of September was never paid, and stays as it is.
       expect(lastSettled(all, today: today), oct);
       expect(firstOpen(all, today: today)!.day, nov);
-      final change = changeTerms(
+      final change = _changeTerms(
         all,
         _terms(nov, account: 'joint'),
         today: today,
@@ -502,13 +515,13 @@ void main() {
       ]);
       expect(change.dropped, isEmpty);
       expect(
-        () => changeTerms(all, _terms(oct), today: today, keepsOpen: true),
+        () => _changeTerms(all, _terms(oct), today: today, keepsOpen: true),
         throwsArgumentError,
       );
     });
 
     test('replace everything while nothing was settled', () {
-      final change = changeTerms(
+      final change = _changeTerms(
         dates(_series([_terms(sep)])),
         _terms(sep.addDays(1), day: 6),
         today: today,
@@ -523,7 +536,7 @@ void main() {
     test('that begin later keep the dates before, or say which are gone', () {
       final all = dates(_series([_terms(sep)]), [_paid('b', oct)]);
       final later = Day(2026, 12, 28);
-      TermsChange change({required bool keepsOpen}) => changeTerms(
+      TermsChange change({required bool keepsOpen}) => _changeTerms(
         all,
         _terms(later, day: 28),
         today: today,
@@ -557,7 +570,7 @@ void main() {
       ];
       final all = dates(series, paid, Day(2026, 12, 28));
       TermsChange change(Terms next) =>
-          changeTerms(all, next, today: Day(2026, 12, 28), keepsOpen: true);
+          _changeTerms(all, next, today: Day(2026, 12, 28), keepsOpen: true);
       expect(told(change(_terms(jan, price: 1099, account: 'joint'))).skip(1), [
         '2027-01-05, first 2027-01-05: 1099 joint FREQ=MONTHLY;BYMONTHDAY=5',
         '2027-03-05, first 2027-03-05: 1299 joint FREQ=MONTHLY;BYMONTHDAY=5',
@@ -592,13 +605,13 @@ void main() {
     test('that change before their first date bring no old one back', () {
       final all = dates(_series([_terms(sep)]), [_paid('b', oct)]);
       final jan = Day(2027, 1, 20);
-      final once = changeTerms(
+      final once = _changeTerms(
         all,
         _terms(jan, day: 20),
         today: today,
         keepsOpen: false,
       );
-      final twice = changeTerms(
+      final twice = _changeTerms(
         dates(_series(once.terms), [_paid('b', oct)]),
         _terms(jan.addDays(1), day: 21),
         today: today,
@@ -614,7 +627,7 @@ void main() {
       final feb = Day(2027, 2, 5);
       final all = dates(_series([_terms(nov)], said: {feb: const Skipped()}));
       TermsChange change(Terms next) =>
-          changeTerms(all, next, today: today, keepsOpen: false);
+          _changeTerms(all, next, today: today, keepsOpen: false);
       expect(change(_terms(nov, price: 9000)).skips, isEmpty);
       expect(change(_terms(nov.addDays(1), day: 6)).skips, {
         feb: Day(2027, 2, 6),
@@ -625,7 +638,7 @@ void main() {
       expect(lastSettled(gone, today: today), nov);
       expect(firstOpen(gone, today: today)!.day, Day(2026, 12, 5));
       expect(
-        changeTerms(
+        _changeTerms(
           gone,
           _terms(Day(2026, 12, 6), day: 6),
           today: today,
@@ -646,7 +659,7 @@ void main() {
           monday.addDays(14): const Skipped(),
         },
       );
-      TermsChange change(Recurrence recurrence, Day first) => changeTerms(
+      TermsChange change(Recurrence recurrence, Day first) => _changeTerms(
         dates(weekly),
         _terms(first, recurrence: recurrence),
         today: today,
@@ -671,7 +684,7 @@ void main() {
       final jan = Day(2027, 1, 5);
       final gap = _terms(jan, anchor: Day(2027, 1, 20), day: 20);
       final all = dates(_series([_terms(nov), gap]));
-      final once = changeTerms(
+      final once = _changeTerms(
         all,
         _terms(nov, recurrence: const Once()),
         today: today,
@@ -687,7 +700,7 @@ void main() {
       );
       expect(
         told(
-          changeTerms(
+          _changeTerms(
             both,
             _terms(nov, recurrence: const Once()),
             today: today,
@@ -732,7 +745,7 @@ void main() {
       final day = Day(2026, 11, 13);
       final all = dates(series, paid, day);
       final monday = Day(2026, 11, 16);
-      final change = changeTerms(
+      final change = _changeTerms(
         all,
         _terms(monday, recurrence: Weekly(weekdays: [1]), price: 4000),
         today: day,
@@ -801,7 +814,7 @@ void main() {
           final mine = before[id]!;
           final open = firstOpen(mine, today: now);
           if (open == null) continue;
-          final change = changeTerms(
+          final change = _changeTerms(
             mine,
             terms(open.day.addDays(random.nextInt(25))),
             today: now,
@@ -848,6 +861,20 @@ void main() {
     }
   });
 
+  test('what never came is changed too', () {
+    final gone = _series([_terms(Day(2026, 10, 5))], endedOn: Day(2026, 10, 1));
+    final dates = follow([gone], const [], today: Day(2026, 10, 10))[gone.id]!;
+    expect(dates, isEmpty);
+    final change = changeTerms(
+      gone,
+      dates,
+      _terms(Day(2026, 10, 20)),
+      today: Day(2026, 10, 10),
+      keepsOpen: true,
+    );
+    expect(change.terms.last.anchor, Day(2026, 10, 20));
+  });
+
   test('the next date is known, however far it is', () {
     List<String> told(Series series) => [
       for (final date in follow([series], const [], today: today)[series.id]!)
@@ -856,7 +883,7 @@ void main() {
     const yearly = Yearly(month: 11, day: 5);
     final far = Day(2027, 11, 5);
     expect(told(_series([_terms(nov, recurrence: yearly)])), [
-      '2026-11-05 due',
+      '2026-11-05 missed',
       '2027-11-05 upcoming',
     ]);
     // One that was skipped long before stays in sight.
@@ -867,14 +894,14 @@ void main() {
           said: {far: const Skipped()},
         ),
       ),
-      ['2026-11-05 due', '2027-11-05 skipped', '2028-11-05 upcoming'],
+      ['2026-11-05 missed', '2027-11-05 skipped', '2028-11-05 upcoming'],
     );
     // Nothing after its end, and nothing after one that comes once.
     expect(told(_series([_terms(nov, recurrence: yearly)], endedOn: today)), [
-      '2026-11-05 due',
+      '2026-11-05 missed',
     ]);
     expect(told(_series([_terms(nov, recurrence: const Once())])), [
-      '2026-11-05 due',
+      '2026-11-05 missed',
     ]);
     // It is the one of the terms that hold by then.
     expect(
@@ -884,7 +911,7 @@ void main() {
           _terms(Day(2027, 6, 1), day: 10, trial: (Day(2027, 7, 9), 0)),
         ]),
       ),
-      ['2026-11-05 due', '2027-07-10 upcoming'],
+      ['2026-11-05 missed', '2027-07-10 upcoming'],
     );
   });
 

@@ -79,6 +79,28 @@ final class PayeeRepository {
         );
       });
 
+  /// What the user keeps to cancel what this payee takes (`OBL-005`).
+  Future<void> setCancelling(
+    String id, {
+    required String? url,
+    required String? notes,
+    required Change change,
+  }) {
+    Value<String?> text(String? typed) {
+      final clean = typed?.trim() ?? '';
+      return Value(clean.isEmpty ? null : clean);
+    }
+
+    return _change(
+      id,
+      PayeeTableCompanion(
+        cancelUrl: text(url),
+        cancelNotes: text(notes),
+        updatedAt: Value(change.at),
+      ),
+    );
+  }
+
   /// Gives the payee the name [name].
   Future<void> rename(String id, String name, Change change) =>
       _db.transaction(() async {
@@ -184,6 +206,13 @@ final class PayeeRepository {
       _aliases,
     )..where((row) => row.payeeId.equals(from))).write(
       PayeeAliasTableCompanion(
+        payeeId: Value(into),
+        updatedAt: Value(change.at),
+      ),
+    );
+    final terms = _db.seriesTermsTable;
+    await (_db.update(terms)..where((row) => row.payeeId.equals(from))).write(
+      SeriesTermsTableCompanion(
         payeeId: Value(into),
         updatedAt: Value(change.at),
       ),

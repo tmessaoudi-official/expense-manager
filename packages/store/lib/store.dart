@@ -26,6 +26,7 @@ export 'src/repositories/rate_repository.dart' show KnownRates, RateRepository;
 export 'src/repositories/repayment_repository.dart'
     show CameIn, Owed, RepaymentRepository;
 export 'src/repositories/running_limits.dart';
+export 'src/repositories/series_repository.dart';
 export 'src/repositories/setting_repository.dart';
 export 'src/repositories/tag_repository.dart';
 export 'src/store.dart' show Store;

@@ -191,9 +191,9 @@ final class DueDate {
 }
 
 /// Every date of [all] until [daysAhead] days after [today], and the one after
-/// that, by the identifier of its series. What the user said comes first, then what was settled before
-/// a change; the [payments] that are left settle what is open. Each one settles
-/// a single date (rules 4 and 5).
+/// that, by the identifier of its series. What the user said comes first, then
+/// what was settled before a change; the [payments] that are left settle what
+/// is open. Each one settles a single date (rules 4 and 5).
 Map<String, List<DueDate>> follow(
   Iterable<Series> all,
   Iterable<Settlement> payments, {
@@ -388,14 +388,15 @@ typedef TermsChange = ({
 /// Puts [next] in the place of what the form showed, from its first date on.
 /// What comes before stays, the open dates before it too when [keepsOpen].
 /// What was already agreed for later keeps what it says of its own: a price
-/// that was announced is not lost when only the account changes.
+/// that was announced is not lost when only the account changes. The [dates] of
+/// [series] are those that [follow] gave.
 TermsChange changeTerms(
+  Series series,
   List<DueDate> dates,
   Terms next, {
   required Day today,
   required bool keepsOpen,
 }) {
-  final series = dates.first.series;
   final settled = lastSettled(dates, today: today);
   final first = next.anchor;
   if (settled != null && first <= settled) {
