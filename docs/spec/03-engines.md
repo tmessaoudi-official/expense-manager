@@ -2097,7 +2097,7 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
   15. Everything is written at once. An account that would not hold what the file says stops the import, and nothing is written. It is refused as well when the ledger changed since the
      user saw what would happen, and when such an import is there already.
   16. Undo puts every row back as it was, but for what the user changed since in rows that the import did not make. It also takes back what was confirmed, counted, settled or said to be gone at
-     its last day since on what the import brought, and says so. A statement that completed a row of the import, or that brought again one that was taken out, typed ones as well, is undone first; so is the import, before a statement
+     its last day since on what the import brought, and says so; an expense that a bank or the user wrote, and that was said to have taken off what was past, stays and says so no more. A statement that completed a row of the import, or that brought again one that was taken out, typed ones as well, is undone first; so is the import, before a statement
      that was there before it.
   17. After the import, an entry that was taken out can be brought back one by one, but for those that a row of the file stands for.
 - **Test vectors:**

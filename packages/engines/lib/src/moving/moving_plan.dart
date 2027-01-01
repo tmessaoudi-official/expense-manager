@@ -245,8 +245,14 @@ final class Mover {
         for (final id in one.rowIds) id: at,
     };
     final payments = <MovingPayment>[];
-    // Two spellings of one name are one person, here as on the pages.
+    // Two spellings of one name are one person, under the one that the pages
+    // show: that of their first loan.
     final names = <String, String>{};
+    for (final one in loans(choices)) {
+      if (personOf(one, choices) case final name?) {
+        names[formerKey(name)] ??= name;
+      }
+    }
     final balances = _reading.balances;
     final owed = <String, Map<String, Money>>{};
     for (final one in _reading.payments) {

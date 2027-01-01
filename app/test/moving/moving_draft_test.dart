@@ -260,6 +260,118 @@ void main() {
     expect(of(later), isNot(isA<ToCorrection>()));
   });
 
+  test('a gift that is no double any more is ticked at once', () async {
+    const more = [
+      FormerRow(
+        id: 'g1',
+        kind: .expense,
+        day: '2024-09-01',
+        accountId: 'bank',
+        amount: '70',
+        categoryId: 'omar',
+        text: 'cadeau',
+      ),
+      FormerRow(
+        id: 'g2',
+        kind: .expense,
+        day: '2024-09-01',
+        accountId: 'bank',
+        amount: '70',
+        categoryId: 'omar',
+        text: 'cadeau',
+      ),
+    ];
+    final ticked = (await draftOf(store, formerFile(more: more)))
+        .withGift('g2', isOn: false)
+        .withGift('g2', isOn: true)
+        .withTakenOut(['g2'], isOn: true);
+    expect(
+      ticked.gifts.map((one) => one.payment.row.id),
+      isNot(contains('g2')),
+    );
+    // Counted again, by hand or because the first one was deleted there.
+    final back = ticked.withTakenOut(['g2'], isOn: false);
+    expect(back.choices.gifts, contains('g2'));
+
+    const use = (categoryId: 'garden', isIncome: false);
+    const twice = [
+      FormerRow(
+        id: 'h1',
+        kind: .expense,
+        day: '2024-09-01',
+        accountId: 'bank',
+        amount: '71',
+        categoryId: 'garden',
+        text: 'cadeau',
+      ),
+      FormerRow(
+        id: 'h2',
+        kind: .expense,
+        day: '2024-09-01',
+        accountId: 'bank',
+        amount: '71',
+        categoryId: 'garden',
+        text: 'cadeau',
+      ),
+    ];
+    final bought = (await draftOf(
+      store,
+      formerFile(more: twice),
+    )).withTakenOut(['h2'], isOn: true);
+    final lent = bought.withTarget(use, const ToLoans());
+    expect(lent.choices.gifts, isNot(contains('h2')));
+    expect(
+      lent.withTakenOut(['h2'], isOn: false).choices.gifts,
+      contains('h2'),
+    );
+    // A newer backup, where the first is no more.
+    await store.settings.write(
+      .movingAnswers,
+      lent.toAnswers(),
+      now: testNow.toUtc(),
+    );
+    final later = await draftOf(
+      store,
+      formerFile(sha256: 'def', more: [twice.last]),
+    );
+    expect(later.choices.takenOut, isEmpty);
+    expect(later.choices.gifts, contains('h2'));
+  });
+
+  test('what was only proposed is not kept as said', () async {
+    FormerRow row(String id, String text) => FormerRow(
+      id: id,
+      kind: .expense,
+      day: '2024-05-05',
+      accountId: 'bank',
+      amount: '9',
+      text: text,
+    );
+    const nothing = (categoryId: null, isIncome: false);
+    final file = formerFile(more: [row('n1', 'courses')]);
+    final key = (use: nothing, text: formerKey('courses'));
+    Future<MovingDraft> kept(MovingDraft draft) async {
+      await store.settings.write(
+        .movingAnswers,
+        draft.toAnswers(),
+        now: testNow.toUtc(),
+      );
+      return await draftOf(store, file);
+    }
+
+    final draft = await draftOf(store, file);
+    final proposed = draft.choices.texts[key]!;
+    // The category is said after the file was picked again.
+    final lent = (await kept(draft)).withTarget(nothing, const ToLoans());
+    expect(lent.choices.texts, isNot(contains(key)));
+    expect((await kept(lent)).choices.texts, isNot(contains(key)));
+    // The same said by hand goes with no category.
+    final said = (await kept(draft.withText(key, proposed)))
+        .withTarget(nothing, const ToLoans());
+    expect(said.choices.texts[key], proposed);
+    expect((await kept(said)).choices.texts[key], proposed);
+  });
+
   test('a category goes before what was proposed for its texts', () async {
     FormerRow row(String id, String text) => FormerRow(
       id: id,
@@ -348,6 +460,8 @@ void main() {
     // Nothing proposes that one.
     final ticked = draft.withGift(row, isOn: true);
     expect([for (final one in ticked.gifts) one.payment.row.id], [gift, row]);
+    // A gift waits for no name.
+    expect(ticked.unnamed, isEmpty);
   });
 
   test('two names of one person are one, or are not asked again', () async {
@@ -372,6 +486,58 @@ void main() {
     final two = draft.withAlike('Mariane', 'Marianne', isOne: false);
     expect(two.alike, isEmpty);
     expect(two.people, hasLength(3));
+  });
+
+  test('two that were one are each as before', () async {
+    final first = await draftOf(store);
+    final row = first.unnamed.single.row.id;
+    for (final (owed, other) in const [
+      ('Mariane', 'Marianne'),
+      ('Marianne', 'Mariane'),
+    ]) {
+      final draft = first
+          .withRowPerson(row, 'Marianne')
+          .withOwed(owed, isOwed: true);
+      final one = draft.withAlike('Mariane', 'Marianne', isOne: true);
+      expect(one.people.first.count, 3);
+      expect(one.people.first.isOwed, isTrue);
+      for (final joined in [one, await again(one)]) {
+        final two = joined.withSeparated(joined.people.first);
+        expect(two.choices.rowPeople, {row: 'Marianne'}, reason: owed);
+        expect(
+          {for (final each in two.people) each.name: each.isOwed},
+          {owed: true, other: false, 'Omar': false},
+        );
+      }
+      // What was said of both is said of each.
+      final said = one
+          .withOwed('Mariane', isOwed: false)
+          .withOwed('Mariane', isOwed: true);
+      expect(said.withSeparated(said.people.first).choices.stillOwed, {
+        formerKey('Mariane'),
+        formerKey('Marianne'),
+      });
+      // A loan named since is where it was said to be.
+      final since = one.withRowPerson(row, 'Omar');
+      expect(since.withSeparated(since.people.first).choices.rowPeople, {
+        row: 'Omar',
+      });
+    }
+  });
+
+  test('a name of before they were one is that of the file again', () async {
+    final first = await draftOf(store);
+    final row = first.unnamed.single.row.id;
+    MovedPerson of(MovingDraft draft, String name) =>
+        draft.people.firstWhere((one) => one.name == name);
+    final renamed = first.withName(of(first, 'Mariane'), 'Maria');
+    final named = renamed.withRowPerson(row, 'Maria');
+    final one = named.withName(of(named, 'Marianne'), 'Maria');
+    final two = one.withSeparated(of(one, 'Maria'));
+    expect(
+      {for (final each in two.people) each.name: each.count},
+      {'Mariane': 2, 'Marianne': 1, 'Omar': 1},
+    );
   });
 
   test('a loan that names nobody is given a name', () async {
