@@ -89,7 +89,7 @@ typedef KeptLine = ({
 
   /// The name that the user gave to the same text on another receipt of the
   /// shop that the entry is at (`CAP-007` acceptance 13). Null when there is
-  /// none, when it is what was read, and when they named this one.
+  /// none, and when it is what was read.
   String? known,
 
   /// The name as it was read; then as it is printed, with what cannot be one.
@@ -514,9 +514,7 @@ final class ReceiptRepository {
       final rows = await _linesIn(id);
       final names = await _namesAtItsShop(receipt!, rows);
       String? known(ReceiptLineRow row) => switch (names[row.labelRaw]) {
-        final name?
-            when row.labelSaid == null && name != (row.label ?? row.labelRaw) =>
-          name,
+        final name? when name != (row.label ?? row.labelRaw) => name,
         _ => null,
       };
       return [

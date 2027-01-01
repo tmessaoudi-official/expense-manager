@@ -282,10 +282,13 @@ class _ReceiptLinesState extends ConsumerState<ReceiptLines> {
     widget.onChanged(_review.copyWith(ticked: const {}, moved: all));
   }
 
-  Future<void> _fix(int order, String? known) async {
+  Future<void> _fix(int order) async {
     final ReceiptAtHand(:id, :read, :said) = _review.hand;
     final item = read!.items[order];
     final desk = ref.read(receiptDeskProvider);
+    final names = ref
+        .read(namesAtShopProvider((id: id, payee: widget.payee)))
+        .value;
     await fixLine(
       context,
       (
@@ -293,7 +296,7 @@ class _ReceiptLinesState extends ConsumerState<ReceiptLines> {
         name: item.label,
         amount: item.amount,
         said: said[order] ?? (name: null, amount: null),
-        known: known,
+        known: names?[item.printed],
         isInEntry: false,
         isSaved: false,
       ),
@@ -376,12 +379,11 @@ class _ReceiptLinesState extends ConsumerState<ReceiptLines> {
   }
 
   /// Beside the line, which is ticked as a whole.
-  Widget _pencil(BuildContext context, int order, String name, String? known) =>
-      IconButton(
-        tooltip: context.texts.receiptFix(name),
-        icon: const Icon(Icons.edit_outlined),
-        onPressed: () => _fix(order, known),
-      );
+  Widget _pencil(BuildContext context, int order, String name) => IconButton(
+    tooltip: context.texts.receiptFix(name),
+    icon: const Icon(Icons.edit_outlined),
+    onPressed: () => _fix(order),
+  );
 
   Widget _ownDiscount(
     BuildContext context,
@@ -392,7 +394,7 @@ class _ReceiptLinesState extends ConsumerState<ReceiptLines> {
     // Under the text of the line that it is of.
     contentPadding: const EdgeInsetsDirectional.only(start: 56),
     title: WholeWords(known ?? item.label),
-    trailing: _pencil(context, order, known ?? item.label, known),
+    trailing: _pencil(context, order, known ?? item.label),
     subtitle: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -452,7 +454,7 @@ class _ReceiptLinesState extends ConsumerState<ReceiptLines> {
     return Row(
       children: [
         Expanded(child: line),
-        _pencil(context, order, known ?? item.label, known),
+        _pencil(context, order, known ?? item.label),
       ],
     );
   }

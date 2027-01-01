@@ -1120,12 +1120,18 @@ void main() {
       await openLines(tester);
       expect(find.text('Pain complet'), findsOneWidget);
       expect(find.text('VIN ROUGE'), findsOneWidget);
-      // It can be refused for this one.
-      await tapAndSettle(tester, pencil('Pain complet'));
-      await tester.tap(find.text('Remettre comme sur le ticket'));
-      await letLedgerWork(tester);
-      await tester.pumpAndSettle();
-      expect(find.text('PAIN'), findsOneWidget);
+      // It can be refused for this one, and stays so.
+      for (final shown in ['Pain complet', 'Brioche']) {
+        await tapAndSettle(tester, pencil(shown));
+        await tester.tap(find.text('Remettre comme sur le ticket'));
+        await letLedgerWork(tester);
+        await tester.pumpAndSettle();
+        expect(find.text('PAIN'), findsOneWidget);
+        await tapAndSettle(tester, pencil('PAIN'));
+        expect(find.text('Remettre comme sur le ticket'), findsNothing);
+        await tester.enterText(name, 'Brioche');
+        await keep(tester);
+      }
     });
 
     testWidgets('is put back as it was read', (tester) async {
@@ -1324,12 +1330,20 @@ void main() {
         await tapAndSettle(tester, find.text('Voir le ticket et ses lignes'));
         await letLedgerWork(tester);
         await tester.pumpAndSettle();
-        await findAndTap(tester, find.text('Pain complet'));
-        await tester.tap(find.text('Remettre comme sur le ticket'));
-        await letLedgerWork(tester);
-        await tester.pumpAndSettle();
-        expect(find.text('PAIN'), findsOneWidget);
-        expect(find.text('Pain complet'), findsNothing);
+        final asRead = find.text('Remettre comme sur le ticket');
+        for (final shown in ['Pain complet', 'Brioche']) {
+          await findAndTap(tester, find.text(shown));
+          await tester.tap(asRead);
+          await letLedgerWork(tester);
+          await tester.pumpAndSettle();
+          expect(find.text('PAIN'), findsOneWidget);
+          expect(find.text('Pain complet'), findsNothing);
+          // It is as the paper has it: there is nothing to put back.
+          await findAndTap(tester, find.text('PAIN'));
+          expect(asRead, findsNothing);
+          await tester.enterText(name, 'Brioche');
+          await keep(tester);
+        }
       },
     );
 

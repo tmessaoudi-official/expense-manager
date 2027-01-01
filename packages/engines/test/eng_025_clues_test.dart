@@ -350,6 +350,7 @@ CB 7,80
         ['4 YAOURTS NATURE', '6 OEUFS BIO', '3 PIZZAS', '1664 BLONDE'],
         ['CRF BEURRE', 'CRF JAMBON', 'CRF YAOURT', 'CRF EMMENTAL'],
         ['1L JUS POMME', '500G FARINE', 'X6 OEUFS', '1,5L EAU PLATE'],
+        ['6X33CL BIERE', '4X125G YAOURT', '2X1L LAIT', '30% CREME'],
       ]) {
         final names = [
           'PAIN DE MIE', 'LAIT ENTIER', 'VIN ROUGE', 'SEL FIN', //
@@ -361,6 +362,17 @@ CB 7,80
         );
         expect([for (final one in draft.items) one.label], names);
       }
+    });
+
+    test('loses the number of an article that comes again', () {
+      final draft = read(
+        'CHEZ LEA\n3250 PAIN 1,00\n3250 PAIN 1,00\n3250 PAIN 1,00\n'
+        '4101 LAIT 1,00\n2200 VIN ROUGE 1,00\n5511 SEL FIN 1,00\nTOTAL 6,00',
+      );
+      expect(
+        [for (final one in draft.items) one.label],
+        ['PAIN', 'PAIN', 'PAIN', 'LAIT', 'VIN ROUGE', 'SEL FIN'],
+      );
     });
 
     test('keeps a bracket that was cut, and its degrees', () {
@@ -465,8 +477,12 @@ CB 7,80
       const two = (2000, ReceiptUnit.piece, '4.5');
       expect(one('RIZ 5KG 2 x 4,50 9,00', '9,00'), two);
       expect(one('2 x RIZ 5KG 4,50 9,00', '9,00'), two);
-      expect(one('RIZ 2KG 2 x 4,50 9,00', '9,00'), two);
-      expect(one('1,5L EAU 2 x 4,50 9,00', '9,00'), two);
+      for (final pack in [
+        'RIZ 2KG 2 x 4,50', '2 x RIZ 2KG 4,50', 'RIZ 2KG BIO 2 x 4,50', //
+        '2KG RIZ 2 x 4,50', 'LAIT 2L BIO 2 x 4,50', '1,5L EAU 2 x 4,50',
+      ]) {
+        expect(one('$pack 9,00', '9,00'), two, reason: pack);
+      }
       for (final weight in ['2,000 kg', '2 kg']) {
         expect(one('$weight x 4,50\nPOMMES 9,00', '9,00'), (
           2000,
