@@ -662,7 +662,7 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 | 59 | FOR-008 The calendar of the month, Hijri months in Arabic letters | M | done | f6b487c | app/lib/ui/entry/calendar_view.dart, packages/store/lib/src/repositories/month_repository.dart |
 | 60 | WPK-057 A card to use each month, which card now, the mark to review | L | done | 947a08d | packages/engines/lib/src/ledger/card_use.dart, packages/engines/lib/src/ledger/which_card.dart, packages/store/lib/src/repositories/card_use_repository.dart, app/lib/ui/accounts/card_use.dart, app/lib/ui/entry/which_card.dart, app/lib/ui/entry/to_review_screen.dart |
 | 61 | WPK-058 Money lent and borrowed | L | done | d17f132 | packages/engines/lib/src/ledger/loans.dart, packages/store/lib/src/repositories/loan_repository.dart, app/lib/ui/loans/, app/lib/ledger/loans.dart, app/lib/ui/entry/entry_screen.dart |
-| 62 | WPK-059 Events, and a stay that is noticed | L | doing | - | packages/engines/lib/src/ledger/event_cost.dart, packages/engines/lib/src/insights/stay.dart, packages/store/lib/src/repositories/event_repository.dart, app/lib/ui/events/, app/lib/ledger/events.dart |
+| 62 | WPK-059 Events, and a stay that is noticed | L | done | 1739572 | packages/engines/lib/src/ledger/event_cost.dart, packages/engines/lib/src/insights/stay.dart, packages/store/lib/src/repositories/event_repository.dart, app/lib/ui/events/, app/lib/ledger/events.dart |
 <!-- /progress-block -->
 
 Rows 15 to 21 are built and their acceptance tests pass on the build server. Rows 22 to 28 are built in part: what
@@ -895,7 +895,7 @@ and an APK must be signed with the key they have.** A version of the tables that
 is 23, in the app of `f6b487c` (the calendar), sent on 2027-01-01 at 02:04; version 24 (`WPK-057`) is frozen with the first app that holds it. Nothing is left that needs
 neither the user, nor a file of theirs, nor their phone: `WPK-019` was the last one (three rounds of review, the third clean). The packages of
 step 2, the month in review and the goals, wait for a month of real data (`DCN-005`).
-**Since then:** version 24 (`WPK-057`) went to the user on 2027-01-01 at 04:15 and is frozen too; version 25 (the loans, `WPK-058`) went to the user the same day at 06:42 and is frozen; version 26 is for the events (`WPK-059`). Left, in this order:
+**Since then:** version 24 (`WPK-057`) went to the user on 2027-01-01 at 04:15 and is frozen too; version 25 (the loans, `WPK-058`) went to the user the same day at 06:42 and is frozen; version 26 (the events, `WPK-059`) went to the user the same day at 09:38 and is frozen; version 27 is for the import (`WPK-015`). Left, in this order:
 
 1. DONE 2026-12-31: the panel of milestones B, C and D (three reviewers on a frozen commit, five rounds at most), and the last APK of it, sent.
    The five rounds are done: 11 findings in the third, 13 in the fourth and 9 in the fifth, none of which lost, doubled or hid money; all
