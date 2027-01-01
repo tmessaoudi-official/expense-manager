@@ -47,6 +47,27 @@ void main() {
       .subtitle!
       .replaceAll(RegExp('[\u00a0\u202f]'), ' ');
 
+  /// The current account, which pays what the meal card does not, asks for a
+  /// payment by card each month too.
+  Future<void> bothAsk(Store store) async {
+    await fillCards(store);
+    final current = (await store.accounts.watch().first).firstWhere(
+      (one) => one.name == 'Compte courant',
+    );
+    await store.accounts.save(
+      Account(
+        id: current.id,
+        name: current.name,
+        type: current.type,
+        country: current.country,
+        opening: current.opening,
+        openingDay: current.openingDay,
+        monthlyUse: MonthlyUse.purchase,
+      ),
+      testChange(),
+    );
+  }
+
   Future<Account> saved(WidgetTester tester, Store store, String name) async =>
       (await accounts(tester, store)).firstWhere((one) => one.name == name);
 
@@ -349,7 +370,7 @@ void main() {
     testWidgets('what was said of one account is not said of another', (
       tester,
     ) async {
-      await open(tester);
+      final store = await open(tester);
       await expenseOn(tester, 'Carte resto');
       await type(tester, '32');
       expect(tile(byCard), findsNothing);
@@ -364,8 +385,111 @@ void main() {
       expect(isOn(tester, byCard), isFalse);
       await restOn(_bank, 'Compte courant');
       expect(tile(byCard), findsNothing);
+      // It is of the same one again.
       await restOn('Compte courant', _bank);
+      expect(isOn(tester, byCard), isFalse);
+      await save(tester);
+      expect((await newest<Payment>(tester, store)).isByCard, isFalse);
+    });
+
+    testWidgets('nor when the limits choose again who pays the rest', (
+      tester,
+    ) async {
+      final store = await open(tester, ledger: bothAsk);
+      await expenseOn(tester, 'Carte resto');
+      await type(tester, '32');
+      await tapAndSettle(tester, chip('Le reste sur Compte courant'));
+      await tapAndSettle(tester, find.text(_bank).last);
+      await tapAndSettle(tester, tile(byCard));
+      expect(isOn(tester, byCard), isFalse);
+      await type(tester, '5');
+      expect(chip('Le reste sur Compte courant'), findsOneWidget);
       expect(isOn(tester, byCard), isTrue);
+      await save(tester);
+      expect((await newest<Payment>(tester, store)).isByCard, isTrue);
+    });
+
+    testWidgets('nor once it was saved', (tester) async {
+      final store = await open(tester, ledger: bothAsk);
+      await expenseOn(tester, 'Carte resto');
+      await type(tester, '32');
+      await tapAndSettle(tester, chip('Le reste sur Compte courant'));
+      await tapAndSettle(tester, find.text(_bank).last);
+      await tapAndSettle(tester, tile(byCard));
+      await findAndTap(tester, find.byType(TextField).first);
+      await tester.enterText(find.byType(TextField).first, 'Zoubida');
+      await tester.pumpAndSettle();
+      await save(tester);
+      expect((await paidTo(tester, store, 'Zoubida')).isByCard, isFalse);
+      await tapAndSettle(tester, find.text('Opérations'));
+      await findAndTap(tester, find.text('Zoubida'));
+      expect(isOn(tester, byCard), isFalse);
+      await tapAndSettle(tester, chip('Le reste sur $_bank'));
+      await tapAndSettle(tester, find.text('Compte courant').last);
+      expect(isOn(tester, byCard), isTrue);
+    });
+
+    testWidgets('it is kept when the limits choose the same one again', (
+      tester,
+    ) async {
+      await open(tester, ledger: bothAsk);
+      await expenseOn(tester, 'Carte resto');
+      await type(tester, '32');
+      await tapAndSettle(tester, tile(byCard));
+      expect(isOn(tester, byCard), isFalse);
+      await tapAndSettle(tester, chip('Le reste sur Compte courant'));
+      await tapAndSettle(tester, find.text('Compte courant').last);
+      await tapAndSettle(tester, chip('Suivre les limites'));
+      expect(chip('Suivre les limites'), findsNothing);
+      expect(isOn(tester, byCard), isFalse);
+    });
+
+    testWidgets('the button says it of an old one too, once it was answered', (
+      tester,
+    ) async {
+      await open(tester);
+      await tapAndSettle(tester, find.text('Opérations'));
+      await findAndTap(tester, find.text('Monoprix'));
+      Finder onButton(String text) =>
+          find.descendant(of: find.byType(SaveBar), matching: find.text(text));
+      expect(onButton('pas payé par carte'), findsNothing);
+      await tapAndSettle(tester, chip('Pas par carte'));
+      expect(onButton('pas payé par carte'), findsOneWidget);
+    });
+
+    testWidgets('an old one of bank fees is asked nothing', (tester) async {
+      await open(
+        tester,
+        ledger: (store) async {
+          await fillCards(store);
+          final bank = (await store.accounts.watch().first)
+              .firstWhere((one) => one.name == _bank)
+              .id!;
+          final fees = (await store.categories.watch().first)
+              .firstWhere((one) => one.nameKey == 'money.bank_fees')
+              .id;
+          await store.entries.save([
+            Payment(
+              accountId: bank,
+              day: testDay,
+              amount: Money(-300, Currency.of('EUR')),
+              splits: [
+                Split(
+                  amount: Money(-300, Currency.of('EUR')),
+                  categoryId: fees,
+                  source: CategorySource.user,
+                ),
+              ],
+              payee: 'Tenue de compte',
+            ),
+          ], testChange());
+        },
+      );
+      await tapAndSettle(tester, find.text('Opérations'));
+      await findAndTap(tester, find.text('Tenue de compte'));
+      expect(find.byType(SaveBar), findsOneWidget);
+      expect(chip('Pas par carte'), findsNothing);
+      expect(tile(byCard), findsNothing);
     });
 
     testWidgets('a draft brought to its own day keeps who pays', (

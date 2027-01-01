@@ -554,7 +554,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     List<FxRate> rates,
     Repayment? repayment,
     Shares? shares,
-    bool? isByCard,
+    bool? Function()? isByCard,
   ) async {
     // A second tap that came before a frame: the first one is at work.
     if (isSaving || _isReading) return;
@@ -571,7 +571,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
                 (form.saved! as Payment).cover != null))) {
       return;
     }
-    if (isByCard != null) form = form.copyWith(isByCard: () => isByCard);
+    form = form.copyWith(isByCard: isByCard);
     final awaited = _awaited(form);
     // Before the category is agreed to: a mark says nothing of it.
     final only = form.onlySaid;
@@ -1025,14 +1025,29 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
             rates: rates ?? const [],
           );
     // Who pays it, or its rest, and asks for a payment by card each month.
-    final asking = !current.isForSomeone
-        ? null
-        : [shares?.payer ?? account, if (shares?.cover != null) ?shares?.other]
-              .where((one) => one.monthlyUse != null && !one.isArchived)
-              .firstOrNull;
+    final payers = [
+      shares?.payer ?? account,
+      if (shares?.cover != null) ?shares?.other,
+    ];
+    final asking = current.isForSomeone ? _asking(payers) : null;
+    // What was said of the card of one that does not pay any more is not said
+    // of another: who pays changes with the amount and the day too.
+    final about = current.isByCard == null ? null : _cardSaidOf(current, known);
+    final isSaidOfOther =
+        about != null &&
+        (asking == null
+            ? !payers.any((one) => one.id == about)
+            : asking.id != about);
+    final saidOfCard = isSaidOfOther ? null : current.isByCard;
     final card = asking == null
         ? null
-        : _cardOf(current, asking, day: day, categories: categories);
+        : _cardOf(
+            current,
+            asking,
+            said: saidOfCard,
+            day: day,
+            categories: categories,
+          );
     final cards = ways != null || !current.isForSomeone || accounts.length < 2
         ? const <CardToPay>[]
         : _cardsFor(current, account, total: total, day: day, today: today);
@@ -1160,17 +1175,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
                 if (one.covers(account)) one,
             ],
             hasLimits: isJudged,
-            onChanged: (cover) => _change(
-              _form!.copyWith(
-                cover: () => cover,
-                // What was said of the card of the one that leaves.
-                isByCard:
-                    asking?.id == shares.other?.id &&
-                        cover?.accountId != asking?.id
-                    ? () => null
-                    : null,
-              ),
-            ),
+            onChanged: (cover) => _change(_form!.copyWith(cover: () => cover)),
           ),
         if (above != null) AboveHeldView(above, account, key: _sharesKey),
         LimitSaidView(said),
@@ -1223,8 +1228,9 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
                   showCheckmark: false,
                   label: ChipText(text),
                   selected: isByCard == isIt,
-                  onSelected: (_) =>
-                      _change(_form!.copyWith(isByCard: () => isIt)),
+                  onSelected: (_) => _change(
+                    _form!.copyWith(isByCard: () => isIt, cardOf: asking!.id),
+                  ),
                 ),
             ],
           ),
@@ -1234,7 +1240,9 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
             title: Text(texts.paidByCard),
             subtitle: Text(texts.paidByCardWhy(asking!.title)),
             value: card.isByCard ?? false,
-            onChanged: (isOn) => _change(_form!.copyWith(isByCard: () => isOn)),
+            onChanged: (isOn) => _change(
+              _form!.copyWith(isByCard: () => isOn, cardOf: asking.id),
+            ),
           ),
         if (current.kind != EntryKind.transfer) ...[
           const SizedBox(height: 8),
@@ -1299,7 +1307,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     );
     final left = current.leftToAssign(typedIn);
     // What the user did not say of an old one is not written for them.
-    final writes = card == null || card.isAsked ? null : card.isByCard;
+    final writes = card == null || card.isAsked ? saidOfCard : card.isByCard;
     final saving = SaveBar(
       onSave:
           gap == null &&
@@ -1308,9 +1316,17 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
               areLimitsRead &&
               (card?.isRead ?? true) &&
               !isSaving
-          ? () => _save(current, known, rates, repayment, shares, writes)
+          ? () => _save(
+              current,
+              known,
+              rates,
+              repayment,
+              shares,
+              // Nothing is changed in what was not asked about.
+              asking == null && !isSaidOfOther ? null : () => writes,
+            )
           : null,
-      also: switch (writes) {
+      also: switch (card == null ? null : writes) {
         true => texts.saveByCard,
         false => texts.saveNotByCard,
         null => null,
@@ -1470,13 +1486,30 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
         .firstOrNull;
   }
 
-  /// Whether the card of [account] pays the expense: what the user said, or
+  /// The first of [payers] that asks for a payment by card each month.
+  Account? _asking(Iterable<Account?> payers) => payers.nonNulls
+      .where((one) => one.monthlyUse != null && !one.isArchived)
+      .firstOrNull;
+
+  /// The account whose card was spoken of. Null when nobody can tell.
+  String? _cardSaidOf(EntryForm form, Map<String, Account> accounts) =>
+      form.cardOf ??
+      switch (form.saved) {
+        Payment(:final accountId, :final cover) => _asking([
+          accounts[accountId],
+          accounts[cover?.accountId],
+        ])?.id,
+        _ => null,
+      };
+
+  /// Whether the card of [account] pays the expense: what the user [said], or
   /// what is most likely (`LED-018` acceptance 2). Null when the bank says it
   /// itself: nobody has to. An entry that was saved without an answer is asked
   /// about, with what counts for it meanwhile.
   ({bool? isByCard, bool isAsked, bool isRead})? _cardOf(
     EntryForm form,
     Account account, {
+    required bool? said,
     required Day day,
     required List<Category> categories,
   }) {
@@ -1487,9 +1520,18 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
         saved.isByCard == null &&
         form.kind == EntryKind.expense &&
         {saved.accountId, saved.cover?.accountId}.contains(account.id);
-    if (form.isByCard case final isByCard?) {
-      return (isByCard: isByCard, isAsked: isAsked, isRead: true);
-    }
+    if (said != null) return (isByCard: said, isAsked: isAsked, isRead: true);
+    final ids = form.parts.isEmpty
+        ? {?form.categoryId}
+        : {for (final part in form.parts) ?part.categoryId};
+    final isFee =
+        ids.isNotEmpty &&
+        ids.every(
+          (id) =>
+              categories.any((one) => one.id == id && one.nameKey == _bankFees),
+        );
+    // It never counts, whatever is said.
+    if (isAsked && isFee) return null;
     final isUnread = saved?.id != null && isSeriesUnread(ref);
     final of =
         widget.settles ??
@@ -1509,15 +1551,6 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
               but: saved?.id,
             )),
           );
-    final ids = form.parts.isEmpty
-        ? {?form.categoryId}
-        : {for (final part in form.parts) ?part.categoryId};
-    final isFee =
-        ids.isNotEmpty &&
-        ids.every(
-          (id) =>
-              categories.any((one) => one.id == id && one.nameKey == _bankFees),
-        );
     return (
       isByCard:
           last?.value ??

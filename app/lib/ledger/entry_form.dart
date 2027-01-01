@@ -194,6 +194,7 @@ final class EntryForm {
     this.isOccasional = false,
     this.isToReview = false,
     this.isByCard,
+    this.cardOf,
     this.link,
     this.repaid = const {},
     this.cover,
@@ -303,6 +304,7 @@ final class EntryForm {
         isOccasional: json['occasional'] == true,
         isToReview: json['review'] == true,
         isByCard: json['card'] as bool?,
+        cardOf: json['cardOf'] as String?,
         link: switch (json['repays']) {
           final String id => (id: id),
           _ => null,
@@ -397,6 +399,10 @@ final class EntryForm {
   /// Whether the card paid this expense (`LED-018`). Null while nobody said so.
   /// The answer was about one account: with another one it is asked again.
   final bool? isByCard;
+
+  /// The account that [isByCard] was said of. Null when it was not said here:
+  /// of a saved entry.
+  final String? cardOf;
 
   /// Null while the user said nothing: it is linked as it was.
   final RepaymentLink? link;
@@ -509,6 +515,7 @@ final class EntryForm {
     'occasional': isOccasional,
     'review': isToReview,
     'card': isByCard,
+    'cardOf': isByCard == null ? null : cardOf,
     'repays': link?.id,
     'cover': switch (cover) {
       (:final accountId, :final amount) => [accountId, amount.saved],
@@ -1075,6 +1082,7 @@ final class EntryForm {
     bool? isOccasional,
     bool? isToReview,
     bool? Function()? isByCard,
+    String? cardOf,
     RepaymentLink? Function()? link,
     Map<String, bool>? repaid,
     FormCover? Function()? cover,
@@ -1107,6 +1115,7 @@ final class EntryForm {
               (accountId ?? this.accountId) == this.accountId
         ? this.isByCard
         : null,
+    cardOf: isByCard == null ? this.cardOf : cardOf,
     link: link == null ? this.link : link(),
     repaid: repaid ?? this.repaid,
     cover: cover != null
