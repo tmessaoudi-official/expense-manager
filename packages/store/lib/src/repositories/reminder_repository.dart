@@ -6,6 +6,7 @@ import 'package:store/src/repositories/account_repository.dart';
 import 'package:store/src/repositories/budget_repository.dart';
 import 'package:store/src/repositories/card_use_repository.dart';
 import 'package:store/src/repositories/category_repository.dart';
+import 'package:store/src/repositories/check_repository.dart';
 import 'package:store/src/repositories/foresight_repository.dart';
 import 'package:store/src/repositories/running_limits.dart';
 import 'package:store/src/repositories/series_repository.dart';
@@ -91,6 +92,11 @@ final class AboutCardUse extends ReminderSubject {
       of.unknown.isNotEmpty && Month.of(last) == Month.of(_today);
 }
 
+/// The accounts that are to be checked this month (`LED-022`).
+final class AboutAccountsToCheck extends ReminderSubject {
+  const new();
+}
+
 /// One that the phone is to show, with what it speaks of.
 final class HandedReminder {
   const new({
@@ -125,7 +131,8 @@ typedef MissedReminder = ({
 });
 
 /// What a reminder was about: a series, an account, or the currency of a
-/// pocket. None of them when it was a limit, or the lunar year.
+/// pocket. None of them when it was a limit, the lunar year, or all the
+/// accounts.
 typedef RemindedOf = ({
   ReminderKind kind,
   String? seriesId,
@@ -155,9 +162,9 @@ String _heldAs(ReminderKind kind, String id) =>
     kind == .cardUse ? 'use of $id' : id;
 
 /// The reminders of bills, trials, dates to cancel by, limits, pockets that run
-/// short, money or a card to use before a date, and the lunar year (`ENG-012`).
-/// They are worked out from the ledger each time; what this phone was given is
-/// kept.
+/// short, money or a card to use before a date, the lunar year and the accounts
+/// to check (`ENG-012`). They are worked out from the ledger each time; what
+/// this phone was given is kept.
 final class ReminderRepository {
   new(this._db, {this._clock = const WallClock()});
 
@@ -171,6 +178,9 @@ final class ReminderRepository {
   static const _line = 'budget_line';
   static const _pocket = 'pocket';
   static const _account = 'account';
+
+  /// In the place of an account: all of them.
+  static const _every = 'every';
   static const _zakat = 'zakat';
   static const _occurrence = 'occurrence';
   static const _lastDay = 'last_day';
@@ -189,6 +199,7 @@ final class ReminderRepository {
     .expired: 'NTF-011',
     .lunarYear: 'NTF-012',
     .cardUse: 'NTF-013',
+    .accounts: 'NTF-014',
   };
 
   static final Map<String, ReminderKind> _kinds = {
@@ -407,7 +418,7 @@ final class ReminderRepository {
   static String _typeOf(ReminderKind kind) => switch (kind) {
     .pace => _line,
     .shortfall => _pocket,
-    .expires || .expired || .cardUse => _account,
+    .expires || .expired || .cardUse || .accounts => _account,
     .due || .trialEnds || .lastDay || .missed || .plannedEnd => _series,
     .check => _series,
     .lunarYear => _zakat,
@@ -491,7 +502,9 @@ final class ReminderRepository {
           (final kind, final target, final about, _) => (
             kind: kind,
             seriesId: _typeOf(kind) == _series ? target : null,
-            accountId: _typeOf(kind) == _account ? target : null,
+            accountId: _typeOf(kind) == _account && target != _every
+                ? target
+                : null,
             currency: kind == .shortfall ? target : null,
             about: about,
           ),
@@ -664,6 +677,7 @@ final class ReminderRepository {
     // The names of the limits, and what they are.
     _db.categoryTable,
     _db.budgetLineTable,
+    _db.cashCountTable,
     ...ZakatRepository(_db).readTables,
     ...CardUseRepository(_db).readTables,
   };
@@ -751,7 +765,8 @@ final class ReminderRepository {
       '${key.categoryId}/${key.currency.code}/${key.span.name}';
 
   /// Every series, every account whose money has a last day or whose card must
-  /// be used, and the lunar year, as what can remind of itself.
+  /// be used, the lunar year, and the accounts to check, as what can remind of
+  /// itself.
   Future<_AllReminded> _reminded(Day today) async {
     final series = await SeriesRepository(_db).all(today);
     final month = Month.of(today);
@@ -782,6 +797,11 @@ final class ReminderRepository {
           ),
           AboutCardUse(of, today: today),
         ),
+      if (await _monthsToCheck(today) case final months when months.isNotEmpty)
+        _every: (
+          Reminded(id: _every, monthsToCheck: months),
+          const AboutAccountsToCheck(),
+        ),
       if ((await ZakatRepository(_db).on(today)).zakat case final zakat?)
         _zakat: (
           Reminded(
@@ -794,6 +814,26 @@ final class ReminderRepository {
           const AboutLunarYear(),
         ),
     };
+  }
+
+  /// None when the user did not ask for them.
+  Future<List<Month>> _monthsToCheck(Day today) async {
+    if ((await choices()).rules.off.contains(ReminderKind.accounts)) {
+      return const [];
+    }
+    final all = await CheckRepository(_db).on(today);
+    if (all.isEmpty) return const [];
+    final month = Month.of(today);
+    final putOff = await SettingRepository(_db).read(.checkPutOff);
+    return [
+      for (final one in [
+        if (all.any((one) => one.state == .toCheck)) month,
+        // For a phone that is not looked at for weeks.
+        month.plus(1),
+        month.plus(2),
+      ])
+        if ('$one' != putOff) one,
+    ];
   }
 
   static Reminded _remindedOf(Followed of) {

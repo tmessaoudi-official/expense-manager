@@ -3,6 +3,7 @@
 /// is: whoever travels is reminded at the same hour there.
 library;
 
+import 'package:engines/src/ledger/accounts_to_check.dart';
 import 'package:engines/src/reminders/reminder_plan.dart';
 import 'package:engines/src/series/expected.dart';
 import 'package:engines/src/time/day.dart';
@@ -60,6 +61,9 @@ enum ReminderKind {
 
   /// The card of an account is to be used before the month ends (`NTF-013`).
   cardUse,
+
+  /// The accounts are to be checked, once a month (`NTF-014`).
+  accounts,
 }
 
 /// How long before it a pocket that runs short is said (rule 3).
@@ -114,7 +118,8 @@ final class QuietHours {
 
 /// What can remind of itself: a bill, a subscription, a transfer or an income
 /// that comes back, an account whose money has a last day or whose card is to
-/// be used each month, or the lunar year of what is saved.
+/// be used each month, the lunar year of what is saved, or all the accounts
+/// together when they are to be checked.
 final class Reminded {
   const new({
     required this.id,
@@ -132,6 +137,7 @@ final class Reminded {
     this.passed = const [],
     this.yearEnds = const [],
     this.monthsToUse = const [],
+    this.monthsToCheck = const [],
   });
 
   final String id;
@@ -172,7 +178,14 @@ final class Reminded {
   /// The months, of now and to come, in which its card was not used yet
   /// (`ENG-039`).
   final List<Month> monthsToUse;
+
+  /// The months, of now and to come, in which accounts are to be checked
+  /// (`ENG-044`).
+  final List<Month> monthsToCheck;
 }
+
+/// The day of [month] on which the accounts are asked about.
+Day _checkedFrom(Month month) => month.first.addDays(dayToCheck - 1);
 
 /// Whether what a reminder of that [kind] said [about] a date still waits for
 /// the user.
@@ -191,6 +204,7 @@ bool isStillOpen(
   .lunarYear => one.yearEnds.contains(about),
   .cardUse =>
     about >= today && one.monthsToUse.any((month) => month.last == about),
+  .accounts => one.monthsToCheck.any((month) => _checkedFrom(month) == about),
   // Of a limit or of a pocket, and of nothing that comes back.
   .pace || .shortfall => false,
 };
@@ -243,15 +257,15 @@ final class ReminderRules {
   const new({
     this.minute = 9 * 60,
     this.quiet = const QuietHours(),
-    this.off = const {.pace},
+    this.off = const {.pace, .accounts},
   });
 
   /// When they fire, unless it is quiet then.
   final int minute;
   final QuietHours quiet;
 
-  /// The kinds that are not wanted. That of the limits is only for who asked
-  /// (`BUD-003`).
+  /// The kinds that are not wanted. That of the limits (`BUD-003`) and that of
+  /// the accounts (`NTF-014`) are only for who asked.
   final Set<ReminderKind> off;
 
   /// The first time that reminders come after [now]: for what was not known the
@@ -379,5 +393,8 @@ Iterable<_Slot> _of(Reminded one, ReminderRules rules) sync* {
   }
   for (final Month(:last) in one.monthsToUse) {
     yield* before(.cardUse, last, {last.day - _dayToUse, 5});
+  }
+  for (final month in one.monthsToCheck) {
+    yield* before(.accounts, _checkedFrom(month), {0});
   }
 }

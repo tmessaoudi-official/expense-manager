@@ -8,6 +8,7 @@ import 'package:expense_manager/ledger/months.dart';
 import 'package:expense_manager/ledger/to_check.dart';
 import 'package:expense_manager/ui/accounts/account_form.dart';
 import 'package:expense_manager/ui/accounts/accounts_screen.dart';
+import 'package:expense_manager/ui/accounts/check_screen.dart';
 import 'package:expense_manager/ui/backup/drive_screen.dart';
 import 'package:expense_manager/ui/budget/limits_card.dart';
 import 'package:expense_manager/ui/events/event_card.dart';
@@ -160,6 +161,7 @@ class HomeView extends ConsumerWidget {
               ],
             ),
           ),
+        const ChecksCard(),
         const FirstStepsCard(),
         const InsightsCard(),
       ],

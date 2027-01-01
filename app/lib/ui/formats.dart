@@ -453,6 +453,7 @@ void offerUndo(
       final sentence = switch (error) {
         SeriesRefused() ||
         UndoTooLate() ||
+        BalanceMoved() ||
         PassedChanged() => texts.undoTooLate,
         _ => texts.notSaved,
       };

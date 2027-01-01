@@ -12,6 +12,18 @@ final seriesProvider = StreamProvider.autoDispose<List<Followed>>(
   retry: (_, _) => null,
 );
 
+/// What a bill cost through time (`OBL-010`). Null once it is gone.
+// The type of a family is not exported.
+// ignore: specify_nonobvious_property_types
+final billPricesProvider = StreamProvider.autoDispose
+    .family<BillPrices?, String>(
+      (ref, id) => ref
+          .watch(storeProvider)
+          .series
+          .watchPrices(id, ref.watch(todayProvider)),
+      retry: (_, _) => null,
+    );
+
 /// One date of a series.
 typedef OfSeries = ({String id, Day day});
 

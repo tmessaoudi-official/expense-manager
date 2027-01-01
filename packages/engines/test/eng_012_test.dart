@@ -139,6 +139,25 @@ void main() {
     expect(isOpen(_d(31), _d(1, 4)), isFalse);
   });
 
+  test('the accounts to check are told on the 3rd, to who asked', () {
+    final one = Reminded(id: 'a', monthsToCheck: [_march, _march.next]);
+    expect(_wanted(one), isEmpty);
+    const asked = ReminderRules(off: {});
+    expect(_wanted(one, rules: asked), [
+      '3/3 09:00 accounts 0',
+      '4/3 09:00 accounts 0',
+    ]);
+    bool isOpen(Day about) => isStillOpen(
+      one,
+      kind: ReminderKind.accounts,
+      about: about,
+      today: _d(20),
+    );
+    expect([_d(3), _d(3, 4), _d(3, 5), _d(4)].map(isOpen), [
+      true, true, false, false, //
+    ]);
+  });
+
   group('an amount that is asked for', () {
     Reminded one({
       bool isIncome = false,
@@ -231,8 +250,13 @@ void main() {
       lastDays: [_d(20)],
       yearEnds: [_d(20)],
       monthsToUse: [_march],
+      monthsToCheck: [_march],
     );
-    final all = wantedReminders([one], today: _d(1));
+    final all = wantedReminders(
+      [one],
+      today: _d(1),
+      rules: const ReminderRules(off: {}),
+    );
     expect(
       {for (final one in all) one.kind},
       // Those are of a limit and of a pocket.
@@ -368,7 +392,10 @@ void main() {
     });
   });
 
-  test('the pace of a limit is announced only when asked', () {
-    expect(const ReminderRules().off, {ReminderKind.pace});
+  test('two kinds are announced only when asked', () {
+    expect(const ReminderRules().off, {
+      ReminderKind.pace,
+      ReminderKind.accounts,
+    });
   });
 }

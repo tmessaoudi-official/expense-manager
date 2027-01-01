@@ -564,46 +564,52 @@ final class SeriesRepository {
     (least, day) => least == null || day < least ? day : least,
   );
 
+  /// Money that comes back for a purchase.
+  static final _paysBack =
+      'EXISTS (SELECT 1 FROM "transaction" o '
+      'WHERE o.id = b.repays_transaction_id AND ${isOutgoing('o')})';
+
+  /// What a count of the cash could not explain is no entry of anybody.
+  static const _isGap =
+      'EXISTS (SELECT 1 FROM cash_count k '
+      'WHERE k.adjustment_transaction_id = b.id AND k.deleted_at IS NULL)';
+
+  /// Entries as what can settle a date: see [_settlementOf].
+  static const _payments =
+      'SELECT t.id, t.date, t.account_id, t.amount_minor AS amount, '
+      't.currency, t.original_amount_minor AS original, '
+      't.original_currency, t.is_history, '
+      "t.fx_status = 'unconverted' AS is_waiting, "
+      "t.fx_status = 'estimated' AS is_estimated, t.payee_id, "
+      'p.account_id AS to_id, p.amount_minor AS arrived, '
+      'p.currency AS arrived_currency, '
+      // Two parts may be of one category, each for someone.
+      '(SELECT CASE WHEN count(c.category_id) = count(*) '
+      'AND count(DISTINCT c.category_id) = 1 THEN max(c.category_id) END '
+      'FROM transaction_split c WHERE c.transaction_id = t.id '
+      'AND c.deleted_at IS NULL) AS category '
+      'FROM "transaction" t '
+      'LEFT JOIN "transaction" p ON p.id = t.transfer_peer_id '
+      // A fee is no payment of a bill (rule 4 of `ENG-008`).
+      'WHERE t.deleted_at IS NULL AND t.fee_of_id IS NULL ';
+
   /// Every payment that could settle a date, in the order they were made:
   /// those of the payees and of the ways between accounts that a series has,
   /// and those that the user named. The incomes that an income to check may be
   /// are among them, whoever paid, and the ones of the category of a bill to
   /// check, whoever was paid.
   Future<List<Settlement>> payments() async {
-    // Money that comes back for a purchase.
-    final paysBack =
-        'EXISTS (SELECT 1 FROM "transaction" o '
-        'WHERE o.id = b.repays_transaction_id AND ${isOutgoing('o')})';
-    // What a count of the cash could not explain is no entry of anybody.
-    const isGap =
-        'EXISTS (SELECT 1 FROM cash_count k '
-        'WHERE k.adjustment_transaction_id = b.id AND k.deleted_at IS NULL)';
     final rows = await _db
         .customSelect(
           'WITH agreed AS (SELECT t.payee_id, t.account_id, t.to_account_id '
           'FROM series_terms t WHERE t.deleted_at IS NULL), '
           'since AS (SELECT date(min(anchor_date), ?1) AS day '
           'FROM series_terms WHERE deleted_at IS NULL) '
-          'SELECT t.id, t.date, t.account_id, t.amount_minor AS amount, '
-          't.currency, t.original_amount_minor AS original, '
-          't.original_currency, t.is_history, '
-          "t.fx_status = 'unconverted' AS is_waiting, "
-          "t.fx_status = 'estimated' AS is_estimated, t.payee_id, "
-          'p.account_id AS to_id, p.amount_minor AS arrived, '
-          'p.currency AS arrived_currency, '
-          // Two parts may be of one category, each for someone.
-          '(SELECT CASE WHEN count(c.category_id) = count(*) '
-          'AND count(DISTINCT c.category_id) = 1 THEN max(c.category_id) END '
-          'FROM transaction_split c WHERE c.transaction_id = t.id '
-          'AND c.deleted_at IS NULL) AS category '
-          'FROM "transaction" t '
-          'LEFT JOIN "transaction" p ON p.id = t.transfer_peer_id '
-          // A fee is no payment of a bill (rule 4 of `ENG-008`).
-          'WHERE t.deleted_at IS NULL AND t.fee_of_id IS NULL AND t.id IN ( '
+          '$_payments AND t.id IN ( '
           'SELECT b.id FROM "transaction" b '
           'WHERE b.payee_id IN (SELECT payee_id FROM agreed) '
           'AND b.date >= (SELECT day FROM since) '
-          'AND NOT $paysBack '
+          'AND NOT $_paysBack '
           'UNION ALL SELECT b.id FROM "transaction" b '
           'WHERE b.account_id IN (SELECT account_id FROM agreed '
           'WHERE to_account_id IS NOT NULL) '
@@ -616,7 +622,7 @@ final class SeriesRepository {
           'JOIN "transaction" b ON b.account_id = a.account_id '
           "WHERE s.deleted_at IS NULL AND s.kind = 'income' "
           'AND b.date >= date(s.asked_from, ?1) AND ${isIncoming('b')} '
-          'AND NOT $paysBack AND NOT $isGap '
+          'AND NOT $_paysBack AND NOT $_isGap '
           'UNION ALL SELECT b.id FROM series s '
           'JOIN series_terms a ON a.series_id = s.id '
           'AND a.deleted_at IS NULL AND a.is_amount_variable '
@@ -625,41 +631,98 @@ final class SeriesRepository {
           'AND c.category_id = s.category_id AND c.deleted_at IS NULL '
           "WHERE s.deleted_at IS NULL AND s.kind IN ('bill', 'subscription') "
           'AND b.date >= date(s.asked_from, ?1) AND ${isOutgoing('b')} '
-          'AND NOT $isGap '
+          'AND NOT $_isGap '
           'UNION ALL SELECT b.id FROM occurrence c '
           'JOIN "transaction" b ON b.id = c.matched_transaction_id '
           'WHERE c.deleted_at IS NULL '
-          "AND (c.decision = 'matched' OR NOT $paysBack)) "
+          "AND (c.decision = 'matched' OR NOT $_paysBack)) "
           'ORDER BY t.date, t.created_at, t.id',
           variables: [const Variable('-$daysEarly days')],
         )
         .get();
-    Money money(QueryRow row, String amount, String currency) =>
-        Money(row.read<int>(amount), Currency.of(row.read<String>(currency)));
+    return [for (final row in rows) _settlementOf(row)];
+  }
+
+  static Settlement _settlementOf(QueryRow row) {
+    Money? money(String amount, String currency) =>
+        switch (row.read<int?>(amount)) {
+          final minor? => Money(minor, Currency.of(row.read(currency))),
+          null => null,
+        };
+    final to = row.read<String?>('to_id');
+    final own = money('amount', 'currency')!;
+    final original = money('original', 'original_currency');
+    return Settlement(
+      id: row.read('id'),
+      day: Day.parse(row.read('date')),
+      accountId: row.read('account_id'),
+      toAccountId: to,
+      payeeId: row.read('payee_id'),
+      categoryId: row.read('category'),
+      isIncome: to == null && !(original ?? own).isNegative,
+      isHistory: row.read('is_history'),
+      isEstimated: row.read('is_estimated'),
+      // One that waits for its rate cost nobody knows what.
+      amount: (row.read<bool>('is_waiting') ? original! : own).abs(),
+      charged: to == null
+          ? original?.abs()
+          : money('arrived', 'arrived_currency')!.abs(),
+    );
+  }
+
+  /// What the series [id] cost through time (`OBL-010`), and again after each
+  /// change. Null when it is gone.
+  Stream<BillPrices?> watchPrices(String id, Day today) => _watching(
+    () => _db.transaction(() async {
+      final all = await _read(today);
+      final of = all[id];
+      if (of == null) return null;
+      final settling = {
+        for (final one in all.values)
+          for (final date in one.dates) ?date.paidBy?.id,
+      };
+      return billPrices(
+        of.dates,
+        earlier: [
+          for (final one in await _ofCategory(of, today))
+            if (!settling.contains(one.id) &&
+                !of.series.refused.contains(one.id))
+              one,
+        ],
+      );
+    }),
+  );
+
+  /// The payments until [today] of the category and the direction of a series,
+  /// on the accounts it has had.
+  Future<List<Settlement>> _ofCategory(Followed of, Day today) async {
+    final category = of.facts.categoryId;
+    if (category == null || of.facts.kind == SeriesKind.transfer) {
+      return const [];
+    }
+    final accounts = {for (final one in of.series.terms) one.accountId};
+    final any = [for (var at = 0; at < accounts.length; at++) '?${at + 3}'];
+    final rows = await _db
+        .customSelect(
+          '$_payments AND t.id IN ( '
+          'SELECT b.id FROM transaction_split c '
+          'JOIN "transaction" b ON b.id = c.transaction_id '
+          'WHERE c.category_id = ?1 AND c.deleted_at IS NULL '
+          'AND b.date <= ?2 AND b.account_id IN (${any.join(', ')}) '
+          'AND ${of.isIncome ? isIncoming('b') : isOutgoing('b')} '
+          'AND NOT $_paysBack AND NOT $_isGap) '
+          'ORDER BY t.date, t.created_at, t.id',
+          variables: [
+            Variable(category),
+            Variable('$today'),
+            for (final one in accounts) Variable(one),
+          ],
+        )
+        .get();
     return [
       for (final row in rows)
-        if (row.read<String?>('to_id') case final to)
-          if (money(row, 'amount', 'currency') case final own)
-            if (row.read<int?>('original') == null
-                    ? null
-                    : money(row, 'original', 'original_currency')
-                case final original)
-              Settlement(
-                id: row.read<String>('id'),
-                day: Day.parse(row.read<String>('date')),
-                accountId: row.read<String>('account_id'),
-                toAccountId: to,
-                payeeId: row.read<String?>('payee_id'),
-                categoryId: row.read<String?>('category'),
-                isIncome: to == null && !(original ?? own).isNegative,
-                isHistory: row.read<bool>('is_history'),
-                isEstimated: row.read<bool>('is_estimated'),
-                // One that waits for its rate cost nobody knows what.
-                amount: (row.read<bool>('is_waiting') ? original! : own).abs(),
-                charged: to == null
-                    ? original?.abs()
-                    : money(row, 'arrived', 'arrived_currency').abs(),
-              ),
+        if (_settlementOf(row) case final one when one.categoryId == category)
+          one,
     ];
   }
 
@@ -870,7 +933,7 @@ final class SeriesRepository {
     final entry = await _entryOf(id, day, on: on, change: change);
     final [paymentId] = await EntryRepository(_db).save([entry], change);
     for (final count in explained) {
-      await CountRepository(_db).explain(count, change);
+      await CountRepository(_db).explain(count, change, by: paymentId);
     }
     await _link(id, day, paymentId, change);
     return paymentId;
@@ -986,7 +1049,11 @@ final class SeriesRepository {
       }
       await _oneDateEach(change);
       if (undo.entryId case final id?) {
-        await EntryRepository(_db).delete(id, change);
+        await EntryRepository(_db).delete(
+          id,
+          change,
+          evenReconciled: undo._explained.any((one) => one.isStatement),
+        );
       }
       for (final count in undo._explained) {
         await CountRepository(_db).unexplain(count, change);

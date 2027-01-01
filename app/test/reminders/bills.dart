@@ -148,8 +148,37 @@ Future<String> cardToUse(Store store, {MonthlyUse use = MonthlyUse.purchase}) =>
       testChange(),
     );
 
+/// An account whose opening balance was given in November, and that moved
+/// since. The user asks to be told of the check of each month.
+Future<void> accountToCheck(Store store) async {
+  final eur = Currency.of('EUR');
+  final id = await store.accounts.save(
+    Account(
+      name: 'En ligne',
+      type: AccountType.current,
+      country: 'FR',
+      opening: Money(50000, eur),
+      openingDay: Day(2026, 11, 1),
+    ),
+    testChange(on: Day(2026, 11, 1)),
+  );
+  final sum = Money(-1200, eur);
+  await store.entries.save([
+    Payment(
+      accountId: id,
+      day: testDay,
+      amount: sum,
+      splits: [Split(amount: sum)],
+    ),
+  ], testChange());
+  await store.reminders.choose((
+    rules: const ReminderRules(off: {.pace}),
+    showsAmounts: true,
+  ), now: testNow.toUtc());
+}
+
 /// The user asks for the reminders of the limits.
 Future<void> askForLimits(Store store) => store.reminders.choose((
-  rules: const ReminderRules(off: {}),
+  rules: const ReminderRules(off: {.accounts}),
   showsAmounts: false,
 ), now: testNow.toUtc());

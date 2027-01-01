@@ -7,6 +7,7 @@ import 'package:expense_manager/lock/gate.dart';
 import 'package:expense_manager/reminders/reminders.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/accounts/accounts_screen.dart';
+import 'package:expense_manager/ui/accounts/check_screen.dart';
 import 'package:expense_manager/ui/budget/budget_screen.dart';
 import 'package:expense_manager/ui/foresight/shortfall_screen.dart';
 import 'package:expense_manager/ui/formats.dart';
@@ -81,6 +82,10 @@ class _ArrivalDeskState extends ConsumerState<ArrivalDesk> {
     }
     if (kind == .lunarYear) {
       unawaited(openPage(context, const ZakatScreen()));
+      return;
+    }
+    if (kind == .accounts) {
+      unawaited(openPage(context, const CheckScreen()));
       return;
     }
     if (kind == .pace) {

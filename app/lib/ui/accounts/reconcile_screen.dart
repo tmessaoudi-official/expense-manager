@@ -16,13 +16,18 @@ import 'package:material_ui/material_ui.dart';
 import 'package:store/store.dart';
 
 /// Compares an account with a statement of its bank (`LED-010`).
-Future<void> openReconciling(BuildContext context, String accountId) =>
-    openPage(context, ReconcileScreen(accountId), isForm: true);
+/// [day] is the one it starts with, when it is known.
+Future<void> openReconciling(
+  BuildContext context,
+  String accountId, {
+  Day? day,
+}) => openPage(context, ReconcileScreen(accountId, day: day), isForm: true);
 
 class ReconcileScreen extends ConsumerStatefulWidget {
-  const new(this.accountId, {super.key});
+  const new(this.accountId, {this.day, super.key});
 
   final String accountId;
+  final Day? day;
 
   @override
   ConsumerState<ReconcileScreen> createState() => _ReconcileScreenState();
@@ -30,7 +35,7 @@ class ReconcileScreen extends ConsumerStatefulWidget {
 
 class _ReconcileScreenState extends ConsumerState<ReconcileScreen>
     with SavingForm {
-  Day? _day;
+  late Day? _day = widget.day;
 
   /// Null until it is typed.
   TypedAmount? _typed;
@@ -99,6 +104,52 @@ class _ReconcileScreenState extends ConsumerState<ReconcileScreen>
     if (!gap.isZero) throw const BalanceMoved();
   });
 
+  /// Nobody can explain the [gap]: it is one entry, and the statement holds it.
+  Future<void> _note(
+    Day day,
+    Money stated,
+    Money gap, {
+    required String Function(BuildContext) verdict,
+  }) async {
+    final messenger = undoMessenger(context);
+    final texts = context.texts;
+    final language = context.language;
+    final today = ref.read(todayProvider);
+    final checks = ref.read(storeProvider).checks;
+    final newChange = ref.read(changeProvider);
+    late final Checked checked;
+    final isDone = await saveAndClose(
+      asks: () async =>
+          await ask(
+            context,
+            title: texts.unexplainedAsk,
+            body: (context) => texts.unexplainedBody(
+              verdict(context),
+              context.dayInside(day, today: today),
+            ),
+            yes: texts.unexplainedYes,
+            no: texts.cancel,
+          ) ??
+          false,
+      () async => checked = await checks.difference(
+        widget.accountId,
+        day: day,
+        stated: stated,
+        gap: gap,
+        without: _without,
+        language: language,
+        change: newChange(),
+      ),
+    );
+    if (!isDone) return;
+    offerUndo(
+      messenger,
+      texts,
+      done: (_) => texts.unexplainedDone,
+      onUndo: () => checks.undo(checked, newChange()),
+    );
+  }
+
   Future<void> _setOpening(Money opening) => tryToSave(
     context,
     () => ref
@@ -127,8 +178,17 @@ class _ReconcileScreenState extends ConsumerState<ReconcileScreen>
         body: open?.hasError ?? false ? Message(sentence: texts.notRead) : null,
       );
     }
-    final toCheck = ref.watch(askedProvider).on(widget.accountId).length;
     bool isOn(Open one) => !one.isWaiting && !_without.contains(one.line.id);
+    final asked = ref.watch(askedProvider).on(widget.accountId);
+    final toCheck = asked.length;
+    // What may be the difference, and would count twice.
+    final first = asked.any((one) => one.check.date.day <= day)
+        ? texts.unexplainedAsked
+        : lines.lines.any((one) => one.isWaiting)
+        ? texts.unexplainedWaits
+        : lines.lines.any((one) => one.isEstimated && isOn(one))
+        ? texts.unexplainedEstimated
+        : null;
     final on = [
       for (final one in lines.lines)
         if (isOn(one)) one.line,
@@ -246,6 +306,35 @@ class _ReconcileScreenState extends ConsumerState<ReconcileScreen>
                               ),
                             ),
                           ),
+                        if (gap != null &&
+                            !gap.isZero &&
+                            held.account.isOpeningKnown)
+                          if (first != null)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                              child: Text(first),
+                            )
+                          else
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                              ),
+                              child: Align(
+                                alignment: AlignmentDirectional.centerStart,
+                                child: TextButton(
+                                  onPressed: isSaving
+                                      ? null
+                                      : () => _note(
+                                          day,
+                                          stated!,
+                                          gap,
+                                          verdict: (context) =>
+                                              _verdict(context, texts, gap),
+                                        ),
+                                  child: Text(texts.unexplainedNote),
+                                ),
+                              ),
+                            ),
                         if (suspects.isNotEmpty) _title(texts.statementClues),
                       ],
                     ),

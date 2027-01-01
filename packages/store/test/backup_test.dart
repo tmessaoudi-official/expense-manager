@@ -283,6 +283,8 @@ void main() {
       SettingKey.zakatRule,
       SettingKey.zakatStart,
       SettingKey.firstStepsPutAway,
+      SettingKey.checkPutOff,
+      SettingKey.checkCardOff,
       SettingKey.reminderMinute,
       SettingKey.reminderQuiet,
       SettingKey.remindersOff,

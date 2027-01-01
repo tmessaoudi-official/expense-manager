@@ -7314,10 +7314,6 @@
   "@checkAgain": {
     "description": "Said after “Not received yet” or “Not paid yet”, with an undo."
   },
-  "checkOther": "C’est une autre opération",
-  "@checkOther": {
-    "description": "An answer: the money is in an entry that is there already. It is chosen next."
-  },
   "checkMaybe": "Est-ce cette opération\u202f?",
   "@checkMaybe": {
     "description": "Over an entry that may be the salary or the bill that is expected."
@@ -10042,7 +10038,7 @@
       }
     }
   },
-  "calendarUntil": "Ce qui est prévu est connu jusqu’au {day}.",
+  "calendarUntil": "Jusqu’au {day}, ce qui est prévu est connu.",
   "@calendarUntil": {
     "description": "Under the last month of the calendar",
     "placeholders": {
@@ -10150,7 +10146,7 @@
       }
     }
   },
-  "draftBackOn": "Votre saisie est revenue, au {day}.",
+  "draftBackOn": "Votre saisie est revenue ({day}).",
   "@draftBackOn": {
     "description": "Above the form of a new entry, when it was asked for on a day of the calendar",
     "placeholders": {
@@ -12180,5 +12176,387 @@
         "example": "13,00 €"
       }
     }
+  },
+  "checksTitle": "Vérifier les comptes",
+  "@checksTitle": {
+    "description": "The page where each account is compared with the bank, and what opens it"
+  },
+  "checksHelp": "Comparez ce que dit l’application avec votre banque ou votre porte-monnaie.",
+  "@checksHelp": {
+    "description": "At the top of the page of the accounts to check"
+  },
+  "checksAllDone": "Tous vos comptes sont vérifiés ce mois-ci.",
+  "@checksAllDone": {
+    "description": "At the top of the same page once nothing is left"
+  },
+  "checksToDo": "{count, plural, one{{count} compte à vérifier} other{{count} comptes à vérifier}}",
+  "@checksToDo": {
+    "description": "How many accounts are left to check this month",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "2"
+      }
+    }
+  },
+  "checksDone": "Vérifiés",
+  "@checksDone": {
+    "description": "Above the accounts that were checked this month"
+  },
+  "checksStill": "Rien à vérifier",
+  "@checksStill": {
+    "description": "Above the accounts where nothing moved"
+  },
+  "checksOthers": "{count, plural, one{et {count} autre} other{et {count} autres}}",
+  "@checksOthers": {
+    "description": "After the names of some accounts: how many more there are",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "2"
+      }
+    }
+  },
+  "checkedOn": "Vérifié le {day}",
+  "@checkedOn": {
+    "description": "When an account was last compared with the bank or counted",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "3 janv."
+      }
+    }
+  },
+  "checkedNever": "Jamais vérifié",
+  "@checkedNever": {
+    "description": "An account that was never compared with the bank"
+  },
+  "checksCardSwitch": "Sur l’accueil",
+  "@checksCardSwitch": {
+    "description": "The switch of the card of the first page that lists the accounts to check"
+  },
+  "checksCardNote": "Chaque mois à partir du {day}, tant qu’un compte est à vérifier",
+  "@checksCardNote": {
+    "description": "Under the switch of that card",
+    "placeholders": {
+      "day": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "checksPutOff": "Pas ce mois-ci",
+  "@checksPutOff": {
+    "description": "Puts the check of the accounts off until next month"
+  },
+  "checksIsPutOff": "C’est mis de côté jusqu’au mois prochain.",
+  "@checksIsPutOff": {
+    "description": "Said once the check of the month was put off, and on its page"
+  },
+  "checksResume": "Reprendre ce mois-ci",
+  "@checksResume": {
+    "description": "Takes back that the check of the month was put off"
+  },
+  "checkAsk": "L’application dit {amount}. Et votre banque\u00a0?",
+  "@checkAsk": {
+    "description": "The question about one account, in a sheet",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "7,50 €"
+      }
+    }
+  },
+  "checkAskCash": "L’application dit {amount}. Et votre porte-monnaie\u00a0?",
+  "@checkAskCash": {
+    "description": "The same for cash",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "7,50 €"
+      }
+    }
+  },
+  "checkConfirms": "{count, plural, one{Une opération sera confirmée.} other{{count} opérations seront confirmées.}}",
+  "@checkConfirms": {
+    "description": "What saying that the bank has the same amount does",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "2"
+      }
+    }
+  },
+  "checkSame": "C’est pareil",
+  "@checkSame": {
+    "description": "The bank, or the wallet, has the amount that the app says"
+  },
+  "checkOther": "Autre montant",
+  "@checkOther": {
+    "description": "The bank, or the wallet, has another amount"
+  },
+  "checkDone": "{account} est vérifié",
+  "@checkDone": {
+    "description": "Said once an account was checked",
+    "placeholders": {
+      "account": {
+        "type": "String",
+        "example": "Compte courant"
+      }
+    }
+  },
+  "checkAmountsFirst": "{count, plural, one{Un montant de ce compte est à vérifier d’abord.} other{{count} montants de ce compte sont à vérifier d’abord.}}",
+  "@checkAmountsFirst": {
+    "description": "Why it cannot be said that the bank has the same amount: a salary or a bill waits for its real amount",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "2"
+      }
+    }
+  },
+  "checkOpenAccount": "Ouvrir le compte",
+  "@checkOpenAccount": {
+    "description": "Opens the page of the account"
+  },
+  "checkBelowZero": "Un porte-monnaie ne peut pas être sous zéro\u00a0: une opération manque ou est en trop.",
+  "@checkBelowZero": {
+    "description": "Why it cannot be said that the wallet has the same amount"
+  },
+  "checkLaterStatement": "Le dernier relevé est daté du {day}, plus tard qu’aujourd’hui.",
+  "@checkLaterStatement": {
+    "description": "Why it cannot be said that the bank has the same amount: the date of the phone was ahead",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "3 janv."
+      }
+    }
+  },
+  "unexplainedNote": "Noter l’écart comme «\u00a0non expliqué\u00a0»",
+  "@unexplainedNote": {
+    "description": "A button on the page of a statement, when a difference stays"
+  },
+  "unexplainedAsk": "Noter cet écart\u00a0?",
+  "@unexplainedAsk": {
+    "description": "The title of the question that comes before"
+  },
+  "unexplainedYes": "Noter",
+  "@unexplainedYes": {
+    "description": "The answer that writes it"
+  },
+  "unexplainedDone": "L’écart est noté.",
+  "@unexplainedDone": {
+    "description": "Said once it is written"
+  },
+  "unexplainedAsked": "Cet écart pourra être noté une fois donnés les montants à vérifier\u00a0: ils peuvent l’expliquer.",
+  "@unexplainedAsked": {
+    "description": "Why the button is not there"
+  },
+  "unexplainedWaits": "Cet écart pourra être noté une fois connu le taux des opérations qui n’en ont pas encore\u00a0: elles peuvent l’expliquer.",
+  "@unexplainedWaits": {
+    "description": "Why the button is not there"
+  },
+  "unexplainedEstimated": "Cet écart pourra être noté une fois corrigés ou décochés les montants estimés\u00a0: ils peuvent l’expliquer.",
+  "@unexplainedEstimated": {
+    "description": "Why the button is not there"
+  },
+  "statementHeldAsk": "{account}\u00a0: l’écart non expliqué du {day} était-il cette opération\u00a0?",
+  "@statementHeldAsk": {
+    "description": "Asked when a new transaction can be what nobody could explain on a statement",
+    "placeholders": {
+      "account": {
+        "type": "String",
+        "example": "Compte courant"
+      },
+      "day": {
+        "type": "String",
+        "example": "3 janv."
+      }
+    }
+  },
+  "statementHeldBody": "Cet écart de {gap} deviendra {left}, et le relevé confirmera l’opération.",
+  "@statementHeldBody": {
+    "description": "What a yes does",
+    "placeholders": {
+      "gap": {
+        "type": "String",
+        "example": "7,50 €"
+      },
+      "left": {
+        "type": "String",
+        "example": "0,00 €"
+      }
+    }
+  },
+  "statementHeldYes": "Oui, c’était elle",
+  "@statementHeldYes": {
+    "description": "The answer"
+  },
+  "reminderKindAccounts": "Comptes à vérifier",
+  "@reminderKindAccounts": {
+    "description": "The name of a reminder, in its list of switches"
+  },
+  "reminderKindAccountsNote": "Une fois par mois, à partir du {day}. Le rappel ne dit ni nom ni montant.",
+  "@reminderKindAccountsNote": {
+    "description": "Under that switch",
+    "placeholders": {
+      "day": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "reminderAccounts": "Vérifiez vos comptes",
+  "@reminderAccounts": {
+    "description": "The title of the reminder"
+  },
+  "reminderAccountsBody": "L’application dit-elle la même chose que votre banque\u00a0?",
+  "@reminderAccountsBody": {
+    "description": "The text of the reminder"
+  },
+  "pricesTitle": "Prix payés",
+  "@pricesTitle": {
+    "description": "On the page of a bill: what it cost through time"
+  },
+  "pricesReceived": "Montants reçus",
+  "@pricesReceived": {
+    "description": "The same on the page of an income"
+  },
+  "priceSince": "Depuis le {day}",
+  "@priceSince": {
+    "description": "Since when a price is paid",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "3 janv. 2026"
+      }
+    }
+  },
+  "priceMore": "{amount} de plus ({share})",
+  "@priceMore": {
+    "description": "How a price differs from the one before",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "2,00 €"
+      },
+      "share": {
+        "type": "String",
+        "example": "+20 %"
+      }
+    }
+  },
+  "priceLess": "{amount} de moins ({share})",
+  "@priceLess": {
+    "description": "How a price differs from the one before",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "2,00 €"
+      },
+      "share": {
+        "type": "String",
+        "example": "−20 %"
+      }
+    }
+  },
+  "priceOnce": "Une seule fois, le {day}",
+  "@priceOnce": {
+    "description": "A single payment at another price",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "3 janv. 2026"
+      }
+    }
+  },
+  "priceFound": "avant le suivi",
+  "@priceFound": {
+    "description": "A price that was paid before the user followed the bill"
+  },
+  "priceRange": "Entre {least} et {most} sur les {count} dernières fois, {average} en moyenne",
+  "@priceRange": {
+    "description": "How far an amount that varies went",
+    "placeholders": {
+      "least": {
+        "type": "String",
+        "example": "45,00 €"
+      },
+      "most": {
+        "type": "String",
+        "example": "80,00 €"
+      },
+      "count": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "2"
+      },
+      "average": {
+        "type": "String",
+        "example": "61,20 €"
+      }
+    }
+  },
+  "priceYears": "{last} sur douze mois jusqu’en {month}, {before} les douze mois d’avant",
+  "@priceYears": {
+    "description": "What a bill cost in a year and in the one before",
+    "placeholders": {
+      "last": {
+        "type": "String",
+        "example": "734,40 €"
+      },
+      "month": {
+        "type": "String",
+        "example": "décembre 2026"
+      },
+      "before": {
+        "type": "String",
+        "example": "690,00 €"
+      }
+    }
+  },
+  "pricesFound": "{count, plural, one{Un paiement d’avant le suivi a été retrouvé\u00a0: même compte, même catégorie, montant proche.} other{{count} paiements d’avant le suivi ont été retrouvés\u00a0: même compte, même catégorie, montants proches.}}",
+  "@pricesFound": {
+    "description": "Which of the payments were found by the app",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "2"
+      }
+    }
+  },
+  "checkAskOther": "L’application dit {amount}. Et le vrai solde\u00a0?",
+  "@checkAskOther": {
+    "description": "The same for a prepaid card or an electronic wallet",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "7,50 €"
+      }
+    }
+  },
+  "unexplainedBody": "{verdict} Une opération «\u00a0non expliqué\u00a0» du {day} sera ajoutée. Elle ne compte ni comme dépense ni comme revenu, et le relevé sera confirmé.",
+  "@unexplainedBody": {
+    "description": "What it does. The verdict is a whole sentence: the statement has 12,00 € less than the app",
+    "placeholders": {
+      "verdict": {
+        "type": "String",
+        "example": "Le relevé a 12,00 € de moins que l’application."
+      },
+      "day": {
+        "type": "String",
+        "example": "22 déc. 2026"
+      }
+    }
+  },
+  "checksNothing": "Rien n’est à vérifier ce mois-ci.",
+  "@checksNothing": {
+    "description": "At the top of the same page when nothing was and nothing is to check"
   }
 }

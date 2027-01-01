@@ -389,7 +389,7 @@ final class _Guard {
     final named = <KnownEntry>[];
     final nameless = <KnownEntry>[];
     final others = <KnownEntry>[];
-    var isSame = false;
+    var isSame = false; // one of the same name has the very amount
     // From 1 day before the entry to 3 days after it.
     for (var gap = -3; gap <= 1; gap++) {
       final day = line.day.addDays(gap);
@@ -402,7 +402,7 @@ final class _Guard {
         if (payee != null && payee == entry.payeeId ||
             entry.names.any((name) => isSamePlace(_wordsOf(name), words))) {
           named.add(entry);
-          isSame = fit == _Fit.same;
+          isSame |= fit == _Fit.same;
         } else if (fit != _Fit.close) {
           (entry.names.isEmpty ? nameless : others).add(entry);
         }
@@ -415,8 +415,9 @@ final class _Guard {
       );
     }
     final rivals = [...named, ...nameless];
-    if (named.isEmpty) return (merge: null, ask: [...rivals, ...others]);
-    return rivals.length == 1 && isSame
+    // The shop alone is no reason to hide one of the very amount.
+    if (!isSame) return (merge: null, ask: [...rivals, ...others]);
+    return rivals.length == 1
         ? (merge: named.single, ask: const [])
         : (merge: null, ask: rivals);
   }

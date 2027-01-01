@@ -302,7 +302,7 @@ final class Household {
     };
     await _settleIn();
     await reminders.choose((
-      rules: const ReminderRules(off: {}),
+      rules: const ReminderRules(off: {.accounts}),
       showsAmounts: true,
     ), now: now);
     await store.budgets.save(

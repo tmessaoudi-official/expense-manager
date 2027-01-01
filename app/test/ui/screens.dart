@@ -8,6 +8,7 @@ import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/platform/secure_key_vault.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/accounts/card_use.dart';
+import 'package:expense_manager/ui/accounts/check_screen.dart';
 import 'package:expense_manager/ui/accounts/limits_fields.dart';
 import 'package:expense_manager/ui/accounts/passed.dart';
 import 'package:expense_manager/ui/backup/passphrase_field.dart';
@@ -134,10 +135,12 @@ Future<void> Function(WidgetTester) _path(List<Object> steps) =>
           _ => find.text(step as String),
         };
         // A list builds what is near only.
-        // An index in an empty list throws instead of finding nothing.
+        // An index in an empty list, or its last, throws instead of finding
+        // nothing.
         bool isMissing() => switch (step) {
           (nth: final int nth, of: final Type type) =>
             find.byType(type).evaluate().length <= nth,
+          (last: final Type type) => find.byType(type).evaluate().isEmpty,
           _ => finder.evaluate().isEmpty,
         };
         for (var tries = 0; tries < 90 && isMissing(); tries++) {
@@ -231,6 +234,8 @@ ScreenUnderTest _newName(
 const ({List<String> named}) _ok = (named: ['OK', 'Done']);
 const ({List<String> named}) _amount = (named: ['Montant', 'Amount']);
 const _statement = <Object>['Compte courant', Icons.fact_check_outlined];
+
+const _checks = <Object>[_profile, Icons.account_balance_outlined, ChecksTile];
 
 const _count = <Object>['Espèces', Icons.calculate_outlined];
 
@@ -790,6 +795,39 @@ final List<ScreenUnderTest> _ledgerScreens = [
     'Épicerie Barbès',
     FilledButton,
   ]),
+  _filled('a difference that nobody can explain', [
+    ..._statement,
+    Icons.chevron_right,
+    ..._keys('3925,75'),
+    (last: TextButton),
+  ]),
+  _filled('an entry that the statement held', [
+    ..._statement,
+    Icons.chevron_right,
+    ..._keys('3925,75'),
+    (last: TextButton),
+    (last: FilledButton),
+    BackButton,
+    Icons.add,
+    (key: '5'),
+    FilledButton,
+  ]),
+  _filled('home, accounts to check', [(top: ChecksCard)], ledger: fillChecks),
+  for (final (name, path) in <(String, List<Object>)>[
+    ('accounts to check', []),
+    ('accounts to check, put off', [OutlinedButton]),
+    ('the check of a bank', ['Banque']),
+    ('the check of a wallet', ['Poche']),
+    ('the check of a card', ['Carte du midi']),
+    ('the check of a wallet below zero', ['Tirelire']),
+    ('the check of a bank, done', ['Banque', Icons.check]),
+  ])
+    _filled(name, [..._checks, ...path], ledger: fillChecks),
+  _filled('no account to check', _checks),
+  _filled('the check of a bank, amounts to check', [
+    ..._checks,
+    'Banque',
+  ], ledger: fillToCheck),
   _filled('a count', _count),
   _filled('a count that agrees', [
     ..._count,
@@ -1143,6 +1181,11 @@ final List<ScreenUnderTest> _ledgerScreens = [
   ])
     _filled(name, path, ledger: fillAhead),
   _filled('home, a bill that waits', [], ledger: fillLate),
+  for (final (name, payee) in [
+    ('the prices of a bill that varies', 'Énergie'),
+    ('the prices of a bill', 'Fibre'),
+  ])
+    _filled(name, [_plan, (series: payee)], ledger: fillPrices),
   _filled('a bill that was written down late', [
     _plan,
     (series: 'Volta'),
@@ -1864,7 +1907,7 @@ Future<void> _missReminders(Store store) async {
 Future<void> _chooseReminders(Store store) async {
   await fillSeries(store);
   await store.reminders.choose((
-    rules: const ReminderRules(minute: 7 * 60, off: {.missed}),
+    rules: const ReminderRules(minute: 7 * 60, off: {.missed, .accounts}),
     showsAmounts: true,
   ), now: testNow.toUtc());
 }

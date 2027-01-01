@@ -330,7 +330,7 @@ void main() {
       rules: const ReminderRules(
         minute: 22 * 60 + 30,
         quiet: QuietHours(to: 7 * 60),
-        off: {ReminderKind.missed},
+        off: {.missed, .accounts},
       ),
       showsAmounts: true,
     ), now: now);
@@ -339,7 +339,7 @@ void main() {
       (rules.minute, rules.quiet.from, rules.quiet.to, showsAmounts),
       (1350, 1320, 420, true),
     );
-    expect(rules.off, {ReminderKind.missed});
+    expect(rules.off, {ReminderKind.missed, ReminderKind.accounts});
     expect(said(await settle()), ['due 8 7h', 'due 11 7h']);
     // As it ships, nothing is kept.
     await reminders.choose((
@@ -584,6 +584,83 @@ void main() {
     expect(await uses(), isEmpty);
   });
 
+  test('the accounts to check are told once a month, to who asked', () async {
+    List<String> checks(List<HandedReminder> all) => [
+      for (final one in all)
+        if (one.kind == .accounts) '${sayLine(one)} ${one.about}',
+    ];
+    goTo(1, 12);
+    expect(checks(await settle()), isEmpty);
+    await reminders.change(
+      (kept) => (
+        rules: const ReminderRules(off: {.pace}),
+        showsAmounts: kept.showsAmounts,
+      ),
+      now: now,
+    );
+    const april = 'accounts 3 9h 2026-04-03';
+    // One that was written down this month was right a moment ago.
+    expect(checks(await settle()), [april]);
+    now = wall.at((day: Day(2026, 2, 10), minute: 720));
+    final old = await store.accounts.save(
+      Account(
+        name: 'Autre',
+        type: AccountType.current,
+        country: 'FR',
+        opening: Money(5057, Currency.of('EUR')),
+        openingDay: Day(2026, 2, 1),
+      ),
+      change(),
+    );
+    final spent = Money(-57, Currency.of('EUR'));
+    await store.entries.save([
+      Payment(
+        accountId: old,
+        day: Day(2026, 2, 9),
+        amount: spent,
+        splits: [Split(amount: spent)],
+      ),
+    ], change());
+    goTo(1, 12);
+    expect(checks(await settle()), ['accounts 3 9h 2026-03-03', april]);
+
+    // Put off: that month alone.
+    await store.settings.write(.checkPutOff, '2026-03', now: now);
+    expect(checks(await settle()), [april]);
+    await store.settings.forget(.checkPutOff);
+    await settle();
+
+    // Not seen, it waits until all are checked.
+    goTo(4, 12);
+    final left = await settle();
+    const may = 'accounts 3 9h 2026-05-03';
+    expect(checks(left), [april, may]);
+    expect(left.last.of, isA<AboutAccountsToCheck>());
+    Future<MissedReminder?> missed() async =>
+        (await reminders.watchMissed(Day(2026, 3, 4)).first)
+            .where((one) => one.kind == .accounts)
+            .singleOrNull;
+    final late = await missed();
+    expect(late!.of, isA<AboutAccountsToCheck>());
+    final opened = await reminders.open(late.ids.single, now: now);
+    expect(
+      (opened?.kind, opened?.accountId, opened?.seriesId),
+      (ReminderKind.accounts, null, null),
+    );
+    await store.checks.same(
+      old,
+      shown: Money(5000, Currency.of('EUR')),
+      change: change(),
+    );
+    expect(await missed(), isNull);
+    expect(checks(await settle()), [april, may]);
+
+    // With no account in use, there is nothing to ask.
+    await store.accounts.archive(bank, change());
+    await store.accounts.archive(old, change());
+    expect(checks(await settle()), isEmpty);
+  });
+
   test('put off, and taken back', () async {
     final id = await bill(10);
     await reminders.putOff(
@@ -742,7 +819,7 @@ void main() {
         change: change(),
       );
       await reminders.choose((
-        rules: const ReminderRules(off: {}),
+        rules: const ReminderRules(off: {.accounts}),
         showsAmounts: false,
       ), now: now);
     });
@@ -839,14 +916,14 @@ void main() {
         rules: const ReminderRules(),
         showsAmounts: false,
       ), now: now);
-      expect((await reminders.choices()).rules.off, {ReminderKind.pace});
+      expect((await reminders.choices()).rules.off, const ReminderRules().off);
       goTo(10, 12);
       await spend(20000);
       expect(await settle(), isEmpty);
     });
 
     test('is asked for, and kept so', () async {
-      expect((await reminders.choices()).rules.off, isEmpty);
+      expect((await reminders.choices()).rules.off, {ReminderKind.accounts});
     });
 
     test('what was turned off before it existed leaves it off', () async {
@@ -854,6 +931,7 @@ void main() {
       expect((await reminders.choices()).rules.off, {
         ReminderKind.missed,
         ReminderKind.pace,
+        ReminderKind.accounts,
       });
     });
 

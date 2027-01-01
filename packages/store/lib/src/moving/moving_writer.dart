@@ -183,7 +183,7 @@ final class MovingWriter {
         _plan.corrections.isNotEmpty ||
         _plan.payments.any((one) => one.target is ToCorrection);
     if (holdsCorrection && await _db.unexplainedCategory() == null) {
-      await _insertUnexplained();
+      await _db.makeUnexplained(_change, language: _words.language);
     }
   }
 
@@ -191,36 +191,6 @@ final class MovingWriter {
     ToNewCategory(:final name) || ToSomeone(:final name) => name,
     ToCategory() || ToLoans() || ToCorrection() || ToNothing() => null,
   };
-
-  /// A built-in one, which no list offers: it stands beside that of transfers.
-  Future<void> _insertUnexplained() async {
-    final beside = await _db.transferCategory();
-    final transfer = await (_db.select(
-      _db.categoryTable,
-    )..where((row) => row.id.equals(beside))).getSingle();
-    await _db
-        .into(_db.categoryTable)
-        .insert(
-          CategoryRow(
-            id: _change.newId(),
-            householdId: transfer.householdId,
-            createdAt: _change.at,
-            updatedAt: _change.at,
-            parentId: transfer.parentId,
-            name: startingCategoryName(
-              unexplainedCategory.key,
-              _words.language,
-            )!,
-            nameKey: unexplainedCategory.key,
-            kind: transfer.kind,
-            nature: unexplainedCategory.nature,
-            icon: 'other',
-            colour: transfer.colour,
-            sortOrder: transfer.sortOrder,
-            systemKey: unexplainedCategory.system,
-          ),
-        );
-  }
 
   Future<void> writeEvents() async {
     final repository = EventRepository(_db);

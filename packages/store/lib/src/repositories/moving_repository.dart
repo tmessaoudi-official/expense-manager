@@ -17,6 +17,7 @@ import 'package:store/src/repositories/moved.dart';
 import 'package:store/src/repositories/series_repository.dart';
 import 'package:store/src/repositories/setting_repository.dart';
 import 'package:store/src/repositories/settling.dart';
+import 'package:store/src/repositories/statement_gap.dart';
 import 'package:store/src/tables/imports.dart';
 import 'package:store/src/whole_json.dart';
 
@@ -914,6 +915,11 @@ final class MovingRepository {
       change,
       without: _idsOf(touched, 'cash_count'),
     );
+    final gaps = await StatementGaps(_db).forget(
+      {...had.keys, ...moved},
+      change,
+      since: (await _live())!.createdAt,
+    );
     // Where the import wrote nothing, what was said of a last day since was
     // said of what the user typed.
     final written = {
@@ -942,7 +948,7 @@ final class MovingRepository {
     );
     final gone = await _forgetGone(written, touched, change);
     final settled = await _forgetSettled(batch, touched, change);
-    return isAny || counts || kept > 0 || gone || settled;
+    return isAny || counts || gaps || kept > 0 || gone || settled;
   }
 
   /// What the user said was gone at its last day, on the accounts [of], was of

@@ -184,7 +184,7 @@ void main() {
     await tapAndSettle(tester, find.byType(CloseButton));
     await tapAndSettle(tester, cell(4));
     await tapAndSettle(tester, find.text('Ajouter une dépense ce jour-là'));
-    expect(says('Votre saisie est revenue, au 4 déc.'), findsOneWidget);
+    expect(says('Votre saisie est revenue (4 déc.).'), findsOneWidget);
     await save(tester);
     final all = await entries(tester, store);
     expect(
@@ -292,7 +292,7 @@ void main() {
     expect(find.textContaining('connu jusqu’au'), findsNothing);
     await tapAndSettle(tester, find.byTooltip('Mois suivant'));
     expect(
-      says('Ce qui est prévu est connu jusqu’au 5 févr. 2027.'),
+      says('Jusqu’au 5 févr. 2027, ce qui est prévu est connu.'),
       findsOneWidget,
     );
     expect(find.byTooltip('Mois suivant'), findsNothing);
@@ -402,7 +402,7 @@ void main() {
     await tapAndSettle(tester, find.byType(CloseButton));
     await tapAndSettle(tester, cell(22));
     await tapAndSettle(tester, find.text('Ajouter une dépense ce jour-là'));
-    expect(says('Votre saisie est revenue, au'), findsNothing);
+    expect(says('Votre saisie est revenue ('), findsNothing);
     expect(says('Votre saisie'), findsOneWidget);
   });
 

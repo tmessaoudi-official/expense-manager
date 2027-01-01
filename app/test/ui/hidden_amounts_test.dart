@@ -101,6 +101,8 @@ const _typed = {
   'an income that pays back': '45 €',
   'a statement that agrees': '3 937,75 €',
   'a statement that differs': '3 969,90 €',
+  'a difference that nobody can explain': '3 925,75 €',
+  'an entry that the statement held': '5 €',
   'a count that agrees': '157,50 €',
   'a count that differs': '150,00 €',
   'a count of a purse nobody opened': '40,00 €',

@@ -7787,12 +7787,6 @@ abstract class AppLocalizations {
   /// **'La question revient demain'**
   String get checkAgain;
 
-  /// An answer: the money is in an entry that is there already. It is chosen next.
-  ///
-  /// In fr, this message translates to:
-  /// **'C’est une autre opération'**
-  String get checkOther;
-
   /// Over an entry that may be the salary or the bill that is expected.
   ///
   /// In fr, this message translates to:
@@ -10393,7 +10387,7 @@ abstract class AppLocalizations {
   /// Under the last month of the calendar
   ///
   /// In fr, this message translates to:
-  /// **'Ce qui est prévu est connu jusqu’au {day}.'**
+  /// **'Jusqu’au {day}, ce qui est prévu est connu.'**
   String calendarUntil(String day);
 
   /// Button under a day of the calendar
@@ -10495,7 +10489,7 @@ abstract class AppLocalizations {
   /// Above the form of a new entry, when it was asked for on a day of the calendar
   ///
   /// In fr, this message translates to:
-  /// **'Votre saisie est revenue, au {day}.'**
+  /// **'Votre saisie est revenue ({day}).'**
   String draftBackOn(String day);
 
   /// A switch of the page of the dates. The date of today in Arabic is written under it
@@ -12525,6 +12519,312 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Rien n’a été importé. Le solde de {name} serait {found}, et le fichier dit {expected}.'**
   String movingUnbalanced(String name, String found, String expected);
+
+  /// The page where each account is compared with the bank, and what opens it
+  ///
+  /// In fr, this message translates to:
+  /// **'Vérifier les comptes'**
+  String get checksTitle;
+
+  /// At the top of the page of the accounts to check
+  ///
+  /// In fr, this message translates to:
+  /// **'Comparez ce que dit l’application avec votre banque ou votre porte-monnaie.'**
+  String get checksHelp;
+
+  /// At the top of the same page once nothing is left
+  ///
+  /// In fr, this message translates to:
+  /// **'Tous vos comptes sont vérifiés ce mois-ci.'**
+  String get checksAllDone;
+
+  /// How many accounts are left to check this month
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{{count} compte à vérifier} other{{count} comptes à vérifier}}'**
+  String checksToDo(int count);
+
+  /// Above the accounts that were checked this month
+  ///
+  /// In fr, this message translates to:
+  /// **'Vérifiés'**
+  String get checksDone;
+
+  /// Above the accounts where nothing moved
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien à vérifier'**
+  String get checksStill;
+
+  /// After the names of some accounts: how many more there are
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{et {count} autre} other{et {count} autres}}'**
+  String checksOthers(int count);
+
+  /// When an account was last compared with the bank or counted
+  ///
+  /// In fr, this message translates to:
+  /// **'Vérifié le {day}'**
+  String checkedOn(String day);
+
+  /// An account that was never compared with the bank
+  ///
+  /// In fr, this message translates to:
+  /// **'Jamais vérifié'**
+  String get checkedNever;
+
+  /// The switch of the card of the first page that lists the accounts to check
+  ///
+  /// In fr, this message translates to:
+  /// **'Sur l’accueil'**
+  String get checksCardSwitch;
+
+  /// Under the switch of that card
+  ///
+  /// In fr, this message translates to:
+  /// **'Chaque mois à partir du {day}, tant qu’un compte est à vérifier'**
+  String checksCardNote(int day);
+
+  /// Puts the check of the accounts off until next month
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas ce mois-ci'**
+  String get checksPutOff;
+
+  /// Said once the check of the month was put off, and on its page
+  ///
+  /// In fr, this message translates to:
+  /// **'C’est mis de côté jusqu’au mois prochain.'**
+  String get checksIsPutOff;
+
+  /// Takes back that the check of the month was put off
+  ///
+  /// In fr, this message translates to:
+  /// **'Reprendre ce mois-ci'**
+  String get checksResume;
+
+  /// The question about one account, in a sheet
+  ///
+  /// In fr, this message translates to:
+  /// **'L’application dit {amount}. Et votre banque ?'**
+  String checkAsk(String amount);
+
+  /// The same for cash
+  ///
+  /// In fr, this message translates to:
+  /// **'L’application dit {amount}. Et votre porte-monnaie ?'**
+  String checkAskCash(String amount);
+
+  /// What saying that the bank has the same amount does
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{Une opération sera confirmée.} other{{count} opérations seront confirmées.}}'**
+  String checkConfirms(int count);
+
+  /// The bank, or the wallet, has the amount that the app says
+  ///
+  /// In fr, this message translates to:
+  /// **'C’est pareil'**
+  String get checkSame;
+
+  /// The bank, or the wallet, has another amount
+  ///
+  /// In fr, this message translates to:
+  /// **'Autre montant'**
+  String get checkOther;
+
+  /// Said once an account was checked
+  ///
+  /// In fr, this message translates to:
+  /// **'{account} est vérifié'**
+  String checkDone(String account);
+
+  /// Why it cannot be said that the bank has the same amount: a salary or a bill waits for its real amount
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{Un montant de ce compte est à vérifier d’abord.} other{{count} montants de ce compte sont à vérifier d’abord.}}'**
+  String checkAmountsFirst(int count);
+
+  /// Opens the page of the account
+  ///
+  /// In fr, this message translates to:
+  /// **'Ouvrir le compte'**
+  String get checkOpenAccount;
+
+  /// Why it cannot be said that the wallet has the same amount
+  ///
+  /// In fr, this message translates to:
+  /// **'Un porte-monnaie ne peut pas être sous zéro : une opération manque ou est en trop.'**
+  String get checkBelowZero;
+
+  /// Why it cannot be said that the bank has the same amount: the date of the phone was ahead
+  ///
+  /// In fr, this message translates to:
+  /// **'Le dernier relevé est daté du {day}, plus tard qu’aujourd’hui.'**
+  String checkLaterStatement(String day);
+
+  /// A button on the page of a statement, when a difference stays
+  ///
+  /// In fr, this message translates to:
+  /// **'Noter l’écart comme « non expliqué »'**
+  String get unexplainedNote;
+
+  /// The title of the question that comes before
+  ///
+  /// In fr, this message translates to:
+  /// **'Noter cet écart ?'**
+  String get unexplainedAsk;
+
+  /// The answer that writes it
+  ///
+  /// In fr, this message translates to:
+  /// **'Noter'**
+  String get unexplainedYes;
+
+  /// Said once it is written
+  ///
+  /// In fr, this message translates to:
+  /// **'L’écart est noté.'**
+  String get unexplainedDone;
+
+  /// Why the button is not there
+  ///
+  /// In fr, this message translates to:
+  /// **'Cet écart pourra être noté une fois donnés les montants à vérifier : ils peuvent l’expliquer.'**
+  String get unexplainedAsked;
+
+  /// Why the button is not there
+  ///
+  /// In fr, this message translates to:
+  /// **'Cet écart pourra être noté une fois connu le taux des opérations qui n’en ont pas encore : elles peuvent l’expliquer.'**
+  String get unexplainedWaits;
+
+  /// Why the button is not there
+  ///
+  /// In fr, this message translates to:
+  /// **'Cet écart pourra être noté une fois corrigés ou décochés les montants estimés : ils peuvent l’expliquer.'**
+  String get unexplainedEstimated;
+
+  /// Asked when a new transaction can be what nobody could explain on a statement
+  ///
+  /// In fr, this message translates to:
+  /// **'{account} : l’écart non expliqué du {day} était-il cette opération ?'**
+  String statementHeldAsk(String account, String day);
+
+  /// What a yes does
+  ///
+  /// In fr, this message translates to:
+  /// **'Cet écart de {gap} deviendra {left}, et le relevé confirmera l’opération.'**
+  String statementHeldBody(String gap, String left);
+
+  /// The answer
+  ///
+  /// In fr, this message translates to:
+  /// **'Oui, c’était elle'**
+  String get statementHeldYes;
+
+  /// The name of a reminder, in its list of switches
+  ///
+  /// In fr, this message translates to:
+  /// **'Comptes à vérifier'**
+  String get reminderKindAccounts;
+
+  /// Under that switch
+  ///
+  /// In fr, this message translates to:
+  /// **'Une fois par mois, à partir du {day}. Le rappel ne dit ni nom ni montant.'**
+  String reminderKindAccountsNote(int day);
+
+  /// The title of the reminder
+  ///
+  /// In fr, this message translates to:
+  /// **'Vérifiez vos comptes'**
+  String get reminderAccounts;
+
+  /// The text of the reminder
+  ///
+  /// In fr, this message translates to:
+  /// **'L’application dit-elle la même chose que votre banque ?'**
+  String get reminderAccountsBody;
+
+  /// On the page of a bill: what it cost through time
+  ///
+  /// In fr, this message translates to:
+  /// **'Prix payés'**
+  String get pricesTitle;
+
+  /// The same on the page of an income
+  ///
+  /// In fr, this message translates to:
+  /// **'Montants reçus'**
+  String get pricesReceived;
+
+  /// Since when a price is paid
+  ///
+  /// In fr, this message translates to:
+  /// **'Depuis le {day}'**
+  String priceSince(String day);
+
+  /// How a price differs from the one before
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} de plus ({share})'**
+  String priceMore(String amount, String share);
+
+  /// How a price differs from the one before
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} de moins ({share})'**
+  String priceLess(String amount, String share);
+
+  /// A single payment at another price
+  ///
+  /// In fr, this message translates to:
+  /// **'Une seule fois, le {day}'**
+  String priceOnce(String day);
+
+  /// A price that was paid before the user followed the bill
+  ///
+  /// In fr, this message translates to:
+  /// **'avant le suivi'**
+  String get priceFound;
+
+  /// How far an amount that varies went
+  ///
+  /// In fr, this message translates to:
+  /// **'Entre {least} et {most} sur les {count} dernières fois, {average} en moyenne'**
+  String priceRange(String least, String most, int count, String average);
+
+  /// What a bill cost in a year and in the one before
+  ///
+  /// In fr, this message translates to:
+  /// **'{last} sur douze mois jusqu’en {month}, {before} les douze mois d’avant'**
+  String priceYears(String last, String month, String before);
+
+  /// Which of the payments were found by the app
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{Un paiement d’avant le suivi a été retrouvé : même compte, même catégorie, montant proche.} other{{count} paiements d’avant le suivi ont été retrouvés : même compte, même catégorie, montants proches.}}'**
+  String pricesFound(int count);
+
+  /// The same for a prepaid card or an electronic wallet
+  ///
+  /// In fr, this message translates to:
+  /// **'L’application dit {amount}. Et le vrai solde ?'**
+  String checkAskOther(String amount);
+
+  /// What it does. The verdict is a whole sentence: the statement has 12,00 € less than the app
+  ///
+  /// In fr, this message translates to:
+  /// **'{verdict} Une opération « non expliqué » du {day} sera ajoutée. Elle ne compte ni comme dépense ni comme revenu, et le relevé sera confirmé.'**
+  String unexplainedBody(String verdict, String day);
+
+  /// At the top of the same page when nothing was and nothing is to check
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien n’est à vérifier ce mois-ci.'**
+  String get checksNothing;
 }
 
 class _AppLocalizationsDelegate

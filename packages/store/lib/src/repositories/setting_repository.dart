@@ -62,6 +62,11 @@ enum SettingKey {
   /// Whether the user wants no more of the first steps (`SET-001`).
   firstStepsPutAway('start.steps_put_away', travels: true),
 
+  /// The month in which the user wants to hear no more of the accounts to
+  /// check, as `2027-01`, and whether their card is wanted at all (`LED-022`).
+  checkPutOff('accounts.check_put_off', travels: true),
+  checkCardOff('accounts.check_card_off', travels: true),
+
   /// When reminders fire (`ENG-012`), in minutes since midnight, the hours when
   /// none does, as `1320-480`, and the kinds that are not wanted.
   reminderMinute('reminders.minute', travels: true),

@@ -2,6 +2,7 @@ import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/reminders/reminder_words.dart';
 import 'package:expense_manager/ui/accounts/accounts_screen.dart';
+import 'package:expense_manager/ui/accounts/check_screen.dart';
 import 'package:expense_manager/ui/budget/budget_screen.dart';
 import 'package:expense_manager/ui/entry/pickers.dart';
 import 'package:expense_manager/ui/foresight/shortfall_screen.dart';
@@ -71,6 +72,12 @@ class ReminderTile extends ConsumerWidget {
       title: context.texts.reminderLunar,
       subtitle: ReminderWords.onScreen(context.texts).bodyOf(kind, about, of),
       onTap: () => openPage(context, const ZakatScreen()),
+    ),
+    AboutAccountsToCheck() => LedgerTile(
+      leading: const Icon(Icons.fact_check_outlined),
+      title: context.texts.reminderAccounts,
+      subtitle: ReminderWords.onScreen(context.texts).bodyOf(kind, about, of),
+      onTap: () => openPage(context, const CheckScreen()),
     ),
   };
 

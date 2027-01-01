@@ -583,6 +583,22 @@ void main() {
       );
     });
 
+    test('does not hide one of another name with the very amount', () {
+      final known = [
+        _entry(
+          'abroad',
+          '03-01',
+          0,
+          names: ['CAFE'],
+          original: Money(-500, Currency.of('JPY')),
+          fxStatus: FxStatus.unconverted,
+        ),
+        _entry('typed', '03-02', -1200, names: ['Lunch']),
+      ];
+      expect(_judge([_line('03-03', -1200, 'CAFE')], known), [
+        'ask abroad typed',
+      ]);
+    });
     test('is asked about while it waits for a rate', () {
       final waiting = hotel(FxStatus.unconverted, 0);
       expect(of(waiting, -9999), 'ask hotel');

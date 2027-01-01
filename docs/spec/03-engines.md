@@ -266,7 +266,8 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      transaction that a file has already shown is no candidate for another line: that would be the same shop the
      next day.
   4. Exactly one candidate with a matching payee → merge without asking. Several candidates, or none with a
-     matching payee → ask. One with a matching payee beside others that name another shop is one. A transaction is
+     matching payee → ask. One with a matching payee beside others that name another shop is one, unless nothing but
+     the shop speaks for it: one of the very amount is then asked about beside it. A transaction is
      given to one line only, the nearest in days. Also asked: an estimate of the same payee within 10 % of the
      line when the file does not say what was charged; a purchase that waits for a rate, of the same payee, when the
      file does not say what was charged; and a transaction an earlier file showed on the same day for the same amount
@@ -508,7 +509,7 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      The last day of use of an amount (`ENG-034`), 30 days and 7 days before, while something is left of it; and the day after
      it, or the day its question was put off to. The day a lunar year is complete (`ENG-032`), until it is kept. An account
      whose card must be used in the month (`ENG-039`), on the 20th and 5 days before the last day, until it is done; for a later month nothing counts yet.
-     Once both have passed, the account alone says it.
+     Once both have passed, the account alone says it. The accounts to check (`ENG-044`), once a month on its day, while one is left and the user did not put the month off.
   4. Reminders fire at the user's reminder time (default 09:00 local). Quiet hours are 22:00 to 08:00 unless
      changed. A reminder falling inside them moves to their end. When that time is moved to an hour that is gone, what
      was still to come today comes at once, or at the end of the quiet hours. A warning that they bring to the next
@@ -2114,3 +2115,59 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
   11. The real balance of an account is typed as 9,00 and the file gives 10,00 → a correction of −1,00 on the day of the import.
   12. Undo → every row of the ledger is what it was before.
 - **Source:** DCN-043. The layout is that of a real backup of 31 December 2026, read on that day.
+
+### ENG-044 — Which accounts are to be checked this month
+- **Phase:** MVP-1
+- **Basis:** account currency
+- **Data:** `Account`, `CashCount`, `Transaction`
+- **Inputs:** for each account in use: the day of its last check, whether what it confirmed still agrees, what it holds, how many recent entries nothing confirmed, when it was written; `today`.
+- **Outputs:** for each one: to check, checked, or nothing to check.
+- **Rules:**
+  1. The last check is the later of the last statement and the last count. An opening balance that the user gave is a check of its day.
+  2. An account is checked when its last check is of this month or of the last day of the month before, when most statements close. One that no longer agrees is to be checked all the same.
+  3. Otherwise it is to be checked when something moved since: an entry dated up to today that no statement holds; for cash, one dated after the last count, or written after it. An
+     entry that was history when it was written (`GRD-016`) is no movement, nor one that waits for a rate, nor what the opening balance holds.
+  4. An account that was never checked is to be checked too when it holds something. One that was written down this month is not, unless it no longer agrees: what it holds was typed
+     or brought in a moment ago. An account that is closed never is.
+  5. The card of the first page and the reminder come from one day of the month on, the 3rd: what was paid by card in the last days is at the bank by then. The user can check on any day.
+- **Test vectors:**
+  1. Today 5 February. A statement of 31 January, and 3 expenses since → checked. A statement of 30 January → to check.
+  2. A statement of 20 December and nothing since → nothing to check. An expense of 2 February since → to check.
+  3. Never checked, written in January, holds 50,57 → to check. Holds 0 and never moved → nothing to check.
+  4. Written on 4 February, with entries → nothing to check; on 3 March → to check.
+  5. Cash counted on 10 January; an expense dated 8 January typed on 20 January → to check.
+  6. An entry that the statement of 1 February confirmed is deleted on 4 February → to check.
+  7. 400 entries of past years brought by a file, the account at zero → nothing to check.
+  8. An opening balance of 1 February, 3 expenses since → checked.
+  9. The last statement is dated 6 February and the clock of the phone says 5 February → checked.
+- **Source:** LED-022
+
+### ENG-045 — What a bill cost through time
+- **Phase:** MVP-1
+- **Basis:** account currency
+- **Data:** `SeriesTerms`, `Occurrence`, `Transaction`
+- **Inputs:** the dates of a series with what paid each one; the payments of its category that settle no date of any series; `today`.
+- **Outputs:** its prices, each with the day it began and the change from the one before; or the range of an amount that varies; and the last twelve months against the twelve before.
+- **Rules:**
+  1. A price is what was charged, in the currency of the price (`ENG-008`): a rate changes none. What was paid in a trial is no price, nor what is unknown or only estimated in that currency. When the currency of the
+     price changes, the prices of the former one are another list, and nothing compares the two.
+  2. Payments one after the other at the same price are one price. One single payment at another price, after which the former one came back, is said apart, "once", and is no change.
+  3. The change is in the currency and in percent, as in `ENG-008` rule 7.
+  4. Before its first paid date, or its first date when none is paid yet, the same bill is looked for one period after the other, going back: among the payments of the same account, category and
+     direction that settle nothing, one within the days of `ENG-008` rule 4 around the date the period gives. In the days from one period to the next it must be the only one of the same name, or, when none
+     has that name, the only one at all, and without a name. Its amount is from half to twice that of the next one. The first period without one ends the search. Nothing is looked for when it comes back
+     by weeks: two dates are too near to be told apart. These are said to be found, never to be known.
+  5. Of an amount that varies, and of one of which only what the account gave is known (`ENG-008`): the lowest, the highest and the average of the last twelve payments, from three on.
+  6. What it cost in the twelve months up to the one of its last paid date is compared with the twelve before when both hold the same number of paid dates, by the month they were due, and at least one.
+- **Test vectors:**
+  1. 73,36 twice, then 84,20 three times, then 116,83 → three prices; +10,84 and 14,78 %, then +32,63 and 38,75 %.
+  2. 9,99, 9,99, 14,99, 9,99 → one price, 9,99, and 14,99 once.
+  3. 9,99 USD each month, at a rate that moves → one price.
+  4. A trial at 0, then 11,99 → one price.
+  5. Followed since March at 84,20; 73,36 on the same day of January and of February, same account and category, alone in their month → two prices, the first one found.
+  6. The same, and another payment of 20,00 of that category in February → one price: February has two, and no name tells.
+  7. An electricity bill that varies: 40,00, 55,00, 70,00 → lowest 40,00, highest 70,00, average 55,00.
+  8. 12 payments of 10,00, then 12 of 12,00 → 144,00 against 120,00. With 11 in the first year → not compared.
+  9. Every week at 10,00, followed since March, and 10,00 each week of February → one price, nothing found.
+  10. A yearly bill due on 2 January, paid on 5 January 2026 and on 28 December 2026 for 2027, today 10 January 2027 → one in each year.
+- **Source:** OBL-010
