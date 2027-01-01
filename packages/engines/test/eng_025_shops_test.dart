@@ -294,8 +294,8 @@ CB 4.90
 
     test('is the name at the top when the slip has a longer form of it', () {
       for (final (head, foot) in [
-        ('LECLERC', 'E LECLERC'),
-        ('AUCHAN', 'SA AUCHAN'),
+        ('BELMARCHE', 'E BELMARCHE'),
+        ('MARTIN', 'SA MARTIN'),
         ('DUPONT', 'BOULANGERIE DUPONT'),
       ]) {
         for (final town in ['BELLEVILLE\n95130\n', '']) {
@@ -327,13 +327,14 @@ CB 4.90
     });
 
     test('may end with a point that ends no sentence', () {
-      for (final name in [
-        'LE PAIN DORE S.A.R.L.',
-        'CAFE DES ARTS S.A.',
-        'DUPONT & Cie.',
+      // The form of the company is no part of it.
+      for (final (line, name) in [
+        ('LE PAIN DORE S.A.R.L.', 'LE PAIN DORE'),
+        ('CAFE DES ARTS S.A.', 'CAFE DES ARTS'),
+        ('DUPONT & Cie.', 'DUPONT & Cie.'),
       ]) {
         expect(
-          read(receipt('$name\n12 RUE DES ARTS\n34000 SETE', '')).shop,
+          read(receipt('$line\n12 RUE DES ARTS\n34000 SETE', '')).shop,
           name,
         );
       }
@@ -370,11 +371,10 @@ CB 4.90
     });
 
     test('may stand beside its till, or name a client', () {
-      for (final name in [
-        'BELMARCHE CAISSE 3', 'BELMARCHE - Caisse 02', 'AU CLIENT ROI', //
-      ]) {
-        expect(read(receipt(name, '')).shop, name);
+      for (final till in ['BELMARCHE CAISSE 3', 'BELMARCHE - Caisse 02']) {
+        expect(read(receipt(till, '')).shop, 'BELMARCHE');
       }
+      expect(read(receipt('AU CLIENT ROI', '')).shop, 'AU CLIENT ROI');
     });
 
     test('may have an hour in its name', () {

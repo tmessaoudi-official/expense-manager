@@ -1,0 +1,371 @@
+import 'package:engines/engines.dart';
+import 'package:test/test.dart';
+
+/// ENG-025, rules 9 and 16: the shop is told by several clues, and a name that
+/// was read badly is put right only where it cannot be what was printed. The
+/// tickets are invented.
+void main() {
+  final euro = Currency.of('EUR');
+
+  ReceiptDraft read(String text) => readReceipt(
+    text.split('\n'),
+    country: 'FR',
+    accountCurrency: euro,
+    payees: PayeeFinder(const []),
+    today: Day(2026, 12, 31),
+  );
+
+  String? shop({String head = '', String foot = ''}) => read(
+    '$head\n12/12/2026 10:03\nPAIN 1,20\nLAIT 0,95\nTOTAL 2,15\nCB 2,15\n$foot',
+  ).shop;
+
+  group('the shop', () {
+    test('eng_025_v_39', () {
+      for (final top in [
+        'FRANCE', 'VE: Oissapinte', r'W \\ LE JARD', 'Simplified Invoice', //
+        'LE JARDIN VERT Î', 'LE JARDIN VERT /', 'LF JARDIN VFRT',
+      ]) {
+        expect(
+          shop(head: '$top\nSARL LE JARDIN VERT\n3 RUE DES ARTS\n34000 SETE'),
+          'LE JARDIN VERT',
+          reason: top,
+        );
+      }
+    });
+
+    test('eng_025_v_40', () {
+      // A drawing that no reader reads, and a name further down.
+      for (final top in ['se ’A Bois', 'WNW Kr', 'i5ra Oe7s', 'ZA DES ARTS']) {
+        for (final foot in [
+          'Avec Lidl Plus,', '! Avec Lid] Plus, |', 'LIDL 2875', //
+          'Modalités sur lidl.fr',
+        ]) {
+          expect(
+            shop(head: top, foot: foot),
+            'Lidl',
+            reason: '$top, $foot',
+          );
+        }
+      }
+    });
+
+    test('is well known by other signs that its receipts print', () {
+      for (final (foot, name) in [
+        ('de vente disponibles sur norauto.fr', 'Norauto'),
+        ('VOTRE MAGASIN GRAND FRAIS VOUS ACCUETLLE', 'Grand Frais'),
+        ('Totaitnergies', 'TotalEnergies'),
+        ('Le Club TotalEnergies', 'TotalEnergies'),
+        ('| TotalEnergies', 'TotalEnergies'),
+        ('"mon compte" sur www.leroymerlin.fr', 'Leroy Merlin'),
+        ('Merci de votre visite chez Auchan', 'Auchan'),
+      ]) {
+        expect(shop(foot: foot), name, reason: foot);
+      }
+      expect(shop(head: 'GRAND FRAIS SETE LA PLAGE 4'), 'Grand Frais');
+      expect(shop(head: 'CARREFOUR CITY'), 'Carrefour City');
+      expect(shop(head: 'BUT'), 'But');
+    });
+
+    test('is not a well known one because a line speaks of it', () {
+      for (final foot in [
+        'GALERIE AUCHAN', 'CENTRE COMMERCIAL CARREFOUR', //
+        'Retrouvez-nous chez Carrefour', 'CARTE CADEAU AUCHAN',
+        'PARKING LIDL', '12 RUE LECLERC', 'Avenue du General Leclerc',
+      ]) {
+        for (final head in ['CHEZ LEA', 'CHEZ LEA\n$foot', '$foot\nCHEZ LEA']) {
+          expect(
+            shop(head: head, foot: foot),
+            'CHEZ LEA',
+            reason: head,
+          );
+        }
+      }
+      // What is bought there is of another.
+      expect(
+        read('CHEZ LEA\nCARTE AUCHAN 20,00\nTOTAL 20,00\nCB 20,00').shop,
+        'CHEZ LEA',
+      );
+      // Two of them, and none at the top.
+      expect(shop(foot: 'lidl.fr\nauchan.fr'), isNull);
+    });
+
+    test('keeps its own name when that holds the one of a known shop', () {
+      for (final name in [
+        'CARREFOUR DES SAVEURS', 'PHARMACIE DU CARREFOUR', //
+        'BOULANGERIE DUPONT', 'ARTISAN BOULANGER', 'CHEZ PAUL', 'AU CASINO',
+        'LA CULTURE', 'PICARD COIFFURE', 'ACTION SPORT',
+      ]) {
+        expect(shop(head: name), name);
+      }
+    });
+
+    test('keeps every letter of a real name', () {
+      for (final name in [
+        'CHEZ LEA', 'H&M PARIS', "L'EPICERIE D'OR", 'EPICERIE 24H', //
+        'A LA FERME', 'E.BELMARCHE', 'LE PRE VERT', 'SYSTEME U', 'BHV',
+        'CAFE DES ARTS', 'Le Café des Arts', "O'TACOS", 'LES 3 BRASSEURS',
+        'KFC', 'HÔTEL DU NORD',
+      ]) {
+        expect(shop(head: name), name);
+      }
+    });
+
+    test('is none rather than bits of words', () {
+      for (final head in [
+        'FRANCE', 'Simplified Invoice', 'VE: Oissapinte', 'FACTURE', //
+        'i5ra Oe7s', 'Wnw KRdl', 'AAA', 'BONJOUR', 'KRTZPL',
+      ]) {
+        expect(shop(head: head), isNull, reason: head);
+      }
+    });
+
+    test('is the sign over the door, not the company on the slip too', () {
+      expect(
+        shop(
+          head: 'CHEZ LEA\nSARL DUPONT\n12 RUE DES ARTS\n34000 SETE',
+          foot: 'LE 12/12/26 A 10:03:16\nSARL DUPONT\n34000 SETE',
+        ),
+        'CHEZ LEA',
+      );
+    });
+  });
+
+  group('what tells a shop again', () {
+    List<(ShopKeyKind, String)> keys(List<String> lines) => [
+      for (final key in shopKeysOf(lines)) (key.kind, key.digits),
+    ];
+
+    test('is the number of its company, then its telephone', () {
+      for (final lines in [
+        ['TEL : 04 67 00 11 22', 'SIRET 732 829 320 00074'],
+        ['Téléphone 04.67.00.11.22', 'N° SIRET : 73282932000074'],
+        ['Tel +33 4 67 00 11 22', 'Siret:732 829 32000074 NAF 4711B'],
+      ]) {
+        expect(keys(lines), [
+          (ShopKeyKind.company, '73282932000074'),
+          (ShopKeyKind.phone, '0467001122'),
+        ], reason: '$lines');
+      }
+      expect(keys(['Tél 71 123 456']), [(ShopKeyKind.phone, '71123456')]);
+      expect(keys(['TEL: +216 71 123 456']), [(ShopKeyKind.phone, '71123456')]);
+    });
+
+    test('is none that was read badly, or is of someone else', () {
+      for (final line in [
+        'SIRET 732 829 320 00075', // Its last figure is not the right one.
+        'SIRET 732 829 320 0007', 'SIRET 00000000000000', //
+        'CLIENT SIRET 732 829 320 00074', 'Tel client 06 12 34 56 78',
+        'FAX 04 67 00 11 22', 'Service client Tel 04 67 00 11 22',
+        'TEL 0 800 123 456', 'TEL 09 69 32 00 00', '04 67 00 11 22',
+        'TVA INTRACOM FR 44 732829320', 'CARTE 4970 1234 5678 9012',
+      ]) {
+        expect(keys([line]), isEmpty, reason: line);
+      }
+    });
+  });
+
+  group('a shop that was named before', () {
+    const company = (kind: ShopKeyKind.company, digits: '73282932000074');
+    const phone = (kind: ShopKeyKind.phone, digits: '0467001122');
+    ReceiptBefore before(String? read, String payee, [ShopKey key = company]) =>
+        (keys: [key], read: read, payeeId: 'id of $payee', payee: payee);
+
+    test('eng_025_v_43', () {
+      // Put right once, then read badly again.
+      final some = [before('W LE JARD', 'Le Jardin vert')];
+      for (final isNamed in [true, false]) {
+        expect(
+          shopSaidBefore([company], some, isNamed: isNamed),
+          'id of Le Jardin vert',
+        );
+      }
+      // The last thing that was said wins, whatever was accepted since.
+      expect(
+        shopSaidBefore(
+          [company],
+          [
+            before('LE JARDIN VERT', 'Le jardin vert'),
+            before('LE JARDIN VERT', 'Primeur'),
+            before('LE JARDIN VERT', 'Marché'),
+          ],
+          isNamed: true,
+        ),
+        'id of Primeur',
+      );
+      expect(shopSaidBefore([phone], some, isNamed: true), isNull);
+      expect(shopSaidBefore(const [], some, isNamed: false), isNull);
+    });
+
+    test('is not told by what the app read itself', () {
+      final some = [before('LE JARDIN VERT', 'Le jardin  vert')];
+      expect(shopSaidBefore([company], some, isNamed: true), isNull);
+      // Better than nothing, when this one gives no name.
+      expect(
+        shopSaidBefore([company], some, isNamed: false),
+        'id of Le jardin  vert',
+      );
+      // And never one that is none.
+      final bits = [before('i5ra Oe7s', 'i5ra Oe7s')];
+      expect(shopSaidBefore([company], bits, isNamed: false), isNull);
+    });
+
+    test('is told by a telephone when that is of one shop', () {
+      final one = before(null, 'Primeur', phone);
+      final other = before(null, 'Boucher', phone);
+      expect(
+        shopSaidBefore([phone], [one, one], isNamed: true),
+        'id of Primeur',
+      );
+      expect(shopSaidBefore([phone], [one, other], isNamed: true), isNull);
+      // The number of the company is surer.
+      expect(
+        shopSaidBefore(
+          [company, phone],
+          [
+            one, other, before('X', 'Epicier'), //
+          ],
+          isNamed: true,
+        ),
+        'id of Epicier',
+      );
+    });
+  });
+
+  group('the name of an article', () {
+    test('eng_025_v_41', () {
+      for (final (read, right) in [
+        ('HU(LE TOURNESOL', 'HUILE TOURNESOL'),
+        ('HU|LE TOURNESOL', 'HUILE TOURNESOL'),
+        ('VELOUTE_F', 'VELOUTE F'),
+        ('OLÎVES VRAC', 'OLIVES VRAC'),
+        ('(hocolat noir', 'Chocolat noir'),
+        ('CH0COLAT', 'CHOCOLAT'),
+        ('Réduction Lid]', 'Réduction Lidl'),
+        ("Vinaigre d'alcoo]", "Vinaigre d'alcool"),
+        ('= PAIN BIO »', 'PAIN BIO'),
+        ('spBSE10', 'SP95-E10'),
+        ('sPB5-E1O', 'SP95-E10'),
+      ]) {
+        expect(repairedName(read), right);
+      }
+    });
+
+    test('stays as it is when it could be printed so', () {
+      for (final name in [
+        'DÎNER', "L'ÎLE", 'HUÎTRES N3', 'GÎTE', 'MAÎTRE COQ', 'FRAÎCHE', //
+        'YAOURT (X2)', 'JAMBON (4 TR)', '(BIO) PAIN', 'CAROTTES (KG',
+        'SF 12', 'CO2 RECHARGE', 'H2O', '7 UP', '1664 BLONDE', 'T55 FARINE',
+        'B12 VITAMINES', 'PILE LR06', 'THE N°5', 'OMEGA 3', 'PAIN 100%',
+        'LOT [2]', 'FROMAGE 0%', 'A10B20', "L'OREAL", 'VITAMINE C', 'X',
+      ]) {
+        expect(repairedName(name), name);
+      }
+    });
+
+    test('loses the number that stands before every one', () {
+      final draft = read('''
+CHEZ LEA
+52413 Sucre roux 0,75
+2e Beurre doux 2,10
+35# Farine bise 1,00
+ss Pain complet 1,40
+7 UP 1,50
+34224 Lait frais 1,05
+TOTAL 7,80
+CB 7,80
+''');
+      expect(
+        [for (final one in draft.items) one.label],
+        [
+          'Sucre roux', 'Beurre doux', 'Farine bise', 'Pain complet', //
+          '7 UP', 'Lait frais',
+        ],
+      );
+      expect(draft.items.first.printed, '52413 Sucre roux');
+      expect(draft.proof, TotalProof.proven);
+    });
+
+    test('keeps its number among others without one', () {
+      final draft = read(
+        'CHEZ LEA\n1664 BLONDE 4,00\n33 EXPORT 3,00\nPAIN 1,20\nLAIT 1,00\n'
+        'RIZ LONG 2,00\n7 UP 1,50\nTOTAL 12,70',
+      );
+      expect(
+        [for (final one in draft.items) one.label],
+        ['1664 BLONDE', '33 EXPORT', 'PAIN', 'LAIT', 'RIZ LONG', '7 UP'],
+      );
+    });
+
+    test('of a fuel is one that exists', () {
+      for (final (read_, right) in [
+        ('SF98 EXC', 'SP98 EXC'),
+        ('SPF98 EXC', 'SP98 EXC'),
+        ('SP9B EXC', 'SP98 EXC'),
+        ('spBSE10', 'SP95-E10'),
+        ('SP95', 'SP95'),
+        ('GAZOLE', 'GAZOLE'),
+      ]) {
+        final draft = read('$read_\npompe 04\n20,00\n1,850 €/\nTotal 37,00€');
+        expect(draft.items.single.label, right);
+        expect(draft.items.single.printed, read_);
+      }
+    });
+  });
+
+  test('the total is told beside a worn edge of the paper', () {
+    for (final edge in ['y, ', 'x ', '| ', '']) {
+      final draft = read('CHEZ LEA\nPAIN 1,20\nLAIT 1,00\n${edge}Total 2,20€');
+      expect(draft.total, Money(220, euro), reason: edge);
+      expect(draft.items, hasLength(2), reason: edge);
+    }
+    for (final payer in ['À payer', 'X A payer', 'D / payer', 'ÿ À payer']) {
+      final draft = read('CHEZ LEA\nPAIN 1,20\nLAIT 1,00\n$payer 2,20');
+      expect(draft.total, Money(220, euro), reason: payer);
+      expect(draft.items, hasLength(2), reason: payer);
+    }
+    // What was bought before a discount is no total to pay.
+    final draft = read(
+      'CHEZ LEA\nPAIN 1,20\nLAIT 1,00\nS/ Total 2,20\nREMISE -0,20\nTotal 2,00',
+    );
+    expect(draft.total, Money(200, euro));
+  });
+
+  group('the price of one', () {
+    (int?, ReceiptUnit?, String?) one(String lines, String total) {
+      final item = read('CHEZ LEA\n$lines\nTOTAL $total').items.first;
+      return (item.quantityMilli, item.unit, item.unitPrice?.toString());
+    }
+
+    test('eng_025_v_42', () {
+      const kilo = (175, ReceiptUnit.kilogram, '6.99');
+      expect(
+        one('OLIVES 1,22€\n0,175kg X 6,99Eur/kg\nPAIN 1,00', '2,22'),
+        kilo,
+      );
+      expect(
+        one('0,175kg X 6,99Eur/kg\nOLIVES 1,22€\nPAIN 1,00', '2,22'),
+        kilo,
+      );
+      expect(one('0,175 kg x 6,99\nOLIVES 1,22', '1,22'), kilo);
+      expect(one('GAZOLE\npompe 04\n20,00\n1,850 €/', '37,00€'), (
+        20000,
+        ReceiptUnit.litre,
+        '1.85',
+      ));
+      const three = (3000, ReceiptUnit.piece, '0.99');
+      expect(one('YAOURT 3 x 0,99 2,97', '2,97'), three);
+      expect(one('3 x 0,99\nYAOURT 2,97', '2,97'), three);
+      expect(one('YAOURT 0,99 3 2,97', '2,97'), three);
+      expect(one('YAOURT\n3 X 0,99 EUR 2,97 EUR', '2,97'), three);
+    });
+
+    test('is none when it does not make the amount', () {
+      // A figure of the price was misread.
+      expect(one('3 x 0,89\nYAOURT 2,97', '2,97').$3, isNull);
+      expect(one('0,175 kg x 6,90\nOLIVES 1,22', '1,22').$3, isNull);
+      expect(one('YAOURT 2,97', '2,97'), (null, null, null));
+      // One piece says nothing more.
+      expect(one('1 x 2,97\nYAOURT 2,97', '2,97').$3, isNull);
+    });
+  });
+}

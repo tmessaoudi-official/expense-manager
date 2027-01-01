@@ -1,26 +1,41 @@
 import 'dart:math';
 
+import 'package:decimal/decimal.dart';
 import 'package:engines/src/imports/payee_finder.dart';
 import 'package:engines/src/ledger/names.dart';
 import 'package:engines/src/money/amount_parser.dart';
 import 'package:engines/src/money/currency.dart';
 import 'package:engines/src/money/money.dart';
+import 'package:engines/src/receipts/receipt_names.dart';
+import 'package:engines/src/receipts/receipt_shop.dart';
 import 'package:engines/src/receipts/receipt_words.dart';
 import 'package:engines/src/time/day.dart';
 
 /// A printed line that names something bought, or a discount: a help to share
 /// the total between categories, never a complete list.
 typedef ReceiptItem = ({
+  /// Its name, without the signs that it cannot have (rule 16).
   String label,
+
+  /// The same as it was read.
+  String printed,
   Money amount,
 
   /// Times 1000, when it is printed: "0,350 kg" is 350.
   int? quantityMilli,
 
+  /// What is counted, and the price of one. Both null when no printed price
+  /// makes the amount with that quantity, and for one piece.
+  ReceiptUnit? unit,
+  Decimal? unitPrice,
+
   /// Of a discount, the place in the list of the article that it is of, when
   /// that is certain. Null when it may be of all that was bought.
   int? discountOf,
 });
+
+/// What a quantity counts.
+enum ReceiptUnit { piece, kilogram, litre }
 
 /// One way the receipt was paid: a meal card and a bank card are two of them.
 /// Change that was given back is below zero.
@@ -55,6 +70,7 @@ final class ReceiptDraft {
     required this.isCurrencyPrinted,
     required this.payeeId,
     required this.shop,
+    required this.shopKeys,
     required this.day,
     required this.total,
     required this.isAmbiguous,
@@ -75,8 +91,12 @@ final class ReceiptDraft {
   /// The payee of the user that the receipt names.
   final String? payeeId;
 
-  /// The line of the receipt that looks like the name of the shop.
+  /// The name of the shop, when what is printed tells it. Null rather than
+  /// bits of words.
   final String? shop;
+
+  /// What its other receipts print too, the surest first.
+  final List<ShopKey> shopKeys;
   final Day? day;
   final Money? total;
 
@@ -123,6 +143,24 @@ final class ReceiptDraft {
 
   /// Lines of things bought whose amount could not be read.
   final int unread;
+
+  /// The same one, of the payee that its shop is known by.
+  ReceiptDraft ofPayee(String id) => ReceiptDraft._(
+    currency: currency,
+    isCurrencyPrinted: isCurrencyPrinted,
+    payeeId: id,
+    shop: shop,
+    shopKeys: shopKeys,
+    day: day,
+    total: total,
+    isAmbiguous: isAmbiguous,
+    proof: proof,
+    stampDuty: stampDuty,
+    vat: vat,
+    payments: payments,
+    items: items,
+    unread: unread,
+  );
 }
 
 /// Whether it was paid in cash: "ESPECES", of which a reader may have misread
@@ -252,6 +290,9 @@ final class _Line {
   Money? amount;
   int? quantityMilli;
 
+  /// The line of a pump that holds the price of one litre.
+  String? ofOneLitre;
+
   /// It should have an amount, and none could be read.
   bool isUnread = false;
   _Kind kind = _Kind.other;
@@ -310,6 +351,9 @@ final class _Row {
   final Money amount;
   int? quantityMilli;
 
+  /// Where else its quantity and the price of one may be printed.
+  final more = <String>[];
+
   /// What is left of the price once its discounts are taken off.
   Money left;
 
@@ -321,7 +365,7 @@ final class _Row {
 typedef _Tax = ({int rateBp, Money tax, Money? gross});
 
 /// How much of a thing, and what that makes.
-typedef _Weighed = ({int quantityMilli, Money amount});
+typedef _Weighed = ({int quantityMilli, Money amount, String text});
 
 final class _Reading {
   new(
@@ -376,6 +420,8 @@ final class _Reading {
         .replaceFirst(_wornTotal, 'TOTAL ')
         .replaceFirstMapped(_apart, (it) => it[0]!.replaceAll(' ', ''))
         .replaceFirst(_countBefore, '')
+        .replaceFirst(_wornToPay, 'A PAYER')
+        .replaceFirst(_edgedTotal, 'TOTAL')
         .replaceFirstMapped(_howMany, (it) => '${it[1]} ');
     final line = _Line(text, words, [
       for (final match in _number.allMatches(text))
@@ -405,6 +451,12 @@ final class _Reading {
   static final _countBefore = RegExp(
     r'^\d{1,3} ?(?:ARTICLES?|PRODUITS?|PIECES?)\W+(?=TOTAL)',
   );
+
+  /// "y, Total 48,00": the edge of the paper. An S is the one of a subtotal.
+  static final _edgedTotal = RegExp(r'^[^S\d\s][^A-Z\d\s]? TOTAL\b');
+
+  /// "X A payer", "D / payer": the edge again, and the first letter.
+  static final _wornToPay = RegExp(r'^(?:\S{1,2} ){0,2}[A/4] PAYER\b');
 
   /// "T O T A L 8,50".
   static final _apart = RegExp(r'^[A-Z](?: [A-Z]){3,}\b');
@@ -736,7 +788,7 @@ final class _Reading {
             (line) =>
                 line.kind == _Kind.item &&
                 line.amount == null &&
-                !line.words.startsWith('POMPE'),
+                !line.holds(const {'POMPE'}),
           )
           .firstOrNull;
       if (name == null || lines.every((line) => line.amount != amount)) {
@@ -745,6 +797,7 @@ final class _Reading {
       name
         ..amount = amount
         ..quantityMilli = int.parse('${count[1]}${count[2]!.padRight(3, '0')}')
+        ..ofOneLitre = lines[at].text
         ..isUnread = false;
     }
   }
@@ -816,7 +869,8 @@ final class _Reading {
       currency: currency,
       isCurrencyPrinted: isCurrencyPrinted,
       payeeId: _payee(payees),
-      shop: _shop(),
+      shop: _shopSaid(),
+      shopKeys: shopKeysOf([for (final line in lines) line.text]),
       day: _day(today),
       total: total,
       isAmbiguous: isAmbiguous,
@@ -859,6 +913,7 @@ final class _Reading {
   List<ReceiptItem> _itemsAbove(int end) {
     final rows = <_Row>[];
     int? above;
+    String? aboveText;
     // The article that a discount right under it is of.
     _Row? last;
     final unread = <_Row>[];
@@ -873,6 +928,7 @@ final class _Reading {
       final own = _quantity(line);
       if (line.kind != _Kind.item) {
         above = own;
+        aboveText = line.text;
         if (line.amount != null || line.holds(const {'SOUS'})) last = null;
         continue;
       }
@@ -884,6 +940,7 @@ final class _Reading {
           amount: isOff && !amount.isNegative ? -amount : amount,
           quantityMilli: own ?? line.quantityMilli ?? above,
         );
+        row.more.addAll([?line.ofOneLitre, if (above != null) ?aboveText]);
         if (!isOff) {
           last = row;
         } else if (!_taken.contains(line)) {
@@ -915,12 +972,20 @@ final class _Reading {
     _weighIn(rows, weighed);
     _tie(rows, unread);
     _spread(rows, unread);
+    final bare = withoutCodes([for (final row in rows) row.label]);
+    final names = [
+      for (final (at, row) in rows.indexed)
+        if (_isPumped(row)) repairedFuel(bare[at]) else repairedName(bare[at]),
+    ];
     return [
-      for (final row in rows)
+      for (final (at, row) in rows.indexed)
         (
-          label: row.label,
+          label: names[at],
+          printed: row.label,
           amount: row.amount,
           quantityMilli: row.quantityMilli,
+          unit: _oneOf(row)?.unit,
+          unitPrice: _oneOf(row)?.price,
           discountOf: switch (row.of) {
             final of? => rows.indexOf(of),
             null => null,
@@ -928,6 +993,52 @@ final class _Reading {
         ),
     ];
   }
+
+  /// The price of one is printed where the quantity is, and makes the amount
+  /// with it: no other number is shown as a price.
+  /// Whether it was bought by the litre: a fuel, or something in bulk.
+  bool _isPumped(_Row row) =>
+      row.line.ofOneLitre != null ||
+      row.more.any(_litres.hasMatch) ||
+      _oneOf(row)?.unit == ReceiptUnit.litre;
+
+  ({ReceiptUnit unit, Decimal price})? _oneOf(_Row row) {
+    final quantity = row.quantityMilli;
+    if (quantity == null || quantity == 0 || quantity == _milli) return null;
+    for (final text in [...row.more, (row.line.plain ?? row.line).text]) {
+      for (final match in _anyPrice.allMatches(text)) {
+        final price = Decimal.parse('${match[1]}.${match[2]}');
+        // In its smallest units, of which half may be lost.
+        final worth = (Decimal.fromInt(quantity) * price).shift(
+          currency.storageExponent - 3,
+        );
+        final onPaper = Decimal.fromInt(row.amount.abs().minor);
+        final off = (worth - onPaper).abs();
+        if (off * Decimal.fromInt(2) > Decimal.one) continue;
+        final unit = row.line.ofOneLitre != null || _litres.hasMatch(text)
+            ? ReceiptUnit.litre
+            : _kilograms.hasMatch(text)
+            ? ReceiptUnit.kilogram
+            : quantity % _milli == 0
+            ? ReceiptUnit.piece
+            : null;
+        return unit == null ? null : (unit: unit, price: price);
+      }
+    }
+    return null;
+  }
+
+  static final _anyPrice = RegExp(
+    r'(?<![\d.,])(\d{1,5})\s?[.,]\s?(\d{2,3})(?!\d)',
+  );
+  static final _kilograms = RegExp(
+    r'\d\s?k[gaq9]\b|/\s?k[gaq9]\b',
+    caseSensitive: false,
+  );
+  static final _litres = RegExp(
+    r'^\D{0,3}\d{1,3}[.,]\d{1,3}\s?l(?:itres?)?\b|/\s?l(?:itre)?\b',
+    caseSensitive: false,
+  );
 
   /// What was weighed is told over the article in one shop, and under it in
   /// another: it is of the one whose price it makes, to the smallest unit, and
@@ -944,7 +1055,9 @@ final class _Reading {
       // "1X" of what is weighed is one piece of it.
       if (made case [final row]
           when row.quantityMilli == null || row.quantityMilli == _milli) {
-        row.quantityMilli = it.quantityMilli;
+        row
+          ..quantityMilli = it.quantityMilli
+          ..more.add(it.text);
       }
     }
   }
@@ -1169,6 +1282,7 @@ final class _Reading {
     return (
       quantityMilli: quantity,
       amount: Money((product + unit ~/ 2) ~/ unit, currency),
+      text: text,
     );
   }
 
@@ -1211,11 +1325,14 @@ final class _Reading {
     final end = times != null && times.start > 0
         ? times.start
         : amounts.firstOrNull?.start ?? line.text.length;
-    return line.text
-        .substring(start, end)
-        .replaceFirst(RegExp(r'[\s:.*x×|]+$'), '')
-        .trim();
+    return line.text.substring(start, end).replaceFirst(_signsLast, '').trim();
   }
+
+  /// Of "PAIN 2 x", and never the last letter of "Sucre roux".
+  static final _signsLast = RegExp(
+    r'(?:(?<!\p{Ll})x|[\s:.*×|])+$',
+    unicode: true,
+  );
 
   Money _sum(Iterable<Money> all) =>
       all.fold(Money.zero(currency), (one, two) => one + two);
@@ -1951,6 +2068,64 @@ final class _Reading {
   static final _latin = RegExp('[A-Z]');
   static final _numbers = RegExp(r'\d.*\d.*\d');
 
+  /// Rule 9: a well known shop, two things that say the same, or else the one
+  /// that looks like a name.
+  String? _shopSaid() {
+    final head = lines
+        .take(_head)
+        .takeWhile((line) => !_slipDay.hasMatch(line.words))
+        .toList();
+    if (_wellKnown(head) case final name?) return name;
+    final slip = _merchant();
+    final towns = {
+      for (final line in lines)
+        if (_town.hasMatch(line.text)) _lettersOf(line.words),
+    };
+    final company = head
+        .where(_isOfCompany)
+        .map((line) => withoutForm(line.text))
+        .where(looksLikeName)
+        .firstOrNull;
+    final read = _shop();
+    final top = read == null ? null : cleanShop(read);
+    final isTop =
+        top != null &&
+        looksLikeName(top) &&
+        !towns.contains(_lettersOf(foldName(top).toUpperCase()));
+    final others = [?company, if (slip != null) cleanShop(slip.name)];
+    // The same name twice: the company, in plain letters, is read best.
+    if (top != null && company != null && isSameShop(top, company)) {
+      return isTop && company.contains(top) ? top : company;
+    }
+    if (isTop) return top;
+    return others.where(looksLikeName).firstOrNull ??
+        (_sites.length == 1 ? _sites.single : null);
+  }
+
+  String? _wellKnown(List<_Line> head) {
+    bool isPlace(_Line line) =>
+        line.holds(streetWords) || _town.hasMatch(line.text);
+    final top = head.takeWhile((line) => line.amount == null).toList();
+    final atTop = [
+      for (final line in top)
+        if (!isPlace(line))
+          ?bigShopIn(line.text, isHead: true) ?? wordShopIn(line.text),
+    ];
+    if (atTop.isNotEmpty) return atTop.first;
+    final said = [
+      for (final site in _sites) ?bigShopAt(site),
+      for (final line in lines.skip(top.length))
+        if (line.amount == null && !isPlace(line) && !_isPayment(line))
+          ?bigShopIn(line.text, isHead: false),
+    ];
+    return said.toSet().length == 1 ? said.first : null;
+  }
+
+  late final Set<String> _sites = {
+    for (final line in lines)
+      for (final it in _site.allMatches(line.text)) it[1]!.toLowerCase(),
+  };
+
   /// Just above the address: over it a drawing may have been read as words.
   String? _shop() {
     // On a short receipt the slip is not far.
@@ -1994,14 +2169,11 @@ final class _Reading {
     ];
     // The company that keeps the shop, unless it has no other name.
     final shops = all.where((line) => !_isOfCompany(line)).toList();
-    final names = shops.isEmpty ? all : shops;
+    final own = shops.where((line) => !isBesideAnother(line.text)).toList();
+    final names = own.isNotEmpty ? own : (shops.isEmpty ? all : shops);
     final above = address < 0
         ? const <_Line>[]
         : names.where((line) => head.indexOf(line) < address);
-    final sites = {
-      for (final line in lines)
-        for (final it in _site.allMatches(line.text)) it[1]!.toLowerCase(),
-    };
     final name = (above.lastOrNull ?? names.firstOrNull)?.text;
     if (name != null) return _withoutNumber(name);
     if (slip != null) {
@@ -2015,7 +2187,7 @@ final class _Reading {
           .substring(0, slip.name.length - (town?.length ?? 0))
           .trim();
     }
-    return sites.length == 1 ? sites.single : null;
+    return _sites.length == 1 ? _sites.single : null;
   }
 
   /// What only the head of a receipt holds.

@@ -89,6 +89,7 @@ const lookalikes = {'TARTE', 'CARPE', 'CARRE'};
 /// Not a thing that was bought.
 const neverItems = {
   'SOUS', 'HT', 'TVA', 'CAPITAL', 'SIRET', 'RCS', 'TEL', 'VOLUME', //
+  'ELIGIBLE', 'ELIGIBLES',
 };
 
 const discountWords = {
@@ -248,3 +249,84 @@ const monthWords = [
   {'NOV', 'NOVEMBRE', 'NOVEMBER'},
   {'DEC', 'DECEMBRE', 'DECEMBER'},
 ];
+
+/// The shops that many people go to, as the app writes them, and other ways
+/// that their receipts do. A help, never a complete list: the longer name
+/// comes before the one that it holds.
+const bigShops = {
+  'Carrefour City': <String>[],
+  'Carrefour Market': <String>[],
+  'Carrefour Express': <String>[],
+  'Carrefour Contact': <String>[],
+  'Carrefour': <String>[],
+  'Auchan': <String>[],
+  'Grand Frais': <String>[],
+  'E.Leclerc': ['LECLERC', 'ELECLERC'],
+  'Intermarché': ['ITM'],
+  'Leroy Merlin': <String>[],
+  'Lidl': <String>[],
+  'Super U': <String>[],
+  'Hyper U': <String>[],
+  'U Express': <String>[],
+  'Aldi': <String>[],
+  'Monoprix': <String>[],
+  'Franprix': <String>[],
+  'Norauto': <String>[],
+  'Feu Vert': <String>[],
+  'TotalEnergies': ['TOTAL ENERGIES', 'TOTALENERGIES ACCESS'],
+  'Decathlon': <String>[],
+  'Castorama': <String>[],
+  'Bricorama': <String>[],
+  'Bricomarché': <String>[],
+  'Brico Dépôt': <String>[],
+  'Mr.Bricolage': ['MR BRICOLAGE'],
+  'Ikea': <String>[],
+  'Darty': <String>[],
+  'Fnac': <String>[],
+  'Cultura': <String>[],
+  'Kiabi': <String>[],
+  'Primark': <String>[],
+  'Sephora': <String>[],
+  'Gifi': <String>[],
+  'Naturalia': <String>[],
+  'Biocoop': <String>[],
+  'Burger King': <String>[],
+  "McDonald's": ['MCDONALDS', 'MC DONALD S'],
+  'Starbucks': <String>[],
+  'Jardiland': <String>[],
+  'Truffaut': <String>[],
+  'Conforama': <String>[],
+  'Magasin Général': <String>[],
+  'Géant': ['GEANT CASINO', 'HYPERMARCHE GEANT'],
+};
+
+/// The same for those whose name is a word, or the name of a person.
+const shopsThatAreWords = {
+  'Action': <String>[],
+  'But': <String>[],
+  'Casino': ['CASINO SUPERMARCHE', 'CASINO SUPERMARCHES', 'PETIT CASINO'],
+  'Cora': <String>[],
+  'Match': ['SUPERMARCHE MATCH'],
+  'Netto': <String>[],
+  'Spar': <String>[],
+  'Aziza': <String>[],
+  'Shell': <String>[],
+  'Esso': ['ESSO EXPRESS'],
+  'Avia': <String>[],
+  'Agil': <String>[],
+  'Nocibé': <String>[],
+  'Zara': <String>[],
+  'Boulanger': <String>[],
+  'Picard': ['PICARD SURGELES'],
+};
+
+/// Words that say what a shop is, not which one.
+const commonShopWords = {
+  'CHEZ', 'MAISON', 'BOULANGERIE', 'PATISSERIE', 'BOUCHERIE', 'EPICERIE', //
+  'PHARMACIE', 'RESTAURANT', 'CAFE', 'BRASSERIE', 'PIZZERIA', 'MARCHE',
+  'SUPERMARCHE', 'MAGASIN', 'STATION', 'GARAGE', 'COIFFURE', 'SALON',
+  'PRIMEUR', 'PRIMEURS', 'FRUITS', 'LEGUMES', 'TABAC', 'PRESSE', 'HOTEL',
+  'SOCIETE', 'FRERES', 'FILS', 'PARIS', 'TUNIS', 'FRANCE', 'TUNISIE',
+  'GRAND', 'GRANDE', 'PETIT', 'PETITE', 'DISTRIBUTION', 'SERVICES', 'SERVICE',
+  'CENTRE', 'RELAIS', 'SAINT', 'SARL', 'SASU', 'EURL', 'SUARL',
+};
