@@ -1371,11 +1371,17 @@ DE 9H A 20H''';
     expect(read('SHOP / t4/12/2026 10:02 / TOTAL 2,00').day, isNull);
     for (final worn in [
       '|4/12/2026 17:10', '|| |4/12/2026', '|4 DECEMBRE 2026', //
-      'DATE |4/12/2026', 'LEl4/12/2026',
+      'DATE |4/12/2026', 'LEl4/12/2026', '|4 déc. 2026 10:02',
+      '|4  DECEMBRE 2026', 'DATE |4 DEC. 2026',
     ]) {
       expect(read('SHOP / $worn / TOTAL 2,00').day, isNull, reason: worn);
     }
     expect(read('SHOP / | 4/12/2026 / TOTAL 2,00').day, Day(2026, 12, 4));
+    // The edge of the paper stands before anything else.
+    final edge = read('PAIN 20,00 / RIZ 25,00 / |2 TOTAL 45,00 / CB 45,00');
+    expect((edge.total, edge.items.length), (Money(4500, euro), 2));
+    expect(items(read('|2 MENUS 24,00 / TOTAL 24,00')).single.$1, '2 MENUS');
+    expect(read('SHOP / LUNDI7/12/2026 / TOTAL 2,00').day, Day(2026, 12, 7));
     // A word that touches it takes no figure away.
     expect(read('SHOP / Le4/12/2026 / TOTAL 2,00').day, Day(2026, 12, 4));
     expect(read('SHOP / LE14/12/2026 / TOTAL 2,00').day, Day(2026, 12, 14));
@@ -1436,7 +1442,7 @@ DE 9H A 20H''';
   });
 
   test('a name keeps its letter where that of the tax is after the price', () {
-    for (final after in [' T', 'T', '€ T', '€T', ' T *']) {
+    for (final after in [' T', 'T', '€ T', '€T', ' T *', ' DT T', 'DT T']) {
       final draft = read(
         'SHOP / T SHIRT BLEU 10,00$after / T SHIRT ROUGE 20,00$after / '
         'TOTAL 30,00 / CB 30,00 / T 20,00% 5,00 25,00 30,00',
