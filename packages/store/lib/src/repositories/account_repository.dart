@@ -612,7 +612,8 @@ final class AccountRepository {
   }
 
   /// The newest count of each cash account that has one, up to [until]: one of
-  /// a later day was made while the clock was ahead.
+  /// a later day was made while the clock was ahead. The newest is the one
+  /// written last: a journey west brings the day before back.
   Future<Map<String, CashCountRow>> _lastCounts(Day until) async {
     final query = _db.select(_db.cashCountTable)
       ..where(
@@ -621,7 +622,6 @@ final class AccountRepository {
             row.countedOn.isSmallerOrEqualValue('$until'),
       )
       ..orderBy([
-        (row) => OrderingTerm(expression: row.countedOn),
         (row) => OrderingTerm(expression: row.createdAt),
         (row) => OrderingTerm(expression: row.id),
       ]);

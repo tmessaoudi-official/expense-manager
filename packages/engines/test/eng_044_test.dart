@@ -1,8 +1,12 @@
+import 'dart:math';
+
 import 'package:engines/engines.dart';
 import 'package:test/test.dart';
 
 /// Which accounts are to be checked this month (`ENG-044`).
 final _today = Day(2027, 2, 5);
+final Currency _eur = Currency.of('EUR');
+Money _euros(int minor) => Money(minor, _eur);
 
 CheckState _of({
   Day? checked,
@@ -71,6 +75,39 @@ void main() {
 
   test('eng_044_v_9', () {
     expect(_of(checked: Day(2027, 2, 6), moved: 1), CheckState.checked);
+  });
+
+  test('what is made of some amounts, of all or of none', () {
+    bool made(int sum, List<int> of) =>
+        isMadeOf(_euros(sum), [for (final one in of) _euros(one)]);
+    expect(made(0, []), isTrue);
+    expect(made(1, []), isFalse);
+    expect(made(0, [2000]), isTrue);
+    expect(made(500, [2000]), isFalse);
+    expect(made(1500, [2000, -500]), isTrue);
+    expect(made(-500, [2000, -500, 0]), isTrue);
+    expect(made(-700, [2000, -500]), isFalse);
+    // Against every way to take some of them.
+    final random = Random(44);
+    for (var turn = 0; turn < 300; turn++) {
+      final of = [
+        for (var i = random.nextInt(7); i > 0; i--) random.nextInt(41) - 20,
+      ];
+      final sums = {
+        for (var some = 0; some < 1 << of.length; some++)
+          [
+            for (final (i, one) in of.indexed)
+              if (some & 1 << i != 0) one,
+          ].fold(0, (sum, one) => sum + one),
+      };
+      for (var sum = -60; sum <= 60; sum++) {
+        expect(made(sum, of), sums.contains(sum), reason: '$sum of $of');
+      }
+    }
+    // Too many to try them all: what could be is not refused.
+    final many = [for (var i = 0; i < 60; i++) 1000003 * (i + 7) + i * i];
+    expect(made(987654321, many), isTrue);
+    expect(made(-1, many), isFalse);
   });
 
   test('the card and the reminder begin on one day of the month', () {
