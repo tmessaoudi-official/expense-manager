@@ -3,6 +3,7 @@ import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:expense_manager/receipts/level.dart';
 import 'package:expense_manager/receipts/paper.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image/image.dart' as image;
@@ -100,8 +101,15 @@ final class PhoneImages implements ReceiptImages {
   static Future<GreyPaper> _again(Pixels pixels) =>
       Isolate.run(() => _grey(straightened(pixels, wholePhoto, width: _read)));
 
-  static GreyPaper _grey(Pixels paper) =>
-      (grey: forReader(paper), width: paper.width, height: paper.height);
+  static GreyPaper _grey(Pixels paper) {
+    final Pixels(:width, :height) = paper;
+    final level = levelled(forReader(paper), width, height);
+    return (
+      grey: sharpened(level, width, height),
+      width: width,
+      height: height,
+    );
+  }
 
   static bool _isJpeg(Uint8List file) =>
       file.length > 2 && file[0] == 0xFF && file[1] == 0xD8;

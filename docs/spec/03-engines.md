@@ -1135,7 +1135,11 @@ them uses a model, a network request or a paid service.
   lines that could be read; the count of lines that could not.
 - **Rules:**
   1. The engine works on text lines only and never sees the image, so every rule below is tested from text.
-     Before reading, the photo is turned upright, cropped to the paper, turned to grey and sharpened.
+     Before reading, the photo is turned upright, cropped to the paper, turned to grey, its lines of print made level,
+     and sharpened. A paper that is bent has lines that slope, each its own way, and prices that stand higher or lower
+     than their names: a reader then takes them for other lines. [Verified: 7 real receipts, each in 9 ways, tilted,
+     dark, blurred or small, 2027-01-01: the right total on 63 of 63 in place of 59, the right day on 47 in place of
+     21, and no wrong one.]
   2. Each line is cleaned: runs of spaces become one. The usual reading mistakes inside an amount are repaired,
      the letter O read for a zero, the letters l or I or a bar read for a one, a space inside the decimals, only
      when at least one digit was read and the result is a well-formed amount. A line ends with an amount also when
@@ -1186,7 +1190,7 @@ them uses a model, a network request or a paid service.
      - *no other payment* stands above it, read or not: then the line of the total itself was not read;
      - *each amount under it*, wherever it stands in its line and `50 €` too, is told again (the total, a discount, a
        payment), a tax, the price without tax, a part of it (`DONT ...`), a row of three amounts of which
-       two make the third, what a meal card may pay, an equal share for each person with no other word beside it, or the capital of the company: a tip is none of these. Points, rewards and good news count only when
+       two make the third, the version of the program of the till, what a meal card may pay, an equal share for each person with no other word beside it, or the capital of the company: a tip is none of these. Points, rewards and good news count only when
        what was paid makes the total: `CAGNOTTE 15,00` alone does not say whether it was won or used. So does the part
        that meal vouchers paid, told again (`TOT. PAIEMENTS PAR TR`);
      - *the payments* are ways of the user: their labels hold only known words, ways to pay and names of banks
@@ -1213,7 +1217,7 @@ them uses a model, a network request or a paid service.
      are given as printed.
   8. Date: the first text that reads as a real day, the day before the month or `yyyy-MM-dd`, with `/`, `-` or
      `.` between the three and a year of two or four digits; the month may be a French or English word, whole or
-     cut (`31/DEC/26`, `3 mars 2026`). A date after `today`, or more than two years before
+     cut (`31/DEC/26`, `3 mars 2026`). One figure that touches a letter is no day (`t4/12/2026`): another was misread. A date after `today`, or more than two years before
      it, is dropped and the next one is tried; with none the field stays empty.
   9. Shop: the longest payee alias found in the first 6 lines. With none, the only one found in the other lines
      that are not item lines, since the name at the top is often a drawing. The label is then, of the 6 lines, the
@@ -1243,7 +1247,11 @@ them uses a model, a network request or a paid service.
       amount of the name above, when the receipt prints that amount somewhere. A name may stand alone, and under it
       how many there were with the price (`6 X 1,24 EUR 7,44 EUR`), or a bar code with the price: they are one item line. The
       title of a shelf (`>> EPICERIE`) is no name. `3X500G` in a name is no quantity. `DT` in front of a line is `DONT`
-      where the money is no dinar.
+      where the money is no dinar. The letter of the tax and a number of pieces may stand before the name (`A 1X LAIT`):
+      they are no part of it. That letter is known by the table of the taxes, where it stands before a rate, or by
+      three lines or more that begin with it; more than half of the lines have to begin with such a letter. A weight alone in
+      its line with the price of a kilo (`0,175kg X 6,99Eur/kg`) is of the line under it, or else of the one above,
+      whose amount it makes, to one smallest unit.
   13. A line above the total, after the first item line, that has digits where its amount should be and cannot be
       parsed adds one to the unread count.
   14. The engine writes no transaction. The draft goes to the review screen, and saving passes through
@@ -1325,6 +1333,10 @@ them uses a model, a network request or a paid service.
       REMISE -0,36 / TOTAL 2,43` → it is of the whole receipt.
   37. `BELLEVILLE / PAIN 1,20 / TOTAL 1,20 / CB 1,20 / LE 25/07/26 A 16:00:01 / BELMARCHE BELLEVILLE /
       95130 BELLEVILLE` → the shop is `BELMARCHE`. Without the last line nothing says that it is a town: `BELLEVILLE`.
+  38. `LE PRE VERT / 12/12/2026 17:10:22 / A 1X LAIT FERME 1.50€ / A 2X YAOURT NATURE F 4.20€ / 0,250kg X 8,00Eur/kg /
+      A FETA COUPE 2.00€ / A 1X HUILE OLIVE 6.30€ / SOUS-TOTAL 14.00€ / TOTAL 14.00€ / CARTE 14.00€ /
+      A 5.50% 13.27 0.73 14.00 / TillSoft version Store-Pos :8.27Z` → total 1400, confidence 9500, 4 item lines named
+      without the `A` and the `1X`, quantities 1000, 2000, 250 and 1000, one VAT entry of rate 550 with 73.
 - **Source:** DCN-022, DCN-024; research 02 §5.3, 03 §4.3, 07b §5. The word lists and the confidence figures are
   defaults, listed in [07-delivery.md](07-delivery.md), and are checked on real receipts [VERIFY: VER-013]
 

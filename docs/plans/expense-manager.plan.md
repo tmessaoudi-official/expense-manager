@@ -561,6 +561,7 @@
 - [2027-01-01 15:17] AGREED: Money Manager import, removing: whatever the user removes before the import (an account, a category, a person, a group of entries) goes into the starting sum of its account, so that the balance of today stays true; a past balance may differ (user, 1 January)
 - [2027-01-01 15:17] AGREED: Money Manager import, corrections: rename, merge several and remove several in every list, in two steps: accounts, categories and loans first, then everything else; the proposed groups stay the starting point (user, 1 January)
 - [2027-01-01 15:17] AGREED: Order changed: the app of the monthly check, then these changes of the import, then Prices from tickets, then What can I gather, Seasons and the rest (user, 1 January)
+- [2027-01-01 17:48] ASSUMED (review): A photo of a ticket is read once, after its lines of print are made level and the picture is sharpened; no second reading — because on 63 pictures (7 real tickets, each in 9 ways) one reading gives the right total on 63 (59 today) and the right day on 47 (21 today) with no wrong one, while a second reading costs 3 to 5 seconds more and brought wrong totals back. Alternatives: level only; two or three readings compared; nothing
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
