@@ -125,6 +125,30 @@ void main() {
     expect((again.isLoan, again.splits.single.person), (false, 'Sami'));
   });
 
+  testWidgets('one that is a loan no more is one again, even repaid', (
+    tester,
+  ) async {
+    final store = await showApp(tester, ledger: fillLoans, phone: _tall);
+    final all = (await entries(tester, store)).whereType<Payment>();
+    final lent = all.singleWhere(
+      (one) => one.isLoan && one.amount.minor == -5000,
+    );
+    final came = all.firstWhere((one) => !one.isLoan && one.amount.minor > 0);
+    await tapAndSettle(tester, find.text('Opérations'));
+    await findAndTap(tester, find.text('Sami').first);
+    await tapAndSettle(tester, find.text('Dépense'));
+    await save(tester);
+    expect(find.text('Ce n’est plus un prêt'), findsOneWidget);
+    await readLedger(
+      tester,
+      store.repayments.link(lent.id!, came.id!, testChange()),
+    );
+    await tapAndSettle(tester, find.text('Annuler'));
+    final again = await readLedger(tester, store.entries.read(lent.id!));
+    expect((again! as Payment).isLoan, isTrue);
+    expect((await owes(tester, store, 'Sami')).minor, 5000);
+  });
+
   testWidgets('one that is repaid says why it cannot', (tester) async {
     await showApp(tester, ledger: fillPaidBack, phone: _tall);
     await tapAndSettle(tester, find.text('Opérations'));

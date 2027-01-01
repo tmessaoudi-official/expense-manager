@@ -1848,5 +1848,5 @@
   "loanStartDone": "Written down",
   "loanGiftMonths": "{count, plural, =1{It will be an expense, on its day. This month changes: {months}.} other{They will be expenses, each in its month: {months}.}}",
   "loanNoGift": "A part of what was lent is settled already: it is no whole gift any more. What is left can be settled.",
-  "loanGiftMany": "They cannot all be gifts: it is more than what was still owed. Untick one."
+  "loanGiftMany": "They cannot all be gifts: a part was already given back or settled. Untick at least one."
 }

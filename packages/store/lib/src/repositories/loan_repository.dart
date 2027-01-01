@@ -346,6 +346,37 @@ ORDER BY t.date DESC, t.created_at DESC, t.id DESC''',
     return before;
   });
 
+  /// The loan [before] once more, which was made something else a moment ago
+  /// (`LED-020` acceptance 5). What that linked to it goes with it, since no
+  /// loan has any: a repayment, its fees, what another account covers.
+  Future<void> restore(
+    Payment before,
+    Change change, {
+    bool evenReconciled = false,
+  }) => _db.transaction(() async {
+    final id = before.id!;
+    final rows = _db.transactionTable;
+    final linked = _db.update(rows)
+      ..where(
+        (row) =>
+            row.repaysTransactionId.isNotNull() &
+            (row.id.equals(id) | row.repaysTransactionId.equals(id)),
+      );
+    await linked.write(
+      TransactionTableCompanion(
+        repaysTransactionId: const Value(null),
+        updatedAt: Value(change.at),
+      ),
+    );
+    final bare = before.asExpense([
+      Split(amount: before.amount, person: before.splits.single.person),
+    ]);
+    final entries = EntryRepository(_db);
+    for (final one in [bare, before]) {
+      await entries.save([one], change, evenReconciled: evenReconciled);
+    }
+  });
+
   /// The category of gifts, or the one it was joined to. Null when it is gone.
   Future<String?> _giftsId() async {
     final rows = {

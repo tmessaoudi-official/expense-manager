@@ -7471,5 +7471,5 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get loanGiftMany =>
-      'Ils ne peuvent pas être tous des cadeaux : c’est plus que ce qui restait dû. Décochez-en un.';
+      'Ils ne peuvent pas être tous des cadeaux : une partie a déjà été rendue ou réglée. Décochez-en au moins un.';
 }
