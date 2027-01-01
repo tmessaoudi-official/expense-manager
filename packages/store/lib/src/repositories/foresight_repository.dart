@@ -111,7 +111,7 @@ final class ForesightRepository {
           variables: [
             Variable(household),
             Variable(payeeId),
-            Variable('${today.addDays(-7 * (Week.mostWeeks + 1))}'),
+            Variable('${today.addDays(-7 * (Week.farthestWeek + 1))}'),
             Variable('${one.recordedOn}'),
           ],
         )

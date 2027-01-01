@@ -836,9 +836,10 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   3. Weekly variable spending of a pocket: the last 8 complete weeks. Typical = median; low = the 2nd smallest;
      high = the 2nd largest. With 4 to 7 weeks: typical = median, low = smallest, high = largest. Weeks count from the
      first entry of the ledger, those without a purchase too. A week in which more came back than was spent is zero.
-     A week is none of them when more than half of what was bought in it, whatever the currency and the account, is in an event
+     A week is none of them when more than half of what was bought in it, in the currency of the pocket or in all of them, whatever the account, is in an event
      that is out of what is usual (`LED-021`), while the switch of rule 8 is on: an earlier one takes its place, up to 26 weeks
      back. A fee or a bill is no purchase here. So a trip paid in dinars is no week in which little was spent in euros.
+     An event that is paid from afar, and is most of what is bought for months, leaves too few weeks: then there is no figure.
   4. Enough data: at least 4 complete weeks **and** at least 20 variable transactions for a pocket's weekly
      figure; at least 3 complete periods for a category; at least 6 earlier occurrences for a payee.
   5. Every output carries the count it was computed from, so the interface can say "based on 8 weeks".

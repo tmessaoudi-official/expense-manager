@@ -16,7 +16,7 @@ typedef FreeSpend = ({String id, Day day, Money amount, bool isOccasional});
 
 /// A purchase, in whatever currency and from whatever account: what the user
 /// did that day, and whether that was at an event out of what is usual.
-typedef BoughtOn = ({Day day, bool isOfEvent});
+typedef BoughtOn = ({Day day, Currency currency, bool isOfEvent});
 
 /// What the [entries] hold of purchases. A fee is none, nor is a bill, which
 /// is one of these `settling`: both come wherever the user is.
@@ -27,7 +27,7 @@ List<BoughtOn> boughtOn(
   for (final one in entries)
     if (one.isOfEvent case final isOfEvent?
         when one.isOut && !settling.contains(one.id))
-      (day: one.day, isOfEvent: isOfEvent),
+      (day: one.day, currency: one.currency, isOfEvent: isOfEvent),
 ];
 
 /// What the [entries] of one [currency] hold of spending that is not planned.
@@ -115,6 +115,7 @@ sealed class Week {
       today,
       since: since,
       weekStart: weekStart,
+      currency: currency,
       bought: isWithoutOccasional ? bought : const [],
     );
     final weeks = days.length;
@@ -164,28 +165,36 @@ sealed class Week {
 
   /// The weeks that are looked at, each by its first day; the first day of all,
   /// and that of this week, which is not over. One with more than half of what
-  /// was [bought] at an event leaves its place to an earlier one: a trip that
-  /// is paid in another currency is no week in which little was spent.
+  /// was [bought] at an event, in this [currency] or in all of them, leaves its
+  /// place to an earlier one: a trip that is paid in another currency is no
+  /// week in which little was spent.
   static ({Set<Day> weeks, Day first, Day thisWeek}) lookedAtOn(
     Day today, {
     required Day? since,
     required int weekStart,
+    required Currency currency,
     required Iterable<BoughtOn> bought,
   }) {
     final thisWeek = today.addDays(-((today.weekday - weekStart) % 7));
     // The first week is whole when the ledger begins with it.
     final whole = since == null ? 0 : thisWeek.daysSince(since) ~/ 7;
-    final atEvents = <Day, int>{};
-    for (final (:day, :isOfEvent) in bought) {
-      if (day >= thisWeek) continue;
-      final week = _weekOf(day, thisWeek);
-      atEvents[week] = (atEvents[week] ?? 0) + (isOfEvent ? 1 : -1);
+    // How many more were bought at an event than elsewhere: in this currency,
+    // and in all of them.
+    final mine = <Day, int>{};
+    final all = <Day, int>{};
+    for (final one in bought) {
+      if (one.day >= thisWeek) continue;
+      final week = _weekOf(one.day, thisWeek);
+      for (final most in [all, if (one.currency.code == currency.code) mine]) {
+        most[week] = (most[week] ?? 0) + (one.isOfEvent ? 1 : -1);
+      }
     }
+    bool isAway(Day week) => (mine[week] ?? 0) > 0 || (all[week] ?? 0) > 0;
     final weeks = <Day>{};
     for (var back = 1; back <= whole && back <= farthestWeek; back++) {
       if (weeks.length == mostWeeks) break;
       final week = thisWeek.addDays(-7 * back);
-      if ((atEvents[week] ?? 0) <= 0) weeks.add(week);
+      if (!isAway(week)) weeks.add(week);
     }
     return (
       weeks: weeks,

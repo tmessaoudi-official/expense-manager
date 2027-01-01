@@ -29,7 +29,11 @@ Week _week(
 }) => Week.of(
   variable,
   bought:
-      bought ?? [for (final one in variable) (day: one.day, isOfEvent: false)],
+      bought ??
+      [
+        for (final one in variable)
+          (day: one.day, currency: eur, isOfEvent: false),
+      ],
   currency: eur,
   since: since ?? _monday.addDays(-7 * 8),
   today: on ?? today,
@@ -39,7 +43,8 @@ Week _week(
 
 /// The same purchases, each occasional one at an event.
 List<BoughtOn> _spentAway(List<FreeSpend> all) => [
-  for (final one in all) (day: one.day, isOfEvent: one.isOccasional),
+  for (final one in all)
+    (day: one.day, currency: eur, isOfEvent: one.isOccasional),
 ];
 
 /// The usual week of a pocket (`ENG-016` rules 3, 4, 6 to 8).
@@ -101,9 +106,9 @@ void main() {
       home,
       since: since,
       bought: [
-        for (final one in home) (day: one.day, isOfEvent: false),
+        for (final one in home) (day: one.day, currency: eur, isOfEvent: false),
         for (var day = 0; day < 21; day++)
-          (day: trip.addDays(day), isOfEvent: true),
+          (day: trip.addDays(day), currency: tnd, isOfEvent: true),
       ],
     ) as UsualWeek;
     expect(
@@ -136,6 +141,31 @@ void main() {
     // That of nine weeks ago is looked at instead, and the rest is still said.
     expect((two.weeks, two.purchases), (8, 24));
     expect(two.occasional, euros(15000));
+  });
+
+  test('a week of an event in its own currency is one, whatever the other', () {
+    final trip = _monday.addDays(-21);
+    final all = _weeks(List.filled(10, 200));
+    final away = [
+      for (final one in all)
+        (
+          id: one.id,
+          day: one.day,
+          amount: one.amount,
+          isOccasional: one.day >= trip,
+        ),
+    ];
+    final week = _week(
+      away,
+      since: _monday.addDays(-70),
+      bought: [
+        ..._spentAway(away),
+        // What was paid in dinars was not put in the event.
+        for (var day = 0; day < 21; day++)
+          (day: trip.addDays(day), currency: tnd, isOfEvent: false),
+      ],
+    );
+    expect((week.weeks, week.purchases), (7, 21));
   });
 
   test('no week is looked for more than half a year back', () {
@@ -299,7 +329,7 @@ void main() {
           entry('bill', -65000),
           entry('gift', 5000),
           entry('waits', -300, isKnown: false),
-          entry('tunis', -300, currency: Currency.of('TND')),
+          entry('tunis', -300, currency: tnd),
         ]),
         [('lunch', 1250)],
       );
@@ -345,7 +375,7 @@ void main() {
           parts: [part(0, 'food')],
           isKnown: false,
         ),
-        // BoughtOn before these days: only what came back of it is known here.
+        // Bought before these days: only what came back of it is known here.
         MonthEntry(
           id: 'before',
           day: today.addDays(-90),
@@ -387,10 +417,10 @@ void main() {
           MonthEntry(
             id: id,
             day: today,
-            currency: Currency.of('TND'),
+            currency: tnd,
             parts: [
               (
-                amount: Money(minor, Currency.of('TND')),
+                amount: Money(minor, tnd),
                 kind: CategoryKind.expense,
                 categoryId: 'food',
                 personId: null,
@@ -412,9 +442,9 @@ void main() {
           settling: {'bill'},
         ),
         [
-          (day: today, isOfEvent: false),
-          (day: today, isOfEvent: false),
-          (day: today, isOfEvent: true),
+          (day: today, currency: eur, isOfEvent: false),
+          (day: today, currency: eur, isOfEvent: false),
+          (day: today, currency: tnd, isOfEvent: true),
         ],
       );
     });
