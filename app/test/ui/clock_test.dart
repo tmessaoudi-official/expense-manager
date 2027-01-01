@@ -75,6 +75,30 @@ void main() {
     );
   });
 
+  testWidgets('a draft brought to a day stays on it after midnight', (
+    tester,
+  ) async {
+    final store = await leaveOpen(tester);
+    await add(tester);
+    await type(tester, '9');
+    await tapAndSettle(tester, find.byType(CloseButton));
+    await tapAndSettle(tester, find.text('Opérations'));
+    await tapAndSettle(tester, find.text('Calendrier'));
+    await tapAndSettle(tester, find.text('22'));
+    await findAndTap(tester, find.text('Ajouter une dépense ce jour-là'));
+    now = DateTime(2026, 12, 23, 0, 1);
+    await tester.pump(const Duration(minutes: 2));
+    await save(tester);
+    final all = await entries(tester, store);
+    expect(
+      [
+        for (final one in all.whereType<Payment>())
+          if (one.amount.minor == -900) one.day,
+      ],
+      [Day(2026, 12, 22)],
+    );
+  });
+
   testWidgets('at midnight, today becomes yesterday', (tester) async {
     final store = await leaveOpen(tester);
     await tapAndSettle(tester, find.text('Opérations'));
