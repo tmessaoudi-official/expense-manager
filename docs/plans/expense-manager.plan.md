@@ -701,6 +701,17 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 | 61 | WPK-058 Money lent and borrowed | L | done | d17f132 | packages/engines/lib/src/ledger/loans.dart, packages/store/lib/src/repositories/loan_repository.dart, app/lib/ui/loans/, app/lib/ledger/loans.dart, app/lib/ui/entry/entry_screen.dart |
 | 62 | WPK-059 Events, and a stay that is noticed | L | done | 1739572 | packages/engines/lib/src/ledger/event_cost.dart, packages/engines/lib/src/insights/stay.dart, packages/store/lib/src/repositories/event_repository.dart, app/lib/ui/events/, app/lib/ledger/events.dart |
 | 63 | WPK-015 Import of the backup of Money Manager (first part) | L | done | 7b44c0a | packages/engines/lib/src/moving/**, packages/store/lib/src/moving/**, packages/store/lib/src/repositories/moving_repository.dart, app/lib/moving/**, app/lib/ui/moving/** |
+| 64 | WPK-060 The accounts checked once a month, the prices of a bill | L | done | d9cce49 | packages/engines/lib/src/receipts/**, packages/store/lib/src/repositories/**, app/lib/ui/accounts/** |
+| 65 | WPK-017 Tickets, App 1: shop by several clues, names repaired, a line put right, weights shown, a ticket shared to be checked (DCN-046) | L | done | 5d4072d | packages/engines/lib/src/receipts/**, packages/store/lib/src/repositories/receipt_repository.dart, app/lib/receipts/**, app/lib/ui/receipts/** |
+| 66 | App 2: the import of Money Manager by two doors (half built, a patch in the memory folder) | L | doing | - | packages/engines/lib/src/moving/**, packages/store/lib/src/moving/**, app/lib/moving/**, app/lib/ui/moving/** |
+| 67 | App 3: category, occasional, for whom and event of ticked lines and of parts, behind one button; kinds of events (tables 29) | L | todo | - | app/lib/ui/entry/**, app/lib/ui/events/**, packages/store/lib/src/repositories/event_repository.dart |
+| 68 | Price lists: the last price paid and the lowest known, from tickets | L | todo | - | packages/engines/lib/src/receipts/** |
+| 69 | What can be gathered by a date or for an amount | M | todo | - | packages/engines/lib/src/ahead/** |
+| 70 | Seasons, warranty and returns, Why this month, yearly costs put aside | L | todo | - | packages/engines/lib/src/insights/** |
+| 71 | WPK-017, its rest: photos in backup and export, what moved lines teach, the purge after 90 days | M | todo | - | packages/store/lib/src/** |
+| 72 | WPK-014: the screens of a bank file | L | blocked | - | app/lib/ui/import/** |
+| 73 | WPK-024 Notification capture | L | todo | - | app/android/** |
+| 74 | What a car costs | M | todo | - | app/lib/ui/insights/** |
 <!-- /progress-block -->
 
 Rows 15 to 21 are built and their acceptance tests pass on the build server. Rows 22 to 28 are built in part: what
@@ -708,8 +719,16 @@ they still lack is in the Handoff. Rows 29, 30, 47, 48 and 50 are built; row 49 
 package done only when the user has used it on a real phone, and because of what "Needs input" lists.
 
 ### Blocked
+- Row 72 waits for a real file of a bank (CSV or Excel).
+
 ### Needs input
 Only the user can do these. None of them stops the next package.
+
+- **New on 2027-01-01.** (1) With the amounts hidden, the photo of a ticket still shows them, on its own page and on the page that shares it:
+  hide it too, or keep it, for a photo is opened on purpose? (2) The choices of 30 December to 1 January marked `ASSUMED (review)` are to be
+  accepted or refused. (3) Real tickets of Tunisia, and a file of a bank. (4) On a real phone: see "certified or not" in the Handoff.
+  (5) The review of App 1 reached its five rounds with one P2 open (names of tickets, in Known issues): repair it first on the PC with one
+  more reviewer (recommended), or keep it as it is. No code was changed after the fifth round.
 
 - RULED 2026-12-31 11:07: yes, the results of the engines are the list of facts (`ENG-017`, reworded). (The "fact registry")
 - RULED 2026-12-31 11:07: a bill noted late: the figure stays, its page says so (`OBL-001` acceptance 4); a purchase above what is left on an
@@ -818,6 +837,16 @@ seen on an iPhone. Nothing is installed on one before step 1 ends (`DCN-029`).
 - The scratchpad of session 52ccc120 was cleared by the reboot of 2026-11-30 09:32. Its patch scripts and
   `pre-resume-snapshot.tgz` are gone; the patches had all been applied. The snapshot named in the Handoff
   section replaces it.
+- Monthly check (`WPK-060`), left as it is at the user's word, 2027-01-01: an amount typed just after midnight, then the phone goes back a
+  day and the cash is counted again on that earlier day: the account may say it is checked while one purchase is missing.
+- Tickets (`WPK-017`), known: 2 names of a shop in 140 photos cut at random are wrong, 4 are empty; a shop called `NATURALIS` is read as
+  Naturalia; signs of a column of codes may stay before a name; a count that fits neither line beside it is kept with the next one and not
+  shown; on a saved expense a discount can be made larger than its article; of two lines that print the same, one may lose its name after the
+  account changed currency and came back; a new photo does not ask first when only a name was put right and no line is left in that currency.
+- **Open at the fifth and last round of review of the names of tickets** (`withoutCodes`, `receipt_names.dart`, 2027-01-01), names only, never
+  an amount. (1) P2: four or more lines "T-SHIRT XL BLANC", "T-SHIRT M NOIR" lose "T-SHIRT XL": a first word is looked for twice together
+  with the word after it. (2) P3: "3250 A PAIN" or "#3250 PAIN", bought twice, leaves the codes before all the names. Likely repair, not
+  tried: look at the first word alone to say whether it comes again, and take "#3250" for a number. See "Needs input" (5).
 - The form offers the 50 newest incomes to link to a purchase, not all of them: `LED-011` acceptance 1 says any. An older one
   is linked from the income itself, or needs a search in that list (to do with the import screens).
 - Fixed 2026-11-30 in `0cf9c8d`: `__pycache__/` and `samples/` are in `.gitignore`.
@@ -891,7 +920,48 @@ there, at the user's request to get a version to test; its second reader had not
 
 The round before the certificate of this step is still to run, on the statement page and the three rules of 22:42.
 
-### Handoff — resume here (written 2026-12-22, brought up to date 2026-12-23, cloud session)
+### Handoff — resume here (brought up to date 2027-01-01, evening, at the end of the cloud session)
+
+**Where it stopped: 2027-01-01, evening, at the user's word.** The work goes on on the PC. All that is finished is on the branch
+`claude/zealous-euler-tfx4hk`; the newest code is `5d4072d`, and its app was sent the same evening. **Version 28 of the tables is in that app and
+is frozen: the next table or column makes version 29.** By likely hours, 999 of the 1,376 of step 1 are in packages that are wholly built
+(73 %): 32 packages of 39. Partly: `WPK-006`, `014`, `015`, `017`, `040`, `041`. Not begun: `024`.
+
+**Do these first on the PC:**
+
+1. Land the branch (`land.sh`). Unzip `expense-manager-private-files.zip` at the root of the project: it fills `samples/` (ignored by git)
+   with the tickets and the files of Money Manager that the user gave. Never commit them.
+2. Run `tool/check code` once on the PC, and the deliberate breaks that the cloud was refused (`reports/cloud-2026-12-31/sab21.py` of the memory).
+3. **App 2, the import by two doors, is half built and is NOT in the branch.** It is `import-two-doors.patch` in the project's memory folder,
+   tried on `5d4072d`: `git apply --3way <the patch>` puts it in with no conflict. Its design is beside it
+   (`import-two-doors-design.md`) and its rulings are in the Decisions Log (2027-01-01 15:16). The engine, the store and the pages are
+   written, and it analyses clean. Left: two tests of `app/test/ui/moving_screen_test.dart` ("the two ways in", "the lists put right") and
+   those after them, never run; the list of screens (`app/test/ui/screens.dart`), pictures, layout, translations; the vectors 13 to 21 of `ENG-043`;
+   `movingHereToo`, no longer used; the whole suites and a hundred seeds of the replay; two reviewers; then its app.
+
+4. Ask the user about "Needs input" (5), the open fault in the names of tickets.
+
+**Then, one app each, in the order the user agreed:** App 3 (row 67, tables 29), the price lists (68), what can be gathered (69), seasons and
+the rest (70), what is left of receipts (71), what a car costs (74). The bank file (72) as soon as there is a real one. The month in review
+and the goals wait for a month of real data (`DCN-005`). What was ruled for each is in the Decisions Log of 31 December and 1 January.
+
+**A trap for the bank file:** a line of it that explains a difference noted by the monthly check must ask, and not count twice
+(`explainedBy`, `import_repository.dart`).
+
+**Next free numbers** (look again at write time): `DCN-047` (045 is in the patch), `ENG-046`, `FOR-009`, `LED-023`, `OBL-011`, `VER-016`,
+`WPK-061`, `SCR-039`, `CAP-015`, `NTF-015`, `INS-018`, `SUG-015`; of `ENG-025`, rule 19 and vector 44.
+
+**Certified or not.** Every package that the table calls done passed its own tests, the whole check, and at least one fresh reviewer; the
+milestones B, C and D had their panel of three. App 1 had five rounds: two reviewers, then one on each
+set of repairs, each smaller than the one before. **It is not closed: one P2 is open**, in
+Known issues and "Needs input" (5). **Nobody but tests has read**
+the last repairs of: the import (sixth review), the panel (fifth round), the PDFs and shops (fifth round). **Never seen on a real phone:**
+reminders after a restart, the finger, the blocked screenshot, a screen reader, the speed, the page that shares a ticket; nothing at all on an iPhone.
+No ticket of Tunisia was ever read. Google Drive works for the user alone, as a test user.
+
+**How many lines there are:** `python3 tools/count_lines.py`.
+
+### Handoff of 2026-12-22 to 2026-12-31 (history, but for what the one above does not say)
 
 **Where it stopped: 2026-12-31, 11:00, at the user's word, clean.** Nothing is half done. The code was then that of `ada0a30`, green on the build
 server (all nine jobs). The newest app the user has is `f76c3ef` (settings by section, first day of the week,
@@ -927,7 +997,7 @@ of an expense, one page that divides by category and by name, the list filtered 
 joined or removed. Tables version 23; its app is sent. Then the order agreed on 2026-12-31 at 21:47 (Decisions Log): the calendar of the
 month (`FOR-008`, built in the first hour of 2027), one payment a month with « to check », Lent and borrowed, events, and the import of Money Manager. A bank file is still to come: it begins point 3 below.
 
-**Start here (written 2026-12-31, in the cloud session).** The work is on the branch `claude/zealous-euler-tfx4hk`; `master` is still where
+**Where to start, as it was on 2026-12-31.** The work is on the branch `claude/zealous-euler-tfx4hk`; `master` is still where
 it was on 2026-12-29. The user has used the app with real money since 2026-12-30: **the ledger they hold must open in every later version,
 and an APK must be signed with the key they have.** A version of the tables that was in an app sent to them never changes any more: the newest
 is 23, in the app of `f6b487c` (the calendar), sent on 2027-01-01 at 02:04; version 24 (`WPK-057`) is frozen with the first app that holds it. Nothing is left that needs
