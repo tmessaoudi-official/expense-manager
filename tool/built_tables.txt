@@ -44,3 +44,4 @@ payment_name
 person
 loan_change
 event
+import_touched

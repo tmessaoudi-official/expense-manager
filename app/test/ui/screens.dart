@@ -41,6 +41,7 @@ import '../backup/fake_drive.dart';
 import '../backup/fake_files.dart';
 import '../ledger_fixture.dart';
 import '../lock/fake_lock.dart';
+import '../moving/former.dart';
 import '../phone.dart';
 import '../receipts/fake_receipts.dart';
 import '../reminders/bills.dart';
@@ -669,6 +670,25 @@ final List<ScreenUnderTest> _ledgerScreens = [
     'Chez Nadia',
     _loan,
   ], ledger: fillPaidBack),
+  for (final (name, path) in <(String, List<Object>)>[
+    ('entries of another app', [_transactions]),
+    ('an entry of another app', [_transactions, 'JARDINERIE']),
+    (
+      'a correction of another app',
+      [
+        _transactions,
+        const (named: ['Non expliqué', 'Not explained']),
+      ],
+    ),
+    (
+      'what is not explained in a month',
+      [
+        Icons.bar_chart,
+        const (named: ['Non expliqué', 'Not explained']),
+      ],
+    ),
+  ])
+    _filled(name, path, ledger: fillMoved),
   _filled('no loan', _loans),
   for (final (name, path) in <(String, List<Object>)>[
     ('events', [_plan, _events]),

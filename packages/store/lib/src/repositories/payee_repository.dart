@@ -149,8 +149,8 @@ final class PayeeRepository {
         await (_db.update(transactions)..where(
               (row) =>
                   row.descriptionRaw.equals(rawText) &
-                  // Nobody is paid by a loan.
-                  CustomExpression('NOT ${isLoan('"transaction"')}'),
+                  // Nobody is paid by a loan, nor by a correction.
+                  CustomExpression('NOT ${isAside('"transaction"')}'),
             ))
             .write(
               TransactionTableCompanion(

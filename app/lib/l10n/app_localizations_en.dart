@@ -1593,7 +1593,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get whyImported => 'Category taken from the imported file';
+  String get whyImported => 'Category of the imported file';
 
   @override
   String alwaysAsk(String category, String name) {
@@ -7642,5 +7642,28 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String saveInEvent(String name) {
     return 'in “$name”';
+  }
+
+  @override
+  String get correctionWhy =>
+      'Only corrects the balance of the account: neither spent nor earned. Choose a category if you know what it was.';
+
+  @override
+  String formerSaid(String what) {
+    return 'In the other app: $what';
+  }
+
+  @override
+  String get monthUnexplained => 'Not explained';
+
+  @override
+  String foundCorrections(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count balance corrections are not counted in the sum',
+      one: '1 balance correction is not counted in the sum',
+    );
+    return '$_temp0';
   }
 }

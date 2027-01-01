@@ -64,17 +64,18 @@ part 'database.g.dart';
     PaymentNameTable,
     LoanChangeTable,
     EventTable,
+    ImportTouchedTable,
   ],
 )
 class StoreDatabase extends _$StoreDatabase {
   new(super.e);
 
   /// The same number, for whoever needs it before a database is open.
-  static const newestVersion = 26;
+  static const newestVersion = 27;
 
   /// Raised with every change of a table; `tool/check_store.dart` holds that.
   @override
-  int get schemaVersion => 26;
+  int get schemaVersion => 27;
 
   /// What brings version `n` to version `n + 1`, by `n`.
   ///
@@ -863,6 +864,36 @@ CREATE TABLE "event" ("household_id" TEXT NOT NULL REFERENCES household (id), "i
         'CREATE INDEX transaction_event '
         'ON "transaction" (event_id) '
         'WHERE event_id IS NOT NULL',
+      );
+    },
+    26: (_) async {
+      // One more name among those the app gives by itself.
+      await customStatement(
+        '''
+CREATE TABLE "category_of_27" ("household_id" TEXT NOT NULL REFERENCES household (id), "id" TEXT NOT NULL CHECK(LENGTH("id") = 36 AND "id" = LOWER("id")), "created_at" INTEGER NOT NULL, "updated_at" INTEGER NOT NULL, "deleted_at" INTEGER NULL, "parent_id" TEXT NULL REFERENCES category (id), "name" TEXT NOT NULL, "name_key" TEXT NULL, "kind" TEXT NOT NULL CHECK("kind" IN ('expense', 'income', 'transfer')), "nature" TEXT NOT NULL CHECK("nature" IN ('fixed', 'essential', 'discretionary')), "icon" TEXT NOT NULL, "colour" TEXT NOT NULL, "sort_order" INTEGER NOT NULL, "system_key" TEXT NULL CHECK("system_key" IN ('fx_and_fees', 'untracked_cash', 'uncategorised', 'transfer', 'unexplained')), "archived_at" INTEGER NULL, "seed_key" TEXT NULL, "merged_into_id" TEXT NULL REFERENCES category (id), PRIMARY KEY ("id")) STRICT''',
+      );
+      const columns =
+          'household_id, id, created_at, updated_at, deleted_at, parent_id, '
+          'name, name_key, kind, nature, icon, colour, sort_order, '
+          'system_key, archived_at, seed_key, merged_into_id';
+      await customStatement(
+        'INSERT INTO "category_of_27" ($columns) '
+        'SELECT $columns FROM "category" ORDER BY rowid',
+      );
+      await customStatement('DROP TABLE "category"');
+      await customStatement(
+        'ALTER TABLE "category_of_27" RENAME TO "category"',
+      );
+      await customStatement(
+        'ALTER TABLE "transaction" ADD COLUMN "former_category" TEXT NULL',
+      );
+      await customStatement(
+        '''
+CREATE TABLE "import_touched" ("household_id" TEXT NOT NULL REFERENCES household (id), "id" TEXT NOT NULL CHECK(LENGTH("id") = 36 AND "id" = LOWER("id")), "created_at" INTEGER NOT NULL, "updated_at" INTEGER NOT NULL, "deleted_at" INTEGER NULL, "batch_id" TEXT NOT NULL REFERENCES import_batch (id), "touched_table" TEXT NOT NULL, "row_id" TEXT NOT NULL, "former_ref" TEXT NULL, "former" TEXT NULL, PRIMARY KEY ("id")) STRICT''',
+      );
+      await customStatement(
+        'CREATE INDEX import_touched_batch '
+        'ON import_touched (batch_id, touched_table, row_id)',
       );
     },
   };

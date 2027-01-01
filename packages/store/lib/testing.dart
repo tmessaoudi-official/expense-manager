@@ -9,6 +9,8 @@ import 'package:store/src/opening/functions.dart';
 import 'package:store/src/repositories/reminder_repository.dart';
 import 'package:store/src/store.dart';
 
+export 'src/moving/money_manager_sample.dart';
+
 final _databases = Expando<StoreDatabase>();
 
 Store memoryStore() {

@@ -119,6 +119,7 @@ final class BackupRepository {
     'payment_name',
     'loan_change',
     'event',
+    'import_touched',
   };
 
   /// The version that brought a table, when backups are older than it is.
@@ -135,6 +136,7 @@ final class BackupRepository {
     'person': 23,
     'loan_change': 25,
     'event': 26,
+    'import_touched': 27,
   };
 
   /// The tables that a backup of a [version] has.
@@ -599,10 +601,20 @@ final class BackupRepository {
     // A new table.
     24: _asItWas,
     25: _fromTwentyFive,
+    26: _fromTwentySix,
   };
 
   static _Step _asItWas(LedgerRows _) =>
       (row: (_, row) => row, isWhole: () => true);
+
+  /// Nothing came from another app.
+  static _Step _fromTwentySix(LedgerRows _) => (
+    row: (table, row) => switch (table) {
+      _transaction => {...row, 'former_category': null},
+      _ => row,
+    },
+    isWhole: () => true,
+  );
 
   /// No expense was in an event.
   static _Step _fromTwentyFive(LedgerRows _) => (

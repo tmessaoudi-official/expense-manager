@@ -568,6 +568,7 @@ void main() {
               !const {
                 'attachment', 'receipt', 'receipt_line', 'payment_name', //
                 'person', 'loan_change', 'event',
+                'import_touched',
               }.contains(key))
             key: value,
         'account': without('account', [
@@ -582,6 +583,7 @@ void main() {
           'is_to_review',
           'is_by_card',
           'event_id',
+          'former_category',
         ]),
         'series': without('series', [
           'is_estimate_counted',

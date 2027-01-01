@@ -248,6 +248,8 @@ class FoundSummary extends StatelessWidget {
             if (estimated > 0) Text(texts.holdsEstimates(estimated)),
             if (unconverted > 0) Text(texts.holdsUnconverted(unconverted)),
             if (found.loans > 0) Text(texts.foundLoans(found.loans)),
+            if (found.corrections > 0)
+              Text(texts.foundCorrections(found.corrections)),
           ],
         ],
       ),
@@ -335,6 +337,7 @@ class EntryTile extends ConsumerWidget {
             else
               texts.loanWay(way.name),
             if (accountId == null) ?accounts[entry.accountId],
+            ?entry.rawText,
             if (foreign != null && !isWaiting)
               context.money(foreign.original.abs()),
             if (isWaiting) texts.unconverted,
@@ -365,12 +368,14 @@ class EntryTile extends ConsumerWidget {
           (part) => isGuess(part.source) && !part.isConfirmed,
         );
         final name = isAuto ? texts.autoCategory(plain) : plain;
+        // What was written where it comes from, until somebody is named.
+        final said = payee ?? entry.rawText;
         return (
           splits.length > 1 ? LookIcon.other : LookIcon.of(category?.icon),
           LookColour.of(category?.colour),
-          payee ?? name,
+          said ?? name,
           [
-            if (payee != null) name,
+            if (said != null) name,
             if (accountId == null)
               [
                 ?accounts[entry.accountId],
@@ -433,7 +438,7 @@ class EntryTile extends ConsumerWidget {
       money: money,
       withSign: isIn,
       // What comes back is not earned.
-      moneyColour: isIn && !(entry is Payment && entry.isLoan)
+      moneyColour: isIn && !(entry is Payment && entry.isAside)
           ? LookColour.green.on(theme.brightness)
           : null,
       onTap: onTap ?? () => openEntry(context, entry),

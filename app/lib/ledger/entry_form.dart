@@ -266,7 +266,7 @@ final class EntryForm {
     categoryId: parts.length == 1 && !entry.isLoan
         ? parts.single.categoryId
         : null,
-    isGuess: parts.length == 1 && parts.single.isGuess,
+    isGuess: parts.length == 1 && parts.single.isGuess && !entry.isAside,
     proposal: parts.length == 1 ? parts.single.proposal : null,
     person: parts.length == 1 ? parts.single.person : null,
     parts: parts.length == 1 ? const [] : parts,
@@ -849,7 +849,7 @@ final class EntryForm {
               // The ledger gives a loan its own.
               categoryId: isLoan ? null : categoryId,
               person: isForSomeone || isLoan ? person : null,
-              isGuess: isGuess && !isLoan,
+              isGuess: isGuess && !isLoan && !isCorrection,
               proposal: isLoan ? null : proposal,
               memo: before?.splits.length == 1
                   ? before!.splits.single.memo
@@ -878,16 +878,17 @@ final class EntryForm {
       amount: total,
       splits: splits,
       foreign: settled?.foreign,
-      fees: isLoan ? const [] : fees,
+      fees: isLoan || isCorrection ? const [] : fees,
       feeOfId: before?.feeOfId,
       cover: shares?.cover,
-      country: isLoan ? null : country,
-      payee: isLoan ? null : payee,
+      country: isLoan || isCorrection ? null : country,
+      payee: isLoan || isCorrection ? null : payee,
       note: note,
       tags: tags,
       isLoan: isLoan,
-      isExpectedBack: isExpectedBack && kind == EntryKind.expense,
-      isOccasional: isOccasional && kind == EntryKind.expense,
+      isExpectedBack:
+          isExpectedBack && kind == EntryKind.expense && !isCorrection,
+      isOccasional: isOccasional && kind == EntryKind.expense && !isCorrection,
       event: isForSomeone ? event : null,
       isToReview: isToReview,
       isByCard: isForSomeone ? isByCard : null,
@@ -976,7 +977,7 @@ final class EntryForm {
   /// purchase that says where it was. Null when they chose it before.
   String? get pickedNow {
     if (kind == EntryKind.transfer || kind == EntryKind.loan) return null;
-    if (parts.isNotEmpty) return null;
+    if (parts.isNotEmpty || isCorrection) return null;
     if (payee.trim().isEmpty || why.source != CategorySource.user) return null;
     final before = switch (saved) {
       Payment(splits: [final split]) => split,
@@ -1042,10 +1043,23 @@ final class EntryForm {
   /// The parts that are saved. Those of another kind wait here, as names do.
   List<FormPart> get _written => kind == EntryKind.loan ? const [] : parts;
 
+  /// It still only corrects a balance, in another app (`ENG-043` rule 2). One
+  /// that got another category, or parts, is an ordinary entry; nothing but the
+  /// import makes one.
+  bool get isCorrection =>
+      (kind == EntryKind.expense || kind == EntryKind.income) &&
+      parts.isEmpty &&
+      switch (saved) {
+        Payment(isUnexplained: true, splits: [final split]) =>
+          split.categoryId == categoryId,
+        _ => false,
+      };
+
   /// Only a purchase is for someone (`LED-016` acceptance 1). The names of
   /// another kind wait here, for the one who only looked at it.
   bool get isForSomeone =>
       kind == EntryKind.expense &&
+      !isCorrection &&
       switch (saved) {
         Payment(:final feeOfId) => feeOfId == null,
         _ => true,

@@ -3,6 +3,10 @@
 library;
 
 export 'src/change.dart' show Change;
+export 'src/moving/money_manager_file.dart';
+export 'src/moving/moving_here.dart'
+    show EntryHere, HereFound, MovingHere, MovingLoss;
+export 'src/moving/moving_writer.dart' show MovingWords;
 export 'src/opening/cipher.dart'
     show CipherMissing, FileDoesNotOpen, StoreFailure, keyLength;
 export 'src/opening/key_vault.dart';
@@ -28,6 +32,7 @@ export 'src/repositories/insight_repository.dart';
 export 'src/repositories/joining.dart' show LoanBar;
 export 'src/repositories/loan_repository.dart';
 export 'src/repositories/month_repository.dart' show MonthRepository, Months;
+export 'src/repositories/moving_repository.dart';
 export 'src/repositories/payee_repository.dart';
 export 'src/repositories/people_repository.dart';
 export 'src/repositories/rate_repository.dart' show KnownRates, RateRepository;

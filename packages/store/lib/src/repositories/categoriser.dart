@@ -25,8 +25,13 @@ final String _since = SettingKey.learnsSince.key;
 /// Those that the user chose or confirmed, or that came from another app: the
 /// only ones that teach (`ENG-026` rule 2).
 final _teaching =
-    "$_chosen AND (s.category_source IN ('user', 'imported') "
-    'OR s.confirmed_at IS NOT NULL)';
+    "$_chosen AND CASE s.category_source WHEN 'user' THEN 1 "
+    "WHEN 'imported' THEN t.date >= COALESCE( "
+    "(SELECT value FROM setting WHERE key = '$_importedSince'), '') "
+    'ELSE s.confirmed_at IS NOT NULL END';
+
+/// The first day whose entries of another app say how the user lives.
+final String _importedSince = SettingKey.importedSince.key;
 
 extension CategoryHistory on StoreDatabase {
   /// How often each of [words], or every word, went with each category. The

@@ -2263,7 +2263,7 @@
       }
     }
   },
-  "whyImported": "Catégorie reprise du fichier importé",
+  "whyImported": "Catégorie du fichier importé",
   "@whyImported": {
     "description": "Why an entry has its category."
   },
@@ -11321,6 +11321,34 @@
       "name": {
         "type": "String",
         "example": "Tunis en famille"
+      }
+    }
+  },
+  "correctionWhy": "Corrige seulement le solde du compte\u00a0: ni dépensé, ni gagné. Choisissez une catégorie si vous savez ce que c’était.",
+  "@correctionWhy": {
+    "description": "Under an entry that came from another app, where it only brought the balance of an account back to the real one"
+  },
+  "formerSaid": "Dans l’autre application : {what}",
+  "@formerSaid": {
+    "description": "Under an entry that came from another app: the category and the text it had there",
+    "placeholders": {
+      "what": {
+        "type": "String",
+        "example": "Maison › Courses · pain"
+      }
+    }
+  },
+  "monthUnexplained": "Non expliqué",
+  "@monthUnexplained": {
+    "description": "A line of the month: what the corrections of balances that came from another app add up to, neither spent nor earned"
+  },
+  "foundCorrections": "{count, plural, =1{1 correction de solde n’est pas comptée dans la somme} other{{count} corrections de solde ne sont pas comptées dans la somme}}",
+  "@foundCorrections": {
+    "description": "Under the sum of what a search found: how many only corrected the balance of an account, in another app",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
       }
     }
   }

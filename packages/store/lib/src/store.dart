@@ -18,6 +18,7 @@ import 'package:store/src/repositories/import_repository.dart';
 import 'package:store/src/repositories/insight_repository.dart';
 import 'package:store/src/repositories/loan_repository.dart';
 import 'package:store/src/repositories/month_repository.dart';
+import 'package:store/src/repositories/moving_repository.dart';
 import 'package:store/src/repositories/payee_repository.dart';
 import 'package:store/src/repositories/people_repository.dart';
 import 'package:store/src/repositories/rate_repository.dart';
@@ -59,6 +60,7 @@ final class Store {
   late final MonthRepository months = MonthRepository(_db);
   late final BudgetRepository budgets = BudgetRepository(_db);
   late final ImportRepository imports = ImportRepository(_db);
+  late final MovingRepository moving = MovingRepository(_db);
   late final ImportProfileRepository profiles = ImportProfileRepository(_db);
   late final ReceiptRepository receipts = ReceiptRepository(_db);
   late final RateRepository rates = RateRepository(_db);

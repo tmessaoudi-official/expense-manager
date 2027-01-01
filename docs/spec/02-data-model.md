@@ -230,7 +230,7 @@ Index: `(household_id, archived_at, sort_order)`.
 | `icon` | TEXT | no | The name of a picture of the app, e.g. `home` |
 | `colour` | TEXT | no | The name of a colour of the app |
 | `sort_order` | INTEGER | no | |
-| `system_key` | TEXT | yes | `fx_and_fees`, `untracked_cash`, `uncategorised` or `transfer`. Set on the four built-in rows, which cannot be deleted. The app finds them by it, whatever name the user gives them. The one of `transfer` is in no list to pick from: a part has it when the money was lent or borrowed (`LED-020`), and a transfer between two accounts has no part |
+| `system_key` | TEXT | yes | `fx_and_fees`, `untracked_cash`, `uncategorised`, `transfer` or `unexplained`. Set on the built-in rows, which cannot be deleted. The last is made by the first import from another app that holds a correction of a balance (`ENG-027` rule 5), and is in no list to pick from. The app finds them by it, whatever name the user gives them. The one of `transfer` is in no list to pick from: a part has it when the money was lent or borrowed (`LED-020`), and a transfer between two accounts has no part |
 | `archived_at` | INTEGER | yes | |
 | `seed_key` | TEXT | yes | The key a seeded category came with. Never cleared, so the starter list finds the category under any name. A category renamed before version 5 of the tables has none |
 | `merged_into_id` | TEXT | yes | References `Category.id`. Set with `deleted_at` when it was merged: what still names it follows to the other one |
@@ -286,7 +286,7 @@ Index: `(household_id, pattern)`.
 | `note` | TEXT | yes | |
 | `search_text` | TEXT | yes | `note` and `description_raw` without case, accents or extra spaces, written with them in one statement. Null when both are. Search reads it (`LED-009`) and nothing shows it |
 | `status` | TEXT | no | `pending` (recorded, not yet seen on a statement), `cleared` (seen or confirmed), `reconciled` (inside a reconciled statement). All three count in the balance |
-| `source` | TEXT | no | `manual`, `import`, `migration`, `notification`, `sms_notification`, `receipt`, `voice`, `share`, `pdf_statement`, `bank`. `migration` = a row brought in from another money manager (`ENG-027`) |
+| `source` | TEXT | no | `manual`, `import`, `migration`, `notification`, `sms_notification`, `receipt`, `voice`, `share`, `pdf_statement`, `bank`. `migration` = a row brought in from another money manager (`ENG-027`, `ENG-043`) |
 | `is_history` | INTEGER | no | 1 when the row was recorded more than 14 days after its `date`. Set once at creation and never changed. A history row counts in every figure and is never the subject of a prompt, insight, suggestion or notification (`GRD-016`) |
 | `import_batch_id` | TEXT | yes | |
 | `import_hash` | TEXT | yes | Hash used by the duplicate guard |
@@ -299,6 +299,7 @@ Index: `(household_id, pattern)`.
 | `is_occasional` | INTEGER | no | 1 = the user calls this expense occasional (`LED-013`). Only on money that left, and never on a leg of a transfer |
 | `is_to_review` | INTEGER | no | 1 = the user wants to come back to this entry (`LED-017`). Both legs of a transfer have the same |
 | `event_id` | TEXT | yes | References `Event.id` (`LED-021`). Only on an expense, never on a fee, a transfer written as one, or a loan. It stays when the event is deleted, or when the expense becomes a leg (`ENG-006` rule 8), and counts only while the event is there and the row is no leg |
+| `former_category` | TEXT | yes | The name of its category in the app it came from, `Group › Name` (`ENG-043`). Written by the import and never changed: a search finds it |
 | `is_by_card` | INTEGER | yes | Whether it was paid with the card of its account, as the user said (`LED-018`): 1 or 0. Null = not said. Only on a purchase. An entry moved to another account, and a copy, lose it |
 | `expires_on` | TEXT | yes | On money that arrived: its last day of use (`LED-015`). On money that left: the last day of what it takes off, that has passed (`ENG-034`) |
 
@@ -582,6 +583,21 @@ that was there, so that it can be put back (`ENG-015` rule 5, `ENG-006` rule 8).
 Indexes: `(batch_id)`, `(transaction_id)`, `(previous_id)`.
 
 The index on `previous_id` holds only the rows that have one.
+
+### Entity: ImportTouched
+
+*Phase: MVP-1 · Synced: yes · What an import from another app made or changed in any table, so that it can be put back
+(`ENG-043` rule 16). The transactions it made are not here: they name their import.*
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `batch_id` | TEXT | no | References `ImportBatch.id` |
+| `touched_table` | TEXT | no | The table, by its name in the database |
+| `row_id` | TEXT | no | The row in it. No link: it may be of any table |
+| `former_ref` | TEXT | yes | The account of the file that it became, by its identifier there: a later file of the same app is compared by it. Only for an account |
+| `former` | TEXT | yes | JSON: each column that was changed, with what it was and what the import wrote, so that what the user changed since is seen. Null for a row that the import made |
+
+Indexes: `(batch_id, touched_table, row_id)`.
 
 ### Entity: PendingCapture
 

@@ -358,7 +358,7 @@ void main() {
       expect(found.single.nameIn('fr'), 'Petites dépenses');
       expect({
         for (final category in all) ?category.system,
-      }, SystemCategory.values.toSet());
+      }, SystemCategory.values.toSet()..remove(SystemCategory.unexplained));
     });
 
     test('edited in the other language keeps its translations', () async {

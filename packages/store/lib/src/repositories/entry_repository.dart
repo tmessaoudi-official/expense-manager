@@ -54,6 +54,7 @@ final class Found {
     required this.count,
     required this.totals,
     this.loans = 0,
+    this.corrections = 0,
   });
 
   final List<Entry> entries;
@@ -61,6 +62,9 @@ final class Found {
 
   /// How many of them were lent or borrowed: the [totals] leave them out.
   final int loans;
+
+  /// How many only corrected a balance: the [totals] leave them out too.
+  final int corrections;
 
   /// One for each currency, never one of them all.
   final List<FilterTotal> totals;
@@ -103,6 +107,26 @@ final class EntryRepository {
           ..limit(limit);
         return await _entries(await query.get());
       });
+
+  /// Every entry that is here, newest first, each with what another account
+  /// covers of it and without what was taken for it.
+  Future<List<Entry>> readWhole() => _db.transaction(() async {
+    final query = _db.select(_rows)
+      ..where(
+        (row) =>
+            row.deletedAt.isNull() &
+            (row.transferPeerId.isNull() |
+                row.amountMinor.isSmallerThanValue(0)) &
+            row.restOfId.isNull() &
+            row.feeOfId.isNull(),
+      )
+      ..orderBy([
+        (row) => OrderingTerm.desc(row.date),
+        (row) => OrderingTerm.desc(row.createdAt),
+        (row) => OrderingTerm.desc(row.id),
+      ]);
+    return await _entries(await query.get());
+  });
 
   /// Every entry [from] a day and until [to] another, oldest first. A transfer
   /// is there once, when it left or arrived on one of these days. What another
@@ -152,10 +176,8 @@ final class EntryRepository {
           _db.accountTable,
         },
         () async {
-          final (:ids, :count, :loans, :totals) = await _db.search(
-            filter,
-            limit: limit,
-          );
+          final (:ids, :count, :loans, :corrections, :totals) = await _db
+              .search(filter, limit: limit);
           final rows = {
             for (final row in await _in(
               ids,
@@ -168,6 +190,7 @@ final class EntryRepository {
             entries: await _entries([for (final id in ids) rows[id]!]),
             count: count,
             loans: loans,
+            corrections: corrections,
             totals: totals,
           );
         },
@@ -326,6 +349,20 @@ final class EntryRepository {
     return await _entries([for (final id in ids) ?rows[id]]);
   });
 
+  /// Those of [ids] that were deleted, in the same order.
+  Future<List<Entry>> readGone(List<String> ids) => _db.transaction(() async {
+    final rows = {
+      for (final row in await _in(
+        ids,
+        (some) => (_db.select(
+          _rows,
+        )..where((row) => row.id.isIn(some) & row.deletedAt.isNotNull())).get(),
+      ))
+        row.id: row,
+    };
+    return await _entries([for (final id in ids) ?rows[id]]);
+  });
+
   /// The one way in: typed, imported, scanned or captured, every entry is
   /// written here, and all of [entries] or none. Returns their identifiers.
   ///
@@ -394,13 +431,14 @@ final class EntryRepository {
     if (row?.deletedAt == null) return;
     await _mark([row!], was: row.deletedAt, becomes: null, at: change.at);
     // What became a loan meanwhile is repaid by nothing, and repays nothing.
+    // Nor does what became the correction of a balance.
     await _db.customUpdate(
       'UPDATE "transaction" SET repays_transaction_id = NULL, updated_at = ?2 '
       'WHERE repays_transaction_id IS NOT NULL '
       'AND (id = ?1 OR repays_transaction_id = ?1) '
-      'AND (${isLoan('"transaction"')} OR EXISTS (SELECT 1 '
+      'AND (${isAside('"transaction"')} OR EXISTS (SELECT 1 '
       'FROM "transaction" o WHERE o.id = "transaction".repays_transaction_id '
-      'AND ${isLoan('o')}))',
+      'AND ${isAside('o')}))',
       variables: [Variable(whole), Variable(change.at.millisecondsSinceEpoch)],
       updates: {_rows},
     );
@@ -555,6 +593,7 @@ final class EntryRepository {
         row.id: row.name,
     };
     final moved = people.isEmpty ? null : await _db.transferCategory();
+    final unexplained = await _db.unexplainedCategory();
     final events = {
       for (final row in await _in(
         {for (final row in rows) ?row.eventId}.toList(),
@@ -608,6 +647,11 @@ final class EntryRepository {
             events[row.eventId],
             isLoan: switch (splits[row.id]) {
               [final only] => only.personId != null && only.categoryId == moved,
+              _ => false,
+            },
+            isUnexplained: switch (splits[row.id]) {
+              [TransactionSplitRow(:final categoryId?)] =>
+                categoryId == unexplained,
               _ => false,
             },
           ),
@@ -709,6 +753,7 @@ final class EntryRepository {
     (TransactionRow, TransactionRow)? cover,
     InEvent? event, {
     required bool isLoan,
+    required bool isUnexplained,
   }) {
     final currency = Currency.of(row.currency);
     final typed = switch (row.originalCurrency) {
@@ -760,6 +805,8 @@ final class EntryRepository {
       isToReview: row.isToReview,
       isByCard: row.isByCard,
       isLoan: isLoan,
+      isUnexplained: isUnexplained,
+      formerCategory: row.formerCategory,
       expiresOn: row.expiresOn,
       foreign: typed == null
           ? null
@@ -816,6 +863,9 @@ final class _Writer {
   late final Map<String, AccountRow> _accounts;
   late final Set<String> _categories;
   late final String _feeCategory;
+
+  /// Null until an import from another app held the correction of a balance.
+  late final String? _unexplained;
   final _rates = <Day, List<FxRate>>{};
   late final Map<String, String> _payees;
   late final Map<String, String> _tags;
@@ -885,6 +935,10 @@ final class _Writer {
       ..where((row) => row.deletedAt.isNull());
     final shown = await categories.get();
     _categories = {for (final row in shown) row.id};
+    _unexplained = shown
+        .where((row) => row.systemKey == SystemCategory.unexplained)
+        .firstOrNull
+        ?.id;
     _feeCategory = shown
         .singleWhere((row) => row.systemKey == SystemCategory.fxAndFees)
         .id;
@@ -916,13 +970,23 @@ final class _Writer {
       throw const EntryRefused({EntryProblem.unknownCategory});
     }
     final foreign = entry.foreign;
+    // Any other category makes it an ordinary entry again.
+    final isUnexplained =
+        _unexplained != null &&
+        entry.splits.any((split) => split.categoryId == _unexplained);
+    if (isUnexplained && !entry.isBare) {
+      throw const EntryRefused({EntryProblem.badCorrection});
+    }
     if (entry case Payment(isLoan: true, :final id?)) {
       final reasons = await _db.whyNoLoan(id);
       if (reasons.isNotEmpty) throw NoLoan(reasons);
     }
     // What the user says of a purchase holds for no other money.
     final isPurchase =
-        !entry.isLoan && entry.feeOfId == null && entry.typed.isNegative;
+        !entry.isLoan &&
+        !isUnexplained &&
+        entry.feeOfId == null &&
+        entry.typed.isNegative;
     final yardstick = foreign == null
         ? null
         : await _yardstick(
@@ -936,8 +1000,11 @@ final class _Writer {
       occurredAt: Value(entry.occurredAt),
       amountMinor: Value(entry.amount.minor),
       currency: Value(entry.amount.currency.code),
-      // Nobody is paid by a loan: it names the person.
-      payeeId: Value(entry.isLoan ? null : await _payee(entry.payee)),
+      // Nobody is paid by a loan: it names the person. Nor by what only
+      // corrected a balance.
+      payeeId: Value(
+        entry.isLoan || isUnexplained ? null : await _payee(entry.payee),
+      ),
       descriptionRaw: Value(entry.rawText),
       status: Value(entry.status),
       jurisdictionOverride: Value(_elsewhere(entry)),
@@ -956,7 +1023,11 @@ final class _Writer {
     );
     final id = entry.id ?? _change.newId();
     if (entry.id == null) {
-      _insert(id, entry, values);
+      _insert(
+        id,
+        entry,
+        values.copyWith(formerCategory: Value(entry.formerCategory)),
+      );
     } else {
       final before = await _existing(id, isTransfer: false);
       final isAlone = before.transferPeerId != null;
@@ -977,11 +1048,13 @@ final class _Writer {
     }
     await _writeSplits(
       id,
-      entry.isLoan
+      entry.isLoan || isUnexplained
           ? [
               Split(
                 amount: entry.amount,
-                categoryId: await _db.transferCategory(),
+                categoryId: isUnexplained
+                    ? _unexplained
+                    : await _db.transferCategory(),
                 // Nobody chose it, and nobody learns from it.
                 source: .rule,
                 person: entry.splits.single.person,
@@ -1345,6 +1418,9 @@ final class _Writer {
         rawText: values.descriptionRaw.present
             ? values.descriptionRaw.value
             : before?.descriptionRaw,
+        formerCategory: before == null
+            ? values.formerCategory.value
+            : before.formerCategory,
       ),
     ),
   );

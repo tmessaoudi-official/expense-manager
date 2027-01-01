@@ -1597,7 +1597,7 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get whyImported => 'Catégorie reprise du fichier importé';
+  String get whyImported => 'Catégorie du fichier importé';
 
   @override
   String alwaysAsk(String category, String name) {
@@ -7727,5 +7727,28 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String saveInEvent(String name) {
     return 'dans « $name »';
+  }
+
+  @override
+  String get correctionWhy =>
+      'Corrige seulement le solde du compte : ni dépensé, ni gagné. Choisissez une catégorie si vous savez ce que c’était.';
+
+  @override
+  String formerSaid(String what) {
+    return 'Dans l’autre application : $what';
+  }
+
+  @override
+  String get monthUnexplained => 'Non expliqué';
+
+  @override
+  String foundCorrections(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count corrections de solde ne sont pas comptées dans la somme',
+      one: '1 correction de solde n’est pas comptée dans la somme',
+    );
+    return '$_temp0';
   }
 }

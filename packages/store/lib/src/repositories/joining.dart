@@ -138,6 +138,19 @@ extension JoinedRows on StoreDatabase {
     return row.id;
   }
 
+  /// The built-in category of what only corrected a balance. Null until an
+  /// import from another app held such a thing.
+  Future<String?> unexplainedCategory() async {
+    final row =
+        await (select(categoryTable)..where(
+              (row) =>
+                  row.systemKey.equalsValue(SystemCategory.unexplained) &
+                  row.deletedAt.isNull(),
+            ))
+            .getSingleOrNull();
+    return row?.id;
+  }
+
   Future<void> insertMerge(
     String id, {
     required Map<String, Object?> former,
@@ -392,7 +405,11 @@ extension JoinedRows on StoreDatabase {
       TransactionTableCompanion(
         note: Value(note),
         searchText: Value(
-          searchTextOf(note: note, rawText: row.descriptionRaw),
+          searchTextOf(
+            note: note,
+            rawText: row.descriptionRaw,
+            formerCategory: row.formerCategory,
+          ),
         ),
         updatedAt: Value(change.at),
       ),

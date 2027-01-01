@@ -8,10 +8,15 @@ import 'package:store/src/repositories/month_repository.dart';
 import 'package:store/src/repositories/moved.dart';
 import 'package:store/src/repositories/repayment_repository.dart';
 
-/// What a row is found by, besides its payee: null when it has neither text.
-String? searchTextOf({required String? note, required String? rawText}) {
+/// What a row is found by, besides its payee: null when it has no text. The
+/// category it had in another app is one (`ENG-043`).
+String? searchTextOf({
+  required String? note,
+  required String? rawText,
+  required String? formerCategory,
+}) {
   final text = [
-    for (final part in [note, rawText])
+    for (final part in [note, rawText, formerCategory])
       if (part != null) foldName(part),
   ].where((part) => part.isNotEmpty).join('\n');
   return text.isEmpty ? null : text;
@@ -21,6 +26,7 @@ typedef FoundRows = ({
   List<String> ids,
   int count,
   int loans,
+  int corrections,
   List<FilterTotal> totals, //
 });
 
@@ -44,14 +50,16 @@ extension Search on StoreDatabase {
 
   /// The identifiers of the first [limit] entries, newest first; how many there
   /// are; and what all of them come to, in each currency of the accounts. What
-  /// was lent or borrowed is in the list, and in no sum.
+  /// was lent, or only corrected a balance, is in the list, and in no sum.
   Future<FoundRows> search(EntryFilter filter, {required int limit}) async {
     final hits = await _hits(filter);
     final page = await customSelect(
       '''
 WITH hit AS MATERIALIZED (${hits.sql})
 SELECT id, count(*) OVER () AS n,
-  count(*) FILTER (WHERE ${isLoan('hit')}) OVER () AS loans FROM hit
+  count(*) FILTER (WHERE ${isLoan('hit')}) OVER () AS loans,
+  count(*) FILTER (WHERE ${isUnexplained('hit')}) OVER () AS corrections
+FROM hit
 WHERE $_isOne
 ORDER BY date DESC, created_at DESC, id DESC LIMIT ?''',
       variables: [...hits.values, Variable(limit)],
@@ -60,6 +68,7 @@ ORDER BY date DESC, created_at DESC, id DESC LIMIT ?''',
       ids: [for (final row in page) row.read<String>('id')],
       count: page.isEmpty ? 0 : page.first.read<int>('n'),
       loans: page.isEmpty ? 0 : page.first.read<int>('loans'),
+      corrections: page.isEmpty ? 0 : page.first.read<int>('corrections'),
       totals: page.isEmpty
           ? const <FilterTotal>[]
           : await _totals(filter, hits),
@@ -80,7 +89,7 @@ ORDER BY date DESC, created_at DESC, id DESC LIMIT ?''',
 WITH hit AS MATERIALIZED (${hits.sql})
 SELECT currency, sum($sum) AS total, sum(fx_status = 'estimated') AS estimated,
   sum(fx_status = 'unconverted') AS unconverted
-FROM hit WHERE NOT ${isLoan('hit')}
+FROM hit WHERE NOT ${isAside('hit')}
 GROUP BY currency ORDER BY currency""",
       variables: [...hits.values, ...?parts?.values],
     ).get();

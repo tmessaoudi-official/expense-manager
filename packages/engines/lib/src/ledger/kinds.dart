@@ -15,7 +15,16 @@ enum CategoryNature { fixed, essential, discretionary }
 
 /// The categories the app writes to by itself. They keep this mark when the
 /// user gives them another name.
-enum SystemCategory { fxAndFees, untrackedCash, uncategorised, transfer }
+enum SystemCategory {
+  fxAndFees,
+  untrackedCash,
+  uncategorised,
+  transfer,
+
+  /// What only corrected a balance, in another app. It is made by the first
+  /// import that holds one.
+  unexplained,
+}
 
 /// [pending] is recorded and not seen on a statement yet, [cleared] is seen or
 /// confirmed, [reconciled] is inside a reconciled statement.

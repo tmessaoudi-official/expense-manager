@@ -36,6 +36,10 @@ enum EntryProblem {
   /// have: several parts, a fee, another account that covers it.
   badLoan,
 
+  /// What only corrected a balance has a fee, several parts, or another account
+  /// that covers it. Found when saving.
+  badCorrection,
+
   /// Its category was merged into another meanwhile. Found when saving.
   unknownCategory,
 }
@@ -221,6 +225,8 @@ final class Payment extends Entry {
     this.event,
     this.isByCard,
     this.isLoan = false,
+    this.isUnexplained = false,
+    this.formerCategory,
   });
 
   final String accountId;
@@ -273,6 +279,8 @@ final class Payment extends Entry {
       isToReview: isToReview,
       isByCard: isByCard,
       isLoan: isLoan,
+      isUnexplained: isUnexplained,
+      formerCategory: formerCategory,
       // It is of what arrived: it says something else of what left.
       expiresOn: amount.isNegative == this.amount.isNegative ? expiresOn : null,
       country: country,
@@ -297,6 +305,7 @@ final class Payment extends Entry {
     foreign: foreign,
     isToReview: isToReview,
     expiresOn: expiresOn,
+    formerCategory: formerCategory,
     country: country,
   );
 
@@ -339,6 +348,17 @@ final class Payment extends Entry {
   /// its one part, no shop, and the category that the store gives it.
   final bool isLoan;
 
+  /// It only corrected a balance, in another app (`ENG-043` rule 2): its one
+  /// part has the category that says so. Nobody knows what it was.
+  final bool isUnexplained;
+
+  /// It is neither earned nor spent, and no purchase.
+  bool get isAside => isLoan || isUnexplained;
+
+  /// The name of its category in the app it came from, `Group › Name`. It is
+  /// written with a new entry, and never changed.
+  final String? formerCategory;
+
   /// The amount that was typed, in the currency it was typed in.
   Money get typed => foreign?.original ?? amount;
 
@@ -365,13 +385,14 @@ final class Payment extends Entry {
             own.isNegative;
   }
 
+  /// It is one sum and no more: no second part, no fee, no other account.
+  bool get isBare =>
+      splits.length == 1 && fees.isEmpty && feeOfId == null && cover == null;
+
   bool get _isLoanRight =>
       !isLoan ||
-      splits.length == 1 &&
+      isBare &&
           (splits.single.person ?? '').trim().isNotEmpty &&
-          fees.isEmpty &&
-          feeOfId == null &&
-          cover == null &&
           (expiresOn == null || !amount.isNegative);
 
   /// The typed parts add up to what was typed, on its side.

@@ -37,6 +37,15 @@ final class LedgerMoved implements Exception {
   String toString() => 'LedgerMoved';
 }
 
+/// An import from another app and one of a statement rest on each other: the
+/// later one is undone first.
+final class MovingHeld implements Exception {
+  const new();
+
+  @override
+  String toString() => 'MovingHeld';
+}
+
 /// What becomes of a line that came in for the first time.
 sealed class LineChoice {
   const new();
@@ -445,7 +454,13 @@ final class ImportRepository {
               bookedOn: Value(line.day),
               balanceAfterMinor: Value(line.balance?.minor),
               descriptionRaw: Value(line.label),
-              searchText: Value(searchTextOf(note: null, rawText: line.label)),
+              searchText: Value(
+                searchTextOf(
+                  note: null,
+                  rawText: line.label,
+                  formerCategory: null,
+                ),
+              ),
             ),
             where: (row) => row.id.equals(id),
           )
@@ -607,7 +622,13 @@ final class ImportRepository {
       externalRef: Value(line.reference ?? row.externalRef),
       balanceAfterMinor: Value(line.balance?.minor ?? row.balanceAfterMinor),
       descriptionRaw: Value(line.label),
-      searchText: Value(searchTextOf(note: row.note, rawText: line.label)),
+      searchText: Value(
+        searchTextOf(
+          note: row.note,
+          rawText: line.label,
+          formerCategory: row.formerCategory,
+        ),
+      ),
       status: row.status == EntryStatus.reconciled
           ? const Value.absent()
           : const Value(EntryStatus.cleared),
@@ -680,6 +701,7 @@ final class ImportRepository {
     final live = _db.select(_batches)
       ..where((row) => row.id.equals(id) & row.deletedAt.isNull());
     if (await live.getSingleOrNull() == null) return;
+    if (await _isHeldByMoving(id)) throw const MovingHeld();
     final joined = await _joinedBy(id);
     if (!evenReconciled && await EntryRepository(_db).isAnyReconciled(joined)) {
       throw const EntryReconciled();
@@ -746,6 +768,23 @@ final class ImportRepository {
       ),
     );
   });
+
+  /// Whether an import from another app took out an entry that the statement
+  /// [id] had written or completed: undone first, it gives it back.
+  Future<bool> _isHeldByMoving(String id) async {
+    final row = await _db
+        .customSelect(
+          'SELECT 1 FROM import_touched h '
+          'JOIN "transaction" t ON t.id = h.row_id '
+          "WHERE h.touched_table = 'transaction' AND h.deleted_at IS NULL "
+          'AND (t.import_batch_id = ?1 OR EXISTS (SELECT 1 FROM import_merge m '
+          'WHERE m.transaction_id = t.id AND m.batch_id = ?1 '
+          'AND m.deleted_at IS NULL)) LIMIT 1',
+          variables: [Variable(id)],
+        )
+        .getSingleOrNull();
+    return row != null;
+  }
 
   Future<bool> _isLive(String id) async {
     final query = _db.select(_db.transactionTable)
@@ -861,7 +900,11 @@ final class ImportRepository {
     final text = values.containsKey('description_raw')
         ? values['description_raw'] as String?
         : row.descriptionRaw;
-    values['search_text'] = searchTextOf(note: row.note, rawText: text);
+    values['search_text'] = searchTextOf(
+      note: row.note,
+      rawText: text,
+      formerCategory: row.formerCategory,
+    );
     values['updated_at'] = const InstantConverter().toSql(change.at);
     await _db.customUpdate(
       'UPDATE "transaction" SET '
@@ -923,8 +966,9 @@ final class ImportRepository {
     final rows = await _db
         .customSelect(
           'SELECT t.*, p.id AS named_id, p.display_name AS payee_name, '
-          // What was lent is no side of a move between two accounts.
-          '$holdsMore OR ${isLoan('t')} AS is_needed, $coveredOf AS covered '
+          // What was lent, or is not explained, is no side of a move between
+          // two accounts.
+          '$holdsMore OR ${isAside('t')} AS is_needed, $coveredOf AS covered '
           'FROM "transaction" t '
           // What covers a part of a purchase is paid where it was made.
           'LEFT JOIN "transaction" w ON w.id = t.rest_of_id '
