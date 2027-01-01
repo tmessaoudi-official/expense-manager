@@ -10950,11 +10950,11 @@
       }
     }
   },
-  "loanNoGift": "Une partie de ce qui a été prêté est déjà réglée\u00a0: ce n’est plus un cadeau entier. Ce qui reste peut être réglé.",
+  "loanNoGift": "Une partie de ce qui a été prêté n’est déjà plus due\u00a0: ce n’est plus un cadeau entier. Ce qui reste peut être réglé.",
   "@loanNoGift": {
     "description": "On the page of a person, when no loan can be a gift."
   },
-  "loanGiftMany": "Ils ne peuvent pas être tous des cadeaux\u00a0: une partie a déjà été rendue ou réglée. Décochez-en au moins un.",
+  "loanGiftMany": "Ils ne peuvent pas être tous des cadeaux. Décochez-en au moins un.",
   "@loanGiftMany": {
     "description": "When the loans that are ticked cannot all be gifts."
   }
